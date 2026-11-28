@@ -1,5 +1,25 @@
 # Mudanças
 
+## v0.0.6 — Etapa 1.6: recortar pela cor (28/11/2026)
+
+- **"✂ Recortar seleção"**: a região selecionada (uma perna, um sapato, qualquer parte de outra cor) sai do corpo como uma **peça separada e maciça**. Fica na seção "Seleção" (em "Ferram." no celular), na barrinha sobre a peça (✂), no menu de segurar e no **Ctrl+X**.
+- **Corte na linha exata da cor**, inclusive no contorno da pintura fina do Bambu: os pedacinhos da borda viram triângulos de verdade (e os vizinhos são divididos para a malha continuar fechada).
+- **O corte é fechado nas duas peças pela mesma "tampa"** (membrana): a peça recortada fica toda na cor dela; o corpo fecha o corte na cor original. As duas encaixam sem folga (folga e pino chegam com os conectores, na fase 2).
+  - Tampa plana, testando várias direções e simplificando os zigue-zagues miúdos da linha da cor (ela continua passando por todos os pontos); se não der, uma tampa em "bolha de sabão".
+  - Linhas de corte uma dentro da outra (ex.: perna oca na altura do encaixe do pino) viram uma tampa só, em anel.
+  - A tampa nunca atravessa a peça: se a linha da cor for torta demais (ex.: o cabedal do tênis do smile, que dobra em "L" com o bico), o app explica e pede para ajustar a seleção. O corte reto (etapa 1.7) vai resolver esses casos.
+- **Ajustes** (antes de recortar):
+  - **Completar pela cor** (ligado): pega a região inteira da cor, inclusive o lado de trás que a varinha "só faces visíveis" não pegou.
+  - **Levar junto as manchas pequenas** (ligado): um logo, um cadarço ou uma mancha de outra cor dentro da seleção vão junto com a peça (com a cor deles).
+  - **Peça deitada ao lado** (padrão, apoiada no corte, pronta para imprimir) ou **no lugar** (montada).
+- **Avisos claros**: seleção que é só uma "casquinha" (um olho, um sorriso) pede a incrustação (etapa 1.8); a peça inteira selecionada não recorta; manchas finas demais ficam só pintadas.
+- Cada peça nova vira um **objeto** do 3MF, com o filamento dela, na mesma placa do objeto de onde saiu. Uma faixa no meio de uma perna sai como um anel, e o pé de baixo vira outra peça na cor original.
+- **Histórico**: o recorte é um passo (só a receita), com editar (posição e ajustes), desfazer (reabre o original) e refazer (pelo ponto de restauração, sem recortar de novo).
+- **Modo leve**: o recorte roda em segundo plano (worker), com a malha emprestada sem cópia; a seleção antiga é descartada (os triângulos mudam).
+- Biblioteca nova: **earcut 3.0.2** (ISC), para a tampa plana.
+- Correção: o painel não diz mais "simplificado ao abrir" quando o número de triângulos mudou por uma operação.
+- Testes novos (`testes/unidade/recortar.test.mjs`): membrana sem furo e sem se cruzar; perna com sapato (peças fechadas, volumes somam, sapato todo na cor dele); pintura fina com a linha ondulada (área de cada cor igual antes e depois); faixa no meio (anel + pé); logo dentro do sapato; olho fino (pede a incrustação); peça inteira; receita refaz igual; 3MF ida e volta; pernas do smile cortadas a 15 mm, passando pelo encaixe oco do pino (~0,8 s); tênis do smile explica sem travar. No navegador (PC de 4 GB e S23 Ultra): varinha + Recortar, Ctrl+Z, Ctrl+Y, Ctrl+X com a peça inteira, exportar, toque + ✂ no celular.
+
 ## v0.0.5 — Etapa 1.5: seleção (28/11/2026)
 
 - **Seção "Seleção"** no painel de ferramentas (no celular, em "Ferram.") e uma **barrinha sobre a peça** com a ferramenta, quanto está selecionado, ＋ (somar), − (tirar) e ✕ (limpar).

@@ -45,7 +45,10 @@ const estado = {
     mascara: null, // Uint8Array por triângulo (js/core/selecao.js) ou null
     ctx: null, // vizinhança e partes (montado na primeira seleção)
     resumo: null,
-    opcoes: { ferramenta: 'varinha', modo: 'cor', angulo: 30, contiguo: true, soVisivel: true, combinar: 'nova', mm: 1 },
+    opcoes: {
+      ferramenta: 'varinha', modo: 'cor', angulo: 30, contiguo: true, soVisivel: true, combinar: 'nova', mm: 1,
+      recCompletar: true, recBuracos: true, recPosicao: 'deitada', // recortar pela cor
+    },
   },
 };
 
@@ -84,6 +87,7 @@ async function iniciar() {
     ...(estado.historico.podeRefazer ? [{ texto: 'Refazer', acao: refazer }] : []),
     { texto: estado.perfil.modoLeve ? 'Desligar o modo leve' : 'Ligar o modo leve', acao: () => mudarModoLeve(estado.perfil.modoLeve ? 'desligado' : 'ligado') },
     ...(temPintura() ? [{ texto: estado.mostrarPintura ? 'Esconder a pintura' : 'Mostrar a pintura', acao: () => mudarMostrarPintura(!estado.mostrarPintura) }] : []),
+    ...(estado.sel.mascara ? [{ texto: 'Recortar a seleção', acao: recortarSelecao }] : []),
     { texto: 'Abrir modelo…', acao: escolherArquivo },
     ...(estado.malha ? [{ texto: 'Exportar 3MF', acao: exportar3mf }, { texto: 'Salvar projeto', acao: salvarProjetoAgora }] : []),
   ]);
@@ -111,6 +115,7 @@ async function iniciar() {
       tudo: () => ajustarSelecao('tudo'),
       inverter: () => ajustarSelecao('inverter'),
       ferramenta: (f) => mudarOpcaoSelecao({ ferramenta: f }),
+      recortar: () => recortarSelecao(),
     },
   });
 
@@ -131,7 +136,7 @@ async function iniciar() {
   window.__fatiador = {
     estado, visualizador, abrirArquivo, mudarModoLeve, exportar3mf, mudarMostrarPintura, trocarPintura,
     mudarFilamento, desfazer, refazer, irPara, salvarAgora, usarVarinha, usarLaco, ajustarSelecao,
-    mudarOpcaoSelecao, salvarSelecao, usarSelecaoSalva, versao: VERSAO,
+    mudarOpcaoSelecao, salvarSelecao, usarSelecaoSalva, recortarSelecao, versao: VERSAO,
   };
   document.documentElement.dataset.pronto = 'sim';
 
@@ -766,6 +771,7 @@ async function irPara(alvo) {
 
 /** Reabre o original (ou o ponto de restauração) e refaz as receitas até "alvo". */
 async function reabrirAte(alvo) {
+  estado.sel.ctx = null; // os triângulos podem ser outros (recorte)
   if (!estado.arquivoBase) {
     avisar('O arquivo original não está mais disponível. Abra o modelo de novo.', 'erro', 0);
     return false;
@@ -1024,10 +1030,14 @@ function renderizarPainelSelecao() {
 
 function ligarSelecao() {
   const clique = (e) => {
-    const b = e.target.closest('[data-sel-ferramenta], [data-sel-modo], [data-sel-combinar], [data-sel-ajuste], [data-usar-salva], [data-somar-salva], [data-apagar-salva]');
+    const b = e.target.closest('[data-sel-ferramenta], [data-sel-modo], [data-sel-combinar], [data-sel-ajuste], [data-usar-salva], [data-somar-salva], [data-apagar-salva], [data-recortar], [data-rec-posicao]');
     if (!b) return;
     const d = b.dataset;
-    if (d.selFerramenta) {
+    if (d.recortar !== undefined) {
+      if (modoGaveta()) paineis.fechar();
+      recortarSelecao();
+    } else if (d.recPosicao) mudarOpcaoSelecao({ recPosicao: d.recPosicao });
+    else if (d.selFerramenta) {
       mudarOpcaoSelecao({ ferramenta: d.selFerramenta });
       if (d.selFerramenta === 'laco' && modoGaveta()) paineis.fechar();
       avisar(d.selFerramenta === 'laco' ? 'Laço: desenhe um contorno na peça.' : 'Varinha: toque na peça.', 'info', 2500);
@@ -1055,6 +1065,8 @@ function ligarSelecao() {
     else if (id === 'sel-contiguo') mudarOpcaoSelecao({ contiguo: e.target.checked });
     else if (id === 'sel-angulo') mudarOpcaoSelecao({ angulo: Number(e.target.value) });
     else if (id === 'sel-mm') mudarOpcaoSelecao({ mm: Math.min(50, Math.max(0.1, Number(e.target.value) || 1)) });
+    else if (id === 'rec-completar') mudarOpcaoSelecao({ recCompletar: e.target.checked });
+    else if (id === 'rec-buracos') mudarOpcaoSelecao({ recBuracos: e.target.checked });
   });
   $('conteudo-selecao').addEventListener('input', (e) => {
     if (e.target.id === 'sel-angulo') $('sel-angulo-valor').textContent = `${e.target.value}°`;
@@ -1116,6 +1128,99 @@ function ligarLaco() {
   };
   canvas.addEventListener('pointerup', soltar);
   canvas.addEventListener('pointercancel', soltar);
+}
+
+// --- recortar pela cor (etapa 1.6) ---------------------------------------------
+
+/**
+ * Recorta a seleção: a região sai como uma peça maciça, cortada na linha da cor.
+ * Operação pesada: roda no worker (a malha vai emprestada e volta), entra no
+ * histórico só como receita e grava um ponto de restauração.
+ * Devolve o resumo ({ pecas, avisos }) ou null.
+ */
+async function recortarSelecao() {
+  const m = estado.malha;
+  if (!m || estado.ocupado) return null;
+  if (!estado.sel.mascara) {
+    avisar('Selecione primeiro o que quer recortar: a varinha por cor pega a região de uma cor.', 'aviso');
+    return null;
+  }
+  const o = estado.sel.opcoes;
+  const ctx = contextoSelecao();
+  const mascara = estado.sel.mascara;
+  // nome para o histórico: a cor principal e onde ela está
+  const areas = sel.areasPorCor(m, ctx, mascara);
+  let F = 0;
+  for (let e = 1; e < areas.length; e++) if (areas[e] > (areas[F] || 0)) F = e;
+  let primeiro = 0;
+  while (primeiro < mascara.length && !mascara[primeiro]) primeiro++;
+  const nome = `a cor ${F || '?'} de ${nomeDaParte(ctx.parteDe[primeiro])}`;
+  const params = {
+    selecao: sel.compactar(mascara),
+    completar: o.recCompletar !== false,
+    fecharBuracos: o.recBuracos !== false,
+    posicao: o.recPosicao === 'no-lugar' ? 'no-lugar' : 'deitada',
+    nome,
+  };
+  estado.ocupado = true;
+  atualizarBotoes();
+  mostrarProgresso('Recortando pela cor…', 0);
+  const t0 = performance.now();
+  // A malha vai emprestada ao worker (transferida, sem cópia) e volta junto com a tela nova.
+  estado.malha = null;
+  try {
+    const r = await executar('operar', {
+      malha: m,
+      receita: { tipo: 'recortar', params, texto: 'Recortando pela cor…' },
+      limiteTela: estado.perfil.limiteTela,
+    }, transferiveis(m), mostrarProgresso);
+    estado.malha = r.malha;
+    if (r.erro) {
+      // não deu: o modelo volta como estava
+      if (!estado.tela || !estado.tela.posicoes) {
+        visualizador.mostrar(telaParaMostrar(), estado.caixa, aparencia());
+        mostrarDestaque();
+      }
+      avisar(r.erro, 'erro', 0);
+      return null;
+    }
+    estado.tela = r.tela;
+    estado.caixa = r.caixa;
+    estado.limiteDaTela = estado.perfil.limiteTela;
+    estado.versaoTela++;
+    estado.sel.mascara = null;
+    estado.sel.resumo = null;
+    estado.sel.ctx = null;
+    estado.editando = null;
+    visualizador.limparSelecao();
+    visualizador.mostrar(telaParaMostrar(), r.caixa, aparencia());
+    if (params.posicao === 'deitada') visualizador.enquadrar();
+    const passo = estado.historico.registrarFeito('recortar', params, {});
+    // ponto de restauração (o modelo pronto, no IndexedDB): refazer/desfazer sem recortar de novo
+    projetos.gravarPonto(estado.malha).then((chave) => {
+      if (estado.historico.passos.includes(passo)) estado.historico.pontos.set(passo.id, chave);
+      else projetos.apagarPontos([chave]).catch(() => {});
+    }).catch((e) => console.warn('Sem ponto de restauração:', e));
+    const info = r.info || { pecas: [], avisos: [] };
+    const seg = ((performance.now() - t0) / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+    const lista = info.pecas.map((p) => `"${p.nome}" (filamento ${rotuloFilamento(estado.malha, p.filamento)})`).join(', ');
+    avisar(`Recortado em ${seg} s: ${info.pecas.length === 1 ? 'nova peça' : `${info.pecas.length} peças novas`} ${lista}. Ctrl+Z desfaz.`, 'ok', 9000);
+    for (const a of info.avisos || []) avisar(a, 'aviso', 9000);
+    return info;
+  } catch (erro) {
+    console.error(erro);
+    avisar(`Não consegui recortar: ${erro.message}`, 'erro', 0);
+    if (!estado.malha) {
+      avisar('O modelo se perdeu no processo. Abra o arquivo de novo (ou o projeto salvo).', 'erro', 0);
+      visualizador.limpar();
+      estado.tela = null;
+    }
+    return null;
+  } finally {
+    estado.ocupado = false;
+    esconderProgresso();
+    depoisDeMudar();
+  }
 }
 
 // --- projetos e salvamento automático -------------------------------------------

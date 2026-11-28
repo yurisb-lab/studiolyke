@@ -64,13 +64,22 @@ export function renderizarSelecao(el, s) {
       <button type="button" class="botao" data-sel-ajuste="tudo"${desl} title="Selecionar tudo (Ctrl+A)">Tudo</button>
       <button type="button" class="botao discreto" data-sel-ajuste="limpar"${tem ? '' : ' disabled'} title="Limpar (Ctrl+D)">Limpar</button>
     </div>
+    <h3>Recortar</h3>
+    <p class="dica">A seleção sai como uma peça maciça, cortada na linha onde a cor muda. O corpo fecha o corte na cor dele.</p>
+    <label class="interruptor" title="Pega a região inteira da cor, inclusive o lado de trás que não aparece na tela"><input type="checkbox" id="rec-completar"${o.recCompletar !== false ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Completar pela cor (pega o lado de trás)</span></label>
+    <label class="interruptor" title="Manchas pequenas de outra cor dentro da seleção (um logo, um cadarço) vão junto com a peça"><input type="checkbox" id="rec-buracos"${o.recBuracos !== false ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Levar junto as manchas pequenas</span></label>
+    <div class="segmentos" role="group" aria-label="Onde fica a peça recortada">
+      ${segmento('rec-posicao', 'deitada', o.recPosicao || 'deitada', 'Deitada ao lado', 'A peça vai para o lado do corpo, apoiada no corte, pronta para imprimir')}
+      ${segmento('rec-posicao', 'no-lugar', o.recPosicao || 'deitada', 'No lugar', 'A peça fica onde estava (montada)')}
+    </div>
+    <button type="button" class="botao principal botao-recortar" data-recortar${tem ? '' : ' disabled'} title="Recortar a seleção (Ctrl+X)">✂ Recortar seleção</button>
     <h3>Seleções salvas</h3>
     <form class="salvar-selecao" id="form-salvar-selecao">
       <input type="text" id="sel-nome" placeholder="Nome (ex.: olho esquerdo)" maxlength="60" autocomplete="off"${tem ? '' : ' disabled'}>
       <button type="submit" class="botao"${tem ? '' : ' disabled'}>Salvar</button>
     </form>
     ${salvas ? `<ul class="lista-salvas" id="lista-salvas">${salvas}</ul>` : '<p class="nota">Nenhuma ainda. Elas vão junto com o projeto.</p>'}
-    <p class="dica so-computador">Clique na peça para usar a varinha. Shift soma, Alt tira. W varinha · L laço · Ctrl+D limpa.</p>
+    <p class="dica so-computador">Clique na peça para usar a varinha. Shift soma, Alt tira. W varinha · L laço · Ctrl+D limpa · Ctrl+X recorta.</p>
     <p class="dica so-toque">Toque rápido na peça = varinha. Use ＋ e − para somar ou tirar.</p>
   `;
 }
@@ -89,5 +98,6 @@ export function renderizarBarraSelecao(el, s) {
     <span class="conta-sel">${n ? `${n.toLocaleString('pt-BR')} sel.` : 'nada sel.'}</span>
     <button type="button" class="chip-sel${o.combinar === 'somar' ? ' ativo' : ''}" data-sel-combinar="${o.combinar === 'somar' ? 'nova' : 'somar'}" aria-pressed="${o.combinar === 'somar'}" aria-label="Somar à seleção">＋</button>
     <button type="button" class="chip-sel${o.combinar === 'tirar' ? ' ativo' : ''}" data-sel-combinar="${o.combinar === 'tirar' ? 'nova' : 'tirar'}" aria-pressed="${o.combinar === 'tirar'}" aria-label="Tirar da seleção">−</button>
+    <button type="button" class="chip-sel" data-recortar${n ? '' : ' disabled'} aria-label="Recortar a seleção" title="Recortar (Ctrl+X)">✂</button>
     <button type="button" class="chip-sel" data-sel-ajuste="limpar"${n ? '' : ' disabled'} aria-label="Limpar a seleção">✕</button>`;
 }

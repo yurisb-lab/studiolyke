@@ -6,6 +6,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import { nibblesParaTexto, pintarPorRegiao } from '../js/io/pintura-bambu.js';
+import { gravar3mf } from '../js/io/3mf-gravar.js';
+import { cilindro, pintada } from './modelos-recorte.mjs';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 export const PASTA_GERADOS = join(aqui, 'gerados');
@@ -354,6 +356,20 @@ export async function conferenciaPintura3mf() {
 }
 
 /** Grava os arquivos de teste em testes/gerados/ (só se ainda não existem). */
+/**
+ * "Perna" (cilindro fechado, branco) com o sapato azul pintado embaixo em pintura
+ * fina, com a linha da cor ondulada (passa por dentro dos triângulos). Etapa 1.6.
+ */
+export async function pernaSapato3mf() {
+  const corDe = (x, y, z) => (z < 10.3 + 1.2 * Math.sin(Math.atan2(y, x) * 3) ? 2 : 0);
+  const m = pintada(cilindro(6, 40, 48, 40), corDe, 4);
+  const { pedacos } = await gravar3mf(m);
+  const bytes = new Uint8Array(pedacos.reduce((s, p) => s + p.length, 0));
+  let o = 0;
+  for (const p of pedacos) { bytes.set(p, o); o += p.length; }
+  return bytes;
+}
+
 export async function gerarTodos({ pesado = true } = {}) {
   mkdirSync(PASTA_GERADOS, { recursive: true });
   const gravar = (nome, dados) => {
@@ -368,6 +384,7 @@ export async function gerarTodos({ pesado = true } = {}) {
     bambu: gravar('boneco-bambu.3mf', await bambu3mf()),
     projeto: gravar('projeto-bambu.3mf', await bambuProjeto3mf()),
     conferencia: gravar('conferencia-pintura.3mf', await conferenciaPintura3mf()),
+    pernaSapato: gravar('perna-sapato.3mf', await pernaSapato3mf()),
   };
   if (pesado) {
     // ~1 milhão de triângulos, ~50 MB: o "modelo pesado" do modo leve

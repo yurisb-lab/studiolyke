@@ -11,7 +11,8 @@ import { garantirEstrutura } from '../core/projeto.js';
 import { caixaDaMalha, caixasDosObjetos, transferiveis } from '../core/malha.js';
 import { simplificarMalha } from '../core/simplificar.js';
 import { prepararTela, atualizarResumo } from '../core/pintura.js';
-import { aplicarReceitas, transferiveisDasVoltas } from '../ops/index.js';
+import { aplicarReceitas, transferiveisDasVoltas, operacao } from '../ops/index.js';
+import { registrarBiblioteca, temBiblioteca } from '../core/bibliotecas.js';
 import { lerPacote } from '../core/pacote.js';
 import * as armazenamento from '../core/armazenamento.js';
 
@@ -34,6 +35,14 @@ async function obterJSZip() {
     if (!jszip) throw new Error('Não consegui carregar o leitor de ZIP (JSZip).');
   }
   return jszip;
+}
+
+/** Bibliotecas que as operações usam (o recorte usa o earcut). */
+async function carregarBibliotecasDasOperacoes() {
+  if (!temBiblioteca('earcut')) {
+    const m = await import(CDN.earcut);
+    registrarBiblioteca('earcut', m.default);
+  }
 }
 
 const avisar = (id, fase, fracao) => postMessage({ id, tipo: 'progresso', fase, fracao });
@@ -87,6 +96,7 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
     if (simplificarPara && trianguloOriginal > simplificarPara) {
       avisar(id, 'Simplificando o modelo…', 0);
       malha = simplificarMalha(await obterMeshopt(), malha, simplificarPara);
+      malha.simplificadoAoAbrir = true;
     }
     if (malha.pinturaCor) {
       avisar(id, 'Lendo a pintura…', 0);
@@ -95,6 +105,7 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
   }
   let resultado = { falhas: [], voltas: [] };
   if (receitas && receitas.length) {
+    await carregarBibliotecasDasOperacoes();
     resultado = aplicarReceitas(malha, receitas, {
       guardarVolta,
       aoProgresso: (f) => avisar(id, 'Refazendo os passos…', f),
@@ -146,12 +157,36 @@ async function exportar(id, { malha, miniatura }) {
   postMessage({ id, tipo: 'pronto', malha, arquivo, info: r.info }, transferiveis(malha));
 }
 
+/**
+ * Recebe a malha emprestada (transferida), aplica UMA operação pesada (ex.: o
+ * recorte), refaz a tela e devolve tudo. Se a operação falhar, a malha volta
+ * como estava (as operações só mexem nela no fim), com o erro.
+ */
+async function operar(id, { malha, receita, limiteTela }) {
+  avisar(id, 'Preparando…', 0);
+  await carregarBibliotecasDasOperacoes();
+  let r;
+  try {
+    avisar(id, receita.texto || 'Processando…', 0.1);
+    r = operacao(receita.tipo).aplicar(malha, receita.params, { guardarVolta: true });
+  } catch (erro) {
+    postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));
+    return;
+  }
+  if (malha.pinturaCor) atualizarResumo(malha);
+  const tela = await gerarTela(id, malha, limiteTela);
+  const caixa = caixaDaMalha(malha);
+  caixasDosObjetos(malha).forEach((t, i) => { malha.objetos[i].tamanho = t; });
+  postMessage({ id, tipo: 'pronto', malha, tela, caixa, info: r.info || null }, transferiveis(malha, tela));
+}
+
 self.onmessage = async (e) => {
   const { id, tipo, dados } = e.data;
   try {
     if (tipo === 'abrir') await abrir(id, dados);
     else if (tipo === 'tela') await refazerTela(id, dados);
     else if (tipo === 'exportar') await exportar(id, dados);
+    else if (tipo === 'operar') await operar(id, dados);
     else throw new Error(`Tarefa desconhecida: ${tipo}`);
   } catch (erro) {
     postMessage({ id, tipo: 'erro', mensagem: erro && erro.message ? erro.message : String(erro) });

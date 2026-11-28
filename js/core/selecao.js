@@ -392,6 +392,83 @@ export function varinha(malha, ctx, semente, opcoes) {
   return sel;
 }
 
+/**
+ * Área de cada filamento dentro da seleção (mm²): areas[F]. Pedaços da pintura fina contam
+ * pela área de cada pedaço.
+ */
+export function areasPorCor(malha, ctx, sel) {
+  const p = malha.posicoes, idx = malha.indices;
+  const fils = filamentosDasPartes(malha);
+  const cor = malha.pinturaCor;
+  const areas = new Float64Array(ESTADO_MAXIMO + 1);
+  for (let t = 0; t < sel.length; t++) {
+    const v = sel[t];
+    if (!v) continue;
+    const fil = fils[ctx.parteDe[t]];
+    const area = areaTriangulo(p, idx, t);
+    const e = cor ? corSimples(cor, t) : 0;
+    if (e === -1) {
+      const a = analisar(cor.codigos, cor.inicio[t], cor.inicio[t + 1]);
+      if (!a.valido) continue;
+      const F = v > MENOS ? v - MENOS : v;
+      for (let s = 0; s <= ESTADO_MAXIMO; s++) {
+        if (!(a.areas[s] > 0)) continue;
+        const ef = s > 0 ? s : fil;
+        const entra = v === INTEIRO || (v < MENOS ? ef === F : ef !== F);
+        if (entra) areas[ef] += area * a.areas[s];
+      }
+    } else {
+      const ef = e > 0 ? e : fil;
+      areas[ef] += area;
+    }
+  }
+  return areas;
+}
+
+/**
+ * Completa a seleção pela cor, sem olhar se está visível: a partir do que já está
+ * selecionado, cresce pela superfície por toda a região das cores principais da
+ * seleção (as que têm pelo menos 25% da área). Serve para o recorte pegar também
+ * o lado de trás de uma perna ou de um sapato selecionado pela frente.
+ */
+export function completarPelaCor(malha, ctx, sel) {
+  const areas = areasPorCor(malha, ctx, sel);
+  let total = 0;
+  for (let e = 1; e <= ESTADO_MAXIMO; e++) total += areas[e];
+  if (!(total > 0)) return sel.slice();
+  const fils = filamentosDasPartes(malha);
+  const cor = malha.pinturaCor;
+  const viz = ctx.viz;
+  let r = sel.slice();
+  for (let F = 1; F <= ESTADO_MAXIMO; F++) {
+    if (areas[F] < total * 0.25) continue;
+    const valor = (t) => quantoDaCor(cor, t, fils[ctx.parteDe[t]], F);
+    const n = sel.length;
+    const nova = new Uint8Array(n);
+    const fila = [];
+    for (let t = 0; t < n; t++) {
+      if (!sel[t]) continue;
+      const v = valor(t);
+      if (!v) continue;
+      nova[t] = v;
+      fila.push(t);
+    }
+    for (let i = 0; i < fila.length; i++) {
+      const t = fila[i];
+      for (let k = 0; k < 3; k++) {
+        const u = viz[t * 3 + k];
+        if (u < 0 || nova[u]) continue;
+        const v = valor(u);
+        if (!v) continue;
+        nova[u] = v;
+        fila.push(u);
+      }
+    }
+    r = combinar(r, nova, 'somar');
+  }
+  return r;
+}
+
 // ---------------------------------------------------------------------------
 // laço
 
