@@ -78,6 +78,11 @@ function editor(malha, passo) {
     campos = `<label><span class="rotulo">Cor</span><select class="seletor-filamento" data-campo="de">${de}</select></label>
       <label><span class="rotulo">por</span><select class="seletor-filamento" data-campo="para">${para}</select></label>
       <label class="largo"><span class="rotulo">em</span><select class="seletor-filamento" data-campo="parteIndice">${onde}</select></label>`;
+  } else if (passo.tipo === 'recortar') {
+    const opc = (v, t) => `<option value="${v}"${(p.posicao || 'deitada') === v ? ' selected' : ''}>${t}</option>`;
+    campos = `<label class="largo"><span class="rotulo">Peça</span><select class="seletor-filamento" data-campo="posicao">${opc('deitada', 'deitada ao lado')}${opc('no-lugar', 'no lugar (montada)')}</select></label>
+      <label class="largo"><input type="checkbox" data-campo="completar"${p.completar !== false ? ' checked' : ''}> completar pela cor (lado de trás)</label>
+      <label class="largo"><input type="checkbox" data-campo="fecharBuracos"${p.fecharBuracos !== false ? ' checked' : ''}> levar junto as manchas pequenas</label>`;
   }
   return `<div class="editor-passo" data-editor="${passo.id}">${campos}
     <div class="editor-botoes"><button type="button" class="botao principal" data-aplicar-edicao>Aplicar</button>
@@ -96,6 +101,13 @@ export function lerEditor(el, passo) {
       para: Number(campo('para').value),
       parteIndice: onde === '' ? null : Number(onde),
       nome: onde === '' ? null : campo('parteIndice').selectedOptions[0].textContent,
+    };
+  }
+  if (passo.tipo === 'recortar') {
+    return {
+      posicao: campo('posicao').value === 'no-lugar' ? 'no-lugar' : 'deitada',
+      completar: campo('completar').checked,
+      fecharBuracos: campo('fecharBuracos').checked,
     };
   }
   return {};

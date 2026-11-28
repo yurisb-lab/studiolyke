@@ -2,7 +2,7 @@
 //   Ctrl+O abrir · Ctrl+E exportar 3MF · Ctrl+S salvar projeto
 //   Ctrl+Z desfazer · Ctrl+Y ou Ctrl+Shift+Z refazer
 //   F enquadrar · 0/1/3/7 vistas · P mostrar/esconder a pintura
-//   Seleção: W varinha · L laço · Ctrl+D limpar · Ctrl+A tudo · Ctrl+I inverter
+//   Seleção: W varinha · L laço · Ctrl+D limpar · Ctrl+A tudo · Ctrl+I inverter · Ctrl+X recortar
 
 export function ligarAtalhos(acoes) {
   document.addEventListener('keydown', (e) => {
@@ -36,6 +36,11 @@ export function ligarAtalhos(acoes) {
       return;
     }
     const sel = acoes.selecao || {};
+    if (ctrl && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'x' && acoes.selecao && acoes.selecao.recortar) {
+      e.preventDefault();
+      acoes.selecao.recortar();
+      return;
+    }
     if (ctrl && !e.altKey && ['d', 'a', 'i'].includes(e.key.toLowerCase())) {
       e.preventDefault();
       const f = { d: sel.limpar, a: sel.tudo, i: sel.inverter }[e.key.toLowerCase()];

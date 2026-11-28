@@ -4,15 +4,19 @@
 //   aplicar(malha, receita, { guardarVolta }) -> { volta, voltaBytes, tela, ... }
 //   desfazer(malha, receita, volta)            (quando há volta guardada)
 //   naTela(tela, receita)                      (opcional: atualiza a tela sem refazer)
-//   pesada                                     (opcional: grava ponto de restauração)
+//   pesada                                     (opcional: roda no worker, grava ponto de
+//                                              restauração; refazer = reabrir pelo ponto)
+//   limpaSelecao                               (opcional: muda os triângulos; a seleção de antes não vale mais)
 // O histórico guarda só a receita { tipo, params }; refazer = aplicar as receitas de novo.
 
 import { filamento } from './filamento.js';
 import { pinturaTrocar } from './pintura-trocar.js';
+import { recortar } from './recortar.js';
 
 export const OPERACOES = {
   [filamento.tipo]: filamento,
   [pinturaTrocar.tipo]: pinturaTrocar,
+  [recortar.tipo]: recortar,
 };
 
 export function operacao(tipo) {

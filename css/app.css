@@ -627,6 +627,7 @@ h3 {
 .campo-faixa input { width: 100%; min-height: 32px; accent-color: var(--destaque); }
 .info-selecao { margin: 0; font-size: 13.5px; color: var(--texto); font-variant-numeric: tabular-nums; }
 .ajustes-selecao { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.botao-recortar { width: 100%; margin-top: 8px; }
 .ajustes-selecao .botao { min-height: 38px; padding: 0 8px; font-size: 13.5px; }
 @media (pointer: coarse) { .ajustes-selecao .botao { min-height: var(--toque); } }
 .campo-mm { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--texto-2); }

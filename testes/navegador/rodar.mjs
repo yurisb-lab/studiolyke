@@ -860,6 +860,120 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- recortar pela cor (etapa 1.6) ----------------
+    console.log('\n[recortar pela cor]');
+    if (rodar('recortar')) {
+      /** Um ponto da frente do sapato azul (triângulo todo azul, virado para -y). */
+      const pontoAzul = async (pg) => naTela(pg, await pg.evaluate(async () => {
+        const { corSimples } = await import('./js/core/pintura.js');
+        const m = window.__fatiador.estado.malha;
+        let melhor = null;
+        for (let t = 0; t < m.indices.length / 3; t++) {
+          if (corSimples(m.pinturaCor, t) !== 2) continue;
+          const c = [0, 1, 2].map((e) => (m.posicoes[m.indices[t * 3] * 3 + e] + m.posicoes[m.indices[t * 3 + 1] * 3 + e] + m.posicoes[m.indices[t * 3 + 2] * 3 + e]) / 3);
+          if (c[2] < 3 || c[2] > 7) continue;
+          if (!melhor || c[1] < melhor[1]) melhor = c;
+        }
+        return melhor;
+      }));
+      const resumoRecorte = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, h = f.estado.historico;
+        // cada objeto fechado: cada lado uma vez em cada sentido
+        const fechados = m.objetos.map((o) => {
+          const lados = new Map();
+          for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+            for (let e = 0; e < 3; e++) {
+              const k = m.indices[t * 3 + e] * 4194304 + m.indices[t * 3 + (e + 1) % 3];
+              lados.set(k, (lados.get(k) || 0) + 1);
+            }
+          }
+          for (const [k, n] of lados) {
+            const a = Math.floor(k / 4194304), b = k % 4194304;
+            if (n !== 1 || lados.get(b * 4194304 + a) !== 1) return false;
+          }
+          return true;
+        });
+        return {
+          objetos: m.objetos.map((o) => o.nome),
+          filamentos: m.objetos.map((o) => o.extrusora),
+          fechados,
+          placa: m.placas[0].objetos.join(),
+          passos: h.passos.map((p) => p.tipo).join(),
+          posicao: h.posicao,
+          selecao: f.estado.sel.mascara ? 1 : 0,
+          botao: !document.querySelector('#conteudo-selecao [data-recortar]').disabled,
+        };
+      });
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, arq.pernaSapato);
+      await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('frente'));
+      await pagina.waitForTimeout(100);
+      let r = await resumoRecorte(pagina);
+      confere(!r.botao, '"Recortar seleção" fica desligado sem seleção');
+      await pagina.click('[data-sel-modo="cor"]');
+      const azul = await pontoAzul(pagina);
+      await pagina.mouse.click(azul.x, azul.y);
+      const s = await infoSelecao(pagina);
+      confere(s.triangulos > 0 && s.pedacos > 0, `varinha no sapato azul (${s.triangulos} triângulos, ${s.pedacos} na borda da pintura fina)`);
+      r = await resumoRecorte(pagina);
+      confere(r.botao, '"Recortar seleção" liga com a seleção');
+      const t0 = Date.now();
+      await pagina.click('#conteudo-selecao [data-recortar]');
+      await esperarLivre(pagina);
+      r = await resumoRecorte(pagina);
+      confere(r.objetos.length === 2 && r.filamentos.join() === '1,2' && r.fechados.every(Boolean),
+        `recorte (${Date.now() - t0} ms): o sapato vira um objeto azul e o corpo fica branco, os dois fechados`, JSON.stringify(r));
+      confere(r.placa === '0,1' && r.passos.endsWith('recortar') && !r.selecao, 'a peça vai para a mesma placa, o passo entra no histórico e a seleção limpa', JSON.stringify(r));
+      confere(/Recortado/.test(await pagina.textContent('#avisos')), 'aviso de "Recortado" na tela');
+      await pagina.screenshot({ path: join(RESULTADOS, 'recorte-pc.png') });
+      // desfazer reabre o original; refazer usa o ponto de restauração
+      await pagina.waitForFunction(() => window.__fatiador.estado.historico.pontos.size > 0, null, { timeout: 30000 });
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
+      r = await resumoRecorte(pagina);
+      confere(r.objetos.length === 1, 'Ctrl+Z desfaz o recorte (volta a uma peça só)', JSON.stringify(r));
+      await pagina.keyboard.press('Control+y');
+      await esperarLivre(pagina);
+      r = await resumoRecorte(pagina);
+      confere(r.objetos.length === 2 && r.fechados.every(Boolean), 'Ctrl+Y refaz o recorte (pelo ponto de restauração)', JSON.stringify(r));
+      // erro: a peça inteira selecionada não recorta, e o modelo continua o mesmo
+      await pagina.click('[data-sel-modo="casca"]');
+      await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('iso'));
+      await pagina.waitForTimeout(100);
+      const topo = await pontoDoTopo(pagina, 0);
+      await pagina.mouse.click(topo.x, topo.y);
+      await pagina.keyboard.press('Control+x');
+      await esperarLivre(pagina);
+      r = await resumoRecorte(pagina);
+      confere(r.objetos.length === 2 && /inteir/.test(await pagina.textContent('#avisos')), 'Ctrl+X com a peça inteira selecionada explica e não muda nada', JSON.stringify(r));
+      // exportar: dois objetos com o filamento de cada um
+      const baixado = await exportar(pagina, () => pagina.keyboard.press('Control+e'));
+      await conferirXml(pagina, baixado.buffer, 'recorte');
+      const volta = await ler3mf(baixado.buffer, JSZip);
+      confere(volta.objetos.length === 2 && volta.objetos.map((o) => o.extrusora).join() === '1,2', `3MF exportado com o corpo e o sapato (${baixado.nome})`);
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+
+      // ---- celular: toque no sapato e ✂ na barrinha ----
+      const cel = await abrirApp(navegador, base, APARELHOS.s23);
+      const pg = cel.pagina;
+      await abrirModelo(pg, arq.pernaSapato);
+      await pg.evaluate(() => { window.__fatiador.visualizador.enquadrar('frente'); window.__fatiador.mudarOpcaoSelecao({ modo: 'cor', recPosicao: 'no-lugar' }); });
+      await pg.waitForTimeout(100);
+      const az = await pontoAzul(pg);
+      await pg.touchscreen.tap(az.x, az.y);
+      await pg.waitForTimeout(150);
+      const pequenos = await alvosPequenos(pg);
+      confere(pequenos.length === 0, 'S23: barrinha com ✂ e alvos de 44 px', pequenos.join(', '));
+      await pg.locator('#barra-selecao [data-recortar]').tap();
+      await esperarLivre(pg);
+      r = await resumoRecorte(pg);
+      confere(r.objetos.length === 2 && r.fechados.every(Boolean), 'S23: toque no sapato + ✂ recorta (peça no lugar)', JSON.stringify(r));
+      await pg.screenshot({ path: join(RESULTADOS, 'recorte-celular.png') });
+      confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
     // ---------------- tablet ----------------
     console.log('\n[tablet]');
     if (rodar('tablet')) {

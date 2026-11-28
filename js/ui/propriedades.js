@@ -39,7 +39,7 @@ export function renderizarModelo(el, estado) {
       <dt>Medidas</dt><dd id="info-medidas">${mm(c.tamanho[0])} × ${mm(c.tamanho[1])} × ${mm(c.tamanho[2])} mm</dd>
       <dt>Triângulos</dt><dd id="info-triangulos" data-valor="${tri}">${formatarNumero(tri)}</dd>
       <dt>Na tela</dt><dd id="info-tela" data-valor="${naTela}">${textoNaTela(estado, naTela)}</dd>
-      ${m.trianguloOriginal && m.trianguloOriginal !== tri ? `<dt>Original</dt><dd>${formatarNumero(m.trianguloOriginal)} <span class="nota">(simplificado ao abrir)</span></dd>` : ''}
+      ${m.simplificadoAoAbrir && m.trianguloOriginal && m.trianguloOriginal !== tri ? `<dt>Original</dt><dd>${formatarNumero(m.trianguloOriginal)} <span class="nota">(simplificado ao abrir)</span></dd>` : ''}
     </dl>
     <p>${situacaoMesa}</p>
     ${htmlFilamentos(m)}

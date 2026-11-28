@@ -1,7 +1,7 @@
 // Configurações gerais do Fatiador L.Y.K.E 3D.
 // Nenhum segredo fica aqui (nem em lugar nenhum do código).
 
-export const VERSAO = 'v0.0.5';
+export const VERSAO = 'v0.0.6';
 
 // Bibliotecas pelo CDN, sempre com versão fixa.
 // O importmap do index.html usa os mesmos endereços; os Web Workers não enxergam
@@ -11,6 +11,7 @@ export const CDN = {
   threeAddons: 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/',
   meshoptSimplificador: 'https://cdn.jsdelivr.net/npm/meshoptimizer@1.3.0/meshopt_simplifier.js',
   jszip: 'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js',
+  earcut: 'https://cdn.jsdelivr.net/npm/earcut@3.0.2/src/earcut.js',
 };
 
 // Google Drive (para depois): ID de cliente OAuth com escopo drive.file.

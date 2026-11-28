@@ -78,6 +78,26 @@ export class Historico {
     return { passo, resultado: r };
   }
 
+  /**
+   * Guarda um passo de uma operação que já foi aplicada fora daqui (as pesadas,
+   * no worker). Corta o "refazer", como aplicarNovo.
+   */
+  registrarFeito(tipo, params, resultado = {}) {
+    const op = operacao(tipo);
+    const passo = {
+      id: novoId(),
+      tipo,
+      params,
+      rotulo: op.rotulo(params),
+      quando: Date.now(),
+      erro: null,
+      volta: resultado.volta || null,
+      voltaBytes: resultado.volta ? resultado.voltaBytes || 0 : 0,
+    };
+    this._acrescentar(passo);
+    return passo;
+  }
+
   /** Guarda um passo de seleção (a seleção já pronta, compacta; null = sem seleção). */
   registrarSelecao(selecao, rotulo) {
     const passo = {
@@ -116,7 +136,8 @@ export class Historico {
       }
     }
     // Seleções antigas saem (o modelo não depende delas); a seleção em vigor fica.
-    const emVigor = this._indiceSelecaoEm(this.posicao);
+    const iv = this._indiceSelecaoEm(this.posicao);
+    const emVigor = iv === -2 ? this.posicao : iv; // -2: um recorte limpou a seleção
     const contar = () => {
       let bytes = 0, n = 0;
       for (const p of this.passos) if (p.tipo === 'selecao') { bytes += p.selecaoBytes || 0; n++; }
@@ -133,14 +154,20 @@ export class Historico {
     }
   }
 
+  /** Passo de seleção em vigor na posição: índice, -1 = a inicial, -2 = nenhuma (um recorte limpou). */
   _indiceSelecaoEm(pos) {
-    for (let i = Math.min(pos, this.passos.length) - 1; i >= 0; i--) if (this.passos[i].tipo === 'selecao') return i;
+    for (let i = Math.min(pos, this.passos.length) - 1; i >= 0; i--) {
+      const p = this.passos[i];
+      if (p.tipo === 'selecao') return i;
+      if (!p.erro && limpaSelecao(p)) return -2;
+    }
     return -1;
   }
 
   /** A seleção em vigor numa posição do histórico (null = nenhuma). */
   selecaoEm(pos = this.posicao) {
     const i = this._indiceSelecaoEm(pos);
+    if (i === -2) return null;
     return i < 0 ? this.selecaoInicial : this.passos[i].selecao;
   }
 
@@ -162,7 +189,10 @@ export class Historico {
     } else {
       for (let i = this.posicao; i < alvo; i++) {
         const p = this.passos[i];
-        if (ehModelo(p)) lista.push({ passo: p, acao: 'aplicar' });
+        if (!ehModelo(p)) continue;
+        // operação pesada: refaz no worker (pelo ponto de restauração, se houver)
+        if (ehPesada(p)) return { reabrir: true, alvo };
+        lista.push({ passo: p, acao: 'aplicar' });
       }
     }
     return { passos: lista, alvo };
@@ -277,6 +307,15 @@ export class Historico {
     for (const p of this.passos) b += (p.voltaBytes || 0) + (p.selecaoBytes || 0);
     return b;
   }
+}
+
+function ehPesada(passo) {
+  try { return !!operacao(passo.tipo).pesada; } catch { return false; }
+}
+
+function limpaSelecao(passo) {
+  if (!ehModelo(passo)) return false;
+  try { return !!operacao(passo.tipo).limpaSelecao; } catch { return false; }
 }
 
 function bytesDe(obj) {

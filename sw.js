@@ -3,7 +3,7 @@
 // a cópia guardada quando estiver sem internet.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.0.5'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.0.6'; // igual a js/config.js (um teste confere)
 const CACHE_APP = `fatiador-app-${VERSAO}`;
 const CACHE_CDN = 'fatiador-cdn';
 
@@ -15,9 +15,11 @@ const ARQUIVOS_APP = [
   'js/app.js',
   'js/config.js',
   'js/core/armazenamento.js',
+  'js/core/bibliotecas.js',
   'js/core/capacidade.js',
   'js/core/historico.js',
   'js/core/malha.js',
+  'js/core/membrana.js',
   'js/core/memoria.js',
   'js/core/pacote.js',
   'js/core/pintura.js',
@@ -38,6 +40,7 @@ const ARQUIVOS_APP = [
   'js/ops/filamento.js',
   'js/ops/index.js',
   'js/ops/pintura-trocar.js',
+  'js/ops/recortar.js',
   'js/ui/atalhos.js',
   'js/ui/dialogo-projetos.js',
   'js/ui/gestos.js',
@@ -58,6 +61,7 @@ const ARQUIVOS_CDN = [
   'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js',
   'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js',
   'https://cdn.jsdelivr.net/npm/meshoptimizer@1.3.0/meshopt_simplifier.js',
+  'https://cdn.jsdelivr.net/npm/earcut@3.0.2/src/earcut.js',
   'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js',
 ];
 
