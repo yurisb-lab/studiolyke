@@ -614,6 +614,17 @@ h3 {
 .editor-passo label { display: grid; gap: 4px; }
 .editor-passo label.largo, .editor-botoes { grid-column: 1 / -1; }
 .editor-passo .seletor-filamento { width: 100%; }
+.editor-passo .campo-edicao {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: var(--raio);
+  border: 1px solid var(--borda);
+  background: var(--painel-2);
+  color: var(--texto);
+  font: inherit;
+}
+@media (pointer: coarse) { .editor-passo .campo-edicao { min-height: var(--toque); } }
 .editor-botoes { display: flex; gap: 8px; }
 
 /* ---------- seleção ---------- */
@@ -668,6 +679,11 @@ h3 {
   white-space: nowrap;
 }
 .barra-selecao[hidden] { display: none; }
+.barra-corte { left: 8px; right: 8px; transform: none; width: fit-content; max-width: calc(100% - 16px); margin: 0 auto; flex-wrap: wrap; justify-content: center; border-radius: 24px; }
+@media (max-width: 699px) {
+  /* celular: a posição do plano vai numa linha só dela, em cima dos botões */
+  .barra-corte #barra-corte-valor { order: -1; flex-basis: 100%; text-align: center; padding: 2px 0; }
+}
 .chip-sel {
   min-width: 36px;
   min-height: 36px;
@@ -699,6 +715,50 @@ h3 {
   stroke-dasharray: 6 4;
   stroke-linejoin: round;
 }
+
+/* ---------- corte (etapa 1.7) ---------- */
+
+#conteudo-corte { display: grid; gap: 8px; }
+#conteudo-corte > * { min-width: 0; }
+#conteudo-corte .segmentos { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+#conteudo-corte h3 { margin: 8px 0 0; }
+#conteudo-corte .dica, #conteudo-corte .nota { margin: 0; }
+.campo-linha { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--texto-2); }
+.campo-linha > span:first-child { flex: none; }
+.campo-linha select { flex: 1; min-width: 0; }
+.campo-linha .campo-mm { flex: 1; justify-content: flex-end; }
+.mover-plano { display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px; align-items: center; }
+.mover-plano .botao { min-height: 38px; padding: 0 10px; font-size: 15px; }
+.mover-plano .campo-mm { grid-column: auto; justify-content: center; }
+.mover-plano .campo-mm input { width: 100%; text-align: right; }
+@media (pointer: coarse) { .mover-plano .botao { min-height: var(--toque); min-width: var(--toque); } }
+.faixa-corte { width: 100%; min-height: 32px; accent-color: var(--destaque); }
+.info-corte { margin: 0; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.avisos-corte { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.avisos-corte li {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--atencao) 10%, transparent);
+  color: #f5dc9c;
+  font-size: 13px;
+}
+.ajustes-pino { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ajustes-pino .campo-mm { grid-column: auto; }
+.ajustes-pino .campo-mm input { width: 62px; }
+.campo-mm .pre { color: var(--texto-2); }
+.segmentos.pequenos { flex: 1; min-width: 140px; }
+.segmentos.pequenos .segmento { min-height: 36px; }
+@media (pointer: coarse) { .segmentos.pequenos .segmento { min-height: var(--toque); } }
+.botao-cortar { width: 100%; margin-top: 4px; }
+.atalhos-comando { display: flex; flex-wrap: wrap; gap: 6px; }
+.medidor-pe { display: grid; gap: 4px; font-size: 13.5px; }
+.medidor-pe p { margin: 0; }
+.barra-pe { position: relative; height: 8px; border-radius: 4px; background: var(--painel-2); overflow: visible; }
+.barra-pe span { display: block; height: 100%; border-radius: 4px; background: var(--ok); }
+.barra-pe i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--texto-2); }
+.medidor-pe[data-nivel="atencao"] .barra-pe span { background: var(--atencao); }
+.medidor-pe[data-nivel="perigo"] .barra-pe span { background: var(--perigo); }
+.medidor-pe[data-nivel="perigo"] p:first-of-type strong { color: var(--perigo); }
 
 /* ---------- projetos ---------- */
 

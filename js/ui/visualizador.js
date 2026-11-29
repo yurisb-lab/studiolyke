@@ -13,6 +13,8 @@ const COR_GRADE = 0x2f343c;
 const COR_GRADE_FORTE = 0x3d444f;
 const COR_BORDA = 0x59616e;
 const COR_SELECAO = 0xff8a3d; // a cor de destaque do app
+const COR_CORTE = 0x4cc3ff; // o plano de corte
+const COR_SECAO = 0xffffff; // o contorno do corte
 
 // Profundidade para a seleção: distância da câmera (mm) / longe, guardada em 24 bits (RGB).
 const PROFUNDIDADE_VERTICE = `
@@ -82,6 +84,7 @@ export class Visualizador {
     this.peca = null;
     this.detalhe = null; // pedaços reais da pintura fina (malha à parte)
     this.selecao = null; // destaque da seleção (grupo com 2 malhas)
+    this.corte = null; // plano(s) de corte e o contorno (grupo)
     this.caixa = null;
     this.trianguloNaTela = 0;
     this.bytesGpu = 0;
@@ -181,6 +184,7 @@ export class Visualizador {
   /** Tira a peça da tela e libera a memória da placa de vídeo. */
   limpar() {
     this.limparSelecao();
+    this.limparCorte();
     if (this.peca) {
       this.grupoModelo.remove(this.peca);
       this.peca.geometry.dispose();
@@ -621,6 +625,133 @@ export class Visualizador {
     let n = 0;
     for (const m of this.selecao.children) n += m.geometry.index ? m.geometry.index.count / 3 : m.geometry.attributes.position.count / 3;
     return n;
+  }
+
+  // --- corte ---------------------------------------------------------------
+
+  /**
+   * Mostra os planos de corte ({ origem, normal }, em mm) e o contorno da seção
+   * (segmentos: Float32Array, 6 por segmento). centro/tamanho: da peça, para o
+   * tamanho do quadro. O primeiro plano ganha a alça (para arrastar).
+   */
+  mostrarCorte({ planos, centro, tamanho, segmentos = null, cor = COR_CORTE }) {
+    this.limparCorte();
+    if (!planos || !planos.length) return;
+    if (!this._geoPlano) {
+      this._geoPlano = new THREE.PlaneGeometry(1, 1);
+      this._geoBordaPlano = new THREE.EdgesGeometry(this._geoPlano);
+    }
+    const mats = this._materiaisCorte || (this._materiaisCorte = new Map());
+    if (!mats.has(cor)) {
+      mats.set(cor, {
+        plano: new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }),
+        borda: new THREE.LineBasicMaterial({ color: cor }),
+        alca: new THREE.MeshBasicMaterial({ color: cor, depthTest: false, transparent: true, opacity: 0.95 }),
+      });
+    }
+    const m = mats.get(cor);
+    const g = new THREE.Group();
+    g.name = 'corte';
+    const lado = Math.max(tamanho, 1);
+    const descartar = [];
+    planos.forEach((pl, i) => {
+      const n = new THREE.Vector3(...pl.normal).normalize();
+      const o = new THREE.Vector3(...pl.origem);
+      const c = new THREE.Vector3(...centro);
+      c.addScaledVector(n, -n.dot(c.clone().sub(o)));
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+      const quad = new THREE.Mesh(this._geoPlano, m.plano);
+      const borda = new THREE.LineSegments(this._geoBordaPlano, m.borda);
+      for (const x of [quad, borda]) { x.scale.set(lado, lado, 1); x.quaternion.copy(q); x.position.copy(c); x.renderOrder = 3; }
+      quad.userData.plano = i;
+      g.add(quad, borda);
+      if (i === 0) {
+        // alça: seta da normal com uma bolinha na ponta (arrastar move o plano)
+        const ponta = c.clone().addScaledVector(n, lado * 0.16);
+        const geoSeta = new THREE.BufferGeometry().setFromPoints([c, ponta]);
+        const seta = new THREE.Line(geoSeta, m.borda);
+        const geoBola = new THREE.SphereGeometry(Math.max(0.6, lado * 0.022), 16, 12);
+        const bola = new THREE.Mesh(geoBola, m.alca);
+        bola.position.copy(ponta);
+        bola.renderOrder = 6;
+        seta.renderOrder = 6;
+        descartar.push(geoSeta, geoBola);
+        g.add(seta, bola);
+        g.userData.alca = ponta.clone();
+        g.userData.centro = c.clone();
+      }
+    });
+    if (segmentos && segmentos.length) {
+      if (!this._matSecao) this._matSecao = new THREE.LineBasicMaterial({ color: COR_SECAO, depthTest: false, transparent: true, opacity: 0.95 });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(segmentos, 3));
+      const l = new THREE.LineSegments(geo, this._matSecao);
+      l.renderOrder = 7;
+      descartar.push(geo);
+      g.add(l);
+    }
+    g.userData.descartar = descartar;
+    this.corte = g;
+    this.grupoModelo.add(g);
+    this.desenhar();
+  }
+
+  limparCorte() {
+    if (!this.corte) return;
+    this.grupoModelo.remove(this.corte);
+    for (const geo of this.corte.userData.descartar || []) geo.dispose();
+    this.corte = null;
+    this.desenhar();
+  }
+
+  /** Ponto (clientX, clientY) em pixels da tela de um ponto do modelo (mm). */
+  _naTela(p) {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    this.camera.updateMatrixWorld(true);
+    const v = new THREE.Vector3(p[0], p[1], p[2]).add(this.grupoModelo.position).project(this.camera);
+    return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
+  }
+
+  /**
+   * O ponteiro está na alça do plano (ou no plano, sem a peça na frente)?
+   * distanciaPeca: distância até a peça nesse ponto (ou uma função que calcula, só se precisar).
+   * Devolve null ou { pixelsPorMm: [dx, dy] } (quanto a tela anda por 1 mm na normal).
+   */
+  pegarPlano(clientX, clientY, normal, distanciaPeca = Infinity) {
+    if (!this.corte || !this.corte.userData.alca) return null;
+    const alca = this.corte.userData.alca, c = this.corte.userData.centro;
+    const pa = this._naTela([alca.x, alca.y, alca.z]);
+    const pc = this._naTela([c.x, c.y, c.z]);
+    const pn = this._naTela([c.x + normal[0], c.y + normal[1], c.z + normal[2]]);
+    const porMm = [pn[0] - pc[0], pn[1] - pc[1]];
+    const perto = Math.hypot(clientX - pa[0], clientY - pa[1]) <= 30;
+    if (!perto) {
+      // no quadro do plano, sem a peça na frente
+      const r = this.renderer.domElement.getBoundingClientRect();
+      const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+      const raio = new THREE.Raycaster();
+      raio.setFromCamera(ndc, this.camera);
+      const quads = this.corte.children.filter((x) => x.userData.plano === 0);
+      const hit = raio.intersectObjects(quads, false)[0];
+      if (!hit) return null;
+      const peca = typeof distanciaPeca === 'function' ? distanciaPeca() : distanciaPeca;
+      if (hit.distance > peca) return null;
+    }
+    if (Math.hypot(porMm[0], porMm[1]) < 1e-6) return null; // plano de frente para a câmera: não dá para arrastar
+    return { pixelsPorMm: porMm };
+  }
+
+  /** Planos na tela (para os testes). */
+  planosNaTela() {
+    if (!this.corte) return 0;
+    return this.corte.children.filter((x) => x.userData.plano != null).length;
+  }
+
+  /** Segmentos do contorno do corte na tela (para os testes). */
+  segmentosNaTela() {
+    if (!this.corte) return 0;
+    const l = this.corte.children.find((x) => x.isLineSegments && x.material === this._matSecao);
+    return l ? l.geometry.attributes.position.count / 2 : 0;
   }
 
   /** Com o laço ligado, o arrastar de um dedo / botão esquerdo desenha em vez de girar. */

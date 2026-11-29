@@ -258,14 +258,22 @@ export function membranaPlanaComFuros(lacos, earcut, normal = null, tol = 0) {
   });
   const lista = earcut(dados, furos.length ? furos : undefined);
   if (!lista.length) return null;
-  let soma = 0;
-  const tris = new Uint32Array(lista.length);
+  // O earcut devolve todos os triângulos no mesmo sentido: vira todos juntos para o
+  // lado da borda (i -> i+1). Virar um por um erraria nos triângulos quase sem área
+  // (pontos quase alinhados), cujo sinal da área é só arredondamento.
+  let soma = 0, somaAssinada = 0;
   for (let k = 0; k < lista.length; k += 3) {
-    let a = lista[k], b = lista[k + 1], c = lista[k + 2];
+    const a = lista[k], b = lista[k + 1], c = lista[k + 2];
     const s2 = ((dados[b * 2] - dados[a * 2]) * (dados[c * 2 + 1] - dados[a * 2 + 1]) - (dados[c * 2] - dados[a * 2]) * (dados[b * 2 + 1] - dados[a * 2 + 1])) / 2;
     soma += Math.abs(s2);
-    // vira cada triângulo para o lado da borda (i -> i+1)
-    if ((s2 > 0 ? 1 : -1) !== sinal) { const x = b; b = c; c = x; }
+    somaAssinada += s2;
+  }
+  const virar = (somaAssinada > 0 ? 1 : -1) !== sinal;
+  const tris = new Uint32Array(lista.length);
+  for (let k = 0; k < lista.length; k += 3) {
+    const a = lista[k];
+    let b = lista[k + 1], c = lista[k + 2];
+    if (virar) { const x = b; b = c; c = x; }
     tris[k] = mapa[a]; tris[k + 1] = mapa[b]; tris[k + 2] = mapa[c];
   }
   // a triangulação cobre o polígono inteiro (menos os furos)?

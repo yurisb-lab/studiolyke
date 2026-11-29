@@ -83,6 +83,16 @@ function editor(malha, passo) {
     campos = `<label class="largo"><span class="rotulo">Peça</span><select class="seletor-filamento" data-campo="posicao">${opc('deitada', 'deitada ao lado')}${opc('no-lugar', 'no lugar (montada)')}</select></label>
       <label class="largo"><input type="checkbox" data-campo="completar"${p.completar !== false ? ' checked' : ''}> completar pela cor (lado de trás)</label>
       <label class="largo"><input type="checkbox" data-campo="fecharBuracos"${p.fecharBuracos !== false ? ' checked' : ''}> levar junto as manchas pequenas</label>`;
+  } else if (passo.tipo === 'cortar') {
+    const opc = (v, t) => `<option value="${v}"${(p.posicao || 'deitada') === v ? ' selected' : ''}>${t}</option>`;
+    const pino = p.pino || {};
+    campos = `<label class="largo"><span class="rotulo">Partes</span><select class="seletor-filamento" data-campo="posicao">${opc('deitada', 'deitadas pela face cortada')}${opc('no-lugar', 'no lugar (montadas)')}</select></label>
+      <label class="largo"><span class="rotulo">Mover ${(p.planos || []).length > 1 ? 'os planos' : 'o plano'} (mm, + ou −)</span><input type="number" class="campo-edicao" data-campo="mover" step="0.1" value="0" inputmode="decimal"></label>
+      <label class="largo"><input type="checkbox" data-campo="pino"${p.pino ? ' checked' : ''}> pino de encaixe</label>
+      <label><span class="rotulo">Ø do pino (mm)</span><input type="number" class="campo-edicao" data-campo="diametro" min="3" max="12" step="0.5" value="${pino.diametro || 5}" inputmode="decimal"></label>
+      <label><span class="rotulo">Comprimento (mm)</span><input type="number" class="campo-edicao" data-campo="comprimento" min="6" max="40" step="1" value="${pino.comprimento || 12}" inputmode="decimal"></label>`;
+  } else if (passo.tipo === 'por-de-pe') {
+    campos = `<label class="largo"><span class="rotulo">Cortar embaixo (mm)</span><input type="number" class="campo-edicao" data-campo="corte" min="0" max="30" step="0.1" value="${p.corte || 0}" inputmode="decimal"></label>`;
   }
   return `<div class="editor-passo" data-editor="${passo.id}">${campos}
     <div class="editor-botoes"><button type="button" class="botao principal" data-aplicar-edicao>Aplicar</button>
@@ -109,6 +119,27 @@ export function lerEditor(el, passo) {
       completar: campo('completar').checked,
       fecharBuracos: campo('fecharBuracos').checked,
     };
+  }
+  if (passo.tipo === 'cortar') {
+    const num = (nome, padrao) => { const v = Number(String(campo(nome).value).replace(',', '.')); return Number.isFinite(v) ? v : padrao; };
+    const d = num('mover', 0);
+    const p = passo.params;
+    const planos = (p.planos || []).map((pl) => {
+      const l = Math.hypot(...pl.normal) || 1;
+      return { origem: pl.origem.map((x, e) => x + (pl.normal[e] / l) * d), normal: [...pl.normal] };
+    });
+    // "em Z = 40 mm" acompanha o plano
+    const nome = d && p.nome ? p.nome.replace(/([XYZ]) = (-?[\d.,]+) mm/, (_, e, v) => `${e} = ${(Number(v.replace(/\./g, '').replace(',', '.')) + d).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mm`) : p.nome;
+    return {
+      planos,
+      nome,
+      posicao: campo('posicao').value === 'no-lugar' ? 'no-lugar' : 'deitada',
+      pino: campo('pino').checked ? { ...(p.pino || {}), diametro: Math.min(12, Math.max(3, num('diametro', 5))), comprimento: Math.min(40, Math.max(6, num('comprimento', 12))), quantos: (p.pino && p.pino.quantos) || 'auto' } : null,
+    };
+  }
+  if (passo.tipo === 'por-de-pe') {
+    const v = Number(String(campo('corte').value).replace(',', '.'));
+    return { corte: Number.isFinite(v) ? Math.min(30, Math.max(0, v)) : passo.params.corte };
   }
   return {};
 }

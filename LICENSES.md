@@ -28,6 +28,8 @@ O Bambu Studio (AGPL) foi usado só como programa, para fatiar e conferir os 3MF
 
 A membrana do recorte pela cor (`js/core/membrana.js`, etapa 1.6) e o recorte (`js/ops/recortar.js`) foram escritos do zero; o split3mf serviu só de ideia.
 
+O corte por plano, os pinos e o pôr de pé (`js/ops/cortar.js`, `js/ops/por-de-pe.js`, `js/core/corte.js`, etapa 1.7) também foram escritos do zero, sem biblioteca nova: a tampa usa a mesma membrana (earcut) e os furos são montados direto, sem booleana. O corte do Bambu Studio e do PrusaSlicer (AGPL) não foi olhado nem copiado.
+
 A leitura e a gravação da pintura do Bambu (`js/io/pintura-bambu.js`, etapa 1.3) foram escritas do zero a partir do formato do arquivo (a árvore de subdivisão em hexadecimal). Nenhum código do Bambu Studio nem do PrusaSlicer (ambos AGPL) foi copiado.
 
 Ferramentas de referência como BumpMesh/stlTexturizer e three-slicer (AGPL) servem só de inspiração: nenhum código delas é copiado.

@@ -3,6 +3,8 @@
 //   Ctrl+Z desfazer · Ctrl+Y ou Ctrl+Shift+Z refazer
 //   F enquadrar · 0/1/3/7 vistas · P mostrar/esconder a pintura
 //   Seleção: W varinha · L laço · Ctrl+D limpar · Ctrl+A tudo · Ctrl+I inverter · Ctrl+X recortar
+//   Corte: C liga/desliga · X Y Z direção · R gira 90° · setas/PageUp/PageDown movem
+//          (Shift = 0,1 mm) · Enter corta · Esc sai
 
 export function ligarAtalhos(acoes) {
   document.addEventListener('keydown', (e) => {
@@ -48,6 +50,30 @@ export function ligarAtalhos(acoes) {
       return;
     }
     if (ctrl || e.altKey) return;
+    const corte = acoes.corte;
+    if (corte) {
+      const k = e.key.toLowerCase();
+      if (k === 'c') {
+        e.preventDefault();
+        corte.alternar();
+        return;
+      }
+      if (corte.ativo()) {
+        const fino = e.shiftKey ? 0.1 : 1;
+        const passos = { arrowup: 1, arrowdown: -1, pageup: 10, pagedown: -10 };
+        let feito = true;
+        if (k === 'x' || k === 'y' || k === 'z') corte.eixo(k);
+        else if (k === 'r') corte.girar();
+        else if (k === 'enter') corte.confirmar();
+        else if (k === 'escape') corte.sair();
+        else if (passos[k]) corte.mover(passos[k] * fino);
+        else feito = false;
+        if (feito) {
+          e.preventDefault();
+          return;
+        }
+      }
+    }
     const mapa = {
       f: () => acoes.enquadrar(),
       w: () => sel.ferramenta && sel.ferramenta('varinha'),

@@ -12,11 +12,15 @@
 import { filamento } from './filamento.js';
 import { pinturaTrocar } from './pintura-trocar.js';
 import { recortar } from './recortar.js';
+import { cortar } from './cortar.js';
+import { porDePe } from './por-de-pe.js';
 
 export const OPERACOES = {
   [filamento.tipo]: filamento,
   [pinturaTrocar.tipo]: pinturaTrocar,
   [recortar.tipo]: recortar,
+  [cortar.tipo]: cortar,
+  [porDePe.tipo]: porDePe,
 };
 
 export function operacao(tipo) {

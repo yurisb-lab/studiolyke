@@ -47,3 +47,18 @@ export function pintada(geo, corDe, profundidade = 0, filamento = 1) {
   return m;
 }
 
+
+/** Boneco de duas pernas (cilindros) inclinado "inc" graus em volta de Y (para o pôr de pé). */
+export function bonecoInclinado(inc = 6) {
+  const a = cilindro(4, 30, 32, 30, [-8, 0]), b = cilindro(4, 30, 32, 30, [8, 0]);
+  const nv = a.posicoes.length / 3;
+  const pos = new Float64Array(a.posicoes.length + b.posicoes.length);
+  pos.set(a.posicoes);
+  pos.set(b.posicoes, a.posicoes.length);
+  const idx = new Uint32Array(a.indices.length + b.indices.length);
+  idx.set(a.indices);
+  for (let i = 0; i < b.indices.length; i++) idx[a.indices.length + i] = b.indices[i] + nv;
+  const r = (inc * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+  for (let i = 0; i < pos.length; i += 3) { const x = pos[i], z = pos[i + 2]; pos[i] = c * x + s * z; pos[i + 2] = -s * x + c * z; }
+  return { posicoes: pos, indices: idx };
+}
