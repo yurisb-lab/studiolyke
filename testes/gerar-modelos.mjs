@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import { nibblesParaTexto, pintarPorRegiao } from '../js/io/pintura-bambu.js';
 import { gravar3mf } from '../js/io/3mf-gravar.js';
-import { cilindro, pintada } from './modelos-recorte.mjs';
+import { cilindro, pintada, bonecoInclinado } from './modelos-recorte.mjs';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 export const PASTA_GERADOS = join(aqui, 'gerados');
@@ -385,6 +385,7 @@ export async function gerarTodos({ pesado = true } = {}) {
     projeto: gravar('projeto-bambu.3mf', await bambuProjeto3mf()),
     conferencia: gravar('conferencia-pintura.3mf', await conferenciaPintura3mf()),
     pernaSapato: gravar('perna-sapato.3mf', await pernaSapato3mf()),
+    bonecoInclinado: gravar('boneco-inclinado.stl', stlBinario(bonecoInclinado(6))),
   };
   if (pesado) {
     // ~1 milhão de triângulos, ~50 MB: o "modelo pesado" do modo leve

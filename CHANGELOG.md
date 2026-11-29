@@ -1,5 +1,26 @@
 # Mudanças
 
+## v0.0.7 — Etapa 1.7: corte básico (29/11/2026)
+
+- **Seção "Corte"** (no celular, em "Ferram.") com dois modos: **✂ Plano** e **Pôr de pé**. Tecla **C** liga e desliga.
+- **Clique e corte**: toque na peça e o plano aparece ali, já com o **contorno do corte** em branco.
+  - Direção: **X**, **Y**, **Z** (padrão, corta na altura) ou **Face** (alinha com a face tocada). **R** gira 90°.
+  - Mover: **rodinha** do mouse (Ctrl + rodinha continua dando zoom), **setas** e PageUp/PageDown, os botões − e ＋, o campo em mm, a régua ou **arrastando a bolinha azul** da alça com o mouse, o dedo ou a S Pen (a vista não gira). Shift = passos de 0,1 mm.
+  - **Prévia ao vivo**: área da seção, quantos contornos e avisos de **lasca** (parte com menos de 1,5 mm), **pedacinhos soltos** (menos de 2 × 2 mm) e plano fora da peça.
+  - **Peça**: corta só a peça tocada (ou todas que o plano cruza).
+  - **Enter** (ou ✂) corta; **Esc** sai.
+- **Por comando**: "Z = 40", "x 12,5 mm", "altura 30", "3 partes", "2 partes em y", "metade", "frente e trás", "esquerda e direita", "cima e baixo" e **"caber na A1"** (o mínimo de cortes retos para cada parte caber em 256 × 256 × 256 mm). Atalhos "Caber na A1", "Metade" e "Frente e trás".
+- **Depois do corte**: cada parte vira um objeto do 3MF, na mesma placa, **fechada** por uma tampa plana na cor do filamento dela (com furo quando a peça é oca naquele ponto). A pintura do Bambu continua: o que o plano não corta fica igual, e a pintura fina cortada vira os pedaços reais (o corte segue o desenho). As partes **deitam pela face cortada**, lado a lado (se couberem na mesa deitadas), ou ficam **no lugar**.
+- **Pino de encaixe** (opcional): furos nas duas faces com **folga de 0,15 mm** por lado, **chanfro** de 0,4 mm na entrada, **0,4 mm de cola** no fundo e **parede mínima de 1,2 mm**. Ø e comprimento escolhidos (padrão Ø5 × 12 mm); 1, 2 ou automático (2 quando a seção é comprida). Se não couber, tenta menor (até Ø3) e avisa. Os pinos saem soltos, deitados, com um lado achatado para firmar na mesa.
+- **Pôr de pé**: acha o plano que toca as solas (embaixo do centro de massa), nivela e corta só o mínimo para a peça aguentar a **firmeza pedida** (padrão 10° de inclinação sem tombar). **Medidor**: graus até tombar, área de apoio e o que vai ser feito. Dá para escolher quanto cortar embaixo.
+- **Recorte pela cor com a linha torta demais** (o cabedal do tênis do smile): agora o app já põe um **plano reto perto da linha da cor**, pronto para ajustar e cortar.
+- **Histórico**: o corte e o pôr de pé são passos (só a receita), com editar (mover o plano, deitadas/no lugar, pino; quanto cortar embaixo), desfazer e refazer (pelo ponto de restauração).
+- Menu de segurar: "Cortar com plano", "Cortar agora" e "Sair do corte".
+- Celular: a barrinha do corte (X, Y, Z, −, ＋, ✂, ✕) com alvos de 44 px e a posição do plano numa linha em cima.
+- Correção na tampa (vale também para o recorte pela cor): triângulos quase sem área podiam sair virados ao contrário.
+- Escrito do zero; nenhuma biblioteca nova (o manifold não foi preciso: a tampa e os furos são montados direto e as peças saem fechadas).
+- Testes novos (`testes/unidade/cortar.test.mjs`): corte num anel de vértices e fora dele, plano inclinado, pintura fina cortada (área de cada cor igual), peça oca, pinos (raio, profundidade, parede, volume), pino que não cabe e pino menor, "3 partes" pela receita, "caber na A1" com 600 mm, comandos, prévia da seção, plano perto da cor, pôr de pé, 3MF ida e volta, smile (tênis com pintura fina e cascas que se cruzam; pernas) e arco (rendilhado com 11 contornos e 7 pinos, ~0,5 s). No navegador (PC de 4 GB e S23 Ultra): C, clique, rodinha, setas, X/R/Z, arrastar a alça, Enter com pino, Ctrl+Z/Ctrl+Y, editar o passo, comando, exportar, Esc, pôr de pé, e no celular folha → ✂ Plano → toque → ＋ → arrastar com o dedo → ✂.
+
 ## v0.0.6 — Etapa 1.6: recortar pela cor (28/11/2026)
 
 - **"✂ Recortar seleção"**: a região selecionada (uma perna, um sapato, qualquer parte de outra cor) sai do corpo como uma **peça separada e maciça**. Fica na seção "Seleção" (em "Ferram." no celular), na barrinha sobre a peça (✂), no menu de segurar e no **Ctrl+X**.

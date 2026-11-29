@@ -62,7 +62,18 @@ export const recortar = {
 };
 
 /** Erro com texto para o Yuri (sem jargão). */
-class ErroRecorte extends Error {}
+export class ErroRecorte extends Error {}
+
+/** Área de trabalho de uma operação: posições originais + vértices criados. (o corte usa também) */
+export function novoTrabalho(malha) {
+  return {
+    malha,
+    P0: malha.posicoes,
+    nV0: malha.posicoes.length / 3,
+    novos: new ArrayCrescente(Float64Array, 3 * 4096), // vértices criados (pedaços, membranas)
+    mapa: new Map(), // posição -> vértice criado (para soldar os pedaços)
+  };
+}
 
 // ---------------------------------------------------------------------------
 
@@ -78,14 +89,7 @@ export function recortarMalha(malha, mascaraEntrada, opcoes = {}) {
   if (completar) mascara = completarPelaCor(malha, ctx, mascara);
 
   const partes = todasAsPartes(malha);
-  const nV0 = malha.posicoes.length / 3;
-  const trab = {
-    malha,
-    P0: malha.posicoes,
-    nV0,
-    novos: new ArrayCrescente(Float64Array, 3 * 4096), // vértices criados (pedaços, membranas)
-    mapa: new Map(), // posição -> vértice criado (para soldar os pedaços)
-  };
+  const trab = novoTrabalho(malha);
 
   // partes com algo selecionado (só partes normais: modificadores ficam de fora)
   const porParte = new Map();
@@ -117,9 +121,9 @@ export function recortarMalha(malha, mascaraEntrada, opcoes = {}) {
 // ---------------------------------------------------------------------------
 // posições
 
-const coord = (trab, v, e) => (v < trab.nV0 ? trab.P0[v * 3 + e] : trab.novos.dados[(v - trab.nV0) * 3 + e]);
+export const coord = (trab, v, e) => (v < trab.nV0 ? trab.P0[v * 3 + e] : trab.novos.dados[(v - trab.nV0) * 3 + e]);
 
-function criarVertice(trab, x, y, z, soldar = true) {
+export function criarVertice(trab, x, y, z, soldar = true) {
   const chave = soldar ? `${x}|${y}|${z}` : null;
   if (chave) {
     const ja = trab.mapa.get(chave);
@@ -185,7 +189,7 @@ function areaDe(trab, a, b, c) {
  *   L (3 por triângulo, vértices globais), orig (triângulo original ou -1),
  *   est (cor da folha nos triângulos novos: 0 = a do filamento da parte), sel (1 = selecionado)
  */
-function triangulosDaParte(trab, ctx, mascara, k) {
+export function triangulosDaParte(trab, ctx, mascara, k) {
   const malha = trab.malha;
   const { parte, objeto } = todasAsPartes(malha)[k];
   const fil = filamentoDaParte(parte, objeto);
@@ -708,7 +712,7 @@ function recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut }) {
       if (t && !cruza(t)) tris = t;
     }
     if (!tris) {
-      throw new ErroRecorte(`A linha da cor em "${nome}" é torta demais para fechar o corte sem atravessar a peça. Ajuste a seleção (Crescer ou Encolher, ou o laço) para a linha ficar mais reta. O corte reto chega na etapa 1.7.`);
+      throw new ErroRecorte(`A linha da cor em "${nome}" é torta demais para fechar o corte sem atravessar a peça. Ajuste a seleção (Crescer ou Encolher, ou o laço) para a linha ficar mais reta, ou use o corte reto: o app põe um plano perto da linha da cor.`);
     }
     l.tris = tris;
   }
@@ -871,7 +875,7 @@ function codigoNaPeca(trab, w, t, para) {
 }
 
 /** Rotação que leva o vetor n para (0, 0, -1), como matriz 3×3 (linhas). */
-function rotacaoParaBaixo(n) {
+export function rotacaoParaBaixo(n) {
   const l = Math.hypot(n[0], n[1], n[2]);
   if (!(l > 0)) return [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
   const a = [n[0] / l, n[1] / l, n[2] / l];

@@ -1,0 +1,150 @@
+// Painel "Corte" (ferramentas da esquerda) e a barrinha do corte sobre a peça.
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
+const segmento = (grupo, valor, atual, texto, titulo = '') => `<button type="button" class="segmento${valor === atual ? ' ativo' : ''}" data-${grupo}="${valor}" aria-pressed="${valor === atual}"${titulo ? ` title="${esc(titulo)}"` : ''}>${texto}</button>`;
+
+export const NOMES_EIXO = { x: 'X', y: 'Y', z: 'Z', face: 'Face', livre: 'Livre' };
+
+/** Texto da posição do plano ("Z = 40,0 mm" ou "inclinado"). */
+export function textoPosicao(c) {
+  if (!c.plano) return '';
+  if (c.eixo === 'x' || c.eixo === 'y' || c.eixo === 'z') return `${c.eixo.toUpperCase()} = ${fmt(c.valor)} mm`;
+  return `inclinado · ${fmt(c.valor)} mm`;
+}
+
+function infoSecao(c) {
+  if (c.planos && c.planos.length > 1) return `<p class="info-corte" id="info-corte" data-planos="${c.planos.length}">${c.planos.length} cortes: ${esc(c.textoComando || '')}</p>`;
+  const s = c.secao;
+  if (!c.plano || !s) return '<p class="info-corte" id="info-corte" data-planos="0">Toque na peça para pôr o plano.</p>';
+  const area = s.area / 100;
+  const txt = s.cruzados.length
+    ? `Seção: ${fmt(area, area < 10 ? 2 : 1)} cm² · ${s.contornos} contorno${s.contornos === 1 ? '' : 's'}`
+    : 'O plano está fora da peça.';
+  const avisos = (c.avisos || []).map((a) => `<li>${esc(a)}</li>`).join('');
+  return `<p class="info-corte" id="info-corte" data-planos="1" data-contornos="${s.contornos}">${txt}</p>${avisos ? `<ul class="avisos-corte" id="avisos-corte">${avisos}</ul>` : ''}`;
+}
+
+function medidorPe(a, o) {
+  if (!a) return '';
+  const nivel = a.angulo >= o.anguloAlvo ? 'ok' : a.angulo > 0 ? 'atencao' : 'perigo';
+  const largura = Math.max(0, Math.min(100, (a.angulo / 30) * 100));
+  const firmeza = a.angulo > 0 ? `Aguenta inclinar <strong>${fmt(a.angulo)}°</strong> sem tombar` : '<strong>Tomba sozinha</strong> (o peso fica fora do apoio)';
+  const acoes = [];
+  if (a.inclinacao > 0.05) acoes.push(`nivelar ${fmt(a.inclinacao)}°`);
+  if (a.corte > 0.005) acoes.push(`cortar ${fmt(a.corte)} mm embaixo`);
+  const plano = acoes.length ? `Vai ${acoes.join(' e ')}.` : 'Já está de pé e firme: não precisa mexer.';
+  return `<div class="medidor-pe" id="medidor-pe" data-nivel="${nivel}" data-angulo="${a.angulo.toFixed(1)}" data-corte="${a.corte}">
+    <div class="barra-pe" aria-hidden="true"><span style="width:${largura.toFixed(0)}%"></span><i style="left:${Math.min(100, (o.anguloAlvo / 30) * 100).toFixed(0)}%"></i></div>
+    <p>${firmeza} · apoio de ${fmt(a.area / 100, 2)} cm²</p>
+    <p class="nota">${plano}${!a.firme && a.angulo < o.anguloAlvo ? ` Não deu para chegar a ${o.anguloAlvo}° cortando até ${fmt(a.limite)} mm: use uma base ou um peso.` : ''}</p>
+  </div>`;
+}
+
+/**
+ * @param {HTMLElement} el
+ * @param {{corte, objetos: string[], temModelo: boolean}} s
+ */
+export function renderizarCorte(el, s) {
+  const c = s.corte;
+  const o = c.opcoes;
+  if (!s.temModelo) {
+    el.innerHTML = '<p class="dica">Abra uma peça para cortar.</p>';
+    return;
+  }
+  const pecas = `<label class="campo-linha"><span>Peça</span><select id="corte-objeto" class="seletor-filamento">
+      <option value=""${c.objeto == null ? ' selected' : ''}>Todas que o plano cruza</option>
+      ${s.objetos.map((n, i) => `<option value="${i}"${c.objeto === i ? ' selected' : ''}>${esc(n)}</option>`).join('')}
+    </select></label>`;
+  const temPlano = !!(c.plano || (c.planos && c.planos.length));
+  const plano = c.ativo && c.modo === 'plano' ? `
+    <div class="segmentos" role="group" aria-label="Direção do plano">
+      ${segmento('corte-eixo', 'x', c.eixo, 'X', 'Plano de pé, de lado (X)')}
+      ${segmento('corte-eixo', 'y', c.eixo, 'Y', 'Plano de pé, de frente (Y)')}
+      ${segmento('corte-eixo', 'z', c.eixo, 'Z', 'Plano deitado (Z): corta na altura')}
+      ${segmento('corte-eixo', 'face', c.eixo, 'Face', 'Alinha o plano com a face tocada')}
+    </div>
+    ${c.plano ? `<div class="mover-plano">
+      <button type="button" class="botao" data-corte-mover="-1" aria-label="Plano 1 mm para trás" title="−1 mm (seta para baixo; Shift = 0,1 mm)">−</button>
+      <label class="campo-mm" title="Posição do plano"><input type="number" id="corte-valor" step="0.1" value="${(Math.round(c.valor * 100) / 100)}" inputmode="decimal"><span>mm</span></label>
+      <button type="button" class="botao" data-corte-mover="1" aria-label="Plano 1 mm para a frente" title="+1 mm (seta para cima; Shift = 0,1 mm)">＋</button>
+      <button type="button" class="botao" data-corte-girar title="Girar 90° (R)">↻ 90°</button>
+    </div>
+    ${c.faixa ? `<input type="range" id="corte-faixa" class="faixa-corte" min="${c.faixa[0].toFixed(1)}" max="${c.faixa[1].toFixed(1)}" step="0.1" value="${Math.min(c.faixa[1], Math.max(c.faixa[0], c.valor)).toFixed(1)}" aria-label="Posição do plano">` : ''}` : ''}
+    ${infoSecao(c)}` : '';
+  const pino = `
+    <label class="interruptor" title="Furos nas duas faces e pinos soltos, com folga de ${fmt(o.folga, 2)} mm por lado, chanfro e espaço para a cola"><input type="checkbox" id="corte-pino"${o.pino ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Pino de encaixe</span></label>
+    ${o.pino ? `<div class="ajustes-pino">
+      <label class="campo-mm" title="Diâmetro do pino"><span class="pre">Ø</span><input type="number" id="corte-pino-diametro" min="3" max="12" step="0.5" value="${o.pinoDiametro}" inputmode="decimal"><span>mm</span></label>
+      <label class="campo-mm" title="Comprimento do pino (metade em cada peça)"><span class="pre">×</span><input type="number" id="corte-pino-comprimento" min="6" max="40" step="1" value="${o.pinoComprimento}" inputmode="decimal"><span>mm</span></label>
+      <div class="segmentos pequenos" role="group" aria-label="Quantos pinos">
+        ${segmento('corte-pinos', 'auto', String(o.pinoQuantos), 'Auto', 'Um ou dois, pelo tamanho da seção')}
+        ${segmento('corte-pinos', '1', String(o.pinoQuantos), '1')}
+        ${segmento('corte-pinos', '2', String(o.pinoQuantos), '2')}
+      </div>
+    </div>` : ''}`;
+  const pe = c.ativo && c.modo === 'pe' ? `
+    ${medidorPe(c.apoio, o)}
+    <label class="campo-faixa"><span>Firmeza pedida: <strong id="corte-firmeza-valor">${o.anguloAlvo}°</strong></span>
+      <input type="range" id="corte-firmeza" min="3" max="30" step="1" value="${o.anguloAlvo}"></label>
+    <label class="campo-linha" title="Quanto cortar embaixo (vazio = o mínimo para ficar firme)"><span>Cortar embaixo</span>
+      <span class="campo-mm"><input type="number" id="corte-pe-mm" min="0" max="30" step="0.1" placeholder="auto" value="${o.corteManual == null ? '' : o.corteManual}" inputmode="decimal"><span>mm</span></span></label>
+    <button type="button" class="botao principal botao-cortar" data-pe-aplicar${c.apoio && !(c.apoio.jaFirme && c.apoio.inclinacao <= 0.05 && c.apoio.corte <= 0.005) ? '' : ' disabled'}>Pôr de pé</button>
+    <button type="button" class="botao discreto" data-corte-sair>Cancelar</button>` : '';
+  el.innerHTML = `
+    <div class="segmentos" role="group" aria-label="Ferramenta de corte">
+      ${segmento('corte-modo', 'plano', c.ativo ? c.modo : '', '✂ Plano', 'Cortar com um plano (C): toque na peça')}
+      ${segmento('corte-modo', 'pe', c.ativo ? c.modo : '', 'Pôr de pé', 'Nivela pelas solas e corta o mínimo para ficar firme')}
+    </div>
+    ${c.ativo ? pecas : '<p class="dica">"✂ Plano": toque na peça e o plano aparece ali. "Pôr de pé": nivela a peça pelas solas.</p>'}
+    ${plano}
+    ${c.ativo && c.modo === 'plano' ? `
+    <div class="segmentos" role="group" aria-label="Depois do corte">
+      ${segmento('corte-posicao', 'deitada', o.posicao, 'Deitadas', 'Cada parte deita pela face cortada, lado a lado, pronta para imprimir')}
+      ${segmento('corte-posicao', 'no-lugar', o.posicao, 'No lugar', 'As partes ficam onde estavam (montadas)')}
+    </div>
+    ${pino}
+    <button type="button" class="botao principal botao-cortar" data-corte-aplicar${temPlano ? '' : ' disabled'} title="Cortar (Enter)">✂ Cortar</button>
+    <button type="button" class="botao discreto" data-corte-sair title="Sair do corte (Esc)">Sair do corte</button>` : ''}
+    ${pe}
+    <h3>Por comando</h3>
+    <form class="salvar-selecao" id="form-comando-corte">
+      <input type="text" id="corte-comando" placeholder='Ex.: Z = 40 · 3 partes · caber na A1' maxlength="60" autocomplete="off" value="${esc(c.comando || '')}">
+      <button type="submit" class="botao">Ver</button>
+    </form>
+    <div class="atalhos-comando">
+      <button type="button" class="botao pequeno-largo" data-corte-comando="caber na A1">Caber na A1</button>
+      <button type="button" class="botao pequeno-largo" data-corte-comando="metade">Metade</button>
+      <button type="button" class="botao pequeno-largo" data-corte-comando="frente e trás">Frente e trás</button>
+    </div>
+    <p class="dica so-computador">C liga o corte · X Y Z mudam a direção · R gira 90° · rodinha ou setas movem (Shift = fino; Ctrl + rodinha = zoom) · Enter corta · Esc sai.</p>
+    <p class="dica so-toque">Toque na peça para pôr o plano; arraste o plano com o dedo ou a S Pen para mover.</p>
+  `;
+}
+
+/** Barrinha sobre a peça, no modo corte: direção, mover, cortar e sair. */
+export function renderizarBarraCorte(el, s) {
+  const c = s.corte;
+  if (!s.temModelo || !c.ativo) {
+    el.hidden = true;
+    return;
+  }
+  el.hidden = false;
+  if (c.modo === 'pe') {
+    const a = c.apoio;
+    el.innerHTML = `
+      <span class="conta-sel">${a ? (a.angulo > 0 ? `firme até ${fmt(a.angulo)}°` : 'tomba') : 'pôr de pé'}</span>
+      <button type="button" class="chip-sel ativo" data-pe-aplicar${a ? '' : ' disabled'}>Pôr de pé</button>
+      <button type="button" class="chip-sel" data-corte-sair aria-label="Sair">✕</button>`;
+    return;
+  }
+  const eixos = ['x', 'y', 'z'].map((e) => `<button type="button" class="chip-sel${c.eixo === e ? ' ativo' : ''}" data-corte-eixo="${e}" aria-pressed="${c.eixo === e}">${e.toUpperCase()}</button>`).join('');
+  const temPlano = !!(c.plano || (c.planos && c.planos.length));
+  el.innerHTML = `
+    ${eixos}
+    <button type="button" class="chip-sel" data-corte-mover="-1" aria-label="Mover o plano −1 mm"${c.plano ? '' : ' disabled'}>−</button>
+    <span class="conta-sel" id="barra-corte-valor">${c.planos && c.planos.length > 1 ? `${c.planos.length} cortes` : c.plano ? textoPosicao(c) : 'toque na peça'}</span>
+    <button type="button" class="chip-sel" data-corte-mover="1" aria-label="Mover o plano +1 mm"${c.plano ? '' : ' disabled'}>＋</button>
+    <button type="button" class="chip-sel ativo" data-corte-aplicar${temPlano ? '' : ' disabled'} aria-label="Cortar" title="Cortar (Enter)">✂</button>
+    <button type="button" class="chip-sel" data-corte-sair aria-label="Sair do corte" title="Sair (Esc)">✕</button>`;
+}

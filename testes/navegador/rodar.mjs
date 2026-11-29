@@ -974,6 +974,211 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- corte básico (etapa 1.7) ----------------
+    console.log('\n[corte básico (etapa 1.7)]');
+    if (rodar('corte')) {
+      const resumoCorte = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, h = f.estado.historico, c = f.estado.corte;
+        const fechados = m.objetos.map((o) => {
+          const lados = new Map();
+          for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+            for (let e = 0; e < 3; e++) {
+              const k = m.indices[t * 3 + e] * 4194304 + m.indices[t * 3 + (e + 1) % 3];
+              lados.set(k, (lados.get(k) || 0) + 1);
+            }
+          }
+          for (const [k, n] of lados) {
+            const a = Math.floor(k / 4194304), b = k % 4194304;
+            if (n !== 1 || lados.get(b * 4194304 + a) !== 1) return false;
+          }
+          return true;
+        });
+        return {
+          objetos: m.objetos.map((o) => o.nome),
+          fechados,
+          passos: h.passos.map((p) => p.tipo).join(),
+          ativo: c.ativo, modo: c.modo, eixo: c.eixo,
+          plano: c.plano ? { origem: c.plano.origem, normal: c.plano.normal } : null,
+          planos: c.planos ? c.planos.length : 0,
+          valor: c.valor,
+          naTela: f.visualizador.planosNaTela(),
+          segmentos: f.visualizador.segmentosNaTela(),
+          barraCorte: !document.getElementById('barra-corte').hidden,
+          barraSelecao: !document.getElementById('barra-selecao').hidden,
+          info: document.getElementById('info-corte')?.textContent || '',
+          apoio: c.apoio ? { angulo: c.apoio.angulo, corte: c.apoio.corte, inclinacao: c.apoio.inclinacao, firme: c.apoio.firme } : null,
+        };
+      });
+      /** Ponto da frente da peça, "altura" mm acima da base (em mm da placa). */
+      const frente = (pg, altura) => pg.evaluate((h) => {
+        const m = window.__fatiador.estado.malha, p = m.posicoes;
+        const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+        for (let v = 0; v < p.length / 3; v++) for (let e = 0; e < 3; e++) { lo[e] = Math.min(lo[e], p[v * 3 + e]); hi[e] = Math.max(hi[e], p[v * 3 + e]); }
+        return [(lo[0] + hi[0]) / 2, lo[1] + 0.05, lo[2] + h];
+      }, altura);
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, arq.pernaSapato);
+      await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('frente'));
+      await pagina.waitForTimeout(100);
+      // C liga o corte; clique na perna põe o plano deitado (Z) ali
+      await pagina.keyboard.press('c');
+      let r = await resumoCorte(pagina);
+      confere(r.ativo && r.barraCorte && !r.barraSelecao, 'C liga o corte: barrinha do corte no lugar da seleção', JSON.stringify(r));
+      const pontoMeio = await frente(pagina, 20.3);
+      const meio = await naTela(pagina, pontoMeio);
+      await pagina.mouse.click(meio.x, meio.y);
+      await pagina.waitForTimeout(150);
+      r = await resumoCorte(pagina);
+      confere(r.plano && r.eixo === 'z' && Math.abs(r.plano.origem[2] - 20.3) < 0.5 && r.naTela === 1 && r.segmentos > 0,
+        `clique na peça põe o plano em Z (${r.plano && r.plano.origem[2].toFixed(2)} mm), com o contorno do corte`, JSON.stringify(r));
+      confere(/Seção: [\d,]+ cm² · 1 contorno/.test(r.info), `prévia da seção no painel ("${r.info}")`);
+      // rodinha move o plano (sem dar zoom); Shift + seta = 0,1 mm
+      const cam0 = await camera(pagina);
+      const v0 = r.valor;
+      await pagina.mouse.move(meio.x, meio.y);
+      for (let k = 0; k < 3; k++) { await pagina.mouse.wheel(0, -100); await pagina.waitForTimeout(40); }
+      await pagina.waitForTimeout(100);
+      r = await resumoCorte(pagina);
+      const cam1 = await camera(pagina);
+      confere(Math.abs(r.valor - v0 - 3) < 1e-6 && Math.abs(cam1.d - cam0.d) < 1e-6, `rodinha sobe o plano 3 mm sem dar zoom (${(r.valor - v0).toFixed(2)} mm)`);
+      await pagina.keyboard.press('Shift+ArrowDown');
+      r = await resumoCorte(pagina);
+      confere(Math.abs(r.valor - v0 - 2.9) < 1e-6, 'Shift + seta para baixo desce 0,1 mm');
+      await pagina.keyboard.press('x');
+      r = await resumoCorte(pagina);
+      confere(r.eixo === 'x' && r.plano.normal.join() === '1,0,0', 'X deixa o plano de pé (normal em X)');
+      await pagina.keyboard.press('r');
+      r = await resumoCorte(pagina);
+      confere(r.eixo === 'y', 'R gira 90° (X → Y)');
+      await pagina.keyboard.press('z');
+      // arrastar a bolinha da alça move o plano (e não gira a vista)
+      const alca = await pagina.evaluate(() => { const a = window.__fatiador.visualizador.corte.userData.alca; return [a.x, a.y, a.z]; });
+      const pa = await naTela(pagina, alca);
+      const antes = (await resumoCorte(pagina)).valor;
+      const camA = await camera(pagina);
+      await pagina.mouse.move(pa.x, pa.y);
+      await pagina.mouse.down();
+      for (let k = 1; k <= 8; k++) await pagina.mouse.move(pa.x, pa.y - k * 6);
+      await pagina.mouse.up();
+      await pagina.waitForTimeout(150);
+      r = await resumoCorte(pagina);
+      const camB = await camera(pagina);
+      confere(r.valor > antes + 1 && dist(camA.p, camB.p) < 1e-6, `arrastar a alça sobe o plano (${(r.valor - antes).toFixed(1)} mm) sem girar a vista`);
+      await pagina.screenshot({ path: join(RESULTADOS, 'corte-plano-pc.png') });
+      // volta para Z = 20,3 e corta com pino (Enter)
+      await pagina.evaluate(() => { const f = window.__fatiador; f.corte.mover(20.3 - f.estado.corte.valor); });
+      await pagina.click('#corte-pino');
+      const t0 = Date.now();
+      await pagina.keyboard.press('Enter');
+      await esperarLivre(pagina);
+      r = await resumoCorte(pagina);
+      confere(r.objetos.length === 3 && r.fechados.every(Boolean) && r.passos.endsWith('cortar'),
+        `Enter corta (${Date.now() - t0} ms): 2 partes + 1 pino, todos fechados, no histórico`, JSON.stringify(r));
+      confere(r.objetos[2].startsWith('Pino Ø5'), `pino solto (${r.objetos[2]})`);
+      confere(/Cortado/.test(await pagina.textContent('#avisos')), 'aviso de "Cortado" na tela');
+      await pagina.screenshot({ path: join(RESULTADOS, 'corte-feito-pc.png') });
+      await pagina.waitForFunction(() => window.__fatiador.estado.historico.pontos.size > 0, null, { timeout: 30000 });
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
+      r = await resumoCorte(pagina);
+      confere(r.objetos.length === 1, 'Ctrl+Z desfaz o corte', JSON.stringify(r.objetos));
+      await pagina.keyboard.press('Control+y');
+      await esperarLivre(pagina);
+      r = await resumoCorte(pagina);
+      confere(r.objetos.length === 3 && r.fechados.every(Boolean), 'Ctrl+Y refaz o corte');
+      // editar o passo: mover o plano 5 mm (o app refaz)
+      await pagina.click('[data-editar-passo="0"]');
+      await pagina.fill('[data-campo="mover"]', '5');
+      await pagina.click('[data-aplicar-edicao]');
+      await esperarLivre(pagina);
+      r = await resumoCorte(pagina);
+      const rotulo = await pagina.evaluate(() => window.__fatiador.estado.historico.passos[0].rotulo);
+      confere(r.objetos.length === 3 && r.fechados.every(Boolean) && /Z = 25,3 mm/.test(rotulo), `editar o passo move o plano 5 mm ("${rotulo}")`);
+      // comando: "2 partes em x" numa peça (agora sem pino)
+      await pagina.click('#corte-pino');
+      await pagina.selectOption('#corte-objeto', '0');
+      await pagina.fill('#corte-comando', '2 partes em x');
+      await pagina.press('#corte-comando', 'Enter');
+      await pagina.waitForTimeout(150);
+      r = await resumoCorte(pagina);
+      confere(r.plano && r.plano.normal.join() === '1,0,0' && r.naTela === 1, 'comando "2 partes em x" mostra o plano', JSON.stringify(r));
+      await pagina.click('#conteudo-corte [data-corte-aplicar]');
+      await esperarLivre(pagina);
+      r = await resumoCorte(pagina);
+      confere(r.objetos.length === 4 && r.fechados.every(Boolean), `comando corta a parte 1 ao meio (${r.objetos.join(', ')})`);
+      // exportar
+      const baixado = await exportar(pagina, () => pagina.keyboard.press('Control+e'));
+      await conferirXml(pagina, baixado.buffer, 'corte');
+      const volta = await ler3mf(baixado.buffer, JSZip);
+      confere(volta.objetos.length === 4, `3MF exportado com as partes e o pino (${volta.objetos.map((o) => o.nome).join(', ')})`);
+      await pagina.keyboard.press('Escape');
+      r = await resumoCorte(pagina);
+      confere(!r.ativo && r.naTela === 0, 'Esc sai do corte');
+      // pôr de pé: boneco inclinado 6°
+      await abrirModelo(pagina, arq.bonecoInclinado);
+      await pagina.click('[data-corte-modo="pe"]');
+      await pagina.waitForTimeout(150);
+      r = await resumoCorte(pagina);
+      confere(r.modo === 'pe' && r.apoio && Math.abs(r.apoio.inclinacao - 6) < 0.1 && r.apoio.firme && r.naTela === 1,
+        `pôr de pé: acha as solas (inclinação ${r.apoio && r.apoio.inclinacao.toFixed(1)}°, corte ${r.apoio && r.apoio.corte} mm)`, JSON.stringify(r.apoio));
+      confere(await visivelNaTela(pagina, '#medidor-pe'), 'medidor de estabilidade no painel');
+      await pagina.screenshot({ path: join(RESULTADOS, 'por-de-pe-pc.png') });
+      await pagina.click('#conteudo-corte [data-pe-aplicar]');
+      await esperarLivre(pagina);
+      r = await resumoCorte(pagina);
+      const pe = await pagina.evaluate(async () => {
+        const { analisarApoio } = await import('./js/core/corte.js');
+        const a = analisarApoio(window.__fatiador.estado.malha, 0);
+        return { inclinacao: a.inclinacao, jaFirme: a.jaFirme };
+      });
+      confere(r.passos.endsWith('por-de-pe') && r.fechados.every(Boolean) && pe.jaFirme && pe.inclinacao < 0.01 && /De pé/.test(await pagina.textContent('#avisos')),
+        'aplicar: a peça fica nivelada, firme e fechada', JSON.stringify({ r, pe }));
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+
+      // ---- celular: Ferram. → ✂ Plano, toque na perna, ＋ na barrinha, ✂ ----
+      const cel = await abrirApp(navegador, base, APARELHOS.s23);
+      const pg = cel.pagina;
+      await abrirModelo(pg, arq.pernaSapato);
+      await pg.evaluate(() => window.__fatiador.visualizador.enquadrar('frente'));
+      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await pg.waitForTimeout(400);
+      await pg.locator('#conteudo-corte [data-corte-modo="plano"]').tap();
+      await pg.waitForTimeout(400);
+      confere(!(await visivelNaTela(pg, '#painel-ferramentas')), 'S23: "✂ Plano" fecha a folha para tocar na peça');
+      const m2 = await naTela(pg, await frente(pg, 20.3));
+      await pg.touchscreen.tap(m2.x, m2.y);
+      await pg.waitForTimeout(200);
+      r = await resumoCorte(pg);
+      confere(r.plano && r.barraCorte, 'S23: toque na perna põe o plano', JSON.stringify(r));
+      const pequenos = await alvosPequenos(pg);
+      confere(pequenos.length === 0, 'S23: barrinha do corte com alvos de 44 px', pequenos.join(', '));
+      const cabe = await pg.evaluate(() => [...document.querySelectorAll('#barra-corte > *')].every((el) => { const b = el.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; }));
+      confere(cabe, 'S23: a barrinha do corte cabe inteira na largura da tela');
+      const vv = r.valor;
+      await pg.locator('#barra-corte [data-corte-mover="1"]').tap();
+      await pg.locator('#barra-corte [data-corte-mover="1"]').tap();
+      r = await resumoCorte(pg);
+      confere(Math.abs(r.valor - vv - 2) < 1e-6, 'S23: ＋ na barrinha sobe 2 mm');
+      // arrastar a alça com o dedo
+      const cdp = await pg.context().newCDPSession(pg);
+      const al = await pg.evaluate(() => { const a = window.__fatiador.visualizador.corte.userData.alca; return [a.x, a.y, a.z]; });
+      const pal = await naTela(pg, al);
+      const camC = await camera(pg);
+      await arrastarDedos(cdp, [[pal.x, pal.y]], [[pal.x, pal.y + 50]]);
+      await pg.waitForTimeout(200);
+      const r2 = await resumoCorte(pg);
+      const camD = await camera(pg);
+      confere(r2.valor < r.valor - 1 && dist(camC.p, camD.p) < 1e-6, `S23: arrastar a alça com o dedo desce o plano (${(r2.valor - r.valor).toFixed(1)} mm) sem girar a vista`);
+      await pg.screenshot({ path: join(RESULTADOS, 'corte-celular.png') });
+      await pg.locator('#barra-corte [data-corte-aplicar]').tap();
+      await esperarLivre(pg);
+      r = await resumoCorte(pg);
+      confere(r.objetos.length === 2 && r.fechados.every(Boolean), 'S23: ✂ na barrinha corta', JSON.stringify(r.objetos));
+      confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
     // ---------------- tablet ----------------
     console.log('\n[tablet]');
     if (rodar('tablet')) {
