@@ -24,6 +24,7 @@
 //   4. A malha é montada de novo: o corpo fica no objeto original, cada peça vira
 //      um objeto novo na mesma placa.
 
+import { LevarCores } from '../core/cor-suave.js';
 import { todasAsPartes, filamentoDaParte } from '../core/projeto.js';
 import { corSimples, parteEspelhada, atualizarResumo } from '../core/pintura.js';
 import { pedacos, analisar, folha, trocarCores, ESTADO_MAXIMO } from '../io/pintura-bambu.js';
@@ -919,7 +920,14 @@ function montarMalha(trab, resultados, posicao) {
     if (c.length) temCodigo = true;
     codIni.push(codigos.tamanho);
   };
+  const lev = malha.corSuave ? new LevarCores(malha) : null; // cor suave acompanha os pedaços
+  const levar = (o, a, b, c) => {
+    if (!lev) return;
+    if (o < 0) { lev.semOrigem(); return; }
+    lev.de(o, coord(trab, a, 0), coord(trab, a, 1), coord(trab, a, 2), coord(trab, b, 0), coord(trab, b, 1), coord(trab, b, 2), coord(trab, c, 0), coord(trab, c, 1), coord(trab, c, 2));
+  };
   const copiarOriginal = (t) => {
+    if (lev) lev.copiar(t);
     T.push3(idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]);
     empurrarCodigo(cor ? cor.codigos.subarray(cor.inicio[t], cor.inicio[t + 1]) : []);
     if (outros) for (let i = outros.inicio[t]; i < outros.inicio[t + 1]; i++) outAtr.push1(outros.atributos[i]);
@@ -929,6 +937,7 @@ function montarMalha(trab, resultados, posicao) {
     const { w } = r;
     for (let i = 0; i < peca.de.length; i++) {
       let a = peca.tris[i * 3], b = peca.tris[i * 3 + 1], c = peca.tris[i * 3 + 2];
+      levar(peca.de[i] >= 0 ? w.orig[peca.de[i]] : -1, a, b, c);
       if (mapaVert) { a = mapaVert.get(a); b = mapaVert.get(b); c = mapaVert.get(c); }
       T.push3(a, b, c);
       const t = peca.de[i];
@@ -1094,6 +1103,7 @@ function montarMalha(trab, resultados, posicao) {
     delete o.origemRecorte;
   });
 
+  if (lev) malha.corSuave = lev.final(indicesTrab, n);
   malha.posicoes = posicoes;
   malha.indices = indicesTrab;
   malha.objetos = objetosNovos;

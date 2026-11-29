@@ -27,6 +27,9 @@
 //   malha.pinturaOutros = { atributos: Uint8Array, inicio: Uint32Array } | null
 //                      Pintura de suporte e de costura, guardada como veio
 //                      (texto ` paint_supports="…"`), e volta igual.
+//   malha.corSuave   = Uint8Array (9 bytes por triângulo) | null
+//                      Cor suave de modelos coloridos (GLB, OBJ, PLY): a cor sRGB de
+//                      cada canto de cada triângulo. Ver js/core/cor-suave.js.
 //   malha.arquivo3mf = { aplicacao, metadados, extras: [{ caminho, bytes }], ordemPreservada }
 
 export const IDENTIDADE = Object.freeze([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]);
@@ -68,6 +71,7 @@ export function garantirEstrutura(malha) {
   }
   if (malha.pinturaCor === undefined) malha.pinturaCor = null;
   if (malha.pinturaOutros === undefined) malha.pinturaOutros = null;
+  if (malha.corSuave === undefined) malha.corSuave = null;
   if (!malha.arquivo3mf) malha.arquivo3mf = null;
   return malha;
 }

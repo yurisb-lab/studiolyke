@@ -17,6 +17,7 @@
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
+import { LevarCores } from '../core/cor-suave.js';
 import { todasAsPartes, filamentoDaParte } from '../core/projeto.js';
 import { corSimples, atualizarResumo } from '../core/pintura.js';
 import { analisar, folha } from '../io/pintura-bambu.js';
@@ -106,7 +107,7 @@ export function cortarComPlanos(malha, p) {
   }
   if (!cortados) throw new ErroRecorte('O plano não atravessa a peça: não há nada para cortar. Mova o plano para dentro dela.');
   const pecas = posicionar(m, posicao, caixasOrig, nomesOrig, planos, p.descartar ? null : 'nomear');
-  for (const k of ['posicoes', 'indices', 'objetos', 'placas', 'pinturaCor', 'pinturaOutros']) malha[k] = m[k];
+  for (const k of ['posicoes', 'indices', 'objetos', 'placas', 'pinturaCor', 'pinturaOutros', 'corSuave']) malha[k] = m[k];
   if (malha.arquivo3mf) malha.arquivo3mf.ordemPreservada = false;
   if (malha.pinturaCor) atualizarResumo(malha);
   if (pino && !pinos) avisos.push('Não coube nenhum pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do furo).');
@@ -754,6 +755,7 @@ function montarResultado(m, trab, porParte, cortado, pinos, descartar) {
   codIni.push1(0);
   if (outros) outIni.push1(0);
   let temCodigo = !!cor;
+  const lev = m.corSuave ? new LevarCores(m) : null; // cor suave acompanha os pedaços
   const id = (v) => {
     let r = mapa[v];
     if (r < 0) {
@@ -796,12 +798,19 @@ function montarResultado(m, trab, porParte, cortado, pinos, descartar) {
         for (let t = pd.t0; t < pd.t1; t++) {
           T.push3(id(idx[t * 3]), id(idx[t * 3 + 1]), id(idx[t * 3 + 2]));
           copiarCodigo(t);
+          if (lev) lev.copiar(t);
         }
       } else {
         const LT = pd.lado.T.dados, LO = pd.lado.O.dados, LE = pd.lado.E.dados, nT = pd.lado.n;
         for (let i = 0; i < nT; i++) {
           T.push3(id(LT[i * 3]), id(LT[i * 3 + 1]), id(LT[i * 3 + 2]));
           if (LO[i] >= 0) copiarCodigo(LO[i]); else codigoDaCor(LE[i], pd.fil);
+          if (lev) {
+            if (LO[i] >= 0) {
+              const a = LT[i * 3], b = LT[i * 3 + 1], c = LT[i * 3 + 2];
+              lev.de(LO[i], coord(trab, a, 0), coord(trab, a, 1), coord(trab, a, 2), coord(trab, b, 0), coord(trab, b, 1), coord(trab, b, 2), coord(trab, c, 0), coord(trab, c, 1), coord(trab, c, 2));
+            } else lev.semOrigem();
+          }
         }
       }
       pr.numTriangulos = T.tamanho / 3 - pr.primeiroTriangulo;
@@ -828,6 +837,7 @@ function montarResultado(m, trab, porParte, cortado, pinos, descartar) {
   m.objetos = objetosNovos;
   m.placas = placas;
   m.pinturaCor = temCodigo ? { codigos: codigos.final(), inicio: codIni.final(), resumo: null } : null;
+  if (lev) m.corSuave = lev.final(m.indices, m.posicoes.length / 3);
   if (outros) m.pinturaOutros = { atributos: outAtr.final(), inicio: outIni.final() };
 }
 

@@ -1,7 +1,7 @@
 // Configurações gerais do Fatiador L.Y.K.E 3D.
 // Nenhum segredo fica aqui (nem em lugar nenhum do código).
 
-export const VERSAO = 'v0.0.10';
+export const VERSAO = 'v0.0.11';
 
 // Bibliotecas pelo CDN, sempre com versão fixa.
 // O importmap do index.html usa os mesmos endereços; os Web Workers não enxergam
@@ -12,6 +12,10 @@ export const CDN = {
   meshoptSimplificador: 'https://cdn.jsdelivr.net/npm/meshoptimizer@1.3.0/meshopt_simplifier.js',
   jszip: 'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js',
   earcut: 'https://cdn.jsdelivr.net/npm/earcut@3.0.2/src/earcut.js',
+  // GLB comprimido: decodificador Draco (Apache 2.0, o que vem com o three.js) e o do meshopt (MIT)
+  dracoWrapper: 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js',
+  dracoWasm: 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/draco/gltf/draco_decoder.wasm',
+  meshoptDecodificador: 'https://cdn.jsdelivr.net/npm/meshoptimizer@1.3.0/meshopt_decoder.mjs',
 };
 
 // Google Drive (para depois): ID de cliente OAuth com escopo drive.file.

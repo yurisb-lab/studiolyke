@@ -11,12 +11,14 @@ import { Historico } from './core/historico.js';
 import { operacao } from './ops/index.js';
 import * as projetos from './core/projetos.js';
 import { gravarPacote } from './core/pacote.js';
+import { GravadorZip } from './io/zip-gravar.js';
 import { renderizarHistorico, lerEditor } from './ui/painel-historico.js';
 import { renderizarProjetos } from './ui/dialogo-projetos.js';
 import * as sel from './core/selecao.js';
 import { renderizarSelecao, renderizarBarraSelecao, NOMES_COMBINAR, bordaTexto, profundidadeTexto } from './ui/painel-selecao.js';
 import * as corte from './core/corte.js';
 import { nomeDoPlano, PINO_PADRAO, FOLGA } from './ops/cortar.js';
+import { tamanhoSuspeito } from './ops/escalar.js';
 import { renderizarCorte, renderizarBarraCorte } from './ui/painel-corte.js';
 import { executar } from './core/tarefas.js';
 import { Visualizador } from './ui/visualizador.js';
@@ -111,7 +113,7 @@ async function iniciar() {
     ...(estado.historico.podeDesfazer ? [{ texto: 'Desfazer', acao: desfazer }] : []),
     ...(estado.historico.podeRefazer ? [{ texto: 'Refazer', acao: refazer }] : []),
     { texto: estado.perfil.modoLeve ? 'Desligar o modo leve' : 'Ligar o modo leve', acao: () => mudarModoLeve(estado.perfil.modoLeve ? 'desligado' : 'ligado') },
-    ...(temPintura() ? [{ texto: estado.mostrarPintura ? 'Esconder a pintura' : 'Mostrar a pintura', acao: () => mudarMostrarPintura(!estado.mostrarPintura) }] : []),
+    ...(temCorNaTela() ? [{ texto: estado.mostrarPintura ? (temPintura() ? 'Esconder a pintura' : 'Esconder a cor') : (temPintura() ? 'Mostrar a pintura' : 'Mostrar a cor'), acao: () => mudarMostrarPintura(!estado.mostrarPintura) }] : []),
     ...(estado.sel.mascara ? [{ texto: 'Recortar a seleção', acao: recortarSelecao }, { texto: 'Separar por cor (incrustação)', acao: () => incrustarSelecao() }] : []),
     ...(temPintura() ? [{ texto: 'Separar todas as cores', acao: () => incrustarSelecao(true) }] : []),
     ...(estado.malha ? [estado.corte.ativo
@@ -149,7 +151,7 @@ async function iniciar() {
     exportar: exportar3mf,
     enquadrar: () => enquadrarAgora(),
     vista: (v) => mudarVista(v),
-    pintura: () => { if (temPintura()) mudarMostrarPintura(!estado.mostrarPintura); },
+    pintura: () => { if (temCorNaTela()) mudarMostrarPintura(!estado.mostrarPintura); },
     desfazer,
     refazer,
     salvar: salvarProjetoAgora,
@@ -210,10 +212,12 @@ async function iniciar() {
 function ligarBotoes() {
   const entrada = $('entrada-arquivo');
   // No celular o filtro por extensão às vezes esconde o .3mf; lá deixamos sem filtro.
-  if (!window.matchMedia('(pointer: coarse)').matches) entrada.accept = '.stl,.obj,.3mf,.lyke';
-  entrada.addEventListener('change', () => {
-    const arquivo = entrada.files && entrada.files[0];
+  if (!window.matchMedia('(pointer: coarse)').matches) entrada.accept = '.stl,.obj,.3mf,.glb,.gltf,.ply,.zip,.mtl,.png,.jpg,.jpeg,.webp,.bin,.lyke';
+  entrada.multiple = true;
+  entrada.addEventListener('change', async () => {
+    const lista = [...(entrada.files || [])];
     entrada.value = '';
+    const arquivo = await juntarArquivos(lista);
     if (arquivo) abrirArquivo(arquivo);
   });
   document.querySelectorAll('[data-acao]').forEach((b) => {
@@ -304,9 +308,31 @@ function ligarArrastarESoltar() {
     e.preventDefault();
     contador = 0;
     document.body.classList.remove('soltando');
-    const arquivo = e.dataTransfer && e.dataTransfer.files[0];
-    if (arquivo) abrirArquivo(arquivo);
+    const lista = e.dataTransfer ? [...e.dataTransfer.files] : [];
+    juntarArquivos(lista).then((arquivo) => { if (arquivo) abrirArquivo(arquivo); });
   });
+}
+
+/**
+ * Vários arquivos de uma vez (OBJ + MTL + imagem, glTF + .bin + imagem): junta num .zip
+ * (sem comprimir), para o projeto guardar um arquivo só e o histórico reabrir igual.
+ * Um arquivo só: volta ele mesmo.
+ */
+async function juntarArquivos(lista) {
+  if (!lista.length) return null;
+  if (lista.length === 1) return lista[0];
+  const modelos = ['glb', 'gltf', 'obj', 'ply', 'stl', '3mf', 'lyke', 'zip'];
+  const principal = modelos.map((e) => lista.find((a) => extensao(a.name) === e)).find(Boolean);
+  if (!principal) {
+    avisar('Entre os arquivos escolhidos não há nenhum modelo (GLB, glTF, OBJ, PLY, STL ou 3MF).', 'erro');
+    return null;
+  }
+  if (!['obj', 'gltf', 'ply'].includes(extensao(principal.name))) return principal;
+  const zip = new GravadorZip();
+  await zip.adicionar(principal.name, new Uint8Array(await principal.arrayBuffer()), { comprimir: false });
+  for (const a of lista) if (a !== principal) await zip.adicionar(a.name, new Uint8Array(await a.arrayBuffer()), { comprimir: false });
+  const pedacos = zip.finalizar();
+  return new File([new Blob(pedacos)], principal.name.replace(/\.[a-z0-9]+$/i, '') + '.zip', { type: 'application/zip' });
 }
 
 // --- abrir modelo -------------------------------------------------------------
@@ -318,7 +344,7 @@ async function abrirArquivo(arquivo) {
   }
   const ext = extensao(arquivo.name);
   if (!FORMATOS.includes(ext) && ext !== 'lyke') {
-    avisar(`O arquivo "${arquivo.name}" não é STL, OBJ, 3MF nem projeto .lyke.`, 'erro');
+    avisar(`O arquivo "${arquivo.name}" não é um modelo que o app abre (STL, OBJ, 3MF, GLB, glTF, PLY, .zip com eles ou projeto .lyke).`, 'erro');
     return;
   }
   let simplificarPara = null;
@@ -332,7 +358,8 @@ async function abrirArquivo(arquivo) {
   }
   await guardarTrabalhoAnterior();
   const t0 = performance.now();
-  const r = await carregar({ arquivo, simplificarPara, novo: true, texto: ext === 'lyke' ? 'Abrindo o projeto…' : 'Abrindo…' });
+  const textura = texturaDoPerfil();
+  const r = await carregar({ arquivo, simplificarPara, textura, novo: true, texto: ext === 'lyke' ? 'Abrindo o projeto…' : 'Abrindo…' });
   if (!r) return;
   const s = ((performance.now() - t0) / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   estado.historico.limpar();
@@ -345,7 +372,7 @@ async function abrirArquivo(arquivo) {
     estado.historico.depoisDeReabrir(estado.historico.receitasAte().passos, r);
     estado.historico.selecaoInicial = r.projeto.selecaoAtual || null;
     estado.projeto = {
-      ...projetos.novoRegistro({ nome: r.projeto.nome, base: { nome: modelo.name, tamanho: modelo.size, simplificarPara: r.projeto.base && r.projeto.base.simplificarPara } }),
+      ...projetos.novoRegistro({ nome: r.projeto.nome, base: { nome: modelo.name, tamanho: modelo.size, simplificarPara: r.projeto.base && r.projeto.base.simplificarPara, textura: (r.projeto.base && r.projeto.base.textura) || null } }),
       selecoes: r.projeto.selecoes || [],
       selecaoAtual: r.projeto.selecaoAtual || null,
       criado: r.projeto.criado || Date.now(),
@@ -360,12 +387,13 @@ async function abrirArquivo(arquivo) {
     estado.arquivoBase = arquivo;
     estado.projeto = projetos.novoRegistro({
       nome: projetos.nomeDoArquivo(arquivo.name),
-      base: { nome: arquivo.name, tamanho: arquivo.size, simplificarPara },
+      base: { nome: arquivo.name, tamanho: arquivo.size, simplificarPara, textura },
       versaoApp: VERSAO,
     });
     guardarBase(arquivo);
     avisar(`${arquivo.name} aberto em ${s} s (${formatarTriangulos(r.malha.indices.length / 3)} triângulos).`);
     for (const a of r.malha.avisos) avisar(a, 'aviso', 8000);
+    if (ext !== '3mf') await conferirTamanho();
   }
   document.body.classList.add('com-modelo');
   depoisDeMudar();
@@ -377,7 +405,16 @@ async function abrirArquivo(arquivo) {
  *   (a câmera fica onde está).
  * Devolve a resposta do worker, ou null se deu erro.
  */
-async function carregar({ arquivo, simplificarPara = null, receitas = null, ponto = null, guardarVolta = false, novo = true, texto = 'Abrindo…' }) {
+/**
+ * Quanto a textura de um modelo colorido pode dividir a superfície (triângulos) e o
+ * maior lado da imagem, pelo aparelho. Fica guardado no projeto: o histórico reabre o
+ * modelo sempre com os mesmos triângulos, mesmo trocando o modo leve.
+ */
+function texturaDoPerfil() {
+  return { limite: estado.perfil.limiteTextura || 2_000_000, lado: estado.perfil.ladoTextura || 4096 };
+}
+
+async function carregar({ arquivo, simplificarPara = null, textura = null, receitas = null, ponto = null, guardarVolta = false, novo = true, texto = 'Abrindo…' }) {
   estado.ocupado = true;
   // Libera o modelo anterior ANTES de abrir o novo (no PC de 4 GB isso faz diferença).
   estado.malha = null;
@@ -396,6 +433,8 @@ async function carregar({ arquivo, simplificarPara = null, receitas = null, pont
       arquivo,
       limiteTela: estado.perfil.limiteTela,
       simplificarPara,
+      limiteTextura: (textura || texturaDoPerfil()).limite,
+      ladoTextura: (textura || texturaDoPerfil()).lado,
       receitas,
       ponto,
       guardarVolta,
@@ -424,6 +463,45 @@ async function carregar({ arquivo, simplificarPara = null, receitas = null, pont
     atualizarPaineis();
     atualizarMedidor();
   }
+}
+
+/**
+ * Modelo com tamanho estranho (GLB de IA com 1 a 2 metros, OBJ com 1 a 2 mm):
+ * pergunta a maior medida certa e escala (vira o passo "Tamanho" do histórico).
+ */
+async function conferirTamanho() {
+  const c = estado.caixa;
+  if (!c) return;
+  const maior = Math.max(...c.tamanho);
+  const suspeito = tamanhoSuspeito(maior);
+  if (!suspeito) return;
+  const fmt = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: x < 10 ? 2 : 0 });
+  const medidas = `${fmt(c.tamanho[0])} × ${fmt(c.tamanho[1])} × ${fmt(c.tamanho[2])} mm`;
+  $('tam-texto').textContent = suspeito.motivo === 'grande'
+    ? `A peça abriu com ${medidas}: grande demais para uma peça impressa (modelos GLB costumam vir em metros, sem a medida real). Qual é a maior medida que ela deve ter?`
+    : `A peça abriu com ${medidas}: pequena demais (o arquivo não diz a unidade). Qual é a maior medida que ela deve ter?`;
+  $('tam-medida').value = String(suspeito.sugestao);
+  const dialogo = $('dialogo-tamanho');
+  const medida = await new Promise((resolver) => {
+    const responder = (v) => { dialogo.close(); resolver(v); };
+    $('tam-usar').onclick = () => responder(Number(String($('tam-medida').value).replace(',', '.')));
+    $('tam-manter').onclick = () => responder(null);
+    $('tam-medida').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('tam-usar').click(); } };
+    dialogo.oncancel = (e) => { e.preventDefault(); responder(null); };
+    dialogo.showModal();
+  });
+  if (!(medida > 0)) return;
+  await mudarTamanho(Math.min(2000, medida), maior);
+}
+
+/** Escala o modelo para a maior medida "depois" (mm). */
+async function mudarTamanho(depois, antes) {
+  const params = { antes, depois, fator: depois / antes };
+  const r = await executarPesada('escalar', params, 'Mudando o tamanho…');
+  if (!r) return;
+  if (r.erro) { avisar(r.erro, 'erro', 0); return; }
+  visualizador.enquadrar('iso', { animar: true });
+  avisar(`Tamanho: maior medida ${depois.toLocaleString('pt-BR')} mm. Ctrl+Z desfaz; para mudar, edite o passo no Histórico.`, 'ok', 6000);
 }
 
 function avisarFalhas(falhas) {
@@ -501,11 +579,11 @@ async function refazerTelaSePreciso(forcar = false) {
   const limite = estado.perfil.limiteTela;
   const naTela = estado.tela ? estado.tela.indices.length / 3 : tri;
   // com pintura a tela é sempre montada no worker (por cor); refaz se o limite mudou
-  const precisa = forcar || (m.pinturaCor
+  const precisa = forcar || (m.pinturaCor || m.corSuave
     ? estado.limiteDaTela !== limite
     : (tri <= limite ? !!estado.tela : (naTela > limite * 1.15 || naTela < Math.min(tri, limite) * 0.6)));
   if (!precisa) return;
-  if (tri <= limite && !m.pinturaCor) {
+  if (tri <= limite && !m.pinturaCor && !m.corSuave) {
     estado.tela = null;
     estado.versaoTela++;
     mostrarModelo(m, estado.caixa, aparencia());
@@ -547,10 +625,16 @@ function aparencia() {
     if (f.estado > 0 && estado.mostrarPintura) return { ...base, cor: corDoFilamento(m, f.estado) };
     return base;
   };
+  // cor suave (modelo colorido): onde não há pintura do Bambu, mostra a cor do modelo
+  const comCor = !!(m.corSuave && estado.mostrarPintura && estado.tela && estado.tela.cores);
+  const deMalha = (f, k) => {
+    const a = de(f, k);
+    return comCor && !(f.estado > 0) && !a.fantasma ? { ...a, cores: true } : a;
+  };
   const det = estado.tela && estado.tela.detalhe;
   return {
     faixas,
-    partes: faixas.map(de),
+    partes: faixas.map(deMalha),
     detalhe: det ? { faixas: det.faixas, partes: det.faixas.map(de) } : null,
   };
 }
@@ -626,11 +710,16 @@ function aplicarPlacas(params) {
 function telaParaMostrar() {
   const m = estado.malha, t = estado.tela;
   if (!t) return m;
-  return { posicoes: t.posicoes || m.posicoes, indices: t.indices, detalhe: t.detalhe || null };
+  return { posicoes: t.posicoes || m.posicoes, indices: t.indices, detalhe: t.detalhe || null, cores: t.cores || null };
 }
 
 function temPintura() {
   return !!(estado.malha && estado.malha.pinturaCor && estado.malha.pinturaCor.resumo && estado.malha.pinturaCor.resumo.estados.length);
+}
+
+/** Tem alguma cor para mostrar/esconder (pintura do Bambu ou cor do modelo)? */
+function temCorNaTela() {
+  return temPintura() || !!(estado.malha && estado.malha.corSuave);
 }
 
 function recolorir() {
@@ -931,6 +1020,7 @@ async function reabrirAte(alvo) {
   const r = await carregar({
     arquivo: estado.arquivoBase,
     simplificarPara: estado.projeto && estado.projeto.base.simplificarPara,
+    textura: estado.projeto && estado.projeto.base.textura,
     receitas,
     ponto,
     guardarVolta: true,
@@ -2143,6 +2233,7 @@ async function abrirRegistro(registro) {
   const r = await carregar({
     arquivo,
     simplificarPara: registro.base.simplificarPara,
+    textura: registro.base.textura || null,
     receitas,
     guardarVolta: true,
     novo: true,

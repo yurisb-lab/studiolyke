@@ -8,13 +8,14 @@
 // Uso: npm test   (ou  node testes/navegador/rodar.mjs)
 
 import { createServer } from 'node:http';
-import { readFile, readdir, mkdir } from 'node:fs/promises';
+import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import JSZip from 'jszip';
 import { gerarTodos, esfera } from '../gerar-modelos.mjs';
+import { gerarColoridos } from '../modelos-cor.mjs';
 import { VERSAO } from '../../js/config.js';
 import { ler3mf } from '../../js/io/3mf.js';
 import { TEMPO_DUPLO } from '../../js/ui/gestos.js';
@@ -702,9 +703,10 @@ async function principal() {
       await pagina.waitForSelector('#dialogo-projetos[open]');
       confere(await pagina.locator('.lista-projetos li').count() === 2 && (await pagina.textContent('#lista-projetos')).includes('não salvo'), 'trabalho sem nome não se perde ao abrir outro modelo');
       await pagina.click('[data-abrir-projeto]:first-of-type');
-      await esperarCarregar(pagina);
+      // (espera o modelo do projeto: a esfera ainda está aberta enquanto o projeto é lido)
+      await esperarCarregar(pagina, 'boneco-bambu.3mf');
       e = await estado(pagina);
-      confere(e.objetos.length === 2 && await pagina.evaluate(() => window.__fatiador.estado.malha.objetos[0].partes[0].extrusora) === 2, 'abrir um projeto da lista volta com os passos');
+      confere(e.objetos.length === 2 && await pagina.evaluate(() => window.__fatiador.estado.malha.objetos[0].partes[0].extrusora) === 2, 'abrir um projeto da lista volta com os passos', JSON.stringify(e.objetos));
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
       await contexto.close();
 
@@ -1592,6 +1594,121 @@ async function principal() {
 
     // ---------------- tablet ----------------
     console.log('\n[tablet]');
+    // ---------------- cor suave (etapa 1.9) ----------------
+    console.log('\n[cor suave: modelos coloridos]');
+    if (rodar('cor suave')) {
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      const pasta = join(RAIZ, 'testes', 'gerados', 'coloridos');
+      await mkdir(pasta, { recursive: true });
+      const coloridos = await gerarColoridos();
+      for (const [n, b] of Object.entries(coloridos)) await writeFile(join(pasta, n), b);
+      /** Pixels de cada tom na tela (a peça colorida aparece?). */
+      const tons = () => pagina.evaluate(() => {
+        const v = window.__fatiador.visualizador;
+        const gl = v.renderer.getContext();
+        v.renderer.render(v.cena, v.camera);
+        const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+        const px = new Uint8Array(w * h * 4);
+        gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        const r = { azul: 0, vermelho: 0, amarelo: 0, preto: 0, branco: 0 };
+        for (let i = 0; i < w * h; i += 7) {
+          const R = px[i * 4], G = px[i * 4 + 1], B = px[i * 4 + 2];
+          if (B > 120 && B > R + 50) r.azul++;
+          else if (R > 120 && G < 90 && B < 90) r.vermelho++;
+          else if (R > 150 && G > 110 && B < 70) r.amarelo++;
+          else if (R < 90 && G < 90 && B < 90 && R > 40) r.preto++; // (o fundo da tela é mais escuro)
+          else if (R > 170 && G > 170 && B > 170) r.branco++;
+        }
+        return r;
+      });
+      const info = () => pagina.evaluate(() => {
+        const e = window.__fatiador.estado;
+        return {
+          cor: e.malha && e.malha.corSuave ? e.malha.corSuave.length : 0,
+          tri: e.malha ? e.malha.indices.length / 3 : 0,
+          telaCores: e.tela && e.tela.cores ? e.tela.cores.length : 0,
+          secao: !!document.getElementById('info-cor-suave'),
+          medidas: document.getElementById('info-medidas')?.textContent || '',
+        };
+      });
+      let ms = await abrirModelo(pagina, join(pasta, 'degrade.glb'));
+      let i = await info();
+      confere(i.cor === i.tri * 9 && i.telaCores > 0, `GLB com cor por vértice abre com a cor (${(ms / 1000).toFixed(1)} s)`, JSON.stringify(i));
+      confere(/40 × 40 × 40 mm/.test(i.medidas), 'GLB em metros vira mm (40 × 40 × 40 mm)', i.medidas);
+      confere(i.secao, 'seção "Cor do modelo" nas propriedades');
+      await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('frente'));
+      await pagina.waitForTimeout(100);
+      let t = await tons();
+      confere(t.azul > 200 && t.vermelho > 5, 'a faixa azul e a bochecha vermelha aparecem na tela', JSON.stringify(t));
+      await pagina.screenshot({ path: join(RESULTADOS, 'cor-degrade.png') });
+      await pagina.click('#mostrar-pintura');
+      await pagina.waitForTimeout(150);
+      const sem = await tons();
+      confere(sem.azul < t.azul / 10, '"Mostrar a cor do modelo" desligado: peça na cor do filamento', JSON.stringify(sem));
+      await pagina.click('#mostrar-pintura');
+      await pagina.waitForTimeout(150);
+
+      // GLB de 1,8 m: o app pergunta a medida e escala (passo "Tamanho" do histórico)
+      await pagina.setInputFiles('#entrada-arquivo', join(pasta, 'grande.glb'));
+      await pagina.waitForSelector('#dialogo-tamanho[open]', { timeout: 60000 });
+      confere(/1\.800 × 1\.800 × 1\.800 mm/.test(await pagina.textContent('#tam-texto')), 'GLB de 1,8 m: o app pergunta a medida', await pagina.textContent('#tam-texto'));
+      await pagina.fill('#tam-medida', '120');
+      await pagina.click('#tam-usar');
+      await pagina.waitForFunction(() => /120 × 120 × 120 mm/.test(document.getElementById('info-medidas')?.textContent || '') && !window.__fatiador.estado.ocupado, null, { timeout: 60000 });
+      const passos = await pagina.evaluate(() => window.__fatiador.estado.historico.passos.map((x) => x.rotulo));
+      confere(passos.some((x) => /Tamanho: maior medida 120 mm/.test(x)), 'vira o passo "Tamanho" no histórico', JSON.stringify(passos));
+      confere((await info()).telaCores > 0, 'a cor continua depois de mudar o tamanho');
+      await pagina.keyboard.press('Control+z');
+      await pagina.waitForFunction(() => /1\.800 ×/.test(document.getElementById('info-medidas')?.textContent || '') && !window.__fatiador.estado.ocupado, null, { timeout: 60000 });
+      confere(true, 'Ctrl+Z volta ao tamanho de antes');
+
+      ms = await abrirModelo(pagina, join(pasta, 'rosto.glb'));
+      i = await info();
+      confere(i.tri > 2000, `GLB com textura: a superfície é dividida onde a imagem muda (${i.tri} triângulos, ${(ms / 1000).toFixed(1)} s)`);
+      await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('cima'));
+      await pagina.waitForTimeout(100);
+      t = await tons();
+      confere(t.amarelo > 500 && t.preto > 30 && t.vermelho > 10, 'rosto: fundo amarelo, olhos pretos e boca vermelha na tela', JSON.stringify(t));
+      await pagina.screenshot({ path: join(RESULTADOS, 'cor-rosto.png') });
+
+      await abrirModelo(pagina, join(pasta, 'degrade-draco.glb'));
+      i = await info();
+      confere(i.cor > 0, 'GLB comprimido com Draco abre (decodificador do CDN)', JSON.stringify(i));
+      await abrirModelo(pagina, join(pasta, 'degrade-meshopt.glb'));
+      confere((await info()).cor > 0, 'GLB comprimido com meshopt abre');
+      await abrirModelo(pagina, join(pasta, 'degrade.ply'));
+      confere((await info()).cor > 0, 'PLY colorido abre');
+      await abrirModelo(pagina, join(pasta, 'rosto-obj.zip'));
+      confere((await info()).tri > 2000, '.zip com OBJ + MTL + imagem abre com a textura');
+      // os três arquivos escolhidos juntos viram um .zip
+      const zip = await JSZip.loadAsync(coloridos['rosto-obj.zip']);
+      const tres = [];
+      for (const n of ['modelo/rosto.obj', 'modelo/rosto.mtl', 'modelo/textura_rosto.png']) {
+        tres.push({ name: n.split('/').pop(), mimeType: 'application/octet-stream', buffer: Buffer.from(await zip.file(n).async('uint8array')) });
+      }
+      await pagina.setInputFiles('#entrada-arquivo', tres);
+      await esperarCarregar(pagina, 'rosto.zip');
+      i = await info();
+      confere(i.tri > 2000 && i.cor > 0, 'OBJ + MTL + imagem escolhidos juntos abrem com a textura', JSON.stringify(i));
+      // o projeto guarda o .zip: desfazer/refazer reabre igual
+      const base0 = await pagina.evaluate(() => window.__fatiador.estado.projeto.base);
+      confere(/\.zip$/.test(base0.nome) && base0.textura && base0.textura.limite > 0, 'o projeto guarda os arquivos juntos (.zip) e o limite da textura', JSON.stringify(base0));
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+
+      // S23 Ultra: o mesmo GLB com textura, com mais detalhe (aparelho forte)
+      const cel = await abrirApp(navegador, base, APARELHOS.s23);
+      await abrirModelo(cel.pagina, join(pasta, 'rosto.glb'));
+      const ic = await cel.pagina.evaluate(() => {
+        const e = window.__fatiador.estado;
+        return { cor: !!e.malha.corSuave, tela: !!(e.tela && e.tela.cores), limite: e.projeto.base.textura.limite };
+      });
+      confere(ic.cor && ic.tela && ic.limite === 3000000, 'S23 Ultra: GLB com textura abre com a cor (limite de textura do aparelho forte)', JSON.stringify(ic));
+      await cel.pagina.screenshot({ path: join(RESULTADOS, 'cor-rosto-celular.png') });
+      confere(cel.erros.length === 0, 'S23: sem erros no console', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
     if (rodar('tablet')) {
       const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.tablet);
       const e = await estado(pagina);
@@ -1763,7 +1880,7 @@ async function principal() {
     // ---------------- modelos de referência do Yuri ----------------
     const pastaModelos = join(RAIZ, 'testes', 'modelos');
     const modelos = existsSync(pastaModelos)
-      ? (await readdir(pastaModelos)).filter((n) => /\.(stl|obj|3mf)$/i.test(n))
+      ? (await readdir(pastaModelos)).filter((n) => /\.(stl|obj|3mf|glb|gltf|ply|zip)$/i.test(n))
       : [];
     console.log(`\n[modelos de referência: ${modelos.length ? modelos.join(', ') : 'nenhum em testes/modelos/'}]`);
     if (modelos.length && rodar("modelos de referência")) {

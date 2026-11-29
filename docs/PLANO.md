@@ -290,6 +290,12 @@ Ajustes pedidos pelo Yuri em 29/11/2026, entre a 1.8 e a 1.9 (mexem na tela 3D, 
 
 9. **Cor suave** *(fecha a fase 1; pedido pelo Yuri em 29/11/2026, antes ficava na fase 3)*: abrir modelos coloridos (OBJ e GLB com cor por vértice e GLB com textura), **varinha por cor com tolerância** (0 a 100 %: quanto mais alta, mais tons vizinhos ela pega), a superfície dividida onde a cor muda (para o contorno ficar certo, como na pintura fina) e a separação dessas cores pela incrustação da 1.8 (ou virando pintura do Bambu em até 4 cores). Pronto quando: um modelo GLB colorido com variação suave de cor tem uma região selecionada pela tolerância e sai como camada no 3MF, e o resultado reabre igual no Bambu Studio.
 
+   Dividida em três partes (bloco de 29/11/2026, um PR só):
+
+   - **1.9a Abrir modelos coloridos** — ✅ **Feita na v0.0.11** (29/11/2026). GLB/glTF (cor por ponto, cor do material, textura; comprimido com Draco ou meshopt), OBJ com cor e OBJ + MTL + imagem (arquivos escolhidos juntos ou .zip), PLY (texto e binário, cor e textura). A cor fica por canto de triângulo (`malha.corSuave`, 9 bytes por triângulo) e aparece na tela; a textura divide a superfície onde a imagem muda (sem frestas), até o limite do aparelho (guardado no projeto). GLB em metros / OBJ minúsculo: o app pergunta a maior medida (passo "Tamanho" no histórico). A cor acompanha cortar, recortar, separar, pôr de pé, simplificar e desfazer. Testes passando; falta a confirmação do Yuri no PC e no S23 Ultra (e o GLB dele em `testes/modelos/`).
+   - **1.9b Varinha com tolerância** (v0.0.12): régua de 0 a 100 %, diferença de cor como o olho vê (Lab), contorno exato no meio dos triângulos.
+   - **1.9c Dividir na cor, pintar e separar** (v0.1): a superfície é dividida de verdade na linha da cor; "Pintar seleção" (vira pintura do Bambu num filamento) e "Separar seleção" (incrustação); conferência no Bambu Studio.
+
 ### Fase 2 — Divisão e conectores (v0.2)
 
 1. Painel de conectores após cada corte; biscoito em arco e pino com posicionamento automático.

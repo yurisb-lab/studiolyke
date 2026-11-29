@@ -1,5 +1,23 @@
 # Mudanças
 
+## v0.0.11 — Etapa 1.9a: abrir modelos coloridos (29/11/2026)
+
+- **Novos formatos**: **GLB** e **glTF** (o formato dos geradores de IA, como Meshy e Tripo), **PLY** (escaneamento 3D) e **.zip** com o modelo e os arquivos dele. O OBJ agora também lê a cor.
+- **A cor do modelo aparece na tela**:
+  - cor de cada ponto (GLB, OBJ "v x y z r g b", PLY);
+  - cor do material (GLB e o "Kd" do .mtl do OBJ);
+  - **textura** (a imagem PNG/JPG/WebP do modelo).
+- **OBJ com textura** (OBJ + MTL + imagem): escolha os arquivos **juntos** (ou arraste os três) ou abra o **.zip**. O app guarda tudo num .zip só, para o histórico e o projeto reabrirem igual.
+- **Textura com detalhe**: modelos de IA costumam ter poucos triângulos e o desenho todo na imagem (o olho inteiro dentro de um triângulo). O app **divide a superfície onde a imagem muda** (sem abrir frestas na malha), até a imagem ficar bem representada. Quanto ele pode dividir depende do aparelho: até 1,2 milhão de triângulos no PC de 4 GB (modo leve), 3 milhões no S23 Ultra. Passou disso, avisa. O limite fica guardado no projeto (trocar o modo leve não muda os triângulos de um projeto já aberto).
+- **GLB comprimido** (Draco ou meshopt) também abre: o descompressor é baixado só quando o arquivo pede.
+- **Tamanho estranho**: GLB vem em metros (um boneco de IA abre com 1,8 m) e OBJ às vezes com 1 a 2 mm. Nesses casos o app **pergunta a maior medida** em mm e escala a peça em volta da base. Vira o passo **"Tamanho"** do histórico: Ctrl+Z desfaz e dá para editar a medida depois.
+- **Seção "Cor do modelo"** (Propriedades): as cores principais e **"Mostrar a cor do modelo"** (desligado, a peça aparece na cor do filamento).
+- **A cor acompanha a peça** em cortar (inclusive deitada e com pino), recortar pela cor, separar (incrustação), pôr de pé, simplificar ao abrir, desfazer, projeto salvo e arquivo .lyke. Nas tampas do corte, a cor vem da borda em volta.
+- **O 3MF exportado ainda não leva a cor** (o Bambu Studio não lê cor por ponto): ela vira pintura ou camadas nas próximas partes (1.9b e 1.9c).
+- **Modo leve**: a cor fica em arrays compactos, 9 bytes por triângulo (1 milhão de triângulos = 9 MB), e na tela 3 bytes por ponto; a imagem grande é reduzida para 2048 px no modo leve.
+- Escrito do zero (sem o GLTFLoader do three.js), direto para os arrays compactos. Decodificadores: Draco (Apache 2.0, o que vem com o three.js) e meshopt (MIT).
+- Testes novos: `testes/unidade/cor-leitores.test.mjs` (GLB com cor em float e em bytes, Draco, meshopt, dois nós com material e espelhamento, sem cor, textura do rosto com área dos olhos e da boca, orçamento, .gltf com .bin separado, OBJ com cor, OBJ + MTL + imagem, Kd, PLY texto/binário/textura) e `testes/unidade/cor-operacoes.test.mjs` (cortar no lugar e deitado com pino, recortar, separar, pôr de pé, simplificar, tela, contas de cor, tamanho). No navegador, `[cor suave]`: abrir cada formato, cores na tela, mostrar/esconder, GLB de 1,8 m → 120 mm e Ctrl+Z, arquivos escolhidos juntos e o S23 Ultra.
+
 ## v0.0.10 — Placas (29/11/2026)
 
 - **Todas as placas na tela**, lado a lado e numeradas, na mesma grade do Bambu Studio. Um 3MF com várias placas (o smile tem 3, o arco 9) agora abre com cada peça na placa dela, no lugar real; antes tudo aparecia amontoado em cima de uma mesa só.

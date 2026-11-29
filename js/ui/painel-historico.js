@@ -98,6 +98,8 @@ function editor(malha, passo) {
       <label class="largo"><input type="checkbox" data-campo="pino"${p.pino ? ' checked' : ''}> pino de encaixe</label>
       <label><span class="rotulo">Ø do pino (mm)</span><input type="number" class="campo-edicao" data-campo="diametro" min="3" max="12" step="0.5" value="${pino.diametro || 5}" inputmode="decimal"></label>
       <label><span class="rotulo">Comprimento (mm)</span><input type="number" class="campo-edicao" data-campo="comprimento" min="6" max="40" step="1" value="${pino.comprimento || 12}" inputmode="decimal"></label>`;
+  } else if (passo.tipo === 'escalar') {
+    campos = `<label class="largo"><span class="rotulo">Maior medida (mm)</span><input type="number" class="campo-edicao" data-campo="depois" min="1" max="2000" step="1" value="${p.depois || ''}" inputmode="decimal"></label>`;
   } else if (passo.tipo === 'por-de-pe') {
     campos = `<label class="largo"><span class="rotulo">Cortar embaixo (mm)</span><input type="number" class="campo-edicao" data-campo="corte" min="0" max="30" step="0.1" value="${p.corte || 0}" inputmode="decimal"></label>`;
   }
@@ -119,6 +121,10 @@ export function lerEditor(el, passo) {
       parteIndice: onde === '' ? null : Number(onde),
       nome: onde === '' ? null : campo('parteIndice').selectedOptions[0].textContent,
     };
+  }
+  if (passo.tipo === 'escalar') {
+    const v = Number(String(campo('depois').value).replace(',', '.'));
+    return { depois: Number.isFinite(v) && v > 0 ? Math.min(2000, Math.max(1, v)) : passo.params.depois };
   }
   if (passo.tipo === 'recortar') {
     return {

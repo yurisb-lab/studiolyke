@@ -983,3 +983,7 @@ h3 {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* tamanho da peça ao abrir (etapa 1.9a) */
+.campo-tamanho { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 4px; }
+.campo-tamanho input { min-height: 44px; font-size: 16px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--borda); background: var(--painel-2); color: var(--texto); width: 100%; box-sizing: border-box; }

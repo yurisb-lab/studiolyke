@@ -16,6 +16,7 @@ import { cortar } from './cortar.js';
 import { porDePe } from './por-de-pe.js';
 import { incrustar } from './incrustar.js';
 import { placas } from './placas.js';
+import { escalar } from './escalar.js';
 
 export const OPERACOES = {
   [filamento.tipo]: filamento,
@@ -25,6 +26,7 @@ export const OPERACOES = {
   [porDePe.tipo]: porDePe,
   [incrustar.tipo]: incrustar,
   [placas.tipo]: placas,
+  [escalar.tipo]: escalar,
 };
 
 export function operacao(tipo) {

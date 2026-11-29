@@ -16,7 +16,7 @@ export function extensao(nome) {
   return m ? m[1].toLowerCase() : '';
 }
 
-export const FORMATOS = ['stl', 'obj', '3mf'];
+export const FORMATOS = ['stl', 'obj', '3mf', 'glb', 'gltf', 'ply', 'zip'];
 
 /**
  * Estima triângulos e memória de um arquivo antes de abrir.
@@ -33,6 +33,11 @@ export async function estimarAbertura(arquivo) {
     if (84 + n * 50 === arquivo.size) { triangulos = n; exato = true; } else triangulos = Math.round(arquivo.size / 250);
   } else if (ext === 'obj') {
     triangulos = Math.round(arquivo.size / 40);
+  } else if (ext === 'glb' || ext === 'ply') {
+    // binário: ~12 bytes por vértice e ~12 por triângulo (a textura pode dividir mais depois)
+    triangulos = Math.round(arquivo.size / 24);
+  } else if (ext === 'gltf' || ext === 'zip') {
+    triangulos = Math.round(arquivo.size / 20);
   } else if (ext === '3mf') {
     try {
       const lista = await listarZip(arquivo);

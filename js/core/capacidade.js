@@ -7,9 +7,11 @@ const RENDERIZADOR_SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic rend
 
 /** Limites por situação. Calibrar com os números reais do PC do Yuri. */
 export const PERFIS = {
-  fraco: { limiteTela: 150_000, orcamentoMB: 350, pixelMax: 1, sombras: false },
-  leve: { limiteTela: 300_000, orcamentoMB: 600, pixelMax: 1, sombras: false },
-  normal: { limiteTela: 1_500_000, orcamentoMB: 1500, pixelMax: 2, sombras: true },
+  // limiteTextura: até quantos triângulos a textura de um modelo colorido pode dividir a
+  // superfície; ladoTextura: maior lado da imagem lida (a imagem maior é reduzida).
+  fraco: { limiteTela: 150_000, orcamentoMB: 350, pixelMax: 1, sombras: false, limiteTextura: 600_000, ladoTextura: 2048 },
+  leve: { limiteTela: 300_000, orcamentoMB: 600, pixelMax: 1, sombras: false, limiteTextura: 1_200_000, ladoTextura: 2048 },
+  normal: { limiteTela: 1_500_000, orcamentoMB: 1500, pixelMax: 2, sombras: true, limiteTextura: 3_000_000, ladoTextura: 4096 },
 };
 
 // Teste de velocidade (ms para um trabalho fixo). PC atual ~1 a 2 ms.
