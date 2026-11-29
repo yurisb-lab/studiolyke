@@ -16,6 +16,7 @@ const COR_BORDA = 0x59616e;
 const COR_SELECAO = 0xff8a3d; // a cor de destaque do app
 const COR_CORTE = 0x4cc3ff; // o plano de corte
 const COR_SECAO = 0xffffff; // o contorno do corte
+const COR_AVISO = 0xff5a5a; // peça fora da mesa
 
 // Profundidade para a seleção: distância da câmera (mm) / longe, guardada em 24 bits (RGB).
 const PROFUNDIDADE_VERTICE = `
@@ -36,6 +37,15 @@ void main() {
   float b = v - r * 65536.0 - g * 256.0;
   gl_FragColor = vec4(r / 255.0, g / 255.0, b / 255.0, 1.0);
 }`;
+
+/** Distância (px) do ponto (x, y) ao segmento a–b (pontos [x, y] da tela). */
+function distanciaAoSegmento(x, y, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const l2 = dx * dx + dy * dy;
+  let t = l2 ? ((x - a[0]) * dx + (y - a[1]) * dy) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(x - (a[0] + t * dx), y - (a[1] + t * dy));
+}
 
 export const VISTAS = {
   iso: new THREE.Vector3(0.75, -1, 0.7),
@@ -92,6 +102,8 @@ export class Visualizador {
     this.detalhe = null; // pedaços reais da pintura fina (malha à parte)
     this.selecao = null; // destaque da seleção (grupo com 2 malhas)
     this.corte = null; // plano(s) de corte e o contorno (grupo)
+    this.caixasPecas = null; // caixas das peças escolhidas (modo Peças)
+    this.argolas = null; // argolas de girar (modo Peças)
     this.caixa = null;
     this.trianguloNaTela = 0;
     this.bytesGpu = 0;
@@ -446,7 +458,8 @@ export class Visualizador {
     this.grupoModelo.updateMatrixWorld(true);
     const cena = new THREE.Scene();
     for (const m of [this.peca, this.detalhe].filter(Boolean)) {
-      const c = new THREE.Mesh(m.geometry, mat);
+      // com grupos (peças escondidas ficam sem grupo), a cópia desenha só os mesmos triângulos
+      const c = new THREE.Mesh(m.geometry, Array.isArray(m.material) ? m.material.map(() => mat) : mat);
       c.matrixAutoUpdate = false;
       c.matrix.copy(m.matrixWorld);
       c.matrixWorld.copy(m.matrixWorld);
@@ -505,6 +518,9 @@ export class Visualizador {
   limpar() {
     this.limparSelecao();
     this.limparCorte();
+    this.limparCaixasPecas();
+    this.limparArgolas();
+    this.limparMedida();
     if (this.peca) {
       this.grupoModelo.remove(this.peca);
       this.peca.geometry.dispose();
@@ -604,6 +620,7 @@ export class Visualizador {
     faixas.forEach((f, k) => {
       if (!f.numTriangulos) return;
       const a = { ...(partes[k] || { cor: '#DFE3E8' }) };
+      if (a.oculto) return; // peça escondida: sem grupo, não é desenhada
       // cor suave só onde a geometria tem a cor por vértice (a pintura fina não tem)
       if (a.cores && !geo.attributes.color) a.cores = false;
       const chave = `${a.cor}|${a.fantasma ? 1 : 0}|${a.apagado ? 1 : 0}|${a.cores ? 1 : 0}`;
@@ -916,7 +933,7 @@ export class Visualizador {
       const alvo = new THREE.WebGLRenderTarget(W, H, { depthBuffer: true });
       const cena = new THREE.Scene();
       const copias = [this.peca, this.detalhe].filter(Boolean).map((m) => {
-        const c = new THREE.Mesh(m.geometry, this._matProf);
+        const c = new THREE.Mesh(m.geometry, Array.isArray(m.material) ? m.material.map(() => this._matProf) : this._matProf);
         c.matrixAutoUpdate = false;
         c.matrix.copy(m.matrixWorld);
         c.matrixWorld.copy(m.matrixWorld);
@@ -1098,6 +1115,281 @@ export class Visualizador {
     for (const geo of this.corte.userData.descartar || []) geo.dispose();
     this.corte = null;
     this.desenhar();
+  }
+
+  // --- peças (modo Peças: escolher, mover) ------------------------------------
+
+  /**
+   * Caixas em volta das peças: [{ min, max, aviso }] (mm). As escolhidas em laranja,
+   * as com aviso (fora da mesa) em vermelho; aparecem por cima da peça.
+   */
+  mostrarCaixasPecas(caixas) {
+    this.limparCaixasPecas();
+    if (!caixas || !caixas.length) return;
+    if (!this._geoCaixa) this._geoCaixa = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
+    if (!this._matCaixa) {
+      this._matCaixa = new THREE.LineBasicMaterial({ color: COR_SELECAO, depthTest: false, transparent: true, opacity: 0.95 });
+      this._matCaixaAviso = new THREE.LineBasicMaterial({ color: COR_AVISO, depthTest: false, transparent: true, opacity: 0.95 });
+    }
+    const g = new THREE.Group();
+    g.name = 'caixas-pecas';
+    for (const c of caixas) {
+      const l = new THREE.LineSegments(this._geoCaixa, c.aviso ? this._matCaixaAviso : this._matCaixa);
+      const t = [0, 1, 2].map((e) => Math.max(0.2, c.max[e] - c.min[e]));
+      l.scale.set(t[0], t[1], t[2]);
+      l.position.set((c.min[0] + c.max[0]) / 2, (c.min[1] + c.max[1]) / 2, (c.min[2] + c.max[2]) / 2);
+      l.renderOrder = 8;
+      g.add(l);
+    }
+    this.caixasPecas = g;
+    this.grupoModelo.add(g);
+    this.desenhar();
+  }
+
+  limparCaixasPecas() {
+    if (!this.caixasPecas) return;
+    this.grupoModelo.remove(this.caixasPecas);
+    this.caixasPecas = null;
+    this.desenhar();
+  }
+
+  /** Quantas caixas de peça estão na tela (para os testes). */
+  numCaixasPecas() {
+    return this.caixasPecas ? this.caixasPecas.children.length : 0;
+  }
+
+  /**
+   * Prévia ao arrastar: guarda as posições da tela dos triângulos das faixas
+   * escolhidas (faixas: [{ primeiroTriangulo, numTriangulos }] da malha da tela e
+   * da pintura fina) para mexer nelas e voltar exato depois.
+   */
+  prepararPrevia(faixas, faixasDetalhe = []) {
+    if (!this.peca) return null;
+    const attr = this.peca.geometry.attributes.position;
+    const pos = attr.array, idx = this.peca.geometry.index.array;
+    const marca = new Uint8Array(pos.length / 3);
+    let n = 0;
+    for (const f of faixas) {
+      const fim = (f.primeiroTriangulo + f.numTriangulos) * 3;
+      for (let i = f.primeiroTriangulo * 3; i < fim; i++) {
+        const v = idx[i];
+        if (!marca[v]) { marca[v] = 1; n++; }
+      }
+    }
+    const vertices = new Uint32Array(n);
+    const orig = new Float32Array(n * 3);
+    for (let v = 0, k = 0; v < marca.length; v++) {
+      if (!marca[v]) continue;
+      vertices[k] = v;
+      orig[k * 3] = pos[v * 3]; orig[k * 3 + 1] = pos[v * 3 + 1]; orig[k * 3 + 2] = pos[v * 3 + 2];
+      k++;
+    }
+    const det = [];
+    if (this.detalhe && faixasDetalhe.length) {
+      const pd = this.detalhe.geometry.attributes.position.array;
+      for (const f of faixasDetalhe) {
+        const a = f.primeiroTriangulo * 9, b = (f.primeiroTriangulo + f.numTriangulos) * 9;
+        if (b > a) det.push({ a, orig: pd.slice(a, b) });
+      }
+    }
+    this.peca.frustumCulled = false;
+    if (this.detalhe) this.detalhe.frustumCulled = false;
+    return { vertices, orig, det, peca: this.peca, detalhe: this.detalhe };
+  }
+
+  /** Mostra a prévia com a transformação T (12 números) aplicada nas posições guardadas. */
+  aplicarPrevia(previa, T) {
+    if (!previa || previa.peca !== this.peca) return;
+    const pos = this.peca.geometry.attributes.position.array;
+    const { vertices, orig } = previa;
+    let zMin = Infinity;
+    for (let k = 0; k < vertices.length; k++) {
+      const v = vertices[k] * 3;
+      const x = orig[k * 3], y = orig[k * 3 + 1], z = orig[k * 3 + 2];
+      pos[v] = x * T[0] + y * T[3] + z * T[6] + T[9];
+      pos[v + 1] = x * T[1] + y * T[4] + z * T[7] + T[10];
+      pos[v + 2] = x * T[2] + y * T[5] + z * T[8] + T[11];
+      if (pos[v + 2] < zMin) zMin = pos[v + 2];
+    }
+    this.peca.geometry.attributes.position.needsUpdate = true;
+    if (previa.detalhe && previa.detalhe === this.detalhe) {
+      const pd = this.detalhe.geometry.attributes.position.array;
+      for (const { a, orig: o } of previa.det) {
+        for (let i = 0; i < o.length; i += 3) {
+          const x = o[i], y = o[i + 1], z = o[i + 2];
+          pd[a + i] = x * T[0] + y * T[3] + z * T[6] + T[9];
+          pd[a + i + 1] = x * T[1] + y * T[4] + z * T[7] + T[10];
+          pd[a + i + 2] = x * T[2] + y * T[5] + z * T[8] + T[11];
+        }
+      }
+      this.detalhe.geometry.attributes.position.needsUpdate = true;
+    }
+    const desloca = T[0] === 1 && T[1] === 0 && T[2] === 0 && T[3] === 0 && T[4] === 1 && T[5] === 0 && T[6] === 0 && T[7] === 0 && T[8] === 1;
+    if (this.caixasPecas) {
+      // girando ou mudando o tamanho, a caixa antiga só atrapalha: some até soltar
+      this.caixasPecas.visible = desloca;
+      if (desloca) this.caixasPecas.position.set(T[9], T[10], T[11]);
+    }
+    if (this.argolas) this.argolas.visible = false;
+    this.desenhar();
+    return zMin;
+  }
+
+  /** Volta as posições guardadas (exatas: a tela pode usar as posições da própria malha). */
+  restaurarPrevia(previa) {
+    if (!previa) return;
+    if (previa.peca === this.peca) {
+      const pos = this.peca.geometry.attributes.position.array;
+      const { vertices, orig } = previa;
+      for (let k = 0; k < vertices.length; k++) {
+        const v = vertices[k] * 3;
+        pos[v] = orig[k * 3]; pos[v + 1] = orig[k * 3 + 1]; pos[v + 2] = orig[k * 3 + 2];
+      }
+      this.peca.geometry.attributes.position.needsUpdate = true;
+      this.peca.frustumCulled = true;
+    }
+    if (previa.detalhe && previa.detalhe === this.detalhe) {
+      const pd = this.detalhe.geometry.attributes.position.array;
+      for (const { a, orig } of previa.det) pd.set(orig, a);
+      this.detalhe.geometry.attributes.position.needsUpdate = true;
+      this.detalhe.frustumCulled = true;
+    }
+    if (this.caixasPecas) { this.caixasPecas.position.set(0, 0, 0); this.caixasPecas.visible = true; }
+    if (this.argolas) this.argolas.visible = true;
+    this.desenhar();
+  }
+
+  /**
+   * Argolas de girar (modo Peças): três círculos em volta do centro da escolha,
+   * vermelho = eixo X, verde = Y, azul = Z. raio em mm.
+   */
+  mostrarArgolas(centro, raio) {
+    this.limparArgolas();
+    const g = new THREE.Group();
+    g.name = 'argolas';
+    const N = 96;
+    const cores = { x: 0xff5a5a, y: 0x5ad16b, z: 0x4cc3ff };
+    const descartar = [];
+    for (const eixo of ['x', 'y', 'z']) {
+      const pts = [];
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        const c = Math.cos(a) * raio, s = Math.sin(a) * raio;
+        pts.push(eixo === 'x' ? new THREE.Vector3(0, c, s) : eixo === 'y' ? new THREE.Vector3(c, 0, s) : new THREE.Vector3(c, s, 0));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({ color: cores[eixo], depthTest: false, transparent: true, opacity: 0.95 });
+      const l = new THREE.LineLoop(geo, mat);
+      l.renderOrder = 9;
+      l.userData.eixo = eixo;
+      descartar.push(geo, mat);
+      g.add(l);
+    }
+    g.position.set(...centro);
+    g.userData = { descartar, centro: [...centro], raio, pontos: N };
+    this.argolas = g;
+    this.grupoModelo.add(g);
+    this.desenhar();
+  }
+
+  limparArgolas() {
+    if (!this.argolas) return;
+    this.grupoModelo.remove(this.argolas);
+    for (const x of this.argolas.userData.descartar || []) x.dispose();
+    this.argolas = null;
+    this.desenhar();
+  }
+
+  /** Mostra ou esconde as argolas (durante o arrasto, por exemplo). */
+  argolasVisiveis(sim) {
+    if (this.argolas) { this.argolas.visible = !!sim; this.desenhar(); }
+  }
+
+  /** Argola embaixo do ponteiro ('x', 'y', 'z') ou null. tol em pixels. */
+  pegarArgola(clientX, clientY, tol = 12) {
+    if (!this.argolas || !this.argolas.visible) return null;
+    const { centro } = this.argolas.userData;
+    let melhor = null, melhorD = tol;
+    for (const l of this.argolas.children) {
+      const p = l.geometry.attributes.position.array;
+      const n = p.length / 3;
+      let ant = null;
+      for (let i = 0; i <= n; i++) {
+        const k = (i % n) * 3;
+        const q = this._naTela([p[k] + centro[0], p[k + 1] + centro[1], p[k + 2] + centro[2]]);
+        if (ant) {
+          const d = distanciaAoSegmento(clientX, clientY, ant, q);
+          if (d < melhorD) { melhorD = d; melhor = l.userData.eixo; }
+        }
+        ant = q;
+      }
+    }
+    return melhor;
+  }
+
+  /** Ponto do modelo (mm) em pixels da tela (clientX, clientY). */
+  pontoParaTela(p) {
+    return this._naTela(p);
+  }
+
+  /** O eixo aponta para a câmera? (+1 ou −1: decide o sentido do giro ao arrastar a argola) */
+  ladoDoEixo(eixo) {
+    const dir = new THREE.Vector3();
+    this.camera.getWorldDirection(dir);
+    const v = { x: dir.x, y: dir.y, z: dir.z }[eixo];
+    return v <= 0 ? 1 : -1;
+  }
+
+  // --- régua de medir -----------------------------------------------------------
+
+  /** Mostra a medida: os pontos tocados (1 ou 2, em mm) e a linha entre eles. */
+  mostrarMedida(pontos) {
+    this.limparMedida();
+    if (!pontos || !pontos.length) return;
+    const g = new THREE.Group();
+    g.name = 'medida';
+    const mat = new THREE.LineBasicMaterial({ color: 0xffd34d, depthTest: false, transparent: true });
+    const matBola = new THREE.MeshBasicMaterial({ color: 0xffd34d, depthTest: false, transparent: true });
+    const raio = Math.max(0.4, (this.caixa ? Math.hypot(...this.caixa.tamanho) : 50) * 0.008);
+    const geoBola = new THREE.SphereGeometry(raio, 12, 8);
+    const descartar = [mat, matBola, geoBola];
+    for (const p of pontos) {
+      const b = new THREE.Mesh(geoBola, matBola);
+      b.position.set(...p);
+      b.renderOrder = 10;
+      g.add(b);
+    }
+    if (pontos.length === 2) {
+      const geo = new THREE.BufferGeometry().setFromPoints(pontos.map((p) => new THREE.Vector3(...p)));
+      const l = new THREE.Line(geo, mat);
+      l.renderOrder = 10;
+      descartar.push(geo);
+      g.add(l);
+    }
+    g.userData.descartar = descartar;
+    this.medida = g;
+    this.grupoModelo.add(g);
+    this.desenhar();
+  }
+
+  limparMedida() {
+    if (!this.medida) return;
+    this.grupoModelo.remove(this.medida);
+    for (const x of this.medida.userData.descartar || []) x.dispose();
+    this.medida = null;
+    this.desenhar();
+  }
+
+  /**
+   * Ponto do plano horizontal z = altura embaixo de (clientX, clientY), em mm do
+   * modelo, ou null (a câmera olha de lado demais).
+   */
+  pontoNoChao(clientX, clientY, altura = 0) {
+    const { origem, direcao } = this.raio(clientX, clientY);
+    if (Math.abs(direcao[2]) < 0.02) return null;
+    const t = (altura - origem[2]) / direcao[2];
+    if (!(t > 0)) return null;
+    return [origem[0] + direcao[0] * t, origem[1] + direcao[1] * t, altura];
   }
 
   /** Ponto (clientX, clientY) em pixels da tela de um ponto do modelo (mm). */

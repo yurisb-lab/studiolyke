@@ -990,3 +990,83 @@ h3 {
 .amostra-cor { display: flex; align-items: center; gap: 6px; }
 .campo-select { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
 .campo-select .seletor-filamento { width: 100%; }
+
+/* ---------- peças (etapa 1.10a) ---------- */
+
+#conteudo-pecas { display: grid; gap: 8px; }
+#conteudo-pecas > * { min-width: 0; }
+#conteudo-pecas h3 { margin: 8px 0 0; display: flex; gap: 8px; align-items: baseline; }
+#conteudo-pecas .dica, #conteudo-pecas .nota { margin: 0; }
+#conteudo-pecas .ferramenta + .ferramenta { margin-top: 0; }
+#conteudo-pecas .segmentos { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.ferramenta.ativa { border-color: var(--destaque); color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); }
+.icone-texto { display: inline-grid; place-items: center; width: 22px; font-size: 18px; line-height: 1; }
+.campos-eixo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.campo-eixo { display: flex; align-items: center; gap: 4px; font-size: 13.5px; color: var(--texto-2); min-width: 0; }
+.campo-eixo .pre { flex: none; font-weight: 650; }
+.campo-eixo input {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 6px;
+  text-align: right;
+  border-radius: var(--raio);
+  border: 1px solid var(--borda);
+  background: var(--painel-2);
+  color: var(--texto);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+@media (pointer: coarse) { .campo-eixo input { min-height: var(--toque); } }
+.setas-pecas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas: ". cima ." "esq . dir" ". baixo .";
+  gap: 4px;
+  max-width: 220px;
+  margin: 0 auto;
+  width: 100%;
+}
+.setas-pecas .botao { min-height: 38px; padding: 0; font-size: 17px; }
+.setas-pecas [data-pecas-mover="0,1"] { grid-area: cima; }
+.setas-pecas [data-pecas-mover="-1,0"] { grid-area: esq; }
+.setas-pecas [data-pecas-mover="1,0"] { grid-area: dir; }
+.setas-pecas [data-pecas-mover="0,-1"] { grid-area: baixo; }
+@media (pointer: coarse) { .setas-pecas .botao { min-height: var(--toque); } }
+.linha-duplicar { display: flex; gap: 6px; align-items: center; }
+.linha-duplicar .botao { flex: 1; }
+.linha-duplicar .campo-mm { grid-column: auto; flex: none; }
+.linha-duplicar .campo-mm input { width: 64px; }
+.botao-perigo { color: var(--perigo); }
+.botao-perigo:disabled { color: inherit; }
+#avisos-pecas li[data-tipo="fora"], #avisos-pecas li[data-tipo="alta"] {
+  background: color-mix(in srgb, var(--perigo) 12%, transparent);
+  color: #ffc2c2;
+}
+.barra-pecas { left: 8px; right: 8px; transform: none; width: fit-content; max-width: calc(100% - 16px); margin: 0 auto; flex-wrap: wrap; justify-content: center; border-radius: 24px; }
+.barra-pecas #barra-pecas-conta { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 699px) {
+  .barra-pecas #barra-pecas-conta { order: -1; flex-basis: 100%; max-width: none; text-align: center; padding: 2px 0; }
+}
+.chip-sel svg { width: 18px; height: 18px; vertical-align: middle; }
+.linha-giro { display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px; align-items: center; }
+.linha-giro .botao { min-height: 38px; padding: 0 8px; font-size: 13.5px; }
+.linha-giro .campo-mm { grid-column: auto; }
+.linha-giro .campo-mm input { width: 100%; text-align: right; }
+@media (pointer: coarse) { .linha-giro .botao { min-height: var(--toque); } }
+#conteudo-pecas .ajustes-pino .campo-mm input { width: 70px; }
+.botao.ativo-borda { border-color: var(--destaque); color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); }
+.aviso-tamanho {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--perigo) 12%, transparent);
+  color: #ffc2c2;
+  font-size: 13px;
+}
+.linha-acoes-placa { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 6px; }
+.botoes-placas { display: flex; flex-wrap: wrap; gap: 6px; }
+.botoes-placas .nova-placa { flex: 1; }
+.botao-olho { margin-left: auto; }
+.botao-olho.oculto { color: var(--destaque); }
+.ferramenta.ativa .icone-texto { filter: none; }

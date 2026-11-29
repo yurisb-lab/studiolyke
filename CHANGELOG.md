@@ -1,5 +1,60 @@
 # Mudanças
 
+## v0.1.4 — Etapa 1.10c: placas e organização (fecha o bloco 1.10) (29/11/2026)
+
+- **＋ Adicionar modelo** (seção Arquivo e menu de segurar): põe outro arquivo (STL, OBJ, 3MF, GLB, glTF, PLY ou .zip) **na mesma mesa**, sem fechar o que está aberto. As peças novas entram juntas, como estão no arquivo, no lugar livre mais perto do centro de uma placa (sem lugar: numa placa nova), já escolhidas para mover. A pintura e a cor do modelo vêm junto.
+  - O arquivo adicionado fica guardado no navegador e **vai junto no projeto .lyke**: desfazer, refazer, reabrir o projeto e abrir o .lyke em outro aparelho funcionam.
+- **Juntar** (seção Peças › Organizar): as peças escolhidas viram **um objeto com várias partes** (como montar no Bambu Studio), cada parte com o filamento e a pintura dela.
+- **Separar**: cada parte vira uma peça; numa peça de uma parte só, **cada casca solta vira uma peça** (uma casca dentro da caixa de outra, como a parede de dentro de uma peça oca ou um olho dentro da cabeça, fica junto com ela).
+- **Esconder / Mostrar**: botão "Esconder" em cada peça da lista (Propriedades) e na seção Peças; "Mostrar todas" traz de volta. É **só na tela**: a peça continua no 3MF. Peça escondida não é desenhada e o toque passa por ela (varinha, corte, peças e medida).
+- **Placas** (lista de Propriedades):
+  - **↑ ↓** trocam a ordem das placas (as peças vão junto);
+  - **Nome**: dá nome à placa (aparece no Bambu Studio);
+  - **Arrumar** (em cada placa) e **Arrumar todas**: as peças da maior para a menor, a partir do centro, com 3 mm entre elas; o que não couber vai para uma placa nova. Também no menu de segurar ("Arrumar a placa").
+  - Arrastar a peça para outra placa direto na tela já funcionava desde a 1.10a.
+- **📏 Medir** (seção Vista e menu): dois toques na peça dão a **distância em mm** e quanto ela anda em X, Y e Z, com uma linha amarela na tela. Um terceiro toque começa outra medida; Esc ou ✕ param.
+- Tudo entra no histórico (menos esconder e medir, que são só da tela).
+- Testes novos (`testes/unidade/organizar.test.mjs`): juntar (partes no lugar e com a pintura pelo 3MF), separar partes e cascas, casca dentro de outra, adicionar (lugar livre, as antigas ficam, placa nova, cor suave com pintura), ordem/nome/arrumar placas e o .lyke com o modelo adicionado. No navegador: adicionar, Ctrl+Z/Ctrl+Y e refazer reabrindo, juntar, separar, esconder (o toque passa e o 3MF continua com a peça), ↑ nas placas, nome no 3MF, arrumar, medir e o .lyke aberto em outro navegador.
+
+## v0.1.3 — Etapa 1.10b: girar, tamanho, deitar e espelhar (29/11/2026)
+
+- **Girar** (seção Peças, no modo Peças):
+  - **régua de −180° a 180°** no eixo escolhido (X, Y ou Z), com **prévia ao vivo** na tela; o giro vale quando a régua é solta;
+  - botões **↺ 90° / ↻ 90°** e um campo de **graus** com "Girar";
+  - **argolas na tela** (tecla **R** ou "Argolas na tela"): vermelha = X, verde = Y, azul = Z. Arrastar uma argola gira de 15 em 15° (Shift: grau a grau);
+  - **no celular, dois dedos**: um dedo na peça e o outro torcendo em volta dele giram a peça na mesa (de 5 em 5°). Dois dedos longe da peça continuam dando zoom e arrastando a vista;
+  - a peça gira em volta do centro dela e **continua apoiada na mesa** (como no Bambu Studio). Na barrinha das peças: **↻** gira 90° na mesa.
+- **Tamanho**:
+  - **régua de 10 a 300 %** com prévia ao vivo, mostrando as **medidas novas e os gramas estimados** enquanto você arrasta ("passa da mesa!" quando passa);
+  - botões **50 %, 100 %, 150 %, 200 %** e um campo de **%**. **100 % volta ao tamanho do arquivo** (tira as mudanças de tamanho, mesmo com giros no meio);
+  - campos **L, P e A em mm** (largura, profundidade, altura) com **"Manter a proporção 🔒"**; sem a proporção, dá para mudar só uma medida;
+  - com várias peças: **Juntas** (o conjunto cresce como um bloco) ou **Cada uma** (cada peça no lugar dela);
+  - a peça cresce em volta do centro de baixo, então **continua na mesa**.
+- **Gramas estimados** da escolha ao lado de "Tamanho" (eSUN PLA+, 2 paredes, 15 % de preenchimento). É uma ideia do gasto: o valor certo continua vindo do Bambu Studio.
+- **Aviso de tamanho**: passou de 256 mm em qualquer direção, o app avisa com as medidas e oferece **Caber na mesa** (diminui sem deformar até caber, com 2 mm de folga, e centraliza na placa).
+- **Deitar pela face** (tecla **F** no modo Peças, botão ⤓ na barrinha): toque na face que vai para baixo e a peça vira e fica apoiada na mesa. Fica ligado para deitar outras; Esc desliga.
+- **Espelhar** em X, Y ou Z (a peça continua fechada para fora; a pintura vai junto e volta certa do 3MF).
+- **Enquadrar** agora também na tecla **Z** (fora do corte). No modo Peças o **F** é "deitar pela face"; fora dele, F continua enquadrando.
+- Tudo entra no histórico ("Girar … 90° em Z", "Tamanho … 150 %", "Tamanho do arquivo", "Deitar pela face", "Espelhar … em X", "Caber na mesa") e o Ctrl+Z desfaz exato (as posições antigas ficam guardadas).
+- Testes novos: girar nos três eixos e deitar pela face (contas), peça pintada girada e espelhada pelo 3MF, tamanho em volta da base, gramas, "tamanho do arquivo" com giros. No navegador: medidas em mm sem proporção, girar 90° pelo botão, régua de giro, 150 %, régua de tamanho com medidas e gramas, aviso de tamanho e "Caber na mesa", 100 %, espelhar, deitar pela face (F), argolas (R) e, no S23 Ultra, dois dedos torcendo.
+
+## v0.1.2 — Etapa 1.10a: pegar e mover peças (29/11/2026)
+
+- **Modo Peças** (seção **Peças** das ferramentas, tecla **M**, menu de segurar): o toque ou o clique escolhe a **peça inteira** (em vez da varinha), com uma **caixa laranja** em volta. Shift (ou o botão **＋** da barrinha, no celular) soma ou tira peças da escolha. **Todas** (Ctrl+A no modo Peças) escolhe todas de uma vez; tocar fora das peças solta a escolha.
+- **Mover**:
+  - **arrastando** a peça com o mouse, o dedo ou a S Pen: ela anda na mesa, na altura em que foi tocada, e a tela acompanha sem refazer a malha (1 milhão de triângulos no modo leve: sem travar). Fora da peça, o dedo continua girando a vista;
+  - **setas** (botões ou teclado) com passo de 0,1, 1, 5 ou 10 mm (Shift = 0,1 mm);
+  - **campos X, Y e Z** em mm: o centro da escolha a partir do canto da placa e a altura da parte de baixo;
+  - **Centralizar na placa** e **Baixar até a mesa** (cada peça desce ou sobe até encostar na mesa).
+- A peça que é arrastada **para dentro de outra placa passa a ser daquela placa** (como no Bambu Studio).
+- **Duplicar** com **quantas cópias** (até 50), **Copiar e Colar** (Ctrl+C / Ctrl+V): as cópias levam a pintura, a cor do modelo, os filamentos e os ajustes, e vão para o **lugar livre mais perto do centro da mesma placa**; sem lugar, para uma **placa nova**. As cópias ficam escolhidas, prontas para arrastar.
+- **Excluir** (tecla Delete), **Renomear** (o nome vai para o 3MF).
+- **Avisos da mesa** (seção Peças) e **caixa vermelha** na peça: passa da borda da placa, está fora das placas, mais alta que 256 mm, entrando na mesa, solta no ar ou com a caixa cruzando a de outra peça ("podem estar encostando").
+- Barrinha das peças sobre a área 3D (celular e computador): ＋ somar, Todas, Centralizar, Duplicar, Excluir e sair, com botões de 44 px no celular.
+- Cada ação é um passo do histórico (receita): **Ctrl+Z** desfaz na hora (mover guarda só o deslocamento; excluir e duplicar usam o ponto de restauração), e reabrir o projeto refaz igual.
+- Já pronto por baixo para a 1.10b: a mesma operação gira, muda o tamanho e espelha (a pintura do Bambu e a cor do modelo acompanham, e as normais continuam para fora).
+- Testes novos (`testes/unidade/pecas.test.mjs`): mover e desfazer exato, mudar de placa ao mover, pintura fina e peça espelhada pelo 3MF, girar e espelhar, peças grudadas, excluir, duplicar (pintura, cor suave, lugar livre, placa nova), renomear, avisos da mesa e receitas. No navegador (PC de 4 GB e S23 Ultra): escolher com clique e toque, arrastar com mouse e dedo sem girar a vista, setas, campos, centralizar, baixar, avisos, Ctrl+A/C/V, Delete, duplicar × 3, renomear, 3MF com as peças no lugar, 1 milhão de triângulos e pintura fina andando junto.
+
 ## v0.1.1 — Correção: recortar peças soltas e partes de uma cor só (29/11/2026)
 
 - **Recortar uma peça solta inteira** (ex.: a `tripo_part_7` de um modelo do Tripo, pega com a varinha por casca) dava o erro "A seleção pega … inteiro: não sobra nada para recortar". Agora ela **sai do objeto como um objeto separado**, no mesmo lugar, com o filamento e a pintura dela, na mesma placa. Funciona mesmo se a malha dessa parte tiver furo (comum em modelos de IA), porque não precisa cortar nada.

@@ -149,12 +149,13 @@ export function areaTriangulo(p, idx, t) {
  * Raio contra a malha completa (todos os triângulos; ~50 ms para 1 milhão).
  * origem e direcao em mm, no espaço do modelo. Devolve { triangulo, distancia, ponto } ou null.
  */
-export function raioNaMalha(malha, origem, direcao) {
+export function raioNaMalha(malha, origem, direcao, ignorar = null) {
   const p = malha.posicoes, idx = malha.indices;
   const [ox, oy, oz] = origem, [dx, dy, dz] = direcao;
   let melhor = Infinity, achou = -1;
   const n = idx.length / 3;
   for (let t = 0; t < n; t++) {
+    if (ignorar && ignorar[t]) continue; // peça escondida
     const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
     const e1x = p[b] - p[a], e1y = p[b + 1] - p[a + 1], e1z = p[b + 2] - p[a + 2];
     const e2x = p[c] - p[a], e2y = p[c + 1] - p[a + 1], e2z = p[c + 2] - p[a + 2];

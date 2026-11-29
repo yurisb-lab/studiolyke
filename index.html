@@ -52,7 +52,7 @@
           <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M5 17.5l22-6" stroke="var(--destaque)" stroke-width="2.4" stroke-linecap="round"/></svg>
         </span>
         <span class="nome-app"><strong>Fatiador</strong> <span class="sub">L.Y.K.E 3D</span></span>
-        <span class="versao" data-versao id="versao">v0.1.1</span>
+        <span class="versao" data-versao id="versao">v0.1.4</span>
       </div>
       <div class="topo-direita">
         <div class="grupo-historico fora-celular" role="group" aria-label="Histórico">
@@ -77,10 +77,18 @@
         <button type="button" class="ferramenta principal" data-acao="abrir">
           <svg aria-hidden="true"><use href="#i-abrir"/></svg><span>Abrir modelo</span>
         </button>
+        <button type="button" class="ferramenta" data-acao="adicionar" title="Adicionar outro modelo à mesa, sem fechar o que está aberto" disabled>
+          <svg aria-hidden="true"><use href="#i-abrir"/></svg><span>＋ Adicionar modelo</span>
+        </button>
         <button type="button" class="ferramenta" data-acao="exportar" title="Exportar 3MF para o Bambu Studio (Ctrl+E)" disabled>
           <svg aria-hidden="true"><use href="#i-exportar"/></svg><span>Exportar 3MF</span>
         </button>
+        <input type="file" id="entrada-adicionar" multiple hidden>
         <p class="dica">STL, OBJ, 3MF, GLB, glTF, PLY ou projeto .lyke. Modelo com textura (OBJ + MTL + imagem): escolha os arquivos juntos ou um .zip. No computador, dá para arrastar o arquivo para a tela. O 3MF exportado abre no Bambu Studio com as placas, os filamentos e a pintura.</p>
+      </section>
+      <section id="sec-pecas">
+        <h2>Peças</h2>
+        <div id="conteudo-pecas"></div>
       </section>
       <section id="sec-selecao">
         <h2>Seleção</h2>
@@ -106,7 +114,7 @@
       <section>
         <h2>Vista</h2>
         <div class="grade-ferramentas">
-          <button type="button" class="ferramenta" data-acao="enquadrar" title="Enquadrar a seleção ou a peça (F)">
+          <button type="button" class="ferramenta" data-acao="enquadrar" title="Enquadrar a seleção ou a peça (Z ou F)">
             <svg aria-hidden="true"><use href="#i-enquadrar"/></svg><span>Enquadrar</span>
           </button>
           <button type="button" class="ferramenta" data-acao="vista-iso" title="Vista 3D (0)">
@@ -121,8 +129,11 @@
           <button type="button" class="ferramenta" data-acao="vista-lado" title="De lado (3)">
             <svg aria-hidden="true"><use href="#i-lado"/></svg><span>Lado</span>
           </button>
+          <button type="button" class="ferramenta" data-acao="medir" aria-pressed="false" title="Medir a distância entre dois pontos da peça" disabled>
+            <span class="icone-texto" aria-hidden="true">📏</span><span>Medir</span>
+          </button>
         </div>
-        <p class="dica so-computador">Mouse: arrastar gira em volta do ponto clicado, rodinha dá zoom, botão direito (ou Shift) arrasta a vista. Duplo clique centraliza ali. F enquadra a seleção (ou a peça). Segurar o clique abre o menu. P mostra ou esconde a pintura.</p>
+        <p class="dica so-computador">Mouse: arrastar gira em volta do ponto clicado, rodinha dá zoom, botão direito (ou Shift) arrasta a vista. Duplo clique centraliza ali. Z (ou F, fora do modo Peças) enquadra a seleção (ou a peça). Segurar o clique abre o menu. P mostra ou esconde a pintura.</p>
         <p class="dica so-toque">Um dedo gira em volta do ponto tocado, pinça dá zoom, dois dedos arrastam. Toque duplo centraliza ali. Segure o dedo para abrir o menu.</p>
       </section>
     </aside>
@@ -143,6 +154,8 @@
       <div class="soltar" aria-hidden="true"><p>Solte o arquivo aqui</p></div>
       <div id="barra-selecao" class="barra-selecao" role="toolbar" aria-label="Seleção" hidden></div>
       <div id="barra-corte" class="barra-selecao barra-corte" role="toolbar" aria-label="Corte" hidden></div>
+      <div id="barra-pecas" class="barra-selecao barra-pecas" role="toolbar" aria-label="Peças" hidden></div>
+      <div id="barra-medida" class="barra-selecao barra-pecas" role="toolbar" aria-label="Medida" hidden></div>
       <svg id="laco" class="laco" aria-hidden="true" hidden><polygon points=""/></svg>
       <button type="button" id="achar-peca" class="achar-peca" data-acao="achar-peca" title="Centralizar a peça" aria-label="Centralizar a peça">
         <svg aria-hidden="true"><use href="#i-enquadrar"/></svg><span>Achar a peça</span>
@@ -168,7 +181,7 @@
         <h2>Memória</h2>
         <div id="conteudo-memoria"></div>
       </section>
-      <p class="rodape-painel">Fatiador L.Y.K.E 3D <span data-versao>v0.1.1</span></p>
+      <p class="rodape-painel">Fatiador L.Y.K.E 3D <span data-versao>v0.1.4</span></p>
     </aside>
 
     <nav class="barra-inferior" aria-label="Barra de ferramentas">

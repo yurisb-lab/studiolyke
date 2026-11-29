@@ -2,6 +2,7 @@
 // É um ZIP com:
 //   projeto.json          receitas do histórico, seleções salvas, vista… (ver js/core/projetos.js)
 //   modelo/<nome>         o arquivo original (STL, OBJ ou 3MF), guardado sem recomprimir
+//   anexos/<chave>/<nome> modelos adicionados ao projeto depois (passo "Adicionar")
 // Os typed arrays (seleções) viram { $tipo, b64 } dentro do JSON.
 
 import { GravadorZip } from '../io/zip-gravar.js';
@@ -70,13 +71,18 @@ async function* pedacosDoBlob(blob) {
  * Monta o .lyke. registro = o projeto (js/core/projetos.js), modelo = Blob/File do original.
  * @returns {Promise<Blob>}
  */
-export async function gravarPacote(registro, modelo) {
+export async function gravarPacote(registro, modelo, anexos = {}) {
   const zip = new GravadorZip();
   const nomeModelo = (registro.base && registro.base.nome) || modelo.name || 'modelo';
   const json = { formato: FORMATO_PROJETO, versaoFormato: VERSAO_FORMATO, ...paraJson(registro) };
   delete json.base?.chaveArquivo; // a chave só vale no navegador de origem
   await zip.adicionar('projeto.json', JSON.stringify(json, null, 1));
   await zip.adicionar(`modelo/${nomeModelo.replace(/[\\/]/g, '_')}`, pedacosDoBlob(modelo), { comprimir: !/\.3mf$/i.test(nomeModelo) });
+  for (const [chave, blob] of Object.entries(anexos || {})) {
+    if (!blob) continue;
+    const nome = String(blob.name || 'modelo').replace(/[\\/]/g, '_');
+    await zip.adicionar(`anexos/${chave.replace(/[\\/]/g, '_')}/${nome}`, pedacosDoBlob(blob), { comprimir: !/\.3mf$/i.test(nome) });
+  }
   return new Blob(zip.finalizar(), { type: 'application/zip' });
 }
 
@@ -108,5 +114,10 @@ export async function lerPacote(arquivo, JSZip) {
   const modelo = new File([bytes], nome);
   if (!Array.isArray(projeto.passos)) projeto.passos = [];
   projeto.posicao = Math.max(0, Math.min(projeto.passos.length, projeto.posicao | 0));
-  return { projeto, modelo };
+  const anexos = {};
+  for (const e of zip.file(/^anexos\/[^/]+\/[^/]+$/)) {
+    const [, chave, nomeAnexo] = e.name.split('/');
+    anexos[chave] = new File([await e.async('uint8array')], nomeAnexo);
+  }
+  return { projeto, modelo, anexos };
 }

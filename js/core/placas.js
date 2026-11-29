@@ -101,20 +101,31 @@ export function deslocarObjeto(malha, io, d) {
 }
 
 /**
- * Leva para o espaço da placa os objetos sem posição (STL, OBJ e o que veio deles),
- * do mesmo jeito que a exportação faria: o conjunto no centro da placa 1, apoiado
- * na mesa, e a origem de cada objeto no centro de baixo dele.
- * Devolve [{ objeto, d }] (para a tela e para desfazer).
+ * Quanto os objetos sem posição (STL/OBJ) andariam para ir ao espaço da placa:
+ * { sem: [índices], caixas, d } ou null (todos já têm posição). Não muda nada.
  */
-export function levarParaPlaca(malha, mover = (io, d) => deslocarObjeto(malha, io, d)) {
+export function planoParaPlaca(malha) {
   const sem = malha.objetos.map((o, i) => (o.matriz ? -1 : i)).filter((i) => i >= 0);
-  if (!sem.length) return [];
+  if (!sem.length) return null;
   const caixas = sem.map((io) => caixaDoObjeto(malha, io));
   const g = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   for (const c of caixas) {
     for (let e = 0; e < 3; e++) { g[e] = Math.min(g[e], c.min[e]); g[e + 3] = Math.max(g[e + 3], c.max[e]); }
   }
   const d = [IMPRESSORA.mesaX / 2 - (g[0] + g[3]) / 2, IMPRESSORA.mesaY / 2 - (g[1] + g[4]) / 2, -g[2]];
+  return { sem, caixas, d };
+}
+
+/**
+ * Leva para o espaço da placa os objetos sem posição (STL, OBJ e o que veio deles),
+ * do mesmo jeito que a exportação faria: o conjunto no centro da placa 1, apoiado
+ * na mesa, e a origem de cada objeto no centro de baixo dele.
+ * Devolve [{ objeto, d }] (para a tela e para desfazer).
+ */
+export function levarParaPlaca(malha, mover = (io, d) => deslocarObjeto(malha, io, d)) {
+  const plano = planoParaPlaca(malha);
+  if (!plano) return [];
+  const { sem, caixas, d } = plano;
   const feitos = [];
   sem.forEach((io, k) => {
     const c = caixas[k];

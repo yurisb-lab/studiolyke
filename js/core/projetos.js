@@ -49,6 +49,19 @@ export async function guardarArquivo(blob) {
   return chave;
 }
 
+/** Guarda um arquivo com uma chave já conhecida (os modelos adicionados que vêm de um .lyke). */
+export async function guardarArquivoComChave(chave, blob) {
+  await armazenamento.gravar('arquivos', chave, blob);
+  return chave;
+}
+
+/** Chaves dos modelos adicionados ao projeto (passos "Adicionar"). */
+export function chavesDosAnexos(registro) {
+  return (registro && registro.passos ? registro.passos : [])
+    .filter((p) => p.tipo === 'adicionar' && p.params && p.params.chave)
+    .map((p) => p.params.chave);
+}
+
 export async function lerArquivo(chave) {
   if (!chave) return null;
   return armazenamento.ler('arquivos', chave, null);
@@ -121,6 +134,7 @@ export async function limparArquivos(manter = []) {
   for (const k of await armazenamento.listar('projetos')) {
     const r = await armazenamento.ler('projetos', k, null);
     if (r && r.base && r.base.chaveArquivo) usados.add(r.base.chaveArquivo);
+    for (const c of chavesDosAnexos(r)) usados.add(c);
   }
   let apagados = 0;
   for (const k of await armazenamento.listar('arquivos')) {

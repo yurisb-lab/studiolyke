@@ -18,6 +18,11 @@ import { incrustar } from './incrustar.js';
 import { placas } from './placas.js';
 import { escalar } from './escalar.js';
 import { pintar } from './pintar.js';
+import { transformar } from './transformar.js';
+import { pecas } from './pecas.js';
+import { renomear } from './renomear.js';
+import { organizar } from './organizar.js';
+import { adicionar } from './adicionar.js';
 
 export const OPERACOES = {
   [filamento.tipo]: filamento,
@@ -29,6 +34,11 @@ export const OPERACOES = {
   [placas.tipo]: placas,
   [escalar.tipo]: escalar,
   [pintar.tipo]: pintar,
+  [transformar.tipo]: transformar,
+  [pecas.tipo]: pecas,
+  [renomear.tipo]: renomear,
+  [organizar.tipo]: organizar,
+  [adicionar.tipo]: adicionar,
 };
 
 export function operacao(tipo) {
@@ -39,17 +49,18 @@ export function operacao(tipo) {
 
 /**
  * Aplica receitas em ordem (ao reabrir um projeto ou refazer o histórico).
+ * anexos: arquivos já lidos que algumas receitas usam (adicionar modelo), por chave.
  * Uma receita que falha é pulada. Devolve { falhas: [{ indice, mensagem }], voltas }.
  * Com guardarVolta, voltas[i] = { volta, voltaBytes } de cada receita (para o desfazer rápido).
  * @param {{tipo:string, params:object}[]} receitas
  */
-export function aplicarReceitas(malha, receitas, { guardarVolta = false, aoProgresso = null } = {}) {
+export function aplicarReceitas(malha, receitas, { guardarVolta = false, aoProgresso = null, anexos = null } = {}) {
   const falhas = [];
   const voltas = [];
   receitas.forEach((r, i) => {
     if (aoProgresso) aoProgresso(i / Math.max(1, receitas.length));
     try {
-      const res = operacao(r.tipo).aplicar(malha, r.params, { guardarVolta });
+      const res = operacao(r.tipo).aplicar(malha, r.params, { guardarVolta, anexos });
       voltas.push(guardarVolta && res.volta ? { volta: res.volta, voltaBytes: res.voltaBytes || 0 } : null);
     } catch (erro) {
       voltas.push(null);

@@ -102,22 +102,77 @@ async function carregarBibliotecasDasOperacoes() {
 
 const avisar = (id, fase, fracao) => postMessage({ id, tipo: 'progresso', fase, fracao });
 
+/** Lê um modelo (STL, OBJ, 3MF, GLB, glTF, PLY ou .zip com eles) e devolve a malha compacta. */
+async function lerModelo(id, arquivo, ext, { limiteTextura = 2_000_000, ladoTextura = 4096 } = {}) {
+  let malha = null;
+  {
+    let arquivos = null;
+    if (ext === 'zip') {
+      avisar(id, 'Abrindo o .zip…', 0);
+      ({ arquivo, ext, arquivos } = await abrirZip(arquivo));
+    }
+    const cores = {
+      arquivos,
+      decodificarImagem: (b, tipo) => decodificarImagemNavegador(b, tipo, ladoTextura),
+      obterDraco,
+      obterMeshopt: obterMeshoptDecodificador,
+      orcamentoTextura: limiteTextura,
+    };
+    if (ext === '3mf') {
+      malha = await ler3mf(arquivo, await obterJSZip(), (f) => avisar(id, 'Lendo o 3MF…', f));
+    } else {
+      let buffer = await arquivo.arrayBuffer();
+      if (ext === 'stl') malha = lerStl(buffer, (f) => avisar(id, 'Lendo o STL…', f));
+      else if (ext === 'obj') malha = await lerObjColorido(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.5 ? 'Lendo o OBJ…' : 'Lendo a cor da textura…', f) });
+      else if (ext === 'glb' || ext === 'gltf') malha = await lerGltf(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.6 ? 'Lendo o modelo…' : 'Lendo a cor da textura…', f) });
+      else if (ext === 'ply') malha = await lerPly(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.6 ? 'Lendo o PLY…' : 'Lendo a cor da textura…', f) });
+      else throw new Error(`Formato .${ext || '?'} não suportado. Use STL, OBJ, 3MF, GLB, glTF, PLY, um .zip com eles ou um projeto .lyke.`);
+      buffer = null;
+    }
+  }
+  return malha;
+}
+
+/**
+ * Arquivos de outras peças que as receitas usam (adicionar modelo): lê cada um que for
+ * preciso. anexos: { chave: Blob/File }; devolve { chave: malha }.
+ */
+async function lerAnexos(id, receitas, anexos, opcoes) {
+  const lidos = {};
+  for (const r of receitas || []) {
+    if (r.tipo !== 'adicionar' || !r.params || lidos[r.params.chave]) continue;
+    const blob = anexos && anexos[r.params.chave];
+    if (!blob) continue; // a operação avisa que o arquivo sumiu
+    avisar(id, `Lendo ${r.params.nome || 'o modelo adicionado'}…`, 0);
+    const nome = blob.name || r.params.nome || 'modelo';
+    const ext = (/\.([a-z0-9]+)$/i.exec(nome) || [])[1]?.toLowerCase();
+    const m = await lerModelo(id, blob, ext, opcoes);
+    garantirEstrutura(m);
+    if (m.pinturaCor) atualizarResumo(m);
+    lidos[r.params.chave] = m;
+  }
+  return lidos;
+}
+
 /**
  * Abre um arquivo (STL, OBJ, 3MF ou projeto .lyke) e, se vierem receitas, aplica
  * em ordem (é assim que o histórico volta no tempo e que um projeto reabre).
  *   ponto: chave de um ponto de restauração (modelo já pronto, no IndexedDB)
  *   guardarVolta: as receitas devolvem a volta (para o desfazer rápido continuar valendo)
  */
-async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null, ponto = null, guardarVolta = false, limiteTextura = 2_000_000, ladoTextura = 4096 }) {
+async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null, ponto = null, guardarVolta = false, limiteTextura = 2_000_000, ladoTextura = 4096, anexos = null }) {
   let nome = arquivo ? arquivo.name || 'modelo' : 'modelo';
   let ext = (/\.([a-z0-9]+)$/i.exec(nome) || [])[1]?.toLowerCase();
   let projeto = null;
   let modeloDoPacote = null;
+  let anexosDoPacote = null;
   if (ext === 'lyke') {
     avisar(id, 'Lendo o projeto…', 0);
     const pacote = await lerPacote(arquivo, await obterJSZip());
     projeto = pacote.projeto;
     modeloDoPacote = pacote.modelo;
+    anexosDoPacote = pacote.anexos || null;
+    anexos = { ...(anexos || {}), ...(anexosDoPacote || {}) };
     arquivo = pacote.modelo;
     nome = arquivo.name;
     ext = (/\.([a-z0-9]+)$/i.exec(nome) || [])[1]?.toLowerCase();
@@ -136,31 +191,7 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
     trianguloOriginal = malha.trianguloOriginal || malha.indices.length / 3;
   } else {
     avisar(id, 'Lendo o arquivo…', 0);
-    {
-      let arquivos = null;
-      if (ext === 'zip') {
-        avisar(id, 'Abrindo o .zip…', 0);
-        ({ arquivo, ext, arquivos } = await abrirZip(arquivo));
-      }
-      const cores = {
-        arquivos,
-        decodificarImagem: (b, tipo) => decodificarImagemNavegador(b, tipo, ladoTextura),
-        obterDraco,
-        obterMeshopt: obterMeshoptDecodificador,
-        orcamentoTextura: limiteTextura,
-      };
-      if (ext === '3mf') {
-        malha = await ler3mf(arquivo, await obterJSZip(), (f) => avisar(id, 'Lendo o 3MF…', f));
-      } else {
-        let buffer = await arquivo.arrayBuffer();
-        if (ext === 'stl') malha = lerStl(buffer, (f) => avisar(id, 'Lendo o STL…', f));
-        else if (ext === 'obj') malha = await lerObjColorido(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.5 ? 'Lendo o OBJ…' : 'Lendo a cor da textura…', f) });
-        else if (ext === 'glb' || ext === 'gltf') malha = await lerGltf(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.6 ? 'Lendo o modelo…' : 'Lendo a cor da textura…', f) });
-        else if (ext === 'ply') malha = await lerPly(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.6 ? 'Lendo o PLY…' : 'Lendo a cor da textura…', f) });
-        else throw new Error(`Formato .${ext || '?'} não suportado. Use STL, OBJ, 3MF, GLB, glTF, PLY, um .zip com eles ou um projeto .lyke.`);
-        buffer = null;
-      }
-    }
+    malha = await lerModelo(id, arquivo, ext, { limiteTextura, ladoTextura });
     if (malha.indices.length === 0) throw new Error('O arquivo não tem nenhum triângulo.');
     garantirEstrutura(malha);
     trianguloOriginal = malha.indices.length / 3;
@@ -177,8 +208,10 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
   let resultado = { falhas: [], voltas: [] };
   if (receitas && receitas.length) {
     await carregarBibliotecasDasOperacoes();
+    const lidos = await lerAnexos(id, receitas, anexos, { limiteTextura, ladoTextura });
     resultado = aplicarReceitas(malha, receitas, {
       guardarVolta,
+      anexos: lidos,
       aoProgresso: (f) => avisar(id, 'Refazendo os passos…', f),
     });
   }
@@ -190,7 +223,7 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
   postMessage({
     id, tipo: 'pronto', malha, tela, caixa,
     falhas: resultado.falhas, voltas: resultado.voltas,
-    projeto, modelo: modeloDoPacote,
+    projeto, modelo: modeloDoPacote, anexos: anexosDoPacote,
   }, [...new Set([...transferiveis(malha, tela), ...transferiveisDasVoltas(resultado.voltas)])]);
 }
 
@@ -240,13 +273,14 @@ async function exportar(id, { malha, miniatura }) {
  * recorte), refaz a tela e devolve tudo. Se a operação falhar, a malha volta
  * como estava (as operações só mexem nela no fim), com o erro.
  */
-async function operar(id, { malha, receita, limiteTela }) {
+async function operar(id, { malha, receita, limiteTela, anexos = null }) {
   avisar(id, 'Preparando…', 0);
   await carregarBibliotecasDasOperacoes();
   let r;
   try {
+    const lidos = await lerAnexos(id, [receita], anexos, {});
     avisar(id, receita.texto || 'Processando…', 0.1);
-    r = operacao(receita.tipo).aplicar(malha, receita.params, { guardarVolta: true });
+    r = operacao(receita.tipo).aplicar(malha, receita.params, { guardarVolta: true, anexos: lidos });
   } catch (erro) {
     postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));
     return;
