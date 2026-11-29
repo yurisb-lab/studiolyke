@@ -1803,6 +1803,132 @@ async function principal() {
       const passos = await pagina.evaluate(() => window.__fatiador.estado.historico.passos.map((p) => p.rotulo));
       confere(temLeve && passos.length === 1 && bate < 1, `1 milhão de triângulos (malha leve): arrastar em ${(ms / 1000).toFixed(1)} s, a tela anda junto (${bate.toFixed(2)} mm)`, JSON.stringify(passos));
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      // ---- 1.10b: girar, tamanho, espelhar e deitar ----
+      await abrirModelo(pagina, arq.cubosObj);
+      await pagina.evaluate(() => { window.__fatiador.visualizador.enquadrar('iso'); window.__fatiador.pecas.ligar(true); window.__fatiador.pecas.escolher([0]); });
+      const medidas = async (io) => { const c = await caixa(io); return [0, 1, 2].map((e) => +(c.max[e] - c.min[e]).toFixed(3)); };
+      const volumeDe = (io) => pagina.evaluate(async (io) => {
+        const { volumeEArea } = await import('./js/core/pecas.js');
+        const m = window.__fatiador.estado.malha, o = m.objetos[io], p = m.posicoes, idx = m.indices;
+        let v = 0;
+        for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+          const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
+          v += (p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c])) / 6;
+        }
+        return { sinal: v, ...volumeEArea(m, [io]) };
+      }, io);
+      // altura 30 mm sem manter a proporção: bloco 10 × 10 × 30
+      await pagina.click('#pecas-proporcao').catch(() => {});
+      await pagina.evaluate(() => { window.__fatiador.estado.pecas.proporcao = false; });
+      await pagina.fill('#pecas-mm-z', '30');
+      await pagina.press('#pecas-mm-z', 'Enter');
+      await pagina.waitForTimeout(50);
+      let md = await medidas(0);
+      confere(JSON.stringify(md) === '[10,10,30]' && Math.abs((await caixa(0)).min[2]) < 1e-4, 'altura 30 mm sem manter a proporção (continua apoiada)', JSON.stringify(md));
+      confere((await pagina.textContent('#conteudo-historico')).includes('Tamanho Cubo grande 100 × 100 × 300 %'), 'entra no histórico como "Tamanho"');
+      // girar 90° em X pelo painel: fica deitado (10 × 30 × 10), apoiado
+      await pagina.click('[data-pecas-giro-eixo="x"]');
+      await pagina.click('[data-pecas-girar="90"]');
+      md = await medidas(0);
+      confere(JSON.stringify(md) === '[10,30,10]' && Math.abs((await caixa(0)).min[2]) < 1e-4, 'girar 90° em X: deita e continua apoiado na mesa', JSON.stringify(md));
+      bate = await telaBate(0);
+      confere(bate < 0.3, `a tela gira junto (${bate.toFixed(3)} mm)`);
+      // régua de giro (Z, 90): prévia e, ao soltar, o passo
+      await pagina.click('[data-pecas-giro-eixo="z"]');
+      await pagina.evaluate(() => {
+        const r = document.getElementById('pecas-giro');
+        r.value = '90';
+        r.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      const previaOk = await pagina.evaluate(() => document.getElementById('pecas-giro-valor').textContent === '90°');
+      await pagina.evaluate(() => document.getElementById('pecas-giro').dispatchEvent(new Event('change', { bubbles: true })));
+      md = await medidas(0);
+      confere(previaOk && JSON.stringify(md) === '[30,10,10]', 'régua de giro: mostra os graus e gira ao soltar', JSON.stringify(md));
+      // tamanho 150 %: gramas aparecem e o volume vai × 3,375
+      const v0 = await volumeDe(0);
+      confere(/≈ [\d,]+ g/.test(await pagina.textContent('#conteudo-pecas')), 'mostra os gramas estimados da peça');
+      await pagina.click('[data-pecas-escala="150"]');
+      const v1 = await volumeDe(0);
+      confere(Math.abs(v1.volume / v0.volume - 3.375) < 1e-3, '150 %: volume × 3,375');
+      // régua de tamanho: prévia com medidas, gramas e aviso de passar da mesa
+      await pagina.evaluate(() => {
+        const r = document.getElementById('pecas-escala');
+        r.value = '300';
+        r.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      const txt = await pagina.textContent('#pecas-escala-gramas');
+      confere(/135 × 45 × 45 mm · ≈ [\d,]+ g/.test(txt), 'régua de tamanho: medidas e gramas ao vivo', txt);
+      await pagina.evaluate(() => {
+        const r = document.getElementById('pecas-escala');
+        r.value = '100';
+        r.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      // grande demais: L = 300 mm → aviso e "Caber na mesa"
+      await pagina.fill('#pecas-mm-x', '300');
+      await pagina.press('#pecas-mm-x', 'Enter');
+      await pagina.waitForTimeout(50);
+      confere(await pagina.locator('#aviso-tamanho').count() === 1 && (await pagina.textContent('#aviso-tamanho')).includes('passa da mesa'), 'maior que a mesa: aviso de tamanho');
+      await pagina.click('[data-pecas-caber]');
+      md = await medidas(0);
+      const pc = await pagina.evaluate(() => window.__fatiador.pecas.posicaoDaEscolha());
+      confere(md[0] <= 252 + 1e-3 && Math.abs(md[0] - 252) < 0.01 && Math.abs(pc.x - 128) < 1e-3 && await pagina.locator('#aviso-tamanho').count() === 0, '"Caber na mesa": diminui até caber e centraliza', JSON.stringify(md));
+      // 100 %: volta ao tamanho do arquivo
+      await pagina.click('[data-pecas-escala="100"]');
+      md = await medidas(0);
+      confere(Math.abs(Math.max(...md) - 10) < 1e-3, '100 % volta ao tamanho do arquivo (10 mm)', JSON.stringify(md));
+      // espelhar
+      await pagina.click('[data-pecas-espelhar="x"]');
+      const ve = await volumeDe(0);
+      confere(ve.sinal > 0, 'espelhar em X: a peça continua fechada para fora');
+      // deitar pela face: volta o bloco 10 × 10 × 30 de pé e deita pela face do lado
+      await pagina.evaluate(() => window.__fatiador.pecas.escalar([1, 1, 3]));
+      md = await medidas(0);
+      await pagina.keyboard.press('f');
+      const cd = await caixa(0);
+      const lado = await naTela(pagina, [cd.max[0], (cd.min[1] + cd.max[1]) / 2, (cd.min[2] + cd.max[2]) / 2]);
+      const ladoDentro = await naTela(pagina, [cd.max[0], (cd.min[1] + cd.max[1]) / 2 - 1, (cd.min[2] + cd.max[2]) / 2]);
+      // ligar o "deitar" muda o painel; a área 3D se ajusta num instante (espera antes de mirar)
+      await pagina.waitForTimeout(250);
+      await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('frente'));
+      await esperarCamera(pagina);
+      await pagina.waitForTimeout(100);
+      const cd2 = await caixa(0);
+      const fPt = await naTela(pagina, [(cd2.min[0] + cd2.max[0]) / 2, cd2.min[1], (cd2.min[2] + cd2.max[2]) / 2]);
+      // os avisos que sobem na tela podem ficar por cima do ponto: fecha antes de clicar
+      await pagina.evaluate(() => document.querySelectorAll('.aviso-rapido').forEach((a) => a.remove()));
+      await clicarNaPeca(pagina, fPt.x, fPt.y - 4);
+      const mdd = await medidas(0);
+      confere(Math.abs(mdd[2] - 10) < 1e-3 && Math.abs((await caixa(0)).min[2]) < 1e-4, `"Deitar pela face" (F): a face da frente vai para baixo (${JSON.stringify(md)} → ${JSON.stringify(mdd)})`);
+      confere((await pagina.textContent('#conteudo-historico')).includes('Deitar pela face'), 'deitar entra no histórico');
+      await pagina.keyboard.press('Escape');
+      // argolas: arrastar a argola azul (Z) um quarto de volta
+      await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('cima'));
+      await esperarCamera(pagina);
+      await pagina.keyboard.press('r');
+      const temArgolas = await pagina.evaluate(() => !!window.__fatiador.visualizador.argolas);
+      const ca = await caixa(0);
+      const centroA = [0, 1, 2].map((e) => (ca.min[e] + ca.max[e]) / 2);
+      const raioA = await pagina.evaluate(() => window.__fatiador.visualizador.argolas.userData.raio);
+      // começa a 45° (longe das argolas X e Y, que de cima viram retas) e dá um quarto de volta
+      const pa = await naTela(pagina, [centroA[0] + raioA * Math.SQRT1_2, centroA[1] + raioA * Math.SQRT1_2, centroA[2]]);
+      const ct = await naTela(pagina, centroA);
+      const r0 = Math.hypot(pa.x - ct.x, pa.y - ct.y);
+      const a0 = Math.atan2(-(pa.y - ct.y), pa.x - ct.x);
+      const md0 = await medidas(0);
+      await pagina.mouse.move(pa.x, pa.y);
+      await pagina.mouse.down();
+      for (let k = 1; k <= 12; k++) {
+        const ang = a0 + (k / 12) * (Math.PI / 2);
+        await pagina.mouse.move(ct.x + r0 * Math.cos(ang), ct.y - r0 * Math.sin(ang));
+      }
+      await pagina.mouse.up();
+      await pagina.waitForTimeout(TEMPO_DUPLO + 80);
+      const md1 = await medidas(0);
+      const rot = await pagina.evaluate(() => window.__fatiador.estado.historico.passos.at(-1).rotulo);
+      confere(temArgolas && Math.abs(md1[0] - md0[1]) < 1e-3 && Math.abs(md1[1] - md0[0]) < 1e-3 && /Girar .* 90° em Z/.test(rot), `argolas (R): arrastar a azul gira 90° em Z (${rot})`);
+      await pagina.screenshot({ path: join(RESULTADOS, 'pecas-girar-pc.png') });
+      await pagina.keyboard.press('r');
+      confere(erros.length === 0, 'sem erros no console (girar, tamanho, deitar)', erros.join(' | '));
       await contexto.close();
 
       // ---- S23 Ultra: tocar e arrastar com o dedo ----
@@ -1856,6 +1982,24 @@ async function principal() {
       await pg.locator('#barra-pecas [data-pecas-duplicar]').tap();
       await pg.waitForFunction(() => !window.__fatiador.estado.ocupado && window.__fatiador.estado.malha && window.__fatiador.estado.malha.objetos.length === 4, null, { timeout: 20000 });
       confere(true, 'S23: duplicar pela barrinha');
+      // dois dedos: um na peça, o outro torcendo em volta dele gira na mesa
+      await pg.evaluate(() => { window.__fatiador.estado.pecas.somar = false; window.__fatiador.pecas.escolher([1]); window.__fatiador.pecas.escalar([3, 1, 1]); window.__fatiador.visualizador.enquadrar('cima'); });
+      await pg.waitForFunction(() => !window.__fatiador.visualizador.animando, null, { timeout: 3000 });
+      const ct1 = await caixaS(1);
+      const mdT0 = [ct1.max[0] - ct1.min[0], ct1.max[1] - ct1.min[1]];
+      const q1 = await naTelaS([(ct1.min[0] + ct1.max[0]) / 2, (ct1.min[1] + ct1.max[1]) / 2, ct1.max[2]]);
+      await toque(cdp, 'touchStart', [[q1.x, q1.y]]);
+      await toque(cdp, 'touchStart', [[q1.x, q1.y], [q1.x + 40, q1.y]]);
+      for (let k = 1; k <= 10; k++) {
+        const ang = (k / 10) * (Math.PI / 2);
+        await toque(cdp, 'touchMove', [[q1.x, q1.y], [q1.x + 40 * Math.cos(ang), q1.y - 40 * Math.sin(ang)]]);
+      }
+      await toque(cdp, 'touchEnd', []);
+      await pg.waitForTimeout(TEMPO_DUPLO + 80);
+      const ct2 = await caixaS(1);
+      const mdT1 = [ct2.max[0] - ct2.min[0], ct2.max[1] - ct2.min[1]];
+      const rotS = await pg.evaluate(() => window.__fatiador.estado.historico.passos.at(-1).rotulo);
+      confere(Math.abs(mdT1[0] - mdT0[1]) < 1e-3 && Math.abs(mdT1[1] - mdT0[0]) < 1e-3 && /90° em Z/.test(rotS), `S23: dois dedos torcendo giram a peça na mesa (${rotS})`);
       await pg.screenshot({ path: join(RESULTADOS, 'pecas-s23.png') });
       confere(s23.erros.length === 0, 'S23: sem erros no console', s23.erros.join(' | '));
       await s23.contexto.close();

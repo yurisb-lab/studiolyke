@@ -1049,3 +1049,18 @@ h3 {
   .barra-pecas #barra-pecas-conta { order: -1; flex-basis: 100%; max-width: none; text-align: center; padding: 2px 0; }
 }
 .chip-sel svg { width: 18px; height: 18px; vertical-align: middle; }
+.linha-giro { display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px; align-items: center; }
+.linha-giro .botao { min-height: 38px; padding: 0 8px; font-size: 13.5px; }
+.linha-giro .campo-mm { grid-column: auto; }
+.linha-giro .campo-mm input { width: 100%; text-align: right; }
+@media (pointer: coarse) { .linha-giro .botao { min-height: var(--toque); } }
+#conteudo-pecas .ajustes-pino .campo-mm input { width: 70px; }
+.botao.ativo-borda { border-color: var(--destaque); color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); }
+.aviso-tamanho {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--perigo) 12%, transparent);
+  color: #ffc2c2;
+  font-size: 13px;
+}

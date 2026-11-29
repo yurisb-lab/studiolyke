@@ -1,5 +1,27 @@
 # Mudanças
 
+## v0.1.3 — Etapa 1.10b: girar, tamanho, deitar e espelhar (29/11/2026)
+
+- **Girar** (seção Peças, no modo Peças):
+  - **régua de −180° a 180°** no eixo escolhido (X, Y ou Z), com **prévia ao vivo** na tela; o giro vale quando a régua é solta;
+  - botões **↺ 90° / ↻ 90°** e um campo de **graus** com "Girar";
+  - **argolas na tela** (tecla **R** ou "Argolas na tela"): vermelha = X, verde = Y, azul = Z. Arrastar uma argola gira de 15 em 15° (Shift: grau a grau);
+  - **no celular, dois dedos**: um dedo na peça e o outro torcendo em volta dele giram a peça na mesa (de 5 em 5°). Dois dedos longe da peça continuam dando zoom e arrastando a vista;
+  - a peça gira em volta do centro dela e **continua apoiada na mesa** (como no Bambu Studio). Na barrinha das peças: **↻** gira 90° na mesa.
+- **Tamanho**:
+  - **régua de 10 a 300 %** com prévia ao vivo, mostrando as **medidas novas e os gramas estimados** enquanto você arrasta ("passa da mesa!" quando passa);
+  - botões **50 %, 100 %, 150 %, 200 %** e um campo de **%**. **100 % volta ao tamanho do arquivo** (tira as mudanças de tamanho, mesmo com giros no meio);
+  - campos **L, P e A em mm** (largura, profundidade, altura) com **"Manter a proporção 🔒"**; sem a proporção, dá para mudar só uma medida;
+  - com várias peças: **Juntas** (o conjunto cresce como um bloco) ou **Cada uma** (cada peça no lugar dela);
+  - a peça cresce em volta do centro de baixo, então **continua na mesa**.
+- **Gramas estimados** da escolha ao lado de "Tamanho" (eSUN PLA+, 2 paredes, 15 % de preenchimento). É uma ideia do gasto: o valor certo continua vindo do Bambu Studio.
+- **Aviso de tamanho**: passou de 256 mm em qualquer direção, o app avisa com as medidas e oferece **Caber na mesa** (diminui sem deformar até caber, com 2 mm de folga, e centraliza na placa).
+- **Deitar pela face** (tecla **F** no modo Peças, botão ⤓ na barrinha): toque na face que vai para baixo e a peça vira e fica apoiada na mesa. Fica ligado para deitar outras; Esc desliga.
+- **Espelhar** em X, Y ou Z (a peça continua fechada para fora; a pintura vai junto e volta certa do 3MF).
+- **Enquadrar** agora também na tecla **Z** (fora do corte). No modo Peças o **F** é "deitar pela face"; fora dele, F continua enquadrando.
+- Tudo entra no histórico ("Girar … 90° em Z", "Tamanho … 150 %", "Tamanho do arquivo", "Deitar pela face", "Espelhar … em X", "Caber na mesa") e o Ctrl+Z desfaz exato (as posições antigas ficam guardadas).
+- Testes novos: girar nos três eixos e deitar pela face (contas), peça pintada girada e espelhada pelo 3MF, tamanho em volta da base, gramas, "tamanho do arquivo" com giros. No navegador: medidas em mm sem proporção, girar 90° pelo botão, régua de giro, 150 %, régua de tamanho com medidas e gramas, aviso de tamanho e "Caber na mesa", 100 %, espelhar, deitar pela face (F), argolas (R) e, no S23 Ultra, dois dedos torcendo.
+
 ## v0.1.2 — Etapa 1.10a: pegar e mover peças (29/11/2026)
 
 - **Modo Peças** (seção **Peças** das ferramentas, tecla **M**, menu de segurar): o toque ou o clique escolhe a **peça inteira** (em vez da varinha), com uma **caixa laranja** em volta. Shift (ou o botão **＋** da barrinha, no celular) soma ou tira peças da escolha. **Todas** (Ctrl+A no modo Peças) escolhe todas de uma vez; tocar fora das peças solta a escolha.

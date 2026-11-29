@@ -1,13 +1,14 @@
 // Atalhos de teclado (computador).
 //   Ctrl+O abrir · Ctrl+E exportar 3MF · Ctrl+S salvar projeto
 //   Ctrl+Z desfazer · Ctrl+Y ou Ctrl+Shift+Z refazer
-//   F enquadrar (a seleção, se houver) · 0/1/3/7 vistas · P mostrar/esconder a pintura
+//   F ou Z enquadrar (a seleção, se houver) · 0/1/3/7 vistas · P mostrar/esconder a pintura
 //   Seleção: W varinha · L laço · Ctrl+D limpar · Ctrl+A tudo · Ctrl+I inverter · Ctrl+X recortar
 //            Ctrl+Shift+X separar por cor (incrustação)
 //   Corte: C liga/desliga · X Y Z direção · R gira 90° · setas/PageUp/PageDown movem
 //          (Shift = 0,1 mm) · Enter corta · Esc sai
 //   Peças: M liga/desliga · Ctrl+A todas · Ctrl+C copia · Ctrl+V cola · Delete exclui
 //          setas movem (Shift = 0,1 mm) · Esc solta a escolha (de novo: sai)
+//          R argolas de girar · F deitar pela face (fora do modo Peças, F e Z enquadram)
 
 export function ligarAtalhos(acoes) {
   document.addEventListener('keydown', (e) => {
@@ -50,6 +51,8 @@ export function ligarAtalhos(acoes) {
       else if (!ctrl && (k === 'delete' || k === 'backspace')) pecas.excluir();
       else if (!ctrl && k === 'escape') pecas.soltar();
       else if (!ctrl && k === 'm') pecas.alternar();
+      else if (!ctrl && k === 'r' && pecas.argolas) pecas.argolas();
+      else if (!ctrl && k === 'f' && pecas.deitar) pecas.deitar();
       else if (!ctrl && k.startsWith('arrow')) {
         const d = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1] }[k];
         if (d) pecas.mover(d[0], d[1], e.shiftKey);
@@ -109,6 +112,7 @@ export function ligarAtalhos(acoes) {
     }
     const mapa = {
       f: () => acoes.enquadrar(),
+      z: () => acoes.enquadrar(),
       w: () => sel.ferramenta && sel.ferramenta('varinha'),
       l: () => sel.ferramenta && sel.ferramenta('laco'),
       p: () => acoes.pintura && acoes.pintura(),

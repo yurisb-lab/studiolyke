@@ -9,6 +9,14 @@ const valor = (x) => String(Math.round(x * 100) / 100);
 const segmento = (grupo, v, atual, texto, titulo = '') => `<button type="button" class="segmento${v === atual ? ' ativo' : ''}" data-${grupo}="${v}" aria-pressed="${v === atual}"${titulo ? ` title="${esc(titulo)}"` : ''}>${texto}</button>`;
 
 export const PASSOS = [0.1, 1, 5, 10];
+export const ESCALAS_RAPIDAS = [50, 100, 150, 200];
+const gramas = (g) => (g < 10 ? fmt(g, 1) : fmt(g, 0));
+
+/** Texto dos gramas estimados (e o volume). */
+export function textoGramas(gr) {
+  if (!gr) return '';
+  return `≈ ${gramas(gr.gramas)} g · ${fmt(gr.volume / 1000, gr.volume < 10000 ? 2 : 1)} cm³`;
+}
 
 /** Texto curto do que está escolhido ("Smile · 40 × 30 × 80 mm", "3 peças · …"). */
 export function textoEscolha(s) {
@@ -66,6 +74,42 @@ export function renderizarPecas(el, s) {
       <button type="button" class="botao" data-pecas-centralizar title="Centro da escolha no centro da placa"${desl}>Centralizar na placa</button>
       <button type="button" class="botao" data-pecas-baixar title="Cada peça desce (ou sobe) até encostar na mesa"${desl}>Baixar até a mesa</button>
     </div>
+    <h3>Girar</h3>
+    <div class="segmentos pequenos" role="group" aria-label="Eixo do giro">
+      ${['x', 'y', 'z'].map((e) => segmento('pecas-giro-eixo', e, s.giroEixo, e.toUpperCase(), `Girar em volta do eixo ${e.toUpperCase()}`)).join('')}
+    </div>
+    <label class="campo-faixa"><span>Giro: <strong id="pecas-giro-valor">0°</strong> <span class="nota">(solte para aplicar)</span></span>
+      <input type="range" id="pecas-giro" min="-180" max="180" step="1" value="0"${desl}></label>
+    <div class="linha-giro">
+      <button type="button" class="botao" data-pecas-girar="-90" title="−90°"${desl}>↺ 90°</button>
+      <label class="campo-mm" title="Girar quantos graus"><input type="number" id="pecas-graus" step="1" value="${s.graus}" inputmode="decimal"${desl}><span>°</span></label>
+      <button type="button" class="botao" data-pecas-girar="campo" title="Girar os graus do campo"${desl}>Girar</button>
+      <button type="button" class="botao" data-pecas-girar="90" title="+90°"${desl}>↻ 90°</button>
+    </div>
+    <label class="interruptor" title="Argolas na tela para girar arrastando (R); de 15 em 15°, Shift gira livre"><input type="checkbox" id="pecas-argolas"${s.argolas ? ' checked' : ''}${desl}><span class="chave" aria-hidden="true"></span><span>Argolas na tela (R)</span></label>
+    <h3>Tamanho ${s.gramas ? `<span class="nota" id="pecas-gramas" title="Estimativa: eSUN PLA+, 2 paredes, 15 % de preenchimento. O valor certo vem do Bambu Studio.">${textoGramas(s.gramas)}</span>` : ''}</h3>
+    <label class="campo-faixa"><span>Tamanho: <strong id="pecas-escala-valor">100 %</strong> <span class="nota" id="pecas-escala-gramas"></span></span>
+      <input type="range" id="pecas-escala" min="10" max="300" step="1" value="100"${desl}></label>
+    <div class="ajustes-pino">
+      ${ESCALAS_RAPIDAS.map((v) => `<button type="button" class="botao pequeno-largo" data-pecas-escala="${v}" title="${v === 100 ? 'Volta ao tamanho do arquivo' : `${v} % do tamanho atual`}"${desl}>${v} %</button>`).join('')}
+      <label class="campo-mm" title="Mudar para quantos por cento do tamanho atual"><input type="number" id="pecas-pct" min="1" max="10000" step="1" value="" placeholder="%" inputmode="decimal"${desl}><span>%</span></label>
+    </div>
+    <div class="campos-eixo">
+      ${['x', 'y', 'z'].map((e, k) => `<label class="campo-eixo" title="${['Largura (X)', 'Profundidade (Y)', 'Altura (Z)'][k]} em mm"><span class="pre">${['L', 'P', 'A'][k]}</span><input type="number" id="pecas-mm-${e}" step="0.1" min="0.1" value="${s.caixa ? valor(s.caixa.max[k] - s.caixa.min[k]) : ''}" inputmode="decimal"${desl}></label>`).join('')}
+    </div>
+    <label class="interruptor" title="Mudar uma medida muda as outras na mesma proporção"><input type="checkbox" id="pecas-proporcao"${s.proporcao ? ' checked' : ''}${desl}><span class="chave" aria-hidden="true"></span><span>Manter a proporção 🔒</span></label>
+    ${n > 1 ? `<div class="segmentos pequenos" role="group" aria-label="Com várias peças">
+      ${segmento('pecas-juntas', 'juntas', s.juntas ? 'juntas' : 'cada', 'Juntas', 'O conjunto muda de tamanho como um bloco (as peças se afastam)')}
+      ${segmento('pecas-juntas', 'cada', s.juntas ? 'juntas' : 'cada', 'Cada uma', 'Cada peça muda de tamanho no lugar dela')}
+    </div>` : ''}
+    ${s.grandeDemais ? `<p class="aviso-tamanho" id="aviso-tamanho">${esc(s.grandeDemais)}</p>` : ''}
+    <button type="button" class="botao" data-pecas-caber title="Diminui (sem deformar) até caber na mesa da A1"${desl}>Caber na mesa</button>
+    <h3>Virar</h3>
+    <button type="button" class="botao${s.deitar ? ' ativo-borda' : ''}" data-pecas-deitar aria-pressed="${s.deitar}" title="Deitar pela face (F): toque numa face da peça e ela vira para baixo, apoiada na mesa">${s.deitar ? 'Toque na face que vai para baixo…' : '⤓ Deitar pela face'}</button>
+    <div class="ajustes-pino" role="group" aria-label="Espelhar">
+      <span class="nota">Espelhar</span>
+      ${['x', 'y', 'z'].map((e) => `<button type="button" class="botao pequeno-largo" data-pecas-espelhar="${e}" title="Espelhar em ${e.toUpperCase()}"${desl}>${e.toUpperCase()}</button>`).join('')}
+    </div>
     <h3>Peças</h3>
     <div class="linha-duplicar">
       <button type="button" class="botao" data-pecas-duplicar title="Duplicar (as cópias vão para um lugar livre da mesma placa)"${desl}>Duplicar</button>
@@ -81,8 +125,8 @@ export function renderizarPecas(el, s) {
       <button type="submit" class="botao">Renomear</button>
     </form>` : ''}
     ${avisos ? `<h3>Mesa</h3>${avisos}` : ''}
-    <p class="dica so-computador">M liga o modo Peças. Clique numa peça para escolher (Shift soma), arraste para mover. Setas movem (Shift = 0,1 mm) · Ctrl+A todas · Ctrl+C / Ctrl+V copia e cola · Delete exclui · Esc solta.</p>
-    <p class="dica so-toque">No modo Peças, toque numa peça para escolher e arraste com o dedo ou a S Pen para mover. Fora da peça, o dedo continua girando a vista.</p>
+    <p class="dica so-computador">M liga o modo Peças. Clique numa peça para escolher (Shift soma), arraste para mover. Setas movem (Shift = 0,1 mm) · R argolas de girar · F deitar pela face · Ctrl+A todas · Ctrl+C / Ctrl+V copia e cola · Delete exclui · Esc solta · Z enquadra.</p>
+    <p class="dica so-toque">No modo Peças, toque numa peça para escolher e arraste com o dedo ou a S Pen para mover. Com um dedo na peça, o segundo dedo torcendo gira a peça na mesa. Fora da peça, o dedo continua girando a vista.</p>
   `;
 }
 
@@ -100,6 +144,8 @@ export function renderizarBarraPecas(el, s) {
     <button type="button" class="chip-sel${s.somar ? ' ativo' : ''}" data-pecas-somar aria-pressed="${s.somar}" aria-label="Escolher várias" title="Cada toque soma uma peça">＋</button>
     <button type="button" class="chip-sel" data-pecas-todas aria-label="Escolher todas" title="Todas (Ctrl+A)">Todas</button>
     <button type="button" class="chip-sel" data-pecas-centralizar aria-label="Centralizar na placa" title="Centralizar na placa"${desl}>⌖</button>
+    <button type="button" class="chip-sel" data-pecas-girar="90" aria-label="Girar 90° em Z" title="Girar 90° em Z"${desl}>↻</button>
+    <button type="button" class="chip-sel${s.deitar ? ' ativo' : ''}" data-pecas-deitar aria-pressed="${s.deitar}" aria-label="Deitar pela face" title="Deitar pela face (F)">⤓</button>
     <button type="button" class="chip-sel" data-pecas-duplicar aria-label="Duplicar" title="Duplicar"${desl}>⧉</button>
     <button type="button" class="chip-sel" data-pecas-excluir aria-label="Excluir" title="Excluir (Delete)"${n && n < s.total ? '' : ' disabled'}><svg aria-hidden="true"><use href="#i-lixo"/></svg></button>
     <button type="button" class="chip-sel" data-pecas-modo aria-label="Sair do modo Peças" title="Sair (Esc)">✕</button>`;

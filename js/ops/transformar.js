@@ -47,6 +47,7 @@ export const transformar = {
     }
     if (p.acao === 'girar' && p.eixo) return `${base}${quem} ${fmt(p.graus)}° em ${p.eixo.toUpperCase()}`;
     if (p.acao === 'espelhar' && p.eixo) return `${base}${quem} em ${p.eixo.toUpperCase()}`;
+    if (p.acao === 'tamanho' && p.arquivo) return `Tamanho do arquivo${quem}`;
     if ((p.acao === 'tamanho' || p.acao === 'caber') && p.fatores) {
       const [a, b, c] = p.fatores.map((f) => fmt(f * 100));
       return `${base}${quem} ${a === b && b === c ? `${a} %` : `${a} × ${b} × ${c} %`}`;

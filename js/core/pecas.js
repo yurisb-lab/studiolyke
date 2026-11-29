@@ -344,3 +344,27 @@ export function estimarGramas(volume, area) {
   const miolo = Math.max(0, volume - casca);
   return ((casca + miolo * PREENCHIMENTO) / 1000) * DENSIDADE_PLA;
 }
+
+/**
+ * "100 %": a transformação (parte linear, 9 números) que tira a escala guardada na
+ * posição M (12 números) e deixa só o giro (e o espelho, se houver). Decomposição
+ * polar: M = escala · giro; devolve M⁻¹ · giro.
+ */
+export function semEscala(M) {
+  const L = [M[0], M[1], M[2], M[3], M[4], M[5], M[6], M[7], M[8]];
+  let R = [...L];
+  for (let i = 0; i < 30; i++) {
+    // R ← (R + R⁻ᵀ) / 2
+    const inv = inversa([...R, 0, 0, 0]);
+    const invT = [inv[0], inv[3], inv[6], inv[1], inv[4], inv[7], inv[2], inv[5], inv[8]];
+    let muda = 0;
+    for (let k = 0; k < 9; k++) {
+      const n = (R[k] + invT[k]) / 2;
+      muda = Math.max(muda, Math.abs(n - R[k]));
+      R[k] = n;
+    }
+    if (muda < 1e-13) break;
+  }
+  const Li = inversa([...L, 0, 0, 0]);
+  return multiplicar([...Li.slice(0, 9), 0, 0, 0], [...R, 0, 0, 0]).slice(0, 9);
+}

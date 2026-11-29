@@ -38,6 +38,15 @@ void main() {
   gl_FragColor = vec4(r / 255.0, g / 255.0, b / 255.0, 1.0);
 }`;
 
+/** Distância (px) do ponto (x, y) ao segmento a–b (pontos [x, y] da tela). */
+function distanciaAoSegmento(x, y, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const l2 = dx * dx + dy * dy;
+  let t = l2 ? ((x - a[0]) * dx + (y - a[1]) * dy) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(x - (a[0] + t * dx), y - (a[1] + t * dy));
+}
+
 export const VISTAS = {
   iso: new THREE.Vector3(0.75, -1, 0.7),
   frente: new THREE.Vector3(0, -1, 0.0001),
@@ -94,6 +103,7 @@ export class Visualizador {
     this.selecao = null; // destaque da seleção (grupo com 2 malhas)
     this.corte = null; // plano(s) de corte e o contorno (grupo)
     this.caixasPecas = null; // caixas das peças escolhidas (modo Peças)
+    this.argolas = null; // argolas de girar (modo Peças)
     this.caixa = null;
     this.trianguloNaTela = 0;
     this.bytesGpu = 0;
@@ -508,6 +518,7 @@ export class Visualizador {
     this.limparSelecao();
     this.limparCorte();
     this.limparCaixasPecas();
+    this.limparArgolas();
     if (this.peca) {
       this.grupoModelo.remove(this.peca);
       this.peca.geometry.dispose();
@@ -1188,12 +1199,14 @@ export class Visualizador {
     if (!previa || previa.peca !== this.peca) return;
     const pos = this.peca.geometry.attributes.position.array;
     const { vertices, orig } = previa;
+    let zMin = Infinity;
     for (let k = 0; k < vertices.length; k++) {
       const v = vertices[k] * 3;
       const x = orig[k * 3], y = orig[k * 3 + 1], z = orig[k * 3 + 2];
       pos[v] = x * T[0] + y * T[3] + z * T[6] + T[9];
       pos[v + 1] = x * T[1] + y * T[4] + z * T[7] + T[10];
       pos[v + 2] = x * T[2] + y * T[5] + z * T[8] + T[11];
+      if (pos[v + 2] < zMin) zMin = pos[v + 2];
     }
     this.peca.geometry.attributes.position.needsUpdate = true;
     if (previa.detalhe && previa.detalhe === this.detalhe) {
@@ -1208,8 +1221,15 @@ export class Visualizador {
       }
       this.detalhe.geometry.attributes.position.needsUpdate = true;
     }
-    if (this.caixasPecas && T[0] === 1 && T[4] === 1 && T[8] === 1) this.caixasPecas.position.set(T[9], T[10], T[11]);
+    const desloca = T[0] === 1 && T[1] === 0 && T[2] === 0 && T[3] === 0 && T[4] === 1 && T[5] === 0 && T[6] === 0 && T[7] === 0 && T[8] === 1;
+    if (this.caixasPecas) {
+      // girando ou mudando o tamanho, a caixa antiga só atrapalha: some até soltar
+      this.caixasPecas.visible = desloca;
+      if (desloca) this.caixasPecas.position.set(T[9], T[10], T[11]);
+    }
+    if (this.argolas) this.argolas.visible = false;
     this.desenhar();
+    return zMin;
   }
 
   /** Volta as posições guardadas (exatas: a tela pode usar as posições da própria malha). */
@@ -1231,8 +1251,90 @@ export class Visualizador {
       this.detalhe.geometry.attributes.position.needsUpdate = true;
       this.detalhe.frustumCulled = true;
     }
-    if (this.caixasPecas) this.caixasPecas.position.set(0, 0, 0);
+    if (this.caixasPecas) { this.caixasPecas.position.set(0, 0, 0); this.caixasPecas.visible = true; }
+    if (this.argolas) this.argolas.visible = true;
     this.desenhar();
+  }
+
+  /**
+   * Argolas de girar (modo Peças): três círculos em volta do centro da escolha,
+   * vermelho = eixo X, verde = Y, azul = Z. raio em mm.
+   */
+  mostrarArgolas(centro, raio) {
+    this.limparArgolas();
+    const g = new THREE.Group();
+    g.name = 'argolas';
+    const N = 96;
+    const cores = { x: 0xff5a5a, y: 0x5ad16b, z: 0x4cc3ff };
+    const descartar = [];
+    for (const eixo of ['x', 'y', 'z']) {
+      const pts = [];
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        const c = Math.cos(a) * raio, s = Math.sin(a) * raio;
+        pts.push(eixo === 'x' ? new THREE.Vector3(0, c, s) : eixo === 'y' ? new THREE.Vector3(c, 0, s) : new THREE.Vector3(c, s, 0));
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({ color: cores[eixo], depthTest: false, transparent: true, opacity: 0.95 });
+      const l = new THREE.LineLoop(geo, mat);
+      l.renderOrder = 9;
+      l.userData.eixo = eixo;
+      descartar.push(geo, mat);
+      g.add(l);
+    }
+    g.position.set(...centro);
+    g.userData = { descartar, centro: [...centro], raio, pontos: N };
+    this.argolas = g;
+    this.grupoModelo.add(g);
+    this.desenhar();
+  }
+
+  limparArgolas() {
+    if (!this.argolas) return;
+    this.grupoModelo.remove(this.argolas);
+    for (const x of this.argolas.userData.descartar || []) x.dispose();
+    this.argolas = null;
+    this.desenhar();
+  }
+
+  /** Mostra ou esconde as argolas (durante o arrasto, por exemplo). */
+  argolasVisiveis(sim) {
+    if (this.argolas) { this.argolas.visible = !!sim; this.desenhar(); }
+  }
+
+  /** Argola embaixo do ponteiro ('x', 'y', 'z') ou null. tol em pixels. */
+  pegarArgola(clientX, clientY, tol = 12) {
+    if (!this.argolas || !this.argolas.visible) return null;
+    const { centro } = this.argolas.userData;
+    let melhor = null, melhorD = tol;
+    for (const l of this.argolas.children) {
+      const p = l.geometry.attributes.position.array;
+      const n = p.length / 3;
+      let ant = null;
+      for (let i = 0; i <= n; i++) {
+        const k = (i % n) * 3;
+        const q = this._naTela([p[k] + centro[0], p[k + 1] + centro[1], p[k + 2] + centro[2]]);
+        if (ant) {
+          const d = distanciaAoSegmento(clientX, clientY, ant, q);
+          if (d < melhorD) { melhorD = d; melhor = l.userData.eixo; }
+        }
+        ant = q;
+      }
+    }
+    return melhor;
+  }
+
+  /** Ponto do modelo (mm) em pixels da tela (clientX, clientY). */
+  pontoParaTela(p) {
+    return this._naTela(p);
+  }
+
+  /** O eixo aponta para a câmera? (+1 ou −1: decide o sentido do giro ao arrastar a argola) */
+  ladoDoEixo(eixo) {
+    const dir = new THREE.Vector3();
+    this.camera.getWorldDirection(dir);
+    const v = { x: dir.x, y: dir.y, z: dir.z }[eixo];
+    return v <= 0 ? 1 : -1;
   }
 
   /**
