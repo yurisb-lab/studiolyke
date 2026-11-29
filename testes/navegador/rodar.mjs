@@ -1450,6 +1450,146 @@ async function principal() {
       await contexto.close();
     }
 
+    // ---------------- placas (v0.0.10) ----------------
+    console.log('\n[placas]');
+    if (rodar('placas')) {
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      const placas = () => pagina.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha;
+        return { n: m.placas.length, desenhadas: f.visualizador.mesas.children.length, objetos: m.placas.map((p) => p.objetos) };
+      });
+      /** O ponto da peça na tela bate com a malha? (a malha da tela andou junto) */
+      const telaBate = async (io, meio = false) => {
+        const topo = meio
+          ? await naTela(pagina, await pagina.evaluate(async (io) => {
+            const { caixaDoObjeto } = await import('./js/core/placas.js');
+            const c = caixaDoObjeto(window.__fatiador.estado.malha, io);
+            return [0, 1, 2].map((e) => (c.min[e] + c.max[e]) / 2);
+          }, io))
+          : await pontoDoTopo(pagina, io);
+        const r = await pagina.evaluate(([x, y, io]) => {
+          const f = window.__fatiador, v = f.visualizador, m = f.estado.malha;
+          const p = v.pontoNaTela(x, y);
+          if (!p) return null;
+          const { origem, direcao } = v.raio(x, y);
+          return { tela: [p.x - v.grupoModelo.position.x, p.y - v.grupoModelo.position.y, p.z - v.grupoModelo.position.z], origem, direcao, io, n: m.objetos.length };
+        }, [topo.x, topo.y, io]);
+        if (!r) return Infinity;
+        const malha = await pagina.evaluate(([o, d]) => {
+          return import('./js/core/selecao.js').then((sel) => {
+            const a = sel.raioNaMalha(window.__fatiador.estado.malha, o, d);
+            return a && a.ponto;
+          });
+        }, [r.origem, r.direcao]);
+        return malha ? dist(malha, r.tela) : Infinity;
+      };
+      const dentro = (io, ip) => pagina.evaluate(async ([io, ip]) => {
+        const { caixaDoObjeto, origemPlaca } = await import('./js/core/placas.js');
+        const m = window.__fatiador.estado.malha;
+        const c = caixaDoObjeto(m, io), o = origemPlaca(ip, m.placas.length);
+        return c.min[0] >= o[0] - 1e-3 && c.max[0] <= o[0] + 256 + 1e-3 && c.min[1] >= o[1] - 1e-3 && c.max[1] <= o[1] + 256 + 1e-3;
+      }, [io, ip]);
+
+      await abrirModelo(pagina, arq.cubosObj);
+      let pl = await placas();
+      confere(pl.n === 1 && pl.desenhadas === 1, 'uma placa na tela');
+      confere(await pagina.locator('.seletor-placa').count() === 2 && await pagina.locator('[data-placa-nova]').count() === 1, 'cada peça tem "Placa" e há "＋ Nova placa"');
+      // Cubo pequeno → placa nova
+      await pagina.selectOption('.seletor-placa[data-objeto="1"]', '1');
+      await pagina.waitForTimeout(50);
+      await esperarCamera(pagina);
+      pl = await placas();
+      confere(pl.n === 2 && pl.desenhadas === 2 && JSON.stringify(pl.objetos) === '[[0],[1]]' && await dentro(1, 1) && await dentro(0, 0),
+        '"＋ Placa nova" numa peça cria a placa 2 e leva a peça para ela', JSON.stringify(pl));
+      confere((await pagina.textContent('#conteudo-historico')).includes('Cubo pequeno → placa nova'), 'entra no histórico');
+      let longe = await telaBate(1);
+      confere(longe < 0.5, `a malha da tela andou junto (${longe.toFixed(3)} mm)`);
+      const cuboNaTela = await naTela(pagina, await pagina.evaluate(async () => {
+        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        const c = caixaDoObjeto(window.__fatiador.estado.malha, 1);
+        return [0, 1, 2].map((e) => (c.min[e] + c.max[e]) / 2);
+      }));
+      const area = await pagina.locator('#area-3d').boundingBox();
+      confere(!(await pagina.evaluate(() => document.getElementById('area-3d').classList.contains('peca-fora')))
+        && cuboNaTela.x > area.x && cuboNaTela.x < area.x + area.width && cuboNaTela.y > area.y && cuboNaTela.y < area.y + area.height, 'a câmera mostra a placa 2 com o cubo');
+      await pagina.screenshot({ path: join(RESULTADOS, 'placas-pc.png') });
+      // desfazer e refazer
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
+      pl = await placas();
+      confere(pl.n === 1 && pl.desenhadas === 1 && await dentro(1, 0) && await telaBate(1) < 0.5, 'Ctrl+Z volta a peça e tira a placa');
+      await pagina.keyboard.press('Control+y');
+      await esperarLivre(pagina);
+      pl = await placas();
+      confere(pl.n === 2 && await dentro(1, 1) && await telaBate(1) < 0.5, 'Ctrl+Y refaz');
+      // nova placa vazia e remover
+      await pagina.click('[data-placa-nova]');
+      await pagina.waitForTimeout(50);
+      pl = await placas();
+      confere(pl.n === 3 && pl.desenhadas === 3 && (await pagina.textContent('#conteudo-modelo')).includes('Placa vazia'), '"＋ Nova placa" cria a placa 3 (vazia)');
+      await pagina.click('[data-placa-remover="2"]');
+      pl = await placas();
+      confere(pl.n === 2, 'remover a placa vazia');
+      confere(await pagina.locator('[data-placa-remover="0"]').count() === 0, 'a placa 1 não tem "Remover"');
+      // "Ver" leva a câmera até a placa
+      await pagina.click('[data-placa-ver="1"]');
+      await pagina.waitForTimeout(50);
+      await esperarCamera(pagina);
+      const alvoVer = (await camera(pagina)).t;
+      const centro2 = await pagina.evaluate(() => window.__fatiador.visualizador.centroDaPlaca(1).toArray());
+      confere(Math.hypot(alvoVer[0] - centro2[0], alvoVer[1] - centro2[1]) < 1, '"Ver" centraliza a placa 2');
+      // exportar com 2 placas e reabrir
+      const baixado = await exportar(pagina, () => pagina.click('.painel [data-acao="exportar"]'));
+      const relido = await ler3mf(baixado.buffer, JSZip);
+      confere(relido.placas.length === 2 && relido.placas[1].objetos.map((i) => relido.objetos[i].nome).join() === 'Cubo pequeno',
+        'o 3MF sai com 2 placas e o cubo pequeno na placa 2', JSON.stringify(relido.placas.map((p) => p.objetos)));
+      // remover a placa 2: o cubo volta para a placa 1 sem encostar no outro
+      await pagina.click('[data-placa-remover="1"]');
+      pl = await placas();
+      const separados = await pagina.evaluate(async () => {
+        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        const m = window.__fatiador.estado.malha;
+        const a = caixaDoObjeto(m, 0), b = caixaDoObjeto(m, 1);
+        return !(a.min[0] < b.max[0] && a.max[0] > b.min[0] && a.min[1] < b.max[1] && a.max[1] > b.min[1]);
+      });
+      confere(pl.n === 1 && JSON.stringify(pl.objetos) === '[[0,1]]' && separados && await telaBate(1) < 0.5, 'remover a placa 2 traz o cubo para a placa 1, ao lado do outro');
+
+      // pintura fina (malha da tela com pedaços): o cubo pintado vai para outra placa
+      await abrirModelo(pagina, arq.conferencia);
+      await pagina.selectOption('.seletor-placa[data-objeto="1"]', '1');
+      await pagina.waitForTimeout(50);
+      await esperarCamera(pagina);
+      const corF = await pontoDaCor(pagina, 1, 2);
+      const ptF = await pagina.evaluate(([x, y]) => { const v = window.__fatiador.visualizador; const p = v.pontoNaTela(x, y); return p && [p.x, p.y, p.z]; }, [corF.x, corF.y]);
+      confere(ptF && await dentro(1, 1) && await telaBate(1) < 0.5, 'cubo com pintura fina vai para a placa 2 e a pintura vai junto na tela');
+      // 3MF do Bambu com 3 placas (o smile): abre com cada peça na placa dela, na tela também
+      const smile = join(RAIZ, 'testes', 'modelos', 'boneco_smile_conectores.3mf');
+      if (existsSync(smile)) {
+        await abrirModelo(pagina, smile);
+        await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('iso'));
+        pl = await placas();
+        let todas = pl.n === 3 && pl.desenhadas === 3;
+        for (let ip = 0; ip < pl.n; ip++) for (const io of pl.objetos[ip]) todas = todas && await dentro(io, ip);
+        confere(todas, 'smile: 3 placas na tela, cada peça dentro da placa dela');
+        const bate = await telaBate(1, true);
+        confere(bate < 1.5, `smile: a peça na tela bate com a malha (espaço da placa, ${bate.toFixed(2)} mm)`);
+        await pagina.waitForTimeout(150);
+        await pagina.screenshot({ path: join(RESULTADOS, 'placas-smile.png') });
+      }
+      // modelo pesado no modo leve (malha leve própria na tela): mudar de placa sem refazer a malha leve
+      await abrirModelo(pagina, arq.pesado);
+      const temLeve = await pagina.evaluate(() => !!(window.__fatiador.estado.tela && window.__fatiador.estado.tela.posicoes));
+      const t0 = Date.now();
+      await pagina.selectOption('.seletor-placa[data-objeto="0"]', '1');
+      const ms = Date.now() - t0;
+      await pagina.waitForTimeout(50);
+      await esperarCamera(pagina);
+      longe = await telaBate(0, true);
+      confere(temLeve && await dentro(0, 1) && longe < 1, `1 milhão de triângulos: muda de placa em ${(ms / 1000).toFixed(1)} s e a malha leve anda junto (${longe.toFixed(2)} mm)`);
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+    }
+
     // ---------------- tablet ----------------
     console.log('\n[tablet]');
     if (rodar('tablet')) {

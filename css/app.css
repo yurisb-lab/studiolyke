@@ -257,6 +257,15 @@ h3 {
   font-size: 13px;
   font-weight: 650;
 }
+.placa h4 { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 2px 8px; min-height: 40px; }
+.acoes-placa { display: flex; gap: 2px; flex: none; }
+.acoes-placa .botao.pequeno { min-height: 36px; margin: 0; }
+@media (pointer: coarse) { .acoes-placa .botao.pequeno { min-height: var(--toque); min-width: var(--toque); } }
+.placa-vazia { margin: 6px 0 0; }
+.linha-placa { justify-content: flex-end !important; margin-top: 2px; }
+.placa-da-peca { display: flex; align-items: center; gap: 6px; }
+.seletor-placa { min-width: 120px; }
+.nova-placa { width: 100%; margin-top: 12px; }
 .lista-objetos li.objeto { display: block; padding: 4px 0; }
 .lista-objetos .linha {
   display: flex;

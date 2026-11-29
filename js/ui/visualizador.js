@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { IMPRESSORA } from '../config.js';
+import { origemPlaca } from '../core/placas.js';
 
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
@@ -70,7 +71,13 @@ export class Visualizador {
     farol.target.position.set(0, 0, -1);
     this.camera.add(farol, farol.target);
 
-    this.cena.add(this._criarMesa());
+    // as placas (mesas): a placa 1 fica no centro da cena; as outras ao lado, como no Bambu
+    this.mesas = new THREE.Group();
+    this.mesas.name = 'mesa';
+    this.cena.add(this.mesas);
+    this.layout = { placas: 1, espacoDaPlaca: false };
+    this._numPlacasDesenhadas = 0;
+    this._desenharPlacas(1);
     this.sombra = new THREE.Mesh(
       new THREE.PlaneGeometry(IMPRESSORA.mesaX * 3, IMPRESSORA.mesaY * 3),
       new THREE.ShadowMaterial({ opacity: 0.28 }),
@@ -122,39 +129,118 @@ export class Visualizador {
     this.enquadrar('iso');
   }
 
+  /** Uma mesa (256 × 256 mm, grade de 10 mm), centrada em (0, 0). */
   _criarMesa() {
     const { mesaX: X, mesaY: Y } = IMPRESSORA;
     const g = new THREE.Group();
-    g.name = 'mesa';
-    const placa = new THREE.Mesh(
-      new THREE.PlaneGeometry(X, Y),
-      new THREE.MeshBasicMaterial({ color: COR_MESA }),
-    );
+    if (!this._recursosMesa) {
+      const fina = [], forte = [];
+      for (let x = -X / 2; x <= X / 2 + 0.01; x += 10) {
+        const alvo = Math.round(x + X / 2) % 50 === 0 ? forte : fina;
+        alvo.push(x, -Y / 2, 0, x, Y / 2, 0);
+      }
+      for (let y = -Y / 2; y <= Y / 2 + 0.01; y += 10) {
+        const alvo = Math.round(y + Y / 2) % 50 === 0 ? forte : fina;
+        alvo.push(-X / 2, y, 0, X / 2, y, 0);
+      }
+      const borda = [-X / 2, -Y / 2, 0, X / 2, -Y / 2, 0, X / 2, -Y / 2, 0, X / 2, Y / 2, 0,
+        X / 2, Y / 2, 0, -X / 2, Y / 2, 0, -X / 2, Y / 2, 0, -X / 2, -Y / 2, 0];
+      const geo = (pos) => {
+        const gg = new THREE.BufferGeometry();
+        gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        return gg;
+      };
+      // as placas repetem a mesma geometria e os mesmos materiais (quase nada de memória)
+      this._recursosMesa = {
+        placa: new THREE.PlaneGeometry(X, Y),
+        matPlaca: new THREE.MeshBasicMaterial({ color: COR_MESA }),
+        fina: geo(fina), forte: geo(forte), borda: geo(borda),
+        matFina: new THREE.LineBasicMaterial({ color: COR_GRADE }),
+        matForte: new THREE.LineBasicMaterial({ color: COR_GRADE_FORTE }),
+        matBorda: new THREE.LineBasicMaterial({ color: COR_BORDA }),
+      };
+    }
+    const r = this._recursosMesa;
+    const placa = new THREE.Mesh(r.placa, r.matPlaca);
     placa.position.z = -0.12;
-    g.add(placa);
-    const fina = [], forte = [];
-    for (let x = -X / 2; x <= X / 2 + 0.01; x += 10) {
-      const alvo = Math.round(x + X / 2) % 50 === 0 ? forte : fina;
-      alvo.push(x, -Y / 2, 0, x, Y / 2, 0);
-    }
-    for (let y = -Y / 2; y <= Y / 2 + 0.01; y += 10) {
-      const alvo = Math.round(y + Y / 2) % 50 === 0 ? forte : fina;
-      alvo.push(-X / 2, y, 0, X / 2, y, 0);
-    }
-    const linhas = (pos, cor) => {
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: cor }));
-      l.position.z = -0.08;
+    const linhas = (geo, mat, z) => {
+      const l = new THREE.LineSegments(geo, mat);
+      l.position.z = z;
       return l;
     };
-    g.add(linhas(fina, COR_GRADE), linhas(forte, COR_GRADE_FORTE));
-    const borda = [-X / 2, -Y / 2, 0, X / 2, -Y / 2, 0, X / 2, -Y / 2, 0, X / 2, Y / 2, 0,
-      X / 2, Y / 2, 0, -X / 2, Y / 2, 0, -X / 2, Y / 2, 0, -X / 2, -Y / 2, 0];
-    const b = linhas(borda, COR_BORDA);
-    b.position.z = -0.06;
-    g.add(b);
+    g.add(placa, linhas(r.fina, r.matFina, -0.08), linhas(r.forte, r.matForte, -0.08), linhas(r.borda, r.matBorda, -0.06));
     return g;
+  }
+
+  /** Número da placa (desenhado num canto dela, sempre virado para a câmera). */
+  _rotuloPlaca(n) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = 'rgba(21,23,26,0.85)';
+    ctx.beginPath();
+    ctx.arc(32, 32, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#59616e';
+    ctx.stroke();
+    ctx.fillStyle = '#e6e9ee';
+    ctx.font = 'bold 34px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(n), 32, 34);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false }));
+    s.scale.set(18, 18, 1);
+    s.userData.descartar = () => { tex.dispose(); s.material.dispose(); };
+    return s;
+  }
+
+  /** Desenha n placas na grade do Bambu (cena: placa 1 centrada em 0, 0). */
+  _desenharPlacas(n) {
+    if (n === this._numPlacasDesenhadas) return;
+    for (const g of [...this.mesas.children]) {
+      g.traverse((o) => { if (o.userData.descartar) o.userData.descartar(); });
+      this.mesas.remove(g);
+    }
+    for (let i = 0; i < n; i++) {
+      const g = this._criarMesa();
+      const o = origemPlaca(i, n);
+      g.position.set(o[0], o[1], 0);
+      g.userData.placa = i;
+      if (n > 1) {
+        const r = this._rotuloPlaca(i + 1);
+        r.position.set(-IMPRESSORA.mesaX / 2 + 14, -IMPRESSORA.mesaY / 2 + 14, 9.5); // em pé sobre a mesa
+        g.add(r);
+      }
+      this.mesas.add(g);
+    }
+    this._numPlacasDesenhadas = n;
+    this._ajustarSombra();
+    this.desenhar();
+  }
+
+  /**
+   * Como a peça está guardada: no espaço da placa (3MF do Bambu, ou depois de mexer
+   * nas placas) ou solta (STL/OBJ: a tela a põe no centro da placa 1). E quantas placas.
+   */
+  definirLayout({ placas = 1, espacoDaPlaca = false } = {}) {
+    this.layout = { placas: Math.max(1, placas | 0), espacoDaPlaca: !!espacoDaPlaca };
+    this._desenharPlacas(this.layout.placas);
+  }
+
+  /** Centro da placa i na cena (z = 0). */
+  centroDaPlaca(i) {
+    const o = origemPlaca(i, this.layout.placas);
+    return new THREE.Vector3(o[0], o[1], 0);
+  }
+
+  /** Enquadra a placa i inteira (o botão "Ver" da lista de placas). */
+  enquadrarPlaca(i, { animar = false } = {}) {
+    const c = this.centroDaPlaca(i);
+    c.z = 10;
+    this._enquadrarEsfera(c, Math.hypot(IMPRESSORA.mesaX, IMPRESSORA.mesaY) * 0.42, { vista: 'iso', animar });
   }
 
   aplicarPerfil(perfil) {
@@ -198,10 +284,20 @@ export class Visualizador {
 
   /** Esfera que cobre a peça e a mesa (coordenadas da cena). */
   _esferaCena() {
-    const r = Math.hypot(IMPRESSORA.mesaX, IMPRESSORA.mesaY) / 2;
+    // todas as placas (a placa i tem o centro em origemPlaca(i) na cena)
+    const n = this.layout ? this.layout.placas : 1;
+    const X = IMPRESSORA.mesaX / 2, Y = IMPRESSORA.mesaY / 2;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const o = origemPlaca(i, n);
+      x0 = Math.min(x0, o[0] - X); x1 = Math.max(x1, o[0] + X);
+      y0 = Math.min(y0, o[1] - Y); y1 = Math.max(y1, o[1] + Y);
+    }
+    const centro = new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, 0);
+    let raio = Math.hypot(x1 - x0, y1 - y0) / 2;
     const p = this._esferaPeca();
-    if (!p) return { centro: new THREE.Vector3(), raio: r };
-    return { centro: new THREE.Vector3(), raio: Math.max(r, p.centro.length() + p.raio) };
+    if (p) raio = Math.max(raio, p.centro.distanceTo(centro) + p.raio);
+    return { centro, raio };
   }
 
   /** Esfera da peça inteira (coordenadas da cena), ou null. */
@@ -446,7 +542,13 @@ export class Visualizador {
     this.peca.castShadow = !!this.perfil.sombras;
     this.peca.name = 'peca';
     this.grupoModelo.add(this.peca);
-    this.grupoModelo.position.set(-(x0 + x1) / 2, -(y0 + y1) / 2, -z0);
+    if (this.layout.espacoDaPlaca) {
+      // espaço da placa do Bambu: o canto da placa 1 é (0, 0); a cena põe o centro dela em (0, 0)
+      this.grupoModelo.position.set(-IMPRESSORA.mesaX / 2, -IMPRESSORA.mesaY / 2, 0);
+    } else {
+      // peça solta (STL/OBJ): apoiada na mesa e no centro da placa 1, só na tela
+      this.grupoModelo.position.set(-(x0 + x1) / 2, -(y0 + y1) / 2, -z0);
+    }
     this.caixa = caixa;
     this.trianguloNaTela = malhaTela.indices.length / 3;
     this.bytesGpu = pos.byteLength + malhaTela.indices.byteLength;
@@ -581,9 +683,7 @@ export class Visualizador {
     const alvo = new THREE.WebGLRenderTarget(lado, lado);
     const cam = new THREE.PerspectiveCamera(this.camera.fov, 1, 1, 5000);
     cam.add(...this.camera.children.map((c) => c.clone()));
-    const [sx, sy, sz] = this.caixa.tamanho;
-    const centro = new THREE.Vector3(0, 0, sz / 2);
-    const raio = Math.max(0.5 * Math.hypot(sx, sy, sz), 1);
+    const { centro, raio } = this._esferaPeca();
     const dist = (raio / Math.sin(THREE.MathUtils.degToRad(cam.fov) / 2)) * 1.02;
     cam.near = Math.max(0.05, dist / 500);
     cam.far = dist * 40 + 2000;
@@ -592,7 +692,7 @@ export class Visualizador {
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld(true);
     this.cena.add(cam);
-    const mesa = this.cena.getObjectByName('mesa');
+    const mesa = this.mesas;
     const estavam = [mesa.visible, this.sombra.visible];
     mesa.visible = false;
     this.sombra.visible = false;
@@ -635,15 +735,18 @@ export class Visualizador {
   }
 
   _ajustarSombra() {
-    if (!this.caixa) return;
-    const [sx, sy, sz] = this.caixa.tamanho;
-    const r = Math.max(sx, sy, sz, 20) * 1.2;
+    const e = this._esferaPeca();
+    if (!e) return;
+    const sz = this.caixa.tamanho[2];
+    const r = Math.max(e.raio * 1.2, 24);
     const s = this.luzChave.shadow.camera;
     s.left = -r; s.right = r; s.top = r; s.bottom = -r;
     s.near = 1; s.far = 4 * r + 600;
-    this.luzChave.position.set(-0.45 * r - 60, -0.6 * r - 80, sz + r + 200);
-    this.luzChave.target.position.set(0, 0, sz / 2);
+    this.luzChave.position.set(e.centro.x - 0.45 * r - 60, e.centro.y - 0.6 * r - 80, sz + r + 200);
+    this.luzChave.target.position.set(e.centro.x, e.centro.y, sz / 2);
     s.updateProjectionMatrix();
+    this.sombra.position.x = e.centro.x;
+    this.sombra.position.y = e.centro.y;
   }
 
   /**
