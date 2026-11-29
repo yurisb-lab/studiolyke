@@ -1648,6 +1648,35 @@ async function principal() {
       await pagina.click('#mostrar-pintura');
       await pagina.waitForTimeout(150);
 
+      // varinha com tolerância (1.9b): toque no meio do degradê da faixa, de frente
+      confere(await pagina.isVisible('#sel-tolerancia'), 'régua de tolerância aparece no modelo colorido');
+      await pagina.fill('#sel-tolerancia', '36');
+      await pagina.dispatchEvent('#sel-tolerancia', 'change');
+      const pt = await naTela(pagina, [0, -20, 20]);
+      await clicarNaPeca(pagina, pt.x, pt.y);
+      const selInfo = () => pagina.evaluate(() => {
+        const f = window.__fatiador, e = f.estado;
+        return {
+          area: e.sel.resumo ? e.sel.resumo.area : 0,
+          pedacos: e.sel.resumo ? e.sel.resumo.pedacos : 0,
+          passos: e.historico.passos.length,
+          rotulo: e.historico.passos.at(-1)?.rotulo || '',
+          destaque: f.visualizador.bytesSelecao || 0,
+          amostra: document.getElementById('sel-cor-tocada')?.textContent || '',
+        };
+      });
+      const s1 = await selInfo();
+      confere(s1.area > 700 && s1.area < 1100 && s1.pedacos > 0, `varinha com tolerância 36 % pega a frente da faixa (só faces visíveis) (${Math.round(s1.area)} mm², ${s1.pedacos} triângulos cortados na linha da cor)`, JSON.stringify(s1));
+      confere(/tolerância 36 %/.test(s1.rotulo) && /Cor tocada: #/.test(s1.amostra), 'histórico e amostra mostram a cor tocada e a tolerância', JSON.stringify(s1));
+      await pagina.fill('#sel-tolerancia', '8');
+      await pagina.dispatchEvent('#sel-tolerancia', 'change');
+      await pagina.waitForTimeout(150);
+      const s2 = await selInfo();
+      confere(s2.area < s1.area / 2 && s2.passos === s1.passos && /tolerância 8 %/.test(s2.rotulo), 'mexer na régua refaz a última varinha (sem passo novo)', JSON.stringify(s2));
+      await pagina.screenshot({ path: join(RESULTADOS, 'cor-varinha.png') });
+      await pagina.keyboard.press('Control+d');
+      await pagina.waitForTimeout(100);
+
       // GLB de 1,8 m: o app pergunta a medida e escala (passo "Tamanho" do histórico)
       await pagina.setInputFiles('#entrada-arquivo', join(pasta, 'grande.glb'));
       await pagina.waitForSelector('#dialogo-tamanho[open]', { timeout: 60000 });

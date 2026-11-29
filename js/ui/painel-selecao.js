@@ -19,13 +19,13 @@ export const profundidadeTexto = (v) => `${mm(v)} mm`;
 /** Texto curto do que está selecionado. */
 export function textoResumo(resumo) {
   if (!resumo || !resumo.triangulos) return 'Nada selecionado';
-  const pedacos = resumo.pedacos ? ` (${resumo.pedacos.toLocaleString('pt-BR')} na borda da pintura)` : '';
+  const pedacos = resumo.pedacos ? ` (${resumo.pedacos.toLocaleString('pt-BR')} ${resumo.suaves === resumo.pedacos ? 'cortados na linha da cor' : 'na borda da pintura'})` : '';
   return `${resumo.triangulos.toLocaleString('pt-BR')} triângulos${pedacos} · ${cm2(resumo.area)}`;
 }
 
 /**
  * @param {HTMLElement} el
- * @param {{opcoes, resumo, salvas: {nome}[], temModelo:boolean, temPintura:boolean, filamentos: {n, cor, rotulo}[]}} s
+ * @param {{opcoes, resumo, salvas: {nome}[], temModelo:boolean, temPintura:boolean, temCorSuave:boolean, corTocada:string|null, filamentos: {n, cor, rotulo}[]}} s
  */
 export function renderizarSelecao(el, s) {
   const o = s.opcoes;
@@ -53,6 +53,9 @@ export function renderizarSelecao(el, s) {
     </div>
     ${o.modo === 'angulo' ? `<label class="campo-faixa"><span>Quina até <strong id="sel-angulo-valor">${o.angulo}°</strong></span>
       <input type="range" id="sel-angulo" min="5" max="180" step="1" value="${o.angulo}"></label>` : ''}
+    ${o.modo === 'cor' && s.temCorSuave ? `<label class="campo-faixa" title="Quanto mais alta, mais tons parecidos com a cor tocada a varinha pega"><span>Tolerância <strong id="sel-tolerancia-valor">${Math.round(o.tolerancia)} %</strong></span>
+      <input type="range" id="sel-tolerancia" min="0" max="100" step="1" value="${Math.round(o.tolerancia)}"></label>
+      <p class="nota amostra-cor" id="sel-cor-tocada">${s.corTocada ? `<span class="bolinha" style="background:${esc(s.corTocada)}"></span> Cor tocada: ${esc(s.corTocada)}. Mexa na tolerância para refazer.` : 'Modelo colorido: toque na cor que quer pegar.'}</p>` : ''}
     ${o.modo === 'cor' ? `<label class="interruptor"><input type="checkbox" id="sel-contiguo"${o.contiguo ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Só a região tocada</span></label>` : ''}
     ` : '<p class="dica">Desenhe um contorno em volta do que quer pegar. Dois dedos (ou o botão direito) ainda mexem na vista.</p>'}
     ${o.ferramenta === 'varinha' && o.modo === 'casca' ? '' : `<label class="interruptor"><input type="checkbox" id="sel-visivel"${o.soVisivel ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Só faces visíveis</span></label>`}

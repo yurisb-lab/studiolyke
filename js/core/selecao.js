@@ -5,6 +5,8 @@
 //   255        o triângulo inteiro
 //   1 … 18     só os pedaços da pintura fina na cor (filamento) F  — borda da pintura
 //   101 … 118  o triângulo todo MENOS os pedaços na cor F           (100 + F)
+//   200 … 249  cortado pela linha de uma cor suave (modelo colorido): ver selecao-suave.js;
+//              as regras (cor tocada e tolerância) ficam em sel.regras
 // Assim a varinha por cor guarda o contorno exato do desenho do Bambu (para a
 // incrustação da etapa 1.8) sem copiar nada da malha.
 //
@@ -18,6 +20,9 @@ import { todasAsPartes, filamentoDaParte } from './projeto.js';
 import { corSimples, parteEspelhada } from './pintura.js';
 import { analisar, pedacos, ESTADO_MAXIMO } from '../io/pintura-bambu.js';
 import { ArrayCrescente } from './malha.js';
+import {
+  ehSuave, fracaoSuave, pedacosSuaves, unirRegras, combinarSuave, inverterSuave, campo, regraDoValor, foraDoValor,
+} from './selecao-suave.js';
 
 export const INTEIRO = 255;
 export const MENOS = 100;
@@ -407,6 +412,9 @@ export function areasPorCor(malha, ctx, sel) {
     const fil = fils[ctx.parteDe[t]];
     const area = areaTriangulo(p, idx, t);
     const e = cor ? corSimples(cor, t) : 0;
+    // modelo colorido: o que não é pintura do Bambu não conta como "cor do filamento"
+    if (malha.corSuave && e === 0) continue;
+    if (ehSuave(v)) { areas[fil] += area * fracaoSuave(malha, t, v, sel.regras); continue; }
     if (e === -1) {
       const a = analisar(cor.codigos, cor.inicio[t], cor.inicio[t + 1]);
       if (!a.valido) continue;
@@ -435,7 +443,7 @@ export function completarPelaCor(malha, ctx, sel) {
   const areas = areasPorCor(malha, ctx, sel);
   let total = 0;
   for (let e = 1; e <= ESTADO_MAXIMO; e++) total += areas[e];
-  if (!(total > 0)) return sel.slice();
+  if (!(total > 0)) return completarPelaCorSuave(malha, ctx, sel);
   const fils = filamentosDasPartes(malha);
   const cor = malha.pinturaCor;
   const viz = ctx.viz;
@@ -464,9 +472,76 @@ export function completarPelaCor(malha, ctx, sel) {
         fila.push(u);
       }
     }
-    r = combinar(r, nova, 'somar');
+    r = combinar(r, nova, 'somar', malha);
+  }
+  return completarPelaCorSuave(malha, ctx, r);
+}
+
+/** Completa pela cor suave: cresce por cada regra da seleção, sem olhar se está visível. */
+function completarPelaCorSuave(malha, ctx, sel) {
+  const regras = sel.regras;
+  let r = copiar(sel);
+  if (!malha.corSuave || !regras || !regras.length) return r;
+  const n = sel.length, viz = ctx.viz, cor = malha.corSuave, pintura = malha.pinturaCor;
+  const d = [0, 0, 0];
+  regras.forEach((regra, k) => {
+    const valor = (t) => {
+      if (pintura && corSimples(pintura, t) !== 0) return 0;
+      campo(cor, t, regra, d);
+      const dentro = (d[0] <= 0) + (d[1] <= 0) + (d[2] <= 0);
+      return dentro === 3 ? INTEIRO : dentro ? 200 + k : 0;
+    };
+    const nova = new Uint8Array(n);
+    nova.regras = regras;
+    const fila = [];
+    for (let t = 0; t < n; t++) {
+      const v = sel[t];
+      if (!v || (ehSuave(v) && (regraDoValor(v) !== k || foraDoValor(v)))) continue;
+      const w = valor(t);
+      if (!w) continue;
+      nova[t] = w;
+      fila.push(t);
+    }
+    for (let i = 0; i < fila.length; i++) {
+      const t = fila[i];
+      for (let q = 0; q < 3; q++) {
+        const u = viz[t * 3 + q];
+        if (u < 0 || nova[u]) continue;
+        const w = valor(u);
+        if (!w) continue;
+        nova[u] = w;
+        fila.push(u);
+      }
+    }
+    r = combinar(r, nova, 'somar', malha);
+  });
+  return r;
+}
+
+/** Cópia da seleção com as regras da cor suave. */
+function copiar(sel) {
+  const r = sel.slice();
+  if (sel.regras) r.regras = sel.regras;
+  return r;
+}
+
+/**
+ * Troca os pedaços da cor suave por triângulos inteiros (entra o que tem mais da metade
+ * da área dentro). Para as operações que ainda não dividem a superfície na linha da cor.
+ */
+export function arredondarSuave(malha, sel) {
+  const r = sel.slice();
+  for (let t = 0; t < r.length; t++) {
+    if (ehSuave(r[t])) r[t] = fracaoSuave(malha, t, r[t], sel.regras) > 0.5 ? INTEIRO : 0;
   }
   return r;
+}
+
+/** A seleção tem pedaços cortados pela linha de uma cor suave? */
+export function temSuave(sel) {
+  if (!sel) return false;
+  for (let t = 0; t < sel.length; t++) if (ehSuave(sel[t])) return true;
+  return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -536,11 +611,21 @@ function tirarValor(a, b) {
 }
 
 /** 'nova' troca, 'somar' junta, 'tirar' tira a nova da atual. Devolve um array novo. */
-export function combinar(atual, nova, modo = 'nova') {
-  if (modo === 'nova' || !atual) return modo === 'tirar' ? new Uint8Array(nova.length) : nova.slice();
+export function combinar(atual, nova, modo = 'nova', malha = null) {
+  if (modo === 'nova' || !atual) return modo === 'tirar' ? new Uint8Array(nova.length) : copiar(nova);
   const r = new Uint8Array(atual.length);
   const f = modo === 'somar' ? somarValor : tirarValor;
-  for (let t = 0; t < r.length; t++) r[t] = f(atual[t], nova[t]);
+  if (!atual.regras && !nova.regras) {
+    for (let t = 0; t < r.length; t++) r[t] = f(atual[t], nova[t]);
+    return r;
+  }
+  // cor suave: as regras das duas seleções viram uma lista só
+  const { regras, renumerar } = unirRegras(atual, nova);
+  r.regras = regras;
+  for (let t = 0; t < r.length; t++) {
+    const a = atual[t], b = renumerar(nova[t]);
+    r[t] = ehSuave(a) || ehSuave(b) ? combinarSuave(a, b, modo, malha, t, regras) : f(a, b);
+  }
   return r;
 }
 
@@ -548,8 +633,9 @@ export function inverter(sel) {
   const r = new Uint8Array(sel.length);
   for (let t = 0; t < sel.length; t++) {
     const v = sel[t];
-    r[t] = v === 0 ? INTEIRO : v === INTEIRO ? 0 : v > MENOS ? v - MENOS : MENOS + v;
+    r[t] = v === 0 ? INTEIRO : v === INTEIRO ? 0 : ehSuave(v) ? inverterSuave(v) : v > MENOS ? v - MENOS : MENOS + v;
   }
+  if (sel.regras) r.regras = sel.regras;
   return r;
 }
 
@@ -622,20 +708,22 @@ function propagar(p, idx, viz, fila, dist, mm, pode, marcar) {
 // ---------------------------------------------------------------------------
 // resumo e formato compacto
 
-/** { triangulos, inteiros, pedacos, area (mm²) } */
+/** { triangulos, inteiros, pedacos, suaves (cortados pela linha da cor suave), area (mm²) } */
 export function resumir(malha, ctx, sel) {
-  if (!sel) return { triangulos: 0, inteiros: 0, pedacos: 0, area: 0 };
+  if (!sel) return { triangulos: 0, inteiros: 0, pedacos: 0, suaves: 0, area: 0 };
   const p = malha.posicoes, idx = malha.indices;
   const fils = filamentosDasPartes(malha);
   const cor = malha.pinturaCor;
-  let triangulos = 0, inteiros = 0, area = 0;
+  let triangulos = 0, inteiros = 0, area = 0, suaves = 0;
   for (let t = 0; t < sel.length; t++) {
     const v = sel[t];
     if (!v) continue;
     triangulos++;
-    if (v === INTEIRO) { inteiros++; area += areaTriangulo(p, idx, t); } else area += areaTriangulo(p, idx, t) * fracaoSelecionada(cor, t, fils[ctx.parteDe[t]], v);
+    if (ehSuave(v)) suaves++;
+    if (v === INTEIRO) { inteiros++; area += areaTriangulo(p, idx, t); } else if (ehSuave(v)) area += areaTriangulo(p, idx, t) * fracaoSuave(malha, t, v, sel.regras);
+    else area += areaTriangulo(p, idx, t) * fracaoSelecionada(cor, t, fils[ctx.parteDe[t]], v);
   }
-  return { triangulos, inteiros, pedacos: triangulos - inteiros, area };
+  return { triangulos, inteiros, pedacos: triangulos - inteiros, suaves, area };
 }
 
 export function vazia(sel) {
@@ -659,20 +747,32 @@ export function compactar(sel) {
     let f = t + 1;
     while (f < n && sel[f] === v) f++;
     trechos.push(t, f - t, v);
-    if (trechos.length * 4 > n) return { n, bruto: sel.slice() };
+    if (trechos.length * 4 > n) return comRegras({ n, bruto: sel.slice() }, sel);
     t = f;
   }
-  return { n, trechos: Uint32Array.from(trechos) };
+  return comRegras({ n, trechos: Uint32Array.from(trechos) }, sel);
+}
+
+/** As regras da cor suave vão junto, em números simples (cabem no projeto em JSON). */
+function comRegras(c, sel) {
+  if (sel.regras && sel.regras.length) {
+    c.regras = sel.regras.map((r) => ({ lab: [r.lab[0], r.lab[1], r.lab[2]], limite: r.limite, hex: r.hex, tolerancia: r.tolerancia }));
+  }
+  return c;
 }
 
 /** O contrário de compactar(). Devolve null se a seleção é de outra malha. */
 export function expandir(c, nTri) {
   if (!c) return null;
   if (c.n !== nTri) return null;
-  if (c.bruto) return c.bruto.slice();
-  const sel = new Uint8Array(nTri);
-  const tr = c.trechos;
-  for (let i = 0; i < tr.length; i += 3) sel.fill(tr[i + 2], tr[i], tr[i] + tr[i + 1]);
+  let sel;
+  if (c.bruto) sel = Uint8Array.from(c.bruto);
+  else {
+    sel = new Uint8Array(nTri);
+    const tr = c.trechos;
+    for (let i = 0; i < tr.length; i += 3) sel.fill(tr[i + 2], tr[i], tr[i] + tr[i + 1]);
+  }
+  if (c.regras && c.regras.length) sel.regras = c.regras.map((r) => ({ ...r, lab: [...r.lab] }));
   return sel;
 }
 
@@ -723,7 +823,8 @@ export function destaque(malha, ctx, sel, tela) {
       if (!v) continue;
       if (v === INTEIRO && !(tela && fino(t))) {
         indices[k++] = idx[t * 3]; indices[k++] = idx[t * 3 + 1]; indices[k++] = idx[t * 3 + 2];
-      } else if (cor && fino(t)) juntarPedacos(t, v);
+      } else if (ehSuave(v)) pedacosSuaves(malha, t, v, sel.regras, empurrar);
+      else if (cor && fino(t)) juntarPedacos(t, v);
       else if (v !== INTEIRO) {
         // "só a cor F" num triângulo de uma cor só não acontece; por garantia, o triângulo todo
         for (const q of [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]]) pedacosLista.push3(p[q * 3], p[q * 3 + 1], p[q * 3 + 2]);
@@ -737,7 +838,8 @@ export function destaque(malha, ctx, sel, tela) {
       if (!v) continue;
       if (v === INTEIRO && !fino(t)) {
         marcado[idx[t * 3]] = 1; marcado[idx[t * 3 + 1]] = 1; marcado[idx[t * 3 + 2]] = 1;
-      } else if (cor && fino(t)) juntarPedacos(t, v);
+      } else if (ehSuave(v)) pedacosSuaves(malha, t, v, sel.regras, empurrar);
+      else if (cor && fino(t)) juntarPedacos(t, v);
     }
     const ti = tela.indices, origem = tela.origem;
     const lista = new ArrayCrescente(Uint32Array, 3 * 1024);

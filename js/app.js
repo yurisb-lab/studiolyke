@@ -19,6 +19,9 @@ import { renderizarSelecao, renderizarBarraSelecao, NOMES_COMBINAR, bordaTexto, 
 import * as corte from './core/corte.js';
 import { nomeDoPlano, PINO_PADRAO, FOLGA } from './ops/cortar.js';
 import { tamanhoSuspeito } from './ops/escalar.js';
+import { varinhaSuave, TOLERANCIA_PADRAO } from './core/selecao-suave.js';
+import { corNoPontoDoTriangulo, hexDe } from './core/cor-suave.js';
+import { corSimples } from './core/pintura.js';
 import { renderizarCorte, renderizarBarraCorte } from './ui/painel-corte.js';
 import { executar } from './core/tarefas.js';
 import { Visualizador } from './ui/visualizador.js';
@@ -53,6 +56,7 @@ const estado = {
     resumo: null,
     opcoes: {
       ferramenta: 'varinha', modo: 'cor', angulo: 30, contiguo: true, soVisivel: true, combinar: 'nova', mm: 1,
+      tolerancia: TOLERANCIA_PADRAO, // varinha por cor em modelos coloridos (%)
       recCompletar: true, recBuracos: true, recPosicao: 'deitada', // recortar pela cor
       // separar por cor (incrustação)
       incProfundidade: 1, incDirecao: 'normais', incBorda: 0, incSuavizar: 0, incJuntar: [], incCompletar: true,
@@ -1177,10 +1181,50 @@ function usarVarinha({ x, y, shift = false, alt = false } = {}) {
   if (!acerto) return false;
   const ctx = contextoSelecao();
   const visivel = o.soVisivel && o.modo !== 'casca' ? sel.visiveis(m, ctx, vistaSelecao()) : null;
+  // modelo colorido: a cor tocada (sem pintura do Bambu ali) com a tolerância
+  if (o.modo === 'cor' && m.corSuave && !(m.pinturaCor && corSimples(m.pinturaCor, acerto.triangulo) !== 0)) {
+    const [px, py, pz] = acerto.ponto;
+    const rgb = corNoPontoDoTriangulo(m.corSuave, m.posicoes, m.indices, acerto.triangulo, px, py, pz, [0, 0, 0]);
+    const modo = modoCombinar({ shift, alt });
+    const base = estado.sel.mascara;
+    const nova = varinhaSuave(m, ctx, acerto.triangulo, rgb, { tolerancia: o.tolerancia, contiguo: o.contiguo, visivel });
+    aplicarSelecao(nova, modo, rotuloVarinhaSuave(nova.regras[0], o));
+    // a régua de tolerância refaz esta varinha (enquanto ela for o último passo)
+    estado.sel.ultimaVarinha = { triangulo: acerto.triangulo, rgb, visivel, contiguo: o.contiguo, modo, base, passo: estado.historico.passos[estado.historico.posicao - 1] };
+    renderizarPainelSelecao();
+    return true;
+  }
+  estado.sel.ultimaVarinha = null;
   const cor = o.modo === 'cor' ? sel.corNoPonto(m, ctx, acerto.triangulo, acerto.ponto) : undefined;
   const nova = sel.varinha(m, ctx, acerto.triangulo, { modo: o.modo, cor, contiguo: o.contiguo, angulo: o.angulo, visivel });
   const detalhe = o.modo === 'cor' ? `cor ${rotuloFilamento(m, cor)}${o.contiguo ? '' : ', tudo'}` : o.modo === 'angulo' ? `ângulo ${o.angulo}°` : 'casca';
   aplicarSelecao(nova, modoCombinar({ shift, alt }), `Varinha (${detalhe})`);
+  return true;
+}
+
+function rotuloVarinhaSuave(regra, o) {
+  return `Varinha (cor ${regra.hex}, tolerância ${Math.round(o.tolerancia)} %${o.contiguo ? '' : ', tudo'})`;
+}
+
+/**
+ * Mexeu na régua de tolerância logo depois de uma varinha num modelo colorido:
+ * refaz aquela varinha com a tolerância nova, no lugar do passo dela no histórico.
+ */
+function refazerVarinhaSuave() {
+  const u = estado.sel.ultimaVarinha;
+  const h = estado.historico;
+  const m = estado.malha;
+  if (!u || !m || estado.ocupado || h.passos[h.posicao - 1] !== u.passo || !u.passo) return false;
+  const o = estado.sel.opcoes;
+  const nova = varinhaSuave(m, contextoSelecao(), u.triangulo, u.rgb, { tolerancia: o.tolerancia, contiguo: u.contiguo, visivel: u.visivel });
+  const r = sel.combinar(u.base, nova, u.modo, m);
+  definirSelecao(sel.vazia(r) ? null : r);
+  const depois = estado.sel.resumo ? estado.sel.resumo.triangulos : 0;
+  const prefixo = u.modo === 'somar' ? '＋ ' : u.modo === 'tirar' ? '− ' : '';
+  u.passo.selecao = sel.compactar(estado.sel.mascara);
+  u.passo.rotulo = `${prefixo}${rotuloVarinhaSuave(nova.regras[0], o)}: ${depois.toLocaleString('pt-BR')} triângulos`;
+  h.versao++;
+  depoisDeMudar();
   return true;
 }
 
@@ -1198,7 +1242,7 @@ function usarLaco(pontos, t = {}) {
 /** Junta a seleção nova com a atual, guarda no histórico e mostra. */
 function aplicarSelecao(nova, modo, rotulo) {
   const atual = estado.sel.mascara;
-  const r = sel.combinar(atual, nova, modo);
+  const r = sel.combinar(atual, nova, modo, estado.malha);
   const antes = atual ? sel.resumir(estado.malha, contextoSelecao(), atual).triangulos : 0;
   definirSelecao(sel.vazia(r) ? null : r);
   const prefixo = modo === 'somar' ? '＋ ' : modo === 'tirar' ? '− ' : '';
@@ -1296,6 +1340,8 @@ function renderizarPainelSelecao() {
     salvas: estado.projeto ? estado.projeto.selecoes || [] : [],
     temModelo: !!estado.malha,
     temPintura: temPintura(),
+    temCorSuave: !!(estado.malha && estado.malha.corSuave),
+    corTocada: estado.sel.ultimaVarinha ? hexDe(...estado.sel.ultimaVarinha.rgb) : null,
     filamentos: estado.malha ? Array.from({ length: Math.min(numFilamentos(estado.malha), 8) }, (_, i) => ({
       n: i + 1, cor: corDoFilamento(estado.malha, i + 1), rotulo: rotuloFilamento(estado.malha, i + 1),
     })) : [],
@@ -1353,6 +1399,10 @@ function ligarSelecao() {
     if (id === 'sel-visivel') mudarOpcaoSelecao({ soVisivel: e.target.checked });
     else if (id === 'sel-contiguo') mudarOpcaoSelecao({ contiguo: e.target.checked });
     else if (id === 'sel-angulo') mudarOpcaoSelecao({ angulo: Number(e.target.value) });
+    else if (id === 'sel-tolerancia') {
+      mudarOpcaoSelecao({ tolerancia: Math.min(100, Math.max(0, Number(e.target.value) || 0)) });
+      refazerVarinhaSuave();
+    }
     else if (id === 'sel-mm') mudarOpcaoSelecao({ mm: Math.min(50, Math.max(0.1, Number(e.target.value) || 1)) });
     else if (id === 'rec-completar') mudarOpcaoSelecao({ recCompletar: e.target.checked });
     else if (id === 'rec-buracos') mudarOpcaoSelecao({ recBuracos: e.target.checked });
@@ -1362,6 +1412,7 @@ function ligarSelecao() {
   });
   $('conteudo-selecao').addEventListener('input', (e) => {
     if (e.target.id === 'sel-angulo') $('sel-angulo-valor').textContent = `${e.target.value}°`;
+    else if (e.target.id === 'sel-tolerancia') $('sel-tolerancia-valor').textContent = `${e.target.value} %`;
     else if (e.target.id === 'inc-prof') $('inc-prof-valor').textContent = profundidadeTexto(Number(e.target.value));
     else if (e.target.id === 'inc-borda') $('inc-borda-valor').textContent = bordaTexto(Number(e.target.value));
   });
@@ -1432,6 +1483,11 @@ function ligarLaco() {
  * histórico só como receita e grava um ponto de restauração.
  * Devolve o resumo ({ pecas, avisos }) ou null.
  */
+/** Seleção para mandar a uma operação: os pedaços da cor suave viram triângulos inteiros. */
+function paraOperacao(m, mascara) {
+  return sel.temSuave(mascara) ? sel.arredondarSuave(m, mascara) : mascara;
+}
+
 async function recortarSelecao() {
   const m = estado.malha;
   if (!m || estado.ocupado) return null;
@@ -1450,7 +1506,7 @@ async function recortarSelecao() {
   while (primeiro < mascara.length && !mascara[primeiro]) primeiro++;
   const nome = `a cor ${F || '?'} de ${nomeDaParte(ctx.parteDe[primeiro])}`;
   const params = {
-    selecao: sel.compactar(mascara),
+    selecao: sel.compactar(paraOperacao(m, mascara)),
     completar: o.recCompletar !== false,
     fecharBuracos: o.recBuracos !== false,
     posicao: o.recPosicao === 'no-lugar' ? 'no-lugar' : 'deitada',
@@ -1509,7 +1565,7 @@ async function incrustarSelecao(todas = false) {
     for (let e = 1; e < areas.length; e++) if (areas[e] > (areas[F] || 0)) F = e;
     let primeiro = 0;
     while (primeiro < mascara.length && !mascara[primeiro]) primeiro++;
-    params.selecao = sel.compactar(mascara);
+    params.selecao = sel.compactar(paraOperacao(m, mascara));
     params.nome = `a cor ${F || '?'} de ${nomeDaParte(ctx.parteDe[primeiro])}`;
   }
   const r = await executarPesada('incrustar', params, todas ? 'Separando todas as cores…' : 'Separando por cor…');

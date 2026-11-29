@@ -1,5 +1,17 @@
 # Mudanças
 
+## v0.0.12 — Etapa 1.9b: varinha com tolerância (29/11/2026)
+
+- **Varinha por cor em modelos coloridos** (GLB, OBJ, PLY): toque na cor e a varinha pega os tons parecidos, crescendo pela superfície (só a região tocada, ou tudo daquela cor; só faces visíveis por padrão).
+- **Régua "Tolerância"** de 0 a 100 % (aparece na seção Seleção, modo Cor, quando o modelo tem cor própria): quanto mais alta, mais tons vizinhos ela pega. A diferença de cor é medida **como o olho enxerga** (ΔE no espaço Lab): 0 % pega só a mesma cor.
+- **Mexer na régua refaz a última varinha** na hora, no lugar do mesmo passo do histórico (sem precisar tocar de novo). Embaixo da régua aparece a **cor tocada**.
+- **Contorno exato**: a linha onde a cor passa do limite corta os triângulos **no meio**, em linha reta, e o destaque laranja mostra exatamente esse contorno. A área (cm²) conta só a parte de dentro.
+- Somar (Shift), tirar (Alt), inverter, crescer/encolher, seleções salvas, desfazer/refazer e projeto salvo funcionam com essas seleções (a cor tocada e a tolerância vão junto).
+- **Completar pela cor** (recortar e separar) segue a cor suave também pelo lado de trás.
+- Por enquanto, **Recortar** e **Separar** usam os triângulos que têm mais da metade dentro da linha da cor; na 1.9c a superfície passa a ser dividida de verdade nessa linha.
+- Onde o modelo já tem pintura do Bambu, a varinha continua usando a pintura.
+- Testes novos (`testes/unidade/cor-selecao.test.mjs`): tolerância, faixa do degradê sem o branco, contorno exato num degradê linear (área e destaque), somar/tirar/inverter com regras, formato compacto (histórico e projeto), região tocada x tudo, arredondar para as operações. No navegador: régua, varinha na faixa, histórico com a cor e a tolerância, mexer na régua refaz sem passo novo.
+
 ## v0.0.11 — Etapa 1.9a: abrir modelos coloridos (29/11/2026)
 
 - **Novos formatos**: **GLB** e **glTF** (o formato dos geradores de IA, como Meshy e Tripo), **PLY** (escaneamento 3D) e **.zip** com o modelo e os arquivos dele. O OBJ agora também lê a cor.
