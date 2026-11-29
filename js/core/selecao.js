@@ -477,6 +477,30 @@ export function completarPelaCor(malha, ctx, sel) {
   return completarPelaCorSuave(malha, ctx, r);
 }
 
+/**
+ * Completa pela cor sem engolir partes: numa parte de uma cor só, completar pela
+ * cor pegaria a parte inteira e o recorte ficaria sem nada. Nessas partes fica a
+ * seleção de antes (o que foi marcado com o laço, a varinha…).
+ * Devolve { mascara, mantidas: [índices das partes que ficaram como estavam] }.
+ */
+export function completarSemEngolir(malha, ctx, sel) {
+  const r = completarPelaCor(malha, ctx, sel);
+  const partes = todasAsPartes(malha);
+  const mantidas = [];
+  partes.forEach(({ parte }, k) => {
+    const t0 = parte.primeiroTriangulo, t1 = t0 + parte.numTriangulos;
+    let antesTinha = false, antesFalta = false, depoisFalta = false;
+    for (let t = t0; t < t1; t++) {
+      if (sel[t]) antesTinha = true; else antesFalta = true;
+      if (!r[t]) depoisFalta = true;
+    }
+    if (!antesTinha || !antesFalta || depoisFalta) return;
+    for (let t = t0; t < t1; t++) r[t] = sel[t];
+    mantidas.push(k);
+  });
+  return { mascara: r, mantidas };
+}
+
 /** Completa pela cor suave: cresce por cada regra da seleção, sem olhar se está visível. */
 function completarPelaCorSuave(malha, ctx, sel) {
   const regras = sel.regras;

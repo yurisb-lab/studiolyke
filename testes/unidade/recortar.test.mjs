@@ -225,6 +225,90 @@ test('peça solta e seleção da peça inteira', () => {
   assert.throws(() => recortarMalha(m, selecionarCor(m, 2), {}), /inteiro/);
 });
 
+/** Objeto com duas partes (dois cilindros soltos), como os modelos do Tripo. */
+function duasPartes({ abrir = false } = {}) {
+  const a = cilindro(4, 30, 32, 30, [-8, 0]), b = cilindro(4, 20, 32, 20, [8, 0]);
+  const nv = a.posicoes.length / 3;
+  const pos = new Float64Array(a.posicoes.length + b.posicoes.length);
+  pos.set(a.posicoes); pos.set(b.posicoes, a.posicoes.length);
+  let ib = Array.from(b.indices, (v) => v + nv);
+  if (abrir) ib = ib.slice(3); // malha da segunda parte com um furo (comum em modelos de IA)
+  const idx = Uint32Array.from([...a.indices, ...ib]);
+  const na = a.indices.length / 3, nb = ib.length / 3;
+  const m = criarMalha({
+    posicoes: pos, indices: idx,
+    objetos: [{ nome: 'tripo', primeiroTriangulo: 0, numTriangulos: na + nb, extrusora: 1, partes: [
+      { nome: 'tripo_part_1', subtipo: 'normal_part', primeiroTriangulo: 0, numTriangulos: na, matriz: null, extrusora: 1, config: [] },
+      { nome: 'tripo_part_7', subtipo: 'normal_part', primeiroTriangulo: na, numTriangulos: nb, matriz: null, extrusora: 2, config: [] },
+    ] }],
+  });
+  m.filamentos = [{ cor: '#FFFFFF', tipo: 'PLA' }, { cor: '#1B2A6B', tipo: 'PLA' }];
+  return { m, na, nb };
+}
+
+test('parte inteira selecionada (peça solta pela casca): sai como objeto separado', () => {
+  const { m, na, nb } = duasPartes();
+  const sel = new Uint8Array(na + nb);
+  sel.fill(S.INTEIRO, na);
+  const antes = [...m.indices.subarray(na * 3)].map((v) => [m.posicoes[v * 3], m.posicoes[v * 3 + 1], m.posicoes[v * 3 + 2]]);
+  const info = recortarMalha(m, sel, {});
+  assert.equal(m.objetos.length, 2);
+  assert.equal(m.objetos[0].partes.length, 1);
+  assert.equal(m.objetos[0].partes[0].nome, 'tripo_part_1');
+  assert.equal(m.objetos[0].numTriangulos, na);
+  const o = m.objetos[1];
+  assert.equal(o.nome, 'tripo_part_7');
+  assert.equal(o.numTriangulos, nb);
+  assert.equal(filamentoDaParte(o.partes[0], o), 2, 'a peça continua no filamento dela');
+  // mesma forma, no mesmo lugar
+  const depois = [...m.indices.subarray(o.primeiroTriangulo * 3, (o.primeiroTriangulo + nb) * 3)].map((v) => [m.posicoes[v * 3], m.posicoes[v * 3 + 1], m.posicoes[v * 3 + 2]]);
+  assert.deepEqual(depois, antes);
+  conferirFechada(m);
+  assert.ok(m.placas[0].objetos.includes(1), 'na mesma placa');
+  assert.equal(info.pecas.length, 1);
+  assert.ok(info.pecas[0].volume > 0);
+  assert.ok(info.avisos.some((a) => /peça solta/.test(a)));
+});
+
+test('parte inteira com furo na malha também sai (não precisa cortar)', () => {
+  const { m, na, nb } = duasPartes({ abrir: true });
+  const sel = new Uint8Array(na + nb);
+  sel.fill(S.INTEIRO, na);
+  recortarMalha(m, sel, {});
+  assert.equal(m.objetos.length, 2);
+  assert.equal(m.objetos[1].numTriangulos, nb);
+});
+
+test('parte de uma cor só: completar pela cor não engole a parte', () => {
+  const { m, na, nb } = duasPartes();
+  // o "laço" marca a ponta de baixo da tripo_part_7 (z < 6)
+  const sel = new Uint8Array(na + nb);
+  for (let t = na; t < na + nb; t++) {
+    let z = 0;
+    for (let q = 0; q < 3; q++) z += m.posicoes[m.indices[t * 3 + q] * 3 + 2] / 3;
+    if (z < 6) sel[t] = S.INTEIRO;
+  }
+  const vol = volumeObjeto(m, m.objetos[0]);
+  const info = recortarMalha(m, sel, { completar: true, posicao: 'no-lugar' });
+  assert.equal(m.objetos.length, 2);
+  conferirFechada(m);
+  assert.equal(m.objetos[0].partes.length, 2, 'a tripo_part_7 continua no objeto, sem a ponta');
+  assert.ok(Math.abs(volumeObjeto(m, m.objetos[0]) + volumeObjeto(m, m.objetos[1]) - vol) < 0.5, 'volume soma o de antes');
+  assert.ok(volumeObjeto(m, m.objetos[1]) > 0.2 * Math.PI * 16 * 6, 'a ponta virou peça');
+  assert.ok(info.avisos.some((a) => /uma cor só/.test(a)));
+  // a seleção completa (helper) mantém a seleção de antes nessa parte
+  const { m: m2 } = duasPartes();
+  const c = S.completarSemEngolir(m2, S.criarContexto(m2), sel);
+  assert.deepEqual([...c.mascara], [...sel]);
+  assert.deepEqual(c.mantidas, [1]);
+});
+
+test('o objeto inteiro selecionado: avisa que já é uma peça separada', () => {
+  const { m, na, nb } = duasPartes();
+  const sel = new Uint8Array(na + nb).fill(S.INTEIRO);
+  assert.throws(() => recortarMalha(m, sel, {}), /já é uma peça separada/);
+});
+
 test('a receita (histórico) refaz igual', () => {
   const corDe = (x, y, z) => (z < 10.3 + 1.2 * Math.sin(Math.atan2(y, x) * 3) ? 2 : 0);
   const a = pintada(cilindro(6, 40, 32, 20), corDe, 4);

@@ -28,7 +28,7 @@ import { LevarCores } from '../core/cor-suave.js';
 import { todasAsPartes, filamentoDaParte } from '../core/projeto.js';
 import { corSimples, parteEspelhada, atualizarResumo } from '../core/pintura.js';
 import { pedacos, analisar, folha, trocarCores, ESTADO_MAXIMO } from '../io/pintura-bambu.js';
-import { vizinhanca, expandir, INTEIRO, MENOS, completarPelaCor, criarContexto } from '../core/selecao.js';
+import { vizinhanca, expandir, INTEIRO, MENOS, completarSemEngolir, criarContexto } from '../core/selecao.js';
 import { membranaPlana, membranaPlanaComFuros, membranaHarmonica, GradeDeTriangulos, direcoesParaTentar, vetorDeArea } from '../core/membrana.js';
 import { ArrayCrescente } from '../core/malha.js';
 import { multiplicar } from '../io/3mf.js';
@@ -55,15 +55,17 @@ export const recortar = {
     let mascara = expandir(p.selecao, nTri);
     if (!mascara) throw new Error('A seleção deste passo é de outra versão do modelo.');
     // cor suave (modelo colorido): antes divide na linha da cor e pinta a região
+    let mantidas = [];
     if (p.pintar) {
       // (completar pela cor suave antes: depois de pintar, a cor de trás já não conta)
-      if (p.completar !== false) mascara = completarPelaCor(malha, criarContexto(malha), mascara);
+      if (p.completar !== false) ({ mascara, mantidas } = completarSemEngolir(malha, criarContexto(malha), mascara));
       mascara = pintarMalha(malha, mascara, p.pintar).mascara;
     }
     const info = recortarMalha(malha, mascara, {
       completar: p.completar !== false,
       fecharBuracos: p.fecharBuracos !== false,
       posicao: p.posicao === 'no-lugar' ? 'no-lugar' : 'deitada',
+      mantidas,
     });
     return { volta: null, tela: 'refazer', info };
   },
@@ -94,7 +96,13 @@ export function recortarMalha(malha, mascaraEntrada, opcoes = {}) {
   const earcut = biblioteca('earcut');
   let mascara = mascaraEntrada;
   const ctx = criarContexto(malha);
-  if (completar) mascara = completarPelaCor(malha, ctx, mascara);
+  // partes de uma cor só: completar pela cor pegaria a parte inteira; fica a seleção de antes
+  const mantidas = new Set(opcoes.mantidas || []);
+  if (completar) {
+    const c = completarSemEngolir(malha, ctx, mascara);
+    mascara = c.mascara;
+    for (const k of c.mantidas) mantidas.add(k);
+  }
 
   const partes = todasAsPartes(malha);
   const trab = novoTrabalho(malha);
@@ -109,21 +117,57 @@ export function recortarMalha(malha, mascaraEntrada, opcoes = {}) {
   }
   if (!porParte.size) throw new ErroRecorte('Selecione o que quer recortar (a varinha por cor pega a região inteira).');
 
-  const resultados = new Map(); // índice da parte -> { corpo, pecas }
+  const resultados = new Map(); // índice da parte -> { corpo, pecas } ou { inteira }
   const avisos = [];
   let ignoradas = 0;
   for (const k of [...porParte.keys()].sort((a, b) => a - b)) {
-    const r = recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut });
+    // a parte inteira selecionada (uma peça solta, pega pela casca): sai inteira,
+    // como um objeto separado, sem corte (a malha nem precisa ser fechada)
+    const r = parteToda(malha, mascara, partes[k].parte)
+      ? { k, inteira: true, corpo: null, pecas: [], ignoradas: 0 }
+      : recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut });
     resultados.set(k, r);
     ignoradas += r.ignoradas;
   }
-  if (![...resultados.values()].some((r) => r.corpo && r.pecas.length)) {
+  // um objeto com todas as partes selecionadas já é uma peça separada: fica como está
+  const objetosInteiros = [];
+  malha.objetos.forEach((o) => {
+    const ks = [];
+    partes.forEach((x, k) => { if (x.objeto === o && (!x.parte.subtipo || x.parte.subtipo === 'normal_part')) ks.push(k); });
+    if (!ks.length || !ks.every((k) => resultados.get(k) && resultados.get(k).inteira)) return;
+    for (const k of ks) resultados.delete(k);
+    objetosInteiros.push(o.nome);
+  });
+  if (![...resultados.values()].some((r) => r.inteira || (r.corpo && r.pecas.length))) {
+    if (objetosInteiros.length) {
+      throw new ErroRecorte(`A seleção pega o objeto "${objetosInteiros[0]}" inteiro: ele já é uma peça separada. Para recortar só um pedaço dele, marque o pedaço com o laço (ou a varinha por cor) e recorte de novo.`);
+    }
     throw new ErroRecorte('A região selecionada é fina demais para virar uma peça (parece só uma pintura na superfície, como um olho ou um sorriso). Para isso, use "◧ Separar seleção" (incrustação), logo abaixo.');
   }
   const pecasInfo = montarMalha(trab, resultados, posicao);
   if (malha.pinturaCor) atualizarResumo(malha);
+  for (const p of pecasInfo) {
+    if (p.inteira) avisos.push(`"${p.nome}" já era uma peça solta: saiu inteira, no mesmo lugar, como um objeto separado.`);
+  }
+  for (const k of mantidas) {
+    if (!resultados.has(k) || resultados.get(k).inteira) continue;
+    avisos.push(`"${nomeDaParte(partes[k])}" é de uma cor só: completar pela cor pegaria a parte inteira, então recortei só o que estava selecionado.`);
+  }
   if (ignoradas) avisos.push(`${ignoradas} mancha${ignoradas === 1 ? '' : 's'} fina${ignoradas === 1 ? '' : 's'} demais para virar peça ficaram só pintadas.`);
   return { pecas: pecasInfo, ignoradas, avisos };
+}
+
+/** Nome para as mensagens: "objeto › parte" (ou só o objeto, se ele tem uma parte). */
+function nomeDaParte({ parte, objeto }) {
+  return objeto.partes.length > 1 ? `${objeto.nome} › ${parte.nome}` : objeto.nome;
+}
+
+/** Todos os triângulos da parte estão selecionados por inteiro? */
+function parteToda(malha, mascara, parte) {
+  const t1 = parte.primeiroTriangulo + parte.numTriangulos;
+  if (!(parte.numTriangulos > 0)) return false;
+  for (let t = parte.primeiroTriangulo; t < t1; t++) if (mascara[t] !== INTEIRO) return false;
+  return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -534,8 +578,7 @@ function volumeEAreaDaMembrana(trab, mem, base) {
 
 function recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut }) {
   const malha = trab.malha;
-  const { parte, objeto } = todasAsPartes(malha)[k];
-  const nome = objeto.partes.length > 1 ? `${objeto.nome} › ${parte.nome}` : objeto.nome;
+  const nome = nomeDaParte(todasAsPartes(malha)[k]);
   const w = triangulosDaParte(trab, ctx, mascara, k);
   let { L, sel } = w;
   let nLoc = sel.length;
@@ -562,7 +605,11 @@ function recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut }) {
     for (let t = 0; t < nLoc; t++) { area[comp[t]] += areaTri[t]; volC[comp[t]] += volTri[t]; selDe[comp[t]] = sel[t]; }
     const restos = [], selecionadas = [];
     for (let c = 0; c < nc; c++) (selDe[c] ? selecionadas : restos).push(c);
-    if (!restos.length) throw new ErroRecorte(`A seleção pega "${nome}" inteiro: não sobra nada para recortar. Para separar peças soltas, a varinha por casca já resolve.`);
+    if (!restos.length) {
+      // a cor pega a parte toda (pintura fina de uma cor só): a parte sai inteira
+      if (volta === 0) return { k, inteira: true, corpo: null, pecas: [], ignoradas: 0 };
+      throw new ErroRecorte(`Em "${nome}" a seleção acabou pegando a parte inteira. Marque só o pedaço que quer recortar (com o laço, por exemplo) e tente de novo.`);
+    }
     if (!selecionadas.length) {
       if (ignoradas) throw new ErroRecorte(`A região selecionada em "${nome}" é fina demais para virar uma peça (parece só uma pintura na superfície, como um olho ou um sorriso). Para isso, use "◧ Separar seleção" (incrustação), logo abaixo.`);
       return { k, nome, corpo: null, pecas: [], ignoradas, w };
@@ -967,6 +1014,7 @@ function montarMalha(trab, resultados, posicao) {
 
   const objetosNovos = [];
   const novasPecas = []; // { objetoOrigem (índice), peca, r, para, nome }
+  const inteiras = []; // partes selecionadas inteiras: saem do objeto como estão
   const parteIndice = new Map(partes.map((p, i) => [p.parte, i]));
 
   // objetos de antes, na mesma ordem
@@ -975,6 +1023,7 @@ function montarMalha(trab, resultados, posicao) {
     for (const p of o.partes) {
       const k = parteIndice.get(p);
       const r = resultados.get(k);
+      if (r && r.inteira) { inteiras.push({ objeto: o, parte: p }); continue; }
       const np = { ...p, primeiroTriangulo: T.tamanho / 3 };
       if (r && r.corpo) {
         emitirPeca(r, r.corpo, r.w.fil);
@@ -1001,6 +1050,36 @@ function montarMalha(trab, resultados, posicao) {
   const cursor = new Map(); // objeto -> próximo x livre
   const info = [];
   const contagem = new Map();
+
+  // partes inteiras: viram um objeto cada, no mesmo lugar, com a pintura e os vértices delas
+  for (const { objeto, parte } of inteiras) {
+    const primeiro = T.tamanho / 3;
+    for (let t = parte.primeiroTriangulo; t < parte.primeiroTriangulo + parte.numTriangulos; t++) copiarOriginal(t);
+    const nT = T.tamanho / 3 - primeiro;
+    const fil = filamentoDaParte(parte, objeto);
+    const nomePeca = parte.nome || `${objeto.nome} · parte`;
+    let volume = 0;
+    for (let t = primeiro; t < primeiro + nT; t++) volume += volumeDe(trab, T.dados.subarray(t * 3, t * 3 + 3));
+    objetosNovos.push({
+      nome: nomePeca,
+      primeiroTriangulo: primeiro,
+      numTriangulos: nT,
+      matriz: objeto.matriz || null,
+      imprimivel: objeto.imprimivel,
+      extrusora: fil,
+      config: (objeto.config || []).map((x) => [...x]),
+      montagem: null,
+      origemRecorte: indiceDe.get(objeto),
+      partes: [{
+        ...parte,
+        primeiroTriangulo: primeiro,
+        numTriangulos: nT,
+        extrusora: fil,
+        config: (parte.config || []).map((x) => [...x]),
+      }],
+    });
+    info.push({ nome: nomePeca, filamento: fil, triangulos: nT, volume: Math.abs(volume), deitada: false, inteira: true });
+  }
   for (const np of novasPecas) {
     const { objeto, parte, peca, r, para } = np;
     const usados = [];

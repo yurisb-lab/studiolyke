@@ -298,6 +298,8 @@ Ajustes pedidos pelo Yuri em 29/11/2026, entre a 1.8 e a 1.9 (mexem na tela 3D, 
 
    **Fase 1 completa na v0.1.0.**
 
+   - **Correção v0.1.1** (29/11/2026, pedida pelo Yuri: "não consigo recortar nada" num modelo do Tripo). Recortar uma parte inteira selecionada (peça solta pela varinha por casca) dava erro; agora ela sai do objeto como um objeto separado, no mesmo lugar, mesmo com furo na malha. E "completar pela cor" numa parte de uma cor só não engole mais a parte inteira: fica a seleção marcada (laço, varinha), com aviso. Testes novos em `recortar.test.mjs` e `cor-pintar.test.mjs`.
+
 ### Fase 2 — Divisão e conectores (v0.2)
 
 1. Painel de conectores após cada corte; biscoito em arco e pino com posicionamento automático.
