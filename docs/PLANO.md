@@ -300,6 +300,14 @@ Ajustes pedidos pelo Yuri em 29/11/2026, entre a 1.8 e a 1.9 (mexem na tela 3D, 
 
    - **Correção v0.1.1** (29/11/2026, pedida pelo Yuri: "não consigo recortar nada" num modelo do Tripo). Recortar uma parte inteira selecionada (peça solta pela varinha por casca) dava erro; agora ela sai do objeto como um objeto separado, no mesmo lugar, mesmo com furo na malha. E "completar pela cor" numa parte de uma cor só não engole mais a parte inteira: fica a seleção marcada (laço, varinha), com aviso. Testes novos em `recortar.test.mjs` e `cor-pintar.test.mjs`.
 
+### Bloco 1.10 — Arrumar a mesa (pedido pelo Yuri em 29/11/2026, antes da fase 2)
+
+Funções básicas que tinham ficado de fora: pegar, mover, girar, mudar o tamanho e organizar as peças nas placas. Entraram também três ideias escolhidas pelo Yuri: gramas estimados ao mudar o tamanho, aviso de tamanho (passou de 256 mm) e girar com dois dedos no celular.
+
+- **1.10a Pegar e mover** — ✅ **Feita na v0.1.2** (29/11/2026). Modo Peças (M): o toque escolhe a peça inteira (caixa laranja), Shift ou "＋" soma, "Todas" (Ctrl+A) escolhe todas. Mover arrastando (mouse, dedo, S Pen; fora da peça o dedo gira a vista), pelas setas (0,1 a 10 mm) e pelos campos X/Y/Z; centralizar na placa; baixar até a mesa. A peça arrastada para outra placa passa a ser dela. Duplicar (× até 50), copiar/colar, excluir e renomear. Avisos da mesa (fora da placa, alta demais, no ar, entrando na mesa, encostando) com caixa vermelha. Tudo no histórico. Testes passando; falta a confirmação do Yuri no PC e no S23 Ultra.
+- **1.10b Girar, tamanho e deitar** (v0.1.3): girar (régua, graus, ±90°, argolas, dois dedos), tamanho (régua, %, mm, cadeado, 50/100/150/200 %, caber na mesa, gramas ao vivo), deitar pela face e espelhar.
+- **1.10c Placas e organização** (v0.1.4): arrastar entre placas, ordem e nome das placas, arrumar automático, adicionar modelo ao projeto, juntar e separar, esconder/mostrar e régua de medir.
+
 ### Fase 2 — Divisão e conectores (v0.2)
 
 1. Painel de conectores após cada corte; biscoito em arco e pino com posicionamento automático.

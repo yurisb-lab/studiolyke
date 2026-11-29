@@ -18,6 +18,9 @@ import { incrustar } from './incrustar.js';
 import { placas } from './placas.js';
 import { escalar } from './escalar.js';
 import { pintar } from './pintar.js';
+import { transformar } from './transformar.js';
+import { pecas } from './pecas.js';
+import { renomear } from './renomear.js';
 
 export const OPERACOES = {
   [filamento.tipo]: filamento,
@@ -29,6 +32,9 @@ export const OPERACOES = {
   [placas.tipo]: placas,
   [escalar.tipo]: escalar,
   [pintar.tipo]: pintar,
+  [transformar.tipo]: transformar,
+  [pecas.tipo]: pecas,
+  [renomear.tipo]: renomear,
 };
 
 export function operacao(tipo) {

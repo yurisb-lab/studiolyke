@@ -1,5 +1,22 @@
 # Mudanças
 
+## v0.1.2 — Etapa 1.10a: pegar e mover peças (29/11/2026)
+
+- **Modo Peças** (seção **Peças** das ferramentas, tecla **M**, menu de segurar): o toque ou o clique escolhe a **peça inteira** (em vez da varinha), com uma **caixa laranja** em volta. Shift (ou o botão **＋** da barrinha, no celular) soma ou tira peças da escolha. **Todas** (Ctrl+A no modo Peças) escolhe todas de uma vez; tocar fora das peças solta a escolha.
+- **Mover**:
+  - **arrastando** a peça com o mouse, o dedo ou a S Pen: ela anda na mesa, na altura em que foi tocada, e a tela acompanha sem refazer a malha (1 milhão de triângulos no modo leve: sem travar). Fora da peça, o dedo continua girando a vista;
+  - **setas** (botões ou teclado) com passo de 0,1, 1, 5 ou 10 mm (Shift = 0,1 mm);
+  - **campos X, Y e Z** em mm: o centro da escolha a partir do canto da placa e a altura da parte de baixo;
+  - **Centralizar na placa** e **Baixar até a mesa** (cada peça desce ou sobe até encostar na mesa).
+- A peça que é arrastada **para dentro de outra placa passa a ser daquela placa** (como no Bambu Studio).
+- **Duplicar** com **quantas cópias** (até 50), **Copiar e Colar** (Ctrl+C / Ctrl+V): as cópias levam a pintura, a cor do modelo, os filamentos e os ajustes, e vão para o **lugar livre mais perto do centro da mesma placa**; sem lugar, para uma **placa nova**. As cópias ficam escolhidas, prontas para arrastar.
+- **Excluir** (tecla Delete), **Renomear** (o nome vai para o 3MF).
+- **Avisos da mesa** (seção Peças) e **caixa vermelha** na peça: passa da borda da placa, está fora das placas, mais alta que 256 mm, entrando na mesa, solta no ar ou com a caixa cruzando a de outra peça ("podem estar encostando").
+- Barrinha das peças sobre a área 3D (celular e computador): ＋ somar, Todas, Centralizar, Duplicar, Excluir e sair, com botões de 44 px no celular.
+- Cada ação é um passo do histórico (receita): **Ctrl+Z** desfaz na hora (mover guarda só o deslocamento; excluir e duplicar usam o ponto de restauração), e reabrir o projeto refaz igual.
+- Já pronto por baixo para a 1.10b: a mesma operação gira, muda o tamanho e espelha (a pintura do Bambu e a cor do modelo acompanham, e as normais continuam para fora).
+- Testes novos (`testes/unidade/pecas.test.mjs`): mover e desfazer exato, mudar de placa ao mover, pintura fina e peça espelhada pelo 3MF, girar e espelhar, peças grudadas, excluir, duplicar (pintura, cor suave, lugar livre, placa nova), renomear, avisos da mesa e receitas. No navegador (PC de 4 GB e S23 Ultra): escolher com clique e toque, arrastar com mouse e dedo sem girar a vista, setas, campos, centralizar, baixar, avisos, Ctrl+A/C/V, Delete, duplicar × 3, renomear, 3MF com as peças no lugar, 1 milhão de triângulos e pintura fina andando junto.
+
 ## v0.1.1 — Correção: recortar peças soltas e partes de uma cor só (29/11/2026)
 
 - **Recortar uma peça solta inteira** (ex.: a `tripo_part_7` de um modelo do Tripo, pega com a varinha por casca) dava o erro "A seleção pega … inteiro: não sobra nada para recortar". Agora ela **sai do objeto como um objeto separado**, no mesmo lugar, com o filamento e a pintura dela, na mesma placa. Funciona mesmo se a malha dessa parte tiver furo (comum em modelos de IA), porque não precisa cortar nada.

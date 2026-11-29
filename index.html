@@ -52,7 +52,7 @@
           <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M5 17.5l22-6" stroke="var(--destaque)" stroke-width="2.4" stroke-linecap="round"/></svg>
         </span>
         <span class="nome-app"><strong>Fatiador</strong> <span class="sub">L.Y.K.E 3D</span></span>
-        <span class="versao" data-versao id="versao">v0.1.1</span>
+        <span class="versao" data-versao id="versao">v0.1.2</span>
       </div>
       <div class="topo-direita">
         <div class="grupo-historico fora-celular" role="group" aria-label="Histórico">
@@ -81,6 +81,10 @@
           <svg aria-hidden="true"><use href="#i-exportar"/></svg><span>Exportar 3MF</span>
         </button>
         <p class="dica">STL, OBJ, 3MF, GLB, glTF, PLY ou projeto .lyke. Modelo com textura (OBJ + MTL + imagem): escolha os arquivos juntos ou um .zip. No computador, dá para arrastar o arquivo para a tela. O 3MF exportado abre no Bambu Studio com as placas, os filamentos e a pintura.</p>
+      </section>
+      <section id="sec-pecas">
+        <h2>Peças</h2>
+        <div id="conteudo-pecas"></div>
       </section>
       <section id="sec-selecao">
         <h2>Seleção</h2>
@@ -143,6 +147,7 @@
       <div class="soltar" aria-hidden="true"><p>Solte o arquivo aqui</p></div>
       <div id="barra-selecao" class="barra-selecao" role="toolbar" aria-label="Seleção" hidden></div>
       <div id="barra-corte" class="barra-selecao barra-corte" role="toolbar" aria-label="Corte" hidden></div>
+      <div id="barra-pecas" class="barra-selecao barra-pecas" role="toolbar" aria-label="Peças" hidden></div>
       <svg id="laco" class="laco" aria-hidden="true" hidden><polygon points=""/></svg>
       <button type="button" id="achar-peca" class="achar-peca" data-acao="achar-peca" title="Centralizar a peça" aria-label="Centralizar a peça">
         <svg aria-hidden="true"><use href="#i-enquadrar"/></svg><span>Achar a peça</span>
@@ -168,7 +173,7 @@
         <h2>Memória</h2>
         <div id="conteudo-memoria"></div>
       </section>
-      <p class="rodape-painel">Fatiador L.Y.K.E 3D <span data-versao>v0.1.1</span></p>
+      <p class="rodape-painel">Fatiador L.Y.K.E 3D <span data-versao>v0.1.2</span></p>
     </aside>
 
     <nav class="barra-inferior" aria-label="Barra de ferramentas">

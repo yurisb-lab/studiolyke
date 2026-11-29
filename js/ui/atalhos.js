@@ -6,6 +6,8 @@
 //            Ctrl+Shift+X separar por cor (incrustação)
 //   Corte: C liga/desliga · X Y Z direção · R gira 90° · setas/PageUp/PageDown movem
 //          (Shift = 0,1 mm) · Enter corta · Esc sai
+//   Peças: M liga/desliga · Ctrl+A todas · Ctrl+C copia · Ctrl+V cola · Delete exclui
+//          setas movem (Shift = 0,1 mm) · Esc solta a escolha (de novo: sai)
 
 export function ligarAtalhos(acoes) {
   document.addEventListener('keydown', (e) => {
@@ -38,6 +40,26 @@ export function ligarAtalhos(acoes) {
       if (acoes.desfazer) acoes.desfazer();
       return;
     }
+    const pecas = acoes.pecas;
+    if (pecas && pecas.ativo() && !e.altKey) {
+      const k = e.key.toLowerCase();
+      let feito = true;
+      if (ctrl && !e.shiftKey && k === 'a') pecas.todas();
+      else if (ctrl && !e.shiftKey && k === 'c') pecas.copiar();
+      else if (ctrl && !e.shiftKey && k === 'v') pecas.colar();
+      else if (!ctrl && (k === 'delete' || k === 'backspace')) pecas.excluir();
+      else if (!ctrl && k === 'escape') pecas.soltar();
+      else if (!ctrl && k === 'm') pecas.alternar();
+      else if (!ctrl && k.startsWith('arrow')) {
+        const d = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1] }[k];
+        if (d) pecas.mover(d[0], d[1], e.shiftKey);
+        else feito = false;
+      } else feito = false;
+      if (feito) {
+        e.preventDefault();
+        return;
+      }
+    }
     const sel = acoes.selecao || {};
     if (ctrl && !e.altKey && e.shiftKey && e.key.toLowerCase() === 'x' && sel.incrustar) {
       e.preventDefault();
@@ -56,6 +78,11 @@ export function ligarAtalhos(acoes) {
       return;
     }
     if (ctrl || e.altKey) return;
+    if (pecas && e.key.toLowerCase() === 'm') {
+      e.preventDefault();
+      pecas.alternar();
+      return;
+    }
     const corte = acoes.corte;
     if (corte) {
       const k = e.key.toLowerCase();

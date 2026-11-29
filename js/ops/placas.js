@@ -106,7 +106,7 @@ function reorganizar(malha, novas, antigas, nAntes, mover) {
   malha.placas = novas;
 }
 
-function novaPlaca(malha, mover) {
+export function novaPlaca(malha, mover) {
   const n = malha.placas.length;
   const novas = copiarPlacas(malha.placas);
   novas.push({ id: n + 1, nome: '', bloqueada: false, objetos: [], config: [] });
@@ -139,7 +139,7 @@ function moverParaPlaca(malha, io, ip, mover) {
 }
 
 /** Põe a peça num lugar livre da placa ip (o mais perto do centro) e a registra nela. */
-function colocarNaPlaca(malha, io, ip, mover) {
+export function colocarNaPlaca(malha, io, ip, mover) {
   const pl = malha.placas[ip];
   const n = malha.placas.length;
   const origem = origemPlaca(ip, n);

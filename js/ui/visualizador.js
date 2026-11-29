@@ -16,6 +16,7 @@ const COR_BORDA = 0x59616e;
 const COR_SELECAO = 0xff8a3d; // a cor de destaque do app
 const COR_CORTE = 0x4cc3ff; // o plano de corte
 const COR_SECAO = 0xffffff; // o contorno do corte
+const COR_AVISO = 0xff5a5a; // peça fora da mesa
 
 // Profundidade para a seleção: distância da câmera (mm) / longe, guardada em 24 bits (RGB).
 const PROFUNDIDADE_VERTICE = `
@@ -92,6 +93,7 @@ export class Visualizador {
     this.detalhe = null; // pedaços reais da pintura fina (malha à parte)
     this.selecao = null; // destaque da seleção (grupo com 2 malhas)
     this.corte = null; // plano(s) de corte e o contorno (grupo)
+    this.caixasPecas = null; // caixas das peças escolhidas (modo Peças)
     this.caixa = null;
     this.trianguloNaTela = 0;
     this.bytesGpu = 0;
@@ -505,6 +507,7 @@ export class Visualizador {
   limpar() {
     this.limparSelecao();
     this.limparCorte();
+    this.limparCaixasPecas();
     if (this.peca) {
       this.grupoModelo.remove(this.peca);
       this.peca.geometry.dispose();
@@ -1098,6 +1101,150 @@ export class Visualizador {
     for (const geo of this.corte.userData.descartar || []) geo.dispose();
     this.corte = null;
     this.desenhar();
+  }
+
+  // --- peças (modo Peças: escolher, mover) ------------------------------------
+
+  /**
+   * Caixas em volta das peças: [{ min, max, aviso }] (mm). As escolhidas em laranja,
+   * as com aviso (fora da mesa) em vermelho; aparecem por cima da peça.
+   */
+  mostrarCaixasPecas(caixas) {
+    this.limparCaixasPecas();
+    if (!caixas || !caixas.length) return;
+    if (!this._geoCaixa) this._geoCaixa = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
+    if (!this._matCaixa) {
+      this._matCaixa = new THREE.LineBasicMaterial({ color: COR_SELECAO, depthTest: false, transparent: true, opacity: 0.95 });
+      this._matCaixaAviso = new THREE.LineBasicMaterial({ color: COR_AVISO, depthTest: false, transparent: true, opacity: 0.95 });
+    }
+    const g = new THREE.Group();
+    g.name = 'caixas-pecas';
+    for (const c of caixas) {
+      const l = new THREE.LineSegments(this._geoCaixa, c.aviso ? this._matCaixaAviso : this._matCaixa);
+      const t = [0, 1, 2].map((e) => Math.max(0.2, c.max[e] - c.min[e]));
+      l.scale.set(t[0], t[1], t[2]);
+      l.position.set((c.min[0] + c.max[0]) / 2, (c.min[1] + c.max[1]) / 2, (c.min[2] + c.max[2]) / 2);
+      l.renderOrder = 8;
+      g.add(l);
+    }
+    this.caixasPecas = g;
+    this.grupoModelo.add(g);
+    this.desenhar();
+  }
+
+  limparCaixasPecas() {
+    if (!this.caixasPecas) return;
+    this.grupoModelo.remove(this.caixasPecas);
+    this.caixasPecas = null;
+    this.desenhar();
+  }
+
+  /** Quantas caixas de peça estão na tela (para os testes). */
+  numCaixasPecas() {
+    return this.caixasPecas ? this.caixasPecas.children.length : 0;
+  }
+
+  /**
+   * Prévia ao arrastar: guarda as posições da tela dos triângulos das faixas
+   * escolhidas (faixas: [{ primeiroTriangulo, numTriangulos }] da malha da tela e
+   * da pintura fina) para mexer nelas e voltar exato depois.
+   */
+  prepararPrevia(faixas, faixasDetalhe = []) {
+    if (!this.peca) return null;
+    const attr = this.peca.geometry.attributes.position;
+    const pos = attr.array, idx = this.peca.geometry.index.array;
+    const marca = new Uint8Array(pos.length / 3);
+    let n = 0;
+    for (const f of faixas) {
+      const fim = (f.primeiroTriangulo + f.numTriangulos) * 3;
+      for (let i = f.primeiroTriangulo * 3; i < fim; i++) {
+        const v = idx[i];
+        if (!marca[v]) { marca[v] = 1; n++; }
+      }
+    }
+    const vertices = new Uint32Array(n);
+    const orig = new Float32Array(n * 3);
+    for (let v = 0, k = 0; v < marca.length; v++) {
+      if (!marca[v]) continue;
+      vertices[k] = v;
+      orig[k * 3] = pos[v * 3]; orig[k * 3 + 1] = pos[v * 3 + 1]; orig[k * 3 + 2] = pos[v * 3 + 2];
+      k++;
+    }
+    const det = [];
+    if (this.detalhe && faixasDetalhe.length) {
+      const pd = this.detalhe.geometry.attributes.position.array;
+      for (const f of faixasDetalhe) {
+        const a = f.primeiroTriangulo * 9, b = (f.primeiroTriangulo + f.numTriangulos) * 9;
+        if (b > a) det.push({ a, orig: pd.slice(a, b) });
+      }
+    }
+    this.peca.frustumCulled = false;
+    if (this.detalhe) this.detalhe.frustumCulled = false;
+    return { vertices, orig, det, peca: this.peca, detalhe: this.detalhe };
+  }
+
+  /** Mostra a prévia com a transformação T (12 números) aplicada nas posições guardadas. */
+  aplicarPrevia(previa, T) {
+    if (!previa || previa.peca !== this.peca) return;
+    const pos = this.peca.geometry.attributes.position.array;
+    const { vertices, orig } = previa;
+    for (let k = 0; k < vertices.length; k++) {
+      const v = vertices[k] * 3;
+      const x = orig[k * 3], y = orig[k * 3 + 1], z = orig[k * 3 + 2];
+      pos[v] = x * T[0] + y * T[3] + z * T[6] + T[9];
+      pos[v + 1] = x * T[1] + y * T[4] + z * T[7] + T[10];
+      pos[v + 2] = x * T[2] + y * T[5] + z * T[8] + T[11];
+    }
+    this.peca.geometry.attributes.position.needsUpdate = true;
+    if (previa.detalhe && previa.detalhe === this.detalhe) {
+      const pd = this.detalhe.geometry.attributes.position.array;
+      for (const { a, orig: o } of previa.det) {
+        for (let i = 0; i < o.length; i += 3) {
+          const x = o[i], y = o[i + 1], z = o[i + 2];
+          pd[a + i] = x * T[0] + y * T[3] + z * T[6] + T[9];
+          pd[a + i + 1] = x * T[1] + y * T[4] + z * T[7] + T[10];
+          pd[a + i + 2] = x * T[2] + y * T[5] + z * T[8] + T[11];
+        }
+      }
+      this.detalhe.geometry.attributes.position.needsUpdate = true;
+    }
+    if (this.caixasPecas && T[0] === 1 && T[4] === 1 && T[8] === 1) this.caixasPecas.position.set(T[9], T[10], T[11]);
+    this.desenhar();
+  }
+
+  /** Volta as posições guardadas (exatas: a tela pode usar as posições da própria malha). */
+  restaurarPrevia(previa) {
+    if (!previa) return;
+    if (previa.peca === this.peca) {
+      const pos = this.peca.geometry.attributes.position.array;
+      const { vertices, orig } = previa;
+      for (let k = 0; k < vertices.length; k++) {
+        const v = vertices[k] * 3;
+        pos[v] = orig[k * 3]; pos[v + 1] = orig[k * 3 + 1]; pos[v + 2] = orig[k * 3 + 2];
+      }
+      this.peca.geometry.attributes.position.needsUpdate = true;
+      this.peca.frustumCulled = true;
+    }
+    if (previa.detalhe && previa.detalhe === this.detalhe) {
+      const pd = this.detalhe.geometry.attributes.position.array;
+      for (const { a, orig } of previa.det) pd.set(orig, a);
+      this.detalhe.geometry.attributes.position.needsUpdate = true;
+      this.detalhe.frustumCulled = true;
+    }
+    if (this.caixasPecas) this.caixasPecas.position.set(0, 0, 0);
+    this.desenhar();
+  }
+
+  /**
+   * Ponto do plano horizontal z = altura embaixo de (clientX, clientY), em mm do
+   * modelo, ou null (a câmera olha de lado demais).
+   */
+  pontoNoChao(clientX, clientY, altura = 0) {
+    const { origem, direcao } = this.raio(clientX, clientY);
+    if (Math.abs(direcao[2]) < 0.02) return null;
+    const t = (altura - origem[2]) / direcao[2];
+    if (!(t > 0)) return null;
+    return [origem[0] + direcao[0] * t, origem[1] + direcao[1] * t, altura];
   }
 
   /** Ponto (clientX, clientY) em pixels da tela de um ponto do modelo (mm). */

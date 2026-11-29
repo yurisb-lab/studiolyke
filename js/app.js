@@ -1,10 +1,14 @@
 // Ponto de partida do Fatiador L.Y.K.E 3D.
 
-import { VERSAO } from './config.js';
+import { VERSAO, IMPRESSORA } from './config.js';
 import { medirCapacidade, perfilEmUso } from './core/capacidade.js';
 import { estimarAbertura, usoAtual, formatarMB, formatarTriangulos, extensao, FORMATOS, MB } from './core/memoria.js';
 import { bytesDaMalha, transferiveis, caixaDaMalha } from './core/malha.js';
-import { noEspacoDaPlaca } from './core/placas.js';
+import { noEspacoDaPlaca, planoParaPlaca, origemPlaca, caixaDoObjeto } from './core/placas.js';
+import { avisosDasPecas, placaNoPonto, translacao, determinante, compor as compor3mf } from './core/pecas.js';
+import { limparNome } from './ops/renomear.js';
+import { MAX_COPIAS } from './ops/pecas.js';
+import { renderizarPecas, renderizarBarraPecas } from './ui/painel-pecas.js';
 import { aparenciaDasPartes, faixasDasPartes, corDoFilamento, todasAsPartes, rotuloFilamento, filamentoDaParte, numFilamentos } from './core/projeto.js';
 import * as armazenamento from './core/armazenamento.js';
 import { Historico } from './core/historico.js';
@@ -62,6 +66,16 @@ const estado = {
       // separar por cor (incrustação)
       incProfundidade: 1, incDirecao: 'normais', incBorda: 0, incSuavizar: 0, incJuntar: [], incCompletar: true,
     },
+  },
+  pecas: {
+    ativo: false, // modo Peças: o toque escolhe a peça inteira e arrastar move
+    somar: false, // cada toque soma (ou tira) uma peça (celular)
+    escolhidas: [], // índices dos objetos escolhidos
+    passo: 1, // mm das setas
+    copias: 1,
+    copiadas: null, // Ctrl+C: { objetos, n } (n = quantos objetos havia)
+    pressionou: 0, // hora do último toque numa peça (o "toque" do gesto não desfaz a escolha)
+    cache: null, // avisos da mesa (refeitos quando o modelo muda)
   },
   corte: {
     ativo: false,
@@ -121,6 +135,18 @@ async function iniciar() {
     ...(temCorNaTela() ? [{ texto: estado.mostrarPintura ? (temPintura() ? 'Esconder a pintura' : 'Esconder a cor') : (temPintura() ? 'Mostrar a pintura' : 'Mostrar a cor'), acao: () => mudarMostrarPintura(!estado.mostrarPintura) }] : []),
     ...(estado.sel.mascara ? [{ texto: 'Pintar a seleção', acao: pintarSelecao }, { texto: 'Recortar a seleção', acao: recortarSelecao }, { texto: 'Separar por cor (incrustação)', acao: () => incrustarSelecao() }] : []),
     ...(temPintura() ? [{ texto: 'Separar todas as cores', acao: () => incrustarSelecao(true) }] : []),
+    ...(estado.malha ? (estado.pecas.ativo ? [
+      ...(estado.pecas.escolhidas.length ? [
+        { texto: 'Centralizar na placa', acao: centralizarEscolha },
+        { texto: 'Baixar até a mesa', acao: baixarEscolha },
+        { texto: 'Duplicar', acao: () => duplicarEscolha() },
+        { texto: 'Copiar', acao: copiarEscolha },
+      ] : []),
+      ...(podeColar() ? [{ texto: 'Colar', acao: colarPecas }] : []),
+      ...(estado.pecas.escolhidas.length && estado.pecas.escolhidas.length < estado.malha.objetos.length ? [{ texto: 'Excluir', acao: excluirEscolha }] : []),
+      { texto: 'Escolher todas as peças', acao: escolherTodas },
+      { texto: 'Sair do modo Peças', acao: () => ligarModoPecas(false) },
+    ] : [{ texto: 'Mover peças', acao: () => ligarModoPecas(true) }]) : []),
     ...(estado.malha ? [estado.corte.ativo
       ? { texto: 'Sair do corte', acao: sairDoCorte }
       : { texto: 'Cortar com plano', acao: () => ligarModoCorte('plano') }] : []),
@@ -135,6 +161,11 @@ async function iniciar() {
       // no corte, o toque põe o plano (menos logo depois de arrastar a alça)
       if (estado.corte.ativo) {
         if (performance.now() - estado.corte.arrastou > 400) tocarNoCorte(t);
+        return;
+      }
+      // modo Peças: o toque escolhe a peça (no "pointerdown"); fora da peça, solta a escolha
+      if (estado.pecas.ativo) {
+        tocarNasPecas(t);
         return;
       }
       // toque rápido = varinha mágica
@@ -169,6 +200,16 @@ async function iniciar() {
       incrustar: () => incrustarSelecao(),
       pintar: () => pintarSelecao(),
     },
+    pecas: {
+      ativo: () => estado.pecas.ativo && !!estado.malha,
+      alternar: () => ligarModoPecas(!estado.pecas.ativo),
+      todas: escolherTodas,
+      soltar: () => (estado.pecas.escolhidas.length ? escolherPecas([]) : ligarModoPecas(false)),
+      excluir: excluirEscolha,
+      copiar: copiarEscolha,
+      colar: colarPecas,
+      mover: (dx, dy, fino) => moverEscolha([dx * (fino ? 0.1 : estado.pecas.passo), dy * (fino ? 0.1 : estado.pecas.passo), 0]),
+    },
     corte: {
       ativo: () => estado.corte.ativo && !!estado.malha,
       alternar: () => (estado.corte.ativo ? sairDoCorte() : ligarModoCorte('plano')),
@@ -199,6 +240,12 @@ async function iniciar() {
     mudarFilamento, desfazer, refazer, irPara, salvarAgora, usarVarinha, usarLaco, ajustarSelecao,
     mudarOpcaoSelecao, salvarSelecao, usarSelecaoSalva, recortarSelecao, incrustarSelecao, versao: VERSAO,
     enquadrarAgora, caixaDaSelecao, aplicarPlacas,
+    pecas: {
+      ligar: ligarModoPecas, escolher: escolherPecas, todas: escolherTodas, mover: moverEscolha, posicao: definirPosicao,
+      centralizar: centralizarEscolha, baixar: baixarEscolha, duplicar: duplicarEscolha, excluir: excluirEscolha,
+      copiar: copiarEscolha, colar: colarPecas, renomear: renomearEscolha, transformar: transformarEscolha,
+      objetoNoPonto, posicaoDaEscolha, avisos: avisosDaMesa,
+    },
     corte: {
       ligar: ligarModoCorte, sair: sairDoCorte, tocar: tocarNoCorte, mover: moverPlano, eixo: mudarEixoCorte,
       girar: girarCorte, cortar: cortarAgora, comando: aplicarComandoCorte, opcoes: mudarOpcaoCorte,
@@ -282,6 +329,7 @@ function ligarBotoes() {
   ligarProjetos();
   ligarSelecao();
   ligarCorte();
+  ligarPecas();
   $('chip-modo-leve').addEventListener('click', () => mudarModoLeve(estado.perfil.modoLeve ? 'desligado' : 'ligado'));
   $('medidor').addEventListener('click', () => {
     if (modoGaveta()) paineis.abrir('painel-propriedades');
@@ -369,6 +417,8 @@ async function abrirArquivo(arquivo) {
   if (!r) return;
   const s = ((performance.now() - t0) / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   estado.historico.limpar();
+  estado.pecas.escolhidas = [];
+  estado.pecas.copiadas = null;
   estado.editando = null;
   if (r.projeto) {
     // projeto .lyke: o worker já refez as receitas
@@ -654,6 +704,7 @@ function mostrarModelo(tela, caixa, ap) {
   const m = estado.malha;
   visualizador.definirLayout({ placas: m && m.placas ? m.placas.length : 1, espacoDaPlaca: !!m && noEspacoDaPlaca(m) });
   visualizador.mostrar(tela, caixa, ap);
+  mostrarPecasNaTela();
 }
 
 /**
@@ -661,36 +712,67 @@ function mostrarModelo(tela, caixa, ap) {
  * e mostra de novo. movimentos = [{ objeto, d: [dx, dy, dz] }].
  */
 function moverNaTela(movimentos) {
+  transformarNaTela((movimentos || []).map((x) => ({ objeto: x.objeto, matriz: translacao(x.d) })));
+}
+
+/**
+ * Peças que andaram, giraram, mudaram de tamanho ou foram espelhadas: aplica a mesma
+ * transformação na malha leve da tela (e nos pedaços da pintura fina), sem refazê-la,
+ * e mostra de novo. transformacoes = [{ objeto, matriz }] (em ordem).
+ */
+function transformarNaTela(transformacoes) {
   const m = estado.malha, t = estado.tela;
   if (!m) return;
-  if (movimentos && movimentos.length && t) {
+  if (transformacoes && transformacoes.length && t) {
     const partes = todasAsPartes(m);
-    const desloc = new Map(movimentos.map((x) => [x.objeto, x.d]));
-    const deslocDaFaixa = (f, k) => {
+    const porObjeto = new Map();
+    for (const { objeto, matriz } of transformacoes) {
+      const a = porObjeto.get(objeto);
+      porObjeto.set(objeto, a ? compor3mf(a, matriz) : matriz);
+    }
+    const daFaixa = (f, k) => {
       const parte = partes[f.parte ?? k];
-      return parte ? desloc.get(parte.indiceObjeto) : null;
+      return parte ? porObjeto.get(parte.indiceObjeto) : null;
     };
-    if (t.posicoes && t.posicoes !== m.posicoes && t.faixas) {
-      const marca = new Uint8Array(t.posicoes.length / 3);
+    const aplicar = (arr, i, T) => {
+      const x = arr[i], y = arr[i + 1], z = arr[i + 2];
+      arr[i] = x * T[0] + y * T[3] + z * T[6] + T[9];
+      arr[i + 1] = x * T[1] + y * T[4] + z * T[7] + T[10];
+      arr[i + 2] = x * T[2] + y * T[5] + z * T[8] + T[11];
+    };
+    const posPropria = t.posicoes && t.posicoes !== m.posicoes;
+    const idxProprio = t.indices && t.indices !== m.indices;
+    if (t.faixas && (posPropria || idxProprio)) {
+      const marca = posPropria ? new Uint8Array(t.posicoes.length / 3) : null;
       t.faixas.forEach((f, k) => {
-        const d = deslocDaFaixa(f, k);
-        if (!d) return;
+        const T = daFaixa(f, k);
+        if (!T) return;
         const fim = (f.primeiroTriangulo + f.numTriangulos) * 3;
-        for (let i = f.primeiroTriangulo * 3; i < fim; i++) {
-          const v = t.indices[i];
-          if (marca[v]) continue;
-          marca[v] = 1;
-          t.posicoes[v * 3] += d[0]; t.posicoes[v * 3 + 1] += d[1]; t.posicoes[v * 3 + 2] += d[2];
+        if (posPropria) {
+          for (let i = f.primeiroTriangulo * 3; i < fim; i++) {
+            const v = t.indices[i];
+            if (marca[v]) continue;
+            marca[v] = 1;
+            aplicar(t.posicoes, v * 3, T);
+          }
+        }
+        // espelhada: os triângulos da tela também invertem a ordem
+        if (idxProprio && determinante(T) < 0) {
+          for (let i = f.primeiroTriangulo * 3; i < fim; i += 3) { const b = t.indices[i + 1]; t.indices[i + 1] = t.indices[i + 2]; t.indices[i + 2] = b; }
         }
       });
     }
     if (t.detalhe) {
       const pd = t.detalhe.posicoes;
       t.detalhe.faixas.forEach((f, k) => {
-        const d = deslocDaFaixa(f, k);
-        if (!d) return;
+        const T = daFaixa(f, k);
+        if (!T) return;
+        const espelha = determinante(T) < 0;
         const fim = (f.primeiroTriangulo + f.numTriangulos) * 9;
-        for (let i = f.primeiroTriangulo * 9; i < fim; i += 3) { pd[i] += d[0]; pd[i + 1] += d[1]; pd[i + 2] += d[2]; }
+        for (let i = f.primeiroTriangulo * 9; i < fim; i += 9) {
+          aplicar(pd, i, T); aplicar(pd, i + 3, T); aplicar(pd, i + 6, T);
+          if (espelha) for (let e = 0; e < 3; e++) { const b = pd[i + 3 + e]; pd[i + 3 + e] = pd[i + 6 + e]; pd[i + 6 + e] = b; }
+        }
       });
     }
   }
@@ -939,6 +1021,7 @@ function aplicarOperacao(tipo, params) {
   if (op.naTela && estado.tela) op.naTela(estado.tela, params);
   estado.editando = null;
   if (resultado && resultado.movimentos) moverNaTela(resultado.movimentos);
+  if (resultado && resultado.transformacoes) transformarNaTela(resultado.transformacoes);
   recolorir();
   depoisDeMudar();
   return resultado;
@@ -990,6 +1073,7 @@ async function irPara(alvo) {
         if (acao === 'desfazer') {
           const r = op.desfazer(estado.malha, passo.params, passo.volta);
           if (r && r.movimentos) moverNaTela(r.movimentos);
+          if (r && r.transformacoes) transformarNaTela(r.transformacoes);
           if (op.naTela && estado.tela && !restaurarTela(passo.telaAntes)) refazerATela = true;
           passo.volta = null; // no "refazer" a receita é aplicada de novo
           passo.voltaBytes = 0;
@@ -1002,6 +1086,7 @@ async function irPara(alvo) {
           passo.erro = null;
           if (op.naTela && estado.tela) op.naTela(estado.tela, passo.params);
           if (r.movimentos) moverNaTela(r.movimentos);
+          if (r.transformacoes) transformarNaTela(r.transformacoes);
         }
       } catch (erro) {
         passo.erro = erro.message;
@@ -1356,7 +1441,7 @@ function renderizarPainelSelecao() {
   // não redesenha enquanto a pessoa digita o nome
   if (!el.contains(document.activeElement) || document.activeElement.type !== 'text') renderizarSelecao(el, dados);
   renderizarBarraSelecao($('barra-selecao'), dados);
-  if (estado.corte.ativo) $('barra-selecao').hidden = true;
+  if (estado.corte.ativo || estado.pecas.ativo) $('barra-selecao').hidden = true;
 }
 
 function ligarSelecao() {
@@ -1708,6 +1793,437 @@ async function executarPesada(tipo, params, texto) {
   }
 }
 
+// --- peças (etapa 1.10a) ---------------------------------------------------------
+
+/** Liga ou desliga o modo Peças (o toque escolhe a peça inteira, arrastar move). */
+function ligarModoPecas(ligar = true) {
+  const p = estado.pecas;
+  if (ligar && !estado.malha) return;
+  if (ligar && estado.corte.ativo) sairDoCorte();
+  p.ativo = !!ligar;
+  visualizador.modoLaco(!p.ativo && !estado.corte.ativo && estado.sel.opcoes.ferramenta === 'laco');
+  if (p.ativo && !p.escolhidas.length) avisar('Peças: toque numa peça para escolher e arraste para mover.', 'info', 3000);
+  mostrarPecasNaTela();
+  renderizarPainelPecas();
+  renderizarPainelSelecao();
+}
+
+/** Índices válidos da escolha (o modelo pode ter mudado: desfazer, excluir…). */
+function escolhaValida() {
+  const m = estado.malha;
+  const p = estado.pecas;
+  if (!m) { p.escolhidas = []; return p.escolhidas; }
+  p.escolhidas = p.escolhidas.filter((io) => io >= 0 && io < m.objetos.length);
+  return p.escolhidas;
+}
+
+function escolherPecas(lista) {
+  const m = estado.malha;
+  if (!m) return;
+  estado.pecas.escolhidas = [...new Set(lista)].filter((io) => io >= 0 && io < m.objetos.length).sort((a, b) => a - b);
+  mostrarPecasNaTela();
+  renderizarPainelPecas();
+}
+
+function escolherTodas() {
+  if (!estado.malha) return;
+  if (!estado.pecas.ativo) ligarModoPecas(true);
+  escolherPecas(estado.malha.objetos.map((_, i) => i));
+}
+
+/** Parte (índice em todasAsPartes) de cada faixa da malha da tela. */
+function faixasDaTela() {
+  const m = estado.malha, t = estado.tela;
+  if (t && t.faixas) return t.faixas;
+  return t && !t.faixas ? null : faixasDasPartes(m);
+}
+
+/** Peça embaixo do ponto da tela: { objeto, ponto } ou null. Usa a malha da tela (mais leve). */
+function objetoNoPonto(x, y) {
+  const m = estado.malha;
+  if (!m) return null;
+  const { origem, direcao } = visualizador.raio(x, y);
+  const faixas = faixasDaTela();
+  const tela = telaParaMostrar();
+  if (faixas && tela !== m) {
+    const a = sel.raioNaMalha({ posicoes: tela.posicoes, indices: tela.indices }, origem, direcao);
+    if (!a) return null;
+    const partes = todasAsPartes(m);
+    for (let k = 0; k < faixas.length; k++) {
+      const f = faixas[k];
+      if (a.triangulo >= f.primeiroTriangulo && a.triangulo < f.primeiroTriangulo + f.numTriangulos) {
+        const parte = partes[f.parte ?? k];
+        return parte ? { objeto: parte.indiceObjeto, ponto: a.ponto } : null;
+      }
+    }
+    return null;
+  }
+  const a = sel.raioNaMalha(m, origem, direcao);
+  return a ? { objeto: objetoDoTriangulo(a.triangulo), ponto: a.ponto } : null;
+}
+
+/** Toque rápido no modo Peças: fora das peças, solta a escolha. */
+function tocarNasPecas(t) {
+  if (performance.now() - estado.pecas.pressionou < 600) return;
+  if (objetoNoPonto(t.x, t.y)) return;
+  if (!estado.pecas.somar && !t.shift) escolherPecas([]);
+}
+
+/** Quanto as peças sem posição (STL/OBJ) andam quando forem para a placa (para os números da tela). */
+function deslocamentoVirtual() {
+  const plano = estado.malha ? planoParaPlaca(estado.malha) : null;
+  return plano ? { d: plano.d, sem: new Set(plano.sem) } : null;
+}
+
+/** Caixa das peças como elas ficam no espaço da placa. */
+function caixaVirtual(objetos) {
+  const m = estado.malha;
+  const v = deslocamentoVirtual();
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const io of objetos) {
+    const c = caixaDoObjeto(m, io);
+    const d = v && v.sem.has(io) ? v.d : [0, 0, 0];
+    for (let e = 0; e < 3; e++) {
+      min[e] = Math.min(min[e], c.min[e] + d[e]);
+      max[e] = Math.max(max[e], c.max[e] + d[e]);
+    }
+  }
+  return Number.isFinite(min[0]) ? { min, max } : null;
+}
+
+/** Posição da escolha: centro X/Y (mm, da borda da placa) e Z de baixo, e a placa. */
+function posicaoDaEscolha() {
+  const m = estado.malha;
+  const lista = escolhaValida();
+  if (!m || !lista.length) return null;
+  const c = caixaVirtual(lista);
+  if (!c) return null;
+  const cx = (c.min[0] + c.max[0]) / 2, cy = (c.min[1] + c.max[1]) / 2;
+  let placa = placaNoPonto(m, cx, cy);
+  if (placa < 0) placa = Math.max(0, m.placas.findIndex((pl) => pl.objetos.includes(lista[0])));
+  const o = origemPlaca(placa, m.placas.length);
+  return { x: cx - o[0], y: cy - o[1], z: c.min[2], placa, caixa: c };
+}
+
+/** Avisos da mesa (guardados até o modelo mudar). */
+function avisosDaMesa() {
+  const m = estado.malha;
+  if (!m) return [];
+  const chave = `${estado.historico.versao}|${estado.historico.posicao}|${estado.versaoTela}|${m.objetos.length}|${m.indices.length}`;
+  const c = estado.pecas.cache;
+  if (c && c.chave === chave && c.malha === m) return c.avisos;
+  const avisos = avisosDasPecas(m);
+  estado.pecas.cache = { chave, malha: m, avisos };
+  return avisos;
+}
+
+function nomeDaEscolha(lista = estado.pecas.escolhidas) {
+  const m = estado.malha;
+  if (lista.length === 1) return m.objetos[lista[0]].nome;
+  return lista.length === m.objetos.length ? 'todas as peças' : `${lista.length} peças`;
+}
+
+/**
+ * Aplica uma transformação na escolha (entra no histórico).
+ * T: uma para todas; ou matrizes: uma por peça (na ordem da escolha).
+ */
+function transformarEscolha(acao, { T = null, matrizes = null, objetos = null } = {}) {
+  const m = estado.malha;
+  const lista = objetos || escolhaValida();
+  if (!m || estado.ocupado || !lista.length) return false;
+  try {
+    aplicarOperacao('transformar', { acao, objetos: [...lista], ...(matrizes ? { matrizes } : { matriz: T }), nome: nomeDaEscolha(lista) });
+  } catch (erro) {
+    avisar(erro.message, 'aviso', 6000);
+    return false;
+  }
+  return true;
+}
+
+function moverEscolha(d, acao = 'mover') {
+  if (!d || (!d[0] && !d[1] && !d[2])) return false;
+  return transformarEscolha(acao, { T: translacao(d) });
+}
+
+/** Campo X, Y ou Z: leva a escolha para essa posição (mm, como o painel mostra). */
+function definirPosicao(eixo, v) {
+  const p = posicaoDaEscolha();
+  if (!p || !Number.isFinite(v)) return false;
+  const atual = { x: p.x, y: p.y, z: p.z }[eixo];
+  const k = { x: 0, y: 1, z: 2 }[eixo];
+  const d = [0, 0, 0];
+  d[k] = Math.round((v - atual) * 1000) / 1000;
+  if (Math.abs(d[k]) < 1e-4) return false;
+  return moverEscolha(d, 'posicao');
+}
+
+function centralizarEscolha() {
+  const p = posicaoDaEscolha();
+  if (!p) return false;
+  const d = [IMPRESSORA.mesaX / 2 - p.x, IMPRESSORA.mesaY / 2 - p.y, 0];
+  if (Math.abs(d[0]) < 1e-4 && Math.abs(d[1]) < 1e-4) {
+    avisar('Já está no centro da placa.', 'info', 2000);
+    return false;
+  }
+  return moverEscolha(d, 'centralizar');
+}
+
+function baixarEscolha() {
+  const m = estado.malha;
+  const lista = escolhaValida();
+  if (!m || !lista.length) return false;
+  const v = deslocamentoVirtual();
+  const matrizes = lista.map((io) => {
+    const c = caixaDoObjeto(m, io);
+    const z = c.min[2] + (v && v.sem.has(io) ? v.d[2] : 0);
+    return translacao([0, 0, -z]);
+  });
+  if (matrizes.every((T) => Math.abs(T[11]) < 1e-4)) {
+    avisar('Já está apoiada na mesa.', 'info', 2000);
+    return false;
+  }
+  return transformarEscolha('baixar', { matrizes });
+}
+
+async function duplicarEscolha(copias = estado.pecas.copias, objetos = null) {
+  const m = estado.malha;
+  const lista = objetos || escolhaValida();
+  if (!m || !lista.length || estado.ocupado) return null;
+  const n = Math.min(MAX_COPIAS, Math.max(1, Math.round(copias) || 1));
+  const antes = m.objetos.length;
+  const r = await executarPesada('pecas', { acao: 'duplicar', objetos: [...lista], copias: n, nome: nomeDaEscolha(lista) }, 'Duplicando…');
+  if (!r) return null;
+  if (r.erro) {
+    avisar(`Não deu para duplicar: ${r.erro}`, 'erro', 8000);
+    return r;
+  }
+  // as cópias ficam escolhidas (prontas para arrastar)
+  const depois = estado.malha.objetos.length;
+  estado.pecas.escolhidas = Array.from({ length: depois - antes }, (_, i) => antes + i);
+  if (!estado.pecas.ativo) ligarModoPecas(true);
+  mostrarPecasNaTela();
+  renderizarPainelPecas();
+  for (const a of r.info.avisos || []) avisar(a, 'info', 5000);
+  avisar(`${depois - antes === 1 ? 'Uma cópia pronta' : `${depois - antes} cópias prontas`}.`, 'ok', 2500);
+  return r;
+}
+
+async function excluirEscolha() {
+  const m = estado.malha;
+  const lista = escolhaValida();
+  if (!m || !lista.length || estado.ocupado) return null;
+  if (lista.length >= m.objetos.length) {
+    avisar('Não dá para excluir todas as peças: fica pelo menos uma.', 'aviso', 4000);
+    return null;
+  }
+  const nome = nomeDaEscolha(lista);
+  const r = await executarPesada('pecas', { acao: 'excluir', objetos: [...lista], nome }, 'Excluindo…');
+  if (!r) return null;
+  if (r.erro) {
+    avisar(`Não deu para excluir: ${r.erro}`, 'erro', 8000);
+    return r;
+  }
+  estado.pecas.escolhidas = [];
+  estado.pecas.copiadas = null; // os números das peças mudaram
+  mostrarPecasNaTela();
+  renderizarPainelPecas();
+  avisar(`${nome[0].toUpperCase()}${nome.slice(1)} excluída${lista.length > 1 ? 's' : ''}. Ctrl+Z (ou Desfazer) traz de volta.`, 'ok', 3500);
+  return r;
+}
+
+function copiarEscolha() {
+  const lista = escolhaValida();
+  if (!lista.length) return false;
+  estado.pecas.copiadas = { objetos: [...lista], n: estado.malha.objetos.length };
+  avisar(`${lista.length === 1 ? 'Peça copiada' : `${lista.length} peças copiadas`}. Ctrl+V (ou Colar) cola.`, 'ok', 2500);
+  renderizarPainelPecas();
+  return true;
+}
+
+function podeColar() {
+  const c = estado.pecas.copiadas, m = estado.malha;
+  return !!(c && m && c.objetos.every((io) => io < m.objetos.length));
+}
+
+function colarPecas() {
+  if (!podeColar()) return null;
+  return duplicarEscolha(1, estado.pecas.copiadas.objetos);
+}
+
+function renomearEscolha(nome) {
+  const m = estado.malha;
+  const lista = escolhaValida();
+  if (!m || lista.length !== 1) return false;
+  const limpo = limparNome(nome);
+  const io = lista[0];
+  if (!limpo || limpo === m.objetos[io].nome) return false;
+  try {
+    aplicarOperacao('renomear', { objeto: io, nome: limpo, antes: m.objetos[io].nome });
+  } catch (erro) {
+    avisar(erro.message, 'aviso', 5000);
+    return false;
+  }
+  return true;
+}
+
+/** Caixas na tela: as escolhidas (laranja) e, no modo Peças, as que saem da mesa (vermelho). */
+function mostrarPecasNaTela() {
+  const m = estado.malha;
+  if (!m) { visualizador.limparCaixasPecas(); return; }
+  const lista = escolhaValida();
+  const fora = new Set();
+  if (estado.pecas.ativo) for (const a of avisosDaMesa()) if (a.tipo === 'fora' || a.tipo === 'alta') fora.add(a.objeto);
+  const caixas = [];
+  for (const io of lista) caixas.push({ ...caixaDoObjeto(m, io), aviso: fora.has(io) });
+  if (estado.pecas.ativo) for (const io of fora) if (!lista.includes(io)) caixas.push({ ...caixaDoObjeto(m, io), aviso: true });
+  if (caixas.length) visualizador.mostrarCaixasPecas(caixas);
+  else visualizador.limparCaixasPecas();
+}
+
+function dadosPecas() {
+  const m = estado.malha;
+  const lista = escolhaValida();
+  const pos = m && lista.length ? posicaoDaEscolha() : null;
+  return {
+    temModelo: !!m,
+    ativo: estado.pecas.ativo,
+    somar: estado.pecas.somar,
+    escolhidas: m ? lista.map((io) => ({ io, nome: m.objetos[io].nome })) : [],
+    total: m ? m.objetos.length : 0,
+    caixa: pos ? pos.caixa : null,
+    posicao: pos,
+    passo: estado.pecas.passo,
+    copias: estado.pecas.copias,
+    avisos: m ? avisosDaMesa() : [],
+    podeColar: podeColar(),
+  };
+}
+
+function renderizarPainelPecas() {
+  const el = $('conteudo-pecas');
+  const d = dadosPecas();
+  // não redesenha enquanto a pessoa digita num campo do painel
+  const foco = document.activeElement;
+  if (!(el.contains(foco) && (foco.tagName === 'INPUT'))) renderizarPecas(el, d);
+  renderizarBarraPecas($('barra-pecas'), d);
+}
+
+function ligarPecas() {
+  const el = $('conteudo-pecas');
+  const barra = $('barra-pecas');
+  const clique = (e) => {
+    const b = e.target.closest('[data-pecas-modo], [data-pecas-todas], [data-pecas-nenhuma], [data-pecas-somar], [data-pecas-mover], [data-pecas-passo], [data-pecas-centralizar], [data-pecas-baixar], [data-pecas-duplicar], [data-pecas-copiar], [data-pecas-colar], [data-pecas-excluir]');
+    if (!b || b.disabled) return;
+    const d = b.dataset;
+    if (d.pecasModo !== undefined) {
+      if (!estado.pecas.ativo && modoGaveta()) paineis.fechar();
+      ligarModoPecas(!estado.pecas.ativo);
+    } else if (d.pecasTodas !== undefined) escolherTodas();
+    else if (d.pecasNenhuma !== undefined) escolherPecas([]);
+    else if (d.pecasSomar !== undefined) { estado.pecas.somar = !estado.pecas.somar; renderizarPainelPecas(); }
+    else if (d.pecasMover) {
+      const [dx, dy] = d.pecasMover.split(',').map(Number);
+      const passo = e.shiftKey ? 0.1 : estado.pecas.passo;
+      moverEscolha([dx * passo, dy * passo, 0]);
+    } else if (d.pecasPasso) { estado.pecas.passo = Number(d.pecasPasso); renderizarPainelPecas(); }
+    else if (d.pecasCentralizar !== undefined) centralizarEscolha();
+    else if (d.pecasBaixar !== undefined) baixarEscolha();
+    else if (d.pecasDuplicar !== undefined) duplicarEscolha();
+    else if (d.pecasCopiar !== undefined) copiarEscolha();
+    else if (d.pecasColar !== undefined) colarPecas();
+    else if (d.pecasExcluir !== undefined) excluirEscolha();
+  };
+  el.addEventListener('click', clique);
+  barra.addEventListener('click', clique);
+  el.addEventListener('change', (e) => {
+    const id = e.target.id, v = numero(e.target.value);
+    if (id === 'pecas-x' || id === 'pecas-y' || id === 'pecas-z') {
+      e.target.blur();
+      if (!definirPosicao(id.slice(-1), v)) renderizarPainelPecas();
+    } else if (id === 'pecas-copias') estado.pecas.copias = Math.min(MAX_COPIAS, Math.max(1, Math.round(v) || 1));
+    else if (id === 'pecas-somar') { estado.pecas.somar = e.target.checked; renderizarPainelPecas(); }
+  });
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && /^pecas-[xyz]$/.test(e.target.id)) e.target.blur(); // o "change" faz o resto
+  });
+  el.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const campo = $('pecas-nome');
+    if (!campo) return;
+    campo.blur();
+    if (!renomearEscolha(campo.value)) renderizarPainelPecas();
+  });
+
+  // arrastar a peça na mesa (mouse, dedo ou S Pen): ela anda no plano da altura tocada
+  const area = $('area-3d');
+  const canvas = visualizador.renderer.domElement;
+  let arrasto = null;
+  const cancelar = () => {
+    if (!arrasto) return;
+    visualizador.restaurarPrevia(arrasto.previa);
+    arrasto = null;
+    visualizador.controles.enabled = true;
+  };
+  area.addEventListener('pointerdown', (e) => {
+    const p = estado.pecas;
+    if (arrasto && e.pointerId !== arrasto.id) { cancelar(); return; } // segundo dedo: zoom e arrastar a vista
+    if (!p.ativo || !estado.malha || estado.ocupado || e.target !== canvas || e.button !== 0 || !e.isPrimary || e.ctrlKey || e.metaKey) return;
+    const acerto = objetoNoPonto(e.clientX, e.clientY);
+    if (!acerto || acerto.objeto == null) return;
+    p.pressionou = performance.now();
+    const io = acerto.objeto;
+    const lista = escolhaValida();
+    const somar = p.somar || e.shiftKey;
+    if (somar && lista.includes(io)) {
+      // tirar da escolha (sem arrastar)
+      escolherPecas(lista.filter((x) => x !== io));
+      visualizador.controles.enabled = false;
+      arrasto = { id: e.pointerId, so: true };
+      return;
+    }
+    if (!lista.includes(io)) escolherPecas(somar ? [...lista, io] : [io]);
+    arrasto = { id: e.pointerId, x: e.clientX, y: e.clientY, altura: acerto.ponto[2], inicio: null, previa: null, d: [0, 0] };
+    visualizador.controles.enabled = false;
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* sem captura */ }
+  }, true);
+  area.addEventListener('pointermove', (e) => {
+    if (!arrasto || arrasto.so || e.pointerId !== arrasto.id) return;
+    if (!arrasto.inicio) {
+      if (Math.hypot(e.clientX - arrasto.x, e.clientY - arrasto.y) < 4) return;
+      arrasto.inicio = visualizador.pontoNoChao(arrasto.x, arrasto.y, arrasto.altura);
+      if (!arrasto.inicio) return;
+      // as faixas da tela das peças escolhidas (e os pedaços da pintura fina delas)
+      const m = estado.malha;
+      const partes = todasAsPartes(m);
+      const dentro = new Set(estado.pecas.escolhidas);
+      const daEscolha = (f, k) => { const pt = partes[f.parte ?? k]; return pt && dentro.has(pt.indiceObjeto); };
+      const faixas = (faixasDaTela() || []).filter(daEscolha);
+      const det = estado.tela && estado.tela.detalhe ? estado.tela.detalhe.faixas.filter(daEscolha) : [];
+      arrasto.previa = visualizador.prepararPrevia(faixas, det);
+    }
+    const q = visualizador.pontoNoChao(e.clientX, e.clientY, arrasto.altura);
+    if (!q) return;
+    const passo = 0.1;
+    arrasto.d = [Math.round((q[0] - arrasto.inicio[0]) / passo) * passo, Math.round((q[1] - arrasto.inicio[1]) / passo) * passo];
+    visualizador.aplicarPrevia(arrasto.previa, translacao([arrasto.d[0], arrasto.d[1], 0]));
+    estado.pecas.pressionou = performance.now();
+  }, true);
+  const soltar = (e) => {
+    if (!arrasto || e.pointerId !== arrasto.id) return;
+    const a = arrasto;
+    arrasto = null;
+    visualizador.controles.enabled = true;
+    estado.pecas.pressionou = performance.now();
+    if (a.so) return;
+    visualizador.restaurarPrevia(a.previa);
+    if (e.type === 'pointerup' && a.inicio && (Math.abs(a.d[0]) >= 0.05 || Math.abs(a.d[1]) >= 0.05)) {
+      moverEscolha([Math.round(a.d[0] * 100) / 100, Math.round(a.d[1] * 100) / 100, 0]);
+    }
+  };
+  area.addEventListener('pointerup', soltar, true);
+  area.addEventListener('pointercancel', soltar, true);
+}
+
 // --- corte (etapa 1.7) ------------------------------------------------------------
 
 const EIXO_VETOR = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
@@ -1750,6 +2266,7 @@ function normalDoTriangulo(t) {
 function ligarModoCorte(modo = 'plano') {
   const c = estado.corte;
   if (!estado.malha) return;
+  if (estado.pecas.ativo) ligarModoPecas(false);
   c.ativo = true;
   c.modo = modo;
   visualizador.modoLaco(false);
@@ -2428,6 +2945,7 @@ function atualizarPaineis() {
   renderizarHistorico($('conteudo-historico'), estado);
   renderizarPainelSelecao();
   renderizarPainelCorte();
+  renderizarPainelPecas();
   renderizarModelo($('conteudo-modelo'), estado);
   renderizarAparelho($('conteudo-aparelho'), estado);
   const chip = $('chip-modo-leve');
