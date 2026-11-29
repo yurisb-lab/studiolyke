@@ -93,10 +93,22 @@ export class Visualizador {
     this.controles.enableDamping = false;
     this.controles.screenSpacePanning = true;
     this.controles.zoomToCursor = true;
+    // O giro é nosso (em volta do ponto tocado, ver _ligarGiro); o three.js cuida
+    // do zoom e do arrastar (botão direito, Shift + botão esquerdo, dois dedos).
+    this.controles.enableRotate = false;
     this.controles.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
     this.controles.addEventListener('change', () => this.desenhar());
+    this.controles.addEventListener('start', () => this._pararAnimacao());
+    this._laco = false;
+    this._animacao = 0;
 
     const canvas = this.renderer.domElement;
+    this._ligarGiro(canvas);
+    this._pivo = document.createElement('div');
+    this._pivo.className = 'pivo-giro';
+    this._pivo.hidden = true;
+    this._pivo.setAttribute('aria-hidden', 'true');
+    container.append(this._pivo);
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       if (aoPerderContexto) aoPerderContexto();
@@ -173,12 +185,224 @@ export class Visualizador {
   }
 
   desenhar() {
+    this._ajustarPlanos();
     if (this._pendente) return;
     this._pendente = true;
     requestAnimationFrame(() => {
       this._pendente = false;
+      this._ajustarPlanos();
       this.renderer.render(this.cena, this.camera);
+      this._conferirPecaNaTela();
     });
+  }
+
+  /** Esfera que cobre a peça e a mesa (coordenadas da cena). */
+  _esferaCena() {
+    const r = Math.hypot(IMPRESSORA.mesaX, IMPRESSORA.mesaY) / 2;
+    const p = this._esferaPeca();
+    if (!p) return { centro: new THREE.Vector3(), raio: r };
+    return { centro: new THREE.Vector3(), raio: Math.max(r, p.centro.length() + p.raio) };
+  }
+
+  /** Esfera da peça inteira (coordenadas da cena), ou null. */
+  _esferaPeca() {
+    if (!this.caixa) return null;
+    const [x0, y0, z0] = this.caixa.min, [x1, y1, z1] = this.caixa.max;
+    const centro = new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2).add(this.grupoModelo.position);
+    return { centro, raio: Math.max(0.5 * Math.hypot(x1 - x0, y1 - y0, z1 - z0), 0.5) };
+  }
+
+  /**
+   * "Corte" da câmera para perto e para longe, refeito a cada movimento:
+   * chegar bem perto de um detalhe ou ir bem longe não faz a peça sumir.
+   */
+  _ajustarPlanos() {
+    const cam = this.camera;
+    const { centro, raio } = this._esferaCena();
+    const d = cam.position.distanceTo(centro);
+    const longe = d + raio * 1.5 + 50;
+    let perto = d - raio * 1.2;
+    perto = Math.max(longe / 20000, perto > 0 ? perto * 0.5 : 0, 0.01);
+    if (Math.abs(cam.near - perto) > perto * 0.05 || Math.abs(cam.far - longe) > longe * 0.05) {
+      cam.near = perto;
+      cam.far = longe;
+      cam.updateProjectionMatrix();
+    }
+  }
+
+  /** A peça saiu da tela? O botão "achar a peça" fica em destaque. */
+  _conferirPecaNaTela() {
+    let fora = false;
+    if (this.peca && this.caixa) {
+      const [x0, y0, z0] = this.caixa.min, [x1, y1, z1] = this.caixa.max;
+      const caixa = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)).translate(this.grupoModelo.position);
+      this.camera.updateMatrixWorld(true);
+      const m = new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
+      fora = !new THREE.Frustum().setFromProjectionMatrix(m).intersectsBox(caixa);
+    }
+    if (fora !== this.pecaFora) {
+      this.pecaFora = fora;
+      this.container.classList.toggle('peca-fora', fora);
+    }
+  }
+
+  // --- giro em volta do ponto tocado ------------------------------------------
+
+  /**
+   * Um dedo / botão esquerdo gira a vista em volta do ponto da peça que foi tocado
+   * (fora da peça: em volta do centro dela). O ponto fica parado na tela.
+   */
+  _ligarGiro(el) {
+    const ativos = new Set();
+    let giro = null;
+    const parar = () => {
+      giro = null;
+      this._pivo.hidden = true;
+    };
+    el.addEventListener('pointerdown', (e) => {
+      ativos.add(e.pointerId);
+      this._pararAnimacao();
+      if (ativos.size > 1) { parar(); return; } // pinça e dois dedos: zoom e arrastar
+      // controles desligados = o app pegou o ponteiro (alça do corte); Shift/Ctrl = arrastar
+      if (!this.controles.enabled || this._laco || e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey) return;
+      giro = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, pivo: null };
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!giro || e.pointerId !== giro.id) return;
+      if (!this.controles.enabled) { parar(); return; }
+      if (!giro.pivo) {
+        if (Math.hypot(e.clientX - giro.x0, e.clientY - giro.y0) < 3) return;
+        // o ponto só é procurado quando o arrasto começa (o toque rápido não paga nada)
+        giro.pivo = this.pontoNaTela(giro.x0, giro.y0) || this.centroDaPeca();
+        this._mostrarPivo(giro.pivo);
+      }
+      const h = el.clientHeight || 1;
+      this.girar((2 * Math.PI * (e.clientX - giro.x)) / h, (2 * Math.PI * (e.clientY - giro.y)) / h, giro.pivo);
+      giro.x = e.clientX;
+      giro.y = e.clientY;
+    });
+    const soltar = (e) => {
+      ativos.delete(e.pointerId);
+      if (giro && e.pointerId === giro.id) parar();
+    };
+    el.addEventListener('pointerup', soltar);
+    el.addEventListener('pointercancel', soltar);
+  }
+
+  _mostrarPivo(p) {
+    const [x, y] = this._naTela([p.x - this.grupoModelo.position.x, p.y - this.grupoModelo.position.y, p.z - this.grupoModelo.position.z]);
+    const r = this.container.getBoundingClientRect();
+    this._pivo.style.left = `${x - r.left}px`;
+    this._pivo.style.top = `${y - r.top}px`;
+    this._pivo.hidden = false;
+  }
+
+  /**
+   * Gira a câmera em volta de um ponto da cena: anguloX em volta do eixo Z (vertical),
+   * anguloY para cima/baixo (sem passar por cima do polo). Mesmo sentido do three.js.
+   */
+  girar(anguloX, anguloY, pivo = this.centroDaPeca()) {
+    const cam = this.camera, alvo = this.controles.target;
+    const Z = new THREE.Vector3(0, 0, 1);
+    const aplicar = (q) => {
+      cam.position.sub(pivo).applyQuaternion(q).add(pivo);
+      alvo.sub(pivo).applyQuaternion(q).add(pivo);
+    };
+    if (anguloX) aplicar(new THREE.Quaternion().setFromAxisAngle(Z, -anguloX));
+    if (anguloY) {
+      const o = cam.position.clone().sub(alvo);
+      const fi = Math.acos(THREE.MathUtils.clamp(o.z / (o.length() || 1), -1, 1));
+      const a = THREE.MathUtils.clamp(-anguloY, 0.01 - fi, Math.PI - 0.01 - fi);
+      let eixo = new THREE.Vector3().crossVectors(Z, o);
+      if (eixo.lengthSq() < 1e-12) eixo = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+      aplicar(new THREE.Quaternion().setFromAxisAngle(eixo.normalize(), a));
+    }
+    this.controles.update();
+    this.desenhar();
+  }
+
+  /** Centro da peça inteira (coordenadas da cena); sem peça, o centro da mesa. */
+  centroDaPeca() {
+    const p = this._esferaPeca();
+    return p ? p.centro : new THREE.Vector3();
+  }
+
+  /**
+   * Ponto da peça embaixo de (clientX, clientY), em coordenadas da cena, ou null.
+   * Lê a profundidade de 5 × 5 pixels em volta (só a peça é desenhada): rápido mesmo
+   * com 1 milhão de triângulos.
+   */
+  pontoNaTela(clientX, clientY) {
+    if (!this.peca) return null;
+    const canvas = this.renderer.domElement;
+    const r = canvas.getBoundingClientRect();
+    const cw = Math.max(1, r.width), ch = Math.max(1, r.height);
+    const x = clientX - r.left, y = clientY - r.top;
+    if (x < 0 || y < 0 || x > cw || y > ch) return null;
+    const L = 5, meio = 2;
+    this._ajustarPlanos();
+    const cam = this.camera;
+    const longe = cam.far;
+    if (!this._alvoPonto) this._alvoPonto = new THREE.WebGLRenderTarget(L, L, { depthBuffer: true });
+    const mat = this._materialProfundidade();
+    mat.uniforms.uLonge.value = longe;
+    cam.updateMatrixWorld(true); // a câmera pode ter mexido depois do último desenho
+    this.grupoModelo.updateMatrixWorld(true);
+    const cena = new THREE.Scene();
+    for (const m of [this.peca, this.detalhe].filter(Boolean)) {
+      const c = new THREE.Mesh(m.geometry, mat);
+      c.matrixAutoUpdate = false;
+      c.matrix.copy(m.matrixWorld);
+      c.matrixWorld.copy(m.matrixWorld);
+      cena.add(c);
+    }
+    const px = new Uint8Array(L * L * 4);
+    const fundo = this.renderer.getClearColor(new THREE.Color());
+    const alfa = this.renderer.getClearAlpha();
+    cam.setViewOffset(cw, ch, x - L / 2, y - L / 2, L, L);
+    try {
+      this.renderer.setClearColor(0x000000, 0);
+      this.renderer.setRenderTarget(this._alvoPonto);
+      this.renderer.clear();
+      this.renderer.render(cena, cam);
+      this.renderer.readRenderTargetPixels(this._alvoPonto, 0, 0, L, L, px);
+    } finally {
+      cam.clearViewOffset();
+      this.renderer.setRenderTarget(null);
+      this.renderer.setClearColor(fundo, alfa);
+    }
+    // o pixel do meio; se for a borda da peça, o mais perto dele que tem peça
+    let melhor = -1, melhorD = Infinity;
+    for (let j = 0; j < L; j++) {
+      for (let i = 0; i < L; i++) {
+        const k = (j * L + i) * 4;
+        if (px[k + 3] === 0) continue;
+        const d = (i - meio) ** 2 + (j - meio) ** 2;
+        if (d < melhorD) { melhorD = d; melhor = k; }
+      }
+    }
+    if (melhor < 0) return null;
+    const prof = ((px[melhor] * 65536 + px[melhor + 1] * 256 + px[melhor + 2]) / 16777215) * longe;
+    const ndc = new THREE.Vector2((x / cw) * 2 - 1, -(y / ch) * 2 + 1);
+    const raio = new THREE.Raycaster();
+    cam.updateMatrixWorld(true);
+    raio.setFromCamera(ndc, cam);
+    const frente = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+    const cos = raio.ray.direction.dot(frente);
+    if (cos <= 1e-6) return null;
+    return raio.ray.origin.clone().addScaledVector(raio.ray.direction, prof / cos);
+  }
+
+  _materialProfundidade() {
+    if (!this._matProf) {
+      this._matProf = new THREE.ShaderMaterial({
+        vertexShader: PROFUNDIDADE_VERTICE,
+        fragmentShader: PROFUNDIDADE_FRAGMENTO,
+        uniforms: { uLonge: { value: 1 } },
+        side: THREE.DoubleSide,
+      });
+    }
+    return this._matProf;
   }
 
   /** Tira a peça da tela e libera a memória da placa de vídeo. */
@@ -242,6 +466,7 @@ export class Visualizador {
     }
     if (aparencia) this.colorir(aparencia.faixas, aparencia.partes, aparencia.detalhe);
     this._ajustarSombra();
+    this._ajustarLimites();
     if (enquadrarDepois) this.enquadrar('iso');
     else this.desenhar();
   }
@@ -421,17 +646,28 @@ export class Visualizador {
     s.updateProjectionMatrix();
   }
 
-  /** Aponta a câmera para a peça (ou para a mesa, se não houver peça). */
-  enquadrar(vista) {
-    let centro, raio;
+  /**
+   * Aponta a câmera para a peça inteira (ou para a mesa, se não houver peça).
+   * vista: 'iso', 'frente', 'cima', 'lado' ou nada (mantém a direção atual).
+   * animar: transição suave (os botões e teclas); sem animar, é na hora (abrir, testes).
+   */
+  enquadrar(vista, { animar = false } = {}) {
     if (this.caixa) {
-      const [sx, sy, sz] = this.caixa.tamanho;
-      centro = new THREE.Vector3(0, 0, sz / 2);
-      raio = Math.max(0.5 * Math.hypot(sx, sy, sz), 1);
-    } else {
-      centro = new THREE.Vector3(0, 0, 0);
-      raio = Math.hypot(IMPRESSORA.mesaX, IMPRESSORA.mesaY) / 2;
+      this.enquadrarCaixa(this.caixa.min, this.caixa.max, { vista, animar });
+      return;
     }
+    const r = Math.hypot(IMPRESSORA.mesaX, IMPRESSORA.mesaY) / 2;
+    this._enquadrarEsfera(new THREE.Vector3(), r, { vista, animar });
+  }
+
+  /** Enquadra uma caixa da peça (min/max em mm, coordenadas do modelo): ex. a seleção. */
+  enquadrarCaixa(min, max, { vista, animar = false } = {}) {
+    const centro = new THREE.Vector3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2).add(this.grupoModelo.position);
+    const raio = Math.max(0.5 * Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]), 1);
+    this._enquadrarEsfera(centro, raio, { vista, animar });
+  }
+
+  _enquadrarEsfera(centro, raio, { vista, animar }) {
     let dir;
     if (vista && VISTAS[vista]) dir = VISTAS[vista].clone().normalize();
     else dir = this.camera.position.clone().sub(this.controles.target).normalize();
@@ -439,15 +675,69 @@ export class Visualizador {
     const fovV = THREE.MathUtils.degToRad(this.camera.fov);
     const fovH = 2 * Math.atan(Math.tan(fovV / 2) * this.camera.aspect);
     const dist = (raio / Math.sin(Math.min(fovV, fovH) / 2)) * 1.08;
-    this.camera.near = Math.max(0.05, dist / 500);
-    this.camera.far = dist * 40 + 2000;
-    this.camera.updateProjectionMatrix();
-    this.camera.position.copy(centro).addScaledVector(dir, dist);
-    this.controles.target.copy(centro);
-    this.controles.minDistance = raio * 0.05;
-    this.controles.maxDistance = dist * 20 + 1000;
-    this.controles.update();
-    this.desenhar();
+    this._ajustarLimites();
+    this._irPara(centro, centro.clone().addScaledVector(dir, dist), animar);
+  }
+
+  /**
+   * Centraliza a vista num ponto da cena (o duplo toque): mesma direção e distância,
+   * e o giro passa a ser em volta dele.
+   */
+  centralizarEm(ponto, { animar = true } = {}) {
+    const desloc = this.camera.position.clone().sub(this.controles.target);
+    this._irPara(ponto.clone(), ponto.clone().add(desloc), animar);
+  }
+
+  /** Quanto dá para chegar perto e ir longe (o zoom). */
+  _ajustarLimites() {
+    const p = this._esferaPeca();
+    const cena = this._esferaCena();
+    this.controles.minDistance = p ? Math.max(0.3, p.raio * 0.01) : 1;
+    this.controles.maxDistance = cena.raio * 25 + 1000;
+  }
+
+  /** Leva a câmera até (alvo, posicao), na hora ou com uma transição curta. */
+  _irPara(alvo, posicao, animar) {
+    this._pararAnimacao();
+    const ctl = this.controles, cam = this.camera;
+    const reduzir = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const duracao = animar && !reduzir ? (this.perfil.modoLeve ? 180 : 320) : 0;
+    if (!duracao) {
+      ctl.target.copy(alvo);
+      cam.position.copy(posicao);
+      ctl.update();
+      this.desenhar();
+      return;
+    }
+    // direção (girando), distância e alvo andam juntos: a câmera não passa por dentro da peça
+    const a0 = ctl.target.clone();
+    const o0 = cam.position.clone().sub(a0), o1 = posicao.clone().sub(alvo);
+    const d0 = Math.max(o0.length(), 1e-6), d1 = Math.max(o1.length(), 1e-6);
+    const u0 = o0.divideScalar(d0), u1 = o1.divideScalar(d1);
+    const giro = new THREE.Quaternion().setFromUnitVectors(u0, u1);
+    const parcial = new THREE.Quaternion();
+    const t0 = performance.now();
+    const passo = () => {
+      const t = Math.min(1, (performance.now() - t0) / duracao);
+      const e = 1 - (1 - t) ** 3;
+      parcial.identity().slerp(giro, e);
+      ctl.target.lerpVectors(a0, alvo, e);
+      cam.position.copy(ctl.target).addScaledVector(u0.clone().applyQuaternion(parcial), d0 * (d1 / d0) ** e);
+      ctl.update();
+      this.desenhar();
+      this._animacao = t < 1 ? requestAnimationFrame(passo) : 0;
+    };
+    this._animacao = requestAnimationFrame(passo);
+  }
+
+  _pararAnimacao() {
+    if (this._animacao) cancelAnimationFrame(this._animacao);
+    this._animacao = 0;
+  }
+
+  /** A câmera ainda está em transição? (para os testes) */
+  get animando() {
+    return !!this._animacao;
   }
 
   /** Posição da câmera (para guardar no projeto). */
@@ -460,12 +750,10 @@ export class Visualizador {
   aplicarVista(v) {
     if (!v || !Array.isArray(v.posicao) || !Array.isArray(v.alvo)) return;
     if (![...v.posicao, ...v.alvo].every(Number.isFinite)) return;
+    this._pararAnimacao();
     this.camera.position.set(...v.posicao);
     this.controles.target.set(...v.alvo);
-    const dist = this.camera.position.distanceTo(this.controles.target);
-    this.camera.near = Math.max(0.05, dist / 500);
-    this.camera.far = dist * 40 + 2000;
-    this.camera.updateProjectionMatrix();
+    this._ajustarLimites();
     this.controles.update();
     this.desenhar();
   }
@@ -503,20 +791,13 @@ export class Visualizador {
     const f = Math.min(Math.min(window.devicePixelRatio || 1, 2), ladoMax / Math.max(cw, ch));
     const W = Math.max(16, Math.round(cw * f));
     const H = Math.max(16, Math.round(ch * f));
+    this._ajustarPlanos();
     this.camera.updateMatrixWorld(true);
     this.grupoModelo.updateMatrixWorld(true);
     const longe = this.camera.far;
     const prof = new Float32Array(W * H).fill(Infinity);
     if (this.peca) {
-      if (!this._matProf) {
-        this._matProf = new THREE.ShaderMaterial({
-          vertexShader: PROFUNDIDADE_VERTICE,
-          fragmentShader: PROFUNDIDADE_FRAGMENTO,
-          uniforms: { uLonge: { value: 1 } },
-          side: THREE.DoubleSide,
-        });
-      }
-      this._matProf.uniforms.uLonge.value = longe;
+      this._materialProfundidade().uniforms.uLonge.value = longe;
       const alvo = new THREE.WebGLRenderTarget(W, H, { depthBuffer: true });
       const cena = new THREE.Scene();
       const copias = [this.peca, this.detalhe].filter(Boolean).map((m) => {
@@ -756,6 +1037,7 @@ export class Visualizador {
 
   /** Com o laço ligado, o arrastar de um dedo / botão esquerdo desenha em vez de girar. */
   modoLaco(ligado) {
+    this._laco = !!ligado;
     this.controles.mouseButtons.LEFT = ligado ? null : THREE.MOUSE.ROTATE;
     this.controles.touches.ONE = ligado ? null : THREE.TOUCH.ROTATE;
   }

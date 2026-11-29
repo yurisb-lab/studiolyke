@@ -17,6 +17,7 @@ import JSZip from 'jszip';
 import { gerarTodos, esfera } from '../gerar-modelos.mjs';
 import { VERSAO } from '../../js/config.js';
 import { ler3mf } from '../../js/io/3mf.js';
+import { TEMPO_DUPLO } from '../../js/ui/gestos.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -214,6 +215,22 @@ const camera = (pagina) => pagina.evaluate(() => {
   const p = v.camera.position, t = v.controles.target;
   return { p: [p.x, p.y, p.z], t: [t.x, t.y, t.z], d: p.distanceTo(t) };
 });
+
+/**
+ * Clique/toque rápido na peça (a varinha): o app espera um instante para saber
+ * se vem um segundo toque (o toque duplo centraliza a vista).
+ */
+async function clicarNaPeca(pagina, x, y) {
+  await pagina.mouse.click(x, y);
+  await pagina.waitForTimeout(TEMPO_DUPLO + 80);
+}
+async function tocarNaPeca(pagina, x, y) {
+  await pagina.touchscreen.tap(x, y);
+  await pagina.waitForTimeout(TEMPO_DUPLO + 80);
+}
+
+/** Espera a transição da câmera (enquadrar, vistas, duplo toque) terminar. */
+const esperarCamera = (pagina) => pagina.waitForFunction(() => !window.__fatiador.visualizador.animando, null, { timeout: 3000 });
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
@@ -577,7 +594,8 @@ async function principal() {
       confere(await visivelNaTela(pagina, '#menu-contexto'), 'segurar abre o menu');
       confere(await pagina.getByRole('menuitem', { name: 'Exportar 3MF' }).count() === 1, 'menu tem "Exportar 3MF"');
       await pagina.getByRole('menuitem', { name: 'Vista de cima' }).click();
-      await pagina.waitForTimeout(100);
+      await pagina.waitForTimeout(50);
+      await esperarCamera(pagina);
       const cima = await camera(pagina);
       confere(!(await visivelNaTela(pagina, '#menu-contexto')) && (cima.p[2] - cima.t[2]) / cima.d > 0.99, 'menu "Vista de cima" funciona');
 
@@ -718,13 +736,13 @@ async function principal() {
       const camAntes = await camera(pagina);
       // casca
       await pagina.click('[data-sel-modo="casca"]');
-      await pagina.mouse.click(topo1.x, topo1.y);
+      await clicarNaPeca(pagina, topo1.x, topo1.y);
       let s = await infoSelecao(pagina);
       confere(s.triangulos === 12 && s.destacados > 0, `varinha (casca): clique no cubo pega o cubo inteiro (${s.triangulos} triângulos, ${s.destacados} destacados)`);
       confere(await pagina.isVisible('#barra-selecao') && (await pagina.textContent('#barra-selecao')).includes('12'), 'barrinha da seleção mostra quanto está selecionado');
       // Shift soma o outro cubo
       await pagina.keyboard.down('Shift');
-      await pagina.mouse.click(topo2.x, topo2.y);
+      await clicarNaPeca(pagina, topo2.x, topo2.y);
       await pagina.keyboard.up('Shift');
       s = await infoSelecao(pagina);
       confere(s.triangulos === 24, 'Shift + clique soma o outro cubo');
@@ -742,31 +760,31 @@ async function principal() {
       await pagina.click('[data-sel-modo="angulo"]');
       await pagina.fill('#sel-angulo', '95');
       await pagina.dispatchEvent('#sel-angulo', 'change');
-      await pagina.mouse.click(topo1.x, topo1.y);
+      await clicarNaPeca(pagina, topo1.x, topo1.y);
       s = await infoSelecao(pagina);
       confere(s.triangulos >= 2 && s.triangulos <= 6 && !s.fundo, `ângulo 95° com "só faces visíveis": de cima pega o topo e o que aparece dos lados, nunca o fundo (${s.triangulos})`);
       await pagina.uncheck('#sel-visivel');
-      await pagina.mouse.click(topo1.x, topo1.y);
+      await clicarNaPeca(pagina, topo1.x, topo1.y);
       s = await infoSelecao(pagina);
       confere(s.triangulos === 12, `sem "só faces visíveis" passa para os lados e o fundo (${s.triangulos})`);
       await pagina.check('#sel-visivel');
       // cor: o F pintado no topo (pintura fina): guarda só os pedaços da cor
       await pagina.click('[data-sel-modo="cor"]');
       const pontoF = await pontoDaCor(pagina, 0, 2);
-      await pagina.mouse.click(pontoF.x, pontoF.y);
+      await clicarNaPeca(pagina, pontoF.x, pontoF.y);
       s = await infoSelecao(pagina);
       confere(s.triangulos > 0 && s.pedacos > 0 && /borda da pintura/.test(await pagina.textContent('#info-selecao')), `varinha (cor) no F azul: ${s.triangulos} triângulos, ${s.pedacos} com só os pedaços azuis`);
       await pagina.screenshot({ path: join(RESULTADOS, 'selecao-cor.png') });
       // crescer, encolher, inverter
       await pagina.click('[data-sel-modo="casca"]');
-      await pagina.mouse.click(topo1.x, topo1.y);
+      await clicarNaPeca(pagina, topo1.x, topo1.y);
       await pagina.keyboard.press('Control+i');
       s = await infoSelecao(pagina);
       confere(s.triangulos === 12, 'Ctrl+I inverte (o outro cubo)');
       await pagina.click('[data-sel-modo="angulo"]');
       await pagina.fill('#sel-angulo', '30');
       await pagina.dispatchEvent('#sel-angulo', 'change');
-      await pagina.mouse.click(topo1.x, topo1.y);
+      await clicarNaPeca(pagina, topo1.x, topo1.y);
       const soTopo = (await infoSelecao(pagina)).triangulos;
       await pagina.click('[data-sel-ajuste="crescer"]');
       const crescido = (await infoSelecao(pagina)).triangulos;
@@ -775,7 +793,7 @@ async function principal() {
       confere(soTopo === 2 && crescido > soTopo && s.triangulos < crescido, `crescer pega os vizinhos (${soTopo} → ${crescido}) e encolher tira a borda (${s.triangulos})`);
       await pagina.click('[data-sel-modo="casca"]');
       // seleção salva
-      await pagina.mouse.click(topo1.x, topo1.y);
+      await clicarNaPeca(pagina, topo1.x, topo1.y);
       await pagina.fill('#sel-nome', 'cubo F');
       await pagina.press('#sel-nome', 'Enter');
       confere(await pagina.locator('#lista-salvas li').count() === 1, 'salvar a seleção com nome');
@@ -821,7 +839,7 @@ async function principal() {
       await pg.evaluate(() => window.__fatiador.visualizador.enquadrar('cima'));
       await pg.evaluate(() => window.__fatiador.mudarOpcaoSelecao({ modo: 'casca' }));
       const t1 = await pontoDoTopo(pg, 0);
-      await pg.touchscreen.tap(t1.x, t1.y);
+      await tocarNaPeca(pg, t1.x, t1.y);
       await pg.waitForTimeout(100);
       s = await infoSelecao(pg);
       confere(s.triangulos === 12, 'S23: toque rápido na peça = varinha');
@@ -829,7 +847,7 @@ async function principal() {
       confere(pequenos.length === 0, 'S23: barrinha da seleção com alvos de 44 px', pequenos.join(', '));
       await pg.locator('#barra-selecao [data-sel-combinar="somar"]').tap();
       const t2 = await pontoDoTopo(pg, 1);
-      await pg.touchscreen.tap(t2.x, t2.y);
+      await tocarNaPeca(pg, t2.x, t2.y);
       await pg.waitForTimeout(100);
       confere((await infoSelecao(pg)).triangulos === 24, 'S23: botão ＋ na barrinha soma');
       await pg.locator('#barra-selecao [data-sel-ajuste="limpar"]').tap();
@@ -912,7 +930,7 @@ async function principal() {
       confere(!r.botao, '"Recortar seleção" fica desligado sem seleção');
       await pagina.click('[data-sel-modo="cor"]');
       const azul = await pontoAzul(pagina);
-      await pagina.mouse.click(azul.x, azul.y);
+      await clicarNaPeca(pagina, azul.x, azul.y);
       const s = await infoSelecao(pagina);
       confere(s.triangulos > 0 && s.pedacos > 0, `varinha no sapato azul (${s.triangulos} triângulos, ${s.pedacos} na borda da pintura fina)`);
       r = await resumoRecorte(pagina);
@@ -941,7 +959,7 @@ async function principal() {
       await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('iso'));
       await pagina.waitForTimeout(100);
       const topo = await pontoDoTopo(pagina, 0);
-      await pagina.mouse.click(topo.x, topo.y);
+      await clicarNaPeca(pagina, topo.x, topo.y);
       await pagina.keyboard.press('Control+x');
       await esperarLivre(pagina);
       r = await resumoRecorte(pagina);
@@ -961,7 +979,7 @@ async function principal() {
       await pg.evaluate(() => { window.__fatiador.visualizador.enquadrar('frente'); window.__fatiador.mudarOpcaoSelecao({ modo: 'cor', recPosicao: 'no-lugar' }); });
       await pg.waitForTimeout(100);
       const az = await pontoAzul(pg);
-      await pg.touchscreen.tap(az.x, az.y);
+      await tocarNaPeca(pg, az.x, az.y);
       await pg.waitForTimeout(150);
       const pequenos = await alvosPequenos(pg);
       confere(pequenos.length === 0, 'S23: barrinha com ✂ e alvos de 44 px', pequenos.join(', '));
@@ -1026,7 +1044,7 @@ async function principal() {
       confere(!r.botao && r.todas, '"Separar seleção" desligado sem seleção; "Separar todas as cores" ligado (o modelo tem pintura)');
       await pagina.click('[data-sel-modo="cor"]');
       const olho = await pontoOlho(pagina);
-      await pagina.mouse.click(olho.x, olho.y);
+      await clicarNaPeca(pagina, olho.x, olho.y);
       const s = await infoSelecao(pagina);
       confere(s.triangulos > 0, `varinha no olho (${s.triangulos} triângulos)`);
       // profundidade 1,2 mm pela régua e "suave"
@@ -1079,7 +1097,7 @@ async function principal() {
       await pg.evaluate(() => { window.__fatiador.visualizador.enquadrar('frente'); window.__fatiador.mudarOpcaoSelecao({ modo: 'cor' }); });
       await pg.waitForTimeout(100);
       const ol = await pontoOlho(pg);
-      await pg.touchscreen.tap(ol.x, ol.y);
+      await tocarNaPeca(pg, ol.x, ol.y);
       await pg.waitForTimeout(150);
       let pequenos = await alvosPequenos(pg);
       confere(pequenos.length === 0, 'S23: barrinha com ◧ e alvos de 44 px', pequenos.join(', '));
@@ -1305,6 +1323,133 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- navegação da câmera (v0.0.9) ----------------
+    console.log('\n[navegação da câmera]');
+    if (rodar('navegação')) {
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, arq.esferaStl);
+      const pontoEm = (x, y) => pagina.evaluate(([x, y]) => {
+        const p = window.__fatiador.visualizador.pontoNaTela(x, y);
+        return p && [p.x, p.y, p.z];
+      }, [x, y]);
+      const projetar = (p) => pagina.evaluate((p) => {
+        const v = window.__fatiador.visualizador;
+        const q = new (v.camera.position.constructor)(p[0], p[1], p[2]).project(v.camera);
+        const r = v.renderer.domElement.getBoundingClientRect();
+        return { x: r.left + ((q.x + 1) / 2) * r.width, y: r.top + ((1 - q.y) / 2) * r.height };
+      }, p);
+      const fora = () => pagina.evaluate(() => document.getElementById('area-3d').classList.contains('peca-fora'));
+      const c = await pagina.locator('#area-3d').boundingBox();
+      const cx = c.x + c.width / 2, cy = c.y + c.height / 2;
+
+      // a esfera (raio 20) está centrada em (0, 0, 20) na cena
+      let p = await pontoEm(cx, cy);
+      confere(p && Math.abs(Math.hypot(p[0], p[1], p[2] - 20) - 20) < 0.6, `acha o ponto da peça embaixo do mouse (${p && p.map((x) => x.toFixed(1)).join(', ')})`);
+      confere(!(await pontoEm(c.x + 8, c.y + 8)), 'fora da peça não acha ponto');
+
+      // zoom com a rodinha num canto vazio (o centro do giro antigo saía da peça) e depois gira
+      await pagina.mouse.move(c.x + c.width * 0.85, c.y + c.height * 0.2);
+      for (let k = 0; k < 4; k++) { await pagina.mouse.wheel(0, -120); await pagina.waitForTimeout(30); }
+      await pagina.waitForTimeout(100);
+      const centro = await projetar([0, 0, 20]);
+      const sob = await pontoEm(centro.x, centro.y);
+      await pagina.mouse.move(centro.x, centro.y);
+      await pagina.mouse.down();
+      for (let k = 1; k <= 6; k++) await pagina.mouse.move(centro.x + k * 25, centro.y + k * 8);
+      const pivoVisivel = await visivelNaTela(pagina, '.pivo-giro');
+      for (let k = 7; k <= 12; k++) await pagina.mouse.move(centro.x + k * 25, centro.y + k * 8);
+      await pagina.mouse.up();
+      await pagina.waitForTimeout(100);
+      const depois = await projetar(sob);
+      confere(sob && Math.hypot(depois.x - centro.x, depois.y - centro.y) < 2.5,
+        `girar depois do zoom: gira em volta do ponto tocado, que fica parado na tela (${sob && Math.hypot(depois.x - centro.x, depois.y - centro.y).toFixed(2)} px)`);
+      confere(!(await fora()) && await pixelsDaPeca(pagina) > 3, 'e a peça continua na tela');
+      confere(pivoVisivel && !(await visivelNaTela(pagina, '.pivo-giro')), 'bolinha laranja no centro do giro enquanto gira');
+
+      // duplo clique na peça: centraliza ali (sem mexer na seleção)
+      await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('iso'));
+      const alvoX = cx + 40, alvoY = cy - 10;
+      p = await pontoEm(alvoX, alvoY);
+      await pagina.mouse.dblclick(alvoX, alvoY);
+      await pagina.waitForTimeout(60);
+      const animou = await pagina.evaluate(() => window.__fatiador.visualizador.animando);
+      await esperarCamera(pagina);
+      await pagina.waitForTimeout(TEMPO_DUPLO + 60);
+      let q = await projetar(p);
+      let cam = await camera(pagina);
+      confere(p && animou && Math.hypot(q.x - cx, q.y - cy) < 3 && dist(cam.t, p) < 0.3,
+        `duplo clique centraliza no ponto, com transição (${Math.hypot(q.x - cx, q.y - cy).toFixed(1)} px do centro)`);
+      confere((await infoSelecao(pagina)).triangulos === 0, 'o duplo clique não seleciona nada');
+
+      // bem perto da superfície (0,5 mm): a peça não é cortada
+      const pertinho = await pagina.evaluate(([px, py, pz]) => {
+        const v = window.__fatiador.visualizador;
+        const P = new (v.camera.position.constructor)(px, py, pz);
+        const dir = v.camera.position.clone().sub(P).normalize();
+        v.aplicarVista({ posicao: P.clone().addScaledVector(dir, 0.5).toArray(), alvo: P.toArray() });
+        v.renderer.render(v.cena, v.camera);
+        const gl = v.renderer.getContext();
+        const px4 = new Uint8Array(4);
+        gl.readPixels(Math.floor(gl.drawingBufferWidth / 2), Math.floor(gl.drawingBufferHeight / 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px4);
+        return { near: v.camera.near, claro: px4[0] > 90 && px4[1] > 90 };
+      }, p);
+      confere(pertinho.near < 0.5 && pertinho.claro, `a 0,5 mm da superfície a peça ainda aparece (corte perto ${pertinho.near.toFixed(3)} mm)`);
+
+      // a peça sai da tela: o botão "achar a peça" chama atenção e traz de volta
+      await pagina.evaluate(() => {
+        const v = window.__fatiador.visualizador;
+        v.enquadrar('iso');
+        const t = v.controles.target.clone().add(new (v.camera.position.constructor)(600, 0, 0));
+        v.aplicarVista({ posicao: v.camera.position.clone().add(new (v.camera.position.constructor)(600, 0, 0)).toArray(), alvo: t.toArray() });
+      });
+      await pagina.waitForTimeout(100);
+      confere(await fora() && (await pagina.textContent('#achar-peca')).includes('Achar a peça') && await visivelNaTela(pagina, '#achar-peca'),
+        'peça fora da tela: botão "Achar a peça" em destaque');
+      await pagina.click('#achar-peca');
+      await pagina.waitForTimeout(50);
+      await esperarCamera(pagina);
+      await pagina.waitForTimeout(80);
+      confere(!(await fora()) && await pixelsDaPeca(pagina) > 20, 'o botão traz a peça de volta para o centro');
+      const btn = await pagina.locator('#achar-peca').boundingBox();
+      confere(btn.width >= 44 && btn.height >= 44, `botão com ${Math.round(btn.width)} × ${Math.round(btn.height)} px`);
+
+      // vistas com transição
+      await pagina.keyboard.press('7');
+      const animando = await pagina.evaluate(() => window.__fatiador.visualizador.animando);
+      await esperarCamera(pagina);
+      cam = await camera(pagina);
+      confere(animando && (cam.p[2] - cam.t[2]) / cam.d > 0.99, 'tecla 7 vai para a vista de cima com transição');
+
+      // F com seleção: enquadra só a seleção
+      await abrirModelo(pagina, arq.conferencia);
+      await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('cima'));
+      const cubo = await caixaNaTela(pagina, 0);
+      await pagina.click('[data-sel-modo="casca"]');
+      const topo = await pontoDoTopo(pagina, 0);
+      await clicarNaPeca(pagina, topo.x, topo.y);
+      confere((await infoSelecao(pagina)).triangulos === 12, 'varinha pega um cubo');
+      await pagina.keyboard.press('f');
+      await pagina.waitForTimeout(30);
+      await esperarCamera(pagina);
+      const centroSel = await pagina.evaluate(() => {
+        const f = window.__fatiador, cx = f.caixaDaSelecao(), g = f.visualizador.grupoModelo.position;
+        return [(cx.min[0] + cx.max[0]) / 2 + g.x, (cx.min[1] + cx.max[1]) / 2 + g.y, (cx.min[2] + cx.max[2]) / 2 + g.z];
+      });
+      cam = await camera(pagina);
+      const cuboPerto = await caixaNaTela(pagina, 0);
+      confere(dist(cam.t, centroSel) < 0.05 && (cuboPerto.x1 - cuboPerto.x0) > (cubo.x1 - cubo.x0) * 1.3,
+        `F com seleção centraliza e aproxima a seleção (${Math.round(cubo.x1 - cubo.x0)} → ${Math.round(cuboPerto.x1 - cuboPerto.x0)} px)`);
+      await pagina.keyboard.press('Control+d');
+      await pagina.keyboard.press('f');
+      await pagina.waitForTimeout(30);
+      await esperarCamera(pagina);
+      const centroPeca = await pagina.evaluate(() => window.__fatiador.visualizador.centroDaPeca().toArray());
+      confere(dist((await camera(pagina)).t, centroPeca) < 0.05, 'F sem seleção enquadra a peça inteira');
+      await pagina.screenshot({ path: join(RESULTADOS, 'navegacao-pc.png') });
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+    }
+
     // ---------------- tablet ----------------
     console.log('\n[tablet]');
     if (rodar('tablet')) {
@@ -1380,9 +1525,27 @@ async function principal() {
       const cx = c.x + c.width / 2, cy = c.y + c.height / 2;
 
       let a = await camera(pagina);
+      const sobDedo = await pagina.evaluate(([x, y]) => { const p = window.__fatiador.visualizador.pontoNaTela(x, y); return p && [p.x, p.y, p.z]; }, [cx, cy]);
       await arrastarDedos(cdp, [[cx, cy]], [[cx + 120, cy + 30]]);
       let b = await camera(pagina);
-      confere(dist(a.p, b.p) > 1 && dist(a.t, b.t) < 1e-6, 'um dedo gira');
+      const parado = await pagina.evaluate((p) => {
+        const v = window.__fatiador.visualizador;
+        const q = new (v.camera.position.constructor)(p[0], p[1], p[2]).project(v.camera);
+        const r = v.renderer.domElement.getBoundingClientRect();
+        return [r.left + ((q.x + 1) / 2) * r.width, r.top + ((1 - q.y) / 2) * r.height];
+      }, sobDedo);
+      confere(dist(a.p, b.p) > 1 && Math.hypot(parado[0] - cx, parado[1] - cy) < 3, `um dedo gira em volta do ponto tocado (${Math.hypot(parado[0] - cx, parado[1] - cy).toFixed(1)} px)`);
+
+      // toque duplo com o dedo centraliza naquele ponto
+      const dx = cx + 15, dy = cy + 8;
+      const sobDuplo = await pagina.evaluate(([x, y]) => { const p = window.__fatiador.visualizador.pontoNaTela(x, y); return p && [p.x, p.y, p.z]; }, [dx + 3, dy]);
+      await toque(cdp, 'touchStart', [[dx, dy]]); await toque(cdp, 'touchEnd', []);
+      await pagina.waitForTimeout(80);
+      await toque(cdp, 'touchStart', [[dx + 3, dy]]); await toque(cdp, 'touchEnd', []);
+      await pagina.waitForTimeout(50);
+      await esperarCamera(pagina);
+      b = await camera(pagina);
+      confere(sobDuplo && dist(b.t, sobDuplo) < 0.5 && (await infoSelecao(pagina)).triangulos === 0, 'toque duplo com o dedo centraliza ali (e não seleciona)', JSON.stringify({ sobDuplo, t: b.t }));
 
       a = b;
       await arrastarDedos(cdp, [[cx - 40, cy], [cx + 40, cy]], [[cx - 140, cy], [cx + 140, cy]]);

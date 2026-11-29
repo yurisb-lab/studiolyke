@@ -100,11 +100,12 @@ async function iniciar() {
 
   paineis = iniciarPaineis();
   menu = criarMenuContexto(() => [
-    { texto: 'Enquadrar a peça', acao: () => visualizador.enquadrar() },
-    { texto: 'Vista de cima', acao: () => visualizador.enquadrar('cima') },
-    { texto: 'Vista de frente', acao: () => visualizador.enquadrar('frente') },
-    { texto: 'Vista de lado', acao: () => visualizador.enquadrar('lado') },
-    { texto: 'Vista 3D', acao: () => visualizador.enquadrar('iso') },
+    ...(caixaDaSelecao() ? [{ texto: 'Enquadrar a seleção', acao: () => enquadrarAgora() }] : []),
+    { texto: 'Enquadrar a peça', acao: () => enquadrarAgora({ peca: true }) },
+    { texto: 'Vista de cima', acao: () => mudarVista('cima') },
+    { texto: 'Vista de frente', acao: () => mudarVista('frente') },
+    { texto: 'Vista de lado', acao: () => mudarVista('lado') },
+    { texto: 'Vista 3D', acao: () => mudarVista('iso') },
     '-',
     ...(estado.historico.podeDesfazer ? [{ texto: 'Desfazer', acao: desfazer }] : []),
     ...(estado.historico.podeRefazer ? [{ texto: 'Refazer', acao: refazer }] : []),
@@ -131,14 +132,22 @@ async function iniciar() {
       // toque rápido = varinha mágica
       usarVarinha(t);
     },
+    // toque duplo = centraliza a vista ali (no corte, cada toque põe o plano)
+    esperarDuplo: () => !estado.corte.ativo && !!estado.malha,
+    aoToqueDuplo: (t) => {
+      if (modoGaveta()) paineis.fechar();
+      const p = visualizador.pontoNaTela(t.x, t.y);
+      if (p) visualizador.centralizarEm(p);
+      else enquadrarAgora();
+    },
     aoSegurar: ({ x, y }) => menu.abrir(x, y),
   });
 
   ligarAtalhos({
     abrir: escolherArquivo,
     exportar: exportar3mf,
-    enquadrar: () => visualizador.enquadrar(),
-    vista: (v) => visualizador.enquadrar(v),
+    enquadrar: () => enquadrarAgora(),
+    vista: (v) => mudarVista(v),
     pintura: () => { if (temPintura()) mudarMostrarPintura(!estado.mostrarPintura); },
     desfazer,
     refazer,
@@ -180,6 +189,7 @@ async function iniciar() {
     estado, visualizador, abrirArquivo, mudarModoLeve, exportar3mf, mudarMostrarPintura, trocarPintura,
     mudarFilamento, desfazer, refazer, irPara, salvarAgora, usarVarinha, usarLaco, ajustarSelecao,
     mudarOpcaoSelecao, salvarSelecao, usarSelecaoSalva, recortarSelecao, incrustarSelecao, versao: VERSAO,
+    enquadrarAgora, caixaDaSelecao,
     corte: {
       ligar: ligarModoCorte, sair: sairDoCorte, tocar: tocarNoCorte, mover: moverPlano, eixo: mudarEixoCorte,
       girar: girarCorte, cortar: cortarAgora, comando: aplicarComandoCorte, opcoes: mudarOpcaoCorte,
@@ -215,8 +225,9 @@ function ligarBotoes() {
       else if (acao === 'salvar-projeto') salvarProjetoAgora();
       else if (acao === 'projetos') abrirListaProjetos();
       else if (acao === 'baixar-projeto') baixarProjetoAtual();
-      else if (acao === 'enquadrar') visualizador.enquadrar();
-      else if (acao.startsWith('vista-')) visualizador.enquadrar(acao.slice(6));
+      else if (acao === 'enquadrar') enquadrarAgora();
+      else if (acao === 'achar-peca') enquadrarAgora({ peca: true });
+      else if (acao.startsWith('vista-')) mudarVista(acao.slice(6));
       if (modoGaveta() && b.closest('.painel')) paineis.fechar();
     });
   });
@@ -933,6 +944,40 @@ function contextoSelecao() {
 function toleranciaVisivel() {
   const t = estado.caixa ? Math.hypot(...estado.caixa.tamanho) : 100;
   return estado.tela && estado.tela.posicoes ? Math.max(0.3, t * 0.004) : Math.max(0.05, t * 0.0005);
+}
+
+// --- câmera -------------------------------------------------------------------
+
+/** Caixa (min/max, mm) dos triângulos selecionados, ou null. */
+function caixaDaSelecao() {
+  const m = estado.malha, mask = estado.sel.mascara;
+  if (!m || !mask) return null;
+  const p = m.posicoes, idx = m.indices;
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (let t = 0; t < mask.length; t++) {
+    if (!mask[t]) continue;
+    for (let k = 0; k < 3; k++) {
+      const v = idx[t * 3 + k] * 3;
+      for (let e = 0; e < 3; e++) {
+        const x = p[v + e];
+        if (x < min[e]) min[e] = x;
+        if (x > max[e]) max[e] = x;
+      }
+    }
+  }
+  return Number.isFinite(min[0]) ? { min, max } : null;
+}
+
+/** Enquadrar (F, botão, menu): a seleção, se houver; senão a peça inteira. Com transição. */
+function enquadrarAgora({ peca = false } = {}) {
+  const c = peca ? null : caixaDaSelecao();
+  if (c) visualizador.enquadrarCaixa(c.min, c.max, { animar: true });
+  else visualizador.enquadrar(undefined, { animar: true });
+}
+
+/** Vistas prontas (de cima, de frente, de lado, 3D): sempre a peça inteira. */
+function mudarVista(v) {
+  visualizador.enquadrar(v, { animar: true });
 }
 
 function vistaSelecao() {

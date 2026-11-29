@@ -419,6 +419,50 @@ h3 {
   width: min(360px, calc(100% - 32px));
 }
 .com-modelo .vazio { display: none; }
+
+/* Botão "achar a peça" (canto da área 3D) e o ponto do giro */
+.achar-peca {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 6;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  min-width: var(--toque);
+  min-height: var(--toque);
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--borda);
+  background: color-mix(in srgb, var(--painel) 88%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--texto);
+  font-weight: 600;
+}
+.achar-peca svg { width: 22px; height: 22px; }
+.achar-peca span { display: none; }
+.com-modelo .achar-peca { display: inline-flex; }
+.peca-fora .achar-peca {
+  background: var(--destaque);
+  color: var(--destaque-texto);
+  border-color: transparent;
+  animation: chamar-atencao 1.2s ease-in-out 2;
+}
+.peca-fora .achar-peca span { display: inline; }
+@keyframes chamar-atencao { 50% { transform: scale(1.08); } }
+.pivo-giro {
+  position: absolute;
+  z-index: 4;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--destaque);
+  box-shadow: 0 0 0 2px rgb(0 0 0 / .35);
+  pointer-events: none;
+}
+.pivo-giro[hidden] { display: none; }
 .vazio-titulo { margin: 0; font-size: 17px; font-weight: 650; }
 .vazio-sub { margin: 4px 0 0; color: var(--texto-3); font-size: 14px; }
 .vazio .botao { margin-top: 16px; }
@@ -928,5 +972,5 @@ h3 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  * { transition: none !important; animation: none !important; }
 }

@@ -1,7 +1,7 @@
 // Atalhos de teclado (computador).
 //   Ctrl+O abrir · Ctrl+E exportar 3MF · Ctrl+S salvar projeto
 //   Ctrl+Z desfazer · Ctrl+Y ou Ctrl+Shift+Z refazer
-//   F enquadrar · 0/1/3/7 vistas · P mostrar/esconder a pintura
+//   F enquadrar (a seleção, se houver) · 0/1/3/7 vistas · P mostrar/esconder a pintura
 //   Seleção: W varinha · L laço · Ctrl+D limpar · Ctrl+A tudo · Ctrl+I inverter · Ctrl+X recortar
 //            Ctrl+Shift+X separar por cor (incrustação)
 //   Corte: C liga/desliga · X Y Z direção · R gira 90° · setas/PageUp/PageDown movem
