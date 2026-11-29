@@ -1,5 +1,18 @@
 # Mudanças
 
+## v0.1.0 — Etapa 1.9c: pintar e separar a cor do modelo (fecha a fase 1) (29/11/2026)
+
+- **🖌 Pintar seleção** (seção Seleção, menu de segurar, tecla **B**): a região selecionada vira **pintura do Bambu** num filamento.
+  - **Filamento**: "Novo (cor média da região)" (padrão) ou um dos filamentos que já existem.
+  - Num modelo colorido, a superfície é **dividida de verdade na linha da cor** (a mesma linha que a varinha com tolerância mostra): cada triângulo cortado vira triângulos de dentro e de fora, e o vizinho ganha o mesmo ponto, então a malha continua fechada (sem frestas, mesmo volume).
+  - Na primeira vez, o filamento 1 (o corpo) fica com a cor média do resto da peça.
+  - Passou de 4 filamentos, o app avisa (o AMS tem 4 slots).
+- **Separar seleção** (incrustação) e **Recortar seleção** num modelo colorido fazem isso sozinhos antes: completam pela cor (o lado de trás também, se "Completar pela cor" estiver ligado), dividem na linha da cor e pintam; depois separam/recortam como na 1.8/1.6. A camada sai com o contorno exato da cor, no filamento novo.
+- **O 3MF leva a lista de filamentos com as cores**: modelos que não vieram do Bambu (GLB, OBJ, PLY, STL) saem com a configuração de projeto do próprio Yuri (Bambu Lab A1, bico 0,4, `assets/presets/projeto-a1.json`, tirada do 3MF do smile) com o número certo de filamentos e as cores; num 3MF do Bambu, a lista dele cresce com o filamento novo (todos os ajustes por filamento e a matriz de purga acompanham).
+- **Na tela**, o que já virou um filamento escolhido (pintura ou camada) aparece na cor do filamento; o resto continua com a cor do modelo, para continuar selecionando.
+- Cada ação é um passo do histórico (receita com a cor tocada e a tolerância): desfazer, refazer e reabrir o projeto dão o mesmo resultado.
+- Testes novos (`testes/unidade/cor-pintar.test.mjs`): pintar a faixa do degradê (fechada, mesmo volume, área exata, cores dos filamentos), contorno exato num degradê linear, filamento existente e seleção comum, receita refaz igual, 3MF com a pintura e os 2 filamentos, separar e recortar com a linha da cor, **o "pronto" da etapa** (GLB com degradê → seleção pela tolerância → camada no 3MF, que reabre com as mesmas partes, filamentos, cores e volumes), olho da textura do rosto e completar pela cor antes de pintar. No navegador: Pintar seleção, 3MF exportado com `paint_color` e 2 filamentos, Ctrl+Z, Separar seleção.
+
 ## v0.0.12 — Etapa 1.9b: varinha com tolerância (29/11/2026)
 
 - **Varinha por cor em modelos coloridos** (GLB, OBJ, PLY): toque na cor e a varinha pega os tons parecidos, crescendo pela superfície (só a região tocada, ou tudo daquela cor; só faces visíveis por padrão).

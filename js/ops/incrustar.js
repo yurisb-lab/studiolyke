@@ -37,10 +37,11 @@
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
 import { LevarCores } from '../core/cor-suave.js';
+import { pintarMalha } from './pintar.js';
 import { todasAsPartes, filamentoDaParte } from '../core/projeto.js';
 import { corSimples, atualizarResumo } from '../core/pintura.js';
 import { analisar, ESTADO_MAXIMO } from '../io/pintura-bambu.js';
-import { vizinhanca, expandir, INTEIRO, MENOS, criarContexto } from '../core/selecao.js';
+import { vizinhanca, expandir, INTEIRO, MENOS, criarContexto, completarPelaCor } from '../core/selecao.js';
 import { GradeDeTriangulos } from '../core/membrana.js';
 import { ArrayCrescente } from '../core/malha.js';
 import { novoTrabalho, coord, criarVertice, triangulosDaParte, codigoNaPeca, volumeDe, areaDe, regioes } from './recortar.js';
@@ -84,6 +85,12 @@ export const incrustar = {
     if (!p.todas) {
       mascara = expandir(p.selecao, malha.indices.length / 3);
       if (!mascara) throw new Error('A seleção deste passo é de outra versão do modelo.');
+      // cor suave (modelo colorido): antes divide na linha da cor e pinta a região
+      if (p.pintar) {
+      // (completar pela cor suave antes: depois de pintar, a cor de trás já não conta)
+      if (p.completar !== false) mascara = completarPelaCor(malha, criarContexto(malha), mascara);
+      mascara = pintarMalha(malha, mascara, p.pintar).mascara;
+    }
     }
     const info = incrustarMalha(malha, mascara, opcoesDaReceita(p));
     return { volta: null, tela: 'refazer', info };

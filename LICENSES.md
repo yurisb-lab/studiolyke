@@ -35,6 +35,8 @@ O corte por plano, os pinos e o pôr de pé (`js/ops/cortar.js`, `js/ops/por-de-
 
 A leitura e a gravação da pintura do Bambu (`js/io/pintura-bambu.js`, etapa 1.3) foram escritas do zero a partir do formato do arquivo (a árvore de subdivisão em hexadecimal). Nenhum código do Bambu Studio nem do PrusaSlicer (ambos AGPL) foi copiado.
 
-Os leitores de GLB/glTF, OBJ com cor e PLY (`js/io/gltf.js`, `js/io/obj.js`, `js/io/ply.js`) e a leitura da cor da textura (`js/core/textura.js`, `js/core/cor-suave.js`, etapa 1.9) foram escritos do zero a partir das especificações públicas (glTF 2.0 da Khronos, OBJ/MTL, PLY), sem usar o GLTFLoader do three.js: assim a malha vai direto para os arrays compactos, sem uma segunda cópia.
+Os leitores de GLB/glTF, OBJ com cor e PLY (`js/io/gltf.js`, `js/io/obj.js`, `js/io/ply.js`) e a leitura da cor da textura (`js/core/textura.js`, `js/core/cor-suave.js`, etapa 1.9) e a divisão na linha da cor com a pintura (`js/core/selecao-suave.js`, `js/ops/pintar.js`, etapas 1.9b e 1.9c) foram escritos do zero a partir das especificações públicas (glTF 2.0 da Khronos, OBJ/MTL, PLY), sem usar o GLTFLoader do three.js: assim a malha vai direto para os arrays compactos, sem uma segunda cópia.
+
+A configuração de projeto usada nos 3MF de modelos que não vieram do Bambu (`assets/presets/projeto-a1.json`) é a do próprio Yuri, tirada de um 3MF dele (Bambu Lab A1, bico 0,4 mm); são só ajustes, sem código.
 
 Ferramentas de referência como BumpMesh/stlTexturizer e three-slicer (AGPL) servem só de inspiração: nenhum código delas é copiado.

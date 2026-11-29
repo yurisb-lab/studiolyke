@@ -988,3 +988,5 @@ h3 {
 .campo-tamanho { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 4px; }
 .campo-tamanho input { min-height: 44px; font-size: 16px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--borda); background: var(--painel-2); color: var(--texto); width: 100%; box-sizing: border-box; }
 .amostra-cor { display: flex; align-items: center; gap: 6px; }
+.campo-select { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.campo-select .seletor-filamento { width: 100%; }

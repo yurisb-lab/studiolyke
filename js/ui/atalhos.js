@@ -85,6 +85,7 @@ export function ligarAtalhos(acoes) {
       w: () => sel.ferramenta && sel.ferramenta('varinha'),
       l: () => sel.ferramenta && sel.ferramenta('laco'),
       p: () => acoes.pintura && acoes.pintura(),
+      b: () => sel.pintar && sel.pintar(),
       1: () => acoes.vista('frente'),
       3: () => acoes.vista('lado'),
       7: () => acoes.vista('cima'),

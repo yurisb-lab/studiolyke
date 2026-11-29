@@ -73,6 +73,13 @@ export function renderizarSelecao(el, s) {
       <button type="button" class="botao" data-sel-ajuste="tudo"${desl} title="Selecionar tudo (Ctrl+A)">Tudo</button>
       <button type="button" class="botao discreto" data-sel-ajuste="limpar"${tem ? '' : ' disabled'} title="Limpar (Ctrl+D)">Limpar</button>
     </div>
+    <h3>Pintar</h3>
+    <p class="dica">${s.temCorSuave ? 'A cor selecionada vira pintura do Bambu num filamento (a superfície é dividida na linha da cor). Recortar e Separar, abaixo, fazem isso sozinhos antes.' : 'A seleção vira pintura do Bambu no filamento escolhido.'}</p>
+    <label class="campo-select"><span class="rotulo">Filamento</span><select id="pint-filamento" class="seletor-filamento">
+      <option value="0"${!(o.pintFilamento > 0) ? ' selected' : ''}>${s.temCorSuave ? 'Novo (cor média da região)' : 'Novo'}</option>
+      ${filamentos.map((f) => `<option value="${f.n}"${o.pintFilamento === f.n ? ' selected' : ''}>${esc(f.rotulo)}</option>`).join('')}
+    </select></label>
+    <button type="button" class="botao principal botao-recortar" data-pintar${tem ? '' : ' disabled'} title="Pintar a seleção (B)">🖌 Pintar seleção</button>
     <h3>Recortar</h3>
     <p class="dica">A seleção sai como uma peça maciça, cortada na linha onde a cor muda. O corpo fecha o corte na cor dele.</p>
     <label class="interruptor" title="Pega a região inteira da cor, inclusive o lado de trás que não aparece na tela"><input type="checkbox" id="rec-completar"${o.recCompletar !== false ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Completar pela cor (pega o lado de trás)</span></label>
@@ -110,7 +117,7 @@ export function renderizarSelecao(el, s) {
       <button type="submit" class="botao"${tem ? '' : ' disabled'}>Salvar</button>
     </form>
     ${salvas ? `<ul class="lista-salvas" id="lista-salvas">${salvas}</ul>` : '<p class="nota">Nenhuma ainda. Elas vão junto com o projeto.</p>'}
-    <p class="dica so-computador">Clique na peça para usar a varinha. Shift soma, Alt tira. W varinha · L laço · Ctrl+D limpa · Ctrl+X recorta · Ctrl+Shift+X separa por cor.</p>
+    <p class="dica so-computador">Clique na peça para usar a varinha. Shift soma, Alt tira. W varinha · L laço · B pinta · Ctrl+D limpa · Ctrl+X recorta · Ctrl+Shift+X separa por cor.</p>
     <p class="dica so-toque">Toque rápido na peça = varinha. Use ＋ e − para somar ou tirar.</p>
   `;
 }

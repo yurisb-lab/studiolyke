@@ -10,7 +10,7 @@ import { lerGltf, carregarDraco } from '../io/gltf.js';
 import { lerPly } from '../io/ply.js';
 import { decodificarImagemNavegador } from '../core/textura.js';
 import { comCoresSuaves } from '../core/cor-suave.js';
-import { gravar3mf } from '../io/3mf-gravar.js';
+import { gravar3mf, precisaListaDeFilamentos } from '../io/3mf-gravar.js';
 import { garantirEstrutura } from '../core/projeto.js';
 import { caixaDaMalha, caixasDosObjetos, transferiveis } from '../core/malha.js';
 import { simplificarMalha } from '../core/simplificar.js';
@@ -217,7 +217,13 @@ async function exportar(id, { malha, miniatura }) {
   avisar(id, 'Gravando o 3MF…', 0);
   let r;
   try {
-    r = await gravar3mf(malha, { miniatura, aoProgresso: (fase, f) => avisar(id, fase, f) });
+    let modeloProjeto = null;
+    if (precisaListaDeFilamentos(malha)) {
+      // a configuração do projeto do Yuri (A1): para GLB/OBJ/STL pintados com filamentos novos
+      const resp = await fetch(new URL('../../assets/presets/projeto-a1.json', import.meta.url));
+      if (resp.ok) modeloProjeto = await resp.json();
+    }
+    r = await gravar3mf(malha, { miniatura, modeloProjeto, aoProgresso: (fase, f) => avisar(id, fase, f) });
   } catch (erro) {
     // devolve a malha mesmo com erro, para o app não perder o modelo
     postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));

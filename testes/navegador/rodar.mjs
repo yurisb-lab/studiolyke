@@ -1674,6 +1674,50 @@ async function principal() {
       const s2 = await selInfo();
       confere(s2.area < s1.area / 2 && s2.passos === s1.passos && /tolerância 8 %/.test(s2.rotulo), 'mexer na régua refaz a última varinha (sem passo novo)', JSON.stringify(s2));
       await pagina.screenshot({ path: join(RESULTADOS, 'cor-varinha.png') });
+
+      // 1.9c: pintar a seleção (divide na linha da cor) e exportar
+      await pagina.fill('#sel-tolerancia', '36');
+      await pagina.dispatchEvent('#sel-tolerancia', 'change');
+      await pagina.waitForTimeout(100);
+      const areaSel = (await selInfo()).area;
+      await pagina.click('[data-pintar]');
+      await esperarLivre(pagina);
+      const pintado = await pagina.evaluate(() => {
+        const e = window.__fatiador.estado, m = e.malha;
+        const r = m.pinturaCor && m.pinturaCor.resumo;
+        return {
+          area2: r ? r.partes.reduce((s, p) => s + p.areas[2], 0) : 0,
+          filamentos: m.filamentos.map((f) => f.cor),
+          passo: e.historico.passos.at(-1).rotulo,
+          faixas2: e.tela && e.tela.faixas ? e.tela.faixas.filter((f) => f.estado === 2).length : 0,
+        };
+      });
+      confere(Math.abs(pintado.area2 - areaSel) < areaSel * 0.01 && pintado.filamentos.length === 2 && /Pintar/.test(pintado.passo) && pintado.faixas2 > 0,
+        `"Pintar seleção": vira pintura no filamento 2 (novo, ${pintado.filamentos[1]}) com a área da seleção`, JSON.stringify({ ...pintado, areaSel }));
+      await pagina.screenshot({ path: join(RESULTADOS, 'cor-pintada.png') });
+      const baixado = await exportar(pagina, () => pagina.click('.painel [data-acao="exportar"]'));
+      const zip3mf = await JSZip.loadAsync(baixado.buffer);
+      const cfg = JSON.parse(await zip3mf.file('Metadata/project_settings.config').async('string'));
+      const xml = await zip3mf.file('3D/3dmodel.model').async('string');
+      confere(cfg.filament_colour.length === 2 && cfg.filament_colour[1] === pintado.filamentos[1] && /paint_color="8"/.test(xml), '3MF exportado: 2 filamentos com a cor nova e a pintura (paint_color)', JSON.stringify(cfg.filament_colour));
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
+      confere(await pagina.evaluate(() => !window.__fatiador.estado.malha.pinturaCor), 'Ctrl+Z desfaz a pintura');
+      // separar (incrustação) a mesma seleção: camada no filamento novo, com o contorno da cor
+      await pagina.keyboard.press('Control+z'); // (volta a seleção da varinha)
+      await esperarLivre(pagina);
+      await pagina.keyboard.press('Control+y');
+      await esperarLivre(pagina);
+      await pagina.click('[data-incrustar]');
+      await esperarLivre(pagina);
+      const sep = await pagina.evaluate(() => {
+        const m = window.__fatiador.estado.malha;
+        return { partes: m.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`), filamentos: m.filamentos.length, tela: !!window.__fatiador.estado.tela.cores };
+      });
+      confere(sep.partes.length === 2 && /:2$/.test(sep.partes[1]) && sep.filamentos === 2 && sep.tela, '"Separar seleção" num modelo colorido: camada no filamento novo e a cor continua na tela', JSON.stringify(sep));
+      await pagina.screenshot({ path: join(RESULTADOS, 'cor-separada.png') });
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
       await pagina.keyboard.press('Control+d');
       await pagina.waitForTimeout(100);
 

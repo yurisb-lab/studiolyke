@@ -33,6 +33,7 @@ import { membranaPlana, membranaPlanaComFuros, membranaHarmonica, GradeDeTriangu
 import { ArrayCrescente } from '../core/malha.js';
 import { multiplicar } from '../io/3mf.js';
 import { biblioteca } from '../core/bibliotecas.js';
+import { pintarMalha } from './pintar.js';
 
 export const ESPESSURA_MINIMA = 0.8; // mm: abaixo disso a "peça" é só uma casquinha (incrustação)
 const FRACAO_BURACO = 0.25; // fechar buracos: manchas com menos de 25% da área da peça
@@ -51,8 +52,14 @@ export const recortar = {
 
   aplicar(malha, p) {
     const nTri = malha.indices.length / 3;
-    const mascara = expandir(p.selecao, nTri);
+    let mascara = expandir(p.selecao, nTri);
     if (!mascara) throw new Error('A seleção deste passo é de outra versão do modelo.');
+    // cor suave (modelo colorido): antes divide na linha da cor e pinta a região
+    if (p.pintar) {
+      // (completar pela cor suave antes: depois de pintar, a cor de trás já não conta)
+      if (p.completar !== false) mascara = completarPelaCor(malha, criarContexto(malha), mascara);
+      mascara = pintarMalha(malha, mascara, p.pintar).mascara;
+    }
     const info = recortarMalha(malha, mascara, {
       completar: p.completar !== false,
       fecharBuracos: p.fecharBuracos !== false,

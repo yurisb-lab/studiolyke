@@ -57,6 +57,7 @@ const estado = {
     opcoes: {
       ferramenta: 'varinha', modo: 'cor', angulo: 30, contiguo: true, soVisivel: true, combinar: 'nova', mm: 1,
       tolerancia: TOLERANCIA_PADRAO, // varinha por cor em modelos coloridos (%)
+      pintFilamento: 0, // pintar a seleção: 0 = filamento novo (com a cor média da região)
       recCompletar: true, recBuracos: true, recPosicao: 'deitada', // recortar pela cor
       // separar por cor (incrustação)
       incProfundidade: 1, incDirecao: 'normais', incBorda: 0, incSuavizar: 0, incJuntar: [], incCompletar: true,
@@ -118,7 +119,7 @@ async function iniciar() {
     ...(estado.historico.podeRefazer ? [{ texto: 'Refazer', acao: refazer }] : []),
     { texto: estado.perfil.modoLeve ? 'Desligar o modo leve' : 'Ligar o modo leve', acao: () => mudarModoLeve(estado.perfil.modoLeve ? 'desligado' : 'ligado') },
     ...(temCorNaTela() ? [{ texto: estado.mostrarPintura ? (temPintura() ? 'Esconder a pintura' : 'Esconder a cor') : (temPintura() ? 'Mostrar a pintura' : 'Mostrar a cor'), acao: () => mudarMostrarPintura(!estado.mostrarPintura) }] : []),
-    ...(estado.sel.mascara ? [{ texto: 'Recortar a seleção', acao: recortarSelecao }, { texto: 'Separar por cor (incrustação)', acao: () => incrustarSelecao() }] : []),
+    ...(estado.sel.mascara ? [{ texto: 'Pintar a seleção', acao: pintarSelecao }, { texto: 'Recortar a seleção', acao: recortarSelecao }, { texto: 'Separar por cor (incrustação)', acao: () => incrustarSelecao() }] : []),
     ...(temPintura() ? [{ texto: 'Separar todas as cores', acao: () => incrustarSelecao(true) }] : []),
     ...(estado.malha ? [estado.corte.ativo
       ? { texto: 'Sair do corte', acao: sairDoCorte }
@@ -166,6 +167,7 @@ async function iniciar() {
       ferramenta: (f) => mudarOpcaoSelecao({ ferramenta: f }),
       recortar: () => recortarSelecao(),
       incrustar: () => incrustarSelecao(),
+      pintar: () => pintarSelecao(),
     },
     corte: {
       ativo: () => estado.corte.ativo && !!estado.malha,
@@ -631,9 +633,12 @@ function aparencia() {
   };
   // cor suave (modelo colorido): onde não há pintura do Bambu, mostra a cor do modelo
   const comCor = !!(m.corSuave && estado.mostrarPintura && estado.tela && estado.tela.cores);
+  // partes num filamento já escolhido para uma cor (pintar/separar) aparecem na cor dele
+  const filDaParte = comCor ? todasAsPartes(m).map(({ parte, objeto }) => filamentoDaParte(parte, objeto)) : [];
+  const definido = (n) => !!(m.filamentos && m.filamentos[n - 1] && m.filamentos[n - 1].definido);
   const deMalha = (f, k) => {
     const a = de(f, k);
-    return comCor && !(f.estado > 0) && !a.fantasma ? { ...a, cores: true } : a;
+    return comCor && !(f.estado > 0) && !a.fantasma && !definido(filDaParte[f.parte ?? k]) ? { ...a, cores: true } : a;
   };
   const det = estado.tela && estado.tela.detalhe;
   return {
@@ -1341,6 +1346,7 @@ function renderizarPainelSelecao() {
     temModelo: !!estado.malha,
     temPintura: temPintura(),
     temCorSuave: !!(estado.malha && estado.malha.corSuave),
+    numFilamentos: estado.malha ? numFilamentos(estado.malha) : 4,
     corTocada: estado.sel.ultimaVarinha ? hexDe(...estado.sel.ultimaVarinha.rgb) : null,
     filamentos: estado.malha ? Array.from({ length: Math.min(numFilamentos(estado.malha), 8) }, (_, i) => ({
       n: i + 1, cor: corDoFilamento(estado.malha, i + 1), rotulo: rotuloFilamento(estado.malha, i + 1),
@@ -1355,12 +1361,15 @@ function renderizarPainelSelecao() {
 
 function ligarSelecao() {
   const clique = (e) => {
-    const b = e.target.closest('[data-sel-ferramenta], [data-sel-modo], [data-sel-combinar], [data-sel-ajuste], [data-usar-salva], [data-somar-salva], [data-apagar-salva], [data-recortar], [data-rec-posicao], [data-incrustar], [data-incrustar-todas], [data-inc-direcao], [data-inc-suavizar], [data-inc-juntar]');
+    const b = e.target.closest('[data-sel-ferramenta], [data-sel-modo], [data-sel-combinar], [data-sel-ajuste], [data-usar-salva], [data-somar-salva], [data-apagar-salva], [data-recortar], [data-pintar], [data-rec-posicao], [data-incrustar], [data-incrustar-todas], [data-inc-direcao], [data-inc-suavizar], [data-inc-juntar]');
     if (!b) return;
     const d = b.dataset;
     if (d.recortar !== undefined) {
       if (modoGaveta()) paineis.fechar();
       recortarSelecao();
+    } else if (d.pintar !== undefined) {
+      if (modoGaveta()) paineis.fechar();
+      pintarSelecao();
     } else if (d.incrustar !== undefined || d.incrustarTodas !== undefined) {
       if (modoGaveta()) paineis.fechar();
       incrustarSelecao(d.incrustarTodas !== undefined);
@@ -1409,6 +1418,7 @@ function ligarSelecao() {
     else if (id === 'inc-prof') mudarOpcaoSelecao({ incProfundidade: Math.min(3, Math.max(0.4, Number(e.target.value) || 1)) });
     else if (id === 'inc-borda') mudarOpcaoSelecao({ incBorda: Math.min(1, Math.max(-1, Math.round((Number(e.target.value) || 0) * 10) / 10)) });
     else if (id === 'inc-completar') mudarOpcaoSelecao({ incCompletar: e.target.checked });
+    else if (id === 'pint-filamento') mudarOpcaoSelecao({ pintFilamento: Number(e.target.value) || 0 });
   });
   $('conteudo-selecao').addEventListener('input', (e) => {
     if (e.target.id === 'sel-angulo') $('sel-angulo-valor').textContent = `${e.target.value}°`;
@@ -1483,9 +1493,54 @@ function ligarLaco() {
  * histórico só como receita e grava um ponto de restauração.
  * Devolve o resumo ({ pecas, avisos }) ou null.
  */
-/** Seleção para mandar a uma operação: os pedaços da cor suave viram triângulos inteiros. */
-function paraOperacao(m, mascara) {
-  return sel.temSuave(mascara) ? sel.arredondarSuave(m, mascara) : mascara;
+/**
+ * Modelo colorido: a seleção tem cor do modelo (pedaços cortados na linha da cor ou
+ * triângulos sem pintura)? Então, antes de recortar/separar, a superfície é dividida na
+ * linha da cor e a região vira pintura num filamento (receita "pintar" junto).
+ */
+function precisaPintarAntes(m, mascara) {
+  if (!m.corSuave || !mascara) return false;
+  if (sel.temSuave(mascara)) return true;
+  for (let t = 0; t < mascara.length; t++) if (mascara[t] === 255 && !(m.pinturaCor && corSimples(m.pinturaCor, t) !== 0)) return true;
+  return false;
+}
+
+/** Nome curto da cor de uma seleção de cor suave (para o histórico). */
+function nomeDaCorSuave(mascara) {
+  const r = mascara && mascara.regras && mascara.regras[mascara.regras.length - 1];
+  return r ? `a cor ${r.hex}` : 'a seleção';
+}
+
+/** Pintar a seleção com um filamento (vira pintura do Bambu; no modelo colorido, divide na linha da cor). */
+async function pintarSelecao() {
+  const m = estado.malha;
+  if (!m || estado.ocupado) return null;
+  const mascara = estado.sel.mascara;
+  if (!mascara) {
+    avisar('Selecione primeiro a região que quer pintar: a varinha por cor pega uma cor do modelo.', 'aviso');
+    return null;
+  }
+  const o = estado.sel.opcoes;
+  const ctx = contextoSelecao();
+  let primeiro = 0;
+  while (primeiro < mascara.length && !mascara[primeiro]) primeiro++;
+  const params = {
+    selecao: sel.compactar(mascara),
+    filamento: Number(o.pintFilamento) || 0,
+    nome: `${nomeDaCorSuave(mascara)} de ${nomeDaParte(ctx.parteDe[primeiro])}`,
+  };
+  const r = await executarPesada('pintar', params, 'Pintando…');
+  if (!r) return null;
+  if (r.erro) {
+    avisar(r.erro, 'erro', 0);
+    return null;
+  }
+  const i = r.info;
+  const area = i.area < 100 ? `${Math.round(i.area).toLocaleString('pt-BR')} mm²` : `${(i.area / 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} cm²`;
+  const dividido = i.divididos ? ` A superfície foi dividida na linha da cor (${i.divididos.toLocaleString('pt-BR')} triângulos).` : '';
+  avisar(`Pintado com o filamento ${i.filamento}${i.novo ? ` (novo, ${i.cor})` : ''}: ${area}.${dividido} No Bambu Studio, ponha essa cor no slot ${i.filamento} do AMS. Ctrl+Z desfaz.`, 'ok', 10000);
+  for (const a of i.avisos || []) avisar(a, 'aviso', 10000);
+  return i;
 }
 
 async function recortarSelecao() {
@@ -1504,14 +1559,16 @@ async function recortarSelecao() {
   for (let e = 1; e < areas.length; e++) if (areas[e] > (areas[F] || 0)) F = e;
   let primeiro = 0;
   while (primeiro < mascara.length && !mascara[primeiro]) primeiro++;
-  const nome = `a cor ${F || '?'} de ${nomeDaParte(ctx.parteDe[primeiro])}`;
+  const pintarAntes = precisaPintarAntes(m, mascara);
+  const nome = `${pintarAntes ? nomeDaCorSuave(mascara) : `a cor ${F || '?'}`} de ${nomeDaParte(ctx.parteDe[primeiro])}`;
   const params = {
-    selecao: sel.compactar(paraOperacao(m, mascara)),
+    selecao: sel.compactar(mascara),
     completar: o.recCompletar !== false,
     fecharBuracos: o.recBuracos !== false,
     posicao: o.recPosicao === 'no-lugar' ? 'no-lugar' : 'deitada',
     nome,
   };
+  if (pintarAntes) params.pintar = { filamento: Number(o.pintFilamento) || 0 };
   const r = await executarPesada('recortar', params, 'Recortando pela cor…');
   if (!r) return null;
   if (r.erro) {
@@ -1565,8 +1622,10 @@ async function incrustarSelecao(todas = false) {
     for (let e = 1; e < areas.length; e++) if (areas[e] > (areas[F] || 0)) F = e;
     let primeiro = 0;
     while (primeiro < mascara.length && !mascara[primeiro]) primeiro++;
-    params.selecao = sel.compactar(paraOperacao(m, mascara));
-    params.nome = `a cor ${F || '?'} de ${nomeDaParte(ctx.parteDe[primeiro])}`;
+    params.selecao = sel.compactar(mascara);
+    const pintarAntes = precisaPintarAntes(m, mascara);
+    params.nome = `${pintarAntes ? nomeDaCorSuave(mascara) : `a cor ${F || '?'}`} de ${nomeDaParte(ctx.parteDe[primeiro])}`;
+    if (pintarAntes) params.pintar = { filamento: Number(o.pintFilamento) || 0 };
   }
   const r = await executarPesada('incrustar', params, todas ? 'Separando todas as cores…' : 'Separando por cor…');
   if (!r) return null;
