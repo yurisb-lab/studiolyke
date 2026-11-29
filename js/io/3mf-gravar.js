@@ -16,6 +16,14 @@ import { escaparXml } from './xml-simples.js';
 import { GravadorZip } from './zip-gravar.js';
 import { multiplicar, determinante } from './3mf.js';
 import { nibblesParaHex } from './pintura-bambu.js';
+import { ajustarFilamentos } from './projeto-bambu.js';
+
+const CONFIG_PROJETO = 'Metadata/project_settings.config';
+
+/** O projeto precisa de uma lista de filamentos nova? (a pintura ganhou um filamento) */
+export function precisaListaDeFilamentos(malha) {
+  return !!(malha.filamentos && malha.filamentos.some((f) => f && f.novo));
+}
 
 const NS_3MF = 'http://schemas.microsoft.com/3dmanufacturing/core/2015/02';
 const NS_BAMBU = 'http://schemas.bambulab.com/package/2021';
@@ -37,10 +45,11 @@ const TIPOS_CONTEUDO = {
 /**
  * Grava a malha (com objetos, partes, filamentos e placas) como 3MF do Bambu.
  * @param {object} malha
- * @param {{ miniatura?: Uint8Array, aoProgresso?: (fase:string, fracao:number)=>void }} [opcoes]
+ * @param {{ miniatura?: Uint8Array, aoProgresso?: (fase:string, fracao:number)=>void, modeloProjeto?: object }} [opcoes]
+ *   modeloProjeto: configuração do Bambu para modelos que não vieram de um 3MF do Bambu
  * @returns {Promise<{ pedacos: Uint8Array[], info: object }>}  pedaços do ZIP, em ordem
  */
-export async function gravar3mf(malha, { miniatura = null, aoProgresso = null } = {}) {
+export async function gravar3mf(malha, { miniatura = null, aoProgresso = null, modeloProjeto = null } = {}) {
   const origem = malha.arquivo3mf || null;
   const plano = planejar(malha);
 
@@ -51,6 +60,14 @@ export async function gravar3mf(malha, { miniatura = null, aoProgresso = null } 
     guardados.set(e.caminho, e.bytes);
   }
   if (miniatura && !guardados.has('Metadata/plate_1.png')) guardados.set('Metadata/plate_1.png', miniatura);
+  // filamentos novos (cor de modelo colorido virou pintura): a lista do projeto acompanha
+  if (precisaListaDeFilamentos(malha)) {
+    let cfg = null;
+    try {
+      cfg = guardados.has(CONFIG_PROJETO) ? JSON.parse(new TextDecoder().decode(guardados.get(CONFIG_PROJETO))) : modeloProjeto;
+    } catch { cfg = modeloProjeto; }
+    if (cfg) guardados.set(CONFIG_PROJETO, new TextEncoder().encode(JSON.stringify(ajustarFilamentos(cfg, malha.filamentos), null, 4)));
+  }
 
   const zip = new GravadorZip();
   const nomesArquivos = ['3D/3dmodel.model', 'Metadata/model_settings.config', ...guardados.keys()];

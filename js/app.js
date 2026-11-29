@@ -11,12 +11,17 @@ import { Historico } from './core/historico.js';
 import { operacao } from './ops/index.js';
 import * as projetos from './core/projetos.js';
 import { gravarPacote } from './core/pacote.js';
+import { GravadorZip } from './io/zip-gravar.js';
 import { renderizarHistorico, lerEditor } from './ui/painel-historico.js';
 import { renderizarProjetos } from './ui/dialogo-projetos.js';
 import * as sel from './core/selecao.js';
 import { renderizarSelecao, renderizarBarraSelecao, NOMES_COMBINAR, bordaTexto, profundidadeTexto } from './ui/painel-selecao.js';
 import * as corte from './core/corte.js';
 import { nomeDoPlano, PINO_PADRAO, FOLGA } from './ops/cortar.js';
+import { tamanhoSuspeito } from './ops/escalar.js';
+import { varinhaSuave, TOLERANCIA_PADRAO } from './core/selecao-suave.js';
+import { corNoPontoDoTriangulo, hexDe } from './core/cor-suave.js';
+import { corSimples } from './core/pintura.js';
 import { renderizarCorte, renderizarBarraCorte } from './ui/painel-corte.js';
 import { executar } from './core/tarefas.js';
 import { Visualizador } from './ui/visualizador.js';
@@ -51,6 +56,8 @@ const estado = {
     resumo: null,
     opcoes: {
       ferramenta: 'varinha', modo: 'cor', angulo: 30, contiguo: true, soVisivel: true, combinar: 'nova', mm: 1,
+      tolerancia: TOLERANCIA_PADRAO, // varinha por cor em modelos coloridos (%)
+      pintFilamento: 0, // pintar a seleção: 0 = filamento novo (com a cor média da região)
       recCompletar: true, recBuracos: true, recPosicao: 'deitada', // recortar pela cor
       // separar por cor (incrustação)
       incProfundidade: 1, incDirecao: 'normais', incBorda: 0, incSuavizar: 0, incJuntar: [], incCompletar: true,
@@ -111,8 +118,8 @@ async function iniciar() {
     ...(estado.historico.podeDesfazer ? [{ texto: 'Desfazer', acao: desfazer }] : []),
     ...(estado.historico.podeRefazer ? [{ texto: 'Refazer', acao: refazer }] : []),
     { texto: estado.perfil.modoLeve ? 'Desligar o modo leve' : 'Ligar o modo leve', acao: () => mudarModoLeve(estado.perfil.modoLeve ? 'desligado' : 'ligado') },
-    ...(temPintura() ? [{ texto: estado.mostrarPintura ? 'Esconder a pintura' : 'Mostrar a pintura', acao: () => mudarMostrarPintura(!estado.mostrarPintura) }] : []),
-    ...(estado.sel.mascara ? [{ texto: 'Recortar a seleção', acao: recortarSelecao }, { texto: 'Separar por cor (incrustação)', acao: () => incrustarSelecao() }] : []),
+    ...(temCorNaTela() ? [{ texto: estado.mostrarPintura ? (temPintura() ? 'Esconder a pintura' : 'Esconder a cor') : (temPintura() ? 'Mostrar a pintura' : 'Mostrar a cor'), acao: () => mudarMostrarPintura(!estado.mostrarPintura) }] : []),
+    ...(estado.sel.mascara ? [{ texto: 'Pintar a seleção', acao: pintarSelecao }, { texto: 'Recortar a seleção', acao: recortarSelecao }, { texto: 'Separar por cor (incrustação)', acao: () => incrustarSelecao() }] : []),
     ...(temPintura() ? [{ texto: 'Separar todas as cores', acao: () => incrustarSelecao(true) }] : []),
     ...(estado.malha ? [estado.corte.ativo
       ? { texto: 'Sair do corte', acao: sairDoCorte }
@@ -149,7 +156,7 @@ async function iniciar() {
     exportar: exportar3mf,
     enquadrar: () => enquadrarAgora(),
     vista: (v) => mudarVista(v),
-    pintura: () => { if (temPintura()) mudarMostrarPintura(!estado.mostrarPintura); },
+    pintura: () => { if (temCorNaTela()) mudarMostrarPintura(!estado.mostrarPintura); },
     desfazer,
     refazer,
     salvar: salvarProjetoAgora,
@@ -160,6 +167,7 @@ async function iniciar() {
       ferramenta: (f) => mudarOpcaoSelecao({ ferramenta: f }),
       recortar: () => recortarSelecao(),
       incrustar: () => incrustarSelecao(),
+      pintar: () => pintarSelecao(),
     },
     corte: {
       ativo: () => estado.corte.ativo && !!estado.malha,
@@ -210,10 +218,12 @@ async function iniciar() {
 function ligarBotoes() {
   const entrada = $('entrada-arquivo');
   // No celular o filtro por extensão às vezes esconde o .3mf; lá deixamos sem filtro.
-  if (!window.matchMedia('(pointer: coarse)').matches) entrada.accept = '.stl,.obj,.3mf,.lyke';
-  entrada.addEventListener('change', () => {
-    const arquivo = entrada.files && entrada.files[0];
+  if (!window.matchMedia('(pointer: coarse)').matches) entrada.accept = '.stl,.obj,.3mf,.glb,.gltf,.ply,.zip,.mtl,.png,.jpg,.jpeg,.webp,.bin,.lyke';
+  entrada.multiple = true;
+  entrada.addEventListener('change', async () => {
+    const lista = [...(entrada.files || [])];
     entrada.value = '';
+    const arquivo = await juntarArquivos(lista);
     if (arquivo) abrirArquivo(arquivo);
   });
   document.querySelectorAll('[data-acao]').forEach((b) => {
@@ -304,9 +314,31 @@ function ligarArrastarESoltar() {
     e.preventDefault();
     contador = 0;
     document.body.classList.remove('soltando');
-    const arquivo = e.dataTransfer && e.dataTransfer.files[0];
-    if (arquivo) abrirArquivo(arquivo);
+    const lista = e.dataTransfer ? [...e.dataTransfer.files] : [];
+    juntarArquivos(lista).then((arquivo) => { if (arquivo) abrirArquivo(arquivo); });
   });
+}
+
+/**
+ * Vários arquivos de uma vez (OBJ + MTL + imagem, glTF + .bin + imagem): junta num .zip
+ * (sem comprimir), para o projeto guardar um arquivo só e o histórico reabrir igual.
+ * Um arquivo só: volta ele mesmo.
+ */
+async function juntarArquivos(lista) {
+  if (!lista.length) return null;
+  if (lista.length === 1) return lista[0];
+  const modelos = ['glb', 'gltf', 'obj', 'ply', 'stl', '3mf', 'lyke', 'zip'];
+  const principal = modelos.map((e) => lista.find((a) => extensao(a.name) === e)).find(Boolean);
+  if (!principal) {
+    avisar('Entre os arquivos escolhidos não há nenhum modelo (GLB, glTF, OBJ, PLY, STL ou 3MF).', 'erro');
+    return null;
+  }
+  if (!['obj', 'gltf', 'ply'].includes(extensao(principal.name))) return principal;
+  const zip = new GravadorZip();
+  await zip.adicionar(principal.name, new Uint8Array(await principal.arrayBuffer()), { comprimir: false });
+  for (const a of lista) if (a !== principal) await zip.adicionar(a.name, new Uint8Array(await a.arrayBuffer()), { comprimir: false });
+  const pedacos = zip.finalizar();
+  return new File([new Blob(pedacos)], principal.name.replace(/\.[a-z0-9]+$/i, '') + '.zip', { type: 'application/zip' });
 }
 
 // --- abrir modelo -------------------------------------------------------------
@@ -318,7 +350,7 @@ async function abrirArquivo(arquivo) {
   }
   const ext = extensao(arquivo.name);
   if (!FORMATOS.includes(ext) && ext !== 'lyke') {
-    avisar(`O arquivo "${arquivo.name}" não é STL, OBJ, 3MF nem projeto .lyke.`, 'erro');
+    avisar(`O arquivo "${arquivo.name}" não é um modelo que o app abre (STL, OBJ, 3MF, GLB, glTF, PLY, .zip com eles ou projeto .lyke).`, 'erro');
     return;
   }
   let simplificarPara = null;
@@ -332,7 +364,8 @@ async function abrirArquivo(arquivo) {
   }
   await guardarTrabalhoAnterior();
   const t0 = performance.now();
-  const r = await carregar({ arquivo, simplificarPara, novo: true, texto: ext === 'lyke' ? 'Abrindo o projeto…' : 'Abrindo…' });
+  const textura = texturaDoPerfil();
+  const r = await carregar({ arquivo, simplificarPara, textura, novo: true, texto: ext === 'lyke' ? 'Abrindo o projeto…' : 'Abrindo…' });
   if (!r) return;
   const s = ((performance.now() - t0) / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   estado.historico.limpar();
@@ -345,7 +378,7 @@ async function abrirArquivo(arquivo) {
     estado.historico.depoisDeReabrir(estado.historico.receitasAte().passos, r);
     estado.historico.selecaoInicial = r.projeto.selecaoAtual || null;
     estado.projeto = {
-      ...projetos.novoRegistro({ nome: r.projeto.nome, base: { nome: modelo.name, tamanho: modelo.size, simplificarPara: r.projeto.base && r.projeto.base.simplificarPara } }),
+      ...projetos.novoRegistro({ nome: r.projeto.nome, base: { nome: modelo.name, tamanho: modelo.size, simplificarPara: r.projeto.base && r.projeto.base.simplificarPara, textura: (r.projeto.base && r.projeto.base.textura) || null } }),
       selecoes: r.projeto.selecoes || [],
       selecaoAtual: r.projeto.selecaoAtual || null,
       criado: r.projeto.criado || Date.now(),
@@ -360,12 +393,13 @@ async function abrirArquivo(arquivo) {
     estado.arquivoBase = arquivo;
     estado.projeto = projetos.novoRegistro({
       nome: projetos.nomeDoArquivo(arquivo.name),
-      base: { nome: arquivo.name, tamanho: arquivo.size, simplificarPara },
+      base: { nome: arquivo.name, tamanho: arquivo.size, simplificarPara, textura },
       versaoApp: VERSAO,
     });
     guardarBase(arquivo);
     avisar(`${arquivo.name} aberto em ${s} s (${formatarTriangulos(r.malha.indices.length / 3)} triângulos).`);
     for (const a of r.malha.avisos) avisar(a, 'aviso', 8000);
+    if (ext !== '3mf') await conferirTamanho();
   }
   document.body.classList.add('com-modelo');
   depoisDeMudar();
@@ -377,7 +411,16 @@ async function abrirArquivo(arquivo) {
  *   (a câmera fica onde está).
  * Devolve a resposta do worker, ou null se deu erro.
  */
-async function carregar({ arquivo, simplificarPara = null, receitas = null, ponto = null, guardarVolta = false, novo = true, texto = 'Abrindo…' }) {
+/**
+ * Quanto a textura de um modelo colorido pode dividir a superfície (triângulos) e o
+ * maior lado da imagem, pelo aparelho. Fica guardado no projeto: o histórico reabre o
+ * modelo sempre com os mesmos triângulos, mesmo trocando o modo leve.
+ */
+function texturaDoPerfil() {
+  return { limite: estado.perfil.limiteTextura || 2_000_000, lado: estado.perfil.ladoTextura || 4096 };
+}
+
+async function carregar({ arquivo, simplificarPara = null, textura = null, receitas = null, ponto = null, guardarVolta = false, novo = true, texto = 'Abrindo…' }) {
   estado.ocupado = true;
   // Libera o modelo anterior ANTES de abrir o novo (no PC de 4 GB isso faz diferença).
   estado.malha = null;
@@ -396,6 +439,8 @@ async function carregar({ arquivo, simplificarPara = null, receitas = null, pont
       arquivo,
       limiteTela: estado.perfil.limiteTela,
       simplificarPara,
+      limiteTextura: (textura || texturaDoPerfil()).limite,
+      ladoTextura: (textura || texturaDoPerfil()).lado,
       receitas,
       ponto,
       guardarVolta,
@@ -424,6 +469,45 @@ async function carregar({ arquivo, simplificarPara = null, receitas = null, pont
     atualizarPaineis();
     atualizarMedidor();
   }
+}
+
+/**
+ * Modelo com tamanho estranho (GLB de IA com 1 a 2 metros, OBJ com 1 a 2 mm):
+ * pergunta a maior medida certa e escala (vira o passo "Tamanho" do histórico).
+ */
+async function conferirTamanho() {
+  const c = estado.caixa;
+  if (!c) return;
+  const maior = Math.max(...c.tamanho);
+  const suspeito = tamanhoSuspeito(maior);
+  if (!suspeito) return;
+  const fmt = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: x < 10 ? 2 : 0 });
+  const medidas = `${fmt(c.tamanho[0])} × ${fmt(c.tamanho[1])} × ${fmt(c.tamanho[2])} mm`;
+  $('tam-texto').textContent = suspeito.motivo === 'grande'
+    ? `A peça abriu com ${medidas}: grande demais para uma peça impressa (modelos GLB costumam vir em metros, sem a medida real). Qual é a maior medida que ela deve ter?`
+    : `A peça abriu com ${medidas}: pequena demais (o arquivo não diz a unidade). Qual é a maior medida que ela deve ter?`;
+  $('tam-medida').value = String(suspeito.sugestao);
+  const dialogo = $('dialogo-tamanho');
+  const medida = await new Promise((resolver) => {
+    const responder = (v) => { dialogo.close(); resolver(v); };
+    $('tam-usar').onclick = () => responder(Number(String($('tam-medida').value).replace(',', '.')));
+    $('tam-manter').onclick = () => responder(null);
+    $('tam-medida').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('tam-usar').click(); } };
+    dialogo.oncancel = (e) => { e.preventDefault(); responder(null); };
+    dialogo.showModal();
+  });
+  if (!(medida > 0)) return;
+  await mudarTamanho(Math.min(2000, medida), maior);
+}
+
+/** Escala o modelo para a maior medida "depois" (mm). */
+async function mudarTamanho(depois, antes) {
+  const params = { antes, depois, fator: depois / antes };
+  const r = await executarPesada('escalar', params, 'Mudando o tamanho…');
+  if (!r) return;
+  if (r.erro) { avisar(r.erro, 'erro', 0); return; }
+  visualizador.enquadrar('iso', { animar: true });
+  avisar(`Tamanho: maior medida ${depois.toLocaleString('pt-BR')} mm. Ctrl+Z desfaz; para mudar, edite o passo no Histórico.`, 'ok', 6000);
 }
 
 function avisarFalhas(falhas) {
@@ -501,11 +585,11 @@ async function refazerTelaSePreciso(forcar = false) {
   const limite = estado.perfil.limiteTela;
   const naTela = estado.tela ? estado.tela.indices.length / 3 : tri;
   // com pintura a tela é sempre montada no worker (por cor); refaz se o limite mudou
-  const precisa = forcar || (m.pinturaCor
+  const precisa = forcar || (m.pinturaCor || m.corSuave
     ? estado.limiteDaTela !== limite
     : (tri <= limite ? !!estado.tela : (naTela > limite * 1.15 || naTela < Math.min(tri, limite) * 0.6)));
   if (!precisa) return;
-  if (tri <= limite && !m.pinturaCor) {
+  if (tri <= limite && !m.pinturaCor && !m.corSuave) {
     estado.tela = null;
     estado.versaoTela++;
     mostrarModelo(m, estado.caixa, aparencia());
@@ -547,10 +631,19 @@ function aparencia() {
     if (f.estado > 0 && estado.mostrarPintura) return { ...base, cor: corDoFilamento(m, f.estado) };
     return base;
   };
+  // cor suave (modelo colorido): onde não há pintura do Bambu, mostra a cor do modelo
+  const comCor = !!(m.corSuave && estado.mostrarPintura && estado.tela && estado.tela.cores);
+  // partes num filamento já escolhido para uma cor (pintar/separar) aparecem na cor dele
+  const filDaParte = comCor ? todasAsPartes(m).map(({ parte, objeto }) => filamentoDaParte(parte, objeto)) : [];
+  const definido = (n) => !!(m.filamentos && m.filamentos[n - 1] && m.filamentos[n - 1].definido);
+  const deMalha = (f, k) => {
+    const a = de(f, k);
+    return comCor && !(f.estado > 0) && !a.fantasma && !definido(filDaParte[f.parte ?? k]) ? { ...a, cores: true } : a;
+  };
   const det = estado.tela && estado.tela.detalhe;
   return {
     faixas,
-    partes: faixas.map(de),
+    partes: faixas.map(deMalha),
     detalhe: det ? { faixas: det.faixas, partes: det.faixas.map(de) } : null,
   };
 }
@@ -626,11 +719,16 @@ function aplicarPlacas(params) {
 function telaParaMostrar() {
   const m = estado.malha, t = estado.tela;
   if (!t) return m;
-  return { posicoes: t.posicoes || m.posicoes, indices: t.indices, detalhe: t.detalhe || null };
+  return { posicoes: t.posicoes || m.posicoes, indices: t.indices, detalhe: t.detalhe || null, cores: t.cores || null };
 }
 
 function temPintura() {
   return !!(estado.malha && estado.malha.pinturaCor && estado.malha.pinturaCor.resumo && estado.malha.pinturaCor.resumo.estados.length);
+}
+
+/** Tem alguma cor para mostrar/esconder (pintura do Bambu ou cor do modelo)? */
+function temCorNaTela() {
+  return temPintura() || !!(estado.malha && estado.malha.corSuave);
 }
 
 function recolorir() {
@@ -931,6 +1029,7 @@ async function reabrirAte(alvo) {
   const r = await carregar({
     arquivo: estado.arquivoBase,
     simplificarPara: estado.projeto && estado.projeto.base.simplificarPara,
+    textura: estado.projeto && estado.projeto.base.textura,
     receitas,
     ponto,
     guardarVolta: true,
@@ -1087,10 +1186,50 @@ function usarVarinha({ x, y, shift = false, alt = false } = {}) {
   if (!acerto) return false;
   const ctx = contextoSelecao();
   const visivel = o.soVisivel && o.modo !== 'casca' ? sel.visiveis(m, ctx, vistaSelecao()) : null;
+  // modelo colorido: a cor tocada (sem pintura do Bambu ali) com a tolerância
+  if (o.modo === 'cor' && m.corSuave && !(m.pinturaCor && corSimples(m.pinturaCor, acerto.triangulo) !== 0)) {
+    const [px, py, pz] = acerto.ponto;
+    const rgb = corNoPontoDoTriangulo(m.corSuave, m.posicoes, m.indices, acerto.triangulo, px, py, pz, [0, 0, 0]);
+    const modo = modoCombinar({ shift, alt });
+    const base = estado.sel.mascara;
+    const nova = varinhaSuave(m, ctx, acerto.triangulo, rgb, { tolerancia: o.tolerancia, contiguo: o.contiguo, visivel });
+    aplicarSelecao(nova, modo, rotuloVarinhaSuave(nova.regras[0], o));
+    // a régua de tolerância refaz esta varinha (enquanto ela for o último passo)
+    estado.sel.ultimaVarinha = { triangulo: acerto.triangulo, rgb, visivel, contiguo: o.contiguo, modo, base, passo: estado.historico.passos[estado.historico.posicao - 1] };
+    renderizarPainelSelecao();
+    return true;
+  }
+  estado.sel.ultimaVarinha = null;
   const cor = o.modo === 'cor' ? sel.corNoPonto(m, ctx, acerto.triangulo, acerto.ponto) : undefined;
   const nova = sel.varinha(m, ctx, acerto.triangulo, { modo: o.modo, cor, contiguo: o.contiguo, angulo: o.angulo, visivel });
   const detalhe = o.modo === 'cor' ? `cor ${rotuloFilamento(m, cor)}${o.contiguo ? '' : ', tudo'}` : o.modo === 'angulo' ? `ângulo ${o.angulo}°` : 'casca';
   aplicarSelecao(nova, modoCombinar({ shift, alt }), `Varinha (${detalhe})`);
+  return true;
+}
+
+function rotuloVarinhaSuave(regra, o) {
+  return `Varinha (cor ${regra.hex}, tolerância ${Math.round(o.tolerancia)} %${o.contiguo ? '' : ', tudo'})`;
+}
+
+/**
+ * Mexeu na régua de tolerância logo depois de uma varinha num modelo colorido:
+ * refaz aquela varinha com a tolerância nova, no lugar do passo dela no histórico.
+ */
+function refazerVarinhaSuave() {
+  const u = estado.sel.ultimaVarinha;
+  const h = estado.historico;
+  const m = estado.malha;
+  if (!u || !m || estado.ocupado || h.passos[h.posicao - 1] !== u.passo || !u.passo) return false;
+  const o = estado.sel.opcoes;
+  const nova = varinhaSuave(m, contextoSelecao(), u.triangulo, u.rgb, { tolerancia: o.tolerancia, contiguo: u.contiguo, visivel: u.visivel });
+  const r = sel.combinar(u.base, nova, u.modo, m);
+  definirSelecao(sel.vazia(r) ? null : r);
+  const depois = estado.sel.resumo ? estado.sel.resumo.triangulos : 0;
+  const prefixo = u.modo === 'somar' ? '＋ ' : u.modo === 'tirar' ? '− ' : '';
+  u.passo.selecao = sel.compactar(estado.sel.mascara);
+  u.passo.rotulo = `${prefixo}${rotuloVarinhaSuave(nova.regras[0], o)}: ${depois.toLocaleString('pt-BR')} triângulos`;
+  h.versao++;
+  depoisDeMudar();
   return true;
 }
 
@@ -1108,7 +1247,7 @@ function usarLaco(pontos, t = {}) {
 /** Junta a seleção nova com a atual, guarda no histórico e mostra. */
 function aplicarSelecao(nova, modo, rotulo) {
   const atual = estado.sel.mascara;
-  const r = sel.combinar(atual, nova, modo);
+  const r = sel.combinar(atual, nova, modo, estado.malha);
   const antes = atual ? sel.resumir(estado.malha, contextoSelecao(), atual).triangulos : 0;
   definirSelecao(sel.vazia(r) ? null : r);
   const prefixo = modo === 'somar' ? '＋ ' : modo === 'tirar' ? '− ' : '';
@@ -1206,6 +1345,9 @@ function renderizarPainelSelecao() {
     salvas: estado.projeto ? estado.projeto.selecoes || [] : [],
     temModelo: !!estado.malha,
     temPintura: temPintura(),
+    temCorSuave: !!(estado.malha && estado.malha.corSuave),
+    numFilamentos: estado.malha ? numFilamentos(estado.malha) : 4,
+    corTocada: estado.sel.ultimaVarinha ? hexDe(...estado.sel.ultimaVarinha.rgb) : null,
     filamentos: estado.malha ? Array.from({ length: Math.min(numFilamentos(estado.malha), 8) }, (_, i) => ({
       n: i + 1, cor: corDoFilamento(estado.malha, i + 1), rotulo: rotuloFilamento(estado.malha, i + 1),
     })) : [],
@@ -1219,12 +1361,15 @@ function renderizarPainelSelecao() {
 
 function ligarSelecao() {
   const clique = (e) => {
-    const b = e.target.closest('[data-sel-ferramenta], [data-sel-modo], [data-sel-combinar], [data-sel-ajuste], [data-usar-salva], [data-somar-salva], [data-apagar-salva], [data-recortar], [data-rec-posicao], [data-incrustar], [data-incrustar-todas], [data-inc-direcao], [data-inc-suavizar], [data-inc-juntar]');
+    const b = e.target.closest('[data-sel-ferramenta], [data-sel-modo], [data-sel-combinar], [data-sel-ajuste], [data-usar-salva], [data-somar-salva], [data-apagar-salva], [data-recortar], [data-pintar], [data-rec-posicao], [data-incrustar], [data-incrustar-todas], [data-inc-direcao], [data-inc-suavizar], [data-inc-juntar]');
     if (!b) return;
     const d = b.dataset;
     if (d.recortar !== undefined) {
       if (modoGaveta()) paineis.fechar();
       recortarSelecao();
+    } else if (d.pintar !== undefined) {
+      if (modoGaveta()) paineis.fechar();
+      pintarSelecao();
     } else if (d.incrustar !== undefined || d.incrustarTodas !== undefined) {
       if (modoGaveta()) paineis.fechar();
       incrustarSelecao(d.incrustarTodas !== undefined);
@@ -1263,15 +1408,21 @@ function ligarSelecao() {
     if (id === 'sel-visivel') mudarOpcaoSelecao({ soVisivel: e.target.checked });
     else if (id === 'sel-contiguo') mudarOpcaoSelecao({ contiguo: e.target.checked });
     else if (id === 'sel-angulo') mudarOpcaoSelecao({ angulo: Number(e.target.value) });
+    else if (id === 'sel-tolerancia') {
+      mudarOpcaoSelecao({ tolerancia: Math.min(100, Math.max(0, Number(e.target.value) || 0)) });
+      refazerVarinhaSuave();
+    }
     else if (id === 'sel-mm') mudarOpcaoSelecao({ mm: Math.min(50, Math.max(0.1, Number(e.target.value) || 1)) });
     else if (id === 'rec-completar') mudarOpcaoSelecao({ recCompletar: e.target.checked });
     else if (id === 'rec-buracos') mudarOpcaoSelecao({ recBuracos: e.target.checked });
     else if (id === 'inc-prof') mudarOpcaoSelecao({ incProfundidade: Math.min(3, Math.max(0.4, Number(e.target.value) || 1)) });
     else if (id === 'inc-borda') mudarOpcaoSelecao({ incBorda: Math.min(1, Math.max(-1, Math.round((Number(e.target.value) || 0) * 10) / 10)) });
     else if (id === 'inc-completar') mudarOpcaoSelecao({ incCompletar: e.target.checked });
+    else if (id === 'pint-filamento') mudarOpcaoSelecao({ pintFilamento: Number(e.target.value) || 0 });
   });
   $('conteudo-selecao').addEventListener('input', (e) => {
     if (e.target.id === 'sel-angulo') $('sel-angulo-valor').textContent = `${e.target.value}°`;
+    else if (e.target.id === 'sel-tolerancia') $('sel-tolerancia-valor').textContent = `${e.target.value} %`;
     else if (e.target.id === 'inc-prof') $('inc-prof-valor').textContent = profundidadeTexto(Number(e.target.value));
     else if (e.target.id === 'inc-borda') $('inc-borda-valor').textContent = bordaTexto(Number(e.target.value));
   });
@@ -1342,6 +1493,56 @@ function ligarLaco() {
  * histórico só como receita e grava um ponto de restauração.
  * Devolve o resumo ({ pecas, avisos }) ou null.
  */
+/**
+ * Modelo colorido: a seleção tem cor do modelo (pedaços cortados na linha da cor ou
+ * triângulos sem pintura)? Então, antes de recortar/separar, a superfície é dividida na
+ * linha da cor e a região vira pintura num filamento (receita "pintar" junto).
+ */
+function precisaPintarAntes(m, mascara) {
+  if (!m.corSuave || !mascara) return false;
+  if (sel.temSuave(mascara)) return true;
+  for (let t = 0; t < mascara.length; t++) if (mascara[t] === 255 && !(m.pinturaCor && corSimples(m.pinturaCor, t) !== 0)) return true;
+  return false;
+}
+
+/** Nome curto da cor de uma seleção de cor suave (para o histórico). */
+function nomeDaCorSuave(mascara) {
+  const r = mascara && mascara.regras && mascara.regras[mascara.regras.length - 1];
+  return r ? `a cor ${r.hex}` : 'a seleção';
+}
+
+/** Pintar a seleção com um filamento (vira pintura do Bambu; no modelo colorido, divide na linha da cor). */
+async function pintarSelecao() {
+  const m = estado.malha;
+  if (!m || estado.ocupado) return null;
+  const mascara = estado.sel.mascara;
+  if (!mascara) {
+    avisar('Selecione primeiro a região que quer pintar: a varinha por cor pega uma cor do modelo.', 'aviso');
+    return null;
+  }
+  const o = estado.sel.opcoes;
+  const ctx = contextoSelecao();
+  let primeiro = 0;
+  while (primeiro < mascara.length && !mascara[primeiro]) primeiro++;
+  const params = {
+    selecao: sel.compactar(mascara),
+    filamento: Number(o.pintFilamento) || 0,
+    nome: `${nomeDaCorSuave(mascara)} de ${nomeDaParte(ctx.parteDe[primeiro])}`,
+  };
+  const r = await executarPesada('pintar', params, 'Pintando…');
+  if (!r) return null;
+  if (r.erro) {
+    avisar(r.erro, 'erro', 0);
+    return null;
+  }
+  const i = r.info;
+  const area = i.area < 100 ? `${Math.round(i.area).toLocaleString('pt-BR')} mm²` : `${(i.area / 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} cm²`;
+  const dividido = i.divididos ? ` A superfície foi dividida na linha da cor (${i.divididos.toLocaleString('pt-BR')} triângulos).` : '';
+  avisar(`Pintado com o filamento ${i.filamento}${i.novo ? ` (novo, ${i.cor})` : ''}: ${area}.${dividido} No Bambu Studio, ponha essa cor no slot ${i.filamento} do AMS. Ctrl+Z desfaz.`, 'ok', 10000);
+  for (const a of i.avisos || []) avisar(a, 'aviso', 10000);
+  return i;
+}
+
 async function recortarSelecao() {
   const m = estado.malha;
   if (!m || estado.ocupado) return null;
@@ -1358,7 +1559,8 @@ async function recortarSelecao() {
   for (let e = 1; e < areas.length; e++) if (areas[e] > (areas[F] || 0)) F = e;
   let primeiro = 0;
   while (primeiro < mascara.length && !mascara[primeiro]) primeiro++;
-  const nome = `a cor ${F || '?'} de ${nomeDaParte(ctx.parteDe[primeiro])}`;
+  const pintarAntes = precisaPintarAntes(m, mascara);
+  const nome = `${pintarAntes ? nomeDaCorSuave(mascara) : `a cor ${F || '?'}`} de ${nomeDaParte(ctx.parteDe[primeiro])}`;
   const params = {
     selecao: sel.compactar(mascara),
     completar: o.recCompletar !== false,
@@ -1366,6 +1568,7 @@ async function recortarSelecao() {
     posicao: o.recPosicao === 'no-lugar' ? 'no-lugar' : 'deitada',
     nome,
   };
+  if (pintarAntes) params.pintar = { filamento: Number(o.pintFilamento) || 0 };
   const r = await executarPesada('recortar', params, 'Recortando pela cor…');
   if (!r) return null;
   if (r.erro) {
@@ -1420,7 +1623,9 @@ async function incrustarSelecao(todas = false) {
     let primeiro = 0;
     while (primeiro < mascara.length && !mascara[primeiro]) primeiro++;
     params.selecao = sel.compactar(mascara);
-    params.nome = `a cor ${F || '?'} de ${nomeDaParte(ctx.parteDe[primeiro])}`;
+    const pintarAntes = precisaPintarAntes(m, mascara);
+    params.nome = `${pintarAntes ? nomeDaCorSuave(mascara) : `a cor ${F || '?'}`} de ${nomeDaParte(ctx.parteDe[primeiro])}`;
+    if (pintarAntes) params.pintar = { filamento: Number(o.pintFilamento) || 0 };
   }
   const r = await executarPesada('incrustar', params, todas ? 'Separando todas as cores…' : 'Separando por cor…');
   if (!r) return null;
@@ -2143,6 +2348,7 @@ async function abrirRegistro(registro) {
   const r = await carregar({
     arquivo,
     simplificarPara: registro.base.simplificarPara,
+    textura: registro.base.textura || null,
     receitas,
     guardarVolta: true,
     novo: true,

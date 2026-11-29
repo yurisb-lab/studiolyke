@@ -3,7 +3,7 @@
 // a cópia guardada quando estiver sem internet.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.0.10'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.1.0'; // igual a js/config.js (um teste confere)
 const CACHE_APP = `fatiador-app-${VERSAO}`;
 const CACHE_CDN = 'fatiador-cdn';
 
@@ -17,6 +17,7 @@ const ARQUIVOS_APP = [
   'js/core/armazenamento.js',
   'js/core/bibliotecas.js',
   'js/core/capacidade.js',
+  'js/core/cor-suave.js',
   'js/core/corte.js',
   'js/core/historico.js',
   'js/core/malha.js',
@@ -28,22 +29,29 @@ const ARQUIVOS_APP = [
   'js/core/projeto.js',
   'js/core/projetos.js',
   'js/core/selecao.js',
+  'js/core/selecao-suave.js',
   'js/core/simplificar.js',
   'js/core/tarefas.js',
+  'js/core/textura.js',
   'js/io/3mf.js',
   'js/io/3mf-gravar.js',
+  'js/io/gltf.js',
   'js/io/obj.js',
   'js/io/pintura-bambu.js',
+  'js/io/ply.js',
+  'js/io/projeto-bambu.js',
   'js/io/stl.js',
   'js/io/texto.js',
   'js/io/xml-simples.js',
   'js/io/zip-gravar.js',
   'js/io/zip-indice.js',
   'js/ops/cortar.js',
+  'js/ops/escalar.js',
   'js/ops/filamento.js',
   'js/ops/incrustar.js',
   'js/ops/index.js',
   'js/ops/pintura-trocar.js',
+  'js/ops/pintar.js',
   'js/ops/placas.js',
   'js/ops/por-de-pe.js',
   'js/ops/recortar.js',
@@ -57,6 +65,7 @@ const ARQUIVOS_APP = [
   'js/ui/propriedades.js',
   'js/ui/visualizador.js',
   'js/workers/carregar.js',
+  'assets/presets/projeto-a1.json',
   'assets/icones/icone.svg',
   'assets/icones/icone-192.png',
   'assets/icones/icone-512.png',

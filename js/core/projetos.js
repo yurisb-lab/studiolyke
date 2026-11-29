@@ -4,7 +4,7 @@
 //
 // Registro de um projeto (coleção "projetos"):
 //   { id, nome, criado, alterado, versaoApp,
-//     base: { nome, tamanho, chaveArquivo, simplificarPara },   (arquivo original)
+//     base: { nome, tamanho, chaveArquivo, simplificarPara, textura },   (arquivo original; textura = { limite, lado } dos modelos com textura)
 //     passos: [{ id, tipo, params, rotulo, quando }], posicao,   (receitas, ver historico.js)
 //     selecoes: [{ nome, selecao }], selecaoAtual,               (seleções compactas)
 //     vista: { posicao: [x,y,z], alvo: [x,y,z] } }
@@ -28,7 +28,7 @@ export function novoRegistro({ nome, base, versaoApp = '' }) {
     criado: agora,
     alterado: agora,
     versaoApp,
-    base: { nome: base.nome, tamanho: base.tamanho || 0, chaveArquivo: base.chaveArquivo || null, simplificarPara: base.simplificarPara || null },
+    base: { nome: base.nome, tamanho: base.tamanho || 0, chaveArquivo: base.chaveArquivo || null, simplificarPara: base.simplificarPara || null, textura: base.textura || null },
     passos: [],
     posicao: 0,
     selecoes: [],

@@ -5,6 +5,7 @@
 
 import { compactar, criarMalha } from './malha.js';
 import { faixasDasPartes, todasAsPartes } from './projeto.js';
+import { coresPorVertice } from './cor-suave.js';
 
 /**
  * Reduz os índices para perto de alvoTriangulos. Devolve índices que apontam
@@ -140,6 +141,16 @@ export function simplificarMalha(Meshopt, malha, alvoTriangulos) {
   const avisos = [...malha.avisos];
   const faixas = faixasDasPartes(malha);
   const { indices, faixas: novas } = simplificarPorFaixa(Meshopt, malha, faixas, alvoTriangulos / total, { esparso: true });
+  // cor suave: os triângulos mudam; cada canto fica com a cor média do vértice
+  let corSuave = null;
+  if (malha.corSuave) {
+    const porVertice = coresPorVertice(malha);
+    corSuave = new Uint8Array(indices.length * 3);
+    for (let i = 0; i < indices.length; i++) {
+      const v = indices[i] * 3;
+      corSuave[i * 3] = porVertice[v]; corSuave[i * 3 + 1] = porVertice[v + 1]; corSuave[i * 3 + 2] = porVertice[v + 2];
+    }
+  }
   const c = compactar(malha.posicoes, indices);
   const n = indices.length / 3;
   avisos.push(`Modelo simplificado de ${total.toLocaleString('pt-BR')} para ${n.toLocaleString('pt-BR')} triângulos.`);
@@ -157,6 +168,6 @@ export function simplificarMalha(Meshopt, malha, alvoTriangulos) {
   if (malha.pinturaCor || malha.pinturaOutros) {
     avisos.push('A pintura do Bambu foi descartada ao simplificar (os triângulos mudaram). Para manter a pintura, abra o modelo completo.');
   }
-  const { posicoes: _p, indices: _i, objetos: _o, avisos: _a, pinturaCor: _c, pinturaOutros: _t, ...extras } = malha;
-  return criarMalha({ posicoes: c.posicoes, indices: c.indices, objetos, avisos, extras: { ...extras, pinturaCor: null, pinturaOutros: null, trianguloPintados: 0 } });
+  const { posicoes: _p, indices: _i, objetos: _o, avisos: _a, pinturaCor: _c, pinturaOutros: _t, corSuave: _s, ...extras } = malha;
+  return criarMalha({ posicoes: c.posicoes, indices: c.indices, objetos, avisos, extras: { ...extras, pinturaCor: null, pinturaOutros: null, trianguloPintados: 0, corSuave } });
 }

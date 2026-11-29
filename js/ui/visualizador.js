@@ -535,6 +535,8 @@ export class Visualizador {
     const pos = malhaTela.posicoes instanceof Float32Array ? malhaTela.posicoes : new Float32Array(malhaTela.posicoes);
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setIndex(new THREE.BufferAttribute(malhaTela.indices, 1));
+    // cor suave (modelos coloridos): 3 bytes por vértice, sRGB (o material converte)
+    if (malhaTela.cores && malhaTela.cores.length === pos.length) geo.setAttribute('color', new THREE.BufferAttribute(malhaTela.cores, 3, true));
     const [x0, y0, z0] = caixa.min, [x1, y1, z1] = caixa.max;
     geo.boundingBox = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
     geo.boundingSphere = geo.boundingBox.getBoundingSphere(new THREE.Sphere());
@@ -551,7 +553,7 @@ export class Visualizador {
     }
     this.caixa = caixa;
     this.trianguloNaTela = malhaTela.indices.length / 3;
-    this.bytesGpu = pos.byteLength + malhaTela.indices.byteLength;
+    this.bytesGpu = pos.byteLength + malhaTela.indices.byteLength + (geo.attributes.color ? malhaTela.cores.byteLength : 0);
     this.bytesCopia = pos === malhaTela.posicoes ? 0 : pos.byteLength;
     if (malhaTela.detalhe && malhaTela.detalhe.posicoes.length) {
       const d = malhaTela.detalhe;
@@ -601,8 +603,10 @@ export class Visualizador {
     let atual = null;
     faixas.forEach((f, k) => {
       if (!f.numTriangulos) return;
-      const a = partes[k] || { cor: '#DFE3E8' };
-      const chave = `${a.cor}|${a.fantasma ? 1 : 0}|${a.apagado ? 1 : 0}`;
+      const a = { ...(partes[k] || { cor: '#DFE3E8' }) };
+      // cor suave só onde a geometria tem a cor por vértice (a pintura fina não tem)
+      if (a.cores && !geo.attributes.color) a.cores = false;
+      const chave = `${a.cor}|${a.fantasma ? 1 : 0}|${a.apagado ? 1 : 0}|${a.cores ? 1 : 0}`;
       if (!indiceDe.has(chave)) {
         indiceDe.set(chave, materiais.length);
         materiais.push(this._material(a.cor, a));
@@ -619,11 +623,11 @@ export class Visualizador {
   }
 
   /** Material por cor, guardado para reaproveitar. */
-  _material(cor, { fantasma = false, apagado = false } = {}) {
+  _material(cor, { fantasma = false, apagado = false, cores = false } = {}) {
     if (!this._materiais) this._materiais = new Map();
-    const c = new THREE.Color(cor);
+    const c = new THREE.Color(cores ? 0xffffff : cor);
     if (apagado) c.lerp(new THREE.Color(0x6b7280), 0.65);
-    const chave = `${c.getHexString()}|${fantasma}`;
+    const chave = `${c.getHexString()}|${fantasma}|${cores}`;
     if (this._materiais.has(chave)) return this._materiais.get(chave);
     const mat = new THREE.MeshStandardMaterial({
       color: c,
@@ -634,10 +638,18 @@ export class Visualizador {
       transparent: fantasma,
       opacity: fantasma ? 0.35 : 1,
       depthWrite: !fantasma,
+      vertexColors: !!cores,
     });
     // Triângulos menores que um pixel dão normal inválida (vira ponto preto).
     // Nesse caso usamos uma normal virada para a câmera.
     mat.onBeforeCompile = (shader) => {
+      // a cor por vértice vem em sRGB (como a imagem): passa para linear, como o three espera
+      if (cores) {
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <color_vertex>',
+          '#include <color_vertex>\n#ifdef USE_COLOR\nvColor.rgb = mix( vColor.rgb / 12.92, pow( ( vColor.rgb + 0.055 ) / 1.055, vec3( 2.4 ) ), step( 0.04045, vColor.rgb ) );\n#endif',
+        );
+      }
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <normal_fragment_begin>',
         THREE.ShaderChunk.normal_fragment_begin.replace(

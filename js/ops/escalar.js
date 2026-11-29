@@ -1,0 +1,77 @@
+// Operação: mudar o tamanho da peça (etapa 1.9a).
+// Usada ao abrir um modelo com tamanho estranho (um GLB de IA vem com 1 a 2 metros;
+// um OBJ às vezes com 1 a 2 mm): o app pergunta a medida certa e escala tudo.
+//
+// Receita: { fator, antes (maior medida antes, mm), depois (maior medida pedida, mm) }
+// Cada objeto cresce/encolhe em volta do centro da base dele (a peça continua no lugar,
+// apoiada na mesa). Operação pesada: roda no worker e refaz a tela.
+// (Os conectores das próximas fases são regerados no tamanho final, sem escalar a folga.)
+
+const fmt = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
+export const FATOR_MIN = 1e-4;
+export const FATOR_MAX = 1e4;
+
+export const escalar = {
+  tipo: 'escalar',
+  editavel: true,
+  pesada: true,
+
+  rotulo(p) {
+    return p.depois ? `Tamanho: maior medida ${fmt(p.depois)} mm` : `Tamanho × ${fmt(p.fator)}`;
+  },
+
+  aplicar(malha, p) {
+    escalarMalha(malha, fatorDaReceita(p));
+    return { volta: null, tela: 'refazer', info: { fator: fatorDaReceita(p) } };
+  },
+};
+
+/** O fator da receita (pela medida pedida, quando houver). */
+export function fatorDaReceita(p) {
+  let f = Number(p.fator);
+  if (p.antes > 0 && p.depois > 0) f = p.depois / p.antes;
+  if (!(f >= FATOR_MIN && f <= FATOR_MAX)) throw new Error('Tamanho fora do possível: confira a medida.');
+  return f;
+}
+
+/** Escala cada objeto em volta do centro da base dele. Muda a malha. */
+export function escalarMalha(malha, f) {
+  const p = malha.posicoes, idx = malha.indices;
+  const feito = new Uint8Array(p.length / 3);
+  for (const o of malha.objetos) {
+    const ini = o.primeiroTriangulo * 3, fim = (o.primeiroTriangulo + o.numTriangulos) * 3;
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = ini; i < fim; i++) {
+      const v = idx[i] * 3;
+      if (p[v] < x0) x0 = p[v]; if (p[v] > x1) x1 = p[v];
+      if (p[v + 1] < y0) y0 = p[v + 1]; if (p[v + 1] > y1) y1 = p[v + 1];
+      if (p[v + 2] < z0) z0 = p[v + 2];
+    }
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    for (let i = ini; i < fim; i++) {
+      const v = idx[i];
+      if (feito[v]) continue;
+      feito[v] = 1;
+      p[v * 3] = cx + (p[v * 3] - cx) * f;
+      p[v * 3 + 1] = cy + (p[v * 3 + 1] - cy) * f;
+      p[v * 3 + 2] = z0 + (p[v * 3 + 2] - z0) * f;
+    }
+  }
+  // vértices fora de todos os objetos (não deveria haver): escala em volta da origem
+  for (let v = 0; v < feito.length; v++) {
+    if (feito[v]) continue;
+    p[v * 3] *= f; p[v * 3 + 1] *= f; p[v * 3 + 2] *= f;
+  }
+}
+
+/**
+ * O tamanho parece errado? Devolve null (está bom) ou a sugestão de maior medida em mm.
+ * maior = maior medida da peça (mm) como abriu.
+ */
+export function tamanhoSuspeito(maior) {
+  if (!(maior > 0)) return null;
+  if (maior < 3) return { motivo: 'pequena', sugestao: 100 };
+  if (maior > 1000) return { motivo: 'grande', sugestao: 100 };
+  return null;
+}

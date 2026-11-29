@@ -1,5 +1,48 @@
 # Mudanças
 
+## v0.1.0 — Etapa 1.9c: pintar e separar a cor do modelo (fecha a fase 1) (29/11/2026)
+
+- **🖌 Pintar seleção** (seção Seleção, menu de segurar, tecla **B**): a região selecionada vira **pintura do Bambu** num filamento.
+  - **Filamento**: "Novo (cor média da região)" (padrão) ou um dos filamentos que já existem.
+  - Num modelo colorido, a superfície é **dividida de verdade na linha da cor** (a mesma linha que a varinha com tolerância mostra): cada triângulo cortado vira triângulos de dentro e de fora, e o vizinho ganha o mesmo ponto, então a malha continua fechada (sem frestas, mesmo volume).
+  - Na primeira vez, o filamento 1 (o corpo) fica com a cor média do resto da peça.
+  - Passou de 4 filamentos, o app avisa (o AMS tem 4 slots).
+- **Separar seleção** (incrustação) e **Recortar seleção** num modelo colorido fazem isso sozinhos antes: completam pela cor (o lado de trás também, se "Completar pela cor" estiver ligado), dividem na linha da cor e pintam; depois separam/recortam como na 1.8/1.6. A camada sai com o contorno exato da cor, no filamento novo.
+- **O 3MF leva a lista de filamentos com as cores**: modelos que não vieram do Bambu (GLB, OBJ, PLY, STL) saem com a configuração de projeto do próprio Yuri (Bambu Lab A1, bico 0,4, `assets/presets/projeto-a1.json`, tirada do 3MF do smile) com o número certo de filamentos e as cores; num 3MF do Bambu, a lista dele cresce com o filamento novo (todos os ajustes por filamento e a matriz de purga acompanham).
+- **Na tela**, o que já virou um filamento escolhido (pintura ou camada) aparece na cor do filamento; o resto continua com a cor do modelo, para continuar selecionando.
+- Cada ação é um passo do histórico (receita com a cor tocada e a tolerância): desfazer, refazer e reabrir o projeto dão o mesmo resultado.
+- Testes novos (`testes/unidade/cor-pintar.test.mjs`): pintar a faixa do degradê (fechada, mesmo volume, área exata, cores dos filamentos), contorno exato num degradê linear, filamento existente e seleção comum, receita refaz igual, 3MF com a pintura e os 2 filamentos, separar e recortar com a linha da cor, **o "pronto" da etapa** (GLB com degradê → seleção pela tolerância → camada no 3MF, que reabre com as mesmas partes, filamentos, cores e volumes), olho da textura do rosto e completar pela cor antes de pintar. No navegador: Pintar seleção, 3MF exportado com `paint_color` e 2 filamentos, Ctrl+Z, Separar seleção.
+
+## v0.0.12 — Etapa 1.9b: varinha com tolerância (29/11/2026)
+
+- **Varinha por cor em modelos coloridos** (GLB, OBJ, PLY): toque na cor e a varinha pega os tons parecidos, crescendo pela superfície (só a região tocada, ou tudo daquela cor; só faces visíveis por padrão).
+- **Régua "Tolerância"** de 0 a 100 % (aparece na seção Seleção, modo Cor, quando o modelo tem cor própria): quanto mais alta, mais tons vizinhos ela pega. A diferença de cor é medida **como o olho enxerga** (ΔE no espaço Lab): 0 % pega só a mesma cor.
+- **Mexer na régua refaz a última varinha** na hora, no lugar do mesmo passo do histórico (sem precisar tocar de novo). Embaixo da régua aparece a **cor tocada**.
+- **Contorno exato**: a linha onde a cor passa do limite corta os triângulos **no meio**, em linha reta, e o destaque laranja mostra exatamente esse contorno. A área (cm²) conta só a parte de dentro.
+- Somar (Shift), tirar (Alt), inverter, crescer/encolher, seleções salvas, desfazer/refazer e projeto salvo funcionam com essas seleções (a cor tocada e a tolerância vão junto).
+- **Completar pela cor** (recortar e separar) segue a cor suave também pelo lado de trás.
+- Por enquanto, **Recortar** e **Separar** usam os triângulos que têm mais da metade dentro da linha da cor; na 1.9c a superfície passa a ser dividida de verdade nessa linha.
+- Onde o modelo já tem pintura do Bambu, a varinha continua usando a pintura.
+- Testes novos (`testes/unidade/cor-selecao.test.mjs`): tolerância, faixa do degradê sem o branco, contorno exato num degradê linear (área e destaque), somar/tirar/inverter com regras, formato compacto (histórico e projeto), região tocada x tudo, arredondar para as operações. No navegador: régua, varinha na faixa, histórico com a cor e a tolerância, mexer na régua refaz sem passo novo.
+
+## v0.0.11 — Etapa 1.9a: abrir modelos coloridos (29/11/2026)
+
+- **Novos formatos**: **GLB** e **glTF** (o formato dos geradores de IA, como Meshy e Tripo), **PLY** (escaneamento 3D) e **.zip** com o modelo e os arquivos dele. O OBJ agora também lê a cor.
+- **A cor do modelo aparece na tela**:
+  - cor de cada ponto (GLB, OBJ "v x y z r g b", PLY);
+  - cor do material (GLB e o "Kd" do .mtl do OBJ);
+  - **textura** (a imagem PNG/JPG/WebP do modelo).
+- **OBJ com textura** (OBJ + MTL + imagem): escolha os arquivos **juntos** (ou arraste os três) ou abra o **.zip**. O app guarda tudo num .zip só, para o histórico e o projeto reabrirem igual.
+- **Textura com detalhe**: modelos de IA costumam ter poucos triângulos e o desenho todo na imagem (o olho inteiro dentro de um triângulo). O app **divide a superfície onde a imagem muda** (sem abrir frestas na malha), até a imagem ficar bem representada. Quanto ele pode dividir depende do aparelho: até 1,2 milhão de triângulos no PC de 4 GB (modo leve), 3 milhões no S23 Ultra. Passou disso, avisa. O limite fica guardado no projeto (trocar o modo leve não muda os triângulos de um projeto já aberto).
+- **GLB comprimido** (Draco ou meshopt) também abre: o descompressor é baixado só quando o arquivo pede.
+- **Tamanho estranho**: GLB vem em metros (um boneco de IA abre com 1,8 m) e OBJ às vezes com 1 a 2 mm. Nesses casos o app **pergunta a maior medida** em mm e escala a peça em volta da base. Vira o passo **"Tamanho"** do histórico: Ctrl+Z desfaz e dá para editar a medida depois.
+- **Seção "Cor do modelo"** (Propriedades): as cores principais e **"Mostrar a cor do modelo"** (desligado, a peça aparece na cor do filamento).
+- **A cor acompanha a peça** em cortar (inclusive deitada e com pino), recortar pela cor, separar (incrustação), pôr de pé, simplificar ao abrir, desfazer, projeto salvo e arquivo .lyke. Nas tampas do corte, a cor vem da borda em volta.
+- **O 3MF exportado ainda não leva a cor** (o Bambu Studio não lê cor por ponto): ela vira pintura ou camadas nas próximas partes (1.9b e 1.9c).
+- **Modo leve**: a cor fica em arrays compactos, 9 bytes por triângulo (1 milhão de triângulos = 9 MB), e na tela 3 bytes por ponto; a imagem grande é reduzida para 2048 px no modo leve.
+- Escrito do zero (sem o GLTFLoader do three.js), direto para os arrays compactos. Decodificadores: Draco (Apache 2.0, o que vem com o three.js) e meshopt (MIT).
+- Testes novos: `testes/unidade/cor-leitores.test.mjs` (GLB com cor em float e em bytes, Draco, meshopt, dois nós com material e espelhamento, sem cor, textura do rosto com área dos olhos e da boca, orçamento, .gltf com .bin separado, OBJ com cor, OBJ + MTL + imagem, Kd, PLY texto/binário/textura) e `testes/unidade/cor-operacoes.test.mjs` (cortar no lugar e deitado com pino, recortar, separar, pôr de pé, simplificar, tela, contas de cor, tamanho). No navegador, `[cor suave]`: abrir cada formato, cores na tela, mostrar/esconder, GLB de 1,8 m → 120 mm e Ctrl+Z, arquivos escolhidos juntos e o S23 Ultra.
+
 ## v0.0.10 — Placas (29/11/2026)
 
 - **Todas as placas na tela**, lado a lado e numeradas, na mesma grade do Bambu Studio. Um 3MF com várias placas (o smile tem 3, o arco 9) agora abre com cada peça na placa dela, no lugar real; antes tudo aparecia amontoado em cima de uma mesa só.

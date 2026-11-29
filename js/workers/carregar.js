@@ -4,9 +4,13 @@
 
 import { CDN } from '../config.js';
 import { lerStl } from '../io/stl.js';
-import { lerObj } from '../io/obj.js';
+import { lerObjColorido } from '../io/obj.js';
 import { ler3mf } from '../io/3mf.js';
-import { gravar3mf } from '../io/3mf-gravar.js';
+import { lerGltf, carregarDraco } from '../io/gltf.js';
+import { lerPly } from '../io/ply.js';
+import { decodificarImagemNavegador } from '../core/textura.js';
+import { comCoresSuaves } from '../core/cor-suave.js';
+import { gravar3mf, precisaListaDeFilamentos } from '../io/3mf-gravar.js';
 import { garantirEstrutura } from '../core/projeto.js';
 import { caixaDaMalha, caixasDosObjetos, transferiveis } from '../core/malha.js';
 import { simplificarMalha } from '../core/simplificar.js';
@@ -37,6 +41,57 @@ async function obterJSZip() {
   return jszip;
 }
 
+let draco = null;
+async function obterDraco() {
+  if (!draco) {
+    const [texto, wasm] = await Promise.all([
+      fetch(CDN.dracoWrapper).then((r) => { if (!r.ok) throw new Error('sem internet?'); return r.text(); }),
+      fetch(CDN.dracoWasm).then((r) => { if (!r.ok) throw new Error('sem internet?'); return r.arrayBuffer(); }),
+    ]);
+    draco = await carregarDraco(texto, wasm);
+  }
+  return draco;
+}
+
+let meshoptDec = null;
+async function obterMeshoptDecodificador() {
+  if (!meshoptDec) {
+    const m = await import(CDN.meshoptDecodificador);
+    meshoptDec = m.MeshoptDecoder;
+    await meshoptDec.ready;
+  }
+  return meshoptDec;
+}
+
+// Formatos de modelo que podem vir dentro de um .zip (em ordem de preferência)
+const MODELOS_NO_ZIP = ['glb', 'gltf', 'obj', 'ply', 'stl', '3mf'];
+
+/**
+ * .zip com o modelo e os arquivos dele (OBJ + MTL + imagens, glTF + .bin + imagens):
+ * devolve { arquivo (o modelo, como File), ext, arquivos: Map nome -> bytes (o resto) }.
+ */
+async function abrirZip(arquivo) {
+  const JSZip = await obterJSZip();
+  const zip = await JSZip.loadAsync(arquivo);
+  const nomes = Object.keys(zip.files).filter((n) => !zip.files[n].dir && !/(^|\/)(__MACOSX|\.)/.test(n));
+  const extDe = (n) => ((/\.([a-z0-9]+)$/i.exec(n) || [])[1] || '').toLowerCase();
+  let modelo = null;
+  for (const e of MODELOS_NO_ZIP) {
+    modelo = nomes.find((n) => extDe(n) === e);
+    if (modelo) break;
+  }
+  if (!modelo) throw new Error('O .zip não tem nenhum modelo (GLB, glTF, OBJ, PLY, STL ou 3MF).');
+  const arquivos = new Map();
+  for (const n of nomes) {
+    if (n === modelo) continue;
+    // só o que o modelo pode usar: materiais, buffers e imagens
+    if (!/\.(mtl|bin|png|jpe?g|webp|bmp|gif)$/i.test(n)) continue;
+    arquivos.set(n, await zip.file(n).async('uint8array'));
+  }
+  const bytes = await zip.file(modelo).async('uint8array');
+  return { arquivo: new File([bytes], modelo.split('/').pop()), ext: extDe(modelo), arquivos };
+}
+
 /** Bibliotecas que as operações usam (o recorte usa o earcut). */
 async function carregarBibliotecasDasOperacoes() {
   if (!temBiblioteca('earcut')) {
@@ -53,7 +108,7 @@ const avisar = (id, fase, fracao) => postMessage({ id, tipo: 'progresso', fase, 
  *   ponto: chave de um ponto de restauração (modelo já pronto, no IndexedDB)
  *   guardarVolta: as receitas devolvem a volta (para o desfazer rápido continuar valendo)
  */
-async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null, ponto = null, guardarVolta = false }) {
+async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null, ponto = null, guardarVolta = false, limiteTextura = 2_000_000, ladoTextura = 4096 }) {
   let nome = arquivo ? arquivo.name || 'modelo' : 'modelo';
   let ext = (/\.([a-z0-9]+)$/i.exec(nome) || [])[1]?.toLowerCase();
   let projeto = null;
@@ -67,6 +122,7 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
     nome = arquivo.name;
     ext = (/\.([a-z0-9]+)$/i.exec(nome) || [])[1]?.toLowerCase();
     simplificarPara = projeto.base && projeto.base.simplificarPara ? projeto.base.simplificarPara : simplificarPara;
+    if (projeto.base && projeto.base.textura) ({ limite: limiteTextura, lado: ladoTextura } = projeto.base.textura);
     receitas = projeto.passos.slice(0, projeto.posicao).map((p) => ({ tipo: p.tipo, params: p.params }));
     guardarVolta = true;
   }
@@ -80,15 +136,30 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
     trianguloOriginal = malha.trianguloOriginal || malha.indices.length / 3;
   } else {
     avisar(id, 'Lendo o arquivo…', 0);
-    if (ext === '3mf') {
-      const JSZip = await obterJSZip();
-      malha = await ler3mf(arquivo, JSZip, (f) => avisar(id, 'Lendo o 3MF…', f));
-    } else {
-      let buffer = await arquivo.arrayBuffer();
-      if (ext === 'stl') malha = lerStl(buffer, (f) => avisar(id, 'Lendo o STL…', f));
-      else if (ext === 'obj') malha = lerObj(buffer, (f) => avisar(id, 'Lendo o OBJ…', f));
-      else throw new Error(`Formato .${ext || '?'} não suportado. Use STL, OBJ, 3MF ou um projeto .lyke.`);
-      buffer = null;
+    {
+      let arquivos = null;
+      if (ext === 'zip') {
+        avisar(id, 'Abrindo o .zip…', 0);
+        ({ arquivo, ext, arquivos } = await abrirZip(arquivo));
+      }
+      const cores = {
+        arquivos,
+        decodificarImagem: (b, tipo) => decodificarImagemNavegador(b, tipo, ladoTextura),
+        obterDraco,
+        obterMeshopt: obterMeshoptDecodificador,
+        orcamentoTextura: limiteTextura,
+      };
+      if (ext === '3mf') {
+        malha = await ler3mf(arquivo, await obterJSZip(), (f) => avisar(id, 'Lendo o 3MF…', f));
+      } else {
+        let buffer = await arquivo.arrayBuffer();
+        if (ext === 'stl') malha = lerStl(buffer, (f) => avisar(id, 'Lendo o STL…', f));
+        else if (ext === 'obj') malha = await lerObjColorido(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.5 ? 'Lendo o OBJ…' : 'Lendo a cor da textura…', f) });
+        else if (ext === 'glb' || ext === 'gltf') malha = await lerGltf(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.6 ? 'Lendo o modelo…' : 'Lendo a cor da textura…', f) });
+        else if (ext === 'ply') malha = await lerPly(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.6 ? 'Lendo o PLY…' : 'Lendo a cor da textura…', f) });
+        else throw new Error(`Formato .${ext || '?'} não suportado. Use STL, OBJ, 3MF, GLB, glTF, PLY, um .zip com eles ou um projeto .lyke.`);
+        buffer = null;
+      }
     }
     if (malha.indices.length === 0) throw new Error('O arquivo não tem nenhum triângulo.');
     garantirEstrutura(malha);
@@ -125,10 +196,11 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
 
 async function gerarTela(id, malha, limiteTela) {
   const precisaSimplificar = malha.indices.length / 3 > limiteTela;
-  // sem pintura e abaixo do limite: a tela usa a própria malha
-  if (!precisaSimplificar && !malha.pinturaCor) return null;
-  avisar(id, malha.pinturaCor ? 'Preparando a pintura na tela…' : 'Preparando a malha leve da tela…', 0);
-  return prepararTela(precisaSimplificar ? await obterMeshopt() : null, malha, limiteTela);
+  // sem pintura, sem cor e abaixo do limite: a tela usa a própria malha
+  if (!precisaSimplificar && !malha.pinturaCor && !malha.corSuave) return null;
+  avisar(id, malha.pinturaCor ? 'Preparando a pintura na tela…' : malha.corSuave ? 'Preparando a cor na tela…' : 'Preparando a malha leve da tela…', 0);
+  const tela = precisaSimplificar || malha.pinturaCor ? prepararTela(precisaSimplificar ? await obterMeshopt() : null, malha, limiteTela) : null;
+  return malha.corSuave ? comCoresSuaves(malha, tela) : tela;
 }
 
 /** Recebe a malha emprestada (transferida), gera a tela e devolve as duas. */
@@ -145,7 +217,13 @@ async function exportar(id, { malha, miniatura }) {
   avisar(id, 'Gravando o 3MF…', 0);
   let r;
   try {
-    r = await gravar3mf(malha, { miniatura, aoProgresso: (fase, f) => avisar(id, fase, f) });
+    let modeloProjeto = null;
+    if (precisaListaDeFilamentos(malha)) {
+      // a configuração do projeto do Yuri (A1): para GLB/OBJ/STL pintados com filamentos novos
+      const resp = await fetch(new URL('../../assets/presets/projeto-a1.json', import.meta.url));
+      if (resp.ok) modeloProjeto = await resp.json();
+    }
+    r = await gravar3mf(malha, { miniatura, modeloProjeto, aoProgresso: (fase, f) => avisar(id, fase, f) });
   } catch (erro) {
     // devolve a malha mesmo com erro, para o app não perder o modelo
     postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));

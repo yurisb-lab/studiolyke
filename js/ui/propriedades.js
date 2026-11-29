@@ -44,6 +44,7 @@ export function renderizarModelo(el, estado) {
     <p>${situacaoMesa}</p>
     ${htmlFilamentos(m)}
     ${htmlPintura(m, estado)}
+    ${htmlCorSuave(m, estado)}
     ${htmlPlacas(m)}
     ${avisos}
   `;
@@ -122,6 +123,44 @@ function htmlPintura(m, estado) {
       <button type="button" class="botao" id="pintura-trocar">Trocar</button>
     </div>
   `;
+}
+
+/** Seção "Cor do modelo" (modelos coloridos: GLB, OBJ, PLY): as cores principais e mostrar/esconder. */
+function htmlCorSuave(m, estado) {
+  if (!m.corSuave) return '';
+  const temPintura = m.pinturaCor && m.pinturaCor.resumo && m.pinturaCor.resumo.estados.length;
+  const principais = coresPrincipais(m.corSuave, 8);
+  const lista = principais.map((c) => `<li>${bolinha(c.hex)}<span>${c.hex}</span><span class="num">${c.fracao < 0.01 ? '< 1' : Math.round(c.fracao * 100)} %</span></li>`).join('');
+  return `
+    <h3>Cor do modelo</h3>
+    <p class="nota" id="info-cor-suave" data-cores="${principais.length}">Este modelo tem cor própria (de cada ponto ou da textura), que não é pintura do Bambu. O Bambu Studio não lê essa cor: para imprimir em cores, ela vira pintura ou camadas (próximas etapas).</p>
+    ${temPintura ? '' : `<label class="interruptor"><input type="checkbox" id="mostrar-pintura"${estado.mostrarPintura ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Mostrar a cor do modelo</span></label>`}
+    <p class="nota">Cores principais (parte dos cantos dos triângulos):</p>
+    <ul class="lista-cores-pintura" id="lista-cores-suaves">${lista}</ul>
+  `;
+}
+
+/** As cores que mais aparecem (agrupadas em tons próximos), da mais para a menos usada. */
+export function coresPrincipais(cor, quantas = 8) {
+  const n = cor.length / 3;
+  const conta = new Uint32Array(4096);
+  const soma = new Float64Array(4096 * 3);
+  const passo = Math.max(1, Math.floor(n / 300000)); // amostra em modelos enormes
+  let total = 0;
+  for (let i = 0; i < n; i += passo) {
+    const r = cor[i * 3], g = cor[i * 3 + 1], b = cor[i * 3 + 2];
+    const k = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+    conta[k]++; soma[k * 3] += r; soma[k * 3 + 1] += g; soma[k * 3 + 2] += b;
+    total++;
+  }
+  const grupos = [];
+  for (let k = 0; k < 4096; k++) if (conta[k]) grupos.push(k);
+  grupos.sort((a, b) => conta[b] - conta[a]);
+  const hex = (x) => Math.round(x).toString(16).padStart(2, '0').toUpperCase();
+  return grupos.slice(0, quantas).map((k) => ({
+    hex: `#${hex(soma[k * 3] / conta[k])}${hex(soma[k * 3 + 1] / conta[k])}${hex(soma[k * 3 + 2] / conta[k])}`,
+    fracao: conta[k] / total,
+  }));
 }
 
 /** Linha da pintura de uma parte (cores e área) com o botão de apagar. */

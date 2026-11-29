@@ -36,10 +36,12 @@
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
+import { LevarCores } from '../core/cor-suave.js';
+import { pintarMalha } from './pintar.js';
 import { todasAsPartes, filamentoDaParte } from '../core/projeto.js';
 import { corSimples, atualizarResumo } from '../core/pintura.js';
 import { analisar, ESTADO_MAXIMO } from '../io/pintura-bambu.js';
-import { vizinhanca, expandir, INTEIRO, MENOS, criarContexto } from '../core/selecao.js';
+import { vizinhanca, expandir, INTEIRO, MENOS, criarContexto, completarPelaCor } from '../core/selecao.js';
 import { GradeDeTriangulos } from '../core/membrana.js';
 import { ArrayCrescente } from '../core/malha.js';
 import { novoTrabalho, coord, criarVertice, triangulosDaParte, codigoNaPeca, volumeDe, areaDe, regioes } from './recortar.js';
@@ -83,6 +85,12 @@ export const incrustar = {
     if (!p.todas) {
       mascara = expandir(p.selecao, malha.indices.length / 3);
       if (!mascara) throw new Error('A seleção deste passo é de outra versão do modelo.');
+      // cor suave (modelo colorido): antes divide na linha da cor e pinta a região
+      if (p.pintar) {
+      // (completar pela cor suave antes: depois de pintar, a cor de trás já não conta)
+      if (p.completar !== false) mascara = completarPelaCor(malha, criarContexto(malha), mascara);
+      mascara = pintarMalha(malha, mascara, p.pintar).mascara;
+    }
     }
     const info = incrustarMalha(malha, mascara, opcoesDaReceita(p));
     return { volta: null, tela: 'refazer', info };
@@ -1024,7 +1032,14 @@ function montarMalha(trab, resultados) {
     if (c.length) temCodigo = true;
     codIni.push(codigos.tamanho);
   };
+  const lev = malha.corSuave ? new LevarCores(malha) : null; // cor suave acompanha os pedaços
+  const levar = (o, a, b, c) => {
+    if (!lev) return;
+    if (o < 0) { lev.semOrigem(); return; }
+    lev.de(o, coord(trab, a, 0), coord(trab, a, 1), coord(trab, a, 2), coord(trab, b, 0), coord(trab, b, 1), coord(trab, b, 2), coord(trab, c, 0), coord(trab, c, 1), coord(trab, c, 2));
+  };
   const copiarOriginal = (t) => {
+    if (lev) lev.copiar(t);
     T.push3(idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]);
     empurrarCodigo(cor ? cor.codigos.subarray(cor.inicio[t], cor.inicio[t + 1]) : []);
     if (outros) for (let i = outros.inicio[t]; i < outros.inicio[t + 1]; i++) outAtr.push1(outros.atributos[i]);
@@ -1036,6 +1051,7 @@ function montarMalha(trab, resultados) {
     for (let i = 0; i < lista.de.length; i++) {
       T.push3(lista.tris[i * 3], lista.tris[i * 3 + 1], lista.tris[i * 3 + 2]);
       const t = lista.de[i];
+      levar(t >= 0 ? w.orig[t] : -1, lista.tris[i * 3], lista.tris[i * 3 + 1], lista.tris[i * 3 + 2]);
       empurrarCodigo(pintado && t >= 0 ? codigoNaPeca(trab, w, t, r.fil) : []);
       const o = t >= 0 ? w.orig[t] : -1;
       if (outros && o >= 0) for (let q = outros.inicio[o]; q < outros.inicio[o + 1]; q++) outAtr.push1(outros.atributos[q]);
@@ -1111,6 +1127,7 @@ function montarMalha(trab, resultados) {
     }
   }
 
+  if (lev) malha.corSuave = lev.final(indicesTrab, nv);
   malha.posicoes = posicoes;
   malha.indices = indicesTrab;
   malha.objetos = objetosNovos;

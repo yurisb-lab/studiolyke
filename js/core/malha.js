@@ -151,7 +151,9 @@ export function numVertices(malha) {
 export function bytesDaMalha(malha) {
   if (!malha) return 0;
   // (a tela com pintura pode usar as posições da própria malha: posicoes = null)
-  let b = (malha.posicoes ? malha.posicoes.byteLength : 0) + malha.indices.byteLength;
+  let b = (malha.posicoes ? malha.posicoes.byteLength : 0) + (malha.indicesDaMalha ? 0 : malha.indices.byteLength);
+  if (malha.corSuave) b += malha.corSuave.byteLength;
+  if (malha.cores) b += malha.cores.byteLength; // (cor por vértice da tela)
   if (malha.pinturaOutros) b += malha.pinturaOutros.atributos.byteLength + malha.pinturaOutros.inicio.byteLength;
   if (malha.pinturaCor) b += malha.pinturaCor.codigos.byteLength + malha.pinturaCor.inicio.byteLength;
   if (malha.detalhe) b += malha.detalhe.posicoes.byteLength;
@@ -226,6 +228,8 @@ export function transferiveis(...malhas) {
     }
     if (m.detalhe) juntar(m.detalhe.posicoes);
     juntar(m.origem);
+    juntar(m.corSuave);
+    juntar(m.cores);
     if (m.arquivo3mf) for (const e of m.arquivo3mf.extras || []) juntar(e.bytes);
   }
   return lista;

@@ -10,6 +10,8 @@ Regra do projeto: só MIT, Apache 2.0, BSD, ISC, Boost e OFL (fontes). Nada de G
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) (simplificador em WASM) | 1.3.0 | MIT | Malha leve da tela e "simplificar ao abrir" | v0.0.1 |
 | [JSZip](https://github.com/Stuk/jszip) | 3.10.2 | MIT **ou** GPL-3.0, à escolha. **Usada pela opção MIT.** Inclui o pako (MIT). | Abrir o 3MF (que é um ZIP) | v0.0.1 |
 | [earcut](https://github.com/mapbox/earcut) | 3.0.2 | ISC | Triangular a tampa plana do recorte pela cor | v0.0.6 |
+| [Draco](https://github.com/google/draco) (decodificador em WASM, o que vem junto com o three.js 0.187.0) | 1.5.x (do three 0.187.0) | Apache 2.0 | Abrir GLB comprimido com Draco (carregado só quando o arquivo pede) | v0.0.11 |
+| meshoptimizer (decodificador `meshopt_decoder.mjs`) | 1.3.0 | MIT | Abrir GLB comprimido com meshopt (EXT_meshopt_compression) | v0.0.11 |
 
 Para gravar o 3MF o app usa o compressor que já vem no navegador (`CompressionStream`), sem biblioteca nova.
 
@@ -19,6 +21,7 @@ Para gravar o 3MF o app usa o compressor que já vem no navegador (`CompressionS
 | --- | --- | --- |
 | Playwright | 1.63.0 | Apache 2.0 |
 | three, meshoptimizer, jszip, earcut (mesmas versões acima, servidas do `node_modules` nos testes) | — | ver acima |
+| [draco3d](https://www.npmjs.com/package/draco3d) (codificador, para gerar o GLB comprimido dos testes) | 1.5.7 | Apache 2.0 |
 
 ## Previstas para as próximas etapas
 
@@ -31,5 +34,9 @@ A membrana do recorte pela cor (`js/core/membrana.js`, etapa 1.6) e o recorte (`
 O corte por plano, os pinos e o pôr de pé (`js/ops/cortar.js`, `js/ops/por-de-pe.js`, `js/core/corte.js`, etapa 1.7) também foram escritos do zero, sem biblioteca nova: a tampa usa a mesma membrana (earcut) e os furos são montados direto, sem booleana. O corte do Bambu Studio e do PrusaSlicer (AGPL) não foi olhado nem copiado.
 
 A leitura e a gravação da pintura do Bambu (`js/io/pintura-bambu.js`, etapa 1.3) foram escritas do zero a partir do formato do arquivo (a árvore de subdivisão em hexadecimal). Nenhum código do Bambu Studio nem do PrusaSlicer (ambos AGPL) foi copiado.
+
+Os leitores de GLB/glTF, OBJ com cor e PLY (`js/io/gltf.js`, `js/io/obj.js`, `js/io/ply.js`) e a leitura da cor da textura (`js/core/textura.js`, `js/core/cor-suave.js`, etapa 1.9) e a divisão na linha da cor com a pintura (`js/core/selecao-suave.js`, `js/ops/pintar.js`, etapas 1.9b e 1.9c) foram escritos do zero a partir das especificações públicas (glTF 2.0 da Khronos, OBJ/MTL, PLY), sem usar o GLTFLoader do three.js: assim a malha vai direto para os arrays compactos, sem uma segunda cópia.
+
+A configuração de projeto usada nos 3MF de modelos que não vieram do Bambu (`assets/presets/projeto-a1.json`) é a do próprio Yuri, tirada de um 3MF dele (Bambu Lab A1, bico 0,4 mm); são só ajustes, sem código.
 
 Ferramentas de referência como BumpMesh/stlTexturizer e three-slicer (AGPL) servem só de inspiração: nenhum código delas é copiado.

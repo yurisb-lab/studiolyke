@@ -52,7 +52,7 @@
           <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M5 17.5l22-6" stroke="var(--destaque)" stroke-width="2.4" stroke-linecap="round"/></svg>
         </span>
         <span class="nome-app"><strong>Fatiador</strong> <span class="sub">L.Y.K.E 3D</span></span>
-        <span class="versao" data-versao id="versao">v0.0.10</span>
+        <span class="versao" data-versao id="versao">v0.1.0</span>
       </div>
       <div class="topo-direita">
         <div class="grupo-historico fora-celular" role="group" aria-label="Histórico">
@@ -80,7 +80,7 @@
         <button type="button" class="ferramenta" data-acao="exportar" title="Exportar 3MF para o Bambu Studio (Ctrl+E)" disabled>
           <svg aria-hidden="true"><use href="#i-exportar"/></svg><span>Exportar 3MF</span>
         </button>
-        <p class="dica">STL, OBJ, 3MF ou projeto .lyke. No computador, dá para arrastar o arquivo para a tela. O 3MF exportado abre no Bambu Studio com as placas, os filamentos e a pintura.</p>
+        <p class="dica">STL, OBJ, 3MF, GLB, glTF, PLY ou projeto .lyke. Modelo com textura (OBJ + MTL + imagem): escolha os arquivos juntos ou um .zip. No computador, dá para arrastar o arquivo para a tela. O 3MF exportado abre no Bambu Studio com as placas, os filamentos e a pintura.</p>
       </section>
       <section id="sec-selecao">
         <h2>Seleção</h2>
@@ -168,7 +168,7 @@
         <h2>Memória</h2>
         <div id="conteudo-memoria"></div>
       </section>
-      <p class="rodape-painel">Fatiador L.Y.K.E 3D <span data-versao>v0.0.10</span></p>
+      <p class="rodape-painel">Fatiador L.Y.K.E 3D <span data-versao>v0.1.0</span></p>
     </aside>
 
     <nav class="barra-inferior" aria-label="Barra de ferramentas">
@@ -195,6 +195,18 @@
       <button type="button" id="dlg-simplificar" class="botao principal">Simplificar ao abrir</button>
       <button type="button" id="dlg-completo" class="botao">Abrir completo</button>
       <button type="button" id="dlg-cancelar" class="botao discreto">Cancelar</button>
+    </div>
+  </dialog>
+
+  <dialog id="dialogo-tamanho" class="dialogo">
+    <h2>Tamanho da peça</h2>
+    <p id="tam-texto"></p>
+    <label class="campo-tamanho"><span class="rotulo">Maior medida (mm)</span>
+      <input type="number" id="tam-medida" min="1" max="2000" step="1" inputmode="decimal"></label>
+    <p class="nota">A A1 imprime até 256 × 256 × 256 mm. Dá para mudar depois no Histórico (editar o passo "Tamanho").</p>
+    <div class="dialogo-botoes">
+      <button type="button" id="tam-usar" class="botao principal">Usar esta medida</button>
+      <button type="button" id="tam-manter" class="botao discreto">Deixar como está</button>
     </div>
   </dialog>
 
