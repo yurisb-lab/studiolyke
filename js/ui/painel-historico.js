@@ -83,6 +83,13 @@ function editor(malha, passo) {
     campos = `<label class="largo"><span class="rotulo">Peça</span><select class="seletor-filamento" data-campo="posicao">${opc('deitada', 'deitada ao lado')}${opc('no-lugar', 'no lugar (montada)')}</select></label>
       <label class="largo"><input type="checkbox" data-campo="completar"${p.completar !== false ? ' checked' : ''}> completar pela cor (lado de trás)</label>
       <label class="largo"><input type="checkbox" data-campo="fecharBuracos"${p.fecharBuracos !== false ? ' checked' : ''}> levar junto as manchas pequenas</label>`;
+  } else if (passo.tipo === 'incrustar') {
+    const dir = (v, t) => `<option value="${v}"${(p.direcao || 'normais') === v ? ' selected' : ''}>${t}</option>`;
+    const suav = (v, t) => `<option value="${v}"${(Number(p.suavizar) || 0) === v ? ' selected' : ''}>${t}</option>`;
+    campos = `<label><span class="rotulo">Profundidade (mm)</span><input type="number" class="campo-edicao" data-campo="profundidade" min="0.4" max="3" step="0.1" value="${p.profundidade ?? 1}" inputmode="decimal"></label>
+      <label><span class="rotulo">Borda (mm, + ou −)</span><input type="number" class="campo-edicao" data-campo="borda" min="-1" max="1" step="0.1" value="${p.borda || 0}" inputmode="decimal"></label>
+      <label><span class="rotulo">Direção</span><select class="seletor-filamento" data-campo="direcao">${dir('normais', 'pela peça')}${dir('z', 'eixo Z')}${dir('x', 'eixo X')}${dir('y', 'eixo Y')}</select></label>
+      <label><span class="rotulo">Suavizar borda</span><select class="seletor-filamento" data-campo="suavizar">${suav(0, 'não')}${suav(1, 'leve')}${suav(2, 'forte')}</select></label>`;
   } else if (passo.tipo === 'cortar') {
     const opc = (v, t) => `<option value="${v}"${(p.posicao || 'deitada') === v ? ' selected' : ''}>${t}</option>`;
     const pino = p.pino || {};
@@ -118,6 +125,15 @@ export function lerEditor(el, passo) {
       posicao: campo('posicao').value === 'no-lugar' ? 'no-lugar' : 'deitada',
       completar: campo('completar').checked,
       fecharBuracos: campo('fecharBuracos').checked,
+    };
+  }
+  if (passo.tipo === 'incrustar') {
+    const num = (nome, padrao, lo, hi) => { const v = Number(String(campo(nome).value).replace(',', '.')); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : padrao; };
+    return {
+      profundidade: num('profundidade', passo.params.profundidade ?? 1, 0.4, 3),
+      borda: num('borda', passo.params.borda || 0, -1, 1),
+      direcao: campo('direcao').value,
+      suavizar: Number(campo('suavizar').value) || 0,
     };
   }
   if (passo.tipo === 'cortar') {

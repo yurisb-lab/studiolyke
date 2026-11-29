@@ -6,7 +6,7 @@
 //   1 … 18     só os pedaços da pintura fina na cor (filamento) F  — borda da pintura
 //   101 … 118  o triângulo todo MENOS os pedaços na cor F           (100 + F)
 // Assim a varinha por cor guarda o contorno exato do desenho do Bambu (para a
-// incrustação da etapa 1.7) sem copiar nada da malha.
+// incrustação da etapa 1.8) sem copiar nada da malha.
 //
 // "Cor" de um lugar = o filamento que sai ali: a cor da pintura, ou, onde não há
 // pintura, o filamento da parte.

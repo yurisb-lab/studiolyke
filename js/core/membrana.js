@@ -614,6 +614,73 @@ export class GradeDeTriangulos {
     }
     return false;
   }
+
+  /** Chama f(t) para cada triângulo cuja caixa chega a menos de r do ponto (x, y, z). */
+  perto(x, y, z, r, f) {
+    const marca = ++this.pergunta;
+    const [i0, i1, j0, j1, k0, k1] = this._faixa(x - r, y - r, z - r, x + r, y + r, z + r);
+    const cx = this.caixas;
+    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const cel = i + this.nx * (j + this.ny * k);
+      for (let s = this.inicio[cel]; s < this.inicio[cel + 1]; s++) {
+        const t = this.lista[s];
+        if (this.marca[t] === marca) continue;
+        this.marca[t] = marca;
+        if (cx[t * 6 + 3] < x - r || cx[t * 6] > x + r || cx[t * 6 + 4] < y - r || cx[t * 6 + 1] > y + r || cx[t * 6 + 5] < z - r || cx[t * 6 + 2] > z + r) continue;
+        f(t);
+      }
+    }
+  }
+
+  /**
+   * Primeiro triângulo que o segmento p -> q atravessa (sem contar os que têm o
+   * vértice "ignorar"). Devolve a fração do caminho (0…1) ou Infinity.
+   * Com todos(fração, lado), avisa cada triângulo atravessado (em qualquer ordem).
+   * Serve para medir a espessura da peça embaixo de um ponto da superfície.
+   */
+  segmento(pos, p, q, ignorar = -1, todos = null) {
+    const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2];
+    const a0 = Math.min(p[0], q[0]), a1 = Math.max(p[0], q[0]);
+    const b0 = Math.min(p[1], q[1]), b1 = Math.max(p[1], q[1]);
+    const c0 = Math.min(p[2], q[2]), c1 = Math.max(p[2], q[2]);
+    const f = this.folga;
+    if (a1 < this.min[0] - f || a0 > this.max[0] + f || b1 < this.min[1] - f || b0 > this.max[1] + f || c1 < this.min[2] - f || c0 > this.max[2] + f) return Infinity;
+    const marca = ++this.pergunta;
+    const [i0, i1, j0, j1, k0, k1] = this._faixa(a0, b0, c0, a1, b1, c1);
+    const T = this.tris, cx = this.caixas;
+    let melhor = Infinity;
+    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const cel = i + this.nx * (j + this.ny * k);
+      for (let s = this.inicio[cel]; s < this.inicio[cel + 1]; s++) {
+        const t = this.lista[s];
+        if (this.marca[t] === marca) continue;
+        this.marca[t] = marca;
+        if (cx[t * 6 + 3] < a0 - f || cx[t * 6] > a1 + f || cx[t * 6 + 4] < b0 - f || cx[t * 6 + 1] > b1 + f || cx[t * 6 + 5] < c0 - f || cx[t * 6 + 2] > c1 + f) continue;
+        const u = T[t * 3], v = T[t * 3 + 1], w = T[t * 3 + 2];
+        if (u === ignorar || v === ignorar || w === ignorar) continue;
+        // Möller–Trumbore
+        const ux = pos(u, 0), uy = pos(u, 1), uz = pos(u, 2);
+        const e1x = pos(v, 0) - ux, e1y = pos(v, 1) - uy, e1z = pos(v, 2) - uz;
+        const e2x = pos(w, 0) - ux, e2y = pos(w, 1) - uy, e2z = pos(w, 2) - uz;
+        const hx = dy * e2z - dz * e2y, hy = dz * e2x - dx * e2z, hz = dx * e2y - dy * e2x;
+        const det = e1x * hx + e1y * hy + e1z * hz;
+        if (det > -1e-14 && det < 1e-14) continue;
+        const inv = 1 / det;
+        const sx = p[0] - ux, sy = p[1] - uy, sz = p[2] - uz;
+        const bu = (sx * hx + sy * hy + sz * hz) * inv;
+        if (bu < 0 || bu > 1) continue;
+        const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x;
+        const bv = (dx * qx + dy * qy + dz * qz) * inv;
+        if (bv < 0 || bu + bv > 1) continue;
+        const d = (e2x * qx + e2y * qy + e2z * qz) * inv;
+        if (!(d > 1e-9 && d <= 1)) continue;
+        // todos(fração, lado): lado > 0 = o segmento vai no sentido da normal do triângulo (sai por ele)
+        if (todos) todos(d, -det);
+        if (d < melhor) melhor = d;
+      }
+    }
+    return melhor;
+  }
 }
 
 /**

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import { nibblesParaTexto, pintarPorRegiao } from '../js/io/pintura-bambu.js';
 import { gravar3mf } from '../js/io/3mf-gravar.js';
-import { cilindro, pintada, bonecoInclinado } from './modelos-recorte.mjs';
+import { cilindro, pintada, bonecoInclinado, esferaFechada, corDoRosto } from './modelos-recorte.mjs';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 export const PASTA_GERADOS = join(aqui, 'gerados');
@@ -370,6 +370,18 @@ export async function pernaSapato3mf() {
   return bytes;
 }
 
+/** Rosto do smile (esfera branca com olhos azuis e sorriso preto em pintura fina), para a incrustação. */
+export async function rosto3mf() {
+  const m = pintada(esferaFechada(20, 120, 80), corDoRosto, 4, 4);
+  m.objetos[0].nome = 'Rosto';
+  m.objetos[0].partes[0].nome = 'Rosto';
+  m.filamentos = [{ cor: '#1A1A1A', tipo: 'PLA' }, { cor: '#1B2A6B', tipo: 'PLA' }, { cor: '#D9C49A', tipo: 'PLA' }, { cor: '#FFFFFF', tipo: 'PLA' }];
+  const { pedacos } = await gravar3mf(m);
+  const bytes = new Uint8Array(pedacos.reduce((s, p) => s + p.length, 0));
+  let o = 0; for (const p of pedacos) { bytes.set(p, o); o += p.length; }
+  return bytes;
+}
+
 export async function gerarTodos({ pesado = true } = {}) {
   mkdirSync(PASTA_GERADOS, { recursive: true });
   const gravar = (nome, dados) => {
@@ -385,6 +397,7 @@ export async function gerarTodos({ pesado = true } = {}) {
     projeto: gravar('projeto-bambu.3mf', await bambuProjeto3mf()),
     conferencia: gravar('conferencia-pintura.3mf', await conferenciaPintura3mf()),
     pernaSapato: gravar('perna-sapato.3mf', await pernaSapato3mf()),
+    rosto: gravar('rosto.3mf', await rosto3mf()),
     bonecoInclinado: gravar('boneco-inclinado.stl', stlBinario(bonecoInclinado(6))),
   };
   if (pesado) {
