@@ -1,5 +1,29 @@
 # Mudanças
 
+## v0.0.10 — Placas (29/11/2026)
+
+- **Todas as placas na tela**, lado a lado e numeradas, na mesma grade do Bambu Studio. Um 3MF com várias placas (o smile tem 3, o arco 9) agora abre com cada peça na placa dela, no lugar real; antes tudo aparecia amontoado em cima de uma mesa só.
+- **＋ Nova placa** (no fim da lista de objetos, no painel da direita; no celular, em "Propriedades").
+- **Mudar a peça de placa**: cada peça da lista tem o campo **Placa** (Placa 1, Placa 2… ou **＋ Placa nova**). A peça vai para o lugar livre mais perto do centro da placa, 3 mm longe das outras e dentro da mesa, apoiada nela.
+- **Remover placa**: botão "Remover" em cada placa (menos na placa 1). As peças dela vão para a placa 1, em lugar livre; nada se perde.
+- **Ver**: leva a câmera até a placa, com transição.
+- Como no Bambu, o número de colunas muda com o número de placas (5 placas = 3 colunas), e as peças andam junto com a placa delas.
+- **Histórico**: criar, remover e mudar de placa são passos que dá para desfazer e refazer na hora (só a receita é guardada; o desfazer devolve o quanto cada peça andou).
+- **Modo leve**: a placa é só desenho de linhas, com a mesma geometria repetida. Mudar a peça de placa só desloca a malha que já está na memória, sem cópia e sem refazer a malha leve (1 milhão de triângulos: 0,1 s).
+- **Exportar**: o 3MF sai com cada peça na placa certa e na posição certa. STL/OBJ: no primeiro uso das placas, as peças vão para a placa 1 do mesmo jeito que a exportação já fazia, então o 3MF não muda por isso.
+- Testes novos: `testes/unidade/placas.test.mjs` (grade igual à do Bambu conferida no arco e no smile, lugar livre, STL sem mudar o 3MF, mudar de placa e reabrir, desfazer, 5 placas com 3 colunas, remover sem encostar, tênis do smile para a placa 1, receitas reaplicadas, rótulos) e, no navegador, `[placas]` (placa nova numa peça, histórico, Ctrl+Z/Ctrl+Y, criar e remover, "Ver", exportar com 2 placas, remover traz a peça de volta, pintura fina e modelo de 1 milhão andando junto, smile com 3 placas).
+
+## v0.0.9 — Navegação da câmera (29/11/2026)
+
+- **Girar em volta do ponto tocado**: arrastar com um dedo ou com o botão esquerdo gira a vista em volta do ponto da peça onde você encostou, e esse ponto fica parado na tela (uma bolinha laranja mostra o centro do giro). Fora da peça, gira em volta do centro dela. Antes o centro do giro "andava" com o zoom e com o arrastar, e a peça voava para fora da tela.
+- **Duplo clique / toque duplo centraliza ali**: a vista vai suavemente até o ponto tocado e passa a girar em volta dele. Ótimo para olhar de perto um olho, uma letra, um encaixe. No modo corte, cada toque continua pondo o plano.
+- **Enquadrar a seleção**: com algo selecionado, **F**, o botão **Enquadrar** e o menu de segurar ("Enquadrar a seleção") aproximam e centralizam só a seleção. Sem seleção, enquadram a peça inteira.
+- **Botão "achar a peça"** no canto de baixo da área 3D (44 px). Se a peça sair da tela, ele fica laranja com o texto "Achar a peça" e a traz de volta.
+- **A peça não some ao chegar perto ou longe**: o corte de perto/longe da câmera se ajusta a cada movimento (dá para chegar a 0,5 mm da superfície).
+- **Transições suaves** (~0,3 s) ao enquadrar e trocar de vista (de cima, de frente, de lado, 3D); mais curtas no modo leve e nenhuma com "reduzir movimento" ligado no aparelho.
+- Arrastar a vista: botão direito ou **Shift + botão esquerdo** (mouse), dois dedos (toque). O toque rápido (varinha) espera ~0,3 s para saber se vem o segundo toque.
+- Testes novos no navegador (`[navegação da câmera]` e S23): ponto embaixo do mouse, girar depois de dar zoom num canto sem perder a peça (o ponto tocado fica a 0 px), duplo clique e toque duplo centralizam sem selecionar, 0,5 mm da superfície sem cortar, peça fora da tela → botão em destaque → volta, tecla 7 com transição, F com e sem seleção.
+
 ## v0.0.8 — Etapa 1.8: separar por cor (incrustação) (29/11/2026)
 
 - **"◧ Separar seleção"**: a cor selecionada (o olho, o sorriso, o cabedal do tênis) vira uma **camada** que segue a superfície da peça, e o corpo ganha **só um rebaixo** com o formato exato dela. Nada atravessa o modelo. Fica na seção "Seleção" (em "Ferram." no celular), na barrinha sobre a peça (◧), no menu de segurar e no **Ctrl+Shift+X**.

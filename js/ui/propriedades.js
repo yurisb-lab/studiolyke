@@ -166,7 +166,16 @@ function seletor(m, io, ip, nomeParte) {
     <select class="seletor-filamento" data-objeto="${io}" data-parte="${ip}" aria-label="Filamento de ${esc(nomeParte)}">${opcoes}</select></label>`;
 }
 
-function htmlObjeto(m, io, indices) {
+/** Em que placa a peça está (a última opção cria uma placa nova). */
+function seletorPlaca(m, io, ip) {
+  let opcoes = '';
+  m.placas.forEach((pl, k) => { opcoes += `<option value="${k}"${k === ip ? ' selected' : ''}>Placa ${k + 1}</option>`; });
+  opcoes += `<option value="${m.placas.length}">＋ Placa nova</option>`;
+  return `<label class="placa-da-peca"><span class="nota">Placa</span>
+    <select class="seletor-filamento seletor-placa" data-objeto="${io}" aria-label="Placa de ${esc(m.objetos[io].nome)}">${opcoes}</select></label>`;
+}
+
+function htmlObjeto(m, io, indices, ip = -1) {
   const o = m.objetos[io];
   const medidas = o.tamanho ? `<span class="nota">${o.tamanho.map((v) => Math.round(v)).join(' × ')} mm</span>` : '';
   const fora = o.imprimivel === false ? ' <span class="nota">(não imprime)</span>' : '';
@@ -174,6 +183,7 @@ function htmlObjeto(m, io, indices) {
   if (normais === 1) {
     return `<li class="objeto" data-objeto="${io}">
       <div class="linha"><span class="nome">${esc(o.nome)}${fora} ${medidas}</span>${seletor(m, io, 0, o.nome)}</div>
+      <div class="linha linha-placa">${seletorPlaca(m, io, ip)}</div>
       ${htmlPinturaDaParte(m, indices.get(`${io}:0`))}
     </li>`;
   }
@@ -183,6 +193,7 @@ function htmlObjeto(m, io, indices) {
   }).join('');
   return `<li class="objeto" data-objeto="${io}">
     <div class="linha"><span class="nome">${esc(o.nome)}${fora} ${medidas}</span><span class="num">${o.partes.length} partes</span></div>
+    <div class="linha linha-placa">${seletorPlaca(m, io, ip)}</div>
     <ul class="lista-partes">${partes}</ul>
   </li>`;
 }
@@ -190,11 +201,11 @@ function htmlObjeto(m, io, indices) {
 function htmlPlacas(m) {
   let mostrados = 0;
   const indicesPartes = indicesDasPartes(m);
-  const lista = (indices) => {
+  const lista = (indices, ip = -1) => {
     let html = '';
     for (const io of indices) {
       if (mostrados >= MAX_OBJETOS) break;
-      html += htmlObjeto(m, io, indicesPartes);
+      html += htmlObjeto(m, io, indicesPartes, ip);
       mostrados++;
     }
     return html;
@@ -203,14 +214,19 @@ function htmlPlacas(m) {
   const fora = m.objetos.map((_, i) => i).filter((i) => !naPlaca.has(i));
   let html = `<h3>${m.placas.length > 1 ? `Placas (${m.placas.length})` : 'Placa'} · ${m.objetos.length} objeto${m.objetos.length > 1 ? 's' : ''}</h3>`;
   for (const [ip, pl] of m.placas.entries()) {
-    const titulo = `Placa ${pl.id || ip + 1}${pl.nome ? ` · ${esc(pl.nome)}` : ''}${pl.bloqueada ? ' <span class="nota">(travada)</span>' : ''}`;
-    html += `<div class="placa" data-placa="${ip}"><h4>${titulo} <span class="nota">${pl.objetos.length} objeto${pl.objetos.length === 1 ? '' : 's'}</span></h4>
-      <ul class="lista-objetos">${lista(pl.objetos)}</ul></div>`;
+    const titulo = `Placa ${ip + 1}${pl.nome ? ` · ${esc(pl.nome)}` : ''}${pl.bloqueada ? ' <span class="nota">(travada)</span>' : ''}`;
+    const remover = ip > 0
+      ? `<button type="button" class="botao discreto pequeno" data-placa-remover="${ip}" title="Remover a placa ${ip + 1} (as peças vão para a placa 1)" aria-label="Remover a placa ${ip + 1}">Remover</button>`
+      : '';
+    html += `<div class="placa" data-placa="${ip}"><h4><span>${titulo} <span class="nota">${pl.objetos.length} objeto${pl.objetos.length === 1 ? '' : 's'}</span></span>
+      <span class="acoes-placa"><button type="button" class="botao discreto pequeno" data-placa-ver="${ip}" aria-label="Ver a placa ${ip + 1}">Ver</button>${remover}</span></h4>
+      <ul class="lista-objetos">${lista(pl.objetos, ip)}</ul>${pl.objetos.length ? '' : '<p class="nota placa-vazia">Placa vazia: escolha "Placa" numa peça para trazê-la para cá.</p>'}</div>`;
   }
   if (fora.length) {
     html += `<div class="placa"><h4>Fora das placas <span class="nota">${fora.length}</span></h4><ul class="lista-objetos">${lista(fora)}</ul></div>`;
   }
   if (m.objetos.length > mostrados) html += `<p class="nota">e mais ${m.objetos.length - mostrados} objetos…</p>`;
+  html += '<button type="button" class="botao nova-placa" data-placa-nova>＋ Nova placa</button>';
   return html;
 }
 

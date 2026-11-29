@@ -3,7 +3,8 @@
 import { VERSAO } from './config.js';
 import { medirCapacidade, perfilEmUso } from './core/capacidade.js';
 import { estimarAbertura, usoAtual, formatarMB, formatarTriangulos, extensao, FORMATOS, MB } from './core/memoria.js';
-import { bytesDaMalha, transferiveis } from './core/malha.js';
+import { bytesDaMalha, transferiveis, caixaDaMalha } from './core/malha.js';
+import { noEspacoDaPlaca } from './core/placas.js';
 import { aparenciaDasPartes, faixasDasPartes, corDoFilamento, todasAsPartes, rotuloFilamento, filamentoDaParte, numFilamentos } from './core/projeto.js';
 import * as armazenamento from './core/armazenamento.js';
 import { Historico } from './core/historico.js';
@@ -100,11 +101,12 @@ async function iniciar() {
 
   paineis = iniciarPaineis();
   menu = criarMenuContexto(() => [
-    { texto: 'Enquadrar a peça', acao: () => visualizador.enquadrar() },
-    { texto: 'Vista de cima', acao: () => visualizador.enquadrar('cima') },
-    { texto: 'Vista de frente', acao: () => visualizador.enquadrar('frente') },
-    { texto: 'Vista de lado', acao: () => visualizador.enquadrar('lado') },
-    { texto: 'Vista 3D', acao: () => visualizador.enquadrar('iso') },
+    ...(caixaDaSelecao() ? [{ texto: 'Enquadrar a seleção', acao: () => enquadrarAgora() }] : []),
+    { texto: 'Enquadrar a peça', acao: () => enquadrarAgora({ peca: true }) },
+    { texto: 'Vista de cima', acao: () => mudarVista('cima') },
+    { texto: 'Vista de frente', acao: () => mudarVista('frente') },
+    { texto: 'Vista de lado', acao: () => mudarVista('lado') },
+    { texto: 'Vista 3D', acao: () => mudarVista('iso') },
     '-',
     ...(estado.historico.podeDesfazer ? [{ texto: 'Desfazer', acao: desfazer }] : []),
     ...(estado.historico.podeRefazer ? [{ texto: 'Refazer', acao: refazer }] : []),
@@ -131,14 +133,22 @@ async function iniciar() {
       // toque rápido = varinha mágica
       usarVarinha(t);
     },
+    // toque duplo = centraliza a vista ali (no corte, cada toque põe o plano)
+    esperarDuplo: () => !estado.corte.ativo && !!estado.malha,
+    aoToqueDuplo: (t) => {
+      if (modoGaveta()) paineis.fechar();
+      const p = visualizador.pontoNaTela(t.x, t.y);
+      if (p) visualizador.centralizarEm(p);
+      else enquadrarAgora();
+    },
     aoSegurar: ({ x, y }) => menu.abrir(x, y),
   });
 
   ligarAtalhos({
     abrir: escolherArquivo,
     exportar: exportar3mf,
-    enquadrar: () => visualizador.enquadrar(),
-    vista: (v) => visualizador.enquadrar(v),
+    enquadrar: () => enquadrarAgora(),
+    vista: (v) => mudarVista(v),
     pintura: () => { if (temPintura()) mudarMostrarPintura(!estado.mostrarPintura); },
     desfazer,
     refazer,
@@ -180,6 +190,7 @@ async function iniciar() {
     estado, visualizador, abrirArquivo, mudarModoLeve, exportar3mf, mudarMostrarPintura, trocarPintura,
     mudarFilamento, desfazer, refazer, irPara, salvarAgora, usarVarinha, usarLaco, ajustarSelecao,
     mudarOpcaoSelecao, salvarSelecao, usarSelecaoSalva, recortarSelecao, incrustarSelecao, versao: VERSAO,
+    enquadrarAgora, caixaDaSelecao, aplicarPlacas,
     corte: {
       ligar: ligarModoCorte, sair: sairDoCorte, tocar: tocarNoCorte, mover: moverPlano, eixo: mudarEixoCorte,
       girar: girarCorte, cortar: cortarAgora, comando: aplicarComandoCorte, opcoes: mudarOpcaoCorte,
@@ -215,8 +226,9 @@ function ligarBotoes() {
       else if (acao === 'salvar-projeto') salvarProjetoAgora();
       else if (acao === 'projetos') abrirListaProjetos();
       else if (acao === 'baixar-projeto') baixarProjetoAtual();
-      else if (acao === 'enquadrar') visualizador.enquadrar();
-      else if (acao.startsWith('vista-')) visualizador.enquadrar(acao.slice(6));
+      else if (acao === 'enquadrar') enquadrarAgora();
+      else if (acao === 'achar-peca') enquadrarAgora({ peca: true });
+      else if (acao.startsWith('vista-')) mudarVista(acao.slice(6));
       if (modoGaveta() && b.closest('.painel')) paineis.fechar();
     });
   });
@@ -232,6 +244,11 @@ function ligarBotoes() {
     }
     const sel = e.target.closest('.seletor-filamento[data-objeto]');
     if (sel) mudarFilamento(Number(sel.dataset.objeto), Number(sel.dataset.parte), Number(sel.value));
+    const placa = e.target.closest('.seletor-placa[data-objeto]');
+    if (placa) {
+      const io = Number(placa.dataset.objeto), ip = Number(placa.value);
+      aplicarPlacas({ acao: 'mover', objeto: io, placa: ip, nome: estado.malha.objetos[io].nome, nova: ip === estado.malha.placas.length });
+    }
   });
   $('painel-propriedades').addEventListener('click', (e) => {
     if (e.target.closest('#pintura-trocar')) {
@@ -241,6 +258,15 @@ function ligarBotoes() {
     }
     const apagar = e.target.closest('[data-apagar-pintura]');
     if (apagar) apagarPinturaDaParte(Number(apagar.dataset.apagarPintura));
+    // placas
+    if (e.target.closest('[data-placa-nova]')) aplicarPlacas({ acao: 'nova' });
+    const remover = e.target.closest('[data-placa-remover]');
+    if (remover) aplicarPlacas({ acao: 'remover', placa: Number(remover.dataset.placaRemover) });
+    const ver = e.target.closest('[data-placa-ver]');
+    if (ver) {
+      if (modoGaveta()) paineis.fechar();
+      visualizador.enquadrarPlaca(Number(ver.dataset.placaVer), { animar: true });
+    }
   });
   ligarHistorico();
   ligarProjetos();
@@ -379,7 +405,7 @@ async function carregar({ arquivo, simplificarPara = null, receitas = null, pont
     estado.caixa = r.caixa;
     estado.limiteDaTela = estado.perfil.limiteTela;
     estado.versaoTela++;
-    visualizador.mostrar(telaParaMostrar(), r.caixa, aparencia());
+    mostrarModelo(telaParaMostrar(), r.caixa, aparencia());
     if (novo) visualizador.enquadrar('iso');
     else mostrarDestaque();
     corteDepoisDeMudarModelo(novo);
@@ -482,7 +508,7 @@ async function refazerTelaSePreciso(forcar = false) {
   if (tri <= limite && !m.pinturaCor) {
     estado.tela = null;
     estado.versaoTela++;
-    visualizador.mostrar(m, estado.caixa, aparencia());
+    mostrarModelo(m, estado.caixa, aparencia());
     mostrarDestaque();
     return;
   }
@@ -495,7 +521,7 @@ async function refazerTelaSePreciso(forcar = false) {
     estado.tela = r.tela;
     estado.limiteDaTela = limite;
     estado.versaoTela++;
-    visualizador.mostrar(telaParaMostrar(), estado.caixa, aparencia());
+    mostrarModelo(telaParaMostrar(), estado.caixa, aparencia());
     mostrarDestaque();
   } catch (erro) {
     avisar(`Não consegui refazer a malha da tela: ${erro.message}. Abra o modelo de novo.`, 'erro', 0);
@@ -530,6 +556,73 @@ function aparencia() {
 }
 
 /** O que vai para a tela: a malha leve, ou a completa (a tela com pintura pode usar as posições dela). */
+/** Mostra o modelo na tela com as placas certas (quantas e se a peça já está no espaço da placa). */
+function mostrarModelo(tela, caixa, ap) {
+  const m = estado.malha;
+  visualizador.definirLayout({ placas: m && m.placas ? m.placas.length : 1, espacoDaPlaca: !!m && noEspacoDaPlaca(m) });
+  visualizador.mostrar(tela, caixa, ap);
+}
+
+/**
+ * Peças que andaram (placas): desloca a malha leve da tela junto, sem refazê-la,
+ * e mostra de novo. movimentos = [{ objeto, d: [dx, dy, dz] }].
+ */
+function moverNaTela(movimentos) {
+  const m = estado.malha, t = estado.tela;
+  if (!m) return;
+  if (movimentos && movimentos.length && t) {
+    const partes = todasAsPartes(m);
+    const desloc = new Map(movimentos.map((x) => [x.objeto, x.d]));
+    const deslocDaFaixa = (f, k) => {
+      const parte = partes[f.parte ?? k];
+      return parte ? desloc.get(parte.indiceObjeto) : null;
+    };
+    if (t.posicoes && t.posicoes !== m.posicoes && t.faixas) {
+      const marca = new Uint8Array(t.posicoes.length / 3);
+      t.faixas.forEach((f, k) => {
+        const d = deslocDaFaixa(f, k);
+        if (!d) return;
+        const fim = (f.primeiroTriangulo + f.numTriangulos) * 3;
+        for (let i = f.primeiroTriangulo * 3; i < fim; i++) {
+          const v = t.indices[i];
+          if (marca[v]) continue;
+          marca[v] = 1;
+          t.posicoes[v * 3] += d[0]; t.posicoes[v * 3 + 1] += d[1]; t.posicoes[v * 3 + 2] += d[2];
+        }
+      });
+    }
+    if (t.detalhe) {
+      const pd = t.detalhe.posicoes;
+      t.detalhe.faixas.forEach((f, k) => {
+        const d = deslocDaFaixa(f, k);
+        if (!d) return;
+        const fim = (f.primeiroTriangulo + f.numTriangulos) * 9;
+        for (let i = f.primeiroTriangulo * 9; i < fim; i += 3) { pd[i] += d[0]; pd[i + 1] += d[1]; pd[i + 2] += d[2]; }
+      });
+    }
+  }
+  estado.caixa = caixaDaMalha(m);
+  corteDepoisDeMudarModelo(false);
+  mostrarModelo(telaParaMostrar(), estado.caixa, aparencia());
+  mostrarDestaque();
+}
+
+/** Placas: nova, remover, mudar peça de placa (entra no histórico). */
+function aplicarPlacas(params) {
+  const m = estado.malha;
+  if (!m || estado.ocupado) return false;
+  try {
+    aplicarOperacao('placas', params);
+  } catch (erro) {
+    avisar(erro.message, 'aviso', 6000);
+    return false;
+  }
+  // mostra a placa que mudou
+  const alvo = params.acao === 'nova' ? m.placas.length - 1 : params.acao === 'remover' ? 0 : params.placa;
+  visualizador.enquadrarPlaca(Math.min(alvo, m.placas.length - 1), { animar: true });
+  return true;
+}
+
 function telaParaMostrar() {
   const m = estado.malha, t = estado.tela;
   if (!t) return m;
@@ -672,7 +765,7 @@ async function exportar3mf() {
     estado.malha = r.malha;
     // Sem malha leve, a tela usava os próprios dados da malha: mostra de novo.
     if (!estado.tela || !estado.tela.posicoes) {
-      visualizador.mostrar(telaParaMostrar(), estado.caixa, aparencia());
+      mostrarModelo(telaParaMostrar(), estado.caixa, aparencia());
       mostrarDestaque();
     }
     if (r.erro) throw new Error(r.erro);
@@ -747,6 +840,7 @@ function aplicarOperacao(tipo, params) {
   const op = operacao(tipo);
   if (op.naTela && estado.tela) op.naTela(estado.tela, params);
   estado.editando = null;
+  if (resultado && resultado.movimentos) moverNaTela(resultado.movimentos);
   recolorir();
   depoisDeMudar();
   return resultado;
@@ -796,7 +890,8 @@ async function irPara(alvo) {
       const op = operacao(passo.tipo);
       try {
         if (acao === 'desfazer') {
-          op.desfazer(estado.malha, passo.params, passo.volta);
+          const r = op.desfazer(estado.malha, passo.params, passo.volta);
+          if (r && r.movimentos) moverNaTela(r.movimentos);
           if (op.naTela && estado.tela && !restaurarTela(passo.telaAntes)) refazerATela = true;
           passo.volta = null; // no "refazer" a receita é aplicada de novo
           passo.voltaBytes = 0;
@@ -808,6 +903,7 @@ async function irPara(alvo) {
           passo.telaAntes = antes;
           passo.erro = null;
           if (op.naTela && estado.tela) op.naTela(estado.tela, passo.params);
+          if (r.movimentos) moverNaTela(r.movimentos);
         }
       } catch (erro) {
         passo.erro = erro.message;
@@ -933,6 +1029,40 @@ function contextoSelecao() {
 function toleranciaVisivel() {
   const t = estado.caixa ? Math.hypot(...estado.caixa.tamanho) : 100;
   return estado.tela && estado.tela.posicoes ? Math.max(0.3, t * 0.004) : Math.max(0.05, t * 0.0005);
+}
+
+// --- câmera -------------------------------------------------------------------
+
+/** Caixa (min/max, mm) dos triângulos selecionados, ou null. */
+function caixaDaSelecao() {
+  const m = estado.malha, mask = estado.sel.mascara;
+  if (!m || !mask) return null;
+  const p = m.posicoes, idx = m.indices;
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (let t = 0; t < mask.length; t++) {
+    if (!mask[t]) continue;
+    for (let k = 0; k < 3; k++) {
+      const v = idx[t * 3 + k] * 3;
+      for (let e = 0; e < 3; e++) {
+        const x = p[v + e];
+        if (x < min[e]) min[e] = x;
+        if (x > max[e]) max[e] = x;
+      }
+    }
+  }
+  return Number.isFinite(min[0]) ? { min, max } : null;
+}
+
+/** Enquadrar (F, botão, menu): a seleção, se houver; senão a peça inteira. Com transição. */
+function enquadrarAgora({ peca = false } = {}) {
+  const c = peca ? null : caixaDaSelecao();
+  if (c) visualizador.enquadrarCaixa(c.min, c.max, { animar: true });
+  else visualizador.enquadrar(undefined, { animar: true });
+}
+
+/** Vistas prontas (de cima, de frente, de lado, 3D): sempre a peça inteira. */
+function mudarVista(v) {
+  visualizador.enquadrar(v, { animar: true });
 }
 
 function vistaSelecao() {
@@ -1333,7 +1463,7 @@ async function executarPesada(tipo, params, texto) {
     if (r.erro) {
       // não deu: o modelo volta como estava
       if (!estado.tela || !estado.tela.posicoes) {
-        visualizador.mostrar(telaParaMostrar(), estado.caixa, aparencia());
+        mostrarModelo(telaParaMostrar(), estado.caixa, aparencia());
         mostrarDestaque();
         atualizarPreviaCorte();
       }
@@ -1348,7 +1478,7 @@ async function executarPesada(tipo, params, texto) {
     estado.sel.ctx = null;
     estado.editando = null;
     visualizador.limparSelecao();
-    visualizador.mostrar(telaParaMostrar(), r.caixa, aparencia());
+    mostrarModelo(telaParaMostrar(), r.caixa, aparencia());
     if (params.posicao === 'deitada' || tipo === 'por-de-pe') visualizador.enquadrar();
     corteDepoisDeMudarModelo(false);
     const passo = estado.historico.registrarFeito(tipo, params, {});

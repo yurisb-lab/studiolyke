@@ -1,0 +1,152 @@
+// Operação: placas (as mesas do Bambu Studio).
+// Receita:
+//   { acao: 'nova' }                               cria uma placa vazia no fim
+//   { acao: 'remover', placa }                     remove a placa (índice ≥ 1); as peças vão para a placa 1
+//   { acao: 'mover', objeto, placa, nome }         leva a peça para a placa (placa = nº de placas: cria uma nova)
+// As peças só andam (translação): a volta guarda o quanto cada uma andou, e o
+// desfazer é na hora. O app desloca a malha da tela junto (movimentos).
+
+import { IMPRESSORA } from '../config.js';
+import {
+  origemPlaca, deslocarObjeto, levarParaPlaca, caixaDoObjeto, acharLugar,
+} from '../core/placas.js';
+
+export const placas = {
+  tipo: 'placas',
+  editavel: false,
+
+  rotulo(p) {
+    if (p.acao === 'nova') return 'Nova placa';
+    if (p.acao === 'remover') return `Placa ${p.placa + 1} removida (peças na placa 1)`;
+    return `${p.nome || 'Peça'} → ${p.nova ? 'placa nova' : `placa ${p.placa + 1}`}`;
+  },
+
+  aplicar(malha, p) {
+    const objetos = malha.objetos;
+    const volta = {
+      placas: copiarPlacas(malha.placas),
+      matrizes: objetos.map((o) => o.matriz),
+      montagens: objetos.map((o) => o.montagem || null),
+      d: new Float64Array(objetos.length * 3),
+    };
+    const mover = (io, d) => {
+      deslocarObjeto(malha, io, d);
+      volta.d[io * 3] += d[0]; volta.d[io * 3 + 1] += d[1]; volta.d[io * 3 + 2] += d[2];
+    };
+    try {
+      // STL/OBJ: primeiro tudo vai para o espaço da placa (como a exportação faria)
+      levarParaPlaca(malha, mover);
+      if (p.acao === 'nova') novaPlaca(malha, mover);
+      else if (p.acao === 'remover') removerPlaca(malha, p.placa, mover);
+      else if (p.acao === 'mover') moverParaPlaca(malha, p.objeto, p.placa, mover);
+      else throw new Error(`Ação de placa desconhecida: ${p.acao}`);
+    } catch (erro) {
+      placas.desfazer(malha, p, volta);
+      throw erro;
+    }
+    return { volta, voltaBytes: volta.d.byteLength + 256, movimentos: movimentosDe(volta.d, 1), tela: 'mover' };
+  },
+
+  desfazer(malha, p, volta) {
+    const pos = malha.posicoes, idx = malha.indices;
+    const marca = new Uint8Array(pos.length / 3);
+    malha.objetos.forEach((o, io) => {
+      const dx = -volta.d[io * 3], dy = -volta.d[io * 3 + 1], dz = -volta.d[io * 3 + 2];
+      if (dx || dy || dz) {
+        marca.fill(0);
+        const fim = (o.primeiroTriangulo + o.numTriangulos) * 3;
+        for (let k = o.primeiroTriangulo * 3; k < fim; k++) marca[idx[k]] = 1;
+        for (let v = 0; v < marca.length; v++) {
+          if (!marca[v]) continue;
+          pos[v * 3] += dx; pos[v * 3 + 1] += dy; pos[v * 3 + 2] += dz;
+        }
+      }
+      o.matriz = volta.matrizes[io];
+      o.montagem = volta.montagens[io];
+    });
+    malha.placas = copiarPlacas(volta.placas);
+    return { movimentos: movimentosDe(volta.d, -1), tela: 'mover' };
+  },
+};
+
+function copiarPlacas(lista) {
+  return (lista || []).map((pl) => ({ ...pl, objetos: [...pl.objetos], config: (pl.config || []).map((x) => [...x]) }));
+}
+
+function movimentosDe(d, sinal) {
+  const r = [];
+  for (let io = 0; io < d.length / 3; io++) {
+    if (d[io * 3] || d[io * 3 + 1] || d[io * 3 + 2]) r.push({ objeto: io, d: [sinal * d[io * 3], sinal * d[io * 3 + 1], sinal * d[io * 3 + 2]] });
+  }
+  return r;
+}
+
+/**
+ * Troca a lista de placas e leva as peças de cada placa para o novo lugar dela
+ * (o número de colunas do Bambu muda com o número de placas).
+ * antigas[i] = índice antigo da placa que agora está na posição i.
+ */
+function reorganizar(malha, novas, antigas, nAntes, mover) {
+  const nDepois = novas.length;
+  novas.forEach((pl, i) => {
+    const j = antigas[i];
+    if (j == null || j < 0) return;
+    const a = origemPlaca(j, nAntes), b = origemPlaca(i, nDepois);
+    const d = [b[0] - a[0], b[1] - a[1], 0];
+    if (!d[0] && !d[1]) return;
+    for (const io of pl.objetos) mover(io, d);
+  });
+  // o Bambu numera as placas em ordem; ajustes que apontam para arquivos da placa antiga saem
+  novas.forEach((pl, i) => {
+    if (pl.id !== i + 1) {
+      pl.config = (pl.config || []).filter(([, v]) => !/^Metadata\//.test(String(v)));
+      pl.id = i + 1;
+    }
+  });
+  malha.placas = novas;
+}
+
+function novaPlaca(malha, mover) {
+  const n = malha.placas.length;
+  const novas = copiarPlacas(malha.placas);
+  novas.push({ id: n + 1, nome: '', bloqueada: false, objetos: [], config: [] });
+  reorganizar(malha, novas, novas.map((_, i) => (i < n ? i : -1)), n, mover);
+}
+
+function removerPlaca(malha, ip, mover) {
+  const n = malha.placas.length;
+  if (!(ip >= 1 && ip < n)) throw new Error(ip === 0 ? 'A placa 1 não pode ser removida.' : 'Essa placa não existe mais.');
+  const levar = [...malha.placas[ip].objetos];
+  const novas = copiarPlacas(malha.placas.filter((_, i) => i !== ip));
+  const antigas = malha.placas.map((_, i) => i).filter((i) => i !== ip);
+  reorganizar(malha, novas, antigas, n, mover);
+  // as peças da placa removida (ainda no lugar antigo) vão para a placa 1
+  for (const io of levar) colocarNaPlaca(malha, io, 0, mover);
+}
+
+function moverParaPlaca(malha, io, ip, mover) {
+  if (!malha.objetos[io]) throw new Error('Essa peça não existe mais.');
+  let n = malha.placas.length;
+  if (ip === n) {
+    novaPlaca(malha, mover);
+    n++;
+  }
+  if (!(ip >= 0 && ip < n)) throw new Error('Essa placa não existe mais.');
+  const atual = malha.placas.findIndex((pl) => pl.objetos.includes(io));
+  if (atual === ip) return;
+  for (const pl of malha.placas) pl.objetos = pl.objetos.filter((x) => x !== io);
+  colocarNaPlaca(malha, io, ip, mover);
+}
+
+/** Põe a peça num lugar livre da placa ip (o mais perto do centro) e a registra nela. */
+function colocarNaPlaca(malha, io, ip, mover) {
+  const pl = malha.placas[ip];
+  const n = malha.placas.length;
+  const origem = origemPlaca(ip, n);
+  const c = caixaDoObjeto(malha, io);
+  const sx = c.max[0] - c.min[0], sy = c.max[1] - c.min[1];
+  const ocupadas = pl.objetos.filter((x) => x !== io).map((x) => caixaDoObjeto(malha, x));
+  const lugar = acharLugar(origem, sx, sy, ocupadas) || [origem[0] + IMPRESSORA.mesaX / 2, origem[1] + IMPRESSORA.mesaY / 2];
+  mover(io, [lugar[0] - (c.min[0] + c.max[0]) / 2, lugar[1] - (c.min[1] + c.max[1]) / 2, -c.min[2]]);
+  pl.objetos = [...pl.objetos.filter((x) => x !== io), io].sort((a, b) => a - b);
+}

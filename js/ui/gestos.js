@@ -1,18 +1,49 @@
 // Gestos na área 3D (Pointer Events: mouse, dedo e caneta).
 // Girar, zoom e arrastar ficam com os controles do three.js:
-//   um dedo gira, pinça dá zoom, dois dedos arrastam.
+//   um dedo gira (em volta do ponto tocado, ver visualizador.js), pinça dá zoom, dois dedos arrastam.
 // Aqui ficam os gestos do app:
 //   toque rápido -> aoToque  (a varinha mágica)
+//   toque duplo  -> aoToqueDuplo (centraliza a vista ali)
 //   segurar      -> aoSegurar (abre o menu)
+// Com o toque duplo ligado (esperarDuplo() = true), o toque rápido espera um
+// instante para saber se vem o segundo toque.
 
 const TEMPO_TOQUE = 300; // ms
 const TEMPO_SEGURAR = 550; // ms
 const FOLGA_MOVIMENTO = 10; // px
+export const TEMPO_DUPLO = 280; // ms entre os dois toques
+const FOLGA_DUPLO = 30; // px entre os dois toques
 
-export function ligarGestos(elemento, { aoToque, aoSegurar } = {}) {
+export function ligarGestos(elemento, { aoToque, aoSegurar, aoToqueDuplo, esperarDuplo = () => true } = {}) {
   const ativos = new Map();
   let inicio = null;
   let timer = 0;
+  let esperando = null; // primeiro toque, esperando o segundo
+
+  const tocou = (t) => {
+    if (!aoToqueDuplo || !esperarDuplo()) {
+      if (aoToque) aoToque(t);
+      return;
+    }
+    if (esperando && Math.hypot(t.x - esperando.t.x, t.y - esperando.t.y) <= FOLGA_DUPLO) {
+      clearTimeout(esperando.timer);
+      esperando = null;
+      aoToqueDuplo(t);
+      return;
+    }
+    if (esperando) {
+      // longe do primeiro: o primeiro vale sozinho
+      clearTimeout(esperando.timer);
+      const antes = esperando.t;
+      esperando = null;
+      if (aoToque) aoToque(antes);
+    }
+    const timerDuplo = setTimeout(() => {
+      esperando = null;
+      if (aoToque) aoToque(t);
+    }, TEMPO_DUPLO);
+    esperando = { t, timer: timerDuplo };
+  };
 
   const cancelarSegurar = () => {
     clearTimeout(timer);
@@ -48,8 +79,8 @@ export function ligarGestos(elemento, { aoToque, aoSegurar } = {}) {
     ativos.delete(e.pointerId);
     cancelarSegurar();
     if (e.type === 'pointerup' && eraUnico && inicio && !inicio.segurou) {
-      if (performance.now() - inicio.t <= TEMPO_TOQUE && aoToque) {
-        aoToque({ x: e.clientX, y: e.clientY, tipo: e.pointerType, shift: e.shiftKey, alt: e.altKey });
+      if (performance.now() - inicio.t <= TEMPO_TOQUE) {
+        tocou({ x: e.clientX, y: e.clientY, tipo: e.pointerType, shift: e.shiftKey, alt: e.altKey });
       }
     }
     if (ativos.size === 0) inicio = null;
