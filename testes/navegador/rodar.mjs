@@ -974,6 +974,132 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- separar por cor = incrustação (etapa 1.8) ----------------
+    console.log('\n[separar por cor (incrustação)]');
+    if (rodar('incrust')) {
+      /** Um ponto do olho direito (cor 2, virado para -y). */
+      const pontoOlho = async (pg) => naTela(pg, await pg.evaluate(async () => {
+        const { corSimples } = await import('./js/core/pintura.js');
+        const m = window.__fatiador.estado.malha;
+        let melhor = null, dist = Infinity;
+        for (let t = 0; t < m.indices.length / 3; t++) {
+          if (corSimples(m.pinturaCor, t) !== 2) continue;
+          const c = [0, 1, 2].map((e) => (m.posicoes[m.indices[t * 3] * 3 + e] + m.posicoes[m.indices[t * 3 + 1] * 3 + e] + m.posicoes[m.indices[t * 3 + 2] * 3 + e]) / 3);
+          const d = Math.hypot(c[0] - 6, c[1] + 20, c[2] - 25);
+          if (d < dist) { dist = d; melhor = c; }
+        }
+        return melhor;
+      }));
+      const resumo = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, h = f.estado.historico;
+        const partes = m.objetos.flatMap((o) => o.partes);
+        const fechadas = partes.map((p) => {
+          const lados = new Map();
+          for (let t = p.primeiroTriangulo; t < p.primeiroTriangulo + p.numTriangulos; t++) {
+            for (let e = 0; e < 3; e++) {
+              const k = m.indices[t * 3 + e] * 4194304 + m.indices[t * 3 + (e + 1) % 3];
+              lados.set(k, (lados.get(k) || 0) + 1);
+            }
+          }
+          for (const [k, n] of lados) {
+            const a = Math.floor(k / 4194304), b = k % 4194304;
+            if (n !== 1 || lados.get(b * 4194304 + a) !== 1) return false;
+          }
+          return true;
+        });
+        return {
+          objetos: m.objetos.length,
+          partes: partes.map((p) => p.extrusora).join(),
+          fechadas,
+          passos: h.passos.map((p) => p.tipo).join(),
+          rotulos: h.passos.map((p) => p.rotulo),
+          selecao: f.estado.sel.mascara ? 1 : 0,
+          botao: !document.querySelector('#conteudo-selecao [data-incrustar]').disabled,
+          todas: !document.querySelector('#conteudo-selecao [data-incrustar-todas]').disabled,
+        };
+      });
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, arq.rosto);
+      await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('frente'));
+      await pagina.waitForTimeout(100);
+      let r = await resumo(pagina);
+      confere(!r.botao && r.todas, '"Separar seleção" desligado sem seleção; "Separar todas as cores" ligado (o modelo tem pintura)');
+      await pagina.click('[data-sel-modo="cor"]');
+      const olho = await pontoOlho(pagina);
+      await pagina.mouse.click(olho.x, olho.y);
+      const s = await infoSelecao(pagina);
+      confere(s.triangulos > 0, `varinha no olho (${s.triangulos} triângulos)`);
+      // profundidade 1,2 mm pela régua e "suave"
+      await pagina.evaluate(() => { const el = document.getElementById('inc-prof'); el.value = '1.2'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
+      await pagina.click('[data-inc-suavizar="1"]');
+      confere((await pagina.textContent('#inc-prof-valor')) === '1,2 mm', 'a régua mostra 1,2 mm');
+      const t0 = Date.now();
+      await pagina.click('#conteudo-selecao [data-incrustar]');
+      await esperarLivre(pagina);
+      r = await resumo(pagina);
+      confere(r.objetos === 1 && r.partes === '4,2' && r.fechadas.every(Boolean),
+        `separado (${Date.now() - t0} ms): o rosto ganha a parte azul do olho, as duas fechadas`, JSON.stringify(r));
+      confere(r.passos.endsWith('incrustar') && /1,2 mm \(suavizada leve\)/.test(r.rotulos.at(-1)) && !r.selecao, 'o passo entra no histórico com a receita e a seleção limpa', JSON.stringify(r.rotulos));
+      confere(/Separado/.test(await pagina.textContent('#avisos')), 'aviso de "Separado" na tela');
+      await pagina.screenshot({ path: join(RESULTADOS, 'incrustacao-pc.png') });
+      await pagina.waitForFunction(() => window.__fatiador.estado.historico.pontos.size > 0, null, { timeout: 30000 });
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
+      r = await resumo(pagina);
+      confere(r.partes === '4', 'Ctrl+Z desfaz (volta a uma parte só)', JSON.stringify(r));
+      await pagina.keyboard.press('Control+y');
+      await esperarLivre(pagina);
+      r = await resumo(pagina);
+      confere(r.partes === '4,2' && r.fechadas.every(Boolean), 'Ctrl+Y refaz (pelo ponto de restauração)', JSON.stringify(r));
+      // todas as cores: o outro olho e o sorriso
+      await pagina.click('#conteudo-selecao [data-incrustar-todas]');
+      await esperarLivre(pagina);
+      r = await resumo(pagina);
+      confere(r.partes === '4,2,3,2' && r.fechadas.every(Boolean), '"Separar todas as cores": o outro olho e o sorriso viram camadas', JSON.stringify(r));
+      // editar o passo no histórico: profundidade 0,8 mm
+      const ultimo = r.passos.split(',').length - 1;
+      await pagina.click(`[data-editar-passo="${ultimo}"]`);
+      await pagina.fill('.editor-passo [data-campo="profundidade"]', '0.8');
+      await pagina.click('[data-aplicar-edicao]');
+      await esperarLivre(pagina);
+      r = await resumo(pagina);
+      confere(r.partes === '4,2,3,2' && r.fechadas.every(Boolean) && /0,8 mm/.test(r.rotulos.at(-1)), 'editar o passo (0,8 mm) refaz o modelo', JSON.stringify(r.rotulos));
+      // exportar: um objeto com quatro partes, cada uma no seu filamento
+      const baixado = await exportar(pagina, () => pagina.keyboard.press('Control+e'));
+      await conferirXml(pagina, baixado.buffer, 'incrustacao');
+      const volta = await ler3mf(baixado.buffer, JSZip);
+      confere(volta.objetos.length === 1 && volta.objetos[0].partes.map((p) => p.extrusora).join() === '4,2,3,2', `3MF exportado com as partes de cada cor (${baixado.nome})`);
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+
+      // ---- celular: toque no olho e ◧ na barrinha ----
+      const cel = await abrirApp(navegador, base, APARELHOS.s23);
+      const pg = cel.pagina;
+      await abrirModelo(pg, arq.rosto);
+      await pg.evaluate(() => { window.__fatiador.visualizador.enquadrar('frente'); window.__fatiador.mudarOpcaoSelecao({ modo: 'cor' }); });
+      await pg.waitForTimeout(100);
+      const ol = await pontoOlho(pg);
+      await pg.touchscreen.tap(ol.x, ol.y);
+      await pg.waitForTimeout(150);
+      let pequenos = await alvosPequenos(pg);
+      confere(pequenos.length === 0, 'S23: barrinha com ◧ e alvos de 44 px', pequenos.join(', '));
+      const cabe = await pg.evaluate(() => { const r = document.getElementById('barra-selecao').getBoundingClientRect(); return { x0: r.left, x1: r.right, w: innerWidth }; });
+      confere(cabe.x0 >= 0 && cabe.x1 <= cabe.w, 'S23: a barrinha da seleção cabe na largura da tela', JSON.stringify(cabe));
+      await pg.locator('#barra-selecao [data-incrustar]').tap();
+      await esperarLivre(pg);
+      r = await resumo(pg);
+      confere(r.partes === '4,2' && r.fechadas.every(Boolean), 'S23: toque no olho + ◧ separa por cor', JSON.stringify(r));
+      await pg.screenshot({ path: join(RESULTADOS, 'incrustacao-celular.png') });
+      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await pg.waitForTimeout(350);
+      await pg.locator('#sec-selecao [data-incrustar-todas]').scrollIntoViewIfNeeded();
+      pequenos = await alvosPequenos(pg);
+      confere(pequenos.length === 0, 'S23: ajustes da incrustação com alvos de 44 px', pequenos.join(', '));
+      await pg.screenshot({ path: join(RESULTADOS, 'incrustacao-painel-celular.png') });
+      confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
     // ---------------- corte básico (etapa 1.7) ----------------
     console.log('\n[corte básico (etapa 1.7)]');
     if (rodar('corte')) {

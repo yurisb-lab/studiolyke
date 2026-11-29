@@ -4,7 +4,7 @@ import { VERSAO } from './config.js';
 import { medirCapacidade, perfilEmUso } from './core/capacidade.js';
 import { estimarAbertura, usoAtual, formatarMB, formatarTriangulos, extensao, FORMATOS, MB } from './core/memoria.js';
 import { bytesDaMalha, transferiveis } from './core/malha.js';
-import { aparenciaDasPartes, faixasDasPartes, corDoFilamento, todasAsPartes, rotuloFilamento, filamentoDaParte } from './core/projeto.js';
+import { aparenciaDasPartes, faixasDasPartes, corDoFilamento, todasAsPartes, rotuloFilamento, filamentoDaParte, numFilamentos } from './core/projeto.js';
 import * as armazenamento from './core/armazenamento.js';
 import { Historico } from './core/historico.js';
 import { operacao } from './ops/index.js';
@@ -13,7 +13,7 @@ import { gravarPacote } from './core/pacote.js';
 import { renderizarHistorico, lerEditor } from './ui/painel-historico.js';
 import { renderizarProjetos } from './ui/dialogo-projetos.js';
 import * as sel from './core/selecao.js';
-import { renderizarSelecao, renderizarBarraSelecao, NOMES_COMBINAR } from './ui/painel-selecao.js';
+import { renderizarSelecao, renderizarBarraSelecao, NOMES_COMBINAR, bordaTexto, profundidadeTexto } from './ui/painel-selecao.js';
 import * as corte from './core/corte.js';
 import { nomeDoPlano, PINO_PADRAO, FOLGA } from './ops/cortar.js';
 import { renderizarCorte, renderizarBarraCorte } from './ui/painel-corte.js';
@@ -51,6 +51,8 @@ const estado = {
     opcoes: {
       ferramenta: 'varinha', modo: 'cor', angulo: 30, contiguo: true, soVisivel: true, combinar: 'nova', mm: 1,
       recCompletar: true, recBuracos: true, recPosicao: 'deitada', // recortar pela cor
+      // separar por cor (incrustação)
+      incProfundidade: 1, incDirecao: 'normais', incBorda: 0, incSuavizar: 0, incJuntar: [], incCompletar: true,
     },
   },
   corte: {
@@ -108,7 +110,8 @@ async function iniciar() {
     ...(estado.historico.podeRefazer ? [{ texto: 'Refazer', acao: refazer }] : []),
     { texto: estado.perfil.modoLeve ? 'Desligar o modo leve' : 'Ligar o modo leve', acao: () => mudarModoLeve(estado.perfil.modoLeve ? 'desligado' : 'ligado') },
     ...(temPintura() ? [{ texto: estado.mostrarPintura ? 'Esconder a pintura' : 'Mostrar a pintura', acao: () => mudarMostrarPintura(!estado.mostrarPintura) }] : []),
-    ...(estado.sel.mascara ? [{ texto: 'Recortar a seleção', acao: recortarSelecao }] : []),
+    ...(estado.sel.mascara ? [{ texto: 'Recortar a seleção', acao: recortarSelecao }, { texto: 'Separar por cor (incrustação)', acao: () => incrustarSelecao() }] : []),
+    ...(temPintura() ? [{ texto: 'Separar todas as cores', acao: () => incrustarSelecao(true) }] : []),
     ...(estado.malha ? [estado.corte.ativo
       ? { texto: 'Sair do corte', acao: sairDoCorte }
       : { texto: 'Cortar com plano', acao: () => ligarModoCorte('plano') }] : []),
@@ -146,6 +149,7 @@ async function iniciar() {
       inverter: () => ajustarSelecao('inverter'),
       ferramenta: (f) => mudarOpcaoSelecao({ ferramenta: f }),
       recortar: () => recortarSelecao(),
+      incrustar: () => incrustarSelecao(),
     },
     corte: {
       ativo: () => estado.corte.ativo && !!estado.malha,
@@ -175,7 +179,7 @@ async function iniciar() {
   window.__fatiador = {
     estado, visualizador, abrirArquivo, mudarModoLeve, exportar3mf, mudarMostrarPintura, trocarPintura,
     mudarFilamento, desfazer, refazer, irPara, salvarAgora, usarVarinha, usarLaco, ajustarSelecao,
-    mudarOpcaoSelecao, salvarSelecao, usarSelecaoSalva, recortarSelecao, versao: VERSAO,
+    mudarOpcaoSelecao, salvarSelecao, usarSelecaoSalva, recortarSelecao, incrustarSelecao, versao: VERSAO,
     corte: {
       ligar: ligarModoCorte, sair: sairDoCorte, tocar: tocarNoCorte, mover: moverPlano, eixo: mudarEixoCorte,
       girar: girarCorte, cortar: cortarAgora, comando: aplicarComandoCorte, opcoes: mudarOpcaoCorte,
@@ -1071,6 +1075,10 @@ function renderizarPainelSelecao() {
     resumo: estado.sel.resumo,
     salvas: estado.projeto ? estado.projeto.selecoes || [] : [],
     temModelo: !!estado.malha,
+    temPintura: temPintura(),
+    filamentos: estado.malha ? Array.from({ length: Math.min(numFilamentos(estado.malha), 8) }, (_, i) => ({
+      n: i + 1, cor: corDoFilamento(estado.malha, i + 1), rotulo: rotuloFilamento(estado.malha, i + 1),
+    })) : [],
   };
   const el = $('conteudo-selecao');
   // não redesenha enquanto a pessoa digita o nome
@@ -1081,12 +1089,22 @@ function renderizarPainelSelecao() {
 
 function ligarSelecao() {
   const clique = (e) => {
-    const b = e.target.closest('[data-sel-ferramenta], [data-sel-modo], [data-sel-combinar], [data-sel-ajuste], [data-usar-salva], [data-somar-salva], [data-apagar-salva], [data-recortar], [data-rec-posicao]');
+    const b = e.target.closest('[data-sel-ferramenta], [data-sel-modo], [data-sel-combinar], [data-sel-ajuste], [data-usar-salva], [data-somar-salva], [data-apagar-salva], [data-recortar], [data-rec-posicao], [data-incrustar], [data-incrustar-todas], [data-inc-direcao], [data-inc-suavizar], [data-inc-juntar]');
     if (!b) return;
     const d = b.dataset;
     if (d.recortar !== undefined) {
       if (modoGaveta()) paineis.fechar();
       recortarSelecao();
+    } else if (d.incrustar !== undefined || d.incrustarTodas !== undefined) {
+      if (modoGaveta()) paineis.fechar();
+      incrustarSelecao(d.incrustarTodas !== undefined);
+    } else if (d.incDirecao) mudarOpcaoSelecao({ incDirecao: d.incDirecao });
+    else if (d.incSuavizar) mudarOpcaoSelecao({ incSuavizar: Number(d.incSuavizar) || 0 });
+    else if (d.incJuntar) {
+      const n = Number(d.incJuntar);
+      const lista = new Set(estado.sel.opcoes.incJuntar || []);
+      if (lista.has(n)) lista.delete(n); else lista.add(n);
+      mudarOpcaoSelecao({ incJuntar: [...lista].sort((a, b2) => a - b2) });
     } else if (d.recPosicao) mudarOpcaoSelecao({ recPosicao: d.recPosicao });
     else if (d.selFerramenta) {
       mudarOpcaoSelecao({ ferramenta: d.selFerramenta });
@@ -1118,9 +1136,14 @@ function ligarSelecao() {
     else if (id === 'sel-mm') mudarOpcaoSelecao({ mm: Math.min(50, Math.max(0.1, Number(e.target.value) || 1)) });
     else if (id === 'rec-completar') mudarOpcaoSelecao({ recCompletar: e.target.checked });
     else if (id === 'rec-buracos') mudarOpcaoSelecao({ recBuracos: e.target.checked });
+    else if (id === 'inc-prof') mudarOpcaoSelecao({ incProfundidade: Math.min(3, Math.max(0.4, Number(e.target.value) || 1)) });
+    else if (id === 'inc-borda') mudarOpcaoSelecao({ incBorda: Math.min(1, Math.max(-1, Math.round((Number(e.target.value) || 0) * 10) / 10)) });
+    else if (id === 'inc-completar') mudarOpcaoSelecao({ incCompletar: e.target.checked });
   });
   $('conteudo-selecao').addEventListener('input', (e) => {
     if (e.target.id === 'sel-angulo') $('sel-angulo-valor').textContent = `${e.target.value}°`;
+    else if (e.target.id === 'inc-prof') $('inc-prof-valor').textContent = profundidadeTexto(Number(e.target.value));
+    else if (e.target.id === 'inc-borda') $('inc-borda-valor').textContent = bordaTexto(Number(e.target.value));
   });
   $('conteudo-selecao').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -1225,6 +1248,62 @@ async function recortarSelecao() {
   const lista = info.pecas.map((p) => `"${p.nome}" (filamento ${rotuloFilamento(estado.malha, p.filamento)})`).join(', ');
   avisar(`Recortado em ${segundos(r.segundos)} s: ${info.pecas.length === 1 ? 'nova peça' : `${info.pecas.length} peças novas`} ${lista}. Ctrl+Z desfaz.`, 'ok', 9000);
   for (const a of info.avisos || []) avisar(a, 'aviso', 9000);
+  return info;
+}
+
+// --- separar por cor = incrustação (etapa 1.8) -------------------------------------
+
+/**
+ * Separa por cor: a região vira uma camada (profundidade ajustável) e o corpo
+ * ganha só o rebaixo; camada e corpo viram partes do mesmo objeto. Com todas =
+ * true, cada cor pintada do modelo vira a sua camada (sem seleção).
+ * Operação pesada: roda no worker e entra no histórico só como receita.
+ * Devolve o resumo ({ camadas, avisos }) ou null.
+ */
+async function incrustarSelecao(todas = false) {
+  const m = estado.malha;
+  if (!m || estado.ocupado) return null;
+  if (!todas && !estado.sel.mascara) {
+    avisar('Selecione primeiro a cor que quer separar: a varinha por cor pega a região inteira. Ou use "Separar todas as cores".', 'aviso');
+    return null;
+  }
+  if (todas && !temPintura()) {
+    avisar('O modelo não tem pintura de outra cor. Selecione uma região para virar camada.', 'aviso');
+    return null;
+  }
+  const o = estado.sel.opcoes;
+  const params = {
+    profundidade: o.incProfundidade,
+    direcao: o.incDirecao || 'normais',
+    borda: o.incBorda || 0,
+    suavizar: o.incSuavizar || 0,
+    juntar: [...(o.incJuntar || [])],
+    completar: o.incCompletar !== false,
+  };
+  if (todas) params.todas = true;
+  else {
+    const ctx = contextoSelecao();
+    const mascara = estado.sel.mascara;
+    const areas = sel.areasPorCor(m, ctx, mascara);
+    let F = 0;
+    for (let e = 1; e < areas.length; e++) if (areas[e] > (areas[F] || 0)) F = e;
+    let primeiro = 0;
+    while (primeiro < mascara.length && !mascara[primeiro]) primeiro++;
+    params.selecao = sel.compactar(mascara);
+    params.nome = `a cor ${F || '?'} de ${nomeDaParte(ctx.parteDe[primeiro])}`;
+  }
+  const r = await executarPesada('incrustar', params, todas ? 'Separando todas as cores…' : 'Separando por cor…');
+  if (!r) return null;
+  if (r.erro) {
+    avisar(r.erro, 'erro', 0);
+    return null;
+  }
+  const info = r.info;
+  const area = (a) => (a < 100 ? `${Math.round(a).toLocaleString('pt-BR')} mm²` : `${(a / 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} cm²`);
+  const lista = (info.camadas || []).map((c) => `"${c.nome}" (filamento ${rotuloFilamento(estado.malha, c.filamento)}, ${area(c.area)})`).join(', ');
+  const n = (info.camadas || []).length;
+  avisar(`Separado em ${segundos(r.segundos)} s: ${n === 1 ? 'camada' : `${n} camadas`} ${lista}, com ${profundidadeTexto(params.profundidade)} de profundidade. Ctrl+Z desfaz.`, 'ok', 9000);
+  for (const a of info.avisos || []) avisar(a, 'aviso', 12000);
   return info;
 }
 

@@ -62,3 +62,46 @@ export function bonecoInclinado(inc = 6) {
   for (let i = 0; i < pos.length; i += 3) { const x = pos[i], z = pos[i + 2]; pos[i] = c * x + s * z; pos[i + 2] = -s * x + c * z; }
   return { posicoes: pos, indices: idx };
 }
+
+/**
+ * Esfera fechada (raio r) com "relevo" opcional: relevo(x, y, z) devolve quanto
+ * (mm) o ponto sai para fora (textura miúda, como tecido). Uma "cabeça" de teste.
+ */
+export function esferaFechada(r = 20, seg = 96, aneis = 64, relevo = null, centro = [0, 0, 20]) {
+  const pos = [], idx = [];
+  const ponto = (x, y, z) => {
+    const k = relevo ? 1 + relevo(x * r, y * r, z * r) / r : 1;
+    pos.push(centro[0] + x * r * k, centro[1] + y * r * k, centro[2] + z * r * k);
+  };
+  ponto(0, 0, -1);
+  for (let k = 1; k < aneis; k++) {
+    const f = Math.PI * (k / aneis - 0.5);
+    for (let s = 0; s < seg; s++) {
+      const a = (2 * Math.PI * s) / seg;
+      ponto(Math.cos(f) * Math.cos(a), Math.cos(f) * Math.sin(a), Math.sin(f));
+    }
+  }
+  ponto(0, 0, 1);
+  const v = (k, s) => 1 + (k - 1) * seg + (s % seg);
+  const topo = pos.length / 3 - 1;
+  for (let s = 0; s < seg; s++) idx.push(0, v(1, s + 1), v(1, s));
+  for (let k = 1; k < aneis - 1; k++) {
+    for (let s = 0; s < seg; s++) idx.push(v(k, s), v(k, s + 1), v(k + 1, s + 1), v(k, s), v(k + 1, s + 1), v(k + 1, s));
+  }
+  for (let s = 0; s < seg; s++) idx.push(topo, v(aneis - 1, s), v(aneis - 1, s + 1));
+  return { posicoes: new Float64Array(pos), indices: new Uint32Array(idx) };
+}
+
+/**
+ * Pintura do rosto do smile numa esfera de raio 20 com centro em (0, 0, 20), olhando
+ * para −Y: dois olhos (cor 2) e o sorriso (cor 3), em pintura fina.
+ */
+export function corDoRosto(x, y, z) {
+  if (y > -8) return 0;
+  const zz = z - 20;
+  if (Math.hypot(x - 6, zz - 5) < 2.6 || Math.hypot(x + 6, zz - 5) < 2.6) return 2;
+  // sorriso: um arco grosso embaixo
+  const d = Math.hypot(x, zz - 2);
+  if (zz < 0 && d > 9.5 && d < 12) return 3;
+  return 0;
+}

@@ -110,7 +110,7 @@ export function recortarMalha(malha, mascaraEntrada, opcoes = {}) {
     ignoradas += r.ignoradas;
   }
   if (![...resultados.values()].some((r) => r.corpo && r.pecas.length)) {
-    throw new ErroRecorte('A região selecionada é fina demais para virar uma peça (parece só uma pintura na superfície, como um olho ou um sorriso). Para isso, use a incrustação (etapa 1.8).');
+    throw new ErroRecorte('A região selecionada é fina demais para virar uma peça (parece só uma pintura na superfície, como um olho ou um sorriso). Para isso, use "◧ Separar seleção" (incrustação), logo abaixo.');
   }
   const pecasInfo = montarMalha(trab, resultados, posicao);
   if (malha.pinturaCor) atualizarResumo(malha);
@@ -163,7 +163,7 @@ function todasAsPosicoes(trab, extras = null) {
   return P;
 }
 
-function volumeDe(trab, tris, sinal = 1) {
+export function volumeDe(trab, tris, sinal = 1) {
   let v = 0;
   for (let k = 0; k < tris.length; k += 3) {
     const a = tris[k], b = tris[k + 1], c = tris[k + 2];
@@ -175,7 +175,7 @@ function volumeDe(trab, tris, sinal = 1) {
   return (v / 6) * sinal;
 }
 
-function areaDe(trab, a, b, c) {
+export function areaDe(trab, a, b, c) {
   const ux = coord(trab, b, 0) - coord(trab, a, 0), uy = coord(trab, b, 1) - coord(trab, a, 1), uz = coord(trab, b, 2) - coord(trab, a, 2);
   const vx = coord(trab, c, 0) - coord(trab, a, 0), vy = coord(trab, c, 1) - coord(trab, a, 1), vz = coord(trab, c, 2) - coord(trab, a, 2);
   return 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
@@ -188,8 +188,10 @@ function areaDe(trab, a, b, c) {
  * Uma parte vira a lista de triângulos de trabalho:
  *   L (3 por triângulo, vértices globais), orig (triângulo original ou -1),
  *   est (cor da folha nos triângulos novos: 0 = a do filamento da parte), sel (1 = selecionado)
+ * escolher(t, cor) (opcional, usado pela incrustação): o valor de "sel" de cada pedaço,
+ * pelo triângulo original t e pela cor (filamento) que sai ali; sem ele, vale a seleção.
  */
-export function triangulosDaParte(trab, ctx, mascara, k) {
+export function triangulosDaParte(trab, ctx, mascara, k, escolher = null) {
   const malha = trab.malha;
   const { parte, objeto } = todasAsPartes(malha)[k];
   const fil = filamentoDaParte(parte, objeto);
@@ -207,7 +209,8 @@ export function triangulosDaParte(trab, ctx, mascara, k) {
 
   const virou = new Map(); // triângulo original -> 'pedacos' | 'leque'
   const folhas = []; // [t, estado, a, b, c, selecionado]
-  const selecionadoNaFolha = (v, ef) => (v === INTEIRO ? 1 : v === 0 ? 0 : v < MENOS ? (ef === v ? 1 : 0) : (ef !== v - MENOS ? 1 : 0));
+  const pelaMascara = (v, ef) => (v === INTEIRO ? 1 : v === 0 ? 0 : v < MENOS ? (ef === v ? 1 : 0) : (ef !== v - MENOS ? 1 : 0));
+  const escolherFolha = (t, ef) => (escolher ? escolher(t, ef) : pelaMascara(mascara[t], ef));
 
   const materializar = (t) => {
     virou.set(t, 'pedacos');
@@ -221,13 +224,12 @@ export function triangulosDaParte(trab, ctx, mascara, k) {
       if (x === C[0] && y === C[1] && z === C[2]) return ic;
       return criarVertice(trab, x, y, z);
     };
-    const v = mascara[t];
     const r = pedacos(cor.codigos, cor.inicio[t], cor.inicio[t + 1], A, B, C, (es, x0, y0, z0, x1, y1, z1, x2, y2, z2) => {
       const a = id(x0, y0, z0), b = id(x1, y1, z1), c = id(x2, y2, z2);
       const ef = es > 0 ? es : fil;
       // na malha a parte espelhada guarda a ordem invertida
-      if (espelhada) folhas.push(t, es, a, c, b, selecionadoNaFolha(v, ef));
-      else folhas.push(t, es, a, b, c, selecionadoNaFolha(v, ef));
+      if (espelhada) folhas.push(t, es, a, c, b, escolherFolha(t, ef));
+      else folhas.push(t, es, a, b, c, escolherFolha(t, ef));
     });
     if (r < 0) throw new ErroRecorte('A pintura de um triângulo está quebrada; não consegui recortar por ela.');
   };
@@ -264,11 +266,11 @@ export function triangulosDaParte(trab, ctx, mascara, k) {
     orig.push1(t);
     est.push1(0);
     const v = mascara[t];
-    if (v === 0 || v === INTEIRO) sel.push1(v ? 1 : 0);
+    if (!escolher && (v === 0 || v === INTEIRO)) sel.push1(v ? 1 : 0);
     else {
       // "só a cor F" num triângulo de uma cor só (sem pintura fina)
       const e = cor ? corSimples(cor, t) : 0;
-      sel.push1(selecionadoNaFolha(v, e > 0 ? e : fil));
+      sel.push1(escolherFolha(t, e > 0 ? e : fil));
     }
   }
   // triângulo (a, b, c) com pontos novos nos lados: divide sem deixar "T"
@@ -305,7 +307,7 @@ export function triangulosDaParte(trab, ctx, mascara, k) {
   for (const [t, jeito] of virou) {
     if (jeito !== 'leque') continue;
     const e = cor ? corSimples(cor, t) : 0;
-    emitir(idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2], e > 0 ? e : 0, mascara[t] ? 1 : 0);
+    emitir(idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2], e > 0 ? e : 0, escolher ? escolher(t, e > 0 ? e : fil) : mascara[t] ? 1 : 0);
   }
   return { L: L.final(), orig: orig.final(), est: est.final(), sel: sel.final(), fil, espelhada, pintados: virou.size };
 }
@@ -314,7 +316,7 @@ export function triangulosDaParte(trab, ctx, mascara, k) {
 // 2. regiões e laços
 
 /** Regiões ligadas pelos lados entre triângulos com o mesmo "sel". */
-function regioes(viz, sel) {
+export function regioes(viz, sel) {
   const n = sel.length;
   const comp = new Int32Array(n).fill(-1);
   let nc = 0;
@@ -554,7 +556,7 @@ function recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut }) {
     for (let c = 0; c < nc; c++) (selDe[c] ? selecionadas : restos).push(c);
     if (!restos.length) throw new ErroRecorte(`A seleção pega "${nome}" inteiro: não sobra nada para recortar. Para separar peças soltas, a varinha por casca já resolve.`);
     if (!selecionadas.length) {
-      if (ignoradas) throw new ErroRecorte(`A região selecionada em "${nome}" é fina demais para virar uma peça (parece só uma pintura na superfície, como um olho ou um sorriso). Para isso, use a incrustação (etapa 1.8).`);
+      if (ignoradas) throw new ErroRecorte(`A região selecionada em "${nome}" é fina demais para virar uma peça (parece só uma pintura na superfície, como um olho ou um sorriso). Para isso, use "◧ Separar seleção" (incrustação), logo abaixo.`);
       return { k, nome, corpo: null, pecas: [], ignoradas, w };
     }
     const corpo = restos.reduce((a, b) => (area[b] > area[a] ? b : a));
@@ -851,7 +853,7 @@ function corDominante(trab, peca, w) {
 }
 
 /** Código da pintura de um triângulo de trabalho numa peça de filamento "para" (a parte era "fil"). */
-function codigoNaPeca(trab, w, t, para) {
+export function codigoNaPeca(trab, w, t, para) {
   const cor = trab.malha.pinturaCor;
   const fil = w.fil;
   if (t < 0) return []; // membrana: a cor da peça

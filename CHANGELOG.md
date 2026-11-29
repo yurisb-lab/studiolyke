@@ -1,5 +1,27 @@
 # Mudanças
 
+## v0.0.8 — Etapa 1.8: separar por cor (incrustação) (29/11/2026)
+
+- **"◧ Separar seleção"**: a cor selecionada (o olho, o sorriso, o cabedal do tênis) vira uma **camada** que segue a superfície da peça, e o corpo ganha **só um rebaixo** com o formato exato dela. Nada atravessa o modelo. Fica na seção "Seleção" (em "Ferram." no celular), na barrinha sobre a peça (◧), no menu de segurar e no **Ctrl+Shift+X**.
+- **"Separar todas as cores"**: cada cor pintada do modelo vira a sua camada de uma vez, sem precisar selecionar.
+- **Camada e corpo viram partes do mesmo objeto** do 3MF, cada uma com o seu filamento (nome "Peça · cor 2"), prontas para o AMS. As duas encostam exatamente: saem fechadas e o volume das duas soma o da peça original.
+- **Contorno exato** da pintura fina do Bambu: a camada tem exatamente a área pintada.
+- **Ajustes** (antes de separar, e depois pelo histórico):
+  - **Profundidade**: 0,4 a 3 mm (padrão 1 mm).
+  - **Direção**: **pela peça** (segue a curva; bonecos e peças redondas) ou reta em **Z**, **X** ou **Y** (placas e chaveiros). Se uma parte da cor não estiver virada para o eixo, o app explica.
+  - **Borda**: de −1 a +1 mm. **+** engorda a camada (bom para traço fino que não imprimiria), **−** afina. A pintura original não muda.
+  - **Suavizar borda**: **Borda fiel** (o contorno exato), **Suave** (tira o serrilhado) ou **Bem suave**. A camada mantém a mesma área ao suavizar.
+  - **Juntar cores**: escolha cores (ex.: dois azuis parecidos) para virarem **uma camada só**, no filamento da cor selecionada.
+  - **Completar pela cor** (ligado): pega a região inteira da cor, inclusive o lado de trás.
+- **Peça fina**: a camada nunca deixa menos de **0,8 mm** de corpo embaixo (duas paredes do bico 0,4); onde a peça é fina, ela fica mais rasa e o app avisa.
+- **Curvas fechadas e textura miúda** (o tecido e o cadarço do tênis do smile): o fundo da camada segue a superfície "vista de longe" e fica mais raso onde dobraria sobre ele mesmo, com aviso.
+- **Olho que já é um corpo solto** (casca inteira de uma cor): vira a parte daquela cor sem afundar nada.
+- **Seleção na cor do próprio corpo** (ex.: a face de cima de um chaveiro liso): a camada vai para outro filamento.
+- **Histórico**: é um passo (só a receita), com editar (profundidade, borda, direção, suavizar), desfazer e refazer (pelo ponto de restauração).
+- **Modo leve**: roda em segundo plano (worker), com a malha emprestada sem cópia.
+- Escrito do zero, sem biblioteca nova.
+- Testes novos (`testes/unidade/incrustar.test.mjs`): olho em cima (volume da camada = área × profundidade), faixa na lateral curva, **rosto do smile** (olhos separados, sorriso com a área exata, branco só com o rebaixo), um olho só, juntar cores, borda + e −, suavizar, eixo Z e eixo errado, placa de 2 mm (fundo de 0,8 mm), casca solta, cor do corpo, mensagens, receita e histórico, 3MF ida e volta e os **tênis do smile de verdade** (~10 s). No navegador (PC de 4 GB e S23 Ultra): varinha no olho, régua de 1,2 mm, "Suave", ◧, Ctrl+Z/Ctrl+Y, "Separar todas as cores", editar o passo para 0,8 mm, exportar, e no celular toque no olho → ◧ na barrinha, com alvos de 44 px.
+
 ## v0.0.7 — Etapa 1.7: corte básico (29/11/2026)
 
 - **Seção "Corte"** (no celular, em "Ferram.") com dois modos: **✂ Plano** e **Pôr de pé**. Tecla **C** liga e desliga.

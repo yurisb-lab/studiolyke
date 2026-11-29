@@ -14,6 +14,7 @@ import { pinturaTrocar } from './pintura-trocar.js';
 import { recortar } from './recortar.js';
 import { cortar } from './cortar.js';
 import { porDePe } from './por-de-pe.js';
+import { incrustar } from './incrustar.js';
 
 export const OPERACOES = {
   [filamento.tipo]: filamento,
@@ -21,6 +22,7 @@ export const OPERACOES = {
   [recortar.tipo]: recortar,
   [cortar.tipo]: cortar,
   [porDePe.tipo]: porDePe,
+  [incrustar.tipo]: incrustar,
 };
 
 export function operacao(tipo) {

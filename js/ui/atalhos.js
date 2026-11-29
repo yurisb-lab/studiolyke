@@ -3,6 +3,7 @@
 //   Ctrl+Z desfazer · Ctrl+Y ou Ctrl+Shift+Z refazer
 //   F enquadrar · 0/1/3/7 vistas · P mostrar/esconder a pintura
 //   Seleção: W varinha · L laço · Ctrl+D limpar · Ctrl+A tudo · Ctrl+I inverter · Ctrl+X recortar
+//            Ctrl+Shift+X separar por cor (incrustação)
 //   Corte: C liga/desliga · X Y Z direção · R gira 90° · setas/PageUp/PageDown movem
 //          (Shift = 0,1 mm) · Enter corta · Esc sai
 
@@ -38,6 +39,11 @@ export function ligarAtalhos(acoes) {
       return;
     }
     const sel = acoes.selecao || {};
+    if (ctrl && !e.altKey && e.shiftKey && e.key.toLowerCase() === 'x' && sel.incrustar) {
+      e.preventDefault();
+      sel.incrustar();
+      return;
+    }
     if (ctrl && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'x' && acoes.selecao && acoes.selecao.recortar) {
       e.preventDefault();
       acoes.selecao.recortar();
