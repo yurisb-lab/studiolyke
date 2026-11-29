@@ -1,5 +1,12 @@
 # Mudanças
 
+## v0.1.1 — Correção: recortar peças soltas e partes de uma cor só (29/11/2026)
+
+- **Recortar uma peça solta inteira** (ex.: a `tripo_part_7` de um modelo do Tripo, pega com a varinha por casca) dava o erro "A seleção pega … inteiro: não sobra nada para recortar". Agora ela **sai do objeto como um objeto separado**, no mesmo lugar, com o filamento e a pintura dela, na mesma placa. Funciona mesmo se a malha dessa parte tiver furo (comum em modelos de IA), porque não precisa cortar nada.
+- **Completar pela cor não engole mais a parte**: numa parte de uma cor só, "Completar pela cor" pegava a parte inteira e o recorte ficava sem nada. Agora, nessas partes, fica só o que foi marcado (laço, varinha) e o app avisa.
+- Se a seleção pega o **objeto inteiro**, a mensagem explica que ele já é uma peça separada e que é só marcar o pedaço com o laço.
+- Testes novos (`testes/unidade/recortar.test.mjs` e `cor-pintar.test.mjs`): parte inteira vira objeto (mesma forma, filamento, placa), parte inteira com furo, parte de uma cor só com o laço (corte fechado, volume soma o de antes), objeto inteiro, modelo colorido com tolerância no máximo.
+
 ## v0.1.0 — Etapa 1.9c: pintar e separar a cor do modelo (fecha a fase 1) (29/11/2026)
 
 - **🖌 Pintar seleção** (seção Seleção, menu de segurar, tecla **B**): a região selecionada vira **pintura do Bambu** num filamento.

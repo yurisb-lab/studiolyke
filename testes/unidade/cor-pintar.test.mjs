@@ -179,6 +179,25 @@ test('recortar uma seleção de cor suave: a faixa sai como peça, cortada na li
   perto(volume(m), vol0, Math.abs(vol0) * 1e-3, 'volume');
 });
 
+test('recortar no modelo colorido: completar pela cor não engole a parte toda', async () => {
+  const m = await abrir();
+  // tolerância no máximo: a cor pega o modelo todo; a seleção fica só com a metade de baixo
+  const s = selecaoDaFaixa(m, 100);
+  const p = m.posicoes, idx = m.indices;
+  for (let t = 0; t < idx.length / 3; t++) {
+    let z = 0;
+    for (let k = 0; k < 3; k++) z += p[idx[t * 3 + k] * 3 + 2] / 3;
+    if (z > 12) s[t] = 0;
+  }
+  const vol0 = volume(m);
+  const r = operacao('recortar').aplicar(m, { selecao: sel.compactar(s), completar: true, posicao: 'no-lugar', pintar: { filamento: 0 } });
+  assert.ok(r.info.pecas.length >= 1);
+  assert.equal(m.objetos.length, 2, 'corpo + a metade de baixo');
+  assert.equal(fechada(m), 0);
+  perto(volume(m), vol0, Math.abs(vol0) * 1e-3, 'volume');
+  assert.ok(r.info.avisos.some((x) => /uma cor só/.test(x)));
+});
+
 test('pronto da etapa: GLB com degradê → seleção pela tolerância → camada no 3MF, que reabre igual', async () => {
   const m = await abrir();
   const s = selecaoDaFaixa(m, 36);
