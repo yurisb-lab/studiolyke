@@ -458,7 +458,8 @@ export class Visualizador {
     this.grupoModelo.updateMatrixWorld(true);
     const cena = new THREE.Scene();
     for (const m of [this.peca, this.detalhe].filter(Boolean)) {
-      const c = new THREE.Mesh(m.geometry, mat);
+      // com grupos (peças escondidas ficam sem grupo), a cópia desenha só os mesmos triângulos
+      const c = new THREE.Mesh(m.geometry, Array.isArray(m.material) ? m.material.map(() => mat) : mat);
       c.matrixAutoUpdate = false;
       c.matrix.copy(m.matrixWorld);
       c.matrixWorld.copy(m.matrixWorld);
@@ -519,6 +520,7 @@ export class Visualizador {
     this.limparCorte();
     this.limparCaixasPecas();
     this.limparArgolas();
+    this.limparMedida();
     if (this.peca) {
       this.grupoModelo.remove(this.peca);
       this.peca.geometry.dispose();
@@ -618,6 +620,7 @@ export class Visualizador {
     faixas.forEach((f, k) => {
       if (!f.numTriangulos) return;
       const a = { ...(partes[k] || { cor: '#DFE3E8' }) };
+      if (a.oculto) return; // peça escondida: sem grupo, não é desenhada
       // cor suave só onde a geometria tem a cor por vértice (a pintura fina não tem)
       if (a.cores && !geo.attributes.color) a.cores = false;
       const chave = `${a.cor}|${a.fantasma ? 1 : 0}|${a.apagado ? 1 : 0}|${a.cores ? 1 : 0}`;
@@ -930,7 +933,7 @@ export class Visualizador {
       const alvo = new THREE.WebGLRenderTarget(W, H, { depthBuffer: true });
       const cena = new THREE.Scene();
       const copias = [this.peca, this.detalhe].filter(Boolean).map((m) => {
-        const c = new THREE.Mesh(m.geometry, this._matProf);
+        const c = new THREE.Mesh(m.geometry, Array.isArray(m.material) ? m.material.map(() => this._matProf) : this._matProf);
         c.matrixAutoUpdate = false;
         c.matrix.copy(m.matrixWorld);
         c.matrixWorld.copy(m.matrixWorld);
@@ -1335,6 +1338,46 @@ export class Visualizador {
     this.camera.getWorldDirection(dir);
     const v = { x: dir.x, y: dir.y, z: dir.z }[eixo];
     return v <= 0 ? 1 : -1;
+  }
+
+  // --- régua de medir -----------------------------------------------------------
+
+  /** Mostra a medida: os pontos tocados (1 ou 2, em mm) e a linha entre eles. */
+  mostrarMedida(pontos) {
+    this.limparMedida();
+    if (!pontos || !pontos.length) return;
+    const g = new THREE.Group();
+    g.name = 'medida';
+    const mat = new THREE.LineBasicMaterial({ color: 0xffd34d, depthTest: false, transparent: true });
+    const matBola = new THREE.MeshBasicMaterial({ color: 0xffd34d, depthTest: false, transparent: true });
+    const raio = Math.max(0.4, (this.caixa ? Math.hypot(...this.caixa.tamanho) : 50) * 0.008);
+    const geoBola = new THREE.SphereGeometry(raio, 12, 8);
+    const descartar = [mat, matBola, geoBola];
+    for (const p of pontos) {
+      const b = new THREE.Mesh(geoBola, matBola);
+      b.position.set(...p);
+      b.renderOrder = 10;
+      g.add(b);
+    }
+    if (pontos.length === 2) {
+      const geo = new THREE.BufferGeometry().setFromPoints(pontos.map((p) => new THREE.Vector3(...p)));
+      const l = new THREE.Line(geo, mat);
+      l.renderOrder = 10;
+      descartar.push(geo);
+      g.add(l);
+    }
+    g.userData.descartar = descartar;
+    this.medida = g;
+    this.grupoModelo.add(g);
+    this.desenhar();
+  }
+
+  limparMedida() {
+    if (!this.medida) return;
+    this.grupoModelo.remove(this.medida);
+    for (const x of this.medida.userData.descartar || []) x.dispose();
+    this.medida = null;
+    this.desenhar();
   }
 
   /**

@@ -45,7 +45,7 @@ export function renderizarModelo(el, estado) {
     ${htmlFilamentos(m)}
     ${htmlPintura(m, estado)}
     ${htmlCorSuave(m, estado)}
-    ${htmlPlacas(m)}
+    ${htmlPlacas(m, estado.ocultos || new Set())}
     ${avisos}
   `;
 }
@@ -214,7 +214,12 @@ function seletorPlaca(m, io, ip) {
     <select class="seletor-filamento seletor-placa" data-objeto="${io}" aria-label="Placa de ${esc(m.objetos[io].nome)}">${opcoes}</select></label>`;
 }
 
-function htmlObjeto(m, io, indices, ip = -1) {
+function botaoOcultar(m, io, ocultos) {
+  const oculto = ocultos.has(io);
+  return `<button type="button" class="botao discreto pequeno botao-olho${oculto ? ' oculto' : ''}" data-ocultar="${io}" aria-pressed="${oculto}" title="${oculto ? 'Mostrar' : 'Esconder da tela (continua no 3MF)'}" aria-label="${oculto ? 'Mostrar' : 'Esconder'} ${esc(m.objetos[io].nome)}">${oculto ? 'Mostrar' : 'Esconder'}</button>`;
+}
+
+function htmlObjeto(m, io, indices, ip = -1, ocultos = new Set()) {
   const o = m.objetos[io];
   const medidas = o.tamanho ? `<span class="nota">${o.tamanho.map((v) => Math.round(v)).join(' × ')} mm</span>` : '';
   const fora = o.imprimivel === false ? ' <span class="nota">(não imprime)</span>' : '';
@@ -222,7 +227,7 @@ function htmlObjeto(m, io, indices, ip = -1) {
   if (normais === 1) {
     return `<li class="objeto" data-objeto="${io}">
       <div class="linha"><span class="nome">${esc(o.nome)}${fora} ${medidas}</span>${seletor(m, io, 0, o.nome)}</div>
-      <div class="linha linha-placa">${seletorPlaca(m, io, ip)}</div>
+      <div class="linha linha-placa">${seletorPlaca(m, io, ip)}${botaoOcultar(m, io, ocultos)}</div>
       ${htmlPinturaDaParte(m, indices.get(`${io}:0`))}
     </li>`;
   }
@@ -232,19 +237,19 @@ function htmlObjeto(m, io, indices, ip = -1) {
   }).join('');
   return `<li class="objeto" data-objeto="${io}">
     <div class="linha"><span class="nome">${esc(o.nome)}${fora} ${medidas}</span><span class="num">${o.partes.length} partes</span></div>
-    <div class="linha linha-placa">${seletorPlaca(m, io, ip)}</div>
+    <div class="linha linha-placa">${seletorPlaca(m, io, ip)}${botaoOcultar(m, io, ocultos)}</div>
     <ul class="lista-partes">${partes}</ul>
   </li>`;
 }
 
-function htmlPlacas(m) {
+function htmlPlacas(m, ocultos = new Set()) {
   let mostrados = 0;
   const indicesPartes = indicesDasPartes(m);
   const lista = (indices, ip = -1) => {
     let html = '';
     for (const io of indices) {
       if (mostrados >= MAX_OBJETOS) break;
-      html += htmlObjeto(m, io, indicesPartes, ip);
+      html += htmlObjeto(m, io, indicesPartes, ip, ocultos);
       mostrados++;
     }
     return html;
@@ -259,13 +264,22 @@ function htmlPlacas(m) {
       : '';
     html += `<div class="placa" data-placa="${ip}"><h4><span>${titulo} <span class="nota">${pl.objetos.length} objeto${pl.objetos.length === 1 ? '' : 's'}</span></span>
       <span class="acoes-placa"><button type="button" class="botao discreto pequeno" data-placa-ver="${ip}" aria-label="Ver a placa ${ip + 1}">Ver</button>${remover}</span></h4>
+      <div class="acoes-placa linha-acoes-placa">
+        <button type="button" class="botao discreto pequeno" data-placa-subir="${ip}" aria-label="Placa ${ip + 1} para cima" title="Trocar com a placa de antes"${ip > 0 ? '' : ' disabled'}>↑</button>
+        <button type="button" class="botao discreto pequeno" data-placa-descer="${ip}" aria-label="Placa ${ip + 1} para baixo" title="Trocar com a placa de depois"${ip < m.placas.length - 1 ? '' : ' disabled'}>↓</button>
+        <button type="button" class="botao discreto pequeno" data-placa-nome="${ip}" aria-label="Nome da placa ${ip + 1}" title="Dar nome à placa (vai para o Bambu Studio)">Nome</button>
+        <button type="button" class="botao discreto pequeno" data-placa-arrumar="${ip}" aria-label="Arrumar a placa ${ip + 1}" title="Arruma as peças da placa a partir do centro"${pl.objetos.length ? '' : ' disabled'}>Arrumar</button>
+      </div>
       <ul class="lista-objetos">${lista(pl.objetos, ip)}</ul>${pl.objetos.length ? '' : '<p class="nota placa-vazia">Placa vazia: escolha "Placa" numa peça para trazê-la para cá.</p>'}</div>`;
   }
   if (fora.length) {
     html += `<div class="placa"><h4>Fora das placas <span class="nota">${fora.length}</span></h4><ul class="lista-objetos">${lista(fora)}</ul></div>`;
   }
   if (m.objetos.length > mostrados) html += `<p class="nota">e mais ${m.objetos.length - mostrados} objetos…</p>`;
-  html += '<button type="button" class="botao nova-placa" data-placa-nova>＋ Nova placa</button>';
+  html += '<div class="botoes-placas"><button type="button" class="botao nova-placa" data-placa-nova>＋ Nova placa</button>';
+  html += '<button type="button" class="botao nova-placa" data-placa-arrumar="todas" title="Arruma todas as placas (o que não couber vai para uma placa nova)">Arrumar todas</button>';
+  if (ocultos.size) html += `<button type="button" class="botao nova-placa" data-mostrar-todas>Mostrar todas (${ocultos.size})</button>`;
+  html += '</div>';
   return html;
 }
 

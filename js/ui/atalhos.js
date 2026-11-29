@@ -41,6 +41,11 @@ export function ligarAtalhos(acoes) {
       if (acoes.desfazer) acoes.desfazer();
       return;
     }
+    if (acoes.medida && acoes.medida.ativo() && !ctrl && e.key === 'Escape') {
+      e.preventDefault();
+      acoes.medida.sair();
+      return;
+    }
     const pecas = acoes.pecas;
     if (pecas && pecas.ativo() && !e.altKey) {
       const k = e.key.toLowerCase();

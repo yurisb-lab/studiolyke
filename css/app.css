@@ -1064,3 +1064,9 @@ h3 {
   color: #ffc2c2;
   font-size: 13px;
 }
+.linha-acoes-placa { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 6px; }
+.botoes-placas { display: flex; flex-wrap: wrap; gap: 6px; }
+.botoes-placas .nova-placa { flex: 1; }
+.botao-olho { margin-left: auto; }
+.botao-olho.oculto { color: var(--destaque); }
+.ferramenta.ativa .icone-texto { filter: none; }

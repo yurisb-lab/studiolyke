@@ -110,6 +110,15 @@ export function renderizarPecas(el, s) {
       <span class="nota">Espelhar</span>
       ${['x', 'y', 'z'].map((e) => `<button type="button" class="botao pequeno-largo" data-pecas-espelhar="${e}" title="Espelhar em ${e.toUpperCase()}"${desl}>${e.toUpperCase()}</button>`).join('')}
     </div>
+    <h3>Organizar</h3>
+    <div class="ajustes-selecao">
+      <button type="button" class="botao" data-pecas-juntar title="As peças escolhidas viram um objeto só, com uma parte para cada (como montar no Bambu)"${n > 1 ? '' : ' disabled'}>Juntar</button>
+      <button type="button" class="botao" data-pecas-separar title="Cada parte vira uma peça; numa peça de uma parte só, cada casca solta vira uma peça"${desl}>Separar</button>
+      <button type="button" class="botao" data-pecas-esconder title="Esconde da tela (continua no 3MF)"${tem && n < s.total ? '' : ' disabled'}>Esconder</button>
+      <button type="button" class="botao" data-pecas-mostrar title="Mostra de novo as peças escondidas"${s.ocultos ? '' : ' disabled'}>Mostrar todas${s.ocultos ? ` (${s.ocultos})` : ''}</button>
+      <button type="button" class="botao" data-pecas-arrumar="placa" title="Arruma as peças da placa, da maior para a menor, a partir do centro">Arrumar a placa</button>
+      <button type="button" class="botao" data-pecas-arrumar="todas" title="Arruma todas as placas (o que não couber vai para uma placa nova)">Arrumar todas</button>
+    </div>
     <h3>Peças</h3>
     <div class="linha-duplicar">
       <button type="button" class="botao" data-pecas-duplicar title="Duplicar (as cópias vão para um lugar livre da mesma placa)"${desl}>Duplicar</button>

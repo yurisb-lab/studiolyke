@@ -70,6 +70,8 @@ const estado = {
       incProfundidade: 1, incDirecao: 'normais', incBorda: 0, incSuavizar: 0, incJuntar: [], incCompletar: true,
     },
   },
+  ocultos: new Set(), // peças escondidas (só na tela; continuam no 3MF)
+  medida: { ativo: false, pontos: [] }, // régua de medir (1.10c)
   pecas: {
     ativo: false, // modo Peças: o toque escolhe a peça inteira e arrastar move
     somar: false, // cada toque soma (ou tira) uma peça (celular)
@@ -153,6 +155,10 @@ async function iniciar() {
       ...(podeColar() ? [{ texto: 'Colar', acao: colarPecas }] : []),
       ...(estado.pecas.escolhidas.length && estado.pecas.escolhidas.length < estado.malha.objetos.length ? [{ texto: 'Excluir', acao: excluirEscolha }] : []),
       { texto: estado.pecas.deitar ? 'Parar de deitar pela face' : 'Deitar pela face', acao: () => ligarDeitar() },
+      ...(estado.pecas.escolhidas.length > 1 ? [{ texto: 'Juntar num objeto', acao: juntarEscolha }] : []),
+      ...(estado.pecas.escolhidas.length ? [{ texto: 'Separar', acao: separarEscolha }, { texto: 'Esconder', acao: esconderEscolha }] : []),
+      ...(estado.ocultos.size ? [{ texto: 'Mostrar todas as peças', acao: mostrarTodas }] : []),
+      { texto: 'Arrumar a placa', acao: () => arrumarPlacas(placaDaVista()) },
       { texto: 'Escolher todas as peças', acao: escolherTodas },
       { texto: 'Sair do modo Peças', acao: () => ligarModoPecas(false) },
     ] : [{ texto: 'Mover peças', acao: () => ligarModoPecas(true) }]) : []),
@@ -161,6 +167,8 @@ async function iniciar() {
       : { texto: 'Cortar com plano', acao: () => ligarModoCorte('plano') }] : []),
     ...(estado.corte.ativo && (estado.corte.plano || estado.corte.planos) ? [{ texto: 'Cortar agora', acao: cortarAgora }] : []),
     { texto: 'Abrir modelo…', acao: escolherArquivo },
+    ...(estado.malha ? [{ texto: 'Adicionar modelo…', acao: escolherAdicionar }] : []),
+    ...(estado.malha ? [{ texto: estado.medida.ativo ? 'Parar de medir' : 'Medir distância', acao: () => ligarMedida(!estado.medida.ativo) }] : []),
     ...(estado.malha ? [{ texto: 'Exportar 3MF', acao: exportar3mf }, { texto: 'Salvar projeto', acao: salvarProjetoAgora }] : []),
   ]);
 
@@ -170,6 +178,11 @@ async function iniciar() {
       // no corte, o toque põe o plano (menos logo depois de arrastar a alça)
       if (estado.corte.ativo) {
         if (performance.now() - estado.corte.arrastou > 400) tocarNoCorte(t);
+        return;
+      }
+      // régua de medir: cada toque põe um ponto
+      if (estado.medida.ativo) {
+        medirNoPonto(t);
         return;
       }
       // modo Peças: o toque escolhe a peça (no "pointerdown"); fora da peça, solta a escolha
@@ -225,6 +238,10 @@ async function iniciar() {
       argolas: () => ligarArgolas(),
       deitar: () => ligarDeitar(),
     },
+    medida: {
+      ativo: () => estado.medida.ativo,
+      sair: () => ligarMedida(false),
+    },
     corte: {
       ativo: () => estado.corte.ativo && !!estado.malha,
       alternar: () => (estado.corte.ativo ? sairDoCorte() : ligarModoCorte('plano')),
@@ -261,6 +278,8 @@ async function iniciar() {
       copiar: copiarEscolha, colar: colarPecas, renomear: renomearEscolha, transformar: transformarEscolha,
       girar: girarEscolha, escalar: escalarEscolha, medida: definirMedida, espelhar: espelharEscolha, caber: caberNaMesa,
       tamanhoDoArquivo, deitarNoPonto, deitar: ligarDeitar, argolas: ligarArgolas, gramas: gramasDaEscolha,
+      juntar: juntarEscolha, separar: separarEscolha, esconder: esconderEscolha, mostrarTodas, ocultar: alternarOculto,
+      adicionar: adicionarModelo, arrumar: arrumarPlacas, medir: ligarMedida, medirNoPonto,
       objetoNoPonto, posicaoDaEscolha, avisos: avisosDaMesa,
     },
     corte: {
@@ -302,6 +321,8 @@ function ligarBotoes() {
       else if (acao === 'baixar-projeto') baixarProjetoAtual();
       else if (acao === 'enquadrar') enquadrarAgora();
       else if (acao === 'achar-peca') enquadrarAgora({ peca: true });
+      else if (acao === 'adicionar') escolherAdicionar();
+      else if (acao === 'medir') ligarMedida(!estado.medida.ativo);
       else if (acao.startsWith('vista-')) mudarVista(acao.slice(6));
       if (modoGaveta() && b.closest('.painel')) paineis.fechar();
     });
@@ -336,6 +357,17 @@ function ligarBotoes() {
     if (e.target.closest('[data-placa-nova]')) aplicarPlacas({ acao: 'nova' });
     const remover = e.target.closest('[data-placa-remover]');
     if (remover) aplicarPlacas({ acao: 'remover', placa: Number(remover.dataset.placaRemover) });
+    const subir = e.target.closest('[data-placa-subir]');
+    if (subir) aplicarPlacas({ acao: 'ordem', placa: Number(subir.dataset.placaSubir), para: Number(subir.dataset.placaSubir) - 1 });
+    const descer = e.target.closest('[data-placa-descer]');
+    if (descer) aplicarPlacas({ acao: 'ordem', placa: Number(descer.dataset.placaDescer), para: Number(descer.dataset.placaDescer) + 1 });
+    const nomePl = e.target.closest('[data-placa-nome]');
+    if (nomePl) nomearPlaca(Number(nomePl.dataset.placaNome));
+    const arrumar = e.target.closest('[data-placa-arrumar]');
+    if (arrumar) arrumarPlacas(arrumar.dataset.placaArrumar === 'todas' ? null : Number(arrumar.dataset.placaArrumar));
+    const ocultar = e.target.closest('[data-ocultar]');
+    if (ocultar) alternarOculto(Number(ocultar.dataset.ocultar));
+    if (e.target.closest('[data-mostrar-todas]')) mostrarTodas();
     const ver = e.target.closest('[data-placa-ver]');
     if (ver) {
       if (modoGaveta()) paineis.fechar();
@@ -347,6 +379,13 @@ function ligarBotoes() {
   ligarSelecao();
   ligarCorte();
   ligarPecas();
+  $('entrada-adicionar').addEventListener('change', async (e) => {
+    const lista = [...(e.target.files || [])];
+    e.target.value = '';
+    const arquivo = await juntarArquivos(lista);
+    if (arquivo) adicionarModelo(arquivo);
+  });
+  $('barra-medida').addEventListener('click', (e) => { if (e.target.closest('[data-medida-sair]')) ligarMedida(false); });
   $('chip-modo-leve').addEventListener('click', () => mudarModoLeve(estado.perfil.modoLeve ? 'desligado' : 'ligado'));
   $('medidor').addEventListener('click', () => {
     if (modoGaveta()) paineis.abrir('painel-propriedades');
@@ -434,6 +473,7 @@ async function abrirArquivo(arquivo) {
   if (!r) return;
   const s = ((performance.now() - t0) / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   estado.historico.limpar();
+  estado.ocultos.clear();
   estado.pecas.escolhidas = [];
   estado.pecas.copiadas = null;
   estado.editando = null;
@@ -511,7 +551,10 @@ async function carregar({ arquivo, simplificarPara = null, textura = null, recei
       receitas,
       ponto,
       guardarVolta,
+      anexos: await anexosDasReceitas(receitas),
     }, [], mostrarProgresso);
+    // .lyke com modelos adicionados: os arquivos ficam guardados neste navegador, com a mesma chave
+    if (r.anexos) for (const [chave, blob] of Object.entries(r.anexos)) await projetos.guardarArquivoComChave(chave, blob).catch(() => {});
     estado.malha = r.malha;
     estado.tela = r.tela;
     estado.caixa = r.caixa;
@@ -536,6 +579,17 @@ async function carregar({ arquivo, simplificarPara = null, textura = null, recei
     atualizarPaineis();
     atualizarMedidor();
   }
+}
+
+/** Os arquivos dos modelos adicionados (passos "Adicionar") que as receitas usam: { chave: Blob }. */
+async function anexosDasReceitas(receitas) {
+  const anexos = {};
+  for (const r of receitas || []) {
+    if (r.tipo !== 'adicionar' || !r.params || !r.params.chave || anexos[r.params.chave]) continue;
+    const blob = await projetos.lerArquivo(r.params.chave).catch(() => null);
+    if (blob) anexos[r.params.chave] = blob instanceof File ? blob : new File([blob], r.params.nome || 'modelo');
+  }
+  return Object.keys(anexos).length ? anexos : null;
 }
 
 /**
@@ -691,7 +745,11 @@ async function refazerTelaSePreciso(forcar = false) {
 function aparencia() {
   const m = estado.malha;
   if (!m) return null;
-  const partes = aparenciaDasPartes(m);
+  let partes = aparenciaDasPartes(m);
+  if (estado.ocultos.size) {
+    const objDaParte = todasAsPartes(m).map((x) => x.indiceObjeto);
+    partes = partes.map((a, k) => (estado.ocultos.has(objDaParte[k]) ? { ...a, oculto: true } : a));
+  }
   const faixas = estado.tela && estado.tela.faixas ? estado.tela.faixas : faixasDasPartes(m);
   const de = (f, k) => {
     const base = partes[f.parte ?? k] || partes[0];
@@ -810,7 +868,8 @@ function aplicarPlacas(params) {
     return false;
   }
   // mostra a placa que mudou
-  const alvo = params.acao === 'nova' ? m.placas.length - 1 : params.acao === 'remover' ? 0 : params.placa;
+  if (params.acao === 'nome') return true;
+  const alvo = params.acao === 'nova' ? m.placas.length - 1 : params.acao === 'remover' ? 0 : params.acao === 'ordem' ? params.para : params.placa == null ? 0 : params.placa;
   visualizador.enquadrarPlaca(Math.min(alvo, m.placas.length - 1), { animar: true });
   return true;
 }
@@ -1017,6 +1076,8 @@ function atualizarBotoes() {
   const h = estado.historico;
   const liga = (acao, sim) => document.querySelectorAll(`[data-acao="${acao}"]`).forEach((b) => { b.disabled = !sim; });
   liga('exportar', pode);
+  liga('adicionar', pode);
+  liga('medir', pode);
   liga('salvar-projeto', pode);
   liga('baixar-projeto', pode);
   liga('desfazer', pode && h.podeDesfazer);
@@ -1284,7 +1345,7 @@ function usarVarinha({ x, y, shift = false, alt = false } = {}) {
   if (!m || estado.ocupado) return false;
   const o = estado.sel.opcoes;
   const { origem, direcao } = visualizador.raio(x, y);
-  const acerto = sel.raioNaMalha(m, origem, direcao);
+  const acerto = sel.raioNaMalha(m, origem, direcao, ocultosNaMalha());
   if (!acerto) return false;
   const ctx = contextoSelecao();
   const visivel = o.soVisivel && o.modo !== 'casca' ? sel.visiveis(m, ctx, vistaSelecao()) : null;
@@ -1458,7 +1519,7 @@ function renderizarPainelSelecao() {
   // não redesenha enquanto a pessoa digita o nome
   if (!el.contains(document.activeElement) || document.activeElement.type !== 'text') renderizarSelecao(el, dados);
   renderizarBarraSelecao($('barra-selecao'), dados);
-  if (estado.corte.ativo || estado.pecas.ativo) $('barra-selecao').hidden = true;
+  if (estado.corte.ativo || estado.pecas.ativo || estado.medida.ativo) $('barra-selecao').hidden = true;
 }
 
 function ligarSelecao() {
@@ -1751,7 +1812,7 @@ const segundos = (s) => s.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
  * emprestada e volta), entra no histórico só como receita e grava um ponto de
  * restauração. Devolve { info, segundos }, { erro } ou null (ocupado / sem modelo).
  */
-async function executarPesada(tipo, params, texto) {
+async function executarPesada(tipo, params, texto, anexos = null) {
   const m = estado.malha;
   if (!m || estado.ocupado) return null;
   estado.ocupado = true;
@@ -1765,6 +1826,7 @@ async function executarPesada(tipo, params, texto) {
       malha: m,
       receita: { tipo, params, texto },
       limiteTela: estado.perfil.limiteTela,
+      anexos,
     }, transferiveis(m), mostrarProgresso);
     estado.malha = r.malha;
     if (r.erro) {
@@ -1784,6 +1846,8 @@ async function executarPesada(tipo, params, texto) {
     estado.sel.resumo = null;
     estado.sel.ctx = null;
     estado.editando = null;
+    estado.ocultos.clear(); // os números das peças podem ter mudado
+    estado.pecas.escolhidas = [];
     visualizador.limparSelecao();
     mostrarModelo(telaParaMostrar(), r.caixa, aparencia());
     if (params.posicao === 'deitada' || tipo === 'por-de-pe') visualizador.enquadrar();
@@ -1817,6 +1881,7 @@ function ligarModoPecas(ligar = true) {
   const p = estado.pecas;
   if (ligar && !estado.malha) return;
   if (ligar && estado.corte.ativo) sairDoCorte();
+  if (ligar && estado.medida.ativo) ligarMedida(false);
   p.ativo = !!ligar;
   if (!p.ativo) p.deitar = false;
   visualizador.modoLaco(!p.ativo && !estado.corte.ativo && estado.sel.opcoes.ferramenta === 'laco');
@@ -1864,7 +1929,7 @@ function objetoNoPonto(x, y) {
   const faixas = faixasDaTela();
   const tela = telaParaMostrar();
   if (faixas && tela !== m) {
-    const a = sel.raioNaMalha({ posicoes: tela.posicoes, indices: tela.indices }, origem, direcao);
+    const a = sel.raioNaMalha({ posicoes: tela.posicoes, indices: tela.indices }, origem, direcao, ocultosNaTela(faixas, tela.indices.length / 3));
     if (!a) return null;
     const partes = todasAsPartes(m);
     for (let k = 0; k < faixas.length; k++) {
@@ -1876,7 +1941,7 @@ function objetoNoPonto(x, y) {
     }
     return null;
   }
-  const a = sel.raioNaMalha(m, origem, direcao);
+  const a = sel.raioNaMalha(m, origem, direcao, ocultosNaMalha());
   return a ? { objeto: objetoDoTriangulo(a.triangulo), ponto: a.ponto } : null;
 }
 
@@ -2131,7 +2196,7 @@ function deitarNoPonto(x, y) {
   const m = estado.malha;
   if (!m || estado.ocupado) return false;
   const { origem, direcao } = visualizador.raio(x, y);
-  const a = sel.raioNaMalha(m, origem, direcao);
+  const a = sel.raioNaMalha(m, origem, direcao, ocultosNaMalha());
   if (!a) return false;
   const io = objetoDoTriangulo(a.triangulo);
   if (io == null) return false;
@@ -2317,6 +2382,7 @@ function dadosPecas() {
     proporcao: estado.pecas.proporcao,
     juntas: estado.pecas.juntas,
     gramas: m && lista.length ? gramasDaEscolha() : null,
+    ocultos: estado.ocultos.size,
     grandeDemais: pos && fatorParaCaber(pos.caixa) < 1 - 1e-9
       ? `Com esse tamanho (${[0, 1, 2].map((e) => (pos.caixa.max[e] - pos.caixa.min[e]).toLocaleString('pt-BR', { maximumFractionDigits: 1 })).join(' × ')} mm), passa da mesa da ${IMPRESSORA.nome.replace('Bambu Lab ', '')} (${IMPRESSORA.mesaX} × ${IMPRESSORA.mesaY} × ${IMPRESSORA.alturaMax} mm).`
       : '',
@@ -2336,7 +2402,7 @@ function ligarPecas() {
   const el = $('conteudo-pecas');
   const barra = $('barra-pecas');
   const clique = (e) => {
-    const b = e.target.closest('[data-pecas-modo], [data-pecas-todas], [data-pecas-nenhuma], [data-pecas-somar], [data-pecas-mover], [data-pecas-passo], [data-pecas-centralizar], [data-pecas-baixar], [data-pecas-duplicar], [data-pecas-copiar], [data-pecas-colar], [data-pecas-excluir], [data-pecas-giro-eixo], [data-pecas-girar], [data-pecas-escala], [data-pecas-caber], [data-pecas-deitar], [data-pecas-espelhar], [data-pecas-juntas]');
+    const b = e.target.closest('[data-pecas-modo], [data-pecas-todas], [data-pecas-nenhuma], [data-pecas-somar], [data-pecas-mover], [data-pecas-passo], [data-pecas-centralizar], [data-pecas-baixar], [data-pecas-duplicar], [data-pecas-copiar], [data-pecas-colar], [data-pecas-excluir], [data-pecas-giro-eixo], [data-pecas-girar], [data-pecas-escala], [data-pecas-caber], [data-pecas-deitar], [data-pecas-espelhar], [data-pecas-juntas], [data-pecas-juntar], [data-pecas-separar], [data-pecas-esconder], [data-pecas-mostrar], [data-pecas-arrumar]');
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.pecasModo !== undefined) {
@@ -2371,6 +2437,11 @@ function ligarPecas() {
       ligarDeitar();
     } else if (d.pecasEspelhar) espelharEscolha(d.pecasEspelhar);
     else if (d.pecasJuntas) { estado.pecas.juntas = d.pecasJuntas === 'juntas'; renderizarPainelPecas(); }
+    else if (d.pecasJuntar !== undefined) juntarEscolha();
+    else if (d.pecasSeparar !== undefined) separarEscolha();
+    else if (d.pecasEsconder !== undefined) esconderEscolha();
+    else if (d.pecasMostrar !== undefined) mostrarTodas();
+    else if (d.pecasArrumar !== undefined) arrumarPlacas(d.pecasArrumar === 'todas' ? null : placaDaVista());
   };
   el.addEventListener('click', clique);
   barra.addEventListener('click', clique);
@@ -2593,6 +2664,221 @@ function ligarPecas() {
   area.addEventListener('pointercancel', soltar, true);
 }
 
+// --- organizar: juntar, separar, esconder, adicionar, placas e medir (etapa 1.10c) --
+
+async function juntarEscolha() {
+  const lista = escolhaValida();
+  if (lista.length < 2) {
+    avisar('Escolha duas ou mais peças para juntar (Shift ou ＋ soma).', 'info', 3500);
+    return null;
+  }
+  const r = await executarPesada('organizar', { acao: 'juntar', objetos: [...lista], nome: nomeDaEscolha(lista) }, 'Juntando…');
+  if (r && r.erro) avisar(`Não deu para juntar: ${r.erro}`, 'erro', 8000);
+  else if (r) {
+    escolherPecas([r.info.objeto]);
+    avisar('Juntas num objeto só: cada uma virou uma parte, com o filamento dela.', 'ok', 3500);
+  }
+  return r;
+}
+
+async function separarEscolha() {
+  const lista = escolhaValida();
+  if (!lista.length) return null;
+  const antes = estado.malha.objetos.length;
+  const r = await executarPesada('organizar', { acao: 'separar', objetos: [...lista], nome: nomeDaEscolha(lista) }, 'Separando…');
+  if (r && r.erro) avisar(r.erro, 'aviso', 6000);
+  else if (r) avisar(`Separado: ${estado.malha.objetos.length - antes + lista.length} peças.`, 'ok', 3000);
+  return r;
+}
+
+/** Triângulos (da malha completa) das peças escondidas, ou null. */
+let cacheOcultos = null;
+function ocultosNaMalha() {
+  const m = estado.malha;
+  if (!m || !estado.ocultos.size) return null;
+  const chave = `${[...estado.ocultos].join(',')}|${m.indices.length}`;
+  if (cacheOcultos && cacheOcultos.chave === chave && cacheOcultos.malha === m) return cacheOcultos.mascara;
+  const mascara = new Uint8Array(m.indices.length / 3);
+  for (const io of estado.ocultos) {
+    const o = m.objetos[io];
+    if (o) mascara.fill(1, o.primeiroTriangulo, o.primeiroTriangulo + o.numTriangulos);
+  }
+  cacheOcultos = { chave, malha: m, mascara };
+  return mascara;
+}
+
+/** O mesmo para a malha da tela (pelas faixas). */
+function ocultosNaTela(faixas, n) {
+  if (!estado.ocultos.size) return null;
+  const partes = todasAsPartes(estado.malha);
+  const mascara = new Uint8Array(n);
+  faixas.forEach((f, k) => {
+    const pt = partes[f.parte ?? k];
+    if (pt && estado.ocultos.has(pt.indiceObjeto)) mascara.fill(1, f.primeiroTriangulo, f.primeiroTriangulo + f.numTriangulos);
+  });
+  return mascara;
+}
+
+function aplicarOcultos() {
+  estado.pecas.escolhidas = estado.pecas.escolhidas.filter((io) => !estado.ocultos.has(io));
+  recolorir();
+  mostrarPecasNaTela();
+  atualizarPaineis();
+}
+
+function alternarOculto(io) {
+  if (!estado.malha || !estado.malha.objetos[io]) return;
+  if (estado.ocultos.has(io)) estado.ocultos.delete(io);
+  else {
+    if (estado.ocultos.size + 1 >= estado.malha.objetos.length) {
+      avisar('Fica pelo menos uma peça à mostra.', 'info', 3000);
+      return;
+    }
+    estado.ocultos.add(io);
+  }
+  aplicarOcultos();
+}
+
+function esconderEscolha() {
+  const lista = escolhaValida();
+  if (!lista.length) return;
+  if (estado.ocultos.size + lista.length >= estado.malha.objetos.length) {
+    avisar('Fica pelo menos uma peça à mostra.', 'info', 3000);
+    return;
+  }
+  for (const io of lista) estado.ocultos.add(io);
+  aplicarOcultos();
+  avisar(`${lista.length === 1 ? 'Peça escondida' : `${lista.length} peças escondidas`} (só na tela: continua no 3MF). "Mostrar todas" traz de volta.`, 'info', 4000);
+}
+
+function mostrarTodas() {
+  if (!estado.ocultos.size) return;
+  estado.ocultos.clear();
+  aplicarOcultos();
+}
+
+/** Placa que a câmera está olhando (para "Arrumar a placa" do menu). */
+function placaDaVista() {
+  const m = estado.malha;
+  if (!m) return 0;
+  const lista = escolhaValida();
+  if (lista.length) {
+    const ip = m.placas.findIndex((pl) => pl.objetos.includes(lista[0]));
+    if (ip >= 0) return ip;
+  }
+  const alvo = visualizador.controles.target;
+  let melhor = 0, d = Infinity;
+  m.placas.forEach((_, i) => {
+    const c = visualizador.centroDaPlaca(i);
+    const x = Math.hypot(c.x - alvo.x, c.y - alvo.y);
+    if (x < d) { d = x; melhor = i; }
+  });
+  return melhor;
+}
+
+function arrumarPlacas(ip = null) {
+  if (!estado.malha) return false;
+  const n = estado.malha.placas.length;
+  const ok = aplicarPlacas({ acao: 'arrumar', placa: ip });
+  if (ok && estado.malha.placas.length > n) avisar(`Não coube tudo: ${estado.malha.placas.length - n === 1 ? 'uma placa nova foi criada' : `${estado.malha.placas.length - n} placas novas foram criadas`}.`, 'info', 5000);
+  return ok;
+}
+
+async function nomearPlaca(ip) {
+  const pl = estado.malha && estado.malha.placas[ip];
+  if (!pl) return;
+  const nome = await perguntarNome(pl.nome || '', { titulo: `Nome da placa ${ip + 1}`, rotulo: 'Nome (vai para o Bambu Studio)', botao: 'Usar', vazio: true });
+  if (nome == null || nome === (pl.nome || '')) return;
+  aplicarPlacas({ acao: 'nome', placa: ip, nome });
+}
+
+function escolherAdicionar() {
+  if (!estado.malha || estado.ocupado) return;
+  $('entrada-adicionar').click();
+}
+
+/** Adicionar outro modelo ao projeto (o arquivo fica guardado no navegador e no .lyke). */
+async function adicionarModelo(arquivo) {
+  if (!estado.malha || estado.ocupado || !arquivo) return null;
+  const ext = extensao(arquivo.name);
+  if (!FORMATOS.includes(ext)) {
+    avisar(`"${arquivo.name}" não é um modelo que dá para adicionar (STL, OBJ, 3MF, GLB, glTF, PLY ou .zip com eles).`, 'erro', 6000);
+    return null;
+  }
+  let chave;
+  try {
+    chave = await projetos.guardarArquivo(arquivo);
+  } catch (erro) {
+    avisar(`Não deu para guardar "${arquivo.name}" no navegador: ${erro.message}`, 'erro', 8000);
+    return null;
+  }
+  const antes = estado.malha.objetos.length;
+  const r = await executarPesada('adicionar', { chave, nome: arquivo.name }, `Adicionando "${arquivo.name}"…`, { [chave]: arquivo });
+  if (!r) return null;
+  if (r.erro) {
+    avisar(`Não deu para adicionar "${arquivo.name}": ${r.erro}`, 'erro', 8000);
+    return r;
+  }
+  const novos = Array.from({ length: estado.malha.objetos.length - antes }, (_, i) => antes + i);
+  if (!estado.pecas.ativo) ligarModoPecas(true);
+  escolherPecas(novos);
+  const c = caixaDosObjetos(estado.malha, novos);
+  visualizador.enquadrarCaixa(c.min, c.max, { animar: true });
+  for (const a of r.info.avisos || []) avisar(a, 'info', 5000);
+  avisar(`"${arquivo.name}" adicionado (${novos.length} peça${novos.length === 1 ? '' : 's'}), já escolhido para você mover.`, 'ok', 4000);
+  agendarSalvamento();
+  return r;
+}
+
+// régua de medir: dois toques na peça dão a distância (e quanto em X, Y e Z)
+function ligarMedida(sim = true) {
+  const md = estado.medida;
+  if (sim && !estado.malha) return;
+  if (sim && estado.corte.ativo) sairDoCorte();
+  if (sim && estado.pecas.ativo) ligarModoPecas(false);
+  md.ativo = !!sim;
+  md.pontos = [];
+  visualizador.limparMedida();
+  visualizador.modoLaco(!md.ativo && !estado.corte.ativo && !estado.pecas.ativo && estado.sel.opcoes.ferramenta === 'laco');
+  renderizarBarraMedida();
+  renderizarPainelSelecao();
+  document.querySelectorAll('[data-acao="medir"]').forEach((b) => { b.classList.toggle('ativa', md.ativo); b.setAttribute('aria-pressed', String(md.ativo)); });
+}
+
+function medirNoPonto({ x, y }) {
+  const m = estado.malha, md = estado.medida;
+  if (!m || !md.ativo) return null;
+  const { origem, direcao } = visualizador.raio(x, y);
+  const a = sel.raioNaMalha(m, origem, direcao, ocultosNaMalha());
+  if (!a) return null;
+  if (md.pontos.length >= 2) md.pontos = [];
+  md.pontos.push(a.ponto);
+  visualizador.mostrarMedida(md.pontos);
+  renderizarBarraMedida();
+  return medidaAtual();
+}
+
+function medidaAtual() {
+  const p = estado.medida.pontos;
+  if (p.length < 2) return null;
+  const d = [0, 1, 2].map((e) => Math.abs(p[1][e] - p[0][e]));
+  return { distancia: Math.hypot(...d), dx: d[0], dy: d[1], dz: d[2] };
+}
+
+function renderizarBarraMedida() {
+  const el = $('barra-medida');
+  const md = estado.medida;
+  if (!md.ativo || !estado.malha) { el.hidden = true; return; }
+  el.hidden = false;
+  const r = medidaAtual();
+  const f = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+  const texto = r
+    ? `<strong>${f(r.distancia)} mm</strong> <span class="nota">X ${f(r.dx)} · Y ${f(r.dy)} · Z ${f(r.dz)}</span>`
+    : (md.pontos.length ? 'Toque no 2º ponto' : 'Medir: toque no 1º ponto');
+  el.innerHTML = `<span class="conta-sel" id="medida-texto"${r ? ` data-mm="${r.distancia.toFixed(3)}"` : ''}>${texto}</span>
+    <button type="button" class="chip-sel" data-medida-sair aria-label="Parar de medir" title="Parar de medir (Esc)">✕</button>`;
+}
+
 // --- corte (etapa 1.7) ------------------------------------------------------------
 
 const EIXO_VETOR = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
@@ -2636,6 +2922,7 @@ function ligarModoCorte(modo = 'plano') {
   const c = estado.corte;
   if (!estado.malha) return;
   if (estado.pecas.ativo) ligarModoPecas(false);
+  if (estado.medida.ativo) ligarMedida(false);
   c.ativo = true;
   c.modo = modo;
   visualizador.modoLaco(false);
@@ -2668,7 +2955,7 @@ function tocarNoCorte({ x, y }) {
   const m = estado.malha;
   if (!m || estado.ocupado) return false;
   const { origem, direcao } = visualizador.raio(x, y);
-  const acerto = sel.raioNaMalha(m, origem, direcao);
+  const acerto = sel.raioNaMalha(m, origem, direcao, ocultosNaMalha());
   if (!acerto) return false;
   const c = estado.corte;
   c.objeto = objetoDoTriangulo(acerto.triangulo);
@@ -3154,16 +3441,20 @@ async function salvarProjetoAgora({ silencioso = false } = {}) {
   }
 }
 
-function perguntarNome(atual) {
+function perguntarNome(atual, { titulo = 'Salvar projeto', rotulo = 'Nome do projeto', botao = 'Salvar', vazio = false } = {}) {
   const dialogo = $('dialogo-nome');
   const campo = $('nome-valor');
   campo.value = atual || '';
+  $('nome-titulo').textContent = titulo;
+  $('nome-rotulo').textContent = rotulo;
+  $('nome-ok').textContent = botao;
+  campo.required = !vazio;
   return new Promise((resolver) => {
     const responder = (v) => { dialogo.close(); resolver(v); };
     $('form-nome').onsubmit = (e) => {
       e.preventDefault();
       const v = campo.value.trim();
-      if (v) responder(v);
+      if (v || vazio) responder(v);
     };
     $('nome-cancelar').onclick = () => responder(null);
     dialogo.oncancel = (e) => { e.preventDefault(); responder(null); };
@@ -3276,7 +3567,12 @@ async function baixarProjeto(id) {
 
 async function baixarPacote(registro, modelo) {
   try {
-    const pacote = await gravarPacote(registro, modelo);
+    const anexos = {};
+    for (const chave of projetos.chavesDosAnexos(registro)) {
+      const blob = await projetos.lerArquivo(chave);
+      if (blob) anexos[chave] = blob;
+    }
+    const pacote = await gravarPacote(registro, modelo, anexos);
     const nome = nomeSeguro(`${projetos.nomeDoArquivo(registro.nome)}.lyke`);
     baixar(pacote, nome);
     estado.ultimoPacote = { nome, bytes: pacote.size };

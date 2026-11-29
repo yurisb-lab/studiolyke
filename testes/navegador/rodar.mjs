@@ -2005,6 +2005,156 @@ async function principal() {
       await s23.contexto.close();
     }
 
+    // ---------------- organizar: placas, adicionar, juntar, esconder, medir (etapa 1.10c) ----------------
+    console.log('\n[organizar: placas, adicionar, juntar, esconder, medir]');
+    if (rodar('organizar')) {
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      const info = () => pagina.evaluate(() => {
+        const f = window.__fatiador, e = f.estado, m = e.malha;
+        return { n: m.objetos.length, nomes: m.objetos.map((o) => o.nome), partes: m.objetos.map((o) => o.partes.length), placas: m.placas.map((p) => p.objetos), nomesPlacas: m.placas.map((p) => p.nome), escolhidas: [...e.pecas.escolhidas], ocultos: [...e.ocultos] };
+      });
+      const avisosSem = (tipos) => pagina.evaluate((tipos) => window.__fatiador.pecas.avisos().filter((a) => tipos.includes(a.tipo)).length, tipos);
+      const caixa = (io) => pagina.evaluate(async (io) => {
+        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        return caixaDoObjeto(window.__fatiador.estado.malha, io);
+      }, io);
+
+      await abrirModelo(pagina, arq.cubosObj);
+      await pagina.setInputFiles('#entrada-adicionar', arq.conferencia);
+      await pagina.waitForFunction(() => window.__fatiador.estado.malha && window.__fatiador.estado.malha.objetos.length > 2 && !window.__fatiador.estado.ocupado, null, { timeout: 60000 });
+      let i = await info();
+      const nConf = i.n - 2;
+      confere(i.n > 2 && JSON.stringify(i.escolhidas) === JSON.stringify(Array.from({ length: nConf }, (_, k) => 2 + k)) && await avisosSem(['encosta', 'fora']) === 0,
+        `"＋ Adicionar modelo": os ${nConf} objetos do 3MF entram juntos, num lugar livre, já escolhidos`, JSON.stringify(i));
+      confere((await pagina.textContent('#conteudo-historico')).includes('Adicionar conferencia-pintura.3mf'), 'entra no histórico');
+      let e = await estado(pagina);
+      confere(e.pedacosNaTela > 0, 'a pintura fina do modelo adicionado aparece');
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
+      confere((await info()).n === 2, 'Ctrl+Z tira o modelo adicionado');
+      await pagina.keyboard.press('Control+y');
+      await esperarLivre(pagina);
+      confere((await info()).n === 2 + nConf, 'Ctrl+Y põe de volta (o arquivo fica guardado no navegador)');
+      // voltar ao começo e refazer tudo: reabre o original e relê o arquivo adicionado
+      await pagina.evaluate(() => window.__fatiador.irPara(0));
+      await esperarLivre(pagina);
+      await pagina.evaluate(() => window.__fatiador.estado.historico.pontos.clear());
+      await pagina.evaluate(() => window.__fatiador.irPara(window.__fatiador.estado.historico.passos.length));
+      await esperarLivre(pagina);
+      confere((await info()).n === 2 + nConf, 'refazer reabrindo o original relê o modelo adicionado');
+
+      // juntar e separar
+      await pagina.evaluate(() => { window.__fatiador.pecas.ligar(true); window.__fatiador.pecas.escolher([0, 1]); });
+      await pagina.click('[data-pecas-juntar]');
+      await esperarLivre(pagina);
+      i = await info();
+      confere(i.n === 1 + nConf && i.partes[0] === 2 && i.nomes[0] === 'Cubo grande', '"Juntar": os dois cubos viram um objeto com 2 partes', JSON.stringify(i));
+      await pagina.click('[data-pecas-separar]');
+      await esperarLivre(pagina);
+      i = await info();
+      confere(i.n === 2 + nConf && i.partes[0] === 1 && i.partes[1] === 1, '"Separar": cada parte volta a ser uma peça');
+
+      // esconder e mostrar
+      const topo = await pontoDoTopo(pagina, 0);
+      await pagina.click('[data-ocultar="0"]');
+      i = await info();
+      const pego = await pagina.evaluate(([x, y]) => { const r = window.__fatiador.pecas.objetoNoPonto(x, y); return r && r.objeto; }, [topo.x, topo.y]);
+      confere(JSON.stringify(i.ocultos) === '[0]' && pego !== 0 && (await pagina.textContent('#conteudo-modelo')).includes('Mostrar todas (1)'), '"Esconder" tira a peça da tela (e o toque passa por ela)');
+      const baixado1 = await exportar(pagina, () => pagina.click('.painel [data-acao="exportar"]'));
+      const relido1 = await ler3mf(baixado1.buffer, JSZip);
+      confere(relido1.objetos.length === 2 + nConf, 'a peça escondida continua no 3MF');
+      await pagina.click('[data-mostrar-todas]');
+      confere((await info()).ocultos.length === 0, '"Mostrar todas" traz de volta');
+
+      // placas: nova, ordem, nome e arrumar
+      await pagina.click('[data-placa-nova]');
+      await pagina.selectOption('.seletor-placa[data-objeto="0"]', '1');
+      await pagina.waitForTimeout(50);
+      i = await info();
+      const antes = i.placas;
+      await pagina.click('[data-placa-subir="1"]');
+      await pagina.waitForTimeout(50);
+      i = await info();
+      confere(JSON.stringify(i.placas) === JSON.stringify([antes[1], antes[0]]), '↑ troca a placa 2 com a 1 (as peças vão junto)', JSON.stringify(i.placas));
+      const dentro = await pagina.evaluate(async () => {
+        const { caixaDoObjeto, origemPlaca } = await import('./js/core/placas.js');
+        const m = window.__fatiador.estado.malha;
+        return m.placas.every((pl, ip) => pl.objetos.every((io) => {
+          const c = caixaDoObjeto(m, io), o = origemPlaca(ip, m.placas.length);
+          return c.min[0] >= o[0] - 1e-3 && c.max[0] <= o[0] + 256 + 1e-3 && c.min[1] >= o[1] - 1e-3 && c.max[1] <= o[1] + 256 + 1e-3;
+        }));
+      });
+      confere(dentro, 'cada peça continua dentro da placa dela');
+      await pagina.click('[data-placa-nome="0"]');
+      await pagina.waitForSelector('#dialogo-nome[open]');
+      await pagina.fill('#nome-valor', 'Cubo sozinho');
+      await pagina.click('#nome-ok');
+      i = await info();
+      confere(i.nomesPlacas[0] === 'Cubo sozinho' && (await pagina.textContent('#conteudo-modelo')).includes('Cubo sozinho'), '"Nome" dá nome à placa');
+      // bagunça: tudo no mesmo ponto da placa 2; "Arrumar" separa
+      await pagina.evaluate(async () => {
+        const f = window.__fatiador, m = f.estado.malha;
+        const { caixaDoObjeto, origemPlaca } = await import('./js/core/placas.js');
+        const { translacao } = await import('./js/core/pecas.js');
+        for (const io of m.placas[1].objetos) {
+          const c = caixaDoObjeto(m, io), o = origemPlaca(1, m.placas.length);
+          f.pecas.transformar('mover', { objetos: [io], T: translacao([o[0] + 128 - c.min[0], o[1] + 128 - c.min[1], 0]) });
+        }
+      });
+      confere(await avisosSem(['encosta']) > 0, 'peças amontoadas: aviso de encostar');
+      await pagina.click('[data-placa-arrumar="1"]');
+      await pagina.waitForTimeout(50);
+      confere(await avisosSem(['encosta', 'fora']) === 0, '"Arrumar" a placa: nenhuma peça encostando nem fora da mesa');
+      const baixado2 = await exportar(pagina, () => pagina.click('.painel [data-acao="exportar"]'));
+      const relido2 = await ler3mf(baixado2.buffer, JSZip);
+      confere(relido2.placas.length === 2 && relido2.placas[0].nome === 'Cubo sozinho', 'o 3MF sai com o nome da placa');
+
+      // régua de medir: dois toques no topo do cubo grande
+      await pagina.click('[data-acao="medir"]');
+      const cg = await caixa(0);
+      await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('cima'));
+      await esperarCamera(pagina);
+      await pagina.evaluate(async () => {
+        const f = window.__fatiador, m = f.estado.malha;
+        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        const c = caixaDoObjeto(m, 0);
+        f.visualizador.enquadrarCaixa(c.min, c.max);
+      });
+      await esperarCamera(pagina);
+      await pagina.evaluate(() => document.querySelectorAll('.aviso-rapido').forEach((a) => a.remove()));
+      const a1 = await naTela(pagina, [cg.min[0] + 1, cg.min[1] + 1, cg.max[2]]);
+      const a2 = await naTela(pagina, [cg.max[0] - 1, cg.min[1] + 1, cg.max[2]]);
+      await clicarNaPeca(pagina, a1.x, a1.y);
+      await clicarNaPeca(pagina, a2.x, a2.y);
+      const mm = await pagina.evaluate(() => Number(document.getElementById('medida-texto').dataset.mm));
+      const esperado = cg.max[0] - cg.min[0] - 2;
+      confere(Math.abs(mm - esperado) < 0.3 && await visivelNaTela(pagina, '#barra-medida'), `"Medir": dois toques dão a distância (${mm.toFixed(2)} mm, esperado ${esperado.toFixed(2)})`);
+      await pagina.keyboard.press('Escape');
+      confere(!(await visivelNaTela(pagina, '#barra-medida')), 'Esc para de medir');
+      await pagina.screenshot({ path: join(RESULTADOS, 'organizar-pc.png') });
+
+      // .lyke com o modelo adicionado: abre em outro navegador (contexto limpo) igual
+      const [dl] = await Promise.all([pagina.waitForEvent('download'), pagina.click('.painel [data-acao="baixar-projeto"]')]);
+      const caminhoLyke = join(RESULTADOS, `organizar-${dl.suggestedFilename()}`);
+      await dl.saveAs(caminhoLyke);
+      const nFinal = (await info()).n;
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+      const outro = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await outro.pagina.setInputFiles('#entrada-arquivo', caminhoLyke);
+      await outro.pagina.waitForFunction(() => window.__fatiador.estado.malha && !window.__fatiador.estado.ocupado, null, { timeout: 60000 });
+      const n2 = await outro.pagina.evaluate(() => window.__fatiador.estado.malha.objetos.length);
+      confere(n2 === nFinal, `o .lyke abre em outro aparelho com o modelo adicionado (${n2} peças)`);
+      await outro.pagina.evaluate(() => window.__fatiador.irPara(0));
+      await outro.pagina.waitForFunction(() => !window.__fatiador.estado.ocupado);
+      await outro.pagina.evaluate(() => window.__fatiador.irPara(window.__fatiador.estado.historico.passos.length));
+      await outro.pagina.waitForFunction(() => !window.__fatiador.estado.ocupado);
+      const n3 = await outro.pagina.evaluate(() => window.__fatiador.estado.malha.objetos.length);
+      confere(n3 === nFinal, 'e lá o desfazer/refazer também acha o arquivo adicionado');
+      confere(outro.erros.length === 0, 'sem erros no console (outro aparelho)', outro.erros.join(' | '));
+      await outro.contexto.close();
+    }
+
     // ---------------- tablet ----------------
     console.log('\n[tablet]');
     // ---------------- cor suave (etapa 1.9) ----------------

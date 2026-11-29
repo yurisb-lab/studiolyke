@@ -1,5 +1,21 @@
 # Mudanças
 
+## v0.1.4 — Etapa 1.10c: placas e organização (fecha o bloco 1.10) (29/11/2026)
+
+- **＋ Adicionar modelo** (seção Arquivo e menu de segurar): põe outro arquivo (STL, OBJ, 3MF, GLB, glTF, PLY ou .zip) **na mesma mesa**, sem fechar o que está aberto. As peças novas entram juntas, como estão no arquivo, no lugar livre mais perto do centro de uma placa (sem lugar: numa placa nova), já escolhidas para mover. A pintura e a cor do modelo vêm junto.
+  - O arquivo adicionado fica guardado no navegador e **vai junto no projeto .lyke**: desfazer, refazer, reabrir o projeto e abrir o .lyke em outro aparelho funcionam.
+- **Juntar** (seção Peças › Organizar): as peças escolhidas viram **um objeto com várias partes** (como montar no Bambu Studio), cada parte com o filamento e a pintura dela.
+- **Separar**: cada parte vira uma peça; numa peça de uma parte só, **cada casca solta vira uma peça** (uma casca dentro da caixa de outra, como a parede de dentro de uma peça oca ou um olho dentro da cabeça, fica junto com ela).
+- **Esconder / Mostrar**: botão "Esconder" em cada peça da lista (Propriedades) e na seção Peças; "Mostrar todas" traz de volta. É **só na tela**: a peça continua no 3MF. Peça escondida não é desenhada e o toque passa por ela (varinha, corte, peças e medida).
+- **Placas** (lista de Propriedades):
+  - **↑ ↓** trocam a ordem das placas (as peças vão junto);
+  - **Nome**: dá nome à placa (aparece no Bambu Studio);
+  - **Arrumar** (em cada placa) e **Arrumar todas**: as peças da maior para a menor, a partir do centro, com 3 mm entre elas; o que não couber vai para uma placa nova. Também no menu de segurar ("Arrumar a placa").
+  - Arrastar a peça para outra placa direto na tela já funcionava desde a 1.10a.
+- **📏 Medir** (seção Vista e menu): dois toques na peça dão a **distância em mm** e quanto ela anda em X, Y e Z, com uma linha amarela na tela. Um terceiro toque começa outra medida; Esc ou ✕ param.
+- Tudo entra no histórico (menos esconder e medir, que são só da tela).
+- Testes novos (`testes/unidade/organizar.test.mjs`): juntar (partes no lugar e com a pintura pelo 3MF), separar partes e cascas, casca dentro de outra, adicionar (lugar livre, as antigas ficam, placa nova, cor suave com pintura), ordem/nome/arrumar placas e o .lyke com o modelo adicionado. No navegador: adicionar, Ctrl+Z/Ctrl+Y e refazer reabrindo, juntar, separar, esconder (o toque passa e o 3MF continua com a peça), ↑ nas placas, nome no 3MF, arrumar, medir e o .lyke aberto em outro navegador.
+
 ## v0.1.3 — Etapa 1.10b: girar, tamanho, deitar e espelhar (29/11/2026)
 
 - **Girar** (seção Peças, no modo Peças):

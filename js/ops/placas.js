@@ -3,6 +3,11 @@
 //   { acao: 'nova' }                               cria uma placa vazia no fim
 //   { acao: 'remover', placa }                     remove a placa (índice ≥ 1); as peças vão para a placa 1
 //   { acao: 'mover', objeto, placa, nome }         leva a peça para a placa (placa = nº de placas: cria uma nova)
+//   { acao: 'ordem', placa, para }                 a placa muda de posição na lista (as peças vão junto)
+//   { acao: 'nome', placa, nome }                  dá nome à placa (vai para o 3MF)
+//   { acao: 'arrumar', placa }                     arruma as peças da placa (placa = null: todas),
+//                                                  da maior para a menor, a partir do centro; o
+//                                                  que não couber vai para uma placa nova
 // As peças só andam (translação): a volta guarda o quanto cada uma andou, e o
 // desfazer é na hora. O app desloca a malha da tela junto (movimentos).
 
@@ -18,6 +23,9 @@ export const placas = {
   rotulo(p) {
     if (p.acao === 'nova') return 'Nova placa';
     if (p.acao === 'remover') return `Placa ${p.placa + 1} removida (peças na placa 1)`;
+    if (p.acao === 'ordem') return `Placa ${p.placa + 1} → posição ${p.para + 1}`;
+    if (p.acao === 'nome') return `Placa ${p.placa + 1}: nome "${p.nome}"`;
+    if (p.acao === 'arrumar') return p.placa == null ? 'Arrumar todas as placas' : `Arrumar a placa ${p.placa + 1}`;
     return `${p.nome || 'Peça'} → ${p.nova ? 'placa nova' : `placa ${p.placa + 1}`}`;
   },
 
@@ -39,6 +47,9 @@ export const placas = {
       if (p.acao === 'nova') novaPlaca(malha, mover);
       else if (p.acao === 'remover') removerPlaca(malha, p.placa, mover);
       else if (p.acao === 'mover') moverParaPlaca(malha, p.objeto, p.placa, mover);
+      else if (p.acao === 'ordem') mudarOrdem(malha, p.placa, p.para, mover);
+      else if (p.acao === 'nome') darNome(malha, p.placa, p.nome);
+      else if (p.acao === 'arrumar') arrumar(malha, p.placa, mover);
       else throw new Error(`Ação de placa desconhecida: ${p.acao}`);
     } catch (erro) {
       placas.desfazer(malha, p, volta);
@@ -149,4 +160,67 @@ export function colocarNaPlaca(malha, io, ip, mover) {
   const lugar = acharLugar(origem, sx, sy, ocupadas) || [origem[0] + IMPRESSORA.mesaX / 2, origem[1] + IMPRESSORA.mesaY / 2];
   mover(io, [lugar[0] - (c.min[0] + c.max[0]) / 2, lugar[1] - (c.min[1] + c.max[1]) / 2, -c.min[2]]);
   pl.objetos = [...pl.objetos.filter((x) => x !== io), io].sort((a, b) => a - b);
+}
+
+function mudarOrdem(malha, de, para, mover) {
+  const n = malha.placas.length;
+  if (!(de >= 0 && de < n && para >= 0 && para < n)) throw new Error('Essa placa não existe.');
+  if (de === para) return;
+  const antigas = malha.placas.map((_, i) => i);
+  const [x] = antigas.splice(de, 1);
+  antigas.splice(para, 0, x);
+  const novas = copiarPlacas(antigas.map((i) => malha.placas[i]));
+  reorganizar(malha, novas, antigas, n, mover);
+}
+
+function darNome(malha, ip, nome) {
+  const pl = malha.placas[ip];
+  if (!pl) throw new Error('Essa placa não existe.');
+  pl.nome = String(nome || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+}
+
+/**
+ * Arruma as peças da placa (ou de todas): da maior para a menor caixa, cada uma no lugar
+ * livre mais perto do centro (3 mm entre elas). O que não couber vai para a próxima placa
+ * arrumada; no fim, para placas novas.
+ */
+function arrumar(malha, ip, mover) {
+  const alvo = ip == null ? malha.placas.map((_, i) => i) : [ip];
+  for (const i of alvo) if (!malha.placas[i]) throw new Error('Essa placa não existe.');
+  const fila = [];
+  for (const i of alvo) {
+    for (const io of malha.placas[i].objetos) {
+      const c = caixaDoObjeto(malha, io);
+      fila.push({ io, area: (c.max[0] - c.min[0]) * (c.max[1] - c.min[1]) });
+    }
+    malha.placas[i].objetos = [];
+  }
+  fila.sort((a, b) => b.area - a.area || a.io - b.io);
+  const destinos = [...alvo];
+  for (const { io } of fila) {
+    let ok = false;
+    for (const i of destinos) {
+      if (cabeLivre(malha, io, i, mover)) { ok = true; break; }
+    }
+    while (!ok) {
+      novaPlaca(malha, mover);
+      const nova = malha.placas.length - 1;
+      destinos.push(nova);
+      ok = cabeLivre(malha, io, nova, mover);
+      if (!ok) { colocarNaPlaca(malha, io, nova, mover); ok = true; } // maior que a mesa: fica no centro
+    }
+  }
+}
+
+/** Põe a peça num lugar livre da placa ip, se houver. */
+function cabeLivre(malha, io, ip, mover) {
+  const pl = malha.placas[ip];
+  const origem = origemPlaca(ip, malha.placas.length);
+  const c = caixaDoObjeto(malha, io);
+  const sx = c.max[0] - c.min[0], sy = c.max[1] - c.min[1];
+  const lugar = acharLugar(origem, sx, sy, pl.objetos.map((x) => caixaDoObjeto(malha, x)));
+  if (!lugar) return false;
+  mover(io, [lugar[0] - (c.min[0] + c.max[0]) / 2, lugar[1] - (c.min[1] + c.max[1]) / 2, -c.min[2]]);
+  pl.objetos = [...pl.objetos, io].sort((a, b) => a - b);
+  return true;
 }
