@@ -129,6 +129,7 @@ Treze módulos, todos ligados pelo histórico e pelo sistema de seleção.
 - **Faca:** riscar reto, em degrau ou curva livre na tela.
 - **Por comando:** "3 partes iguais", "Z = 40 mm", "caber na A1", "frente e trás".
 - Pela fronteira de cor; divisão automática otimizada para a mesa da A1.
+- **Dividir automático** (pedido pelo Yuri em 03/12/2026): um botão analisa a peça, corta por cor e por tamanho, põe os conectores e reparte nas placas, sempre com prévia antes de cortar. Segue uma **receita de divisão** que o Yuri cria e salva (detalhes na etapa 2.6).
 - Prévia ao vivo da seção, alertas de lascas e ilhas, atalhos X/Y/Z, R e Shift.
 - Depois: cada parte deita sozinha pela face cortada, vista explodida, corte editável no histórico.
 
@@ -232,7 +233,7 @@ Oito fases. A fase 1 resolve as maiores frustrações com o split3mf, e as fases
 | Fase | O que entra | Já serve para |
 | --- | --- | --- |
 | 1. Fundação | Modo leve como regra; histórico de operações; abrir e exportar 3MF com a pintura do Bambu decodificada; seleção (varinha, laço, só visível, seleções salvas); recortar pela cor; corte por clique e por comando; pôr de pé; separar por cor como incrustação; cor suave (modelos coloridos e varinha com tolerância) | Separar olhos e sorriso sem pegar o branco; cortes simples; separar modelos com cor suave |
-| 2. Divisão e conectores | Painel de conectores; biscoito em arco e pino; perfis de folga; sugestões automáticas e "separar isto"; divisão otimizada para a A1 com numeração; rabo de andorinha, ímã, degrau e tala | Peças grandes como o arco montadas com cola e encaixe |
+| 2. Divisão e conectores | Painel de conectores; biscoito em arco e pino; perfis de folga; sugestões automáticas e "separar isto"; divisão otimizada para a A1 com numeração; rabo de andorinha, ímã, degrau e tala; dividir automático com receitas | Peças grandes como o arco montadas com cola e encaixe |
 | 3. Cor | Pincel inteligente, espelho, substituir cor, paleta; textura → AMS; otimizador de purga; marchetaria | Colorir qualquer modelo e economizar filamento |
 | 4. Chaveiros, Biblioteca e Estúdio básico | Nome com contorno, logo, lote de nomes, QR, ímã e furo para cordão, preço; biblioteca de modelos da casa; low poly com cor por faceta; PNG transparente, luz, marca d'água, formatos do Instagram, prova digital | Pedidos repetidos sem gastar IA; vender e mandar prova ao cliente |
 | 5. Textura | Procedurais, projeções, máscara por cor, camadas, limite por espessura, modo sem suporte, placa de amostras | Grip, madeira e pedra nos produtos |
@@ -317,6 +318,17 @@ Funções básicas que tinham ficado de fora: pegar, mover, girar, mudar o taman
 3. Sugestões automáticas de corte e "separar isto".
 4. Divisão otimizada para a A1 com numeração das partes.
 5. Rabo de andorinha, ímã, degrau e tala.
+6. **Dividir automático com receitas** *(pedido pelo Yuri em 03/12/2026; depende das etapas 2.1 a 2.4)*. Um botão "Dividir automático" junta tudo o que veio antes:
+   - **Analisar:** cores da peça, tamanho, pontos estreitos (pescoço, cintura, base) e o que passa de 256 mm.
+   - **Cortar por cor:** região grossa (perna, sapato) sai como peça pelo "Recortar pela cor" (1.6); casquinha (olho, sorriso) vira incrustação de 1 a 1,2 mm (1.8). Cor suave (1.9) entra pela tolerância da varinha.
+   - **Cortar por tamanho:** o que não cabe na A1 é dividido nos pontos estreitos (2.3/2.4), evitando cortar detalhes finos e emendas em faces muito visíveis.
+   - **Conectores:** biscoito em arco ou pino em cada emenda (2.1), com a folga do perfil do filamento (2.2) e parede mínima de 1,2 mm; onde não couber, avisa e sugere tala.
+   - **Placas:** cada parte deita pela face cortada, ganha número e vai para as placas pelo "Arrumar todas" (1.10c); a sobra vai para placa nova.
+   - **Receitas de divisão:** o Yuri monta e salva o próprio padrão com nome (ex.: "Boneco padrão": olhos e boca incrustados 1 mm, sapatos recortados com pino, o resto dividido para caber na A1 com biscoito, arrumar as placas) e usa em qualquer arquivo. As receitas ficam no projeto e na camada de armazenamento (vão para o Google Drive quando ele entrar).
+   - **Prévia antes de cortar:** os cortes desenhados na peça, a lista de conectores e os avisos; "Aplicar tudo" ou ajustar/tirar um corte antes. Depois de aplicado, cada corte e conector continua editável no histórico (receitas, não cópias).
+   - **Modo leve:** processa uma parte por vez no worker, com barra de progresso e opção de cancelar; no PC de 4 GB um modelo grande como o arco pode levar alguns minutos.
+
+   Pronto quando: o smile, com uma receita salva, sai separado por cor e com conectores sem nenhum ajuste manual, e o arco sai dividido em partes que cabem na A1, numeradas e arrumadas nas placas, reabrindo igual no Bambu Studio.
 
 Pronto quando: o arco rendilhado é dividido, impresso e colado sem desalinhar.
 
