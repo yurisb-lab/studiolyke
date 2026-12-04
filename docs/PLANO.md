@@ -187,7 +187,7 @@ Treze módulos, todos ligados pelo histórico e pelo sistema de seleção.
 - Arranjo automático nas placas da A1, inclusive para pedidos de muitas unidades.
 - Custo: estimativa rápida pelo volume e leitura do 3MF já fatiado pelo Bambu (gramas e tempo exatos).
 - Guia de montagem em PDF com numeração das partes.
-- Mapa de espessura, mapa de balanço, reparo de malha, orientação automática.
+- Mapa de balanço e orientação automática. (O reparo de malha e o mapa de espessura subiram para o bloco 1.11.)
 
 ### 11. Estilizar (low poly)
 
@@ -232,7 +232,7 @@ Oito fases. A fase 1 resolve as maiores frustrações com o split3mf, e as fases
 
 | Fase | O que entra | Já serve para |
 | --- | --- | --- |
-| 1. Fundação | Modo leve como regra; histórico de operações; abrir e exportar 3MF com a pintura do Bambu decodificada; seleção (varinha, laço, só visível, seleções salvas); recortar pela cor; corte por clique e por comando; pôr de pé; separar por cor como incrustação; cor suave (modelos coloridos e varinha com tolerância) | Separar olhos e sorriso sem pegar o branco; cortes simples; separar modelos com cor suave |
+| 1. Fundação | Modo leve como regra; histórico de operações; abrir e exportar 3MF com a pintura do Bambu decodificada; seleção (varinha, laço, só visível, seleções salvas); recortar pela cor; corte por clique e por comando; pôr de pé; separar por cor como incrustação; cor suave (modelos coloridos e varinha com tolerância); arrumar a mesa; consertar malha (Meshy, Tripo) | Separar olhos e sorriso sem pegar o branco; cortes simples; separar modelos com cor suave; usar modelos de IA sem consertar fora do app |
 | 2. Divisão e conectores | Painel de conectores; biscoito em arco e pino; perfis de folga; sugestões automáticas e "separar isto"; divisão otimizada para a A1 com numeração; rabo de andorinha, ímã, degrau e tala; dividir automático com receitas | Peças grandes como o arco montadas com cola e encaixe |
 | 3. Cor | Pincel inteligente, espelho, substituir cor, paleta; textura → AMS; otimizador de purga; marchetaria | Colorir qualquer modelo e economizar filamento |
 | 4. Chaveiros, Biblioteca e Estúdio básico | Nome com contorno, logo, lote de nomes, QR, ímã e furo para cordão, preço; biblioteca de modelos da casa; low poly com cor por faceta; PNG transparente, luz, marca d'água, formatos do Instagram, prova digital | Pedidos repetidos sem gastar IA; vender e mandar prova ao cliente |
@@ -311,6 +311,18 @@ Funções básicas que tinham ficado de fora: pegar, mover, girar, mudar o taman
 
    **Bloco 1.10 completo na v0.1.4.**
 
+### Bloco 1.11 — Consertar malha (pedido pelo Yuri em 04/12/2026, antes da fase 2)
+
+O Yuri vai usar muitos modelos do **Meshy** e do **Tripo**, que chegam com furos, faces viradas, peças ocas ou sem fundo, superfícies sem espessura, partes que se atravessam e divisão em partes nos lugares errados. Vem antes da fase 2 porque os conectores usam booleanas (manifold-3d), que falham em malha quebrada.
+
+Regras do bloco: o conserto **nunca** muda nada sem mostrar antes (antes e depois na tela, "Consertar tudo" ou item por item); entra no histórico como receita; a cor, a pintura do Bambu e a cor suave vão junto para a malha consertada; tudo roda no worker, uma parte por vez, com barra de progresso e cancelar. Arquivos de referência do Meshy e do Tripo vão para `testes/modelos/` (o Yuri sobe pelo GitHub).
+
+- **1.11a Diagnóstico e conserto leve.** Ao abrir, o app confere a malha e mostra um resumo simples ("14 furos, 3 partes se atravessando, 2 mil faces viradas, peça oca"), com os pontos marcados na tela. "Consertar tudo" faz o conserto leve, que mantém todo o detalhe: soldar pontos repetidos, tirar triângulos repetidos, achatados e sujeira solta, desvirar faces, fechar furos acompanhando a curva em volta (furo grande ganha uma tampa, com aviso de que a forma que faltava não é adivinhada), fechar peça oca ou sem fundo para ficar maciça. Pronto quando: os modelos de referência do Meshy e do Tripo saem com a malha fechada (sem bordas abertas, sem faces viradas) e a pintura igual.
+- **1.11b Partes e espessura.** Arrumar a divisão em partes que vem errada do gerador: juntar sozinho os pedaços que se encostam ou se atravessam e os fragmentos minúsculos ao vizinho, deixando separado só o que faz sentido (olho, peça solta), com a lista para o Yuri ajustar (usa o juntar/separar da 1.10c). Dar espessura às superfícies "folha" (cabelo, roupa, capa), padrão 1,2 mm. **Mapa de espessura** na tela, com aviso nas paredes mais finas do que o bico de 0,4 mm imprime. Pronto quando: um modelo do Tripo picado em partes vira um objeto com partes que fazem sentido, e as folhas saem com espessura.
+- **1.11c Conserto forte** *(etapa pesada, sozinha)*. Para malha muito quebrada ou partes que se atravessam: **fundir** num corpo só pela união do manifold-3d quando a malha permitir; senão, **refazer a malha** por voxels (código próprio, resolução escolhida de 0,1 a 0,3 mm, em blocos para caber no PC de 4 GB) e **simplificar** sem perder a forma. A cor e a pintura passam para a malha nova pela superfície mais próxima. Avisa quanto detalhe fino pode perder e quanto tempo deve levar. Pronto quando: o pior modelo de referência sai fechado, corta e recebe um conector de teste sem erro, e reabre igual no Bambu Studio.
+
+Pronto quando (bloco): um arquivo do Meshy e um do Tripo abrem, são consertados com "Consertar tudo", cortam sem erro e exportam um 3MF que o Bambu Studio abre sem pedir reparo.
+
 ### Fase 2 — Divisão e conectores (v0.2)
 
 1. Painel de conectores após cada corte; biscoito em arco e pino com posicionamento automático.
@@ -374,7 +386,7 @@ O maior risco é decodificar a pintura do Bambu; por isso ele é testado na fase
 | Formato da pintura do Bambu | Gravada como árvore de subdivisão por triângulo; ler só a cor principal perde contornos | Decodificar e gravar de volta na fase 1, testando ida e volta no Bambu Studio |
 | Malhas pesadas (1 milhão+ triângulos) | Navegador fica lento ou sem memória | Workers, malha simplificada na tela, limite de triângulos na exportação |
 | Textura → pintura | Precisa subdividir para pegar detalhes, o arquivo cresce | Subdividir só nas fronteiras de cor; orçamento de triângulos |
-| Booleanas em malha quebrada | Corte ou conector falha | Diagnóstico e reparo automático ao abrir |
+| Booleanas em malha quebrada | Corte ou conector falha | Diagnóstico e reparo automático ao abrir (bloco 1.11, antes da fase 2) |
 | Folga dos conectores | Varia com filamento e impressora | Peça de teste e perfil por filamento |
 
 **Testes de validação**
