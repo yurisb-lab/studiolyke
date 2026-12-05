@@ -41,6 +41,7 @@ import { ITENS_PADRAO } from './core/reparo.js';
 import { ESPESSURA_FOLHA } from './core/folhas.js';
 import { coresDoMapa } from './core/espessura.js';
 import { estimarFundir, RESOLUCAO_PADRAO, RESOLUCAO_MIN, RESOLUCAO_MAX } from './core/fundir.js';
+import { LIMITE_PADRAO as LIMITE_ALISAR, LIMITE_MIN as LIMITE_ALISAR_MIN, LIMITE_MAX as LIMITE_ALISAR_MAX, INTENSIDADE_PADRAO, QUINA_PADRAO } from './core/alisar.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -90,6 +91,7 @@ const estado = {
     fora: [], // peças (índices dos objetos) que ficam fora da proposta de partes
     mapa: null, // mapa de espessura: { ligado, valores (por ponto da malha), resumo, cores, paraTela }
     forte: { modo: 'auto', resolucao: RESOLUCAO_PADRAO, cores: true }, // conserto forte (1.11c1)
+    alisar: { intensidade: INTENSIDADE_PADRAO, limite: LIMITE_ALISAR, quina: QUINA_PADRAO, selecao: false }, // alisar (1.11c2)
     estimativa: null, // { chave, segundos } do refazer por voxels
   },
   medida: { ativo: false, pontos: [] }, // régua de medir (1.10c)
@@ -304,7 +306,7 @@ async function iniciar() {
       conferir: conferirMalhaAgora, previa: previaConserto, aplicar: aplicarConserto, cancelar: cancelarConserto,
       lado: mostrarLadoDoConserto, ver: verItemDoConserto, itens: itensDoDiagnostico,
       mapa: alternarMapaDeEspessura, mapaLigado,
-      forte: previaForte, previaOperacao,
+      forte: previaForte, alisar: previaAlisar, previaOperacao,
     },
     pecas: {
       ligar: ligarModoPecas, escolher: escolherPecas, todas: escolherTodas, mover: moverEscolha, posicao: definirPosicao,
@@ -1505,6 +1507,7 @@ function definirSelecao(mascara) {
   estado.sel.mascara = mascara;
   estado.sel.resumo = mascara ? sel.resumir(estado.malha, contextoSelecao(), mascara) : null;
   mostrarDestaque();
+  renderizarPainelConsertar(); // "Só na seleção" do alisar liga/desliga
 }
 
 /** Seleção em vigor na posição atual do histórico (desfazer/refazer, projeto aberto). */
@@ -1963,7 +1966,7 @@ async function executarPesada(tipo, params, texto, anexos = null) {
 // --- consertar malha (etapa 1.11a) -------------------------------------------------
 
 /** Operações depois das quais a malha é conferida de novo. */
-const OPS_DE_CONSERTO = new Set(['consertar', 'fundir']);
+const OPS_DE_CONSERTO = new Set(['consertar', 'fundir', 'alisar']);
 
 /** Até quantos triângulos a malha é conferida sozinha (ao abrir, depois do conserto). */
 function limiteConferir() {
@@ -2364,6 +2367,19 @@ async function previaOperacao(receita) {
   }
 }
 
+/** Tem seleção (não vazia) para o "Só na seleção" do alisar? */
+function temSelecaoParaAlisar() {
+  return !!(estado.malha && estado.sel.mascara && !sel.vazia(estado.sel.mascara));
+}
+
+/** Prévia do alisar a superfície (1.11c2), com os valores da seção Consertar. */
+function previaAlisar() {
+  const a = estado.conserto.alisar;
+  const params = { intensidade: a.intensidade, limite: a.limite, quina: a.quina };
+  if (a.selecao && temSelecaoParaAlisar()) params.selecao = sel.compactar(estado.sel.mascara);
+  return previaOperacao({ tipo: 'alisar', params, texto: 'Alisando (prévia)…' });
+}
+
 function previaForte() {
   const p = paramsDoForte();
   return previaOperacao({ tipo: 'fundir', params: p, texto: p.modo === 'voxels' ? 'Refazendo a malha (prévia)…' : 'Fundindo (prévia)…' });
@@ -2392,6 +2408,7 @@ function renderizarPainelConsertar() {
     ocupado: estado.ocupado,
     grande: !!estado.malha && estado.malha.indices.length / 3 > limiteConferir(),
     estimativa: estimativaDoForte(),
+    temSelecao: temSelecaoParaAlisar(),
   };
   renderizarConsertar($('conteudo-consertar'), dados);
   renderizarAvisoMalha($('aviso-malha'), dados);
@@ -2411,6 +2428,7 @@ function ligarConsertar() {
       case 'cancelar': return cancelarConserto();
       case 'mapa': return alternarMapaDeEspessura();
       case 'previa-forte': return previaForte();
+      case 'previa-alisar': return previaAlisar();
       case 'ver-tudo':
         estado.conserto.marcas = true;
         estado.conserto.ver = null;
@@ -2425,6 +2443,12 @@ function ligarConsertar() {
   };
   $('conteudo-consertar').addEventListener('click', tratar);
   $('aviso-malha').addEventListener('click', tratar);
+  // a intensidade aparece enquanto arrasta (o valor só vale no "change")
+  $('conteudo-consertar').addEventListener('input', (e) => {
+    if (e.target.dataset.alisarCampo !== 'intensidade') return;
+    const o = document.getElementById('alisar-intensidade-valor');
+    if (o) o.textContent = e.target.value;
+  });
   $('conteudo-consertar').addEventListener('change', (e) => {
     const x = e.target;
     const c = estado.conserto;
@@ -2453,6 +2477,16 @@ function ligarConsertar() {
       renderizarPainelConsertar();
     } else if (x.dataset.forteCampo === 'cores') {
       c.forte.cores = x.checked;
+    } else if (x.dataset.alisarCampo) {
+      const a = c.alisar, campo = x.dataset.alisarCampo;
+      const v = Number(String(x.value).replace(',', '.'));
+      if (campo === 'selecao') a.selecao = x.checked;
+      else if (campo === 'intensidade' && v >= 1 && v <= 10) a.intensidade = Math.round(v);
+      else if (campo === 'limite' && v >= LIMITE_ALISAR_MIN && v <= LIMITE_ALISAR_MAX) a.limite = Math.round(v * 100) / 100;
+      else if (campo === 'quina' && v >= 10 && v <= 90) a.quina = Math.round(v);
+      else if (campo === 'limite') avisar('O quanto anda vai de 0,02 a 0,5 mm.', 'aviso');
+      else if (campo === 'quina') avisar('O ângulo das quinas vai de 10° a 90°.', 'aviso');
+      renderizarPainelConsertar();
     } else if (x.dataset.conserto === 'marcas') {
       c.marcas = x.checked;
       c.ver = null;

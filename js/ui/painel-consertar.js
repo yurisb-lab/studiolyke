@@ -111,7 +111,8 @@ export function renderizarConsertar(el, s) {
         <span class="icone-texto" aria-hidden="true">🩺</span><span>Conferir a malha</span>
       </button>
       ${htmlMapa(c, dis)}
-      ${htmlForte(c, dis, s)}`;
+      ${htmlForte(c, dis, s)}
+      ${htmlAlisar(c, dis, s)}`;
     return;
   }
   const lista = itensDoDiagnostico(c.diag);
@@ -125,7 +126,8 @@ export function renderizarConsertar(el, s) {
       ${lista.some((i) => i.temMarca) ? htmlMarcasLigadas(c, dis) : ''}
       <button type="button" class="ferramenta" data-conserto="conferir" id="conserto-conferir"${dis}><span>Conferir de novo</span></button>
       ${htmlMapa(c, dis)}
-      ${htmlForte(c, dis, s)}`;
+      ${htmlForte(c, dis, s)}
+      ${htmlAlisar(c, dis, s)}`;
     return;
   }
   const algum = consertaveis.some((i) => c.itens[i.chave] !== false);
@@ -139,7 +141,8 @@ export function renderizarConsertar(el, s) {
     <p class="dica">Mostra o antes e o depois; só muda a peça quando você tocar em Aplicar. A pintura e as cores vão junto.</p>
     <button type="button" class="ferramenta" data-conserto="conferir" id="conserto-conferir"${dis}><span>Conferir de novo</span></button>
     ${htmlMapa(c, dis)}
-    ${htmlForte(c, dis, s)}`;
+    ${htmlForte(c, dis, s)}
+      ${htmlAlisar(c, dis, s)}`;
 }
 
 /** Jeitos do conserto forte (valor da receita -> texto). */
@@ -170,6 +173,23 @@ function htmlForte(c, dis, s) {
       <label class="campo-check" title="Antes de juntar, cada parte do gerador ganha um filamento (uma cor). A linha entre elas (camisa e manga) continua na peça como pintura, para recortar depois."><input type="checkbox" data-forte-campo="cores" id="forte-cores"${f.cores ? ' checked' : ''}${dis}> Cada parte vira uma cor (quando estão todas iguais)</label>
       <button type="button" class="ferramenta" data-conserto="previa-forte" id="forte-previa"${dis}>
         <span class="icone-texto" aria-hidden="true">🧱</span><span>Prévia do conserto forte</span>
+      </button>
+    </div>`;
+}
+
+/** Alisar a superfície (1.11c2): intensidade, quanto cada ponto pode andar, quinas, só na seleção. */
+function htmlAlisar(c, dis, s) {
+  const a = c.alisar;
+  const temSel = !!s.temSelecao;
+  return `<div class="bloco-forte" id="conserto-alisar">
+      <h4>Alisar a superfície</h4>
+      <p class="dica">Tira o ruído e as ondinhas do gerador sem encolher a peça. Cada ponto anda só um pouquinho, para dentro ou para fora; quinas ficam no lugar. A pintura vai junto.</p>
+      <label>Intensidade <input type="range" min="1" max="10" step="1" value="${a.intensidade}" data-alisar-campo="intensidade" id="alisar-intensidade" aria-valuetext="${a.intensidade} de 10"${dis}> <output id="alisar-intensidade-valor">${a.intensidade}</output></label>
+      <label title="Nenhum ponto anda mais que isso do lugar de antes.">Andar no máximo <input type="number" inputmode="decimal" min="0.02" max="0.5" step="0.01" value="${a.limite}" data-alisar-campo="limite" id="alisar-limite"${dis}> mm</label>
+      <label title="Onde as faces se dobram mais que este ângulo é quina: fica no lugar.">Quina a partir de <input type="number" inputmode="numeric" min="10" max="90" step="5" value="${a.quina}" data-alisar-campo="quina" id="alisar-quina"${dis}> °</label>
+      <label class="campo-check"><input type="checkbox" data-alisar-campo="selecao" id="alisar-selecao"${a.selecao && temSel ? ' checked' : ''}${temSel ? '' : ' disabled'}${dis}> Só na seleção${temSel ? '' : ' (selecione antes)'}</label>
+      <button type="button" class="ferramenta" data-conserto="previa-alisar" id="alisar-previa"${dis}>
+        <span class="icone-texto" aria-hidden="true">🪄</span><span>Prévia do alisar</span>
       </button>
     </div>`;
 }
@@ -275,11 +295,16 @@ function htmlPreviaOperacao(c, dis) {
     }
     if (r.coresNovas) feito.push(`${r.coresNovas} ${r.coresNovas === 1 ? 'parte ganhou uma cor' : 'partes ganharam uma cor'} (filamento próprio)`);
     if (!feito.length) feito.push('Nada a fundir: cada objeto já é uma parte só');
+  } else if (tipo === 'alisar') {
+    feito.push(r.frase ? r.frase.replace(/\.$/, '') : 'Superfície alisada');
   }
   const seg = (v, t) => `<button type="button" class="segmento${c.vendo === v ? ' ativo' : ''}" data-conserto-vendo="${v}" aria-pressed="${c.vendo === v}">${t}</button>`;
   const avisos = (r.avisos || []).map((a) => `<li>${esc(a)}</li>`).join('');
   const legenda = tipo === 'fundir' && (r.objetos || []).some((o) => o.jeito === 'uniao')
-    ? `<p class="dica"><i class="cor-marca" style="background:${CORES_MARCAS.novos}" aria-hidden="true"></i> onde as partes se encontram (triângulos novos)</p>` : '';
+    ? `<p class="dica"><i class="cor-marca" style="background:${CORES_MARCAS.novos}" aria-hidden="true"></i> onde as partes se encontram (triângulos novos)</p>`
+    : tipo === 'alisar'
+      ? `<p class="dica" id="alisar-legenda">Quanto andou: <i class="cor-marca" style="background:${CORES_MARCAS.novos}" aria-hidden="true"></i> perto do máximo · <i class="cor-marca" style="background:${CORES_MARCAS.virados}" aria-hidden="true"></i> um pouco · sem cor: quase nada</p>`
+      : '';
   return `
     <div class="segmentos" role="group" aria-label="Antes ou depois" id="conserto-vendo">${seg('antes', 'Antes')}${seg('depois', 'Depois')}</div>
     <p class="dica" id="conserto-feito" data-tipo="${tipo}">${esc(feito.join('; '))}.</p>

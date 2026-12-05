@@ -21,7 +21,7 @@ import { ler3mf } from '../../js/io/3mf.js';
 import { TEMPO_DUPLO } from '../../js/ui/gestos.js';
 import { gravar3mf } from '../../js/io/3mf-gravar.js';
 import { todasAsPartes } from '../../js/core/projeto.js';
-import { cuboPintadoEstragado, bolaEmPedacos, bonecoPicado, capa, cuboGrade, peca, juntarObjetos } from '../modelos-reparo.mjs';
+import { cuboPintadoEstragado, bolaEmPedacos, bonecoPicado, capa, cuboGrade, peca, juntarObjetos, bola } from '../modelos-reparo.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -378,6 +378,12 @@ async function pontoDaCor(pagina, objeto, estadoCor) {
   return naTela(pagina, p);
 }
 
+/** Espera (até 3 s) a seleção ter n triângulos: com o computador ocupado a varinha pode demorar. */
+const esperarTriangulosSelecionados = (pagina, n) => pagina.waitForFunction((k) => {
+  const r = window.__fatiador.estado.sel.resumo;
+  return !!r && r.triangulos === k;
+}, n, { timeout: 3000 }).catch(() => {});
+
 const infoSelecao = (pagina) => pagina.evaluate(() => {
   const f = window.__fatiador;
   const r = f.estado.sel.resumo;
@@ -660,6 +666,58 @@ async function testarConsertoForte(pagina, nome, arquivos, { toque = false } = {
   await esperarLivre(pagina);
   c = await estadoConserto(pagina);
   confere(c.passos.length === 1, `${nome}: desfazer volta um passo`);
+}
+
+/** Bola de raio 10 com ruído de ±0,05 mm na direção do raio (para o alisar). */
+function bolaComRuido() {
+  const g = bola(10, [0, 0, 10], 96, 64);
+  const P = g.posicoes, ruido = new Map();
+  let s = 7;
+  for (let i = 0; i < P.length; i += 3) {
+    const k = `${P[i]},${P[i + 1]},${P[i + 2]}`;
+    let n = ruido.get(k);
+    if (n === undefined) { s = (s * 16807) % 2147483647; n = (s / 2147483647 - 0.5) * 0.1; ruido.set(k, n); }
+    const x = P[i], y = P[i + 1], z = P[i + 2] - 10, l = Math.hypot(x, y, z);
+    P[i] += (x / l) * n; P[i + 1] += (y / l) * n; P[i + 2] += (z / l) * n;
+  }
+  return peca(g, 'Bola áspera');
+}
+
+/** 1.11c2: alisar a superfície — prévia com o mapa de quanto andou, aplicar, receita. */
+async function testarAlisar(pagina, nome, arquivos, { toque = false } = {}) {
+  const clicar = (sel) => (toque ? pagina.locator(sel).first().tap() : pagina.locator(sel).first().click());
+  await abrirModelo(pagina, arquivos.aspera);
+  if (toque && !(await visivelNaTela(pagina, '#painel-ferramentas'))) await clicar('.barra-inferior [data-abre="painel-ferramentas"]');
+  await pagina.waitForTimeout(400);
+  await pagina.locator('#alisar-previa').scrollIntoViewIfNeeded();
+  confere(await visivelNaTela(pagina, '#alisar-previa'), `${nome}: o bloco "Alisar a superfície" aparece na seção Consertar`);
+  confere(await pagina.isDisabled('#alisar-selecao'), `${nome}: "Só na seleção" desligado sem seleção`);
+  const antes = await pagina.evaluate(() => Array.from(window.__fatiador.estado.malha.posicoes));
+  await pagina.locator('#alisar-intensidade').fill('8');
+  await pagina.locator('#alisar-limite').fill('0.1');
+  await pagina.locator('#alisar-limite').dispatchEvent('change');
+  const a = await pagina.evaluate(() => ({ ...window.__fatiador.estado.conserto.alisar }));
+  confere(a.intensidade === 8 && a.limite === 0.1, `${nome}: intensidade 8 e no máximo 0,1 mm`, JSON.stringify(a));
+  await clicar('#alisar-previa');
+  await esperarLivre(pagina);
+  let c = await estadoConserto(pagina);
+  const feito = await pagina.evaluate(() => (document.getElementById('conserto-feito') || {}).textContent || '');
+  const marcas = await pagina.evaluate(() => window.__fatiador.estado.conserto.previa.mudou.novos.length + window.__fatiador.estado.conserto.previa.mudou.virados.length);
+  confere(c.previa && c.vendo === 'depois' && /pontos andaram/.test(feito) && marcas > 0, `${nome}: prévia com quanto andou ("${feito.trim()}")`);
+  if (!toque) {
+    await pagina.locator('#alisar-legenda').scrollIntoViewIfNeeded();
+    confere(await visivelNaTela(pagina, '#alisar-legenda'), `${nome}: legenda das cores de quanto andou`);
+  }
+  await pagina.screenshot({ path: join(RESULTADOS, `alisar-previa-${nome}.png`) });
+  confere(c.passos.length === 0, `${nome}: a prévia não muda a peça`);
+  await clicar('#aviso-malha [data-conserto="aplicar"]');
+  await esperarLivre(pagina);
+  c = await estadoConserto(pagina);
+  const depois = await pagina.evaluate(() => { const x = window.__fatiador.estado.malha; return { pos: Array.from(x.posicoes), indices: Array.from(x.indices), objetos: x.objetos.map((o) => ({ ...o })) }; });
+  let max = 0;
+  for (let i = 0; i < antes.length; i += 3) max = Math.max(max, Math.hypot(depois.pos[i] - antes[i], depois.pos[i + 1] - antes[i + 1], depois.pos[i + 2] - antes[i + 2]));
+  confere(c.passos.length === 1 && /Alisar a superfície \(0,1 mm\)/.test(c.passos[0]) && max > 0.01 && max <= 0.1 + 1e-4 && arestasRuins(depois) === 0,
+    `${nome}: aplicado ("${c.passos[0]}"), andou no máximo ${max.toFixed(3)} mm, fechada`);
 }
 
 async function principal() {
@@ -1089,7 +1147,7 @@ async function principal() {
       await pg.evaluate(() => window.__fatiador.mudarOpcaoSelecao({ modo: 'casca' }));
       const t1 = await pontoDoTopo(pg, 0);
       await tocarNaPeca(pg, t1.x, t1.y);
-      await pg.waitForTimeout(100);
+      await esperarTriangulosSelecionados(pg, 12);
       s = await infoSelecao(pg);
       confere(s.triangulos === 12, 'S23: toque rápido na peça = varinha');
       let pequenos = await alvosPequenos(pg);
@@ -1097,7 +1155,7 @@ async function principal() {
       await pg.locator('#barra-selecao [data-sel-combinar="somar"]').tap();
       const t2 = await pontoDoTopo(pg, 1);
       await tocarNaPeca(pg, t2.x, t2.y);
-      await pg.waitForTimeout(100);
+      await esperarTriangulosSelecionados(pg, 24);
       confere((await infoSelecao(pg)).triangulos === 24, 'S23: botão ＋ na barrinha soma');
       await pg.locator('#barra-selecao [data-sel-ajuste="limpar"]').tap();
       await pg.locator('#barra-selecao [data-sel-ferramenta="laco"]').tap();
@@ -1801,7 +1859,10 @@ async function principal() {
         const a = caixaDoObjeto(m, 0), b = caixaDoObjeto(m, 1);
         return !(a.min[0] < b.max[0] && a.max[0] > b.min[0] && a.min[1] < b.max[1] && a.max[1] > b.min[1]);
       });
-      const tb = await telaBate(1);
+      // a câmera pode estar indo para a placa: espera parar e tenta de novo
+      await esperarCamera(pagina);
+      let tb = await telaBate(1);
+      for (let i = 0; i < 5 && !(tb < 0.5); i++) { await pagina.waitForTimeout(200); tb = await telaBate(1); }
       confere(pl.n === 1 && JSON.stringify(pl.objetos) === '[[0,1]]' && separados && tb < 0.5, 'remover a placa 2 traz o cubo para a placa 1, ao lado do outro', JSON.stringify({ pl, separados, tb }));
 
       // pintura fina (malha da tela com pedaços): o cubo pintado vai para outra placa
@@ -2602,6 +2663,7 @@ async function principal() {
         cubos: await gravarModeloDeTeste(juntarObjetos([
           { geo: cuboGrade(20, 6, [0, 0, 0]), nome: 'A' }, { geo: cuboGrade(20, 6, [10, 10, 10]), nome: 'B' },
         ]), 'forte_cubos.3mf'),
+        aspera: await gravarModeloDeTeste(bolaComRuido(), 'alisar_bola_aspera.3mf'),
         capa: await gravarModeloDeTeste(peca(capa(), 'Capa'), 'reparo_capa.3mf'),
         placa: await gravarModeloDeTeste((() => {
           const g = cuboGrade(20, 4);
@@ -2614,6 +2676,7 @@ async function principal() {
         await testarConserto(pagina, APARELHOS[chave].nome, arquivos, { toque });
         await testarPartesEEspessura(pagina, APARELHOS[chave].nome, arquivos, { toque });
         await testarConsertoForte(pagina, APARELHOS[chave].nome, arquivos, { toque });
+        await testarAlisar(pagina, APARELHOS[chave].nome, arquivos, { toque });
         if (toque) {
           const pequenos = await alvosPequenos(pagina);
           confere(pequenos.length === 0, 'S23: botões do conserto com 44 px ou mais', pequenos.join(', '));

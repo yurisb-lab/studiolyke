@@ -24,6 +24,7 @@ import { diagnosticar, transferiveisDoDiagnostico } from '../core/diagnostico.js
 import { consertarMalha } from '../ops/consertar.js';
 import { mapaDeEspessura } from '../core/espessura.js';
 import { fundirMalha } from '../ops/fundir.js';
+import { alisarMalha } from '../ops/alisar.js';
 
 let meshopt = null;
 async function obterMeshopt() {
@@ -352,6 +353,7 @@ async function previaOperacao(id, { malha, receita, limiteTela }) {
   try {
     const progresso = (f) => avisar(id, receita.texto || 'Preparando a prévia…', 0.05 + f * 0.75);
     if (receita.tipo === 'fundir') r = fundirMalha(copia, receita.params, { marcarMudancas: true, aoProgresso: progresso });
+    else if (receita.tipo === 'alisar') r = alisarMalha(copia, receita.params, { marcarMudancas: true, aoProgresso: progresso });
     else throw new Error(`Sem prévia para "${receita.tipo}".`);
   } catch (erro) {
     postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));

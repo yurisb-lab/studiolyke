@@ -1,5 +1,14 @@
 # Mudanças
 
+## v0.1.8 — Etapa 1.11c2: alisar a superfície (05/12/2026)
+
+- **Alisar a superfície** (seção Consertar, abaixo do conserto forte): tira o ruído e as ondinhas que o gerador deixa na pele da peça, **sem encolher** a peça.
+  - **Intensidade** de 1 a 10, **andar no máximo** (padrão 0,15 mm: nenhum ponto sai mais que isso do lugar), **quina a partir de** (padrão 40°: dobras mais fortes ficam no lugar) e **Só na seleção** (alisa só o que estiver selecionado).
+  - Cada ponto anda só para dentro ou para fora da pele, então a linha da cor não escorrega. Os triângulos não mudam: a pintura, a cor do modelo, as partes e a seleção ficam iguais.
+  - **Prévia Antes | Depois** com o mapa de **quanto andou** (verde: perto do máximo; azul: um pouco).
+  - Entra no histórico como receita ("Alisar a superfície (0,15 mm)"), com ponto de restauração.
+- Testes novos (`testes/unidade/alisar.test.mjs`): bola com ruído (fica mais redonda, não murcha, limite respeitado), limite pequeno, intensidade, cubo com quinas paradas, pintura igual, só na seleção, pontos repetidos andam juntos, valores fora recusados, cartoon boy fundido e alisado (fechado, receita igual, 3MF ida e volta). No navegador (PC de 4 GB e S23 Ultra): bloco, prévia com o mapa, aplicar e receita.
+
 ## v0.1.7 — Etapa 1.11c1: conserto forte — fundir ou refazer a malha (05/12/2026)
 
 - **Conserto forte** (seção Consertar, abaixo da lista): para malha muito quebrada ou partes que se atravessam (comum no Tripo). Mostra a prévia **Antes | Depois** e só muda a peça no **Aplicar**.
