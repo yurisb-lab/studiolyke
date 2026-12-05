@@ -1,5 +1,15 @@
 # Mudanças
 
+## v0.1.6 — Etapa 1.11b: partes e espessura, com o mapa de espessura (05/12/2026)
+
+- **Proposta de partes**: a conferência acha as peças soltas que se encostam, se atravessam ou ficam uma dentro da outra (comum nos modelos do Tripo/Meshy picados em objetos) e propõe juntá-las num **objeto com partes**, cada parte com o filamento dela. Pedacinho aberto grudado numa peça vira parte dela (a cor vira pintura; os minúsculos saem como sujeira). Peça solta longe fica sozinha.
+  - Na seção Consertar a proposta aparece por objeto, com **uma caixinha por peça**: desmarque para ela ficar de fora.
+- **Superfície sem espessura (folha)**: cabelo, roupa ou capa feitos como uma pele só são achados (diferente de furo) e marcados na tela. O conserto dá espessura: **1,2 mm para dentro** por padrão (a face que se vê fica no lugar), com campo de 0,4 a 5 mm e lado **para dentro / centrado / para fora**. A pele de trás leva a pintura da frente.
+- A prévia diz o que muda ("6 objetos viram 3", "1 folha engrossada"); tudo entra na mesma receita "Consertar malha" do histórico, com os valores escolhidos.
+- **Mapa de espessura** (botão 🌡️ na seção Consertar): pinta a peça de vermelho (fino) a azul (3 mm ou mais), com legenda e aviso de quanta área tem menos de 0,4 mm (o bico não imprime) e entre 0,4 e 0,8 mm (fica fraco). Calcula no worker, na malha completa; cascas sobrepostas e dobrinhas de malha amassada não contam como parede fina.
+- Busca de raios mais rápida (usada na espessura, nas folhas e no "dentro de outra peça").
+- Testes novos (`testes/unidade/partes-espessura.test.mjs`): folha plana nos três lados (volume e altura), capa (a face de fora fica no lugar), folha pintada, folha desligada, limites da espessura, furo não é folha, boneco picado (partes e filamentos), peças de fora, receita igual, 3MF ida e volta, modelos bons sem proposta, mapa em placas de 0,3 e 0,6 mm, cascas sobrepostas, cores e os modelos de referência. No navegador (PC de 4 GB e S23 Ultra): proposta com uma peça desmarcada, folha com 2 mm centrado, mapa com legenda e aviso. O teste de ida e volta dos modelos de referência agora responde "Exportar assim" ao aviso do cartoon boy e aceita 0,0001 mm de arredondamento (peça girada do Tripo).
+
 ## v0.1.5 — Etapa 1.11a: conferir e consertar a malha (05/12/2026)
 
 - **Conferência ao abrir**: o app olha a malha e, se houver problema, mostra um aviso sobre a peça com um resumo simples ("1 furo, 8 faces viradas", "5 pedaços cortados no lugar errado…") e os botões **Ver**, **Consertar tudo** e ×. Os pontos aparecem **marcados na tela**: borda dos furos (laranja; vermelho nos grandes), faces viradas (azul), arestas em leque (roxo), paredes de dentro (ciano), sujeira (amarelo). No modo leve a conferência roda sozinha até 800 mil triângulos; acima disso, pelo botão "Conferir a malha".

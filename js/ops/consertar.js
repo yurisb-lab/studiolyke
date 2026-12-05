@@ -1,6 +1,8 @@
 // Operação: consertar a malha — conserto leve (etapa 1.11a).
 //
-// Receita: { itens: { costurar, soldar, limpar, sujeira, leques, virar, furos, macica } }
+// Receita: { itens: { partes, costurar, folhas, soldar, limpar, sujeira, leques, virar, furos, macica },
+//            espessura (mm, das folhas; padrão 1,2), lado ('dentro', 'centro' ou 'fora'),
+//            fora: [índices das peças que ficam fora da proposta de partes] }
 //   (ver ITENS_PADRAO em js/core/reparo.js; item faltando = ligado)
 // O que faz, por parte (ou grupo de pedaços costurados), sem perder detalhe:
 //   costurar pedaços cortados no lugar errado, soldar pontos repetidos, tirar
@@ -19,6 +21,8 @@ import { LevarCores } from '../core/cor-suave.js';
 import { ArrayCrescente } from '../core/malha.js';
 import { biblioteca } from '../core/bibliotecas.js';
 import { ITENS_PADRAO, FURO_GRANDE } from '../core/reparo.js';
+import { ESPESSURA_FOLHA, LADOS_FOLHA } from '../core/folhas.js';
+import { proporPartes, aplicarPartes } from '../core/partes.js';
 import { acharEmendas, planejarUnidades, consertarUnidade } from '../core/diagnostico.js';
 import { inverterCodigo, folha, trocarCores, ESTADO_MAXIMO, textoParaNibbles, nibblesParaTexto } from '../io/pintura-bambu.js';
 
@@ -34,7 +38,7 @@ export const consertar = {
   },
 
   aplicar(malha, p = {}) {
-    const info = consertarMalha(malha, p.itens || {});
+    const info = consertarMalha(malha, p.itens || {}, { espessura: p.espessura, lado: p.lado, fora: p.fora || [] });
     return { volta: null, tela: 'refazer', info };
   },
 };
@@ -53,9 +57,14 @@ export function itensDe(itens = {}) {
  * Com marcarMudancas, devolve também novos/virados: Uint32Array dos triângulos (na malha
  * nova) criados e desvirados (para o "depois" da prévia).
  */
-export function consertarMalha(malha, itensEntrada = {}, { marcarMudancas = false } = {}) {
+export function consertarMalha(malha, itensEntrada = {}, { marcarMudancas = false, espessura = ESPESSURA_FOLHA, lado = 'dentro', fora = [] } = {}) {
+  if (!(espessura >= 0.4 && espessura <= 5)) throw new Error('A espessura das folhas vai de 0,4 a 5 mm.');
+  if (!LADOS_FOLHA.includes(lado)) throw new Error(`Lado da espessura desconhecido: ${lado}`);
   const itens = itensDe(itensEntrada);
   const earcut = biblioteca('earcut');
+  // 1.11b: peças que se encostam ou se atravessam viram partes de um objeto (antes do
+  // conserto: a costura dos pedaços e o resto trabalham parte por parte)
+  const infoPartes = itens.partes ? aplicarPartes(malha, proporPartes(malha), fora) : null;
   let partes = todasAsPartes(malha);
   let emendas = itens.costurar ? acharEmendas(malha, partes) : { grupos: [], pares: [] };
   // pedaços de objetos diferentes: as posições precisam estar no mesmo espaço (o da placa)
@@ -110,7 +119,7 @@ export function consertarMalha(malha, itensEntrada = {}, { marcarMudancas = fals
   const total = {
     furos: 0, tampas: 0, furosGrandes: 0, maiorFuro: 0, viradas: 0, avesso: 0, sujeira: 0, leques: 0,
     soldados: 0, achatados: 0, repetidos: 0, oca: 0, costurados: grupos.reduce((s, g) => s + g.length, 0),
-    bordasDepois: 0, lequesDepois: 0, fechada: true, avisos: [],
+    bordasDepois: 0, lequesDepois: 0, fechada: true, avisos: [], folhas: 0,
   };
 
   /** Emite o resultado de uma unidade (malha local consertada). */
@@ -156,7 +165,7 @@ export function consertarMalha(malha, itensEntrada = {}, { marcarMudancas = fals
       }
     }
     const rel = r.relatorio;
-    for (const ch of ['furos', 'furosGrandes', 'viradas', 'avesso', 'sujeira', 'leques', 'soldados', 'achatados', 'repetidos', 'oca', 'bordasDepois', 'lequesDepois']) total[ch] += rel[ch];
+    for (const ch of ['furos', 'furosGrandes', 'viradas', 'avesso', 'sujeira', 'leques', 'soldados', 'achatados', 'repetidos', 'oca', 'folhas', 'bordasDepois', 'lequesDepois']) total[ch] += rel[ch];
     total.tampas += rel.tampas.length;
     total.maiorFuro = Math.max(total.maiorFuro, rel.maiorFuro);
     if (!rel.fechada) total.fechada = false;
@@ -174,7 +183,7 @@ export function consertarMalha(malha, itensEntrada = {}, { marcarMudancas = fals
       const np = { ...p, primeiroTriangulo: T.tamanho / 3 };
       const u = unidadeDe.get(kk);
       if (u) {
-        const r = consertarUnidade(malha, u, itens, partes, { earcut });
+        const r = consertarUnidade(malha, u, itens, partes, { earcut, espessura, lado });
         emitir(r);
         if (u.partes.length > 1) total.soldados -= r.relatorio.soldados; // (a solda da costura)
       } else {
@@ -239,6 +248,9 @@ export function consertarMalha(malha, itensEntrada = {}, { marcarMudancas = fals
   }
   if (!total.fechada) {
     total.avisos.push('Alguns pontos não fecharam com o conserto leve (partes muito quebradas). O conserto forte (1.11c) vai cuidar disso.');
+  }
+  if (infoPartes && infoPartes.juntados) {
+    total.partes = infoPartes;
   }
   if (novos) { total.novos = novos.final(); total.virados = virados.final(); }
   return total;

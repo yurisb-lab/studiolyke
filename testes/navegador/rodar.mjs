@@ -21,7 +21,7 @@ import { ler3mf } from '../../js/io/3mf.js';
 import { TEMPO_DUPLO } from '../../js/ui/gestos.js';
 import { gravar3mf } from '../../js/io/3mf-gravar.js';
 import { todasAsPartes } from '../../js/core/projeto.js';
-import { cuboPintadoEstragado, bolaEmPedacos } from '../modelos-reparo.mjs';
+import { cuboPintadoEstragado, bolaEmPedacos, bonecoPicado, capa, cuboGrade, peca } from '../modelos-reparo.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -545,7 +545,71 @@ async function testarConserto(pagina, nome, arquivos, { toque = false } = {}) {
   await pagina.evaluate(() => window.__fatiador.conserto.aplicar());
   await esperarLivre(pagina);
   c = await estadoConserto(pagina);
-  confere(c.objetos === 2 && c.ok, `${nome}: costurados numa peça (e o olho separado): ${c.objetos} objetos`);
+  confere(c.objetos === 1 && c.ok, `${nome}: costurados numa peça, com o olho como outra parte: ${c.objetos} objeto`);
+}
+
+/** 1.11b: proposta de partes (com uma peça de fora), folha com espessura e o mapa de espessura. */
+async function testarPartesEEspessura(pagina, nome, arquivos, { toque = false } = {}) {
+  const clicar = (sel) => (toque ? pagina.locator(sel).first().tap() : pagina.locator(sel).first().click());
+  // boneco picado: cabeça, olhos, chapéu e um pedacinho em objetos soltos
+  await abrirModelo(pagina, arquivos.boneco);
+  let c = await estadoConserto(pagina);
+  confere(c.itens.includes('partes') && c.objetos === 6, `${nome}: acha as peças que se encostam/atravessam (${c.itens.join(', ')})`);
+  if (c.aviso) await clicar('#aviso-malha [data-conserto="ver-tudo"]');
+  await pagina.waitForTimeout(400);
+  confere(await visivelNaTela(pagina, '#grupos-partes'), `${nome}: a proposta de partes aparece com uma caixinha por peça`);
+  await pagina.screenshot({ path: join(RESULTADOS, `partes-proposta-${nome}.png`) });
+  // o chapéu (objeto 3) fica de fora
+  await clicar('[data-conserto-peca="3"]');
+  const fora = await pagina.evaluate(() => window.__fatiador.estado.conserto.fora);
+  confere(fora.length === 1 && fora[0] === 3, `${nome}: desmarcar o chapéu tira ele da proposta`);
+  await pagina.evaluate(() => window.__fatiador.conserto.previa());
+  await esperarLivre(pagina);
+  const feito = await pagina.evaluate(() => (document.getElementById('conserto-feito') || {}).textContent || '');
+  confere(/6 objetos viram 3/.test(feito), `${nome}: a prévia diz o que junta ("${feito.trim()}")`);
+  await clicar('#aviso-malha [data-conserto="aplicar"]');
+  await esperarLivre(pagina);
+  c = await estadoConserto(pagina);
+  const partes = await pagina.evaluate(() => window.__fatiador.estado.malha.objetos.map((o) => o.partes.length).sort());
+  confere(c.objetos === 3 && partes.join() === '1,1,3' && c.passos.length === 1, `${nome}: aplicado: boneco com 3 partes, chapéu e base soltos (${partes.join(', ')})`);
+
+  // capa sem espessura: 2 mm centrado
+  await abrirModelo(pagina, arquivos.capa);
+  c = await estadoConserto(pagina);
+  confere(c.itens.includes('folhas') && /sem espessura/.test(c.aviso) && c.bambu, `${nome}: acha a superfície sem espessura`, c.aviso);
+  if (c.aviso) await clicar('#aviso-malha [data-conserto="ver-tudo"]');
+  await pagina.waitForTimeout(400);
+  confere(await visivelNaTela(pagina, '#opcoes-folhas'), `${nome}: espessura e lado da folha aparecem`);
+  await pagina.locator('#conserto-espessura').fill('2');
+  await pagina.locator('#conserto-espessura').dispatchEvent('change');
+  await pagina.locator('#conserto-lado').selectOption('centro');
+  const op = await pagina.evaluate(() => ({ e: window.__fatiador.estado.conserto.espessura, l: window.__fatiador.estado.conserto.lado }));
+  confere(op.e === 2 && op.l === 'centro', `${nome}: espessura ${op.e} mm, ${op.l}`);
+  await pagina.evaluate(() => window.__fatiador.conserto.previa());
+  await esperarLivre(pagina);
+  await pagina.evaluate(() => window.__fatiador.conserto.aplicar());
+  await esperarLivre(pagina);
+  c = await estadoConserto(pagina);
+  const m = await pagina.evaluate(() => { const x = window.__fatiador.estado.malha; const p = window.__fatiador.estado.historico.passos[0]; return { indices: Array.from(x.indices), objetos: x.objetos.map((o) => ({ ...o })), params: p && p.params }; });
+  confere(c.ok && arestasRuins(m) === 0 && m.params && m.params.espessura === 2 && m.params.lado === 'centro', `${nome}: a capa ganha 2 mm e fecha (receita com espessura e lado)`);
+
+  // mapa de espessura numa placa de 0,3 mm
+  await abrirModelo(pagina, arquivos.placa);
+  // no celular o botão fica na gaveta de ferramentas
+  if (toque && !(await visivelNaTela(pagina, '#painel-ferramentas'))) await clicar('.barra-inferior [data-abre="painel-ferramentas"]');
+  await clicar('#conserto-mapa');
+  await esperarLivre(pagina);
+  await pagina.waitForTimeout(300);
+  const mapa = await pagina.evaluate(() => ({
+    ligado: window.__fatiador.conserto.mapaLigado(),
+    nivel: (document.getElementById('mapa-resumo') || {}).dataset?.nivel,
+    texto: (document.getElementById('mapa-resumo') || {}).textContent || '',
+  }));
+  confere(mapa.ligado && mapa.nivel === 'fino' && await visivelNaTela(pagina, '#mapa-legenda'), `${nome}: mapa de espessura com legenda e aviso de parede fina ("${mapa.texto.trim()}")`);
+  await pagina.screenshot({ path: join(RESULTADOS, `mapa-espessura-${nome}.png`) });
+  await clicar('#conserto-mapa');
+  await pagina.waitForTimeout(200);
+  confere(!(await pagina.evaluate(() => window.__fatiador.conserto.mapaLigado())), `${nome}: o mapa desliga e a peça volta às cores dela`);
 }
 
 async function principal() {
@@ -2483,10 +2547,18 @@ async function principal() {
       const arquivos = {
         pintado: await gravarModeloDeTeste(cuboPintadoEstragado(), 'reparo_pintado.3mf'),
         pedacos: await gravarModeloDeTeste(bolaEmPedacos(), 'reparo_pedacos.3mf'),
+        boneco: await gravarModeloDeTeste(bonecoPicado(), 'reparo_boneco_picado.3mf'),
+        capa: await gravarModeloDeTeste(peca(capa(), 'Capa'), 'reparo_capa.3mf'),
+        placa: await gravarModeloDeTeste((() => {
+          const g = cuboGrade(20, 4);
+          for (let i = 2; i < g.posicoes.length; i += 3) g.posicoes[i] *= 0.3 / 20;
+          return peca(g, 'Placa fina');
+        })(), 'espessura_placa_fina.3mf'),
       };
       for (const [chave, toque] of [['pc4gb', false], ['s23', true]]) {
         const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS[chave]);
         await testarConserto(pagina, APARELHOS[chave].nome, arquivos, { toque });
+        await testarPartesEEspessura(pagina, APARELHOS[chave].nome, arquivos, { toque });
         if (toque) {
           const pequenos = await alvosPequenos(pagina);
           confere(pequenos.length === 0, 'S23: botões do conserto com 44 px ou mais', pequenos.join(', '));
@@ -2728,12 +2800,18 @@ async function principal() {
         if (/\.3mf$/i.test(nome)) {
           const original = await ler3mf(readFileSync(join(pastaModelos, nome)), JSZip);
           const t0 = Date.now();
-          const baixado = await exportar(pagina, () => pagina.click('.painel [data-acao="exportar"]'));
+          const baixado = await exportar(pagina, async () => {
+            await pagina.click('.painel [data-acao="exportar"]');
+            // malha com problema (ex.: o cartoon boy): o app pergunta antes; aqui é o teste de ida e volta
+            const perguntou = await pagina.waitForFunction(() => document.getElementById('dialogo-confirmar').open, null, { timeout: 3000 }).then(() => true).catch(() => false);
+            if (perguntou) await pagina.click('#confirmar-nao');
+          });
           const seg = (Date.now() - t0) / 1000;
           const depois = await estado(pagina);
           const volta = await ler3mf(baixado.buffer, JSZip);
           let iguais = volta.indices.length === original.indices.length && volta.posicoes.length === original.posicoes.length;
-          for (let i = 0; iguais && i < original.posicoes.length; i++) if (Math.abs(original.posicoes[i] - volta.posicoes[i]) > 1e-9) iguais = false;
+          // até 0,0001 mm: peça girada (Tripo) volta com o arredondamento do texto do 3MF
+          for (let i = 0; iguais && i < original.posicoes.length; i++) if (Math.abs(original.posicoes[i] - volta.posicoes[i]) > 1e-4) iguais = false;
           const mesmo = (a, b, campo) => (!a && !b) || (a && b && Buffer.compare(Buffer.from(a[campo]), Buffer.from(b[campo])) === 0
             && a.inicio.every((v, i) => v === b.inicio[i]));
           const pinturaIgual = mesmo(original.pinturaCor, volta.pinturaCor, 'codigos') && mesmo(original.pinturaOutros, volta.pinturaOutros, 'atributos');

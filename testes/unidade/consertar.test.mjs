@@ -155,7 +155,7 @@ test('aresta em leque: separa as faces e a malha fica sem leque', () => {
   assert.equal(diag(m).total.leques, 0);
 });
 
-test('peça cortada em pedaços no lugar errado: costura numa só; a cor do pedaço vira pintura; o olho fica separado', () => {
+test('peça cortada em pedaços no lugar errado: costura numa só; a cor do pedaço vira pintura; o olho fica parte separada', () => {
   const m = M.bolaEmPedacos();
   const d = diag(m);
   assert.equal(d.total.emendas, 1);
@@ -163,12 +163,14 @@ test('peça cortada em pedaços no lugar errado: costura numa só; a cor do peda
   assert.ok(d.total.cruzamentos >= 1, 'o olho entra na cabeça');
   const r = consertarMalha(m, {});
   assert.equal(r.costurados, 3);
-  assert.equal(m.objetos.length, 2, 'a cabeça costurada e o olho');
-  const olho = m.objetos.find((o) => o.nome === 'Olho');
-  assert.ok(olho && filamentoDaParte(olho.partes[0], olho) === 3, 'o olho continua no filamento 3');
+  assert.equal(m.objetos.length, 1, 'um objeto (1.11b: o olho vira parte dele)');
+  const partes = m.objetos[0].partes;
+  assert.equal(partes.length, 2, 'a cabeça costurada e o olho');
+  const olho = partes.find((p) => p.nome === 'Olho');
+  assert.ok(olho && filamentoDaParte(olho, m.objetos[0]) === 3, 'o olho continua no filamento 3');
   conferirFechada(m);
   // o pedaço de cima (filamento 2) virou pintura na cor 2
-  const cabeca = m.objetos.find((o) => o !== olho);
+  const cabeca = partes.find((p) => p !== olho);
   atualizarResumo(m);
   let pint2 = 0;
   for (let t = cabeca.primeiroTriangulo; t < cabeca.primeiroTriangulo + cabeca.numTriangulos; t++) {
@@ -176,7 +178,12 @@ test('peça cortada em pedaços no lugar errado: costura numa só; a cor do peda
     if (b - a && Buffer.compare(Buffer.from(m.pinturaCor.codigos.subarray(a, b)), Buffer.from(folha(2))) === 0) pint2++;
   }
   assert.ok(pint2 > 50, `${pint2} triângulos do pedaço de cima pintados na cor 2`);
-  assert.deepEqual(m.placas[0].objetos, [0, 1]);
+  assert.deepEqual(m.placas[0].objetos, [0]);
+  // sem a proposta de partes, o olho continua outra peça
+  const sem = M.bolaEmPedacos();
+  consertarMalha(sem, { partes: false });
+  assert.equal(sem.objetos.length, 2);
+  assert.ok(sem.objetos.some((o) => o.nome === 'Olho'));
 });
 
 test('pintura do Bambu vai junto: desvirar mantém o desenho; a tampa pega a cor em volta', () => {

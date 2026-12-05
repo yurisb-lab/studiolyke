@@ -1,7 +1,8 @@
-// Painel "Consertar" (ferramentas da esquerda) e o aviso sobre a peça (etapa 1.11a).
+// Painel "Consertar" (ferramentas da esquerda) e o aviso sobre a peça (etapas 1.11a e 1.11b).
 // Só monta o HTML: o app liga os cliques (data-conserto-*).
 
 import { frasesDoResumo } from '../core/diagnostico.js';
+import { FINO, ALERTA, MAXIMO_MAPA, gradienteDaLegenda } from '../core/espessura.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
@@ -15,6 +16,7 @@ export const CORES_MARCAS = {
   sujeira: '#ffd400', // sujeira solta
   oca: '#00c2c7', // parede por dentro
   cruzamentos: '#ff2d95', // partes se atravessando
+  folhas: '#e8b04a', // superfície sem espessura
   novos: '#34c759', // depois: tampas e pedaços novos
   virados: '#2f7bff', // depois: faces desviradas
 };
@@ -27,6 +29,7 @@ export const MARCAS_DO_ITEM = {
   macica: ['oca'],
   sujeira: ['sujeira'],
   cruzamentos: ['cruzamentos'],
+  folhas: ['folhas'],
 };
 
 /** O que explica cada item (aparece ao passar o mouse e no "?"). */
@@ -39,14 +42,19 @@ const AJUDA = {
   sujeira: 'Pedacinhos soltos, pequenos demais para imprimir. O conserto tira.',
   soldar: 'Pontos repetidos no mesmo lugar (a casca parece aberta). O conserto junta.',
   limpar: 'Triângulos sem área ou repetidos. O conserto tira.',
-  cruzamentos: 'Partes que entram umas nas outras. Não é erro: a proposta de partes (próxima etapa) junta ou separa.',
+  cruzamentos: 'Partes que entram umas nas outras. Não é erro: o fatiador junta as partes de um objeto; peças separadas que se atravessam entram na proposta de partes.',
+  partes: 'Peças soltas que se encostam, se atravessam ou ficam uma dentro da outra viram partes de um objeto só (cada uma com o filamento dela). Pedacinhos abertos grudados numa peça viram parte dela (a cor deles vira pintura; os minúsculos saem como sujeira). Desmarque uma peça para ela ficar de fora.',
+  folhas: 'Cabelo, roupa ou capa feitos como uma pele só, sem espessura: não imprime. O conserto dá espessura (a face que se vê fica no lugar com "para dentro").',
 };
 
+/** Lados da espessura das folhas (valor da receita -> texto). */
+const LADOS = [['dentro', 'Para dentro'], ['centro', 'Centrado'], ['fora', 'Para fora']];
+
 /** Itens que o conserto leve resolve (com caixinha). */
-const CONSERTAVEIS = new Set(['costurar', 'furos', 'virar', 'leques', 'macica', 'sujeira', 'soldar', 'limpar']);
+const CONSERTAVEIS = new Set(['partes', 'costurar', 'folhas', 'furos', 'virar', 'leques', 'macica', 'sujeira', 'soldar', 'limpar']);
 
 /** Itens importantes: aparecem no aviso sobre a peça. */
-const IMPORTANTES = new Set(['costurar', 'furos', 'virar', 'leques', 'macica', 'sujeira']);
+const IMPORTANTES = new Set(['costurar', 'folhas', 'furos', 'virar', 'leques', 'macica', 'sujeira']);
 
 /** Frases agrupadas por chave (as faces viradas e a peça do avesso ficam juntas). */
 export function itensDoDiagnostico(d) {
@@ -97,11 +105,12 @@ export function renderizarConsertar(el, s) {
   if (!c.diag || !c.valido) {
     const nota = c.diag && !c.valido
       ? 'A peça mudou depois da última conferência.'
-      : s.grande ? 'Modelo grande: a conferência não roda sozinha neste aparelho.' : 'Confere furos, faces viradas, peça oca, pedaços soltos e partes se atravessando.';
+      : s.grande ? 'Modelo grande: a conferência não roda sozinha neste aparelho.' : 'Confere furos, faces viradas, peça oca, folhas sem espessura, pedaços soltos e partes se atravessando.';
     el.innerHTML = `<p class="dica">${esc(nota)}</p>
       <button type="button" class="ferramenta principal" data-conserto="conferir" id="conserto-conferir"${dis}>
         <span class="icone-texto" aria-hidden="true">🩺</span><span>Conferir a malha</span>
-      </button>`;
+      </button>
+      ${htmlMapa(c, dis)}`;
     return;
   }
   const lista = itensDoDiagnostico(c.diag);
@@ -113,7 +122,8 @@ export function renderizarConsertar(el, s) {
     el.innerHTML = `<p class="malha-ok" id="malha-ok" data-ok="sim">Malha ok ✓ <span>fechada, sem furos nem faces viradas</span></p>
       ${extra}
       ${lista.some((i) => i.temMarca) ? htmlMarcasLigadas(c, dis) : ''}
-      <button type="button" class="ferramenta" data-conserto="conferir" id="conserto-conferir"${dis}><span>Conferir de novo</span></button>`;
+      <button type="button" class="ferramenta" data-conserto="conferir" id="conserto-conferir"${dis}><span>Conferir de novo</span></button>
+      ${htmlMapa(c, dis)}`;
     return;
   }
   const algum = consertaveis.some((i) => c.itens[i.chave] !== false);
@@ -125,7 +135,30 @@ export function renderizarConsertar(el, s) {
       <span class="icone-texto" aria-hidden="true">🛠️</span><span>Consertar tudo</span>
     </button>
     <p class="dica">Mostra o antes e o depois; só muda a peça quando você tocar em Aplicar. A pintura e as cores vão junto.</p>
-    <button type="button" class="ferramenta" data-conserto="conferir" id="conserto-conferir"${dis}><span>Conferir de novo</span></button>`;
+    <button type="button" class="ferramenta" data-conserto="conferir" id="conserto-conferir"${dis}><span>Conferir de novo</span></button>
+    ${htmlMapa(c, dis)}`;
+}
+
+/** Mapa de espessura: o botão e, ligado, a legenda e o resumo das áreas finas. */
+function htmlMapa(c, dis) {
+  const m = c.mapa;
+  const ligado = !!(m && m.ligado);
+  const botao = `<button type="button" class="ferramenta${ligado ? ' ativa' : ''}" data-conserto="mapa" id="conserto-mapa" aria-pressed="${ligado}"${dis}>
+      <span class="icone-texto" aria-hidden="true">🌡️</span><span>${ligado ? 'Esconder o mapa de espessura' : 'Mapa de espessura'}</span>
+    </button>`;
+  if (!ligado) return botao;
+  const r = m.resumo;
+  const cm2 = (mm2) => fmt(mm2 / 100, mm2 < 100 ? 2 : 1);
+  let resumo;
+  if (r.areaFina > 0.5) resumo = `<p class="aviso-espessura fino" id="mapa-resumo" data-nivel="fino">⚠️ ${cm2(r.areaFina)} cm² com menos de ${fmt(FINO)} mm: o bico não imprime.${r.areaAlerta > 0.5 ? ` E ${cm2(r.areaAlerta)} cm² entre ${fmt(FINO)} e ${fmt(ALERTA)} mm (fraco).` : ''}</p>`;
+  else if (r.areaAlerta > 0.5) resumo = `<p class="aviso-espessura alerta" id="mapa-resumo" data-nivel="alerta">${cm2(r.areaAlerta)} cm² entre ${fmt(FINO)} e ${fmt(ALERTA)} mm: imprime, mas fica fraco (uma linha só).</p>`;
+  else resumo = `<p class="aviso-espessura ok" id="mapa-resumo" data-nivel="ok">Nenhuma parede fina: tudo com ${fmt(ALERTA)} mm ou mais.</p>`;
+  return `${botao}
+    <div class="legenda-espessura" id="mapa-legenda">
+      <div class="barra" style="background:${gradienteDaLegenda()}"></div>
+      <div class="marcas-legenda"><span>0</span><span style="left:${(FINO / MAXIMO_MAPA) * 100}%">${fmt(FINO)}</span><span style="left:${(ALERTA / MAXIMO_MAPA) * 100}%">${fmt(ALERTA)}</span><span style="left:100%">${fmt(MAXIMO_MAPA)}+ mm</span></div>
+    </div>
+    ${resumo}`;
 }
 
 function htmlMarcasLigadas(c, dis) {
@@ -141,12 +174,38 @@ function htmlItem(i, c, dis) {
     : '';
   const cor = (MARCAS_DO_ITEM[i.chave] || [])[0];
   const bolinha = cor ? `<i class="cor-marca" style="background:${CORES_MARCAS[cor]}" aria-hidden="true"></i>` : '';
-  return `<li data-chave="${i.chave}" title="${esc(i.ajuda)}"><label>${caixa}${bolinha}<span>${esc(i.texto)}</span></label>${ver}</li>`;
+  let extra = '';
+  if (i.chave === 'folhas' && c.itens.folhas !== false) extra = htmlOpcoesFolhas(c, dis);
+  if (i.chave === 'partes' && c.itens.partes !== false) extra = htmlGruposDePartes(c, dis);
+  return `<li data-chave="${i.chave}" title="${esc(i.ajuda)}"><label>${caixa}${bolinha}<span>${esc(i.texto)}</span></label>${ver}${extra}</li>`;
+}
+
+/** Espessura das folhas (mm) e para que lado ela cresce. */
+function htmlOpcoesFolhas(c, dis) {
+  const op = LADOS.map(([v, t]) => `<option value="${v}"${c.lado === v ? ' selected' : ''}>${t}</option>`).join('');
+  return `<div class="opcoes-item" id="opcoes-folhas">
+      <label>Espessura <input type="number" inputmode="decimal" min="0.4" max="5" step="0.1" value="${c.espessura}" data-conserto-campo="espessura" id="conserto-espessura"${dis}> mm</label>
+      <label>Lado <select data-conserto-campo="lado" id="conserto-lado"${dis}>${op}</select></label>
+    </div>`;
+}
+
+/** A proposta de partes: um grupo por objeto novo, com caixinha em cada peça. */
+function htmlGruposDePartes(c, dis) {
+  const fora = new Set(c.fora || []);
+  const grupos = (c.diag.partes || []).map((g, k) => {
+    const dentro = g.objetos.filter((o) => !fora.has(o.io)).length;
+    const itens = g.objetos.map((o) => `<li><label class="campo-check"><input type="checkbox" data-conserto-peca="${o.io}"${fora.has(o.io) ? '' : ' checked'}${dis}> ${esc(o.nome)}${o.fragmento ? ' <small>(pedacinho: junta com a peça vizinha)</small>' : ''}</label></li>`).join('');
+    const nota = dentro < 2 ? '<small class="nota-grupo">fica como está</small>' : `<small class="nota-grupo">${dentro} partes num objeto</small>`;
+    return `<li class="grupo-partes" data-grupo="${k}"><span>Objeto ${k + 1}</span> ${nota}<ul>${itens}</ul></li>`;
+  }).join('');
+  return `<ul class="grupos-partes" id="grupos-partes">${grupos}</ul>`;
 }
 
 function htmlPrevia(c, dis) {
   const r = c.previa.info;
   const feito = [];
+  if (r.partes && r.partes.juntados) feito.push(`${r.partes.objetosAntes} objetos viram ${r.partes.objetosDepois}`);
+  if (r.folhas) feito.push(`${r.folhas} ${r.folhas === 1 ? 'folha engrossada' : 'folhas engrossadas'}`);
   if (r.costurados) feito.push(`${r.costurados} pedaços costurados`);
   if (r.furos) feito.push(`${r.furos} ${r.furos === 1 ? 'furo fechado' : 'furos fechados'}`);
   if (r.viradas || r.avesso) feito.push(`${fmt(r.viradas + r.avesso, 0)} ${r.viradas + r.avesso === 1 ? 'desvirada' : 'desviradas'}`);

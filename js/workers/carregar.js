@@ -22,6 +22,7 @@ import * as armazenamento from '../core/armazenamento.js';
 import { biblioteca } from '../core/bibliotecas.js';
 import { diagnosticar, transferiveisDoDiagnostico } from '../core/diagnostico.js';
 import { consertarMalha } from '../ops/consertar.js';
+import { mapaDeEspessura } from '../core/espessura.js';
 
 let meshopt = null;
 async function obterMeshopt() {
@@ -263,7 +264,7 @@ async function tarefaDiagnosticar(id, { malha, itens }) {
  * objetos diferentes pode mexer nelas), gera a tela dela e devolve só o que a tela
  * precisa. A malha de verdade volta como estava.
  */
-async function previaConserto(id, { malha, itens, limiteTela }) {
+async function previaConserto(id, { malha, itens, espessura, lado, fora, limiteTela }) {
   await carregarBibliotecasDasOperacoes();
   avisar(id, 'Consertando (prévia)…', 0.1);
   const copia = {
@@ -276,7 +277,7 @@ async function previaConserto(id, { malha, itens, limiteTela }) {
   };
   let r;
   try {
-    r = consertarMalha(copia, itens, { marcarMudancas: true });
+    r = consertarMalha(copia, itens, { marcarMudancas: true, espessura, lado, fora: fora || [] });
   } catch (erro) {
     postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));
     return;
@@ -316,6 +317,23 @@ async function previaConserto(id, { malha, itens, limiteTela }) {
   const previa = { tela, caixa, estrutura, info: r, mudou: { novos, virados } };
   const listaT = [...new Set([...transferiveis(malha), ...transferiveis(null, tela), novos.buffer, virados.buffer])];
   postMessage({ id, tipo: 'pronto', malha, previa }, listaT);
+}
+
+/** Mapa de espessura: recebe a malha emprestada e devolve junto a espessura de cada ponto. */
+async function tarefaEspessura(id, { malha }) {
+  avisar(id, 'Medindo a espessura…', 0);
+  let r = null, erro = null;
+  try {
+    r = mapaDeEspessura(malha, { aoProgresso: (f) => avisar(id, 'Medindo a espessura…', f) });
+  } catch (e) {
+    erro = e && e.message ? e.message : String(e);
+  }
+  if (!r) {
+    postMessage({ id, tipo: 'pronto', malha, erro }, transferiveis(malha));
+    return;
+  }
+  const { valores, ...resumo } = r;
+  postMessage({ id, tipo: 'pronto', malha, valores, resumo }, [...transferiveis(malha), valores.buffer]);
 }
 
 async function gerarTela(id, malha, limiteTela) {
@@ -395,6 +413,7 @@ self.onmessage = async (e) => {
     else if (tipo === 'operar') await operar(id, dados);
     else if (tipo === 'diagnosticar') await tarefaDiagnosticar(id, dados);
     else if (tipo === 'previa-conserto') await previaConserto(id, dados);
+    else if (tipo === 'espessura') await tarefaEspessura(id, dados);
     else throw new Error(`Tarefa desconhecida: ${tipo}`);
   } catch (erro) {
     postMessage({ id, tipo: 'erro', mensagem: erro && erro.message ? erro.message : String(erro) });

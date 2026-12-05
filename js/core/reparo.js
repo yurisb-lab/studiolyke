@@ -17,6 +17,7 @@
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
 import { GradeDeTriangulos, triangulosCruzam, membranaPlana, membranaHarmonica, vetorDeArea } from './membrana.js';
+import { ehFolha, engrossar, ESPESSURA_FOLHA } from './folhas.js';
 
 export const TOL_SOLDA = 0.001; // mm: pontos mais perto que isso são o mesmo ponto
 export const TOL_COSTURA = 0.02; // mm: borda de uma peça encostada na borda de outra
@@ -948,6 +949,8 @@ export { triangulosCruzam };
 /** O que o conserto leve faz (cada item pode ser desligado). */
 export const ITENS_PADRAO = Object.freeze({
   costurar: true, // pedaços cortados pelo gerador (borda com borda) viram uma pele só
+  folhas: true, // superfícies sem espessura (cabelo, capa) ganham espessura (1.11b)
+  partes: true, // peças que se encostam/atravessam viram partes de um objeto (1.11b)
   soldar: true, // pontos repetidos na borda
   limpar: true, // triângulos achatados e repetidos
   sujeira: true, // cascas minúsculas soltas
@@ -964,14 +967,15 @@ export const ITENS_PADRAO = Object.freeze({
  *               viradas: Set(src), sujeira: Set(src), oca: Set(src) }
  * corDoVizinho(src) -> cor da pintura de um triângulo original (para as tampas; -1 = sem).
  */
-export function processarLocal(localEntrada, itens, { earcut, corDoVizinho = () => -1, comMarcas = false, tolSolda = TOL_SOLDA } = {}) {
+export function processarLocal(localEntrada, itens, { earcut, corDoVizinho = () => -1, comMarcas = false, tolSolda = TOL_SOLDA, espessura = ESPESSURA_FOLHA, lado = 'dentro' } = {}) {
   let local = localEntrada;
   const rel = {
     soldados: 0, colapsados: 0, achatados: 0, repetidos: 0, leques: 0, viradas: 0, avesso: 0,
     sujeira: 0, sujeiraTriangulos: 0, furos: 0, furosGrandes: 0, maiorFuro: 0, tampas: [],
     oca: 0, ocaTriangulos: 0, bordasDepois: 0, lequesDepois: 0, cascas: 0, fechada: false,
+    folhas: 0, folhasTriangulos: 0,
   };
-  const marcas = comMarcas ? { furos: [], leques: [], viradas: new Set(), sujeira: new Set(), oca: new Set() } : null;
+  const marcas = comMarcas ? { furos: [], leques: [], viradas: new Set(), sujeira: new Set(), oca: new Set(), folhas: new Set() } : null;
 
   // achatados e repetidos: tirados antes da solda (um triângulo repetido esconde a borda
   // que precisa ser soldada) e depois dela (a solda cria repetidos)
@@ -1045,10 +1049,27 @@ export function processarLocal(localEntrada, itens, { earcut, corDoVizinho = () 
     if (itens.sujeira && rel.sujeira) local = filtrar(local, tirar.map((x) => 1 - x));
   }
 
+  // 5b. folhas (superfícies sem espessura): não são furos; ganham espessura
+  let naoEFuro = null; // triângulos de folhas que ficaram como estão (a borda delas não é furo)
+  {
+    const { lista } = cascas(local);
+    const folhas = lista.filter((c) => c.aberta && !ehSujeira(c) && ehFolha(local, c));
+    rel.folhas = folhas.length;
+    for (const c of folhas) {
+      rel.folhasTriangulos += c.tris.length;
+      if (comMarcas) for (const t of c.tris) if (local.src[t] >= 0) marcas.folhas.add(local.src[t]);
+    }
+    if (folhas.length && itens.folhas) local = engrossar(local, folhas, { espessura, lado, corDoVizinho });
+    else if (folhas.length) {
+      naoEFuro = new Uint8Array(local.src.length);
+      for (const c of folhas) for (const t of c.tris) naoEFuro[t] = 1;
+    }
+  }
+
   // 6. furos
   {
     const A = arestasDe(local);
-    const lacos = lacosDaBorda(local, A);
+    const lacos = lacosDaBorda(local, A).filter((l) => !naoEFuro || !naoEFuro[(l.meias[0] / 3) | 0]);
     rel.furos = lacos.length;
     for (const l of lacos) {
       if (l.diametro > rel.maiorFuro) rel.maiorFuro = l.diametro;

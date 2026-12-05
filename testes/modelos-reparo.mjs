@@ -276,3 +276,57 @@ export function cuboPintadoEstragado() {
   atualizarResumo(m);
   return m;
 }
+
+/**
+ * Capa (folha): meio cilindro aberto, uma pele só (raio 15, altura 30), com a normal
+ * para fora; e a mesma capa junto de uma bola fechada (o corpo) como outro objeto.
+ */
+export function capa(r = 15, h = 30, seg = 24, aneis = 12, centro = [0, 0, 0]) {
+  const pos = [], idx = [];
+  for (let k = 0; k <= aneis; k++) {
+    for (let s = 0; s <= seg; s++) {
+      const a = Math.PI * (s / seg); // meia volta
+      pos.push(centro[0] + r * Math.cos(a), centro[1] + r * Math.sin(a), centro[2] + (h * k) / aneis);
+    }
+  }
+  const v = (k, s) => k * (seg + 1) + s;
+  for (let k = 0; k < aneis; k++) {
+    for (let s = 0; s < seg; s++) idx.push(v(k, s), v(k, s + 1), v(k + 1, s + 1), v(k, s), v(k + 1, s + 1), v(k + 1, s));
+  }
+  return { posicoes: new Float32Array(pos), indices: new Uint32Array(idx) };
+}
+
+/** Folha plana (quadrado de lado L, n × n), normal para +Z, a "z" de altura. */
+export function folhaPlana(L = 20, n = 8, z = 5) {
+  const pos = [], idx = [];
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) pos.push((L * i) / n, (L * j) / n, z);
+  const v = (i, j) => j * (n + 1) + i;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) idx.push(v(i, j), v(i + 1, j), v(i + 1, j + 1), v(i, j), v(i + 1, j + 1), v(i, j + 1));
+  return { posicoes: new Float32Array(pos), indices: new Uint32Array(idx) };
+}
+
+/**
+ * Boneco picado pelo gerador em objetos: cabeça (bola), dois olhos (bolinhas fechadas
+ * que entram na cabeça, outro filamento), um chapéu que encosta no topo, um fragmento
+ * aberto (pedaço de pele) grudado na cabeça e uma peça solta longe (fica sozinha).
+ */
+export function bonecoPicado() {
+  const cabeca = bola(12, [0, 0, 12], 32, 20);
+  const olhoE = bola(2, [-4, -11, 14], 12, 8);
+  const olhoD = bola(2, [4, -11, 14], 12, 8);
+  const chapeu = (() => { const g = cuboGrade(10, 2, [-5, -5, 24]); return g; })();
+  // fragmento: dois triângulos encostados na pele da cabeça (abertos)
+  const P = cabeca.posicoes, I = cabeca.indices;
+  const t0 = 40;
+  const p = [0, 1, 2].map((k) => [P[I[t0 * 3 + k] * 3], P[I[t0 * 3 + k] * 3 + 1], P[I[t0 * 3 + k] * 3 + 2]]);
+  const fragmento = { posicoes: new Float32Array([...p[0], ...p[1], ...p[2]].map((x, i) => x * (i % 3 === 2 ? 1 : 1.002))), indices: new Uint32Array([0, 1, 2]) };
+  const solta = cuboGrade(8, 2, [40, 0, 0]);
+  return juntarObjetos([
+    { geo: cabeca, nome: 'Cabeça' },
+    { geo: olhoE, nome: 'Olho E', extrusora: 3 },
+    { geo: olhoD, nome: 'Olho D', extrusora: 3 },
+    { geo: chapeu, nome: 'Chapéu', extrusora: 2 },
+    { geo: fragmento, nome: 'Fragmento', extrusora: 2 },
+    { geo: solta, nome: 'Base solta' },
+  ]);
+}

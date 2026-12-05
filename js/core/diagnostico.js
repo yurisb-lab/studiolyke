@@ -9,6 +9,7 @@ import { todasAsPartes, filamentoDaParte } from './projeto.js';
 import { corSimples } from './pintura.js';
 import { analisar } from '../io/pintura-bambu.js';
 import { GradeDeTriangulos } from './membrana.js';
+import { proporPartes } from './partes.js';
 import {
   extrair, arestas, verticesDeBorda, processarLocal, cascas, ehSujeira, triangulosCruzam,
   ITENS_PADRAO, TOL_SOLDA, TOL_COSTURA, Uniao, FURO_GRANDE,
@@ -138,7 +139,7 @@ export function planejarUnidades(malha, itens, partes = todasAsPartes(malha), em
  * Monta a malha local de uma unidade (as partes em sequência) e roda o conserto.
  * filDe(k) = filamento de cada parte (os pedaços de outra cor levam a cor como pintura).
  */
-export function consertarUnidade(malha, unidade, itens, partes, { earcut, comMarcas = false } = {}) {
+export function consertarUnidade(malha, unidade, itens, partes, { earcut, comMarcas = false, espessura, lado } = {}) {
   const lista = [];
   for (const k of unidade.partes) {
     const pt = partes[k].parte;
@@ -159,6 +160,8 @@ export function consertarUnidade(malha, unidade, itens, partes, { earcut, comMar
     corDoVizinho,
     comMarcas,
     tolSolda: unidade.partes.length > 1 ? TOL_COSTURA : TOL_SOLDA,
+    espessura,
+    lado,
   });
   r.filDoTri = filDoTri;
   r.filAlvo = filAlvo;
@@ -232,6 +235,7 @@ export function acharCruzamentos(cascasG, { orcamento = 3e6 } = {}) {
  *   problemas: algo que vale consertar; bambuPedeReparo: borda aberta, leque ou face virada
  */
 export function diagnosticar(malha, { earcut, itens = ITENS_PADRAO, aoProgresso = null } = {}) {
+  const proposta = proporPartes(malha);
   const partes = todasAsPartes(malha);
   const emendas = acharEmendas(malha, partes);
   const { unidades, grupos } = planejarUnidades(malha, itens, partes, emendas);
@@ -241,18 +245,19 @@ export function diagnosticar(malha, { earcut, itens = ITENS_PADRAO, aoProgresso 
   };
   const total = {
     furos: 0, furosGrandes: 0, maiorFuro: 0, viradas: 0, avesso: 0, sujeira: 0, sujeiraTriangulos: 0,
-    leques: 0, soldados: 0, achatados: 0, repetidos: 0, oca: 0, emendas: 0, pedacosCosturados: 0,
+    leques: 0, soldados: 0, achatados: 0, repetidos: 0, oca: 0, emendas: 0, pedacosCosturados: 0, folhas: 0,
+    partesGrupos: proposta.grupos.length, partesPecas: proposta.grupos.reduce((s, g) => s + g.objetos.length, 0),
     cruzamentos: 0, cruzamentosCompleto: true, triangulos: malha.indices.length / 3,
   };
   const pecas = [];
   const segFuros = [], segGrandes = [], segLeques = [];
-  const viradas = new Set(), sujeira = new Set(), oca = new Set();
+  const viradas = new Set(), sujeira = new Set(), oca = new Set(), folhas = new Set();
   const cascasG = [];
   unidades.forEach((u, i) => {
     if (aoProgresso) aoProgresso(i / Math.max(1, unidades.length));
     const r = consertarUnidade(malha, u, itens, partes, { earcut, comMarcas: true });
     const rel = r.relatorio;
-    for (const ch of ['furos', 'furosGrandes', 'viradas', 'avesso', 'sujeira', 'sujeiraTriangulos', 'leques', 'soldados', 'achatados', 'repetidos', 'oca']) total[ch] += rel[ch];
+    for (const ch of ['furos', 'furosGrandes', 'viradas', 'avesso', 'sujeira', 'sujeiraTriangulos', 'leques', 'soldados', 'achatados', 'repetidos', 'oca', 'folhas']) total[ch] += rel[ch];
     total.maiorFuro = Math.max(total.maiorFuro, rel.maiorFuro);
     // (a solda de pedaços costurados é a própria costura: não conta como "pontos repetidos")
     if (u.partes.length > 1) total.soldados -= rel.soldados;
@@ -263,6 +268,7 @@ export function diagnosticar(malha, { earcut, itens = ITENS_PADRAO, aoProgresso 
     for (const t of m.viradas) if (t >= 0) viradas.add(t);
     for (const t of m.sujeira) if (t >= 0) sujeira.add(t);
     for (const t of m.oca) if (t >= 0) oca.add(t);
+    for (const t of m.folhas) if (t >= 0) folhas.add(t);
     // cascas do resultado (para os cruzamentos), sem as minúsculas
     const { lista } = cascas(r.local);
     for (const c of lista) {
@@ -292,17 +298,22 @@ export function diagnosticar(malha, { earcut, itens = ITENS_PADRAO, aoProgresso 
     viradas: posicoesDosTriangulos(malha, viradas),
     sujeira: posicoesDosTriangulos(malha, sujeira),
     oca: posicoesDosTriangulos(malha, oca),
+    folhas: posicoesDosTriangulos(malha, folhas),
     cruzamentos: Float32Array.from(cz.pares.flatMap((p) => p.ponto)),
   };
-  const problemas = total.furos + total.viradas + total.avesso + total.sujeira + total.leques + total.oca + total.emendas > 0;
+  const problemas = total.furos + total.viradas + total.avesso + total.sujeira + total.leques + total.oca + total.emendas + total.folhas + total.partesGrupos > 0;
   return {
     total,
     pecas,
     emendas: grupos.map((g) => ({ nomes: g.map(nomeDa) })),
+    // proposta de partes (1.11b): cada grupo com as peças (índice e nome) e os fragmentos
+    partes: proposta.grupos.map((g) => ({
+      objetos: g.objetos.map((io) => ({ io, nome: malha.objetos[io].nome, fragmento: g.fragmentos.some(([f]) => f === io) })),
+    })),
     cruzamentos: cz.pares.map((p) => ({ nomes: [cascasG[p.a].nome, cascasG[p.b].nome], ponto: p.ponto })),
     marcas,
     problemas,
-    bambuPedeReparo: total.furos + total.leques + total.viradas + total.avesso > 0,
+    bambuPedeReparo: total.furos + total.leques + total.viradas + total.avesso + total.folhas > 0,
   };
 }
 
@@ -320,6 +331,8 @@ export function frasesDoResumo(total) {
   const s = (n, um, varios) => `${mil(n)} ${n === 1 ? um : varios}`;
   const l = [];
   if (total.emendas) l.push({ chave: 'costurar', n: total.pedacosCosturados, texto: `${total.pedacosCosturados} pedaços cortados no lugar errado (viram ${total.emendas === 1 ? 'uma peça' : `${total.emendas} peças`})` });
+  if (total.partesGrupos) l.push({ chave: 'partes', n: total.partesPecas, texto: `${total.partesPecas} peças que se encostam ou se atravessam (viram ${total.partesGrupos === 1 ? 'um objeto' : `${total.partesGrupos} objetos`} com partes)` });
+  if (total.folhas) l.push({ chave: 'folhas', n: total.folhas, texto: s(total.folhas, 'superfície sem espessura (folha)', 'superfícies sem espessura (folhas)') });
   if (total.furos) l.push({ chave: 'furos', n: total.furos, texto: s(total.furos, 'furo', 'furos') + (total.furosGrandes ? ` (${total.furosGrandes} ${total.furosGrandes === 1 ? 'grande' : 'grandes'})` : '') });
   if (total.viradas) l.push({ chave: 'virar', n: total.viradas, texto: s(total.viradas, 'face virada', 'faces viradas') });
   if (total.avesso) l.push({ chave: 'virar', n: total.avesso, texto: s(total.avesso, 'peça do avesso', 'peças do avesso') });

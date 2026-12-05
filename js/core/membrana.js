@@ -530,7 +530,8 @@ export function triangulosCruzam(A, B) {
  * pos(v, e) = coordenada e (0, 1, 2) do vértice v.
  */
 export class GradeDeTriangulos {
-  constructor(tris, pos) {
+  /** opcoes.celula: tamanho da célula (mm; padrão pelo tamanho dos triângulos); opcoes.maxCelulas. */
+  constructor(tris, pos, { celula = 0, maxCelulas = 8e6 } = {}) {
     this.tris = tris;
     const n = tris.length / 3;
     let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, lado = 0;
@@ -550,14 +551,14 @@ export class GradeDeTriangulos {
     this.min = [x0, y0, z0];
     this.max = [x1, y1, z1];
     const diag = Math.hypot(x1 - x0, y1 - y0, z1 - z0) || 1;
-    this.celula = Math.max(n ? (lado / n) * 1.5 : 1, diag / 200, 1e-6);
+    this.celula = celula > 0 ? Math.max(celula, diag / 2000, 1e-6) : Math.max(n ? (lado / n) * 1.5 : 1, diag / 200, 1e-6);
     this.folga = this.celula * 1e-3;
     this.nx = Math.max(1, Math.floor((x1 - x0) / this.celula) + 2);
     this.ny = Math.max(1, Math.floor((y1 - y0) / this.celula) + 2);
     this.nz = Math.max(1, Math.floor((z1 - z0) / this.celula) + 2);
     // células em CSR (contagem, depois lista)
     const nc = this.nx * this.ny * this.nz;
-    if (nc > 8e6) this.celula *= Math.cbrt(nc / 8e6) * 1.01;
+    if (nc > maxCelulas) this.celula *= Math.cbrt(nc / maxCelulas) * 1.01;
     this.nx = Math.max(1, Math.floor((x1 - x0) / this.celula) + 2);
     this.ny = Math.max(1, Math.floor((y1 - y0) / this.celula) + 2);
     this.nz = Math.max(1, Math.floor((z1 - z0) / this.celula) + 2);
@@ -646,10 +647,19 @@ export class GradeDeTriangulos {
     const f = this.folga;
     if (a1 < this.min[0] - f || a0 > this.max[0] + f || b1 < this.min[1] - f || b0 > this.max[1] + f || c1 < this.min[2] - f || c0 > this.max[2] + f) return Infinity;
     const marca = ++this.pergunta;
-    const [i0, i1, j0, j1, k0, k1] = this._faixa(a0, b0, c0, a1, b1, c1);
     const T = this.tris, cx = this.caixas;
     let melhor = Infinity;
-    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    // anda só pelas células que o segmento cruza (3D-DDA); a caixa inteira do segmento
+    // seria cara num raio comprido ou inclinado
+    const s0 = this.celula, [x0, y0, z0] = this.min;
+    const lim = (v, n) => Math.max(0, Math.min(n - 1, v));
+    let i = lim(Math.floor((p[0] - x0) / s0), this.nx), j = lim(Math.floor((p[1] - y0) / s0), this.ny), k = lim(Math.floor((p[2] - z0) / s0), this.nz);
+    const fi = lim(Math.floor((q[0] - x0) / s0), this.nx), fj = lim(Math.floor((q[1] - y0) / s0), this.ny), fk = lim(Math.floor((q[2] - z0) / s0), this.nz);
+    const passoX = dx > 0 ? 1 : -1, passoY = dy > 0 ? 1 : -1, passoZ = dz > 0 ? 1 : -1;
+    const proxima = (ponto, origem, d, c, passo) => (d === 0 ? Infinity : ((origem + (c + (passo > 0 ? 1 : 0)) * s0) - ponto) / d);
+    let tX = proxima(p[0], x0, dx, i, passoX), tY = proxima(p[1], y0, dy, j, passoY), tZ = proxima(p[2], z0, dz, k, passoZ);
+    const dtX = dx === 0 ? Infinity : s0 / Math.abs(dx), dtY = dy === 0 ? Infinity : s0 / Math.abs(dy), dtZ = dz === 0 ? Infinity : s0 / Math.abs(dz);
+    for (let guarda = this.nx + this.ny + this.nz + 3; guarda > 0; guarda--) {
       const cel = i + this.nx * (j + this.ny * k);
       for (let s = this.inicio[cel]; s < this.inicio[cel + 1]; s++) {
         const t = this.lista[s];
@@ -678,6 +688,14 @@ export class GradeDeTriangulos {
         if (todos) todos(d, -det);
         if (d < melhor) melhor = d;
       }
+      if (i === fi && j === fj && k === fk) break;
+      // sem "todos", o primeiro acerto antes da próxima célula já é o mais perto
+      const tProx = Math.min(tX, tY, tZ);
+      if (!todos && melhor <= tProx) break;
+      if (tProx > 1) break;
+      if (tX === tProx) { i += passoX; tX += dtX; if (i < 0 || i >= this.nx) break; }
+      else if (tY === tProx) { j += passoY; tY += dtY; if (j < 0 || j >= this.ny) break; }
+      else { k += passoZ; tZ += dtZ; if (k < 0 || k >= this.nz) break; }
     }
     return melhor;
   }

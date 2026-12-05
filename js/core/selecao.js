@@ -208,7 +208,7 @@ export function corNoPonto(malha, ctx, t, ponto) {
 }
 
 /** Distância (ao quadrado) de um ponto a um triângulo, pelo método das regiões de Voronoi. */
-function distanciaPontoTriangulo(pt, ax, ay, az, bx, by, bz, cx, cy, cz) {
+export function distanciaPontoTriangulo(pt, ax, ay, az, bx, by, bz, cx, cy, cz) {
   const abx = bx - ax, aby = by - ay, abz = bz - az;
   const acx = cx - ax, acy = cy - ay, acz = cz - az;
   const apx = pt[0] - ax, apy = pt[1] - ay, apz = pt[2] - az;

@@ -38,6 +38,8 @@ import { ligarAtalhos } from './ui/atalhos.js';
 import { renderizarModelo, renderizarAparelho, renderizarMemoria } from './ui/propriedades.js';
 import { renderizarConsertar, renderizarAvisoMalha, CORES_MARCAS, MARCAS_DO_ITEM, itensDoDiagnostico, resumoDaReceita, temProblemaImportante } from './ui/painel-consertar.js';
 import { ITENS_PADRAO } from './core/reparo.js';
+import { ESPESSURA_FOLHA } from './core/folhas.js';
+import { coresDoMapa } from './core/espessura.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -82,6 +84,10 @@ const estado = {
     marcas: true, // marcas dos problemas na tela
     ver: null, // só um item marcado ("ver")
     avisoFechado: false,
+    espessura: ESPESSURA_FOLHA, // mm das folhas (1.11b)
+    lado: 'dentro', // para que lado a folha engrossa
+    fora: [], // peças (índices dos objetos) que ficam fora da proposta de partes
+    mapa: null, // mapa de espessura: { ligado, valores (por ponto da malha), resumo, cores, paraTela }
   },
   medida: { ativo: false, pontos: [] }, // régua de medir (1.10c)
   pecas: {
@@ -294,6 +300,7 @@ async function iniciar() {
     conserto: {
       conferir: conferirMalhaAgora, previa: previaConserto, aplicar: aplicarConserto, cancelar: cancelarConserto,
       lado: mostrarLadoDoConserto, ver: verItemDoConserto, itens: itensDoDiagnostico,
+      mapa: alternarMapaDeEspessura, mapaLigado,
     },
     pecas: {
       ligar: ligarModoPecas, escolher: escolherPecas, todas: escolherTodas, mover: moverEscolha, posicao: definirPosicao,
@@ -771,7 +778,10 @@ async function refazerTelaSePreciso(forcar = false) {
  * pintura, uma parte numa cor da pintura (estado 0 = cor da parte).
  */
 function aparencia() {
-  return aparenciaDe(estado.malha, estado.tela, estado.ocultos);
+  const a = aparenciaDe(estado.malha, estado.tela, estado.ocultos);
+  // mapa de espessura: as cores dos pontos no lugar das cores das partes (sem a pintura fina)
+  if (a && mapaLigado()) return { faixas: a.faixas, partes: a.partes.map((p) => ({ ...p, cor: '#FFFFFF', cores: true, fantasma: false })), detalhe: null };
+  return a;
 }
 
 /** A aparência de uma malha qualquer (a do app, ou a do "depois" da prévia do conserto). */
@@ -908,6 +918,10 @@ function aplicarPlacas(params) {
 
 function telaParaMostrar() {
   const m = estado.malha, t = estado.tela;
+  if (mapaLigado()) {
+    const cores = coresDoMapaNaTela();
+    if (cores) return { posicoes: t ? t.posicoes || m.posicoes : m.posicoes, indices: t ? t.indices : m.indices, detalhe: null, cores };
+  }
   if (!t) return m;
   return { posicoes: t.posicoes || m.posicoes, indices: t.indices, detalhe: t.detalhe || null, cores: t.cores || null };
 }
@@ -1952,7 +1966,7 @@ function limiteConferir() {
 /** Guarda o diagnóstico (do worker) e mostra o aviso e as marcas. */
 function definirDiagnostico(d) {
   const c = estado.conserto;
-  Object.assign(c, { diag: d || null, valido: !!d, previa: null, ver: null, avisoFechado: false });
+  Object.assign(c, { diag: d || null, valido: !!d, previa: null, ver: null, avisoFechado: false, fora: [] });
   mostrarMarcasDoConserto();
   renderizarPainelConsertar();
 }
@@ -1963,7 +1977,81 @@ function invalidarConserto() {
   if (c.previa) sairDaPrevia();
   if (c.diag) c.valido = false;
   c.ver = null;
+  // o mapa de espessura era da peça de antes (quem mudou a peça redesenha a tela)
+  c.mapa = null;
   visualizador.limparMarcas();
+}
+
+/** O mapa de espessura está na tela? */
+function mapaLigado() {
+  const mp = estado.conserto.mapa;
+  return !!(mp && mp.ligado && estado.malha && mp.valores.length === estado.malha.posicoes.length / 3);
+}
+
+/** Cores do mapa para os pontos da tela (guardadas enquanto a tela é a mesma). */
+function coresDoMapaNaTela() {
+  const mp = estado.conserto.mapa;
+  const m = estado.malha, t = estado.tela;
+  const pos = t && t.posicoes ? t.posicoes : m.posicoes;
+  if (mp.cores && mp.paraTela === t && mp.cores.length === pos.length) return mp.cores;
+  const origem = t && t.posicoes ? t.origem : null;
+  if (!origem && pos.length !== m.posicoes.length) return null;
+  mp.cores = coresDoMapa(mp.valores, pos.length / 3, origem);
+  mp.paraTela = t;
+  return mp.cores;
+}
+
+/** Liga (calcula no worker, na malha completa) ou desliga o mapa de espessura. */
+async function alternarMapaDeEspessura(ligar = !mapaLigado()) {
+  const c = estado.conserto;
+  const m = estado.malha;
+  if (!m || estado.ocupado) return null;
+  if (!ligar) {
+    if (c.mapa) c.mapa.ligado = false;
+    mostrarModelo(telaParaMostrar(), estado.caixa, aparencia());
+    mostrarDestaque();
+    renderizarPainelConsertar();
+    return null;
+  }
+  if (c.previa) sairDaPrevia();
+  if (!c.mapa || c.mapa.valores.length !== m.posicoes.length / 3) {
+    estado.ocupado = true;
+    atualizarBotoes();
+    mostrarProgresso('Medindo a espessura…', 0);
+    estado.malha = null;
+    try {
+      const r = await executar('espessura', { malha: m }, transferiveis(m), mostrarProgresso);
+      estado.malha = r.malha;
+      if (r.erro) {
+        mostrarModelo(telaParaMostrar(), estado.caixa, aparencia());
+        avisar(`Não consegui medir a espessura: ${r.erro}`, 'erro', 8000);
+        return null;
+      }
+      c.mapa = { ligado: false, valores: r.valores, resumo: r.resumo, cores: null, paraTela: null };
+    } catch (erro) {
+      console.error(erro);
+      if (!estado.malha) {
+        avisar('O modelo se perdeu no processo. Abra o arquivo de novo.', 'erro', 0);
+        visualizador.limpar();
+        estado.tela = null;
+      }
+      return null;
+    } finally {
+      estado.ocupado = false;
+      esconderProgresso();
+      atualizarPaineis();
+      atualizarMedidor();
+    }
+  }
+  c.mapa.ligado = true;
+  if (!coresDoMapaNaTela()) {
+    c.mapa.ligado = false;
+    avisar('Não deu para mostrar o mapa nesta peça.', 'erro');
+  }
+  mostrarModelo(telaParaMostrar(), estado.caixa, aparencia());
+  mostrarDestaque();
+  renderizarPainelConsertar();
+  return c.mapa.resumo;
 }
 
 /** Marcas na tela: os problemas (ou só os do item "ver"), ou o que o conserto mudou (prévia). */
@@ -2085,6 +2173,12 @@ async function conferirMalhaAgora() {
   }
 }
 
+/** Os parâmetros do conserto (os mesmos na prévia e na receita). */
+function paramsDoConserto() {
+  const c = estado.conserto;
+  return { itens: { ...c.itens }, espessura: c.espessura, lado: c.lado, fora: [...c.fora] };
+}
+
 /** "Consertar tudo": faz o conserto numa cópia e mostra o antes e o depois. Nada muda ainda. */
 async function previaConserto() {
   const c = estado.conserto;
@@ -2097,12 +2191,13 @@ async function previaConserto() {
   if (c.previa) sairDaPrevia();
   if (estado.corte.ativo) sairDoCorte();
   if (estado.medida.ativo) ligarMedida(false);
+  if (mapaLigado()) c.mapa.ligado = false; // o "antes" mostra a peça como ela é
   estado.ocupado = true;
   atualizarBotoes();
   mostrarProgresso('Consertando (prévia)…', 0);
   estado.malha = null;
   try {
-    const r = await executar('previa-conserto', { malha: m, itens: { ...c.itens }, limiteTela: estado.perfil.limiteTela }, transferiveis(m), mostrarProgresso);
+    const r = await executar('previa-conserto', { malha: m, ...paramsDoConserto(), limiteTela: estado.perfil.limiteTela }, transferiveis(m), mostrarProgresso);
     estado.malha = r.malha;
     if (r.erro) {
       if (!estado.tela || !estado.tela.posicoes) {
@@ -2176,10 +2271,10 @@ function cancelarConserto() {
 async function aplicarConserto() {
   const c = estado.conserto;
   if (!c.previa || estado.ocupado) return null;
-  const itens = { ...c.itens };
-  const resumo = resumoDaReceita(c.diag, itens);
+  const params = paramsDoConserto();
+  const resumo = resumoDaReceita(c.diag, params.itens);
   sairDaPrevia();
-  const r = await executarPesada('consertar', { itens, resumo }, 'Consertando a malha…');
+  const r = await executarPesada('consertar', { ...params, resumo }, 'Consertando a malha…');
   if (!r) return null;
   if (r.erro) {
     avisar(`Não deu para consertar: ${r.erro}`, 'erro', 8000);
@@ -2214,6 +2309,7 @@ function ligarConsertar() {
       case 'previa': return previaConserto();
       case 'aplicar': return aplicarConserto();
       case 'cancelar': return cancelarConserto();
+      case 'mapa': return alternarMapaDeEspessura();
       case 'ver-tudo':
         estado.conserto.marcas = true;
         estado.conserto.ver = null;
@@ -2235,6 +2331,17 @@ function ligarConsertar() {
       c.itens[x.dataset.consertoItem] = x.checked;
       mostrarMarcasDoConserto();
       renderizarPainelConsertar();
+    } else if (x.dataset.consertoPeca !== undefined) {
+      const io = Number(x.dataset.consertoPeca);
+      c.fora = x.checked ? c.fora.filter((i) => i !== io) : [...new Set([...c.fora, io])];
+      renderizarPainelConsertar();
+    } else if (x.dataset.consertoCampo === 'espessura') {
+      const v = Number(String(x.value).replace(',', '.'));
+      if (v >= 0.4 && v <= 5) c.espessura = Math.round(v * 100) / 100;
+      else avisar('A espessura das folhas vai de 0,4 a 5 mm.', 'aviso');
+      renderizarPainelConsertar();
+    } else if (x.dataset.consertoCampo === 'lado') {
+      c.lado = x.value;
     } else if (x.dataset.conserto === 'marcas') {
       c.marcas = x.checked;
       c.ver = null;
