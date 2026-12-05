@@ -25,6 +25,8 @@ import { consertarMalha } from '../ops/consertar.js';
 import { mapaDeEspessura } from '../core/espessura.js';
 import { fundirMalha } from '../ops/fundir.js';
 import { alisarMalha } from '../ops/alisar.js';
+import { alisarLinhaDaSelecao } from '../ops/linha-corte.js';
+import { completarSemEngolir, criarContexto } from '../core/selecao.js';
 
 let meshopt = null;
 async function obterMeshopt() {
@@ -413,6 +415,29 @@ async function enviarPrevia(id, malha, copia, r, limiteTela, receita = null) {
   postMessage({ id, tipo: 'pronto', malha, previa }, listaT);
 }
 
+/**
+ * Prévia da linha do corte (1.11c3): a linha da cor e a alisada (ou reta), sem cortar.
+ * A pintura nova fica numa cópia rasa (a função troca malha.pinturaCor por outra).
+ */
+async function tarefaLinhaCorte(id, { malha, mascara, completar, modo, faixa }) {
+  avisar(id, 'Alisando a linha do corte…', 0.1);
+  let r = null, erro = null;
+  try {
+    const copia = { ...malha };
+    const m = completar ? completarSemEngolir(copia, criarContexto(copia), mascara).mascara : mascara;
+    r = alisarLinhaDaSelecao(copia, m, { modo, faixa });
+  } catch (e) {
+    erro = e && e.message ? e.message : String(e);
+  }
+  if (!r) {
+    postMessage({ id, tipo: 'pronto', malha, erro }, transferiveis(malha));
+    return;
+  }
+  const linhas = r.linhas;
+  const lista = [...transferiveis(malha), ...linhas.flatMap((l) => [l.antes.buffer, l.depois.buffer])];
+  postMessage({ id, tipo: 'pronto', malha, linhas, avisos: r.avisos, alisadas: r.alisadas, retas: r.retas }, lista);
+}
+
 /** Mapa de espessura: recebe a malha emprestada e devolve junto a espessura de cada ponto. */
 async function tarefaEspessura(id, { malha }) {
   avisar(id, 'Medindo a espessura…', 0);
@@ -508,6 +533,7 @@ self.onmessage = async (e) => {
     else if (tipo === 'diagnosticar') await tarefaDiagnosticar(id, dados);
     else if (tipo === 'previa-conserto') await previaConserto(id, dados);
     else if (tipo === 'espessura') await tarefaEspessura(id, dados);
+    else if (tipo === 'linha-corte') await tarefaLinhaCorte(id, dados);
     else if (tipo === 'previa-operacao') await previaOperacao(id, dados);
     else throw new Error(`Tarefa desconhecida: ${tipo}`);
   } catch (erro) {

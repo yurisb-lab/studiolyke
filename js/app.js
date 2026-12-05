@@ -72,11 +72,13 @@ const estado = {
       tolerancia: TOLERANCIA_PADRAO, // varinha por cor em modelos coloridos (%)
       pintFilamento: 0, // pintar a seleção: 0 = filamento novo (com a cor média da região)
       recCompletar: true, recBuracos: true, recPosicao: 'deitada', // recortar pela cor
+      recLinha: 'alisar', recFaixa: 1.5, // linha do corte (1.11c3)
       // separar por cor (incrustação)
       incProfundidade: 1, incDirecao: 'normais', incBorda: 0, incSuavizar: 0, incJuntar: [], incCompletar: true,
     },
   },
   ocultos: new Set(), // peças escondidas (só na tela; continuam no 3MF)
+  linhaDoCorte: null, // prévia da linha do corte (1.11c3): [{ antes, depois }]
   conserto: {
     diag: null, // diagnóstico da malha (js/core/diagnostico.js)
     valido: false, // false: a peça mudou depois da conferência
@@ -1506,6 +1508,7 @@ function aplicarSelecao(nova, modo, rotulo) {
 function definirSelecao(mascara) {
   estado.sel.mascara = mascara;
   estado.sel.resumo = mascara ? sel.resumir(estado.malha, contextoSelecao(), mascara) : null;
+  limparLinhaDoCorte();
   mostrarDestaque();
   renderizarPainelConsertar(); // "Só na seleção" do alisar liga/desliga
 }
@@ -1608,7 +1611,7 @@ function renderizarPainelSelecao() {
 
 function ligarSelecao() {
   const clique = (e) => {
-    const b = e.target.closest('[data-sel-ferramenta], [data-sel-modo], [data-sel-combinar], [data-sel-ajuste], [data-usar-salva], [data-somar-salva], [data-apagar-salva], [data-recortar], [data-pintar], [data-rec-posicao], [data-incrustar], [data-incrustar-todas], [data-inc-direcao], [data-inc-suavizar], [data-inc-juntar]');
+    const b = e.target.closest('[data-sel-ferramenta], [data-sel-modo], [data-sel-combinar], [data-sel-ajuste], [data-usar-salva], [data-somar-salva], [data-apagar-salva], [data-recortar], [data-pintar], [data-rec-posicao], [data-ver-linha], [data-incrustar], [data-incrustar-todas], [data-inc-direcao], [data-inc-suavizar], [data-inc-juntar]');
     if (!b) return;
     const d = b.dataset;
     if (d.recortar !== undefined) {
@@ -1628,6 +1631,10 @@ function ligarSelecao() {
       if (lista.has(n)) lista.delete(n); else lista.add(n);
       mudarOpcaoSelecao({ incJuntar: [...lista].sort((a, b2) => a - b2) });
     } else if (d.recPosicao) mudarOpcaoSelecao({ recPosicao: d.recPosicao });
+    else if (d.verLinha !== undefined) {
+      if (modoGaveta()) paineis.fechar();
+      verLinhaDoCorte();
+    }
     else if (d.selFerramenta) {
       mudarOpcaoSelecao({ ferramenta: d.selFerramenta });
       if (d.selFerramenta === 'laco' && modoGaveta()) paineis.fechar();
@@ -1662,6 +1669,8 @@ function ligarSelecao() {
     else if (id === 'sel-mm') mudarOpcaoSelecao({ mm: Math.min(50, Math.max(0.1, Number(e.target.value) || 1)) });
     else if (id === 'rec-completar') mudarOpcaoSelecao({ recCompletar: e.target.checked });
     else if (id === 'rec-buracos') mudarOpcaoSelecao({ recBuracos: e.target.checked });
+    else if (id === 'rec-linha') { limparLinhaDoCorte(); mudarOpcaoSelecao({ recLinha: e.target.value }); }
+    else if (id === 'rec-faixa') { limparLinhaDoCorte(); mudarOpcaoSelecao({ recFaixa: Math.min(5, Math.max(0.3, Math.round((Number(e.target.value) || 1.5) * 10) / 10)) }); }
     else if (id === 'inc-prof') mudarOpcaoSelecao({ incProfundidade: Math.min(3, Math.max(0.4, Number(e.target.value) || 1)) });
     else if (id === 'inc-borda') mudarOpcaoSelecao({ incBorda: Math.min(1, Math.max(-1, Math.round((Number(e.target.value) || 0) * 10) / 10)) });
     else if (id === 'inc-completar') mudarOpcaoSelecao({ incCompletar: e.target.checked });
@@ -1672,6 +1681,7 @@ function ligarSelecao() {
     else if (e.target.id === 'sel-tolerancia') $('sel-tolerancia-valor').textContent = `${e.target.value} %`;
     else if (e.target.id === 'inc-prof') $('inc-prof-valor').textContent = profundidadeTexto(Number(e.target.value));
     else if (e.target.id === 'inc-borda') $('inc-borda-valor').textContent = bordaTexto(Number(e.target.value));
+    else if (e.target.id === 'rec-faixa') $('rec-faixa-valor').textContent = `${Number(e.target.value).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mm`;
   });
   $('conteudo-selecao').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -1790,6 +1800,67 @@ async function pintarSelecao() {
   return i;
 }
 
+/** Linha da cor (vermelha) e a do corte (verde) na tela, sem cortar (1.11c3). */
+async function verLinhaDoCorte() {
+  const m = estado.malha;
+  if (!m || estado.ocupado || !estado.sel.mascara) return null;
+  const o = estado.sel.opcoes;
+  if (precisaPintarAntes(m, estado.sel.mascara)) {
+    avisar('Esta cor é do modelo (não é pintura): a linha aparece ao recortar.', 'aviso');
+    return null;
+  }
+  const modo = o.recLinha === 'reto' ? 'reto' : 'alisar';
+  estado.ocupado = true;
+  atualizarBotoes();
+  mostrarProgresso('Alisando a linha do corte…', 0);
+  estado.malha = null;
+  try {
+    const r = await executar('linha-corte', { malha: m, mascara: estado.sel.mascara, completar: o.recCompletar !== false, modo, faixa: o.recFaixa ?? 1.5 }, transferiveis(m), mostrarProgresso);
+    estado.malha = r.malha;
+    if (r.erro) { avisar(`Não deu: ${r.erro}`, 'erro', 8000); return null; }
+    estado.linhaDoCorte = r.linhas;
+    visualizador.mostrarMarcas({
+      linhas: [
+        { pos: juntarLinhas(r.linhas.map((l) => l.antes)), cor: '#ff3b30' },
+        { pos: juntarLinhas(r.linhas.map((l) => l.depois)), cor: '#34c759' },
+      ],
+    });
+    if (!r.linhas.length) avisar('Nenhuma linha para alisar (a seleção não separa duas cores, ou é pequena).', 'aviso', 8000);
+    else avisar(`Vermelho: a linha da cor. Verde: ${modo === 'reto' ? 'a linha reta' : 'a linha alisada'} do corte (${r.linhas.length === 1 ? '1 linha' : `${r.linhas.length} linhas`}).`, 'info', 9000);
+    for (const a of r.avisos || []) avisar(a, 'aviso', 10000);
+    return r;
+  } catch (erro) {
+    console.error(erro);
+    if (!estado.malha) {
+      avisar('O modelo se perdeu no processo. Abra o arquivo de novo.', 'erro', 0);
+      visualizador.limpar();
+      estado.tela = null;
+    }
+    return null;
+  } finally {
+    estado.ocupado = false;
+    esconderProgresso();
+    atualizarPaineis();
+    atualizarMedidor();
+  }
+}
+
+function juntarLinhas(lista) {
+  let n = 0;
+  for (const l of lista) n += l.length;
+  const out = new Float32Array(n);
+  let o = 0;
+  for (const l of lista) { out.set(l, o); o += l.length; }
+  return out;
+}
+
+/** Tira a linha do corte da tela (a seleção ou as opções mudaram). */
+function limparLinhaDoCorte() {
+  if (!estado.linhaDoCorte) return;
+  estado.linhaDoCorte = null;
+  mostrarMarcasDoConserto();
+}
+
 async function recortarSelecao() {
   const m = estado.malha;
   if (!m || estado.ocupado) return null;
@@ -1814,7 +1885,10 @@ async function recortarSelecao() {
     fecharBuracos: o.recBuracos !== false,
     posicao: o.recPosicao === 'no-lugar' ? 'no-lugar' : 'deitada',
     nome,
+    linha: ['alisar', 'reto', 'seguir'].includes(o.recLinha) ? o.recLinha : 'alisar',
   };
+  if (params.linha !== 'seguir') params.faixa = o.recFaixa ?? 1.5;
+  limparLinhaDoCorte();
   if (pintarAntes) params.pintar = { filamento: Number(o.pintFilamento) || 0 };
   const r = await executarPesada('recortar', params, 'Recortando pela cor…');
   if (!r) return null;

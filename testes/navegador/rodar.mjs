@@ -1242,6 +1242,21 @@ async function principal() {
       confere(s.triangulos > 0 && s.pedacos > 0, `varinha no sapato azul (${s.triangulos} triângulos, ${s.pedacos} na borda da pintura fina)`);
       r = await resumoRecorte(pagina);
       confere(r.botao, '"Recortar seleção" liga com a seleção');
+      // linha do corte (1.11c3): alisar é o padrão; "Ver a linha" mostra a vermelha e a verde
+      await pagina.locator('#rec-faixa').scrollIntoViewIfNeeded();
+      confere(await pagina.inputValue('#rec-linha') === 'alisar' && await visivelNaTela(pagina, '#rec-faixa'), 'linha do corte "Alisar" por padrão, com a faixa');
+      await pagina.click('#conteudo-selecao [data-ver-linha]');
+      await pagina.waitForFunction(() => window.__fatiador.estado.linhaDoCorte, null, { timeout: 30000 }).catch(() => {});
+      await esperarLivre(pagina);
+      const vl = await pagina.evaluate(() => {
+        const l = window.__fatiador.estado.linhaDoCorte;
+        return { linhas: l ? l.length : 0, pontos: l ? l.reduce((s, x) => s + x.depois.length / 6, 0) : 0, sel: window.__fatiador.estado.sel.mascara ? 1 : 0, passos: window.__fatiador.estado.historico.passos.map((p) => p.tipo).join() };
+      });
+      confere(vl.linhas >= 1 && vl.pontos > 10 && vl.sel && !vl.passos.includes('recortar'), `"Ver a linha do corte" mostra a linha sem cortar (${vl.linhas} linha, ${vl.pontos} trechos)`, JSON.stringify(vl));
+      await pagina.screenshot({ path: join(RESULTADOS, 'linha-corte-pc.png') });
+      await pagina.selectOption('#rec-linha', 'seguir');
+      confere(!(await pagina.evaluate(() => window.__fatiador.estado.linhaDoCorte)) && await pagina.locator('#rec-faixa').count() === 0, '"Seguir a pintura" tira a linha da tela e esconde a faixa');
+      await pagina.selectOption('#rec-linha', 'alisar');
       const t0 = Date.now();
       await pagina.click('#conteudo-selecao [data-recortar]');
       await esperarLivre(pagina);
@@ -1249,6 +1264,8 @@ async function principal() {
       confere(r.objetos.length === 2 && r.filamentos.join() === '1,2' && r.fechados.every(Boolean),
         `recorte (${Date.now() - t0} ms): o sapato vira um objeto azul e o corpo fica branco, os dois fechados`, JSON.stringify(r));
       confere(r.placa === '0,1' && r.passos.endsWith('recortar') && !r.selecao, 'a peça vai para a mesma placa, o passo entra no histórico e a seleção limpa', JSON.stringify(r));
+      const rec = await pagina.evaluate(() => { const p = window.__fatiador.estado.historico.passos.at(-1).params; return { linha: p.linha, faixa: p.faixa }; });
+      confere(rec.linha === 'alisar' && rec.faixa === 1.5, 'a receita guarda a linha alisada e a faixa de 1,5 mm', JSON.stringify(rec));
       confere(/Recortado/.test(await pagina.textContent('#avisos')), 'aviso de "Recortado" na tela');
       await pagina.screenshot({ path: join(RESULTADOS, 'recorte-pc.png') });
       // desfazer reabre o original; refazer usa o ponto de restauração
@@ -1283,7 +1300,7 @@ async function principal() {
       const cel = await abrirApp(navegador, base, APARELHOS.s23);
       const pg = cel.pagina;
       await abrirModelo(pg, arq.pernaSapato);
-      await pg.evaluate(() => { window.__fatiador.visualizador.enquadrar('frente'); window.__fatiador.mudarOpcaoSelecao({ modo: 'cor', recPosicao: 'no-lugar' }); });
+      await pg.evaluate(() => { window.__fatiador.visualizador.enquadrar('frente'); window.__fatiador.mudarOpcaoSelecao({ modo: 'cor', recPosicao: 'no-lugar', recLinha: 'reto' }); });
       await pg.waitForTimeout(100);
       const az = await pontoAzul(pg);
       await tocarNaPeca(pg, az.x, az.y);
@@ -1294,6 +1311,8 @@ async function principal() {
       await esperarLivre(pg);
       r = await resumoRecorte(pg);
       confere(r.objetos.length === 2 && r.fechados.every(Boolean), 'S23: toque no sapato + ✂ recorta (peça no lugar)', JSON.stringify(r));
+      const linhaCel = await pg.evaluate(() => window.__fatiador.estado.historico.passos.at(-1).params.linha);
+      confere(linhaCel === 'reto', 'S23: recorte com a linha reta', linhaCel);
       await pg.screenshot({ path: join(RESULTADOS, 'recorte-celular.png') });
       confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
       await cel.contexto.close();

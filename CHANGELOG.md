@@ -1,5 +1,19 @@
 # Mudanças
 
+## v0.1.9 — Etapa 1.11c3: alisar a linha do corte (05/12/2026)
+
+- **Linha do corte** no "Recortar pela cor": a linha onde a cor muda não precisa mais seguir cada pontinho da pintura (a escadinha que deixava a face de encaixe com degraus e caroços).
+  - **Alisar (encaixe liso)**, o padrão: a linha é alisada **sobre a superfície** sem sair de uma faixa em volta da linha da cor (**Pode sair da cor até**, de 0,3 a 5 mm; padrão 1,5 mm) e sem encolher.
+  - **Reta (num plano)**: endireita a linha num plano quando ela cabe na faixa; se não couber, alisa e avisa.
+  - **Seguir a pintura**: como era antes.
+  - A **pintura acompanha** a linha nova (os triângulos perto da linha são repintados), então as duas peças ficam iguais na emenda.
+- **👁 Ver a linha do corte**: mostra na peça a linha da cor (vermelha) e a do corte (verde), sem cortar.
+- Avisos novos: face de encaixe muito inclinada na pele (beirada fina), linha que não fica num plano (face curva), reta que não coube, seleção que não separa duas cores.
+- O histórico guarda a linha e a faixa na receita do recorte; dá para mudar depois no editor do passo. Receitas antigas continuam seguindo a pintura, como antes.
+- Conserto: o botão "Ver a linha do corte" não respondia ao clique (achado pelo teste do navegador).
+- Ainda **não** feito nesta etapa: pinos/conectores na face do recorte (ficam para a fase 2, com o painel de conectores) e alisar a linha no corte reto perto da cor.
+- Testes novos (`testes/unidade/linha-corte.test.mjs`): perna com a cor em escadinha num plano inclinado; a linha fica lisa e dentro da faixa; face de encaixe (desvio do plano: seguir 0,38 mm, alisar 0,08 mm, reta 0,02 mm), peças fechadas e volume igual; reta que não cabe vira alisada com aviso; laço numa cor só; limites da faixa; receita antiga igual a seguir, receita nova refeita igual e 3MF ida e volta. No navegador: "Alisar" por padrão, "Ver a linha" sem cortar, "Seguir" tira a linha, receita com a linha e a faixa (PC de 4 GB) e recorte com a linha reta (S23 Ultra).
+
 ## v0.1.8 — Etapa 1.11c2: alisar a superfície (05/12/2026)
 
 - **Alisar a superfície** (seção Consertar, abaixo do conserto forte): tira o ruído e as ondinhas que o gerador deixa na pele da peça, **sem encolher** a peça.
