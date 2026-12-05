@@ -21,7 +21,7 @@ import { ler3mf } from '../../js/io/3mf.js';
 import { TEMPO_DUPLO } from '../../js/ui/gestos.js';
 import { gravar3mf } from '../../js/io/3mf-gravar.js';
 import { todasAsPartes } from '../../js/core/projeto.js';
-import { cuboPintadoEstragado, bolaEmPedacos, bonecoPicado, capa, cuboGrade, peca } from '../modelos-reparo.mjs';
+import { cuboPintadoEstragado, bolaEmPedacos, bonecoPicado, capa, cuboGrade, peca, juntarObjetos, bola } from '../modelos-reparo.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -92,7 +92,7 @@ async function rotaCdn(route) {
   return route.fulfill({
     status: 200,
     body: readFileSync(arquivo),
-    headers: { 'content-type': 'text/javascript; charset=utf-8', 'access-control-allow-origin': '*' },
+    headers: { 'content-type': arquivo.endsWith('.wasm') ? 'application/wasm' : 'text/javascript; charset=utf-8', 'access-control-allow-origin': '*' },
   });
 }
 
@@ -378,6 +378,12 @@ async function pontoDaCor(pagina, objeto, estadoCor) {
   return naTela(pagina, p);
 }
 
+/** Espera (até 3 s) a seleção ter n triângulos: com o computador ocupado a varinha pode demorar. */
+const esperarTriangulosSelecionados = (pagina, n) => pagina.waitForFunction((k) => {
+  const r = window.__fatiador.estado.sel.resumo;
+  return !!r && r.triangulos === k;
+}, n, { timeout: 3000 }).catch(() => {});
+
 const infoSelecao = (pagina) => pagina.evaluate(() => {
   const f = window.__fatiador;
   const r = f.estado.sel.resumo;
@@ -610,6 +616,108 @@ async function testarPartesEEspessura(pagina, nome, arquivos, { toque = false } 
   await clicar('#conserto-mapa');
   await pagina.waitForTimeout(200);
   confere(!(await pagina.evaluate(() => window.__fatiador.conserto.mapaLigado())), `${nome}: o mapa desliga e a peça volta às cores dela`);
+}
+
+/** 1.11c1: conserto forte — fundir num corpo só (união) e refazer por voxels. */
+async function testarConsertoForte(pagina, nome, arquivos, { toque = false } = {}) {
+  const clicar = (sel) => (toque ? pagina.locator(sel).first().tap() : pagina.locator(sel).first().click());
+  await abrirModelo(pagina, arquivos.cubos);
+  let c = await estadoConserto(pagina);
+  // no celular a seção fica na gaveta de ferramentas
+  const mostrarBloco = async () => {
+    if (toque && !(await visivelNaTela(pagina, '#painel-ferramentas'))) await clicar('.barra-inferior [data-abre="painel-ferramentas"]');
+    await pagina.waitForTimeout(400);
+    await pagina.locator('#forte-previa').scrollIntoViewIfNeeded();
+  };
+  await mostrarBloco();
+  confere(await visivelNaTela(pagina, '#forte-previa'), `${nome}: o bloco "Conserto forte" aparece na seção Consertar`);
+  const modo = await pagina.evaluate(() => document.getElementById('forte-modo').value);
+  confere(modo === 'auto' && !(await pagina.locator('#forte-resolucao').count()), `${nome}: começa no automático, sem resolução`);
+  await clicar('#forte-previa');
+  await esperarLivre(pagina);
+  c = await estadoConserto(pagina);
+  const feito = await pagina.evaluate(() => (document.getElementById('conserto-feito') || {}).textContent || '');
+  confere(c.previa && c.vendo === 'depois' && c.objetos === 2 && /fundid|corpo/i.test(feito), `${nome}: a prévia mostra o corpo fundido sem mudar a peça ("${feito.trim()}")`);
+  await pagina.screenshot({ path: join(RESULTADOS, `forte-previa-${nome}.png`) });
+  await clicar('#aviso-malha [data-conserto="aplicar"]');
+  await esperarLivre(pagina);
+  c = await estadoConserto(pagina);
+  let m = await pagina.evaluate(() => { const x = window.__fatiador.estado.malha; return { indices: Array.from(x.indices), objetos: x.objetos.map((o) => ({ ...o })) }; });
+  confere(c.objetos === 1 && m.objetos[0].partes.length === 1 && arestasRuins(m) === 0 && c.passos.length === 1 && /Fundir/.test(c.passos[0]),
+    `${nome}: aplicado: um corpo só, fechado, com o passo "${c.passos[0]}"`);
+  // voxels: aparece a resolução e quanto tempo deve levar
+  await mostrarBloco();
+  await pagina.locator('#forte-modo').selectOption('voxels');
+  await pagina.waitForTimeout(200);
+  const est = await pagina.evaluate(() => ({ res: (document.getElementById('forte-resolucao') || {}).value, seg: (document.getElementById('forte-estimativa') || {}).dataset?.segundos }));
+  confere(est.res === '0.2' && Number(est.seg) >= 0, `${nome}: refazer por voxels mostra resolução 0,2 mm e o tempo (${est.seg} s)`);
+  await pagina.locator('#forte-resolucao').fill('0.3');
+  await pagina.locator('#forte-resolucao').dispatchEvent('change');
+  await pagina.evaluate(() => window.__fatiador.conserto.forte());
+  await esperarLivre(pagina);
+  await pagina.evaluate(() => window.__fatiador.conserto.aplicar());
+  await esperarLivre(pagina);
+  c = await estadoConserto(pagina);
+  m = await pagina.evaluate(() => { const x = window.__fatiador.estado.malha; const p = window.__fatiador.estado.historico.passos[1]; return { indices: Array.from(x.indices), objetos: x.objetos.map((o) => ({ ...o })), params: p && p.params }; });
+  confere(c.passos.length === 2 && /Refazer a malha/.test(c.passos[1]) && arestasRuins(m) === 0 && m.params && m.params.modo === 'voxels' && m.params.resolucao === 0.3,
+    `${nome}: refeita por voxels de 0,3 mm, fechada, receita guardada ("${c.passos[1]}")`);
+  // desfazer volta ao corpo fundido
+  await pagina.evaluate(() => window.__fatiador.desfazer && window.__fatiador.desfazer());
+  await esperarLivre(pagina);
+  c = await estadoConserto(pagina);
+  confere(c.passos.length === 1, `${nome}: desfazer volta um passo`);
+}
+
+/** Bola de raio 10 com ruído de ±0,05 mm na direção do raio (para o alisar). */
+function bolaComRuido() {
+  const g = bola(10, [0, 0, 10], 96, 64);
+  const P = g.posicoes, ruido = new Map();
+  let s = 7;
+  for (let i = 0; i < P.length; i += 3) {
+    const k = `${P[i]},${P[i + 1]},${P[i + 2]}`;
+    let n = ruido.get(k);
+    if (n === undefined) { s = (s * 16807) % 2147483647; n = (s / 2147483647 - 0.5) * 0.1; ruido.set(k, n); }
+    const x = P[i], y = P[i + 1], z = P[i + 2] - 10, l = Math.hypot(x, y, z);
+    P[i] += (x / l) * n; P[i + 1] += (y / l) * n; P[i + 2] += (z / l) * n;
+  }
+  return peca(g, 'Bola áspera');
+}
+
+/** 1.11c2: alisar a superfície — prévia com o mapa de quanto andou, aplicar, receita. */
+async function testarAlisar(pagina, nome, arquivos, { toque = false } = {}) {
+  const clicar = (sel) => (toque ? pagina.locator(sel).first().tap() : pagina.locator(sel).first().click());
+  await abrirModelo(pagina, arquivos.aspera);
+  if (toque && !(await visivelNaTela(pagina, '#painel-ferramentas'))) await clicar('.barra-inferior [data-abre="painel-ferramentas"]');
+  await pagina.waitForTimeout(400);
+  await pagina.locator('#alisar-previa').scrollIntoViewIfNeeded();
+  confere(await visivelNaTela(pagina, '#alisar-previa'), `${nome}: o bloco "Alisar a superfície" aparece na seção Consertar`);
+  confere(await pagina.isDisabled('#alisar-selecao'), `${nome}: "Só na seleção" desligado sem seleção`);
+  const antes = await pagina.evaluate(() => Array.from(window.__fatiador.estado.malha.posicoes));
+  await pagina.locator('#alisar-intensidade').fill('8');
+  await pagina.locator('#alisar-limite').fill('0.1');
+  await pagina.locator('#alisar-limite').dispatchEvent('change');
+  const a = await pagina.evaluate(() => ({ ...window.__fatiador.estado.conserto.alisar }));
+  confere(a.intensidade === 8 && a.limite === 0.1, `${nome}: intensidade 8 e no máximo 0,1 mm`, JSON.stringify(a));
+  await clicar('#alisar-previa');
+  await esperarLivre(pagina);
+  let c = await estadoConserto(pagina);
+  const feito = await pagina.evaluate(() => (document.getElementById('conserto-feito') || {}).textContent || '');
+  const marcas = await pagina.evaluate(() => window.__fatiador.estado.conserto.previa.mudou.novos.length + window.__fatiador.estado.conserto.previa.mudou.virados.length);
+  confere(c.previa && c.vendo === 'depois' && /pontos andaram/.test(feito) && marcas > 0, `${nome}: prévia com quanto andou ("${feito.trim()}")`);
+  if (!toque) {
+    await pagina.locator('#alisar-legenda').scrollIntoViewIfNeeded();
+    confere(await visivelNaTela(pagina, '#alisar-legenda'), `${nome}: legenda das cores de quanto andou`);
+  }
+  await pagina.screenshot({ path: join(RESULTADOS, `alisar-previa-${nome}.png`) });
+  confere(c.passos.length === 0, `${nome}: a prévia não muda a peça`);
+  await clicar('#aviso-malha [data-conserto="aplicar"]');
+  await esperarLivre(pagina);
+  c = await estadoConserto(pagina);
+  const depois = await pagina.evaluate(() => { const x = window.__fatiador.estado.malha; return { pos: Array.from(x.posicoes), indices: Array.from(x.indices), objetos: x.objetos.map((o) => ({ ...o })) }; });
+  let max = 0;
+  for (let i = 0; i < antes.length; i += 3) max = Math.max(max, Math.hypot(depois.pos[i] - antes[i], depois.pos[i + 1] - antes[i + 1], depois.pos[i + 2] - antes[i + 2]));
+  confere(c.passos.length === 1 && /Alisar a superfície \(0,1 mm\)/.test(c.passos[0]) && max > 0.01 && max <= 0.1 + 1e-4 && arestasRuins(depois) === 0,
+    `${nome}: aplicado ("${c.passos[0]}"), andou no máximo ${max.toFixed(3)} mm, fechada`);
 }
 
 async function principal() {
@@ -1039,7 +1147,7 @@ async function principal() {
       await pg.evaluate(() => window.__fatiador.mudarOpcaoSelecao({ modo: 'casca' }));
       const t1 = await pontoDoTopo(pg, 0);
       await tocarNaPeca(pg, t1.x, t1.y);
-      await pg.waitForTimeout(100);
+      await esperarTriangulosSelecionados(pg, 12);
       s = await infoSelecao(pg);
       confere(s.triangulos === 12, 'S23: toque rápido na peça = varinha');
       let pequenos = await alvosPequenos(pg);
@@ -1047,7 +1155,7 @@ async function principal() {
       await pg.locator('#barra-selecao [data-sel-combinar="somar"]').tap();
       const t2 = await pontoDoTopo(pg, 1);
       await tocarNaPeca(pg, t2.x, t2.y);
-      await pg.waitForTimeout(100);
+      await esperarTriangulosSelecionados(pg, 24);
       confere((await infoSelecao(pg)).triangulos === 24, 'S23: botão ＋ na barrinha soma');
       await pg.locator('#barra-selecao [data-sel-ajuste="limpar"]').tap();
       await pg.locator('#barra-selecao [data-sel-ferramenta="laco"]').tap();
@@ -1134,6 +1242,21 @@ async function principal() {
       confere(s.triangulos > 0 && s.pedacos > 0, `varinha no sapato azul (${s.triangulos} triângulos, ${s.pedacos} na borda da pintura fina)`);
       r = await resumoRecorte(pagina);
       confere(r.botao, '"Recortar seleção" liga com a seleção');
+      // linha do corte (1.11c3): alisar é o padrão; "Ver a linha" mostra a vermelha e a verde
+      await pagina.locator('#rec-faixa').scrollIntoViewIfNeeded();
+      confere(await pagina.inputValue('#rec-linha') === 'alisar' && await visivelNaTela(pagina, '#rec-faixa'), 'linha do corte "Alisar" por padrão, com a faixa');
+      await pagina.click('#conteudo-selecao [data-ver-linha]');
+      await pagina.waitForFunction(() => window.__fatiador.estado.linhaDoCorte, null, { timeout: 30000 }).catch(() => {});
+      await esperarLivre(pagina);
+      const vl = await pagina.evaluate(() => {
+        const l = window.__fatiador.estado.linhaDoCorte;
+        return { linhas: l ? l.length : 0, pontos: l ? l.reduce((s, x) => s + x.depois.length / 6, 0) : 0, sel: window.__fatiador.estado.sel.mascara ? 1 : 0, passos: window.__fatiador.estado.historico.passos.map((p) => p.tipo).join() };
+      });
+      confere(vl.linhas >= 1 && vl.pontos > 10 && vl.sel && !vl.passos.includes('recortar'), `"Ver a linha do corte" mostra a linha sem cortar (${vl.linhas} linha, ${vl.pontos} trechos)`, JSON.stringify(vl));
+      await pagina.screenshot({ path: join(RESULTADOS, 'linha-corte-pc.png') });
+      await pagina.selectOption('#rec-linha', 'seguir');
+      confere(!(await pagina.evaluate(() => window.__fatiador.estado.linhaDoCorte)) && await pagina.locator('#rec-faixa').count() === 0, '"Seguir a pintura" tira a linha da tela e esconde a faixa');
+      await pagina.selectOption('#rec-linha', 'alisar');
       const t0 = Date.now();
       await pagina.click('#conteudo-selecao [data-recortar]');
       await esperarLivre(pagina);
@@ -1141,6 +1264,8 @@ async function principal() {
       confere(r.objetos.length === 2 && r.filamentos.join() === '1,2' && r.fechados.every(Boolean),
         `recorte (${Date.now() - t0} ms): o sapato vira um objeto azul e o corpo fica branco, os dois fechados`, JSON.stringify(r));
       confere(r.placa === '0,1' && r.passos.endsWith('recortar') && !r.selecao, 'a peça vai para a mesma placa, o passo entra no histórico e a seleção limpa', JSON.stringify(r));
+      const rec = await pagina.evaluate(() => { const p = window.__fatiador.estado.historico.passos.at(-1).params; return { linha: p.linha, faixa: p.faixa }; });
+      confere(rec.linha === 'alisar' && rec.faixa === 1.5, 'a receita guarda a linha alisada e a faixa de 1,5 mm', JSON.stringify(rec));
       confere(/Recortado/.test(await pagina.textContent('#avisos')), 'aviso de "Recortado" na tela');
       await pagina.screenshot({ path: join(RESULTADOS, 'recorte-pc.png') });
       // desfazer reabre o original; refazer usa o ponto de restauração
@@ -1175,7 +1300,7 @@ async function principal() {
       const cel = await abrirApp(navegador, base, APARELHOS.s23);
       const pg = cel.pagina;
       await abrirModelo(pg, arq.pernaSapato);
-      await pg.evaluate(() => { window.__fatiador.visualizador.enquadrar('frente'); window.__fatiador.mudarOpcaoSelecao({ modo: 'cor', recPosicao: 'no-lugar' }); });
+      await pg.evaluate(() => { window.__fatiador.visualizador.enquadrar('frente'); window.__fatiador.mudarOpcaoSelecao({ modo: 'cor', recPosicao: 'no-lugar', recLinha: 'reto' }); });
       await pg.waitForTimeout(100);
       const az = await pontoAzul(pg);
       await tocarNaPeca(pg, az.x, az.y);
@@ -1186,6 +1311,8 @@ async function principal() {
       await esperarLivre(pg);
       r = await resumoRecorte(pg);
       confere(r.objetos.length === 2 && r.fechados.every(Boolean), 'S23: toque no sapato + ✂ recorta (peça no lugar)', JSON.stringify(r));
+      const linhaCel = await pg.evaluate(() => window.__fatiador.estado.historico.passos.at(-1).params.linha);
+      confere(linhaCel === 'reto', 'S23: recorte com a linha reta', linhaCel);
       await pg.screenshot({ path: join(RESULTADOS, 'recorte-celular.png') });
       confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
       await cel.contexto.close();
@@ -1751,7 +1878,11 @@ async function principal() {
         const a = caixaDoObjeto(m, 0), b = caixaDoObjeto(m, 1);
         return !(a.min[0] < b.max[0] && a.max[0] > b.min[0] && a.min[1] < b.max[1] && a.max[1] > b.min[1]);
       });
-      confere(pl.n === 1 && JSON.stringify(pl.objetos) === '[[0,1]]' && separados && await telaBate(1) < 0.5, 'remover a placa 2 traz o cubo para a placa 1, ao lado do outro');
+      // a câmera pode estar indo para a placa: espera parar e tenta de novo
+      await esperarCamera(pagina);
+      let tb = await telaBate(1);
+      for (let i = 0; i < 5 && !(tb < 0.5); i++) { await pagina.waitForTimeout(200); tb = await telaBate(1); }
+      confere(pl.n === 1 && JSON.stringify(pl.objetos) === '[[0,1]]' && separados && tb < 0.5, 'remover a placa 2 traz o cubo para a placa 1, ao lado do outro', JSON.stringify({ pl, separados, tb }));
 
       // pintura fina (malha da tela com pedaços): o cubo pintado vai para outra placa
       await abrirModelo(pagina, arq.conferencia);
@@ -2548,6 +2679,10 @@ async function principal() {
         pintado: await gravarModeloDeTeste(cuboPintadoEstragado(), 'reparo_pintado.3mf'),
         pedacos: await gravarModeloDeTeste(bolaEmPedacos(), 'reparo_pedacos.3mf'),
         boneco: await gravarModeloDeTeste(bonecoPicado(), 'reparo_boneco_picado.3mf'),
+        cubos: await gravarModeloDeTeste(juntarObjetos([
+          { geo: cuboGrade(20, 6, [0, 0, 0]), nome: 'A' }, { geo: cuboGrade(20, 6, [10, 10, 10]), nome: 'B' },
+        ]), 'forte_cubos.3mf'),
+        aspera: await gravarModeloDeTeste(bolaComRuido(), 'alisar_bola_aspera.3mf'),
         capa: await gravarModeloDeTeste(peca(capa(), 'Capa'), 'reparo_capa.3mf'),
         placa: await gravarModeloDeTeste((() => {
           const g = cuboGrade(20, 4);
@@ -2559,6 +2694,8 @@ async function principal() {
         const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS[chave]);
         await testarConserto(pagina, APARELHOS[chave].nome, arquivos, { toque });
         await testarPartesEEspessura(pagina, APARELHOS[chave].nome, arquivos, { toque });
+        await testarConsertoForte(pagina, APARELHOS[chave].nome, arquivos, { toque });
+        await testarAlisar(pagina, APARELHOS[chave].nome, arquivos, { toque });
         if (toque) {
           const pequenos = await alvosPequenos(pagina);
           confere(pequenos.length === 0, 'S23: botões do conserto com 44 px ou mais', pequenos.join(', '));

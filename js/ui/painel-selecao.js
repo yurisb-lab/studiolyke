@@ -88,6 +88,14 @@ export function renderizarSelecao(el, s) {
       ${segmento('rec-posicao', 'deitada', o.recPosicao || 'deitada', 'Deitada ao lado', 'A peça vai para o lado do corpo, apoiada no corte, pronta para imprimir')}
       ${segmento('rec-posicao', 'no-lugar', o.recPosicao || 'deitada', 'No lugar', 'A peça fica onde estava (montada)')}
     </div>
+    <label class="campo-select" title="A linha onde a cor muda segue cada pontinho da pintura. Alisada (ou reta), a face de encaixe sai lisa e igual nas duas peças."><span class="rotulo">Linha do corte</span><select id="rec-linha" class="seletor-filamento">
+      <option value="alisar"${(o.recLinha || 'alisar') === 'alisar' ? ' selected' : ''}>Alisar (encaixe liso)</option>
+      <option value="reto"${o.recLinha === 'reto' ? ' selected' : ''}>Reta (num plano)</option>
+      <option value="seguir"${o.recLinha === 'seguir' ? ' selected' : ''}>Seguir a pintura</option>
+    </select></label>
+    ${o.recLinha === 'seguir' ? '' : `<label class="campo-faixa"><span>Pode sair da cor até <strong id="rec-faixa-valor">${mm(o.recFaixa ?? 1.5)} mm</strong></span>
+      <input type="range" id="rec-faixa" min="0.3" max="5" step="0.1" value="${o.recFaixa ?? 1.5}"></label>
+    <button type="button" class="botao" data-ver-linha${tem ? '' : ' disabled'} title="Mostra na peça a linha da cor (vermelha) e a linha do corte (verde), sem cortar">👁 Ver a linha do corte</button>`}
     <button type="button" class="botao principal botao-recortar" data-recortar${tem ? '' : ' disabled'} title="Recortar a seleção (Ctrl+X)">✂ Recortar seleção</button>
     <h3>Separar por cor (incrustação)</h3>
     <p class="dica">A cor vira uma camada que segue a superfície; o corpo ganha só o rebaixo. As duas viram partes do mesmo objeto, cada uma no seu filamento, prontas para o AMS.</p>

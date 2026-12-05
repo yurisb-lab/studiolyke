@@ -3,7 +3,7 @@
 // a cópia guardada quando estiver sem internet.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.6'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.1.9'; // igual a js/config.js (um teste confere)
 const CACHE_APP = `fatiador-app-${VERSAO}`;
 const CACHE_CDN = 'fatiador-cdn';
 
@@ -32,6 +32,8 @@ const ARQUIVOS_APP = [
   'js/core/projetos.js',
   'js/core/reparo.js',
   'js/core/folhas.js',
+  'js/core/fundir.js',
+  'js/core/alisar.js',
   'js/core/partes.js',
   'js/core/espessura.js',
   'js/core/selecao.js',
@@ -56,6 +58,9 @@ const ARQUIVOS_APP = [
   'js/ops/cortar.js',
   'js/ops/escalar.js',
   'js/ops/filamento.js',
+  'js/ops/fundir.js',
+  'js/ops/alisar.js',
+  'js/ops/linha-corte.js',
   'js/ops/incrustar.js',
   'js/ops/index.js',
   'js/ops/organizar.js',
@@ -93,6 +98,8 @@ const ARQUIVOS_CDN = [
   'https://cdn.jsdelivr.net/npm/meshoptimizer@1.3.0/meshopt_simplifier.js',
   'https://cdn.jsdelivr.net/npm/earcut@3.0.2/src/earcut.js',
   'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js',
+  'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.js',
+  'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.wasm',
 ];
 
 self.addEventListener('install', (e) => {

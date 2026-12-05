@@ -6,10 +6,14 @@
 // membrana (js/core/membrana.js): a peça recortada fica toda na cor dela e o
 // corpo fecha o corte na cor original dele.
 //
-// Receita: { selecao (compacta, ver selecao.js), completar, fecharBuracos, posicao, nome }
+// Receita: { selecao (compacta, ver selecao.js), completar, fecharBuracos, posicao, nome, linha, faixa }
 //   completar:     completa a seleção pela cor sem olhar a visibilidade (pega o lado de trás)
 //   fecharBuracos: manchas pequenas de outra cor dentro da seleção vão junto com a peça
 //   posicao:       'deitada' (ao lado do corpo, apoiada no corte) ou 'no-lugar' (montada)
+//   linha:         'alisar' (a linha da cor vira uma linha lisa sobre a pele), 'reto' (o
+//                  encontro da pele com um plano) ou 'seguir' (cada ponto da pintura, como
+//                  antes da 1.11c3; receitas antigas sem "linha" seguem assim)
+//   faixa:         quanto a linha alisada pode sair da linha da cor (mm, padrão 1,5)
 // Operação pesada: roda no worker, sem volta rápida (o desfazer reabre o ponto de
 // restauração ou o original). O histórico guarda só a receita.
 //
@@ -34,6 +38,7 @@ import { ArrayCrescente } from '../core/malha.js';
 import { multiplicar } from '../io/3mf.js';
 import { biblioteca } from '../core/bibliotecas.js';
 import { pintarMalha } from './pintar.js';
+import { alisarLinhaDaSelecao, FAIXA_PADRAO } from './linha-corte.js';
 
 export const ESPESSURA_MINIMA = 0.8; // mm: abaixo disso a "peça" é só uma casquinha (incrustação)
 const FRACAO_BURACO = 0.25; // fechar buracos: manchas com menos de 25% da área da peça
@@ -66,6 +71,8 @@ export const recortar = {
       fecharBuracos: p.fecharBuracos !== false,
       posicao: p.posicao === 'no-lugar' ? 'no-lugar' : 'deitada',
       mantidas,
+      linha: p.linha === 'alisar' || p.linha === 'reto' ? p.linha : 'seguir',
+      faixa: p.faixa == null ? FAIXA_PADRAO : Number(p.faixa),
     });
     return { volta: null, tela: 'refazer', info };
   },
@@ -92,16 +99,23 @@ export function novoTrabalho(malha) {
  * Devolve { pecas: [{ nome, filamento, triangulos, volume }], ignoradas, avisos }.
  */
 export function recortarMalha(malha, mascaraEntrada, opcoes = {}) {
-  const { completar = true, fecharBuracos = true, posicao = 'deitada' } = opcoes;
+  const { completar = true, fecharBuracos = true, posicao = 'deitada', linha = 'seguir', faixa = FAIXA_PADRAO } = opcoes;
   const earcut = biblioteca('earcut');
   let mascara = mascaraEntrada;
-  const ctx = criarContexto(malha);
+  let ctx = criarContexto(malha);
   // partes de uma cor só: completar pela cor pegaria a parte inteira; fica a seleção de antes
   const mantidas = new Set(opcoes.mantidas || []);
   if (completar) {
     const c = completarSemEngolir(malha, ctx, mascara);
     mascara = c.mascara;
     for (const k of c.mantidas) mantidas.add(k);
+  }
+  // 1.11c3: a linha da cor vira uma linha lisa (a pintura acompanha) antes de recortar
+  let infoLinha = null;
+  if (linha === 'alisar' || linha === 'reto') {
+    infoLinha = alisarLinhaDaSelecao(malha, mascara, { modo: linha, faixa });
+    mascara = infoLinha.mascara;
+    ctx = criarContexto(malha);
   }
 
   const partes = todasAsPartes(malha);
@@ -154,7 +168,9 @@ export function recortarMalha(malha, mascaraEntrada, opcoes = {}) {
     avisos.push(`"${nomeDaParte(partes[k])}" é de uma cor só: completar pela cor pegaria a parte inteira, então recortei só o que estava selecionado.`);
   }
   if (ignoradas) avisos.push(`${ignoradas} mancha${ignoradas === 1 ? '' : 's'} fina${ignoradas === 1 ? '' : 's'} demais para virar peça ficaram só pintadas.`);
-  return { pecas: pecasInfo, ignoradas, avisos };
+  if (infoLinha) avisos.push(...infoLinha.avisos);
+  const linhaInfo = infoLinha ? { alisadas: infoLinha.alisadas, retas: infoLinha.retas, repintados: infoLinha.repintados } : null;
+  return { pecas: pecasInfo, ignoradas, avisos, linha: linhaInfo };
 }
 
 /** Nome para as mensagens: "objeto › parte" (ou só o objeto, se ele tem uma parte). */
@@ -395,7 +411,7 @@ export function regioes(viz, sel) {
  * Laços da borda entre o selecionado e o resto. Cada laço anda no sentido da borda
  * da região selecionada. Devolve [{ ids, regiaoSel, regiaoResto }].
  */
-function lacos(L, viz, sel, comp) {
+export function lacos(L, viz, sel, comp) {
   const n = sel.length;
   const usado = new Uint8Array(n * 3);
   const lista = [];
@@ -526,7 +542,7 @@ function separarCordas(trab, w, viz) {
  * { tris (ids globais; vértices novos com id >= base), novos, jeito } ou null.
  * Os ids dos vértices novos começam em "base" (ainda não criados em trab.novos).
  */
-function pontosDoLaco(trab, laco) {
+export function pontosDoLaco(trab, laco) {
   const n = laco.ids.length;
   const pts = new Float64Array(n * 3);
   laco.ids.forEach((v, i) => { pts[i * 3] = coord(trab, v, 0); pts[i * 3 + 1] = coord(trab, v, 1); pts[i * 3 + 2] = coord(trab, v, 2); });

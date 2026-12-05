@@ -1,7 +1,7 @@
 // Configurações gerais do Fatiador L.Y.K.E 3D.
 // Nenhum segredo fica aqui (nem em lugar nenhum do código).
 
-export const VERSAO = 'v0.1.6';
+export const VERSAO = 'v0.1.9';
 
 // Bibliotecas pelo CDN, sempre com versão fixa.
 // O importmap do index.html usa os mesmos endereços; os Web Workers não enxergam
@@ -16,6 +16,9 @@ export const CDN = {
   dracoWrapper: 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js',
   dracoWasm: 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/draco/gltf/draco_decoder.wasm',
   meshoptDecodificador: 'https://cdn.jsdelivr.net/npm/meshoptimizer@1.3.0/meshopt_decoder.mjs',
+  // conserto forte (1.11c): união das partes (Apache 2.0), carregada só quando é usada
+  manifold: 'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.js',
+  manifoldWasm: 'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.wasm',
 };
 
 // Google Drive (para depois): ID de cliente OAuth com escopo drive.file.

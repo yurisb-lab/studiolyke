@@ -40,6 +40,8 @@ import { renderizarConsertar, renderizarAvisoMalha, CORES_MARCAS, MARCAS_DO_ITEM
 import { ITENS_PADRAO } from './core/reparo.js';
 import { ESPESSURA_FOLHA } from './core/folhas.js';
 import { coresDoMapa } from './core/espessura.js';
+import { estimarFundir, RESOLUCAO_PADRAO, RESOLUCAO_MIN, RESOLUCAO_MAX } from './core/fundir.js';
+import { LIMITE_PADRAO as LIMITE_ALISAR, LIMITE_MIN as LIMITE_ALISAR_MIN, LIMITE_MAX as LIMITE_ALISAR_MAX, INTENSIDADE_PADRAO, QUINA_PADRAO } from './core/alisar.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -70,11 +72,13 @@ const estado = {
       tolerancia: TOLERANCIA_PADRAO, // varinha por cor em modelos coloridos (%)
       pintFilamento: 0, // pintar a seleção: 0 = filamento novo (com a cor média da região)
       recCompletar: true, recBuracos: true, recPosicao: 'deitada', // recortar pela cor
+      recLinha: 'alisar', recFaixa: 1.5, // linha do corte (1.11c3)
       // separar por cor (incrustação)
       incProfundidade: 1, incDirecao: 'normais', incBorda: 0, incSuavizar: 0, incJuntar: [], incCompletar: true,
     },
   },
   ocultos: new Set(), // peças escondidas (só na tela; continuam no 3MF)
+  linhaDoCorte: null, // prévia da linha do corte (1.11c3): [{ antes, depois }]
   conserto: {
     diag: null, // diagnóstico da malha (js/core/diagnostico.js)
     valido: false, // false: a peça mudou depois da conferência
@@ -88,6 +92,9 @@ const estado = {
     lado: 'dentro', // para que lado a folha engrossa
     fora: [], // peças (índices dos objetos) que ficam fora da proposta de partes
     mapa: null, // mapa de espessura: { ligado, valores (por ponto da malha), resumo, cores, paraTela }
+    forte: { modo: 'auto', resolucao: RESOLUCAO_PADRAO, cores: true }, // conserto forte (1.11c1)
+    alisar: { intensidade: INTENSIDADE_PADRAO, limite: LIMITE_ALISAR, quina: QUINA_PADRAO, selecao: false }, // alisar (1.11c2)
+    estimativa: null, // { chave, segundos } do refazer por voxels
   },
   medida: { ativo: false, pontos: [] }, // régua de medir (1.10c)
   pecas: {
@@ -301,6 +308,7 @@ async function iniciar() {
       conferir: conferirMalhaAgora, previa: previaConserto, aplicar: aplicarConserto, cancelar: cancelarConserto,
       lado: mostrarLadoDoConserto, ver: verItemDoConserto, itens: itensDoDiagnostico,
       mapa: alternarMapaDeEspessura, mapaLigado,
+      forte: previaForte, alisar: previaAlisar, previaOperacao,
     },
     pecas: {
       ligar: ligarModoPecas, escolher: escolherPecas, todas: escolherTodas, mover: moverEscolha, posicao: definirPosicao,
@@ -1500,7 +1508,9 @@ function aplicarSelecao(nova, modo, rotulo) {
 function definirSelecao(mascara) {
   estado.sel.mascara = mascara;
   estado.sel.resumo = mascara ? sel.resumir(estado.malha, contextoSelecao(), mascara) : null;
+  limparLinhaDoCorte();
   mostrarDestaque();
+  renderizarPainelConsertar(); // "Só na seleção" do alisar liga/desliga
 }
 
 /** Seleção em vigor na posição atual do histórico (desfazer/refazer, projeto aberto). */
@@ -1601,7 +1611,7 @@ function renderizarPainelSelecao() {
 
 function ligarSelecao() {
   const clique = (e) => {
-    const b = e.target.closest('[data-sel-ferramenta], [data-sel-modo], [data-sel-combinar], [data-sel-ajuste], [data-usar-salva], [data-somar-salva], [data-apagar-salva], [data-recortar], [data-pintar], [data-rec-posicao], [data-incrustar], [data-incrustar-todas], [data-inc-direcao], [data-inc-suavizar], [data-inc-juntar]');
+    const b = e.target.closest('[data-sel-ferramenta], [data-sel-modo], [data-sel-combinar], [data-sel-ajuste], [data-usar-salva], [data-somar-salva], [data-apagar-salva], [data-recortar], [data-pintar], [data-rec-posicao], [data-ver-linha], [data-incrustar], [data-incrustar-todas], [data-inc-direcao], [data-inc-suavizar], [data-inc-juntar]');
     if (!b) return;
     const d = b.dataset;
     if (d.recortar !== undefined) {
@@ -1621,6 +1631,10 @@ function ligarSelecao() {
       if (lista.has(n)) lista.delete(n); else lista.add(n);
       mudarOpcaoSelecao({ incJuntar: [...lista].sort((a, b2) => a - b2) });
     } else if (d.recPosicao) mudarOpcaoSelecao({ recPosicao: d.recPosicao });
+    else if (d.verLinha !== undefined) {
+      if (modoGaveta()) paineis.fechar();
+      verLinhaDoCorte();
+    }
     else if (d.selFerramenta) {
       mudarOpcaoSelecao({ ferramenta: d.selFerramenta });
       if (d.selFerramenta === 'laco' && modoGaveta()) paineis.fechar();
@@ -1655,6 +1669,8 @@ function ligarSelecao() {
     else if (id === 'sel-mm') mudarOpcaoSelecao({ mm: Math.min(50, Math.max(0.1, Number(e.target.value) || 1)) });
     else if (id === 'rec-completar') mudarOpcaoSelecao({ recCompletar: e.target.checked });
     else if (id === 'rec-buracos') mudarOpcaoSelecao({ recBuracos: e.target.checked });
+    else if (id === 'rec-linha') { limparLinhaDoCorte(); mudarOpcaoSelecao({ recLinha: e.target.value }); }
+    else if (id === 'rec-faixa') { limparLinhaDoCorte(); mudarOpcaoSelecao({ recFaixa: Math.min(5, Math.max(0.3, Math.round((Number(e.target.value) || 1.5) * 10) / 10)) }); }
     else if (id === 'inc-prof') mudarOpcaoSelecao({ incProfundidade: Math.min(3, Math.max(0.4, Number(e.target.value) || 1)) });
     else if (id === 'inc-borda') mudarOpcaoSelecao({ incBorda: Math.min(1, Math.max(-1, Math.round((Number(e.target.value) || 0) * 10) / 10)) });
     else if (id === 'inc-completar') mudarOpcaoSelecao({ incCompletar: e.target.checked });
@@ -1665,6 +1681,7 @@ function ligarSelecao() {
     else if (e.target.id === 'sel-tolerancia') $('sel-tolerancia-valor').textContent = `${e.target.value} %`;
     else if (e.target.id === 'inc-prof') $('inc-prof-valor').textContent = profundidadeTexto(Number(e.target.value));
     else if (e.target.id === 'inc-borda') $('inc-borda-valor').textContent = bordaTexto(Number(e.target.value));
+    else if (e.target.id === 'rec-faixa') $('rec-faixa-valor').textContent = `${Number(e.target.value).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mm`;
   });
   $('conteudo-selecao').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -1783,6 +1800,67 @@ async function pintarSelecao() {
   return i;
 }
 
+/** Linha da cor (vermelha) e a do corte (verde) na tela, sem cortar (1.11c3). */
+async function verLinhaDoCorte() {
+  const m = estado.malha;
+  if (!m || estado.ocupado || !estado.sel.mascara) return null;
+  const o = estado.sel.opcoes;
+  if (precisaPintarAntes(m, estado.sel.mascara)) {
+    avisar('Esta cor é do modelo (não é pintura): a linha aparece ao recortar.', 'aviso');
+    return null;
+  }
+  const modo = o.recLinha === 'reto' ? 'reto' : 'alisar';
+  estado.ocupado = true;
+  atualizarBotoes();
+  mostrarProgresso('Alisando a linha do corte…', 0);
+  estado.malha = null;
+  try {
+    const r = await executar('linha-corte', { malha: m, mascara: estado.sel.mascara, completar: o.recCompletar !== false, modo, faixa: o.recFaixa ?? 1.5 }, transferiveis(m), mostrarProgresso);
+    estado.malha = r.malha;
+    if (r.erro) { avisar(`Não deu: ${r.erro}`, 'erro', 8000); return null; }
+    estado.linhaDoCorte = r.linhas;
+    visualizador.mostrarMarcas({
+      linhas: [
+        { pos: juntarLinhas(r.linhas.map((l) => l.antes)), cor: '#ff3b30' },
+        { pos: juntarLinhas(r.linhas.map((l) => l.depois)), cor: '#34c759' },
+      ],
+    });
+    if (!r.linhas.length) avisar('Nenhuma linha para alisar (a seleção não separa duas cores, ou é pequena).', 'aviso', 8000);
+    else avisar(`Vermelho: a linha da cor. Verde: ${modo === 'reto' ? 'a linha reta' : 'a linha alisada'} do corte (${r.linhas.length === 1 ? '1 linha' : `${r.linhas.length} linhas`}).`, 'info', 9000);
+    for (const a of r.avisos || []) avisar(a, 'aviso', 10000);
+    return r;
+  } catch (erro) {
+    console.error(erro);
+    if (!estado.malha) {
+      avisar('O modelo se perdeu no processo. Abra o arquivo de novo.', 'erro', 0);
+      visualizador.limpar();
+      estado.tela = null;
+    }
+    return null;
+  } finally {
+    estado.ocupado = false;
+    esconderProgresso();
+    atualizarPaineis();
+    atualizarMedidor();
+  }
+}
+
+function juntarLinhas(lista) {
+  let n = 0;
+  for (const l of lista) n += l.length;
+  const out = new Float32Array(n);
+  let o = 0;
+  for (const l of lista) { out.set(l, o); o += l.length; }
+  return out;
+}
+
+/** Tira a linha do corte da tela (a seleção ou as opções mudaram). */
+function limparLinhaDoCorte() {
+  if (!estado.linhaDoCorte) return;
+  estado.linhaDoCorte = null;
+  mostrarMarcasDoConserto();
+}
+
 async function recortarSelecao() {
   const m = estado.malha;
   if (!m || estado.ocupado) return null;
@@ -1807,7 +1885,10 @@ async function recortarSelecao() {
     fecharBuracos: o.recBuracos !== false,
     posicao: o.recPosicao === 'no-lugar' ? 'no-lugar' : 'deitada',
     nome,
+    linha: ['alisar', 'reto', 'seguir'].includes(o.recLinha) ? o.recLinha : 'alisar',
   };
+  if (params.linha !== 'seguir') params.faixa = o.recFaixa ?? 1.5;
+  limparLinhaDoCorte();
   if (pintarAntes) params.pintar = { filamento: Number(o.pintFilamento) || 0 };
   const r = await executarPesada('recortar', params, 'Recortando pela cor…');
   if (!r) return null;
@@ -1906,7 +1987,7 @@ async function executarPesada(tipo, params, texto, anexos = null) {
       limiteTela: estado.perfil.limiteTela,
       anexos,
       // depois do conserto, confere de novo (mostra "Malha ok")
-      conferir: tipo === 'consertar' ? limiteConferir() : 0,
+      conferir: OPS_DE_CONSERTO.has(tipo) ? limiteConferir() : 0,
     }, transferiveis(m), mostrarProgresso);
     estado.malha = r.malha;
     if (r.erro) {
@@ -1957,6 +2038,9 @@ async function executarPesada(tipo, params, texto, anexos = null) {
 }
 
 // --- consertar malha (etapa 1.11a) -------------------------------------------------
+
+/** Operações depois das quais a malha é conferida de novo. */
+const OPS_DE_CONSERTO = new Set(['consertar', 'fundir', 'alisar']);
 
 /** Até quantos triângulos a malha é conferida sozinha (ao abrir, depois do conserto). */
 function limiteConferir() {
@@ -2271,6 +2355,7 @@ function cancelarConserto() {
 async function aplicarConserto() {
   const c = estado.conserto;
   if (!c.previa || estado.ocupado) return null;
+  if (c.previa.receita) return aplicarOperacaoDaPrevia();
   const params = paramsDoConserto();
   const resumo = resumoDaReceita(c.diag, params.itens);
   sairDaPrevia();
@@ -2286,12 +2371,118 @@ async function aplicarConserto() {
   return r;
 }
 
+// --- conserto forte (etapa 1.11c) ------------------------------------------------
+
+/** Parâmetros do conserto forte (os mesmos na prévia e na receita). */
+function paramsDoForte() {
+  const f = estado.conserto.forte;
+  return { modo: f.modo, resolucao: f.resolucao, cores: f.cores ? 'auto' : false };
+}
+
+/** Quanto o refazer por voxels deve levar neste aparelho (guardado enquanto a peça é a mesma). */
+function estimativaDoForte() {
+  const c = estado.conserto, m = estado.malha;
+  if (!m || c.forte.modo !== 'voxels') return null;
+  const chave = `${m.indices.length}:${m.posicoes.length}:${m.objetos.length}:${c.forte.resolucao}:${estado.versaoTela}`;
+  if (!c.estimativa || c.estimativa.chave !== chave) {
+    const e = estimarFundir(m, c.forte.resolucao);
+    // o teste rápido dá ~1,5 ms num PC comum; aparelho mais lento leva mais
+    const fator = Math.max(1, ((estado.capacidade && estado.capacidade.testeMs) || 1.5) / 1.5);
+    c.estimativa = { chave, segundos: e.segundos * fator };
+  }
+  return c.estimativa;
+}
+
+/**
+ * Prévia de uma operação do conserto forte: roda numa cópia (no worker) e mostra o
+ * antes e o depois. receita = { tipo, params, texto }. Nada muda ainda.
+ */
+async function previaOperacao(receita) {
+  const c = estado.conserto;
+  const m = estado.malha;
+  if (!m || estado.ocupado) return null;
+  if (c.previa) sairDaPrevia();
+  if (estado.corte.ativo) sairDoCorte();
+  if (estado.medida.ativo) ligarMedida(false);
+  if (mapaLigado()) c.mapa.ligado = false;
+  estado.ocupado = true;
+  atualizarBotoes();
+  mostrarProgresso(receita.texto, 0);
+  estado.malha = null;
+  try {
+    const r = await executar('previa-operacao', { malha: m, receita, limiteTela: estado.perfil.limiteTela }, transferiveis(m), mostrarProgresso);
+    estado.malha = r.malha;
+    if (r.erro) {
+      if (!estado.tela || !estado.tela.posicoes) {
+        mostrarModelo(telaParaMostrar(), estado.caixa, aparencia());
+        mostrarDestaque();
+      }
+      avisar(`Não deu: ${r.erro}`, 'erro', 10000);
+      return null;
+    }
+    c.previa = r.previa;
+    c.ver = null;
+    if (modoGaveta()) paineis.fechar();
+    mostrarLadoDoConserto('depois');
+    return r.previa.info;
+  } catch (erro) {
+    console.error(erro);
+    if (!estado.malha) {
+      avisar('O modelo se perdeu no processo. Abra o arquivo de novo.', 'erro', 0);
+      visualizador.limpar();
+      estado.tela = null;
+    }
+    return null;
+  } finally {
+    estado.ocupado = false;
+    esconderProgresso();
+    atualizarPaineis();
+    atualizarMedidor();
+  }
+}
+
+/** Tem seleção (não vazia) para o "Só na seleção" do alisar? */
+function temSelecaoParaAlisar() {
+  return !!(estado.malha && estado.sel.mascara && !sel.vazia(estado.sel.mascara));
+}
+
+/** Prévia do alisar a superfície (1.11c2), com os valores da seção Consertar. */
+function previaAlisar() {
+  const a = estado.conserto.alisar;
+  const params = { intensidade: a.intensidade, limite: a.limite, quina: a.quina };
+  if (a.selecao && temSelecaoParaAlisar()) params.selecao = sel.compactar(estado.sel.mascara);
+  return previaOperacao({ tipo: 'alisar', params, texto: 'Alisando (prévia)…' });
+}
+
+function previaForte() {
+  const p = paramsDoForte();
+  return previaOperacao({ tipo: 'fundir', params: p, texto: p.modo === 'voxels' ? 'Refazendo a malha (prévia)…' : 'Fundindo (prévia)…' });
+}
+
+/** Aplica de verdade a operação da prévia (entra no histórico, com ponto de restauração). */
+async function aplicarOperacaoDaPrevia() {
+  const { receita } = estado.conserto.previa;
+  sairDaPrevia();
+  const texto = receita.texto.replace(' (prévia)', '');
+  const r = await executarPesada(receita.tipo, receita.params, texto);
+  if (!r) return null;
+  if (r.erro) {
+    avisar(`Não deu: ${r.erro}`, 'erro', 10000);
+    return r;
+  }
+  for (const a of r.info.avisos || []) avisar(a, 'aviso', 12000);
+  avisar(`Pronto (${segundos(r.segundos)} s). Desfazer volta como era.`, 'ok', 6000);
+  return r;
+}
+
 function renderizarPainelConsertar() {
   const dados = {
     temModelo: !!estado.malha,
     conserto: estado.conserto,
     ocupado: estado.ocupado,
     grande: !!estado.malha && estado.malha.indices.length / 3 > limiteConferir(),
+    estimativa: estimativaDoForte(),
+    temSelecao: temSelecaoParaAlisar(),
   };
   renderizarConsertar($('conteudo-consertar'), dados);
   renderizarAvisoMalha($('aviso-malha'), dados);
@@ -2310,6 +2501,8 @@ function ligarConsertar() {
       case 'aplicar': return aplicarConserto();
       case 'cancelar': return cancelarConserto();
       case 'mapa': return alternarMapaDeEspessura();
+      case 'previa-forte': return previaForte();
+      case 'previa-alisar': return previaAlisar();
       case 'ver-tudo':
         estado.conserto.marcas = true;
         estado.conserto.ver = null;
@@ -2324,6 +2517,12 @@ function ligarConsertar() {
   };
   $('conteudo-consertar').addEventListener('click', tratar);
   $('aviso-malha').addEventListener('click', tratar);
+  // a intensidade aparece enquanto arrasta (o valor só vale no "change")
+  $('conteudo-consertar').addEventListener('input', (e) => {
+    if (e.target.dataset.alisarCampo !== 'intensidade') return;
+    const o = document.getElementById('alisar-intensidade-valor');
+    if (o) o.textContent = e.target.value;
+  });
   $('conteudo-consertar').addEventListener('change', (e) => {
     const x = e.target;
     const c = estado.conserto;
@@ -2342,6 +2541,26 @@ function ligarConsertar() {
       renderizarPainelConsertar();
     } else if (x.dataset.consertoCampo === 'lado') {
       c.lado = x.value;
+    } else if (x.dataset.forteCampo === 'modo') {
+      c.forte.modo = x.value === 'voxels' ? 'voxels' : 'auto';
+      renderizarPainelConsertar();
+    } else if (x.dataset.forteCampo === 'resolucao') {
+      const v = Number(String(x.value).replace(',', '.'));
+      if (v >= RESOLUCAO_MIN && v <= RESOLUCAO_MAX) c.forte.resolucao = Math.round(v * 100) / 100;
+      else avisar('A resolução vai de 0,1 a 0,3 mm.', 'aviso');
+      renderizarPainelConsertar();
+    } else if (x.dataset.forteCampo === 'cores') {
+      c.forte.cores = x.checked;
+    } else if (x.dataset.alisarCampo) {
+      const a = c.alisar, campo = x.dataset.alisarCampo;
+      const v = Number(String(x.value).replace(',', '.'));
+      if (campo === 'selecao') a.selecao = x.checked;
+      else if (campo === 'intensidade' && v >= 1 && v <= 10) a.intensidade = Math.round(v);
+      else if (campo === 'limite' && v >= LIMITE_ALISAR_MIN && v <= LIMITE_ALISAR_MAX) a.limite = Math.round(v * 100) / 100;
+      else if (campo === 'quina' && v >= 10 && v <= 90) a.quina = Math.round(v);
+      else if (campo === 'limite') avisar('O quanto anda vai de 0,02 a 0,5 mm.', 'aviso');
+      else if (campo === 'quina') avisar('O ângulo das quinas vai de 10° a 90°.', 'aviso');
+      renderizarPainelConsertar();
     } else if (x.dataset.conserto === 'marcas') {
       c.marcas = x.checked;
       c.ver = null;

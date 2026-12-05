@@ -1,5 +1,40 @@
 # Mudanças
 
+## v0.1.9 — Etapa 1.11c3: alisar a linha do corte (05/12/2026)
+
+- **Linha do corte** no "Recortar pela cor": a linha onde a cor muda não precisa mais seguir cada pontinho da pintura (a escadinha que deixava a face de encaixe com degraus e caroços).
+  - **Alisar (encaixe liso)**, o padrão: a linha é alisada **sobre a superfície** sem sair de uma faixa em volta da linha da cor (**Pode sair da cor até**, de 0,3 a 5 mm; padrão 1,5 mm) e sem encolher.
+  - **Reta (num plano)**: endireita a linha num plano quando ela cabe na faixa; se não couber, alisa e avisa.
+  - **Seguir a pintura**: como era antes.
+  - A **pintura acompanha** a linha nova (os triângulos perto da linha são repintados), então as duas peças ficam iguais na emenda.
+- **👁 Ver a linha do corte**: mostra na peça a linha da cor (vermelha) e a do corte (verde), sem cortar.
+- Avisos novos: face de encaixe muito inclinada na pele (beirada fina), linha que não fica num plano (face curva), reta que não coube, seleção que não separa duas cores.
+- O histórico guarda a linha e a faixa na receita do recorte; dá para mudar depois no editor do passo. Receitas antigas continuam seguindo a pintura, como antes.
+- Conserto: o botão "Ver a linha do corte" não respondia ao clique (achado pelo teste do navegador).
+- Ainda **não** feito nesta etapa: pinos/conectores na face do recorte (ficam para a fase 2, com o painel de conectores) e alisar a linha no corte reto perto da cor.
+- Testes novos (`testes/unidade/linha-corte.test.mjs`): perna com a cor em escadinha num plano inclinado; a linha fica lisa e dentro da faixa; face de encaixe (desvio do plano: seguir 0,38 mm, alisar 0,08 mm, reta 0,02 mm), peças fechadas e volume igual; reta que não cabe vira alisada com aviso; laço numa cor só; limites da faixa; receita antiga igual a seguir, receita nova refeita igual e 3MF ida e volta. No navegador: "Alisar" por padrão, "Ver a linha" sem cortar, "Seguir" tira a linha, receita com a linha e a faixa (PC de 4 GB) e recorte com a linha reta (S23 Ultra).
+
+## v0.1.8 — Etapa 1.11c2: alisar a superfície (05/12/2026)
+
+- **Alisar a superfície** (seção Consertar, abaixo do conserto forte): tira o ruído e as ondinhas que o gerador deixa na pele da peça, **sem encolher** a peça.
+  - **Intensidade** de 1 a 10, **andar no máximo** (padrão 0,15 mm: nenhum ponto sai mais que isso do lugar), **quina a partir de** (padrão 40°: dobras mais fortes ficam no lugar) e **Só na seleção** (alisa só o que estiver selecionado).
+  - Cada ponto anda só para dentro ou para fora da pele, então a linha da cor não escorrega. Os triângulos não mudam: a pintura, a cor do modelo, as partes e a seleção ficam iguais.
+  - **Prévia Antes | Depois** com o mapa de **quanto andou** (verde: perto do máximo; azul: um pouco).
+  - Entra no histórico como receita ("Alisar a superfície (0,15 mm)"), com ponto de restauração.
+- Testes novos (`testes/unidade/alisar.test.mjs`): bola com ruído (fica mais redonda, não murcha, limite respeitado), limite pequeno, intensidade, cubo com quinas paradas, pintura igual, só na seleção, pontos repetidos andam juntos, valores fora recusados, cartoon boy fundido e alisado (fechado, receita igual, 3MF ida e volta). No navegador (PC de 4 GB e S23 Ultra): bloco, prévia com o mapa, aplicar e receita.
+
+## v0.1.7 — Etapa 1.11c1: conserto forte — fundir ou refazer a malha (05/12/2026)
+
+- **Conserto forte** (seção Consertar, abaixo da lista): para malha muito quebrada ou partes que se atravessam (comum no Tripo). Mostra a prévia **Antes | Depois** e só muda a peça no **Aplicar**.
+  - **Automático**: faz o conserto leve e junta as partes de cada objeto num **corpo só** pela união do manifold-3d, sem perder detalhe. Se a malha não deixar, refaz por voxels e avisa.
+  - **Refazer por voxels**: refaz a malha inteira com a resolução escolhida (0,1 a 0,3 mm; padrão 0,2) e simplifica sem perder a forma. Mostra quanto tempo deve levar neste aparelho e avisa que detalhes menores que o dobro da resolução (fios, rachinhas, bordas finas) podem sumir ou engrossar. Resolve até peça que atravessa ela mesma.
+  - **Cada parte vira uma cor**: quando todas as partes estão no mesmo filamento (o normal do Tripo), cada uma ganha um filamento próprio antes de juntar; depois a linha entre camisa e manga continua na peça como pintura, pronta para o "Recortar pela cor".
+- A pintura do Bambu vai junto: triângulo que não mudou leva a pintura fina inteira; o resto pega a cor da superfície mais perto.
+- Avisa quando ainda sobra parte se atravessando por dentro (ex.: a mão dentro do bolso) e sugere refazer por voxels.
+- Entra no histórico como receita ("Fundir num corpo só" ou "Refazer a malha (0,2 mm)"), com ponto de restauração; desfazer volta a peça de antes.
+- Biblioteca nova: **manifold-3d 3.5.5** (Apache 2.0), carregada do CDN só quando o conserto forte é usado (e guardada para funcionar offline).
+- Testes novos (`testes/unidade/fundir.test.mjs`): cores por parte, dois cubos que se atravessam (volume da união, fechado), pintura fina igual árvore por árvore, peça que atravessa ela mesma refeita por voxels, limites da resolução, cartoon boy pela união e por voxels (fechado, sem cruzar, 9 cores, volume igual), receita e 3MF ida e volta com os filamentos novos. No navegador (PC de 4 GB e S23 Ultra): bloco do conserto forte, prévia, aplicar, voxels com resolução e tempo, desfazer.
+
 ## v0.1.6 — Etapa 1.11b: partes e espessura, com o mapa de espessura (05/12/2026)
 
 - **Proposta de partes**: a conferência acha as peças soltas que se encostam, se atravessam ou ficam uma dentro da outra (comum nos modelos do Tripo/Meshy picados em objetos) e propõe juntá-las num **objeto com partes**, cada parte com o filamento dela. Pedacinho aberto grudado numa peça vira parte dela (a cor vira pintura; os minúsculos saem como sujeira). Peça solta longe fica sozinha.

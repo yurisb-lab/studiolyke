@@ -80,9 +80,13 @@ function editor(malha, passo) {
       <label class="largo"><span class="rotulo">em</span><select class="seletor-filamento" data-campo="parteIndice">${onde}</select></label>`;
   } else if (passo.tipo === 'recortar') {
     const opc = (v, t) => `<option value="${v}"${(p.posicao || 'deitada') === v ? ' selected' : ''}>${t}</option>`;
+    // receitas de antes da 1.11c3 não têm "linha": seguem a pintura
+    const linha = (v, t) => `<option value="${v}"${(p.linha || 'seguir') === v ? ' selected' : ''}>${t}</option>`;
     campos = `<label class="largo"><span class="rotulo">Peça</span><select class="seletor-filamento" data-campo="posicao">${opc('deitada', 'deitada ao lado')}${opc('no-lugar', 'no lugar (montada)')}</select></label>
       <label class="largo"><input type="checkbox" data-campo="completar"${p.completar !== false ? ' checked' : ''}> completar pela cor (lado de trás)</label>
-      <label class="largo"><input type="checkbox" data-campo="fecharBuracos"${p.fecharBuracos !== false ? ' checked' : ''}> levar junto as manchas pequenas</label>`;
+      <label class="largo"><input type="checkbox" data-campo="fecharBuracos"${p.fecharBuracos !== false ? ' checked' : ''}> levar junto as manchas pequenas</label>
+      <label class="largo"><span class="rotulo">Linha do corte</span><select class="seletor-filamento" data-campo="linha">${linha('alisar', 'alisar')}${linha('reto', 'reta (num plano)')}${linha('seguir', 'seguir a pintura')}</select></label>
+      <label><span class="rotulo">Pode sair da cor (mm)</span><input type="number" class="campo-edicao" data-campo="faixa" min="0.3" max="5" step="0.1" value="${p.faixa ?? 1.5}" inputmode="decimal"></label>`;
   } else if (passo.tipo === 'incrustar') {
     const dir = (v, t) => `<option value="${v}"${(p.direcao || 'normais') === v ? ' selected' : ''}>${t}</option>`;
     const suav = (v, t) => `<option value="${v}"${(Number(p.suavizar) || 0) === v ? ' selected' : ''}>${t}</option>`;
@@ -131,6 +135,8 @@ export function lerEditor(el, passo) {
       posicao: campo('posicao').value === 'no-lugar' ? 'no-lugar' : 'deitada',
       completar: campo('completar').checked,
       fecharBuracos: campo('fecharBuracos').checked,
+      linha: ['alisar', 'reto', 'seguir'].includes(campo('linha').value) ? campo('linha').value : 'seguir',
+      faixa: (() => { const v = Number(String(campo('faixa').value).replace(',', '.')); return Number.isFinite(v) ? Math.min(5, Math.max(0.3, v)) : 1.5; })(),
     };
   }
   if (passo.tipo === 'incrustar') {
