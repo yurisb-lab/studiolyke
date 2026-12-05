@@ -3,7 +3,7 @@
 // a cópia guardada quando estiver sem internet.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.4'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.1.5'; // igual a js/config.js (um teste confere)
 const CACHE_APP = `fatiador-app-${VERSAO}`;
 const CACHE_CDN = 'fatiador-cdn';
 
@@ -18,6 +18,7 @@ const ARQUIVOS_APP = [
   'js/core/bibliotecas.js',
   'js/core/capacidade.js',
   'js/core/cor-suave.js',
+  'js/core/diagnostico.js',
   'js/core/corte.js',
   'js/core/historico.js',
   'js/core/malha.js',
@@ -29,6 +30,7 @@ const ARQUIVOS_APP = [
   'js/core/placas.js',
   'js/core/projeto.js',
   'js/core/projetos.js',
+  'js/core/reparo.js',
   'js/core/selecao.js',
   'js/core/selecao-suave.js',
   'js/core/simplificar.js',
@@ -47,6 +49,7 @@ const ARQUIVOS_APP = [
   'js/io/zip-gravar.js',
   'js/io/zip-indice.js',
   'js/ops/adicionar.js',
+  'js/ops/consertar.js',
   'js/ops/cortar.js',
   'js/ops/escalar.js',
   'js/ops/filamento.js',
@@ -67,6 +70,7 @@ const ARQUIVOS_APP = [
   'js/ui/painel-historico.js',
   'js/ui/painel-selecao.js',
   'js/ui/painel-corte.js',
+  'js/ui/painel-consertar.js',
   'js/ui/painel-pecas.js',
   'js/ui/paineis.js',
   'js/ui/propriedades.js',

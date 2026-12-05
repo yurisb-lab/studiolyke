@@ -1,5 +1,17 @@
 # Mudanças
 
+## v0.1.5 — Etapa 1.11a: conferir e consertar a malha (05/12/2026)
+
+- **Conferência ao abrir**: o app olha a malha e, se houver problema, mostra um aviso sobre a peça com um resumo simples ("1 furo, 8 faces viradas", "5 pedaços cortados no lugar errado…") e os botões **Ver**, **Consertar tudo** e ×. Os pontos aparecem **marcados na tela**: borda dos furos (laranja; vermelho nos grandes), faces viradas (azul), arestas em leque (roxo), paredes de dentro (ciano), sujeira (amarelo). No modo leve a conferência roda sozinha até 800 mil triângulos; acima disso, pelo botão "Conferir a malha".
+- **Seção Consertar** (ferramentas da esquerda): lista com caixinha por item (pedaços cortados, furos, faces viradas, leques, peça oca, sujeira, pontos repetidos, triângulos ruins), **ver** em cada um (mostra só aquilo e leva a vista até lá), **Marcas na tela**, **Consertar tudo** e **Conferir de novo**. Malha boa mostra "Malha ok ✓". Partes que se atravessam aparecem na lista, mas ficam para a próxima etapa.
+- **Antes e depois**: "Consertar tudo" faz o conserto numa cópia e mostra o resultado (o que é novo em verde, o desvirado em azul), com **Antes | Depois**, **Aplicar** e **Cancelar** na barra sobre a peça. Nada muda até o Aplicar; na prévia o toque na peça não seleciona.
+- **Conserto leve** (mantém todo o detalhe): costura pedaços que o gerador cortou no lugar errado (viram uma peça; a cor de um pedaço de outro filamento vira pintura), solda pontos repetidos, tira triângulos achatados/repetidos e sujeira solta, desfaz arestas em leque, desvira faces e peças do avesso, fecha furos acompanhando a curva em volta (furo grande ganha tampa, com aviso de conferir) e tira as paredes de dentro de peça oca (fica maciça). Olhos e peças soltas ficam separados.
+- **A pintura vai junto**: a pintura do Bambu de cada triângulo fica com ele; no triângulo desvirado a árvore da pintura fina é reescrita com o mesmo desenho; a tampa pega a cor da borda em volta. A pintura de suporte/costura e a cor suave (GLB/OBJ coloridos) também.
+- Entra no histórico ("Consertar malha (1 furo, 8 faces viradas)"), com ponto de restauração; desfazer volta a peça de antes.
+- **Exportar** avisa antes quando o Bambu Studio pediria para consertar ("Consertar antes" ou "Exportar assim"); sem conferência recente, o app confere junto com a exportação e avisa depois.
+- Menu de segurar: "Conferir a malha" / "Consertar a malha" (e Aplicar/Cancelar na prévia).
+- Testes novos (`testes/unidade/consertar.test.mjs`, modelos estragados de propósito em `testes/modelos-reparo.mjs`): furos, peça sem fundo, faces viradas, peça do avesso, oca, "sopa" de STL, sujeira, leque, peça cortada em pedaços com olho, pintura igual ponto a ponto depois de desvirar, árvore da pintura desvirada (sorteio), itens desligados, receita, 3MF ida e volta, tripo_convert e cartoon boy. No navegador (PC de 4 GB e S23 Ultra): aviso ao abrir, ver, prévia, antes/depois, cancelar, aviso ao exportar, aplicar, 3MF fechado e pintado, desfazer e conferir de novo, pedaços costurados.
+
 ## v0.1.4 — Etapa 1.10c: placas e organização (fecha o bloco 1.10) (29/11/2026)
 
 - **＋ Adicionar modelo** (seção Arquivo e menu de segurar): põe outro arquivo (STL, OBJ, 3MF, GLB, glTF, PLY ou .zip) **na mesma mesa**, sem fechar o que está aberto. As peças novas entram juntas, como estão no arquivo, no lugar livre mais perto do centro de uma placa (sem lugar: numa placa nova), já escolhidas para mover. A pintura e a cor do modelo vêm junto.

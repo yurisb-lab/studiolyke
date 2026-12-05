@@ -36,6 +36,8 @@ import { ligarGestos } from './ui/gestos.js';
 import { iniciarPaineis, criarMenuContexto, avisar, modoGaveta } from './ui/paineis.js';
 import { ligarAtalhos } from './ui/atalhos.js';
 import { renderizarModelo, renderizarAparelho, renderizarMemoria } from './ui/propriedades.js';
+import { renderizarConsertar, renderizarAvisoMalha, CORES_MARCAS, MARCAS_DO_ITEM, itensDoDiagnostico, resumoDaReceita, temProblemaImportante } from './ui/painel-consertar.js';
+import { ITENS_PADRAO } from './core/reparo.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -71,6 +73,16 @@ const estado = {
     },
   },
   ocultos: new Set(), // peças escondidas (só na tela; continuam no 3MF)
+  conserto: {
+    diag: null, // diagnóstico da malha (js/core/diagnostico.js)
+    valido: false, // false: a peça mudou depois da conferência
+    previa: null, // o "depois" do conserto (antes de aplicar)
+    vendo: 'depois', // na prévia: 'antes' ou 'depois'
+    itens: { ...ITENS_PADRAO }, // o que consertar (as caixinhas)
+    marcas: true, // marcas dos problemas na tela
+    ver: null, // só um item marcado ("ver")
+    avisoFechado: false,
+  },
   medida: { ativo: false, pontos: [] }, // régua de medir (1.10c)
   pecas: {
     ativo: false, // modo Peças: o toque escolhe a peça inteira e arrastar move
@@ -169,12 +181,19 @@ async function iniciar() {
     { texto: 'Abrir modelo…', acao: escolherArquivo },
     ...(estado.malha ? [{ texto: 'Adicionar modelo…', acao: escolherAdicionar }] : []),
     ...(estado.malha ? [{ texto: estado.medida.ativo ? 'Parar de medir' : 'Medir distância', acao: () => ligarMedida(!estado.medida.ativo) }] : []),
+    ...(estado.conserto.previa ? [{ texto: 'Aplicar o conserto', acao: aplicarConserto }, { texto: 'Cancelar o conserto', acao: cancelarConserto }]
+      : estado.malha ? [{ texto: estado.conserto.diag && estado.conserto.valido && temProblemaImportante(estado.conserto.diag) ? 'Consertar a malha' : 'Conferir a malha', acao: () => (estado.conserto.diag && estado.conserto.valido && temProblemaImportante(estado.conserto.diag) ? previaConserto() : conferirMalhaAgora()) }] : []),
     ...(estado.malha ? [{ texto: 'Exportar 3MF', acao: exportar3mf }, { texto: 'Salvar projeto', acao: salvarProjetoAgora }] : []),
   ]);
 
   ligarGestos(visualizador.renderer.domElement, {
     aoToque: (t) => {
       if (modoGaveta()) paineis.fechar();
+      // prévia do conserto: a peça na tela ainda não é a de verdade
+      if (estado.conserto.previa) {
+        avisar('Aplique ou cancele o conserto antes de mexer na peça.', 'aviso', 3000);
+        return;
+      }
       // no corte, o toque põe o plano (menos logo depois de arrastar a alça)
       if (estado.corte.ativo) {
         if (performance.now() - estado.corte.arrastou > 400) tocarNoCorte(t);
@@ -272,6 +291,10 @@ async function iniciar() {
     mudarFilamento, desfazer, refazer, irPara, salvarAgora, usarVarinha, usarLaco, ajustarSelecao,
     mudarOpcaoSelecao, salvarSelecao, usarSelecaoSalva, recortarSelecao, incrustarSelecao, versao: VERSAO,
     enquadrarAgora, caixaDaSelecao, aplicarPlacas,
+    conserto: {
+      conferir: conferirMalhaAgora, previa: previaConserto, aplicar: aplicarConserto, cancelar: cancelarConserto,
+      lado: mostrarLadoDoConserto, ver: verItemDoConserto, itens: itensDoDiagnostico,
+    },
     pecas: {
       ligar: ligarModoPecas, escolher: escolherPecas, todas: escolherTodas, mover: moverEscolha, posicao: definirPosicao,
       centralizar: centralizarEscolha, baixar: baixarEscolha, duplicar: duplicarEscolha, excluir: excluirEscolha,
@@ -379,6 +402,7 @@ function ligarBotoes() {
   ligarSelecao();
   ligarCorte();
   ligarPecas();
+  ligarConsertar();
   $('entrada-adicionar').addEventListener('change', async (e) => {
     const lista = [...(e.target.files || [])];
     e.target.value = '';
@@ -534,6 +558,7 @@ async function carregar({ arquivo, simplificarPara = null, textura = null, recei
   estado.tela = null;
   if (novo) {
     estado.caixa = null;
+    Object.assign(estado.conserto, { diag: null, valido: false, previa: null, ver: null, avisoFechado: false });
     estado.sel.mascara = null;
     estado.sel.ctx = null;
     estado.sel.resumo = null;
@@ -552,6 +577,7 @@ async function carregar({ arquivo, simplificarPara = null, textura = null, recei
       ponto,
       guardarVolta,
       anexos: await anexosDasReceitas(receitas),
+      conferir: novo ? limiteConferir() : 0,
     }, [], mostrarProgresso);
     // .lyke com modelos adicionados: os arquivos ficam guardados neste navegador, com a mesma chave
     if (r.anexos) for (const [chave, blob] of Object.entries(r.anexos)) await projetos.guardarArquivoComChave(chave, blob).catch(() => {});
@@ -564,6 +590,8 @@ async function carregar({ arquivo, simplificarPara = null, textura = null, recei
     if (novo) visualizador.enquadrar('iso');
     else mostrarDestaque();
     corteDepoisDeMudarModelo(novo);
+    if (novo) definirDiagnostico(r.diagnostico || null);
+    else invalidarConserto();
     return r;
   } catch (erro) {
     console.error(erro);
@@ -743,21 +771,25 @@ async function refazerTelaSePreciso(forcar = false) {
  * pintura, uma parte numa cor da pintura (estado 0 = cor da parte).
  */
 function aparencia() {
-  const m = estado.malha;
+  return aparenciaDe(estado.malha, estado.tela, estado.ocultos);
+}
+
+/** A aparência de uma malha qualquer (a do app, ou a do "depois" da prévia do conserto). */
+function aparenciaDe(m, tela, ocultos = new Set()) {
   if (!m) return null;
   let partes = aparenciaDasPartes(m);
-  if (estado.ocultos.size) {
+  if (ocultos.size) {
     const objDaParte = todasAsPartes(m).map((x) => x.indiceObjeto);
-    partes = partes.map((a, k) => (estado.ocultos.has(objDaParte[k]) ? { ...a, oculto: true } : a));
+    partes = partes.map((a, k) => (ocultos.has(objDaParte[k]) ? { ...a, oculto: true } : a));
   }
-  const faixas = estado.tela && estado.tela.faixas ? estado.tela.faixas : faixasDasPartes(m);
+  const faixas = tela && tela.faixas ? tela.faixas : faixasDasPartes(m);
   const de = (f, k) => {
     const base = partes[f.parte ?? k] || partes[0];
     if (f.estado > 0 && estado.mostrarPintura) return { ...base, cor: corDoFilamento(m, f.estado) };
     return base;
   };
   // cor suave (modelo colorido): onde não há pintura do Bambu, mostra a cor do modelo
-  const comCor = !!(m.corSuave && estado.mostrarPintura && estado.tela && estado.tela.cores);
+  const comCor = !!(m.corSuave && estado.mostrarPintura && tela && tela.cores);
   // partes num filamento já escolhido para uma cor (pintar/separar) aparecem na cor dele
   const filDaParte = comCor ? todasAsPartes(m).map(({ parte, objeto }) => filamentoDaParte(parte, objeto)) : [];
   const definido = (n) => !!(m.filamentos && m.filamentos[n - 1] && m.filamentos[n - 1].definido);
@@ -765,7 +797,7 @@ function aparencia() {
     const a = de(f, k);
     return comCor && !(f.estado > 0) && !a.fantasma && !definido(filDaParte[f.parte ?? k]) ? { ...a, cores: true } : a;
   };
-  const det = estado.tela && estado.tela.detalhe;
+  const det = tela && tela.detalhe;
   return {
     faixas,
     partes: faixas.map(deMalha),
@@ -990,7 +1022,7 @@ export function nomeExportado(nome) {
   return `${base}_fatiador.3mf`;
 }
 
-async function exportar3mf() {
+async function exportar3mf(opcoes = {}) {
   if (!estado.malha) {
     avisar('Abra um modelo antes de exportar.', 'aviso');
     return;
@@ -998,6 +1030,24 @@ async function exportar3mf() {
   if (estado.ocupado) {
     avisar('Espere terminar o que está em andamento.', 'aviso');
     return;
+  }
+  const cs = estado.conserto;
+  if (cs.previa) {
+    avisar('Aplique ou cancele o conserto antes de exportar.', 'aviso');
+    return;
+  }
+  // o Bambu Studio pediria para consertar: avisa antes (pode consertar aqui, com a pintura)
+  if (cs.diag && cs.valido && cs.diag.bambuPedeReparo && !opcoes.semPerguntar) {
+    const lista = itensDoDiagnostico(cs.diag).filter((i) => i.importante).map((i) => i.texto).slice(0, 3).join(', ');
+    const consertar = await confirmar(
+      `O Bambu Studio vai pedir para consertar esta malha (${lista}). O conserto de lá pode estragar a pintura; o daqui leva a pintura junto.`,
+      'Consertar antes', { titulo: 'A malha tem problemas', nao: 'Exportar assim' },
+    );
+    if (consertar) {
+      abrirSecaoConsertar();
+      previaConserto();
+      return;
+    }
   }
   estado.ocupado = true;
   atualizarBotoes();
@@ -1017,7 +1067,9 @@ async function exportar3mf() {
   // A malha vai emprestada ao worker (transferida, sem cópia) e volta junto com o arquivo.
   estado.malha = null;
   try {
-    const r = await executar('exportar', { malha: m, miniatura }, transferiveis(m), mostrarProgresso);
+    // sem conferência válida, o worker confere junto (para avisar se o Bambu vai pedir conserto)
+    const conferir = cs.diag && cs.valido ? 0 : limiteConferir();
+    const r = await executar('exportar', { malha: m, miniatura, conferir }, transferiveis(m), mostrarProgresso);
     estado.malha = r.malha;
     // Sem malha leve, a tela usava os próprios dados da malha: mostra de novo.
     if (!estado.tela || !estado.tela.posicoes) {
@@ -1033,6 +1085,10 @@ async function exportar3mf() {
       : formatarMB(r.arquivo.size / MB);
     const tempo = seg >= 1 ? `, ${seg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s` : '';
     avisar(`Pronto: ${nome} (${tamanho}${tempo}). Abra no Bambu Studio.`, 'ok', 8000);
+    if (r.diagnostico) {
+      definirDiagnostico(r.diagnostico);
+      if (r.diagnostico.bambuPedeReparo) avisar('Atenção: o Bambu Studio vai pedir para consertar esta malha. Use "Consertar" aqui (a pintura vai junto) e exporte de novo.', 'aviso', 12000);
+    }
   } catch (erro) {
     console.error(erro);
     avisar(`Não consegui exportar: ${erro.message}`, 'erro', 0);
@@ -1092,6 +1148,7 @@ function atualizarBotoes() {
 
 /** Aplica uma operação nova (entra no histórico) e atualiza a tela. */
 function aplicarOperacao(tipo, params) {
+  if (estado.conserto.previa) sairDaPrevia();
   const antes = fotoDaTela();
   const { passo, resultado } = estado.historico.aplicarNovo(estado.malha, tipo, params);
   passo.telaAntes = antes;
@@ -1100,10 +1157,14 @@ function aplicarOperacao(tipo, params) {
   estado.editando = null;
   if (resultado && resultado.movimentos) moverNaTela(resultado.movimentos);
   if (resultado && resultado.transformacoes) transformarNaTela(resultado.transformacoes);
+  if (!OPS_SEM_FORMA.has(tipo)) invalidarConserto();
   recolorir();
   depoisDeMudar();
   return resultado;
 }
+
+/** Operações que não mudam a forma da peça (a conferência da malha continua valendo). */
+const OPS_SEM_FORMA = new Set(['filamento', 'pintura-trocar', 'renomear', 'pintar']);
 
 /** Cores (estados) das faixas da tela: guardadas para o desfazer não refazer a tela. */
 function fotoDaTela() {
@@ -1140,6 +1201,7 @@ function refazer() {
 async function irPara(alvo) {
   const h = estado.historico;
   if (!estado.malha || estado.ocupado || alvo === h.posicao) return;
+  if (estado.conserto.previa) sairDaPrevia();
   const plano = h.plano(alvo);
   if (plano.reabrir) {
     if (!(await reabrirAte(plano.alvo))) return;
@@ -1175,6 +1237,7 @@ async function irPara(alvo) {
   }
   h.irPara(plano.alvo);
   if (plano.reabrir) corteDepoisDeMudarModelo(false);
+  invalidarConserto();
   recolorir();
   aplicarSelecaoDoHistorico();
   depoisDeMudar();
@@ -1399,7 +1462,7 @@ function refazerVarinhaSuave() {
 /** Laço: polígono em coordenadas da tela (clientX, clientY). */
 function usarLaco(pontos, t = {}) {
   const m = estado.malha;
-  if (!m || estado.ocupado || pontos.length < 3) return;
+  if (!m || estado.ocupado || estado.conserto.previa || pontos.length < 3) return;
   const ctx = contextoSelecao();
   const vista = vistaSelecao();
   const poligono = pontos.map(([x, y]) => visualizador.pixelDoCanvas(x, y, vista.largura, vista.altura));
@@ -1815,6 +1878,7 @@ const segundos = (s) => s.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 async function executarPesada(tipo, params, texto, anexos = null) {
   const m = estado.malha;
   if (!m || estado.ocupado) return null;
+  if (estado.conserto.previa) sairDaPrevia();
   estado.ocupado = true;
   atualizarBotoes();
   mostrarProgresso(texto, 0);
@@ -1827,6 +1891,8 @@ async function executarPesada(tipo, params, texto, anexos = null) {
       receita: { tipo, params, texto },
       limiteTela: estado.perfil.limiteTela,
       anexos,
+      // depois do conserto, confere de novo (mostra "Malha ok")
+      conferir: tipo === 'consertar' ? limiteConferir() : 0,
     }, transferiveis(m), mostrarProgresso);
     estado.malha = r.malha;
     if (r.erro) {
@@ -1852,6 +1918,8 @@ async function executarPesada(tipo, params, texto, anexos = null) {
     mostrarModelo(telaParaMostrar(), r.caixa, aparencia());
     if (params.posicao === 'deitada' || tipo === 'por-de-pe') visualizador.enquadrar();
     corteDepoisDeMudarModelo(false);
+    if (r.diagnostico) definirDiagnostico(r.diagnostico);
+    else invalidarConserto();
     const passo = estado.historico.registrarFeito(tipo, params, {});
     // ponto de restauração (o modelo pronto, no IndexedDB): refazer/desfazer sem refazer a conta
     projetos.gravarPonto(estado.malha).then((chave) => {
@@ -1872,6 +1940,308 @@ async function executarPesada(tipo, params, texto, anexos = null) {
     esconderProgresso();
     depoisDeMudar();
   }
+}
+
+// --- consertar malha (etapa 1.11a) -------------------------------------------------
+
+/** Até quantos triângulos a malha é conferida sozinha (ao abrir, depois do conserto). */
+function limiteConferir() {
+  return estado.perfil.modoLeve ? 800_000 : 4_000_000;
+}
+
+/** Guarda o diagnóstico (do worker) e mostra o aviso e as marcas. */
+function definirDiagnostico(d) {
+  const c = estado.conserto;
+  Object.assign(c, { diag: d || null, valido: !!d, previa: null, ver: null, avisoFechado: false });
+  mostrarMarcasDoConserto();
+  renderizarPainelConsertar();
+}
+
+/** A peça mudou: a conferência não vale mais (as marcas saem). */
+function invalidarConserto() {
+  const c = estado.conserto;
+  if (c.previa) sairDaPrevia();
+  if (c.diag) c.valido = false;
+  c.ver = null;
+  visualizador.limparMarcas();
+}
+
+/** Marcas na tela: os problemas (ou só os do item "ver"), ou o que o conserto mudou (prévia). */
+function mostrarMarcasDoConserto() {
+  const c = estado.conserto;
+  if (c.previa && c.vendo === 'depois') {
+    const { novos, virados } = c.previa.mudou;
+    visualizador.mostrarMarcas({
+      triangulos: [{ pos: virados, cor: CORES_MARCAS.virados }, { pos: novos, cor: CORES_MARCAS.novos }],
+    });
+    return;
+  }
+  const d = c.diag;
+  if (!d || !c.valido || (!c.marcas && !c.ver && !c.previa)) {
+    visualizador.limparMarcas();
+    return;
+  }
+  // sem "ver": todas as marcas dos itens marcados para consertar (os cruzamentos só no "ver")
+  const tipos = new Set();
+  if (c.ver) for (const t of MARCAS_DO_ITEM[c.ver] || []) tipos.add(t);
+  else {
+    for (const [item, lista] of Object.entries(MARCAS_DO_ITEM)) {
+      if (item === 'cruzamentos' || c.itens[item] === false) continue;
+      for (const t of lista) tipos.add(t);
+    }
+  }
+  const linhas = [], triangulos = [], pontos = [];
+  for (const t of tipos) {
+    const pos = d.marcas[t];
+    if (!pos || !pos.length) continue;
+    const x = { pos, cor: CORES_MARCAS[t] };
+    if (t === 'furos' || t === 'furosGrandes' || t === 'leques') linhas.push(x);
+    else if (t === 'cruzamentos') pontos.push(x);
+    else triangulos.push(x);
+  }
+  visualizador.mostrarMarcas({ linhas, triangulos, pontos });
+}
+
+/** Caixa das marcas de um item (para enquadrar no "ver"). */
+function caixaDasMarcas(item) {
+  const d = estado.conserto.diag;
+  if (!d) return null;
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const t of MARCAS_DO_ITEM[item] || []) {
+    const a = d.marcas[t];
+    if (!a) continue;
+    for (let i = 0; i + 2 < a.length; i += 3) {
+      for (let e = 0; e < 3; e++) {
+        if (a[i + e] < min[e]) min[e] = a[i + e];
+        if (a[i + e] > max[e]) max[e] = a[i + e];
+      }
+    }
+  }
+  if (!Number.isFinite(min[0])) return null;
+  // um furo pequeno sozinho: enquadra com folga em volta
+  const lado = Math.max(...max.map((x, e) => x - min[e]));
+  const folga = Math.max(0, 8 - lado) / 2;
+  return { min: min.map((x) => x - folga), max: max.map((x) => x + folga) };
+}
+
+/** "ver": só as marcas de um item, enquadradas (tocar de novo volta a mostrar todas). */
+function verItemDoConserto(item) {
+  const c = estado.conserto;
+  c.ver = c.ver === item ? null : item;
+  mostrarMarcasDoConserto();
+  renderizarPainelConsertar();
+  if (c.ver) {
+    const cx = caixaDasMarcas(item);
+    if (cx) {
+      if (modoGaveta()) paineis.fechar();
+      visualizador.enquadrarCaixa(cx.min, cx.max, { animar: true });
+    }
+  }
+}
+
+/** Mostra a seção Consertar (abre a gaveta no tablet/celular). */
+function abrirSecaoConsertar() {
+  const sec = $('sec-consertar');
+  if (modoGaveta() && !$('painel-ferramentas').classList.contains('aberto')) paineis.abrir('painel-ferramentas');
+  if (sec) sec.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
+/** Confere a malha agora (no worker; a malha vai e volta sem cópia). */
+async function conferirMalhaAgora() {
+  const m = estado.malha;
+  if (!m || estado.ocupado) return null;
+  if (estado.conserto.previa) sairDaPrevia();
+  estado.ocupado = true;
+  atualizarBotoes();
+  mostrarProgresso('Conferindo a malha…', 0);
+  estado.malha = null;
+  try {
+    const r = await executar('diagnosticar', { malha: m, itens: { ...ITENS_PADRAO } }, transferiveis(m), mostrarProgresso);
+    estado.malha = r.malha;
+    if (!estado.tela || !estado.tela.posicoes) {
+      mostrarModelo(telaParaMostrar(), estado.caixa, aparencia());
+      mostrarDestaque();
+    }
+    if (r.erro) {
+      avisar(`Não consegui conferir a malha: ${r.erro}`, 'erro', 8000);
+      return null;
+    }
+    definirDiagnostico(r.diagnostico);
+    if (!temProblemaImportante(r.diagnostico)) avisar('Malha ok: fechada, sem furos nem faces viradas.', 'ok', 4000);
+    return r.diagnostico;
+  } catch (erro) {
+    console.error(erro);
+    if (!estado.malha) {
+      avisar('O modelo se perdeu no processo. Abra o arquivo de novo.', 'erro', 0);
+      visualizador.limpar();
+      estado.tela = null;
+    }
+    return null;
+  } finally {
+    estado.ocupado = false;
+    esconderProgresso();
+    atualizarPaineis();
+    atualizarMedidor();
+  }
+}
+
+/** "Consertar tudo": faz o conserto numa cópia e mostra o antes e o depois. Nada muda ainda. */
+async function previaConserto() {
+  const c = estado.conserto;
+  const m = estado.malha;
+  if (!m || estado.ocupado) return null;
+  if (!Object.values(c.itens).some(Boolean)) {
+    avisar('Marque pelo menos um item para consertar.', 'aviso');
+    return null;
+  }
+  if (c.previa) sairDaPrevia();
+  if (estado.corte.ativo) sairDoCorte();
+  if (estado.medida.ativo) ligarMedida(false);
+  estado.ocupado = true;
+  atualizarBotoes();
+  mostrarProgresso('Consertando (prévia)…', 0);
+  estado.malha = null;
+  try {
+    const r = await executar('previa-conserto', { malha: m, itens: { ...c.itens }, limiteTela: estado.perfil.limiteTela }, transferiveis(m), mostrarProgresso);
+    estado.malha = r.malha;
+    if (r.erro) {
+      if (!estado.tela || !estado.tela.posicoes) {
+        mostrarModelo(telaParaMostrar(), estado.caixa, aparencia());
+        mostrarDestaque();
+      }
+      avisar(`Não deu para consertar: ${r.erro}`, 'erro', 8000);
+      return null;
+    }
+    c.previa = r.previa;
+    c.ver = null;
+    if (modoGaveta()) paineis.fechar();
+    mostrarLadoDoConserto('depois');
+    return r.previa.info;
+  } catch (erro) {
+    console.error(erro);
+    if (!estado.malha) {
+      avisar('O modelo se perdeu no processo. Abra o arquivo de novo.', 'erro', 0);
+      visualizador.limpar();
+      estado.tela = null;
+    }
+    return null;
+  } finally {
+    estado.ocupado = false;
+    esconderProgresso();
+    atualizarPaineis();
+    atualizarMedidor();
+  }
+}
+
+/** Na prévia: mostra a peça como está ('antes') ou consertada ('depois'). */
+function mostrarLadoDoConserto(lado) {
+  const c = estado.conserto;
+  if (!c.previa || !estado.malha) return;
+  c.vendo = lado;
+  if (lado === 'depois') {
+    const p = c.previa;
+    const mf = { ...estado.malha, ...p.estrutura };
+    const t = p.tela;
+    visualizador.limparSelecao();
+    visualizador.limparCaixasPecas();
+    visualizador.definirLayout({ placas: mf.placas ? mf.placas.length : 1, espacoDaPlaca: noEspacoDaPlaca(mf) });
+    visualizador.mostrar({ posicoes: t.posicoes, indices: t.indices, detalhe: t.detalhe || null, cores: t.cores || null }, p.caixa, aparenciaDe(mf, t));
+  } else {
+    mostrarModelo(telaParaMostrar(), estado.caixa, aparencia());
+  }
+  mostrarMarcasDoConserto();
+  renderizarPainelConsertar();
+}
+
+/** Sai da prévia sem mudar nada (a peça de antes volta para a tela). */
+function sairDaPrevia() {
+  const c = estado.conserto;
+  if (!c.previa) return;
+  const estavaDepois = c.vendo === 'depois';
+  c.previa = null;
+  c.vendo = 'depois';
+  if (estavaDepois && estado.malha) {
+    mostrarModelo(telaParaMostrar(), estado.caixa, aparencia());
+    mostrarDestaque();
+  }
+  mostrarMarcasDoConserto();
+}
+
+function cancelarConserto() {
+  sairDaPrevia();
+  atualizarPaineis();
+}
+
+/** Aplica o conserto (o mesmo da prévia) de verdade: entra no histórico, com ponto de restauração. */
+async function aplicarConserto() {
+  const c = estado.conserto;
+  if (!c.previa || estado.ocupado) return null;
+  const itens = { ...c.itens };
+  const resumo = resumoDaReceita(c.diag, itens);
+  sairDaPrevia();
+  const r = await executarPesada('consertar', { itens, resumo }, 'Consertando a malha…');
+  if (!r) return null;
+  if (r.erro) {
+    avisar(`Não deu para consertar: ${r.erro}`, 'erro', 8000);
+    return r;
+  }
+  for (const a of r.info.avisos || []) avisar(a, 'aviso', 10000);
+  const ok = estado.conserto.diag && estado.conserto.valido && !temProblemaImportante(estado.conserto.diag);
+  avisar(ok ? `Malha consertada (${segundos(r.segundos)} s). Desfazer volta como era.` : `Conserto aplicado (${segundos(r.segundos)} s). Ainda há pontos para ver.`, ok ? 'ok' : 'aviso', 6000);
+  return r;
+}
+
+function renderizarPainelConsertar() {
+  const dados = {
+    temModelo: !!estado.malha,
+    conserto: estado.conserto,
+    ocupado: estado.ocupado,
+    grande: !!estado.malha && estado.malha.indices.length / 3 > limiteConferir(),
+  };
+  renderizarConsertar($('conteudo-consertar'), dados);
+  renderizarAvisoMalha($('aviso-malha'), dados);
+  document.body.classList.toggle('com-previa-conserto', !!estado.conserto.previa);
+}
+
+function ligarConsertar() {
+  const tratar = (e) => {
+    const b = e.target.closest('[data-conserto], [data-conserto-ver], [data-conserto-vendo]');
+    if (!b || b.disabled) return;
+    if (b.dataset.consertoVer) return verItemDoConserto(b.dataset.consertoVer);
+    if (b.dataset.consertoVendo) return mostrarLadoDoConserto(b.dataset.consertoVendo);
+    switch (b.dataset.conserto) {
+      case 'conferir': return conferirMalhaAgora();
+      case 'previa': return previaConserto();
+      case 'aplicar': return aplicarConserto();
+      case 'cancelar': return cancelarConserto();
+      case 'ver-tudo':
+        estado.conserto.marcas = true;
+        estado.conserto.ver = null;
+        mostrarMarcasDoConserto();
+        abrirSecaoConsertar();
+        return renderizarPainelConsertar();
+      case 'fechar-aviso':
+        estado.conserto.avisoFechado = true;
+        return renderizarPainelConsertar();
+      default:
+    }
+  };
+  $('conteudo-consertar').addEventListener('click', tratar);
+  $('aviso-malha').addEventListener('click', tratar);
+  $('conteudo-consertar').addEventListener('change', (e) => {
+    const x = e.target;
+    const c = estado.conserto;
+    if (x.dataset.consertoItem) {
+      c.itens[x.dataset.consertoItem] = x.checked;
+      mostrarMarcasDoConserto();
+      renderizarPainelConsertar();
+    } else if (x.dataset.conserto === 'marcas') {
+      c.marcas = x.checked;
+      c.ver = null;
+      mostrarMarcasDoConserto();
+      renderizarPainelConsertar();
+    }
+  });
 }
 
 // --- peças (etapa 1.10a) ---------------------------------------------------------
@@ -3611,6 +3981,7 @@ function atualizarPaineis() {
   renderizarPainelSelecao();
   renderizarPainelCorte();
   renderizarPainelPecas();
+  renderizarPainelConsertar();
   renderizarModelo($('conteudo-modelo'), estado);
   renderizarAparelho($('conteudo-aparelho'), estado);
   const chip = $('chip-modo-leve');
@@ -3626,7 +3997,7 @@ function atualizarPaineis() {
 function atualizarMedidor() {
   const c = estado.sel.ctx;
   const bytesSel = (c ? c.viz.byteLength + c.parteDe.byteLength : 0) + (estado.sel.mascara ? estado.sel.mascara.byteLength : 0) + estado.historico.bytes();
-  const uso = usoAtual(bytesDaMalha(estado.malha) + bytesSel, bytesDaMalha(estado.tela) + (visualizador.bytesCopia || 0) + (visualizador.bytesSelecao || 0));
+  const uso = usoAtual(bytesDaMalha(estado.malha) + bytesSel, bytesDaMalha(estado.tela) + (visualizador.bytesCopia || 0) + (visualizador.bytesSelecao || 0) + (visualizador.bytesMarcas || 0));
   // Os typed arrays da malha ficam fora do "heap" do JavaScript: somamos à parte.
   const usado = (uso.heapMB || 0) + uso.modeloMB + uso.telaMB;
   const fracao = usado / estado.perfil.orcamentoMB;

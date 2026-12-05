@@ -521,6 +521,7 @@ export class Visualizador {
     this.limparCaixasPecas();
     this.limparArgolas();
     this.limparMedida();
+    this.limparMarcas();
     if (this.peca) {
       this.grupoModelo.remove(this.peca);
       this.peca.geometry.dispose();
@@ -1378,6 +1379,84 @@ export class Visualizador {
     for (const x of this.medida.userData.descartar || []) x.dispose();
     this.medida = null;
     this.desenhar();
+  }
+
+  // --- marcas do conserto (1.11a) -------------------------------------------------
+
+  /**
+   * Marca na peça os pontos com problema (ou o que o conserto mudou), por cima de tudo:
+   *   linhas:     [{ pos: Float32Array (6 por segmento, mm), cor }]   (bordas de furos, leques)
+   *   triangulos: [{ pos: Float32Array (9 por triângulo), cor }]      (faces viradas, sujeira…)
+   *   pontos:     [{ pos: Float32Array (3 por ponto), cor }]          (partes se atravessando)
+   * As posições são as da malha (mm, espaço da placa): vão no grupo do modelo.
+   */
+  mostrarMarcas({ linhas = [], triangulos = [], pontos = [] } = {}) {
+    this.limparMarcas();
+    const g = new THREE.Group();
+    g.name = 'marcas';
+    const descartar = [];
+    let bytes = 0;
+    const geoDe = (pos) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.computeBoundingSphere();
+      descartar.push(geo);
+      bytes += pos.byteLength;
+      return geo;
+    };
+    for (const t of triangulos) {
+      if (!t.pos || !t.pos.length) continue;
+      const mat = new THREE.MeshBasicMaterial({
+        color: t.cor, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6,
+      });
+      descartar.push(mat);
+      const m = new THREE.Mesh(geoDe(t.pos), mat);
+      m.renderOrder = 4;
+      g.add(m);
+    }
+    for (const l of linhas) {
+      if (!l.pos || !l.pos.length) continue;
+      // por cima da peça: o furo do outro lado também aparece
+      const mat = new THREE.LineBasicMaterial({ color: l.cor, depthTest: false, transparent: true, opacity: 0.95 });
+      descartar.push(mat);
+      const s = new THREE.LineSegments(geoDe(l.pos), mat);
+      s.renderOrder = 11;
+      g.add(s);
+    }
+    for (const p of pontos) {
+      if (!p.pos || !p.pos.length) continue;
+      const raio = Math.max(0.5, (this.caixa ? Math.hypot(...this.caixa.tamanho) : 50) * 0.01);
+      const geoBola = new THREE.SphereGeometry(raio, 12, 8);
+      const mat = new THREE.MeshBasicMaterial({ color: p.cor, depthTest: false, transparent: true, opacity: 0.9 });
+      descartar.push(geoBola, mat);
+      for (let i = 0; i + 2 < p.pos.length; i += 3) {
+        const b = new THREE.Mesh(geoBola, mat);
+        b.position.set(p.pos[i], p.pos[i + 1], p.pos[i + 2]);
+        b.renderOrder = 11;
+        g.add(b);
+      }
+    }
+    if (!g.children.length) { this.desenhar(); return; }
+    g.userData.descartar = descartar;
+    this.marcas = g;
+    this.bytesMarcas = bytes;
+    this.grupoModelo.add(g);
+    this.desenhar();
+  }
+
+  limparMarcas() {
+    if (!this.marcas) return;
+    this.grupoModelo.remove(this.marcas);
+    for (const x of this.marcas.userData.descartar || []) x.dispose();
+    this.marcas = null;
+    this.bytesMarcas = 0;
+    this.desenhar();
+  }
+
+  /** Quantas marcas estão na tela (para os testes). */
+  contarMarcas() {
+    return this.marcas ? this.marcas.children.length : 0;
   }
 
   /**

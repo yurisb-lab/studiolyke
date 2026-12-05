@@ -19,6 +19,9 @@ import { aplicarReceitas, transferiveisDasVoltas, operacao } from '../ops/index.
 import { registrarBiblioteca, temBiblioteca } from '../core/bibliotecas.js';
 import { lerPacote } from '../core/pacote.js';
 import * as armazenamento from '../core/armazenamento.js';
+import { biblioteca } from '../core/bibliotecas.js';
+import { diagnosticar, transferiveisDoDiagnostico } from '../core/diagnostico.js';
+import { consertarMalha } from '../ops/consertar.js';
 
 let meshopt = null;
 async function obterMeshopt() {
@@ -160,7 +163,7 @@ async function lerAnexos(id, receitas, anexos, opcoes) {
  *   ponto: chave de um ponto de restauração (modelo já pronto, no IndexedDB)
  *   guardarVolta: as receitas devolvem a volta (para o desfazer rápido continuar valendo)
  */
-async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null, ponto = null, guardarVolta = false, limiteTextura = 2_000_000, ladoTextura = 4096, anexos = null }) {
+async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null, ponto = null, guardarVolta = false, limiteTextura = 2_000_000, ladoTextura = 4096, anexos = null, conferir = 0 }) {
   let nome = arquivo ? arquivo.name || 'modelo' : 'modelo';
   let ext = (/\.([a-z0-9]+)$/i.exec(nome) || [])[1]?.toLowerCase();
   let projeto = null;
@@ -220,11 +223,99 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
   malha.trianguloOriginal = trianguloOriginal;
   const caixa = caixaDaMalha(malha);
   caixasDosObjetos(malha).forEach((t, i) => { malha.objetos[i].tamanho = t; });
+  // conferir a malha ao abrir (1.11a): até "conferir" triângulos (o PC fraco pula os enormes)
+  const diagnostico = conferir && malha.indices.length / 3 <= conferir ? await conferirMalha(id, malha) : null;
   postMessage({
     id, tipo: 'pronto', malha, tela, caixa,
     falhas: resultado.falhas, voltas: resultado.voltas,
-    projeto, modelo: modeloDoPacote, anexos: anexosDoPacote,
-  }, [...new Set([...transferiveis(malha, tela), ...transferiveisDasVoltas(resultado.voltas)])]);
+    projeto, modelo: modeloDoPacote, anexos: anexosDoPacote, diagnostico,
+  }, [...new Set([...transferiveis(malha, tela), ...transferiveisDasVoltas(resultado.voltas), ...transferiveisDoDiagnostico(diagnostico)])]);
+}
+
+/** Confere a malha (furos, faces viradas, peça oca…). Um erro aqui não impede de abrir. */
+async function conferirMalha(id, malha) {
+  try {
+    await carregarBibliotecasDasOperacoes();
+    avisar(id, 'Conferindo a malha…', 0);
+    return diagnosticar(malha, { earcut: biblioteca('earcut'), aoProgresso: (f) => avisar(id, 'Conferindo a malha…', f) });
+  } catch (erro) {
+    console.warn('Não consegui conferir a malha:', erro);
+    return null;
+  }
+}
+
+/** Recebe a malha emprestada, confere e devolve as duas coisas. */
+async function tarefaDiagnosticar(id, { malha, itens }) {
+  await carregarBibliotecasDasOperacoes();
+  avisar(id, 'Conferindo a malha…', 0);
+  let diagnostico = null, erro = null;
+  try {
+    diagnostico = diagnosticar(malha, { earcut: biblioteca('earcut'), itens, aoProgresso: (f) => avisar(id, 'Conferindo a malha…', f) });
+  } catch (e) {
+    erro = e && e.message ? e.message : String(e);
+  }
+  postMessage({ id, tipo: 'pronto', malha, diagnostico, erro }, [...transferiveis(malha), ...transferiveisDoDiagnostico(diagnostico)]);
+}
+
+/**
+ * Prévia do conserto (o "depois"): conserta uma cópia rasa da malha (as operações
+ * montam arrays novos no fim; só as posições são copiadas, porque juntar pedaços de
+ * objetos diferentes pode mexer nelas), gera a tela dela e devolve só o que a tela
+ * precisa. A malha de verdade volta como estava.
+ */
+async function previaConserto(id, { malha, itens, limiteTela }) {
+  await carregarBibliotecasDasOperacoes();
+  avisar(id, 'Consertando (prévia)…', 0.1);
+  const copia = {
+    ...malha,
+    posicoes: malha.posicoes.slice(),
+    objetos: malha.objetos.map((o) => ({ ...o, partes: o.partes.map((p) => ({ ...p })) })),
+    placas: malha.placas.map((p) => ({ ...p, objetos: p.objetos.slice() })),
+    pinturaCor: malha.pinturaCor ? { ...malha.pinturaCor } : null,
+    arquivo3mf: malha.arquivo3mf ? { ...malha.arquivo3mf } : null,
+  };
+  let r;
+  try {
+    r = consertarMalha(copia, itens, { marcarMudancas: true });
+  } catch (erro) {
+    postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));
+    return;
+  }
+  avisar(id, 'Preparando a prévia…', 0.8);
+  let tela = await gerarTela(id, copia, limiteTela);
+  // sem tela própria (malha pequena, sem cor): a prévia usa a malha consertada inteira
+  if (!tela) tela = { posicoes: copia.posicoes, indices: copia.indices };
+  else if (!tela.posicoes) tela = { ...tela, posicoes: copia.posicoes };
+  const caixa = caixaDaMalha(copia);
+  // o que mudou, para marcar na tela: triângulos novos (tampas) e desvirados
+  const triangulos = (lista) => {
+    const out = new Float32Array(lista.length * 9);
+    const P = copia.posicoes, I = copia.indices;
+    lista.forEach((t, i) => {
+      for (let c = 0; c < 3; c++) {
+        const v = I[t * 3 + c] * 3;
+        out[i * 9 + c * 3] = P[v]; out[i * 9 + c * 3 + 1] = P[v + 1]; out[i * 9 + c * 3 + 2] = P[v + 2];
+      }
+    });
+    return out;
+  };
+  const LIMITE = 120000;
+  const novos = triangulos(r.novos.length > LIMITE ? r.novos.subarray(0, LIMITE) : r.novos);
+  const virados = triangulos(r.virados.length > LIMITE ? r.virados.subarray(0, LIMITE) : r.virados);
+  delete r.novos;
+  delete r.virados;
+  const estrutura = {
+    objetos: copia.objetos,
+    placas: copia.placas,
+    filamentos: copia.filamentos,
+    arquivo3mf: copia.arquivo3mf ? { ordemPreservada: false } : null,
+    pinturaCor: copia.pinturaCor ? { resumo: copia.pinturaCor.resumo } : null,
+    corSuave: !!copia.corSuave,
+    triangulos: copia.indices.length / 3,
+  };
+  const previa = { tela, caixa, estrutura, info: r, mudou: { novos, virados } };
+  const listaT = [...new Set([...transferiveis(malha), ...transferiveis(null, tela), novos.buffer, virados.buffer])];
+  postMessage({ id, tipo: 'pronto', malha, previa }, listaT);
 }
 
 async function gerarTela(id, malha, limiteTela) {
@@ -246,7 +337,7 @@ async function refazerTela(id, { malha, limiteTela }) {
  * Recebe a malha emprestada (transferida), grava o 3MF aos pedaços e devolve
  * o arquivo pronto (Blob) junto com a malha.
  */
-async function exportar(id, { malha, miniatura }) {
+async function exportar(id, { malha, miniatura, conferir = 0 }) {
   avisar(id, 'Gravando o 3MF…', 0);
   let r;
   try {
@@ -265,7 +356,9 @@ async function exportar(id, { malha, miniatura }) {
   avisar(id, 'Terminando o arquivo…', 1);
   const arquivo = new Blob(r.pedacos, { type: 'model/3mf' });
   r.pedacos.length = 0;
-  postMessage({ id, tipo: 'pronto', malha, arquivo, info: r.info }, transferiveis(malha));
+  // o Bambu vai pedir conserto? (só quando o app não tem uma conferência válida)
+  const diagnostico = conferir && malha.indices.length / 3 <= conferir ? await conferirMalha(id, malha) : null;
+  postMessage({ id, tipo: 'pronto', malha, arquivo, info: r.info, diagnostico }, [...transferiveis(malha), ...transferiveisDoDiagnostico(diagnostico)]);
 }
 
 /**
@@ -273,7 +366,7 @@ async function exportar(id, { malha, miniatura }) {
  * recorte), refaz a tela e devolve tudo. Se a operação falhar, a malha volta
  * como estava (as operações só mexem nela no fim), com o erro.
  */
-async function operar(id, { malha, receita, limiteTela, anexos = null }) {
+async function operar(id, { malha, receita, limiteTela, anexos = null, conferir = 0 }) {
   avisar(id, 'Preparando…', 0);
   await carregarBibliotecasDasOperacoes();
   let r;
@@ -289,7 +382,8 @@ async function operar(id, { malha, receita, limiteTela, anexos = null }) {
   const tela = await gerarTela(id, malha, limiteTela);
   const caixa = caixaDaMalha(malha);
   caixasDosObjetos(malha).forEach((t, i) => { malha.objetos[i].tamanho = t; });
-  postMessage({ id, tipo: 'pronto', malha, tela, caixa, info: r.info || null }, transferiveis(malha, tela));
+  const diagnostico = conferir && malha.indices.length / 3 <= conferir ? await conferirMalha(id, malha) : null;
+  postMessage({ id, tipo: 'pronto', malha, tela, caixa, info: r.info || null, diagnostico }, [...new Set([...transferiveis(malha, tela), ...transferiveisDoDiagnostico(diagnostico)])]);
 }
 
 self.onmessage = async (e) => {
@@ -299,6 +393,8 @@ self.onmessage = async (e) => {
     else if (tipo === 'tela') await refazerTela(id, dados);
     else if (tipo === 'exportar') await exportar(id, dados);
     else if (tipo === 'operar') await operar(id, dados);
+    else if (tipo === 'diagnosticar') await tarefaDiagnosticar(id, dados);
+    else if (tipo === 'previa-conserto') await previaConserto(id, dados);
     else throw new Error(`Tarefa desconhecida: ${tipo}`);
   } catch (erro) {
     postMessage({ id, tipo: 'erro', mensagem: erro && erro.message ? erro.message : String(erro) });
