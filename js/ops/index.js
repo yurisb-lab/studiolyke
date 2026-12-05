@@ -23,6 +23,7 @@ import { pecas } from './pecas.js';
 import { renomear } from './renomear.js';
 import { organizar } from './organizar.js';
 import { adicionar } from './adicionar.js';
+import { consertar } from './consertar.js';
 
 export const OPERACOES = {
   [filamento.tipo]: filamento,
@@ -39,6 +40,7 @@ export const OPERACOES = {
   [renomear.tipo]: renomear,
   [organizar.tipo]: organizar,
   [adicionar.tipo]: adicionar,
+  [consertar.tipo]: consertar,
 };
 
 export function operacao(tipo) {

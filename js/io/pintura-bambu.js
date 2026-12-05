@@ -256,3 +256,144 @@ function regiao(a, b, c, corDe, prof, minima) {
   }
   return saida;
 }
+
+// ---------------------------------------------------------------------------
+// Triângulo desvirado (bloco 1.11): a ordem dos cantos passa de (a, b, c) para
+// (a, c, b) e a árvore precisa ser reescrita para dar o MESMO desenho.
+//
+// Com o lado especial r0 fixo, inverter é refletir (r0, r1, r2) -> (r0, r2, r1):
+//   - nó dividido: lado especial e -> (3 - e) % 3;
+//   - 1 lado:  filhos novos [G(C1), G(C0)]
+//   - 3 lados: filhos novos [F(C0), G(C2), G(C1), G(C3)]
+//   - 2 lados: o primeiro filho vira F(C0), mas a diagonal do quadrilátero muda de
+//     lado (r1–m20 vira r2–m01): os outros dois filhos são redesenhados por amostra
+//     (pintarPorRegiao), fundo o bastante para não perder o contorno;
+// onde F = a árvore invertida e G = F com os cantos girados uma casa (o lado especial
+// da raiz anda -1). Escrito do zero a partir do formato (ver o topo deste arquivo).
+
+/** Lê a árvore em nós { e } (folha, e = cor) ou { lados, esp, filhos: [C0, C1, …] }. */
+function lerArvore(nib, pos, fim, prof) {
+  if (pos.i >= fim || prof > PROFUNDIDADE_MAXIMA) return null;
+  const c = nib[pos.i++];
+  const lados = c & 3;
+  if (lados === 0) {
+    let e = c >> 2;
+    if (e === 3) {
+      if (pos.i >= fim) return null;
+      e = nib[pos.i++] + 3;
+    }
+    return { e };
+  }
+  const esp = c >> 2;
+  if (esp > 2) return null;
+  const lidos = [];
+  for (let k = 0; k <= lados; k++) {
+    const f = lerArvore(nib, pos, fim, prof + 1);
+    if (!f) return null;
+    lidos.push(f);
+  }
+  // no código os filhos vêm do último para o primeiro
+  return { lados, esp, filhos: lidos.reverse() };
+}
+
+function escreverArvore(no, saida) {
+  if (no.e !== undefined) { saida.push(...folha(no.e)); return saida; }
+  if (no.nibbles) { saida.push(...no.nibbles); return saida; }
+  saida.push(no.lados | (no.esp << 2));
+  for (let k = no.filhos.length - 1; k >= 0; k--) escreverArvore(no.filhos[k], saida);
+  return saida;
+}
+
+function profundidadeDe(no) {
+  if (no.e !== undefined) return 0;
+  let m = 0;
+  for (const f of no.filhos) m = Math.max(m, profundidadeDe(f));
+  return m + 1;
+}
+
+/** Gira os cantos uma casa ((w0, w1, w2) -> (w1, w2, w0)). */
+function girar1(no) {
+  if (no.e !== undefined || no.nibbles) return no.nibbles ? girarNibbles(no) : no;
+  return { ...no, esp: (no.esp + 2) % 3 };
+}
+
+// (pedaço já em nibbles, vindo do redesenho por amostra: o redesenho já sai na ordem certa)
+function girarNibbles(no) {
+  const n = no.nibbles.slice();
+  if ((n[0] & 3) !== 0) n[0] = (n[0] & 3) | ((((n[0] >> 2) + 2) % 3) << 2);
+  return { nibbles: n };
+}
+
+/** Cor da árvore no ponto p (coordenadas 2D do triângulo A, B, C). */
+function corNoPontoDaArvore(no, A, B, C, p) {
+  for (let guarda = 0; guarda <= PROFUNDIDADE_MAXIMA; guarda++) {
+    if (no.e !== undefined) return no.e;
+    let r0 = A, r1 = B, r2 = C;
+    if (no.esp === 1) { r0 = B; r1 = C; r2 = A; } else if (no.esp === 2) { r0 = C; r1 = A; r2 = B; }
+    const tris = filhosGeom(no.lados, r0, r1, r2);
+    let melhor = 0, nota = -Infinity;
+    for (let k = 0; k < tris.length; k++) {
+      const m = menorBaricentrica(tris[k], p);
+      if (m > nota) { nota = m; melhor = k; }
+    }
+    [A, B, C] = tris[melhor];
+    no = no.filhos[melhor];
+  }
+  return 0;
+}
+
+const meio2 = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+
+function filhosGeom(lados, r0, r1, r2) {
+  if (lados === 1) { const m12 = meio2(r1, r2); return [[r0, r1, m12], [m12, r2, r0]]; }
+  const m01 = meio2(r0, r1), m20 = meio2(r2, r0);
+  if (lados === 2) return [[r0, m01, m20], [m01, r1, m20], [r1, r2, m20]];
+  const m12 = meio2(r1, r2);
+  return [[r0, m01, m20], [m01, r1, m12], [m12, r2, m20], [m01, m12, m20]];
+}
+
+/** Menor coordenada baricêntrica de p no triângulo (>= 0 = dentro). */
+function menorBaricentrica([a, b, c], p) {
+  const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+  if (!d) return -Infinity;
+  const l1 = ((b[1] - c[1]) * (p[0] - c[0]) + (c[0] - b[0]) * (p[1] - c[1])) / d;
+  const l2 = ((c[1] - a[1]) * (p[0] - c[0]) + (a[0] - c[0]) * (p[1] - c[1])) / d;
+  return Math.min(l1, l2, 1 - l1 - l2);
+}
+
+/** F: a árvore para os cantos (r0, r2, r1) do nó. */
+function inverterNo(no) {
+  if (no.e !== undefined) return no;
+  const esp = (3 - no.esp) % 3;
+  const C = no.filhos;
+  if (no.lados === 1) return { lados: 1, esp, filhos: [girar1(inverterNo(C[1])), girar1(inverterNo(C[0]))] };
+  if (no.lados === 3) return { lados: 3, esp, filhos: [inverterNo(C[0]), girar1(inverterNo(C[2])), girar1(inverterNo(C[1])), girar1(inverterNo(C[3]))] };
+  // 2 lados: no triângulo de referência r0 = (0,0), r1 = (1,0), r2 = (0,1)
+  const r0 = [0, 0], r1 = [1, 0], r2 = [0, 1], m01 = [0.5, 0], m20 = [0, 0.5];
+  const corDe = (x, y) => {
+    const p = [x, y];
+    return menorBaricentrica([m01, r1, m20], p) >= menorBaricentrica([r1, r2, m20], p)
+      ? corNoPontoDaArvore(C[1], m01, r1, m20, p)
+      : corNoPontoDaArvore(C[2], r1, r2, m20, p);
+  };
+  const fundo = Math.min(PROFUNDIDADE_MAXIMA - 2, Math.max(profundidadeDe(C[1]), profundidadeDe(C[2])) + 5);
+  const amostra = (a, b, c) => {
+    const r = pintarPorRegiao([a[0], a[1], 0], [b[0], b[1], 0], [c[0], c[1], 0], corDe, fundo, 0);
+    return r.length ? { nibbles: r } : { e: 0 };
+  };
+  void r0;
+  // filhos no nó invertido (cantos s = r0, r2, r1): [r0, m20, m01] [m20, r2, m01] [r2, r1, m01]
+  return { lados: 2, esp, filhos: [inverterNo(C[0]), amostra(m20, r2, m01), amostra(r2, r1, m01)] };
+}
+
+/**
+ * Código de um triângulo desvirado ((a, b, c) -> (a, c, b)) com o mesmo desenho.
+ * Devolve os nibbles novos (array; vazio = sem pintura) ou null se estiver quebrado.
+ */
+export function inverterCodigo(nib, ini, fim) {
+  if (fim <= ini) return [];
+  const pos = { i: ini };
+  const no = lerArvore(nib, pos, fim, 0);
+  if (!no || pos.i !== fim) return null;
+  return escreverArvore(inverterNo(no), []);
+}

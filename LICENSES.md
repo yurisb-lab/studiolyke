@@ -33,6 +33,9 @@ A membrana do recorte pela cor (`js/core/membrana.js`, etapa 1.6) e o recorte (`
 
 O corte por plano, os pinos e o pôr de pé (`js/ops/cortar.js`, `js/ops/por-de-pe.js`, `js/core/corte.js`, etapa 1.7) também foram escritos do zero, sem biblioteca nova: a tampa usa a mesma membrana (earcut) e os furos são montados direto, sem booleana. O corte do Bambu Studio e do PrusaSlicer (AGPL) não foi olhado nem copiado.
 
+O conserto da malha (`js/core/reparo.js`, `js/core/diagnostico.js`, `js/ops/consertar.js`, etapa 1.11a) foi escrito do zero, sem biblioteca nova (os furos planos usam o earcut; os curvos, a mesma membrana da etapa 1.6). O reparo do Bambu Studio, do PrusaSlicer e do admesh (AGPL/GPL) não foi olhado nem copiado.
+Na etapa 1.11b, a proposta de partes (`js/core/partes.js`), a espessura das folhas (`js/core/folhas.js`) e o mapa de espessura (`js/core/espessura.js`) também foram escritos do zero, sem biblioteca nova.
+
 A leitura e a gravação da pintura do Bambu (`js/io/pintura-bambu.js`, etapa 1.3) foram escritas do zero a partir do formato do arquivo (a árvore de subdivisão em hexadecimal). Nenhum código do Bambu Studio nem do PrusaSlicer (ambos AGPL) foi copiado.
 
 Os leitores de GLB/glTF, OBJ com cor e PLY (`js/io/gltf.js`, `js/io/obj.js`, `js/io/ply.js`) e a leitura da cor da textura (`js/core/textura.js`, `js/core/cor-suave.js`, etapa 1.9) e a divisão na linha da cor com a pintura (`js/core/selecao-suave.js`, `js/ops/pintar.js`, etapas 1.9b e 1.9c) foram escritos do zero a partir das especificações públicas (glTF 2.0 da Khronos, OBJ/MTL, PLY), sem usar o GLTFLoader do three.js: assim a malha vai direto para os arrays compactos, sem uma segunda cópia.

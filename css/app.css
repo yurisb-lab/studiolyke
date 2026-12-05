@@ -1070,3 +1070,103 @@ h3 {
 .botao-olho { margin-left: auto; }
 .botao-olho.oculto { color: var(--destaque); }
 .ferramenta.ativa .icone-texto { filter: none; }
+
+/* ---------- consertar malha (1.11a) ---------- */
+
+#conteudo-consertar { display: grid; gap: 8px; }
+#conteudo-consertar .dica { margin: 0; }
+.lista-conserto { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.lista-conserto li { display: flex; align-items: center; gap: 6px; border-radius: 8px; }
+.lista-conserto li:hover { background: var(--painel-2); }
+.lista-conserto label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 2px 6px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.lista-conserto input[type="checkbox"], .campo-check input { width: 18px; height: 18px; accent-color: var(--destaque); flex: none; }
+.lista-conserto .sem-caixa { width: 18px; text-align: center; color: var(--texto-3); flex: none; }
+.cor-marca { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; vertical-align: middle; }
+.botao-ver {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--borda);
+  background: transparent;
+  color: var(--texto-2);
+  font-size: 12.5px;
+  flex: none;
+}
+.botao-ver.ativo { background: var(--destaque); color: var(--destaque-texto); border-color: transparent; }
+.campo-check { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 13.5px; color: var(--texto-2); cursor: pointer; }
+@media (pointer: coarse) {
+  .lista-conserto label, .campo-check { min-height: var(--toque); }
+  .botao-ver { min-height: var(--toque); min-width: var(--toque); }
+}
+.malha-ok { margin: 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); font-weight: 650; }
+.malha-ok span { display: block; font-weight: 400; font-size: 12.5px; color: var(--texto-2); }
+#conteudo-consertar .segmentos { grid-template-columns: 1fr 1fr; }
+.linha-botoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#conteudo-consertar .linha-botoes .ferramenta { flex: 1; width: auto; justify-content: center; }
+
+/* 1.11b: opções das folhas, proposta de partes e mapa de espessura */
+.lista-conserto li { flex-wrap: wrap; }
+.opcoes-item { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 2px 6px 8px 32px; font-size: 13px; color: var(--texto-2); }
+.opcoes-item label { flex: none; min-height: 0; padding: 0; gap: 6px; }
+.opcoes-item input[type="number"] { width: 64px; }
+.opcoes-item input, .opcoes-item select {
+  min-height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--borda);
+  background: var(--painel-2); color: var(--texto); font: inherit;
+}
+.grupos-partes { flex-basis: 100%; list-style: none; margin: 0; padding: 0 6px 8px 32px; display: grid; gap: 6px; }
+.grupos-partes > li { display: block; font-size: 13px; }
+.grupos-partes > li:hover { background: none; }
+.grupos-partes > li > span { font-weight: 650; }
+.grupos-partes ul { list-style: none; margin: 2px 0 0; padding: 0; }
+.grupos-partes .campo-check { min-height: 32px; font-size: 13px; }
+.grupos-partes small { color: var(--texto-3); }
+.nota-grupo { margin-left: 4px; }
+.legenda-espessura { display: grid; gap: 2px; }
+.legenda-espessura .barra { height: 12px; border-radius: 6px; }
+.marcas-legenda { position: relative; height: 16px; font-size: 11.5px; color: var(--texto-2); }
+.marcas-legenda span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.marcas-legenda span:first-child { transform: none; }
+.marcas-legenda span:last-child { transform: translateX(-100%); }
+.aviso-espessura { margin: 0; padding: 8px 10px; border-radius: 8px; font-size: 13px; }
+.aviso-espessura.fino { background: color-mix(in srgb, #d7191c 16%, transparent); color: #ff8a80; }
+.aviso-espessura.alerta { background: color-mix(in srgb, #fdd835 14%, transparent); color: #ffe082; }
+.aviso-espessura.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
+@media (pointer: coarse) {
+  .opcoes-item input, .opcoes-item select, .grupos-partes .campo-check { min-height: var(--toque); }
+}
+
+/* aviso sobre a peça (ao abrir) e barra da prévia */
+.aviso-malha {
+  position: absolute;
+  left: 50%;
+  /* no alto, logo abaixo da barra da seleção: embaixo ficam os avisos rápidos e o "Achar a peça" */
+  top: calc(18px + var(--toque) + 8px);
+  transform: translateX(-50%);
+  z-index: 6;
+  width: min(560px, calc(100% - 16px));
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--atencao) 50%, var(--borda));
+  background: color-mix(in srgb, var(--painel) 94%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .35);
+  font-size: 13.5px;
+}
+.aviso-malha[hidden] { display: none; }
+.aviso-malha p { margin: 0; }
+.aviso-malha .linha-botoes .botao { min-height: 40px; padding: 0 14px; }
+.aviso-malha .fechar-aviso-malha { margin-left: auto; font-size: 20px; }
+.aviso-malha.previa { border-color: color-mix(in srgb, var(--ok) 50%, var(--borda)); }
+.aviso-malha .segmentos { display: inline-grid; grid-template-columns: 1fr 1fr; min-width: 160px; }
+@media (pointer: coarse) { .aviso-malha .linha-botoes .botao { min-height: var(--toque); } }

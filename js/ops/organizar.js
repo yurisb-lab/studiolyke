@@ -78,7 +78,7 @@ export function reordenarTriangulos(malha, ordem) {
 
 // --- juntar ----------------------------------------------------------------------
 
-function juntar(malha, lista) {
+export function juntar(malha, lista) {
   if (lista.length < 2) throw new Error('Escolha pelo menos duas peças para juntar.');
   levarParaPlaca(malha);
   const dentro = new Set(lista);
