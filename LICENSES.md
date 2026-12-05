@@ -12,6 +12,7 @@ Regra do projeto: só MIT, Apache 2.0, BSD, ISC, Boost e OFL (fontes). Nada de G
 | [earcut](https://github.com/mapbox/earcut) | 3.0.2 | ISC | Triangular a tampa plana do recorte pela cor | v0.0.6 |
 | [Draco](https://github.com/google/draco) (decodificador em WASM, o que vem junto com o three.js 0.187.0) | 1.5.x (do three 0.187.0) | Apache 2.0 | Abrir GLB comprimido com Draco (carregado só quando o arquivo pede) | v0.0.11 |
 | meshoptimizer (decodificador `meshopt_decoder.mjs`) | 1.3.0 | MIT | Abrir GLB comprimido com meshopt (EXT_meshopt_compression) | v0.0.11 |
+| [manifold-3d](https://github.com/elalish/manifold) (WASM) | 3.5.5 | Apache 2.0 | União das partes no conserto forte (carregada só quando usada) | v0.1.7 |
 
 Para gravar o 3MF o app usa o compressor que já vem no navegador (`CompressionStream`), sem biblioteca nova.
 
@@ -20,12 +21,14 @@ Para gravar o 3MF o app usa o compressor que já vem no navegador (`CompressionS
 | Ferramenta | Versão | Licença |
 | --- | --- | --- |
 | Playwright | 1.63.0 | Apache 2.0 |
-| three, meshoptimizer, jszip, earcut (mesmas versões acima, servidas do `node_modules` nos testes) | — | ver acima |
+| three, meshoptimizer, jszip, earcut, manifold-3d (mesmas versões acima, servidas do `node_modules` nos testes) | — | ver acima |
 | [draco3d](https://www.npmjs.com/package/draco3d) (codificador, para gerar o GLB comprimido dos testes) | 1.5.7 | Apache 2.0 |
+
+O pacote npm do manifold-3d traz junto, só para a linha de comando dele, o gltf-transform (MIT) e o sharp (Apache 2.0), que instala os binários do libvips (LGPL-3.0). Nenhum deles é usado pelos testes nem pelo app: ficam só no `node_modules` da máquina que roda os testes (fora do repositório). O app carrega do CDN apenas `manifold.js` e `manifold.wasm` (Apache 2.0).
 
 ## Previstas para as próximas etapas
 
-three-mesh-bvh (MIT), manifold-3d (Apache 2.0), Clipper2 (Boost), polylabel (ISC), opentype.js (MIT), three-gpu-pathtracer (MIT).
+three-mesh-bvh (MIT), Clipper2 (Boost), polylabel (ISC), opentype.js (MIT), three-gpu-pathtracer (MIT).
 
 O Bambu Studio (AGPL) foi usado só como programa, para fatiar e conferir os 3MF exportados; nenhum código dele está no app.
 
@@ -34,6 +37,7 @@ A membrana do recorte pela cor (`js/core/membrana.js`, etapa 1.6) e o recorte (`
 O corte por plano, os pinos e o pôr de pé (`js/ops/cortar.js`, `js/ops/por-de-pe.js`, `js/core/corte.js`, etapa 1.7) também foram escritos do zero, sem biblioteca nova: a tampa usa a mesma membrana (earcut) e os furos são montados direto, sem booleana. O corte do Bambu Studio e do PrusaSlicer (AGPL) não foi olhado nem copiado.
 
 O conserto da malha (`js/core/reparo.js`, `js/core/diagnostico.js`, `js/ops/consertar.js`, etapa 1.11a) foi escrito do zero, sem biblioteca nova (os furos planos usam o earcut; os curvos, a mesma membrana da etapa 1.6). O reparo do Bambu Studio, do PrusaSlicer e do admesh (AGPL/GPL) não foi olhado nem copiado.
+Na etapa 1.11c1, o refazer por voxels (`js/core/fundir.js`: dentro/fora, distância na faixa da superfície e tetraedros) e a passagem da pintura para a malha nova (`js/ops/fundir.js`) foram escritos do zero; o manifold-3d só faz a união.
 Na etapa 1.11b, a proposta de partes (`js/core/partes.js`), a espessura das folhas (`js/core/folhas.js`) e o mapa de espessura (`js/core/espessura.js`) também foram escritos do zero, sem biblioteca nova.
 
 A leitura e a gravação da pintura do Bambu (`js/io/pintura-bambu.js`, etapa 1.3) foram escritas do zero a partir do formato do arquivo (a árvore de subdivisão em hexadecimal). Nenhum código do Bambu Studio nem do PrusaSlicer (ambos AGPL) foi copiado.

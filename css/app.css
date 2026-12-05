@@ -1122,6 +1122,16 @@ h3 {
   min-height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--borda);
   background: var(--painel-2); color: var(--texto); font: inherit;
 }
+/* conserto forte e alisar (1.11c) */
+.bloco-forte { display: grid; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--borda); font-size: 13px; color: var(--texto-2); }
+.bloco-forte h4 { margin: 0; font-size: 13px; font-weight: 650; color: var(--texto); }
+.bloco-forte .dica { margin: 0; }
+.bloco-forte > label:not(.campo-check) { display: flex; align-items: center; gap: 8px; }
+.bloco-forte input[type="number"] { width: 72px; }
+.bloco-forte input[type="number"], .bloco-forte select {
+  min-height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--borda);
+  background: var(--painel-2); color: var(--texto); font: inherit;
+}
 .grupos-partes { flex-basis: 100%; list-style: none; margin: 0; padding: 0 6px 8px 32px; display: grid; gap: 6px; }
 .grupos-partes > li { display: block; font-size: 13px; }
 .grupos-partes > li:hover { background: none; }
@@ -1142,6 +1152,7 @@ h3 {
 .aviso-espessura.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
 @media (pointer: coarse) {
   .opcoes-item input, .opcoes-item select, .grupos-partes .campo-check { min-height: var(--toque); }
+  .bloco-forte input[type="number"], .bloco-forte select, .bloco-forte .campo-check { min-height: var(--toque); }
 }
 
 /* aviso sobre a peça (ao abrir) e barra da prévia */

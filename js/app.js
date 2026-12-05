@@ -40,6 +40,7 @@ import { renderizarConsertar, renderizarAvisoMalha, CORES_MARCAS, MARCAS_DO_ITEM
 import { ITENS_PADRAO } from './core/reparo.js';
 import { ESPESSURA_FOLHA } from './core/folhas.js';
 import { coresDoMapa } from './core/espessura.js';
+import { estimarFundir, RESOLUCAO_PADRAO, RESOLUCAO_MIN, RESOLUCAO_MAX } from './core/fundir.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -88,6 +89,8 @@ const estado = {
     lado: 'dentro', // para que lado a folha engrossa
     fora: [], // peças (índices dos objetos) que ficam fora da proposta de partes
     mapa: null, // mapa de espessura: { ligado, valores (por ponto da malha), resumo, cores, paraTela }
+    forte: { modo: 'auto', resolucao: RESOLUCAO_PADRAO, cores: true }, // conserto forte (1.11c1)
+    estimativa: null, // { chave, segundos } do refazer por voxels
   },
   medida: { ativo: false, pontos: [] }, // régua de medir (1.10c)
   pecas: {
@@ -301,6 +304,7 @@ async function iniciar() {
       conferir: conferirMalhaAgora, previa: previaConserto, aplicar: aplicarConserto, cancelar: cancelarConserto,
       lado: mostrarLadoDoConserto, ver: verItemDoConserto, itens: itensDoDiagnostico,
       mapa: alternarMapaDeEspessura, mapaLigado,
+      forte: previaForte, previaOperacao,
     },
     pecas: {
       ligar: ligarModoPecas, escolher: escolherPecas, todas: escolherTodas, mover: moverEscolha, posicao: definirPosicao,
@@ -1906,7 +1910,7 @@ async function executarPesada(tipo, params, texto, anexos = null) {
       limiteTela: estado.perfil.limiteTela,
       anexos,
       // depois do conserto, confere de novo (mostra "Malha ok")
-      conferir: tipo === 'consertar' ? limiteConferir() : 0,
+      conferir: OPS_DE_CONSERTO.has(tipo) ? limiteConferir() : 0,
     }, transferiveis(m), mostrarProgresso);
     estado.malha = r.malha;
     if (r.erro) {
@@ -1957,6 +1961,9 @@ async function executarPesada(tipo, params, texto, anexos = null) {
 }
 
 // --- consertar malha (etapa 1.11a) -------------------------------------------------
+
+/** Operações depois das quais a malha é conferida de novo. */
+const OPS_DE_CONSERTO = new Set(['consertar', 'fundir']);
 
 /** Até quantos triângulos a malha é conferida sozinha (ao abrir, depois do conserto). */
 function limiteConferir() {
@@ -2271,6 +2278,7 @@ function cancelarConserto() {
 async function aplicarConserto() {
   const c = estado.conserto;
   if (!c.previa || estado.ocupado) return null;
+  if (c.previa.receita) return aplicarOperacaoDaPrevia();
   const params = paramsDoConserto();
   const resumo = resumoDaReceita(c.diag, params.itens);
   sairDaPrevia();
@@ -2286,12 +2294,104 @@ async function aplicarConserto() {
   return r;
 }
 
+// --- conserto forte (etapa 1.11c) ------------------------------------------------
+
+/** Parâmetros do conserto forte (os mesmos na prévia e na receita). */
+function paramsDoForte() {
+  const f = estado.conserto.forte;
+  return { modo: f.modo, resolucao: f.resolucao, cores: f.cores ? 'auto' : false };
+}
+
+/** Quanto o refazer por voxels deve levar neste aparelho (guardado enquanto a peça é a mesma). */
+function estimativaDoForte() {
+  const c = estado.conserto, m = estado.malha;
+  if (!m || c.forte.modo !== 'voxels') return null;
+  const chave = `${m.indices.length}:${m.posicoes.length}:${m.objetos.length}:${c.forte.resolucao}:${estado.versaoTela}`;
+  if (!c.estimativa || c.estimativa.chave !== chave) {
+    const e = estimarFundir(m, c.forte.resolucao);
+    // o teste rápido dá ~1,5 ms num PC comum; aparelho mais lento leva mais
+    const fator = Math.max(1, ((estado.capacidade && estado.capacidade.testeMs) || 1.5) / 1.5);
+    c.estimativa = { chave, segundos: e.segundos * fator };
+  }
+  return c.estimativa;
+}
+
+/**
+ * Prévia de uma operação do conserto forte: roda numa cópia (no worker) e mostra o
+ * antes e o depois. receita = { tipo, params, texto }. Nada muda ainda.
+ */
+async function previaOperacao(receita) {
+  const c = estado.conserto;
+  const m = estado.malha;
+  if (!m || estado.ocupado) return null;
+  if (c.previa) sairDaPrevia();
+  if (estado.corte.ativo) sairDoCorte();
+  if (estado.medida.ativo) ligarMedida(false);
+  if (mapaLigado()) c.mapa.ligado = false;
+  estado.ocupado = true;
+  atualizarBotoes();
+  mostrarProgresso(receita.texto, 0);
+  estado.malha = null;
+  try {
+    const r = await executar('previa-operacao', { malha: m, receita, limiteTela: estado.perfil.limiteTela }, transferiveis(m), mostrarProgresso);
+    estado.malha = r.malha;
+    if (r.erro) {
+      if (!estado.tela || !estado.tela.posicoes) {
+        mostrarModelo(telaParaMostrar(), estado.caixa, aparencia());
+        mostrarDestaque();
+      }
+      avisar(`Não deu: ${r.erro}`, 'erro', 10000);
+      return null;
+    }
+    c.previa = r.previa;
+    c.ver = null;
+    if (modoGaveta()) paineis.fechar();
+    mostrarLadoDoConserto('depois');
+    return r.previa.info;
+  } catch (erro) {
+    console.error(erro);
+    if (!estado.malha) {
+      avisar('O modelo se perdeu no processo. Abra o arquivo de novo.', 'erro', 0);
+      visualizador.limpar();
+      estado.tela = null;
+    }
+    return null;
+  } finally {
+    estado.ocupado = false;
+    esconderProgresso();
+    atualizarPaineis();
+    atualizarMedidor();
+  }
+}
+
+function previaForte() {
+  const p = paramsDoForte();
+  return previaOperacao({ tipo: 'fundir', params: p, texto: p.modo === 'voxels' ? 'Refazendo a malha (prévia)…' : 'Fundindo (prévia)…' });
+}
+
+/** Aplica de verdade a operação da prévia (entra no histórico, com ponto de restauração). */
+async function aplicarOperacaoDaPrevia() {
+  const { receita } = estado.conserto.previa;
+  sairDaPrevia();
+  const texto = receita.texto.replace(' (prévia)', '');
+  const r = await executarPesada(receita.tipo, receita.params, texto);
+  if (!r) return null;
+  if (r.erro) {
+    avisar(`Não deu: ${r.erro}`, 'erro', 10000);
+    return r;
+  }
+  for (const a of r.info.avisos || []) avisar(a, 'aviso', 12000);
+  avisar(`Pronto (${segundos(r.segundos)} s). Desfazer volta como era.`, 'ok', 6000);
+  return r;
+}
+
 function renderizarPainelConsertar() {
   const dados = {
     temModelo: !!estado.malha,
     conserto: estado.conserto,
     ocupado: estado.ocupado,
     grande: !!estado.malha && estado.malha.indices.length / 3 > limiteConferir(),
+    estimativa: estimativaDoForte(),
   };
   renderizarConsertar($('conteudo-consertar'), dados);
   renderizarAvisoMalha($('aviso-malha'), dados);
@@ -2310,6 +2410,7 @@ function ligarConsertar() {
       case 'aplicar': return aplicarConserto();
       case 'cancelar': return cancelarConserto();
       case 'mapa': return alternarMapaDeEspessura();
+      case 'previa-forte': return previaForte();
       case 'ver-tudo':
         estado.conserto.marcas = true;
         estado.conserto.ver = null;
@@ -2342,6 +2443,16 @@ function ligarConsertar() {
       renderizarPainelConsertar();
     } else if (x.dataset.consertoCampo === 'lado') {
       c.lado = x.value;
+    } else if (x.dataset.forteCampo === 'modo') {
+      c.forte.modo = x.value === 'voxels' ? 'voxels' : 'auto';
+      renderizarPainelConsertar();
+    } else if (x.dataset.forteCampo === 'resolucao') {
+      const v = Number(String(x.value).replace(',', '.'));
+      if (v >= RESOLUCAO_MIN && v <= RESOLUCAO_MAX) c.forte.resolucao = Math.round(v * 100) / 100;
+      else avisar('A resolução vai de 0,1 a 0,3 mm.', 'aviso');
+      renderizarPainelConsertar();
+    } else if (x.dataset.forteCampo === 'cores') {
+      c.forte.cores = x.checked;
     } else if (x.dataset.conserto === 'marcas') {
       c.marcas = x.checked;
       c.ver = null;

@@ -21,7 +21,7 @@ import { ler3mf } from '../../js/io/3mf.js';
 import { TEMPO_DUPLO } from '../../js/ui/gestos.js';
 import { gravar3mf } from '../../js/io/3mf-gravar.js';
 import { todasAsPartes } from '../../js/core/projeto.js';
-import { cuboPintadoEstragado, bolaEmPedacos, bonecoPicado, capa, cuboGrade, peca } from '../modelos-reparo.mjs';
+import { cuboPintadoEstragado, bolaEmPedacos, bonecoPicado, capa, cuboGrade, peca, juntarObjetos } from '../modelos-reparo.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -92,7 +92,7 @@ async function rotaCdn(route) {
   return route.fulfill({
     status: 200,
     body: readFileSync(arquivo),
-    headers: { 'content-type': 'text/javascript; charset=utf-8', 'access-control-allow-origin': '*' },
+    headers: { 'content-type': arquivo.endsWith('.wasm') ? 'application/wasm' : 'text/javascript; charset=utf-8', 'access-control-allow-origin': '*' },
   });
 }
 
@@ -610,6 +610,56 @@ async function testarPartesEEspessura(pagina, nome, arquivos, { toque = false } 
   await clicar('#conserto-mapa');
   await pagina.waitForTimeout(200);
   confere(!(await pagina.evaluate(() => window.__fatiador.conserto.mapaLigado())), `${nome}: o mapa desliga e a peça volta às cores dela`);
+}
+
+/** 1.11c1: conserto forte — fundir num corpo só (união) e refazer por voxels. */
+async function testarConsertoForte(pagina, nome, arquivos, { toque = false } = {}) {
+  const clicar = (sel) => (toque ? pagina.locator(sel).first().tap() : pagina.locator(sel).first().click());
+  await abrirModelo(pagina, arquivos.cubos);
+  let c = await estadoConserto(pagina);
+  // no celular a seção fica na gaveta de ferramentas
+  const mostrarBloco = async () => {
+    if (toque && !(await visivelNaTela(pagina, '#painel-ferramentas'))) await clicar('.barra-inferior [data-abre="painel-ferramentas"]');
+    await pagina.waitForTimeout(400);
+    await pagina.locator('#forte-previa').scrollIntoViewIfNeeded();
+  };
+  await mostrarBloco();
+  confere(await visivelNaTela(pagina, '#forte-previa'), `${nome}: o bloco "Conserto forte" aparece na seção Consertar`);
+  const modo = await pagina.evaluate(() => document.getElementById('forte-modo').value);
+  confere(modo === 'auto' && !(await pagina.locator('#forte-resolucao').count()), `${nome}: começa no automático, sem resolução`);
+  await clicar('#forte-previa');
+  await esperarLivre(pagina);
+  c = await estadoConserto(pagina);
+  const feito = await pagina.evaluate(() => (document.getElementById('conserto-feito') || {}).textContent || '');
+  confere(c.previa && c.vendo === 'depois' && c.objetos === 2 && /fundid|corpo/i.test(feito), `${nome}: a prévia mostra o corpo fundido sem mudar a peça ("${feito.trim()}")`);
+  await pagina.screenshot({ path: join(RESULTADOS, `forte-previa-${nome}.png`) });
+  await clicar('#aviso-malha [data-conserto="aplicar"]');
+  await esperarLivre(pagina);
+  c = await estadoConserto(pagina);
+  let m = await pagina.evaluate(() => { const x = window.__fatiador.estado.malha; return { indices: Array.from(x.indices), objetos: x.objetos.map((o) => ({ ...o })) }; });
+  confere(c.objetos === 1 && m.objetos[0].partes.length === 1 && arestasRuins(m) === 0 && c.passos.length === 1 && /Fundir/.test(c.passos[0]),
+    `${nome}: aplicado: um corpo só, fechado, com o passo "${c.passos[0]}"`);
+  // voxels: aparece a resolução e quanto tempo deve levar
+  await mostrarBloco();
+  await pagina.locator('#forte-modo').selectOption('voxels');
+  await pagina.waitForTimeout(200);
+  const est = await pagina.evaluate(() => ({ res: (document.getElementById('forte-resolucao') || {}).value, seg: (document.getElementById('forte-estimativa') || {}).dataset?.segundos }));
+  confere(est.res === '0.2' && Number(est.seg) >= 0, `${nome}: refazer por voxels mostra resolução 0,2 mm e o tempo (${est.seg} s)`);
+  await pagina.locator('#forte-resolucao').fill('0.3');
+  await pagina.locator('#forte-resolucao').dispatchEvent('change');
+  await pagina.evaluate(() => window.__fatiador.conserto.forte());
+  await esperarLivre(pagina);
+  await pagina.evaluate(() => window.__fatiador.conserto.aplicar());
+  await esperarLivre(pagina);
+  c = await estadoConserto(pagina);
+  m = await pagina.evaluate(() => { const x = window.__fatiador.estado.malha; const p = window.__fatiador.estado.historico.passos[1]; return { indices: Array.from(x.indices), objetos: x.objetos.map((o) => ({ ...o })), params: p && p.params }; });
+  confere(c.passos.length === 2 && /Refazer a malha/.test(c.passos[1]) && arestasRuins(m) === 0 && m.params && m.params.modo === 'voxels' && m.params.resolucao === 0.3,
+    `${nome}: refeita por voxels de 0,3 mm, fechada, receita guardada ("${c.passos[1]}")`);
+  // desfazer volta ao corpo fundido
+  await pagina.evaluate(() => window.__fatiador.desfazer && window.__fatiador.desfazer());
+  await esperarLivre(pagina);
+  c = await estadoConserto(pagina);
+  confere(c.passos.length === 1, `${nome}: desfazer volta um passo`);
 }
 
 async function principal() {
@@ -1751,7 +1801,8 @@ async function principal() {
         const a = caixaDoObjeto(m, 0), b = caixaDoObjeto(m, 1);
         return !(a.min[0] < b.max[0] && a.max[0] > b.min[0] && a.min[1] < b.max[1] && a.max[1] > b.min[1]);
       });
-      confere(pl.n === 1 && JSON.stringify(pl.objetos) === '[[0,1]]' && separados && await telaBate(1) < 0.5, 'remover a placa 2 traz o cubo para a placa 1, ao lado do outro');
+      const tb = await telaBate(1);
+      confere(pl.n === 1 && JSON.stringify(pl.objetos) === '[[0,1]]' && separados && tb < 0.5, 'remover a placa 2 traz o cubo para a placa 1, ao lado do outro', JSON.stringify({ pl, separados, tb }));
 
       // pintura fina (malha da tela com pedaços): o cubo pintado vai para outra placa
       await abrirModelo(pagina, arq.conferencia);
@@ -2548,6 +2599,9 @@ async function principal() {
         pintado: await gravarModeloDeTeste(cuboPintadoEstragado(), 'reparo_pintado.3mf'),
         pedacos: await gravarModeloDeTeste(bolaEmPedacos(), 'reparo_pedacos.3mf'),
         boneco: await gravarModeloDeTeste(bonecoPicado(), 'reparo_boneco_picado.3mf'),
+        cubos: await gravarModeloDeTeste(juntarObjetos([
+          { geo: cuboGrade(20, 6, [0, 0, 0]), nome: 'A' }, { geo: cuboGrade(20, 6, [10, 10, 10]), nome: 'B' },
+        ]), 'forte_cubos.3mf'),
         capa: await gravarModeloDeTeste(peca(capa(), 'Capa'), 'reparo_capa.3mf'),
         placa: await gravarModeloDeTeste((() => {
           const g = cuboGrade(20, 4);
@@ -2559,6 +2613,7 @@ async function principal() {
         const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS[chave]);
         await testarConserto(pagina, APARELHOS[chave].nome, arquivos, { toque });
         await testarPartesEEspessura(pagina, APARELHOS[chave].nome, arquivos, { toque });
+        await testarConsertoForte(pagina, APARELHOS[chave].nome, arquivos, { toque });
         if (toque) {
           const pequenos = await alvosPequenos(pagina);
           confere(pequenos.length === 0, 'S23: botões do conserto com 44 px ou mais', pequenos.join(', '));

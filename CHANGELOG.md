@@ -1,5 +1,17 @@
 # Mudanças
 
+## v0.1.7 — Etapa 1.11c1: conserto forte — fundir ou refazer a malha (05/12/2026)
+
+- **Conserto forte** (seção Consertar, abaixo da lista): para malha muito quebrada ou partes que se atravessam (comum no Tripo). Mostra a prévia **Antes | Depois** e só muda a peça no **Aplicar**.
+  - **Automático**: faz o conserto leve e junta as partes de cada objeto num **corpo só** pela união do manifold-3d, sem perder detalhe. Se a malha não deixar, refaz por voxels e avisa.
+  - **Refazer por voxels**: refaz a malha inteira com a resolução escolhida (0,1 a 0,3 mm; padrão 0,2) e simplifica sem perder a forma. Mostra quanto tempo deve levar neste aparelho e avisa que detalhes menores que o dobro da resolução (fios, rachinhas, bordas finas) podem sumir ou engrossar. Resolve até peça que atravessa ela mesma.
+  - **Cada parte vira uma cor**: quando todas as partes estão no mesmo filamento (o normal do Tripo), cada uma ganha um filamento próprio antes de juntar; depois a linha entre camisa e manga continua na peça como pintura, pronta para o "Recortar pela cor".
+- A pintura do Bambu vai junto: triângulo que não mudou leva a pintura fina inteira; o resto pega a cor da superfície mais perto.
+- Avisa quando ainda sobra parte se atravessando por dentro (ex.: a mão dentro do bolso) e sugere refazer por voxels.
+- Entra no histórico como receita ("Fundir num corpo só" ou "Refazer a malha (0,2 mm)"), com ponto de restauração; desfazer volta a peça de antes.
+- Biblioteca nova: **manifold-3d 3.5.5** (Apache 2.0), carregada do CDN só quando o conserto forte é usado (e guardada para funcionar offline).
+- Testes novos (`testes/unidade/fundir.test.mjs`): cores por parte, dois cubos que se atravessam (volume da união, fechado), pintura fina igual árvore por árvore, peça que atravessa ela mesma refeita por voxels, limites da resolução, cartoon boy pela união e por voxels (fechado, sem cruzar, 9 cores, volume igual), receita e 3MF ida e volta com os filamentos novos. No navegador (PC de 4 GB e S23 Ultra): bloco do conserto forte, prévia, aplicar, voxels com resolução e tempo, desfazer.
+
 ## v0.1.6 — Etapa 1.11b: partes e espessura, com o mapa de espessura (05/12/2026)
 
 - **Proposta de partes**: a conferência acha as peças soltas que se encostam, se atravessam ou ficam uma dentro da outra (comum nos modelos do Tripo/Meshy picados em objetos) e propõe juntá-las num **objeto com partes**, cada parte com o filamento dela. Pedacinho aberto grudado numa peça vira parte dela (a cor vira pintura; os minúsculos saem como sujeira). Peça solta longe fica sozinha.

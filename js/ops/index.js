@@ -24,6 +24,7 @@ import { renomear } from './renomear.js';
 import { organizar } from './organizar.js';
 import { adicionar } from './adicionar.js';
 import { consertar } from './consertar.js';
+import { fundir } from './fundir.js';
 
 export const OPERACOES = {
   [filamento.tipo]: filamento,
@@ -41,6 +42,7 @@ export const OPERACOES = {
   [organizar.tipo]: organizar,
   [adicionar.tipo]: adicionar,
   [consertar.tipo]: consertar,
+  [fundir.tipo]: fundir,
 };
 
 export function operacao(tipo) {

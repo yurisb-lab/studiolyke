@@ -23,6 +23,7 @@ import { biblioteca } from '../core/bibliotecas.js';
 import { diagnosticar, transferiveisDoDiagnostico } from '../core/diagnostico.js';
 import { consertarMalha } from '../ops/consertar.js';
 import { mapaDeEspessura } from '../core/espessura.js';
+import { fundirMalha } from '../ops/fundir.js';
 
 let meshopt = null;
 async function obterMeshopt() {
@@ -96,11 +97,31 @@ async function abrirZip(arquivo) {
   return { arquivo: new File([bytes], modelo.split('/').pop()), ext: extDe(modelo), arquivos };
 }
 
-/** Bibliotecas que as operações usam (o recorte usa o earcut). */
-async function carregarBibliotecasDasOperacoes() {
+/** Operações que precisam do manifold-3d e do simplificador (conserto forte, 1.11c). */
+const PRECISAM_DO_MANIFOLD = new Set(['fundir']);
+
+/**
+ * Bibliotecas que as operações usam (o recorte usa o earcut). O manifold-3d (WASM,
+ * ~0,5 MB) só é carregado quando alguma das receitas é o conserto forte.
+ */
+async function carregarBibliotecasDasOperacoes(receitas = []) {
   if (!temBiblioteca('earcut')) {
     const m = await import(CDN.earcut);
     registrarBiblioteca('earcut', m.default);
+  }
+  if (receitas.some((r) => r && PRECISAM_DO_MANIFOLD.has(r.tipo))) {
+    if (!temBiblioteca('meshopt')) registrarBiblioteca('meshopt', await obterMeshopt());
+    if (!temBiblioteca('manifold')) {
+      try {
+        const m = await import(CDN.manifold);
+        const wasm = await m.default({ locateFile: () => CDN.manifoldWasm });
+        wasm.setup();
+        registrarBiblioteca('manifold', wasm);
+      } catch (erro) {
+        // sem a união (sem internet na primeira vez): o conserto forte usa os voxels
+        console.warn('Não consegui carregar o manifold-3d:', erro);
+      }
+    }
   }
 }
 
@@ -211,7 +232,7 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
   }
   let resultado = { falhas: [], voltas: [] };
   if (receitas && receitas.length) {
-    await carregarBibliotecasDasOperacoes();
+    await carregarBibliotecasDasOperacoes(receitas);
     const lidos = await lerAnexos(id, receitas, anexos, { limiteTextura, ladoTextura });
     resultado = aplicarReceitas(malha, receitas, {
       guardarVolta,
@@ -319,6 +340,77 @@ async function previaConserto(id, { malha, itens, espessura, lado, fora, limiteT
   postMessage({ id, tipo: 'pronto', malha, previa }, listaT);
 }
 
+/**
+ * Prévia de uma operação do conserto forte (fundir, alisar): faz numa cópia rasa e
+ * devolve só o que a tela precisa, como a prévia do conserto. A malha volta igual.
+ */
+async function previaOperacao(id, { malha, receita, limiteTela }) {
+  await carregarBibliotecasDasOperacoes([receita]);
+  avisar(id, receita.texto || 'Preparando a prévia…', 0.05);
+  const copia = copiaParaPrevia(malha);
+  let r;
+  try {
+    const progresso = (f) => avisar(id, receita.texto || 'Preparando a prévia…', 0.05 + f * 0.75);
+    if (receita.tipo === 'fundir') r = fundirMalha(copia, receita.params, { marcarMudancas: true, aoProgresso: progresso });
+    else throw new Error(`Sem prévia para "${receita.tipo}".`);
+  } catch (erro) {
+    postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));
+    return;
+  }
+  await enviarPrevia(id, malha, copia, r, limiteTela, receita);
+}
+
+/** Cópia rasa para a prévia (as operações montam arrays novos; posições e listas são copiadas). */
+function copiaParaPrevia(malha) {
+  return {
+    ...malha,
+    posicoes: malha.posicoes.slice(),
+    objetos: malha.objetos.map((o) => ({ ...o, partes: o.partes.map((p) => ({ ...p })) })),
+    placas: malha.placas.map((p) => ({ ...p, objetos: p.objetos.slice() })),
+    filamentos: (malha.filamentos || []).map((f) => ({ ...f })),
+    pinturaCor: malha.pinturaCor ? { ...malha.pinturaCor } : null,
+    arquivo3mf: malha.arquivo3mf ? { ...malha.arquivo3mf } : null,
+  };
+}
+
+/** Gera a tela da cópia e devolve a prévia (com o que mudou marcado). */
+async function enviarPrevia(id, malha, copia, r, limiteTela, receita = null) {
+  avisar(id, 'Preparando a prévia…', 0.85);
+  let tela = await gerarTela(id, copia, limiteTela);
+  if (!tela) tela = { posicoes: copia.posicoes, indices: copia.indices };
+  else if (!tela.posicoes) tela = { ...tela, posicoes: copia.posicoes };
+  const caixa = caixaDaMalha(copia);
+  const triangulos = (lista) => {
+    const out = new Float32Array(lista.length * 9);
+    const P = copia.posicoes, I = copia.indices;
+    lista.forEach((t, i) => {
+      for (let c = 0; c < 3; c++) {
+        const v = I[t * 3 + c] * 3;
+        out[i * 9 + c * 3] = P[v]; out[i * 9 + c * 3 + 1] = P[v + 1]; out[i * 9 + c * 3 + 2] = P[v + 2];
+      }
+    });
+    return out;
+  };
+  const LIMITE = 120000;
+  const corta = (a) => (a && a.length > LIMITE ? a.subarray(0, LIMITE) : a || new Uint32Array(0));
+  const novos = triangulos(corta(r.novos));
+  const virados = triangulos(corta(r.virados));
+  delete r.novos;
+  delete r.virados;
+  const estrutura = {
+    objetos: copia.objetos,
+    placas: copia.placas,
+    filamentos: copia.filamentos,
+    arquivo3mf: copia.arquivo3mf ? { ordemPreservada: false } : null,
+    pinturaCor: copia.pinturaCor ? { resumo: copia.pinturaCor.resumo } : null,
+    corSuave: !!copia.corSuave,
+    triangulos: copia.indices.length / 3,
+  };
+  const previa = { tela, caixa, estrutura, info: r, mudou: { novos, virados }, receita };
+  const listaT = [...new Set([...transferiveis(malha), ...transferiveis(null, tela), novos.buffer, virados.buffer])];
+  postMessage({ id, tipo: 'pronto', malha, previa }, listaT);
+}
+
 /** Mapa de espessura: recebe a malha emprestada e devolve junto a espessura de cada ponto. */
 async function tarefaEspessura(id, { malha }) {
   avisar(id, 'Medindo a espessura…', 0);
@@ -386,7 +478,7 @@ async function exportar(id, { malha, miniatura, conferir = 0 }) {
  */
 async function operar(id, { malha, receita, limiteTela, anexos = null, conferir = 0 }) {
   avisar(id, 'Preparando…', 0);
-  await carregarBibliotecasDasOperacoes();
+  await carregarBibliotecasDasOperacoes([receita]);
   let r;
   try {
     const lidos = await lerAnexos(id, [receita], anexos, {});
@@ -414,6 +506,7 @@ self.onmessage = async (e) => {
     else if (tipo === 'diagnosticar') await tarefaDiagnosticar(id, dados);
     else if (tipo === 'previa-conserto') await previaConserto(id, dados);
     else if (tipo === 'espessura') await tarefaEspessura(id, dados);
+    else if (tipo === 'previa-operacao') await previaOperacao(id, dados);
     else throw new Error(`Tarefa desconhecida: ${tipo}`);
   } catch (erro) {
     postMessage({ id, tipo: 'erro', mensagem: erro && erro.message ? erro.message : String(erro) });

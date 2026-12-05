@@ -110,7 +110,8 @@ export function renderizarConsertar(el, s) {
       <button type="button" class="ferramenta principal" data-conserto="conferir" id="conserto-conferir"${dis}>
         <span class="icone-texto" aria-hidden="true">🩺</span><span>Conferir a malha</span>
       </button>
-      ${htmlMapa(c, dis)}`;
+      ${htmlMapa(c, dis)}
+      ${htmlForte(c, dis, s)}`;
     return;
   }
   const lista = itensDoDiagnostico(c.diag);
@@ -123,7 +124,8 @@ export function renderizarConsertar(el, s) {
       ${extra}
       ${lista.some((i) => i.temMarca) ? htmlMarcasLigadas(c, dis) : ''}
       <button type="button" class="ferramenta" data-conserto="conferir" id="conserto-conferir"${dis}><span>Conferir de novo</span></button>
-      ${htmlMapa(c, dis)}`;
+      ${htmlMapa(c, dis)}
+      ${htmlForte(c, dis, s)}`;
     return;
   }
   const algum = consertaveis.some((i) => c.itens[i.chave] !== false);
@@ -136,7 +138,40 @@ export function renderizarConsertar(el, s) {
     </button>
     <p class="dica">Mostra o antes e o depois; só muda a peça quando você tocar em Aplicar. A pintura e as cores vão junto.</p>
     <button type="button" class="ferramenta" data-conserto="conferir" id="conserto-conferir"${dis}><span>Conferir de novo</span></button>
-    ${htmlMapa(c, dis)}`;
+    ${htmlMapa(c, dis)}
+    ${htmlForte(c, dis, s)}`;
+}
+
+/** Jeitos do conserto forte (valor da receita -> texto). */
+const JEITOS_FORTE = [['auto', 'Fundir num corpo só'], ['voxels', 'Refazer a malha (voxels)']];
+
+/**
+ * Conserto forte (1.11c): fundir as partes num corpo só ou refazer a malha por voxels.
+ * s.estimativa = { segundos, perda } (só para os voxels).
+ */
+function htmlForte(c, dis, s) {
+  const f = c.forte;
+  const op = JEITOS_FORTE.map(([v, t]) => `<option value="${v}"${f.modo === v ? ' selected' : ''}>${t}</option>`).join('');
+  const voxels = f.modo === 'voxels';
+  let estimativa = '';
+  if (voxels && s.estimativa) {
+    const seg = s.estimativa.segundos;
+    const tempo = seg < 60 ? `uns ${Math.max(1, Math.round(seg))} s` : `uns ${Math.round(seg / 60)} min`;
+    estimativa = `<p class="dica" id="forte-estimativa" data-segundos="${Math.round(seg)}">Deve levar ${tempo} neste aparelho. Detalhes menores que ${fmt(2 * f.resolucao, 2)} mm (fios, rachinhas, bordas finas) podem sumir ou engrossar.</p>`;
+  }
+  return `<div class="bloco-forte" id="conserto-forte">
+      <h4>Conserto forte</h4>
+      <p class="dica">${voxels
+    ? 'Refaz a casca da peça inteira: resolve malha muito quebrada e partes que entram umas nas outras.'
+    : 'Junta as partes de cada objeto num corpo só, sem perder detalhe (partes que se atravessam, pedaços do gerador). Se a malha não deixar, refaz por voxels.'}</p>
+      <label>Jeito <select data-forte-campo="modo" id="forte-modo"${dis}>${op}</select></label>
+      ${voxels ? `<label>Resolução <input type="number" inputmode="decimal" min="0.1" max="0.3" step="0.05" value="${f.resolucao}" data-forte-campo="resolucao" id="forte-resolucao"${dis}> mm</label>` : ''}
+      ${estimativa}
+      <label class="campo-check" title="Antes de juntar, cada parte do gerador ganha um filamento (uma cor). A linha entre elas (camisa e manga) continua na peça como pintura, para recortar depois."><input type="checkbox" data-forte-campo="cores" id="forte-cores"${f.cores ? ' checked' : ''}${dis}> Cada parte vira uma cor (quando estão todas iguais)</label>
+      <button type="button" class="ferramenta" data-conserto="previa-forte" id="forte-previa"${dis}>
+        <span class="icone-texto" aria-hidden="true">🧱</span><span>Prévia do conserto forte</span>
+      </button>
+    </div>`;
 }
 
 /** Mapa de espessura: o botão e, ligado, a legenda e o resumo das áreas finas. */
@@ -202,6 +237,7 @@ function htmlGruposDePartes(c, dis) {
 }
 
 function htmlPrevia(c, dis) {
+  if (c.previa.receita) return htmlPreviaOperacao(c, dis);
   const r = c.previa.info;
   const feito = [];
   if (r.partes && r.partes.juntados) feito.push(`${r.partes.objetosAntes} objetos viram ${r.partes.objetosDepois}`);
@@ -220,6 +256,34 @@ function htmlPrevia(c, dis) {
     <div class="segmentos" role="group" aria-label="Antes ou depois" id="conserto-vendo">${seg('antes', 'Antes')}${seg('depois', 'Depois')}</div>
     <p class="dica" id="conserto-feito">${feito.length ? `${esc(feito.join(', '))}.` : 'Nada a mudar.'} ${r.fechada ? '<strong>Fica fechada.</strong>' : ''}</p>
     <p class="dica"><i class="cor-marca" style="background:${CORES_MARCAS.novos}" aria-hidden="true"></i> novo &nbsp; <i class="cor-marca" style="background:${CORES_MARCAS.virados}" aria-hidden="true"></i> desvirado</p>
+    ${avisos ? `<ul class="avisos-corte" id="conserto-avisos">${avisos}</ul>` : ''}
+    <div class="linha-botoes">
+      <button type="button" class="ferramenta principal" data-conserto="aplicar" id="conserto-aplicar"${dis}><span>Aplicar</span></button>
+      <button type="button" class="ferramenta" data-conserto="cancelar" id="conserto-cancelar"${dis}><span>Cancelar</span></button>
+    </div>`;
+}
+
+/** Prévia do conserto forte (e do alisar): o que muda, avisos, Aplicar e Cancelar. */
+function htmlPreviaOperacao(c, dis) {
+  const r = c.previa.info || {};
+  const tipo = c.previa.receita.tipo;
+  const feito = [];
+  if (tipo === 'fundir') {
+    for (const o of r.objetos || []) {
+      const jeito = o.jeito === 'voxels' ? 'refeito por voxels' : `${o.partes} partes viram um corpo só`;
+      feito.push(`"${o.nome}": ${jeito} (${fmt(o.antes, 0)} → ${fmt(o.depois, 0)} triângulos)`);
+    }
+    if (r.coresNovas) feito.push(`${r.coresNovas} ${r.coresNovas === 1 ? 'parte ganhou uma cor' : 'partes ganharam uma cor'} (filamento próprio)`);
+    if (!feito.length) feito.push('Nada a fundir: cada objeto já é uma parte só');
+  }
+  const seg = (v, t) => `<button type="button" class="segmento${c.vendo === v ? ' ativo' : ''}" data-conserto-vendo="${v}" aria-pressed="${c.vendo === v}">${t}</button>`;
+  const avisos = (r.avisos || []).map((a) => `<li>${esc(a)}</li>`).join('');
+  const legenda = tipo === 'fundir' && (r.objetos || []).some((o) => o.jeito === 'uniao')
+    ? `<p class="dica"><i class="cor-marca" style="background:${CORES_MARCAS.novos}" aria-hidden="true"></i> onde as partes se encontram (triângulos novos)</p>` : '';
+  return `
+    <div class="segmentos" role="group" aria-label="Antes ou depois" id="conserto-vendo">${seg('antes', 'Antes')}${seg('depois', 'Depois')}</div>
+    <p class="dica" id="conserto-feito" data-tipo="${tipo}">${esc(feito.join('; '))}.</p>
+    ${legenda}
     ${avisos ? `<ul class="avisos-corte" id="conserto-avisos">${avisos}</ul>` : ''}
     <div class="linha-botoes">
       <button type="button" class="ferramenta principal" data-conserto="aplicar" id="conserto-aplicar"${dis}><span>Aplicar</span></button>
