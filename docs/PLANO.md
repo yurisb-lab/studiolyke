@@ -98,11 +98,34 @@ O app funciona no computador, no tablet e no celular desde a fase 1, e já nasce
 - **Arquivos no Google Drive:** pasta "Fatiador L.Y.K.E" com projetos, 3MFs, modelos da casa, perfis de folga e preços, sincronizada entre PC e celular, com a permissão `drive.file` (só os arquivos do app). Base: toda gravação passa por uma camada de armazenamento única, hoje só local (IndexedDB), para depois ligar o Drive sem mexer no resto. O ID de cliente do Google fica num arquivo de configuração, vazio por enquanto.
 - Firebase Storage descartado: exige plano Blaze (pagamento por uso).
 
+## Divisão em apps (decidida com o Yuri em 14/12/2026)
+
+O sistema fica grande demais para uma tela só. Por isso o Fatiador vira **quatro apps no mesmo site**, com uma **base comum**. Cada app tem a própria tela, a própria versão e as próprias fases. Todos ficam no mesmo endereço (caminhos relativos), instalados como um PWA só, com uma **tela inicial** para escolher o app.
+
+| App | Para que serve | Módulos |
+| --- | --- | --- |
+| **Oficina** | Editar uma peça que já existe (Bambu, Tripo, Meshy, GLB ou o 3MF que vem do chat): consertar, selecionar, pintar, cortar, conectar, texturizar | 1 Seleção, 2 Cor, 3 Corte, 4 Conectores, 5 Textura, 8 Personagens, 11 Low poly; também consertar malha (bloco 1.11), conferir suporte e guia de montagem |
+| **Mapas** | Escolher um lugar e gerar o relevo | 13 Terreno: relevo, camadas do mapa, quebra-cabeça, quadro do "primeiro lar", rota do Strava |
+| **Balcão** | Pedidos rápidos: preencher campos e sair o 3MF, sem mexer em malha; bom para o celular | 6 Chaveiros, 7 Geradores, 12 Modelos da casa; recebe os pacotes de modelo criados no chat (fachada, logo) |
+| **Estúdio** | Fotos de venda e prova digital de qualquer 3MF | 9 Estúdio |
+
+A parte pesada (consertar, fundir por voxels, cortar) fica na Oficina, porque usa a mesma peça aberta, o mesmo histórico e a mesma seleção. O que muda é que ela passa a **carregar só quando é usada**: quem só move e exporta não carrega o conserto forte (bom para o PC de 4 GB).
+
+**Base comum** (escrita uma vez, usada pelos quatro): abrir e gravar 3MF/STL/OBJ/GLB/PLY, pintura do Bambu, filamentos do AMS, a **mesa** (mover, girar, tamanho, placas da A1, arrumar, mesa cheia), visualizador 3D e gestos, histórico de receitas, projetos e camada de armazenamento, modo leve e medidor de memória, visual (botões, gavetas, folha do celular). Depois entram nela: perfis de folga (conectores, caixas, quebra-cabeça), texto e fontes (chaveiro, texto na Oficina, nome na bandeja do mapa), biblioteca de ornamentos (placas e quadros) e as regras fixas da L.Y.K.E (slot 1 do AMS = preto, slot 4 = branco; sem suporte; ímã 8×3 com furo Ø8,3 × 3,2 mm).
+
+**Como os apps conversam:** pelo 3MF, sempre, e por uma **caixa de entrada** na camada de armazenamento: "Abrir na Oficina" ou "Mandar para o Estúdio" leva a peça de um app para outro sem baixar nem subir arquivo (mesmo site = mesmo armazenamento do navegador). Quando o Google Drive entrar, vale para os quatro.
+
+**O que fica fora do app:**
+
+- **Criação no chat do Claude:** fachadas a partir de foto, logo fiel a partir de foto e a primeira versão de cada produto continuam pelas skills (modelagem-3d-lyke, fachadas-lyke, logo-fiel-lyke). Elas dependem de julgamento (o que é relevo, o que simplificar para o bico 0,4, simetria) que um app sem IA não tem. Regra: **cada produto custa IA uma vez só**; o chat entrega o 3MF e o pacote de modelo, e as variações (tamanho, nome, ímã, quadro, lote) saem no app.
+- **Preço e custo:** ficam na **Calculadora 3D** (calc3d), que já existe. O app entrega o tempo e os gramas por cor para ela.
+- **Clientes e pedidos:** ficam no **CRM**.
+
 ## Módulos e funções
 
-Treze módulos, todos ligados pelo histórico e pelo sistema de seleção.
+Treze módulos, ligados pelo histórico e pelo sistema de seleção, repartidos entre os quatro apps (o app de cada um vem no título).
 
-### 1. Seleção (estilo Photoshop)
+### 1. Seleção (estilo Photoshop) — Oficina
 
 - **Varinha mágica 3D** por cor, por ângulo (tolerância em graus) ou por casca; opção Contíguo; Shift soma, Alt subtrai.
 - **Só faces visíveis** ligado por padrão: nunca pega o que está escondido dentro da peça.
@@ -111,7 +134,7 @@ Treze módulos, todos ligados pelo histórico e pelo sistema de seleção.
 - Contorno animado na borda e contador de área em cm².
 - Atalhos: W varinha, L laço, B pincel, G balde, I conta-gotas, \[ \] tamanho, Ctrl+Shift+I inverter, Ctrl+D desmarcar.
 
-### 2. Cor e pintura
+### 2. Cor e pintura — Oficina
 
 - **Decodificar a pintura do Bambu:** cada triângulo pintado vira os sub-triângulos reais, para o contorno do sorriso existir na malha.
 - **Separar por cor como incrustação:** a região vira uma camada de profundidade *d* (1 a 1,2 mm), cortada pelo corpo original; o branco ganha só um rebaixo.
@@ -121,7 +144,7 @@ Treze módulos, todos ligados pelo histórico e pelo sistema de seleção.
 - Textura → AMS: modelo GLB/OBJ texturizado vira 3MF pintado em até 4 cores.
 - Otimizador de purga e modo marchetaria (pintura vira peças que se encaixam).
 
-### 3. Corte
+### 3. Corte — Oficina
 
 - **Clique e corte:** clica na peça, o plano aparece alinhado; rodinha move, Enter corta.
 - **Sugestões automáticas** nos pontos estreitos (pescoço, cintura, base).
@@ -135,7 +158,7 @@ Treze módulos, todos ligados pelo histórico e pelo sistema de seleção.
 
 **Pôr de pé** (modo do corte): acha as solas, nivela o modelo pelo plano que toca as duas, corta o mínimo para ficar firme e mostra a estabilidade pelo centro de massa e o ângulo até tombar. O desenho da sola pode ser removido, mantido num corte raso, virar cor para o AMS ou gravação de 0,4 mm; sem cortar, há base unindo os pés ou furo para peso.
 
-### 4. Conectores
+### 4. Conectores — Oficina
 
 - Painel **"Conectores desta emenda"** abre logo após cada corte, já com sugestão.
 - **Biscoito em arco** (prioridade): solto e impresso deitado, ou lingueta integrada; profundidade com reservatório de cola de 0,3 a 0,5 mm, folga de 0,15 a 0,2 mm, canaletas para a cola, chanfro na entrada, biscoitos extras na placa.
@@ -144,7 +167,7 @@ Treze módulos, todos ligados pelo histórico e pelo sistema de seleção.
 - Parede mínima de 1,2 mm; se não couber, sugere tala.
 - Perfis de folga por filamento com peça de teste; prévia em raio-X; "usar em todos os cortes".
 
-### 5. Textura (no lugar do BumpMesh)
+### 5. Textura (no lugar do BumpMesh) — Oficina
 
 - Texturas procedurais (madeira, pedra, couro, tecido, grip, hexágono, escamas), fotos próprias como relevo e monograma L.Y.K.E.
 - Projeções triplanar, caixa, cilíndrica, esférica, planar e modo adesivo.
@@ -152,19 +175,23 @@ Treze módulos, todos ligados pelo histórico e pelo sistema de seleção.
 - Camadas com modos de mistura; profundidade em mm limitada pela espessura; modo sem suporte; aviso de detalhe menor que o bico.
 - Prévia na placa de vídeo; malha real só na exportação; placa de amostras numeradas para a feira.
 
-### 6. Chaveiros e personalização
+### 6. Chaveiros e personalização — Balcão (o texto e a argola aplicados num modelo qualquer ficam na Oficina)
 
 - Nome com contorno automático, borda ajustável e fontes livres.
 - Logo PNG/SVG para chaveiro de 2 a 4 cores; QR code, ímã, abridor, clicker, textura no fundo.
 - **Lote:** lista de nomes vira placa cheia ou um arquivo por criança.
 - Texto em relevo sobre superfície curva, argola ou furo para cordão em qualquer modelo, base com nome, carimbo L.Y.K.E embaixo.
-- Preço na hora pela tabela de chaveiros.
+- **Medalhas** (ideia de 26/11/2026): medalhas de corrida em lote para eventos, igrejas e escolas (duas cores, passagem para a fita de cetim) e medalha pequena com logo e cordão, como brinde de marca.
+- Logo vinda da skill logo-fiel-lyke (SVG já limpo) vira chaveiro ou medalha em lote.
+- Preço: tempo e gramas por cor vão para a Calculadora 3D (o preço não é refeito no app).
 
-### 7. Geradores
+### 7. Geradores — Balcão
 
 - Organizadores de gaveta, caixas com tampa deslizante ou de encaixe, divisórias, etiqueta em relevo, expositores para a feira.
+- **Caixa de coração "eu te amo"** (porta-bombom) com tampa de letras em relevo, versão própria com frase ou nome (ideia de 26/11/2026).
+- **Casa térrea e sobrado com medidas ajustáveis** (como o prédio paramétrico da skill fachadas-lyke): corpo em pé numa cor, telhado e janelas encaixados em outra, sem troca de cor camada a camada.
 
-### 8. Personagens
+### 8. Personagens — Oficina
 
 - **Kit de personagem:** pino de pescoço padrão L.Y.K.E (junta de bola com medida fixa), cabeças e acessórios trocáveis, corpos base próprios.
 - Ajuste de proporções por região (alongar, engrossar ou encurtar braços e pernas) e pose simples girando as partes nas juntas.
@@ -173,7 +200,7 @@ Treze módulos, todos ligados pelo histórico e pelo sistema de seleção.
 - Cortes não planos e oco com nervuras e furo de dreno.
 - Geração por IA a partir de foto fica fora do app; usar STLAI ou outro serviço só para essa etapa.
 
-### 9. Estúdio (fotos de venda)
+### 9. Estúdio (fotos de venda) — Estúdio
 
 - Render com as cores do 3MF e materiais de filamento (fosco, silk, metalizado, translúcido).
 - Linhas de camada simuladas, presets de luz de estúdio, modo foto realista.
@@ -181,15 +208,16 @@ Treze módulos, todos ligados pelo histórico e pelo sistema de seleção.
 - Marca d'água L.Y.K.E + WhatsApp, card de catálogo com preço, grade de variações de cor.
 - Giro 360° em vídeo ou GIF, vista explodida animada.
 - **Prova digital** para o cliente aprovar antes de imprimir, inclusive em lote.
+- Fotos prontas para o Catálogo L.Y.K.E 3D (página já existente no Claude).
 
-### 10. Produção
+### 10. Produção — repartida
 
-- Arranjo automático nas placas da A1, inclusive para pedidos de muitas unidades.
-- Custo: estimativa rápida pelo volume e leitura do 3MF já fatiado pelo Bambu (gramas e tempo exatos).
-- Guia de montagem em PDF com numeração das partes.
-- Mapa de balanço e orientação automática. (O reparo de malha e o mapa de espessura subiram para o bloco 1.11.)
+- Arranjo automático nas placas da A1, inclusive para pedidos de muitas unidades, e mesa cheia com faixa para a torre de limpeza (**base comum**, a mesa).
+- Custo: estimativa rápida pelo volume e leitura do 3MF já fatiado pelo Bambu (gramas e tempo exatos), enviados para a Calculadora 3D (**Balcão**).
+- Guia de montagem em PDF com numeração das partes (**Oficina**).
+- **Conferir suporte** (regra do Yuri: toda peça imprime sem suporte; nada virado para baixo mais deitado que 45°, fora a mesa), mapa de balanço e orientação automática (**Oficina**). (O reparo de malha e o mapa de espessura subiram para o bloco 1.11.)
 
-### 11. Estilizar (low poly)
+### 11. Estilizar (low poly) — Oficina
 
 - Reduz qualquer modelo a 100 a 5.000 faces planas, mantendo silhueta, simetria e detalhes protegidos com a varinha.
 - Estilos: facetado clássico, triângulos uniformes, cristal e aramado (com checagem de espessura das hastes).
@@ -197,15 +225,17 @@ Treze módulos, todos ligados pelo histórico e pelo sistema de seleção.
 - Base plana ou pedestal com nome; mais tarde, estilo voxel.
 - Usa o mesmo simplificador do modo leve, então deixa o modelo mais leve.
 
-### 12. Biblioteca de modelos da casa
+### 12. Biblioteca de modelos da casa — Balcão
 
 - Os produtos fixos da L.Y.K.E viram modelos com campos editáveis: nome, frase, tamanho, cores, fonte.
 - **Cada produto custa IA uma vez só:** é criado numa conversa com o Claude, que entrega o 3MF e o pacote de modelo para o app; as variações saem no app, sem IA.
 - Cada modelo guarda as medidas e folgas testadas, as cores padrão e o preço.
 - Primeiros modelos: chaveiro com nome, miçanga de letra, passador, placa de versículo com moldura 21×21, quadro de palavra vazada, ímã 5×5, polaroid, porta-photocard e caixas.
+- Ideias de 26/11/2026 (planilha "Ideias de produtos 3D"): **ornamentos para as placas** (borboleta, pombo, cruz, laço, cordão de três dobras, data), **porta-foto de 3 fotos "FAMÍLIA"** (com versão de Natal), **quadro luminoso com versículo em espiral** (vazado, com passagem para LED), **quadro de camisa** 12×18 (time local ou camisa genérica; sem escudo e patrocinador de marca registrada).
+- **Fachadas e logos feitas no chat** chegam como pacote de modelo: a fachada vira ímã de geladeira, quadro emoldurado ou miniatura, em vários tamanhos e com a faixa do nome editável, sem gastar IA de novo.
 - Importar e exportar modelos, com cópia de segurança no repositório do GitHub.
 
-### 13. Terreno (quebra-cabeça topográfico)
+### 13. Terreno (quebra-cabeça topográfico) — Mapas
 
 - Escolher um lugar no mapa (busca, retângulo, círculo ou contorno de município) e gerar o relevo real.
 - Relevo do [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles), gratuito e sem chave, com crédito obrigatório; resolução de cerca de 12 a 30 m, então funciona melhor para serras, litoral e regiões.
@@ -222,6 +252,7 @@ Treze módulos, todos ligados pelo histórico e pelo sistema de seleção.
 - Litoral fechado corretamente em baías e ilhas; mar plano em azul.
 - Filtro automático de detalhes menores do que o bico imprime; exagero do relevo de 10 a 500%.
 - Marcador de ponto (coração ou pino) num local escolhido.
+- **Rota do Strava** (arquivo GPX) em vermelho sobre o relevo, em hexágono, com distância, tempo e elevação na borda (ideia de 26/11/2026).
 - Saída 2D opcional: pôster de curvas de nível em PNG ou SVG.
 
 **Produto novo:** quadro de mapa em relevo dentro da moldura padrão 21×21, com o local do casamento ou da casa marcado.
@@ -230,16 +261,18 @@ Treze módulos, todos ligados pelo histórico e pelo sistema de seleção.
 
 Oito fases. A fase 1 resolve as maiores frustrações com o split3mf, e as fases 2 e 3 (divisão, conectores e cor) vêm antes dos chaveiros, por serem a prioridade.
 
-| Fase | O que entra | Já serve para |
-| --- | --- | --- |
-| 1. Fundação | Modo leve como regra; histórico de operações; abrir e exportar 3MF com a pintura do Bambu decodificada; seleção (varinha, laço, só visível, seleções salvas); recortar pela cor; corte por clique e por comando; pôr de pé; separar por cor como incrustação; cor suave (modelos coloridos e varinha com tolerância); arrumar a mesa; consertar malha (Meshy, Tripo) | Separar olhos e sorriso sem pegar o branco; cortes simples; separar modelos com cor suave; usar modelos de IA sem consertar fora do app |
-| 2. Divisão e conectores | Painel de conectores; biscoito em arco e pino; perfis de folga; sugestões automáticas e "separar isto"; divisão otimizada para a A1 com numeração; rabo de andorinha, ímã, degrau e tala; dividir automático com receitas | Peças grandes como o arco montadas com cola e encaixe |
-| 3. Cor | Pincel inteligente, espelho, substituir cor, paleta; textura → AMS; otimizador de purga; marchetaria | Colorir qualquer modelo e economizar filamento |
-| 4. Chaveiros, Biblioteca e Estúdio básico | Nome com contorno, logo, lote de nomes, QR, ímã e furo para cordão, preço; biblioteca de modelos da casa; low poly com cor por faceta; PNG transparente, luz, marca d'água, formatos do Instagram, prova digital | Pedidos repetidos sem gastar IA; vender e mandar prova ao cliente |
-| 5. Textura | Procedurais, projeções, máscara por cor, camadas, limite por espessura, modo sem suporte, placa de amostras | Grip, madeira e pedra nos produtos |
-| 6. Geradores | Caixas, organizadores, divisórias, expositores, vasos low poly; Terreno (quebra-cabeça topográfico) | Embalagens e estrutura da feira |
-| 7. Personagens | Kit de personagem (pino de pescoço padrão, troca de partes, proporções, pose); segmentação por anatomia, articulações, faca com curva livre, oco com nervuras | Colecionáveis divididos e articulados |
-| 8. Produção + Estúdio avançado | Arranjo nas placas, custo pelo 3MF fatiado, guia de montagem; render realista, mockups, giro 360°, card de catálogo | Produção em lote e catálogo profissional |
+Com a divisão em apps (14/12/2026), cada fase pertence a um app. Antes da fase 2 entra o **bloco 1.12, arrumação em apps**. As fases da Oficina continuam a numeração de hoje (v0.2, v0.3…); Mapas, Balcão e Estúdio ganham versão própria quando começarem (v0.0.1 de cada um). Como os apps são separados, uma fase do Balcão, do Estúdio ou do Mapas pode ser adiantada sem esperar as fases da Oficina, quando o Yuri pedir.
+
+| Fase | App | O que entra | Já serve para |
+| --- | --- | --- | --- |
+| 1. Fundação | Oficina e base comum | Modo leve como regra; histórico de operações; abrir e exportar 3MF com a pintura do Bambu decodificada; seleção (varinha, laço, só visível, seleções salvas); recortar pela cor; corte por clique e por comando; pôr de pé; separar por cor como incrustação; cor suave (modelos coloridos e varinha com tolerância); arrumar a mesa; consertar malha (Meshy, Tripo) | Separar olhos e sorriso sem pegar o branco; cortes simples; separar modelos com cor suave; usar modelos de IA sem consertar fora do app |
+| 2. Divisão e conectores | Oficina | Painel de conectores; biscoito em arco e pino; perfis de folga; sugestões automáticas e "separar isto"; divisão otimizada para a A1 com numeração; rabo de andorinha, ímã, degrau e tala; dividir automático com receitas | Peças grandes como o arco montadas com cola e encaixe |
+| 3. Cor | Oficina | Pincel inteligente, espelho, substituir cor, paleta; textura → AMS; otimizador de purga; marchetaria | Colorir qualquer modelo e economizar filamento |
+| 4. Chaveiros, Biblioteca e Estúdio básico | Balcão, Estúdio (low poly na Oficina) | Nome com contorno, logo, lote de nomes, QR, ímã e furo para cordão, medalhas, tempo e gramas para a Calculadora 3D; biblioteca de modelos da casa (pacote de modelo vindo do chat); low poly com cor por faceta; PNG transparente, luz, marca d'água, formatos do Instagram, prova digital | Pedidos repetidos sem gastar IA; vender e mandar prova ao cliente |
+| 5. Textura | Oficina | Procedurais, projeções, máscara por cor, camadas, limite por espessura, modo sem suporte, placa de amostras | Grip, madeira e pedra nos produtos |
+| 6. Geradores e Mapas | Balcão, Mapas | Caixas, organizadores, divisórias, expositores, vasos low poly, caixa de coração, casa térrea e sobrado; Terreno (quebra-cabeça topográfico, primeiro lar, rota do Strava) | Embalagens e estrutura da feira |
+| 7. Personagens | Oficina | Kit de personagem (pino de pescoço padrão, troca de partes, proporções, pose); segmentação por anatomia, articulações, faca com curva livre, oco com nervuras | Colecionáveis divididos e articulados |
+| 8. Produção + Estúdio avançado | Oficina, Balcão, Estúdio | Arranjo nas placas, custo pelo 3MF fatiado, guia de montagem; render realista, mockups, giro 360°, card de catálogo | Produção em lote e catálogo profissional |
 
 ## Plano de implementação
 
@@ -265,6 +298,25 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 | `js/workers/` | Processamento pesado fora da tela |
 | `assets/` | Fontes livres, presets de textura, logo L.Y.K.E |
 | `testes/` | Modelos de referência e testes automáticos |
+
+Depois do bloco 1.12 (arrumação em apps), a estrutura passa a ser:
+
+| Pasta | O que guarda |
+| --- | --- |
+| `index.html` | Tela inicial: escolher o app |
+| `oficina.html`, `mapas.html`, `balcao.html`, `estudio.html` | Uma página por app (as três últimas entram quando cada app começar) |
+| `css/base.css`, `css/<app>.css` | Visual comum e o de cada app |
+| `js/config.js` | Configurações (versões, bibliotecas, ID do Google vazio) |
+| `js/base/` | Base comum: malha, projeto, histórico, armazenamento e caixa de entrada, capacidade e memória, pintura |
+| `js/base/io/` | Leitura e gravação de 3MF, STL, OBJ, GLB, PLY e da pintura do Bambu |
+| `js/base/mesa/` | Operações da mesa: mover, girar, tamanho, placas, arrumar, juntar e separar, renomear, filamento |
+| `js/base/ui/` | Visualizador, gestos, painéis, atalhos, casca do app (cabeçalho, menu de apps, medidor), painéis de peças e histórico |
+| `js/oficina/` | A Oficina: `app.js` (liga as seções), `secoes/` (uma por seção da tela), `nucleo/` (seleção, corte, conserto…), `ops/` (cortar, recortar, incrustar, consertar…), `ui/` (painéis) |
+| `js/mapas/`, `js/balcao/`, `js/estudio/` | Cada app novo, quando começar |
+| `js/workers/` | Processamento pesado fora da tela |
+| `assets/`, `testes/` | Como antes |
+
+Regra da fronteira: a base comum nunca importa nada de um app; um app só importa da base e de si mesmo (um teste confere).
 
 ### Etapa 0 — Preparação
 
@@ -328,7 +380,18 @@ Regras do bloco: o conserto **nunca** muda nada sem mostrar antes (antes e depoi
 
 Pronto quando (bloco): um arquivo do Meshy e um do Tripo abrem, são consertados com "Consertar tudo", cortam sem erro e exportam um 3MF que o Bambu Studio abre sem pedir reparo.
 
-### Fase 2 — Divisão e conectores (v0.2)
+### Bloco 1.12 — Arrumação em apps (decidido com o Yuri em 14/12/2026, antes da fase 2)
+
+Prepara a divisão em quatro apps (ver "Divisão em apps") **sem mudar nada do que a Oficina já faz**. Bloco sozinho, com quatro etapas; cada uma tem a própria versão, os próprios testes e o próprio commit; um PR só. Regras: todos os testes que já existem continuam passando a cada etapa; os projetos salvos no navegador, o salvamento automático e o arquivo `.lyke` continuam abrindo; o PWA instalado continua funcionando (mesmo endereço, mesmo armazenamento).
+
+- [ ] **1.12a Tela inicial e casca comum** (v0.1.10). `index.html` vira a **tela inicial** com os quatro apps em cartões grandes (Oficina ativa; Mapas, Balcão e Estúdio com "em breve") e "Continuar de onde parou" quando houver salvamento automático. A Oficina de hoje passa para `oficina.html`, igualzinha. Botão **Apps** no cabeçalho para voltar ao início. **Caixa de entrada** na camada de armazenamento (guardar um arquivo para outro app e abrir por `oficina.html?abrir=…`), pronta para quando os outros apps chegarem. PWA: service worker com as páginas novas e atalho "Oficina" no ícone instalado. Testes: caixa de entrada (guardar, abrir, apagar), lista do service worker igual aos arquivos que existem, a Oficina abre o smile e o arco como antes.
+- [ ] **1.12b Base comum** (v0.1.11). Os arquivos mudam de pasta, sem mudar o que fazem: o que serve a todos os apps vai para `js/base/` (malha, projeto, histórico, armazenamento, leitores e gravador, pintura do Bambu, visualizador, gestos, painéis e a **mesa**: mover, girar, tamanho, placas, arrumar, juntar e separar); o que é só da Oficina vai para `js/oficina/` (seleção, corte, membrana, recortar, incrustar, linha do corte, consertar, fundir, alisar, espessura e seus painéis). A lista de operações vira um **registro**: a base conhece as operações da mesa e cada app registra as suas, para o histórico refazer qualquer receita. O `css/app.css` se divide em `base.css` e `oficina.css`. Atualiza caminhos nos testes, no worker, no service worker e no CLAUDE.md. Teste novo: **fronteira** (nenhum arquivo da base importa da Oficina).
+- [ ] **1.12c Dividir o app.js** (v0.1.12). O arquivo principal (4.362 linhas) vira `js/oficina/app.js` curto, que só liga as partes, e um arquivo por seção da tela em `js/oficina/secoes/`: abrir e exportar, câmera, seleção, recortar e separar, consertar, conserto forte, corte. As partes da mesa (peças, girar e tamanho, organizar) e de projetos/salvamento automático vão para `js/base/ui/`, para os outros apps usarem. Nenhum botão muda. Teste no navegador passa por cada seção (abrir, selecionar, recortar, cortar, consertar, mover, desfazer, exportar).
+- [ ] **1.12d Carregar só quando usa** (v0.1.13). Hoje a página e o worker carregam todas as operações ao abrir. Passa a ser: a página conhece só a "ficha" de cada operação (nome, se é editável, se é pesada) e baixa o código na primeira vez que a operação é usada; antes de refazer o histórico, o worker carrega só as operações que aparecem nas receitas; os leitores carregam só o do formato aberto; as seções Consertar, Conserto forte e Corte carregam o código ao serem abertas. Medir no perfil do PC de 4 GB, antes e depois, a memória e o tempo para abrir o smile e o arco, e registrar aqui.
+
+Pronto quando: a tela inicial mostra os quatro apps; a Oficina faz tudo o que fazia na v0.1.9 (testes automáticos e o teste no navegador passando, smile e arco abrindo, desfazer, projetos antigos reabrindo, 3MF exportado igual); nenhum arquivo da base depende da Oficina; e a Oficina abre usando menos memória no PC de 4 GB.
+
+### Fase 2 — Divisão e conectores (Oficina, v0.2)
 
 1. Painel de conectores após cada corte; biscoito em arco e pino com posicionamento automático.
 2. Perfis de folga com placa de teste.
@@ -349,7 +412,7 @@ Pronto quando (bloco): um arquivo do Meshy e um do Tripo abrem, são consertados
 
 Pronto quando: o arco rendilhado é dividido, impresso e colado sem desalinhar.
 
-### Fase 3 — Cor (v0.3)
+### Fase 3 — Cor (Oficina, v0.3)
 
 1. Pincel inteligente com borda lisa, balde e espelho.
 2. Conta-gotas, substituir cor e paleta com os filamentos reais (aviso acima de 4 cores).
@@ -360,11 +423,11 @@ Pronto quando: o arco rendilhado é dividido, impresso e colado sem desalinhar.
 
 Pronto quando: um modelo GLB texturizado sai pintado em 4 cores e o otimizador mostra a economia em gramas.
 
-### Fase 4 — Chaveiros, Biblioteca e Estúdio básico (v0.4)
+### Fase 4 — Chaveiros, Biblioteca e Estúdio básico (Balcão e Estúdio, com versão própria; low poly na Oficina)
 
 1. Texto com fontes livres, contorno automático, argola, furo para cordão, base com nome.
 2. Logo PNG/SVG para chaveiro de 2 a 4 cores; QR e ímã.
-3. Lote de nomes e preço pela tabela.
+3. Lote de nomes e medalhas; tempo e gramas por cor para a Calculadora 3D.
 4. Biblioteca de modelos da casa: formato do pacote de modelo e os primeiros modelos.
 5. Low poly com cor por faceta.
 6. Estúdio básico: PNG transparente, luz, cores do 3MF, marca d'água, formatos do Instagram, prova digital.
@@ -376,7 +439,7 @@ Pronto quando: 10 nomes saem numa placa com preço e prova, uma placa de versíc
 | Fase | Versão | Etapas em ordem | Pronto quando |
 | --- | --- | --- | --- |
 | 5. Textura | v0.5 | Procedurais e projeções → máscaras → camadas → limite por espessura e modo sem suporte → placa de amostras | A placa de amostras imprime sem furar paredes |
-| 6. Geradores | v0.6 | Caixas e tampas → organizadores de gaveta → divisórias e etiquetas → expositores → vaso low poly → Terreno (relevo, quebra-cabeça, cor por altitude, bandeja com nome) | Uma caixa com tampa encaixa na primeira impressão e o quebra-cabeça da Serra de Maranguape monta sem forçar |
+| 6. Geradores e Mapas | v0.6 (Balcão e Mapas com versão própria) | Caixas e tampas → organizadores de gaveta → divisórias e etiquetas → expositores → vaso low poly → caixa de coração, casa térrea e sobrado → Mapas: relevo, quebra-cabeça, cor por altitude, bandeja com nome, primeiro lar, rota do Strava | Uma caixa com tampa encaixa na primeira impressão e o quebra-cabeça da Serra de Maranguape monta sem forçar |
 | 7. Personagens | v0.7 | Pino de pescoço padrão e troca de partes → proporções e pose → articulações → segmentação → faca curva e oco | Duas cabeças diferentes encaixam no mesmo corpo |
 | 8. Produção | v1.0 | Arranjo nas placas → custo pelo 3MF fatiado → guia de montagem → render realista e mockups → giro 360° e card de catálogo | Um pedido de 20 unidades sai com placas, custo e fotos |
 
@@ -393,6 +456,7 @@ O maior risco é decodificar a pintura do Bambu; por isso ele é testado na fase
 | Textura → pintura | Precisa subdividir para pegar detalhes, o arquivo cresce | Subdividir só nas fronteiras de cor; orçamento de triângulos |
 | Booleanas em malha quebrada | Corte ou conector falha | Diagnóstico e reparo automático ao abrir (bloco 1.11, antes da fase 2) |
 | Folga dos conectores | Varia com filamento e impressora | Peça de teste e perfil por filamento |
+| Arrumação em apps (bloco 1.12) | Mover e dividir arquivos pode quebrar o que já funciona | Uma etapa por vez, sem mudar comportamento; todos os testes a cada etapa; teste de fronteira; projetos antigos reabrindo |
 
 **Testes de validação**
 
