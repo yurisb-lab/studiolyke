@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VERSAO, CDN } from '../../js/config.js';
+import { VERSAO, VERSAO_BALCAO, CDN } from '../../js/config.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ler = (c) => readFileSync(join(RAIZ, c), 'utf8');
-/** As páginas do site: a tela inicial e um arquivo por app. */
-const PAGINAS = ['index.html', 'oficina.html'];
+/** As páginas do site: a tela inicial e um arquivo por app (cada app com a sua versão). */
+const VERSOES = { 'index.html': VERSAO, 'oficina.html': VERSAO, 'balcao.html': VERSAO_BALCAO };
+const PAGINAS = Object.keys(VERSOES);
 
 function arquivosJs(pasta) {
   const lista = [];
@@ -24,19 +25,23 @@ function arquivosJs(pasta) {
 test('versão igual no config, no service worker e nas páginas', () => {
   const sw = ler('sw.js');
   assert.match(sw, new RegExp(`const VERSAO = '${VERSAO.replaceAll('.', '\\.')}'`));
-  for (const p of PAGINAS) assert.ok(ler(p).includes(`>${VERSAO}<`), `${p} sem a versão ${VERSAO}`);
+  assert.match(sw, new RegExp(`const VERSAO_BALCAO = '${VERSAO_BALCAO.replaceAll('.', '\\.')}'`));
+  for (const p of PAGINAS) assert.ok(ler(p).includes(`>${VERSOES[p]}<`), `${p} sem a versão ${VERSOES[p]}`);
+  assert.ok(ler('index.html').includes(`>${VERSAO_BALCAO}<`), 'cartão do Balcão sem a versão');
 });
 
-test('tela inicial e Oficina: páginas certas no service worker e no manifest', () => {
+test('tela inicial, Oficina e Balcão: páginas certas no service worker e no manifest', () => {
   const sw = ler('sw.js');
   for (const p of PAGINAS) assert.ok(sw.includes(`'${p}'`), `${p} falta no sw.js`);
   for (const css of readdirSync(join(RAIZ, 'css'))) assert.ok(sw.includes(`'css/${css}'`), `css/${css} falta no sw.js`);
   const m = JSON.parse(ler('manifest.webmanifest'));
   assert.ok(m.shortcuts.some((a) => a.url === 'oficina.html'), 'atalho da Oficina no manifest');
+  assert.ok(m.shortcuts.some((a) => a.url === 'balcao.html'), 'atalho do Balcão no manifest');
   for (const a of m.shortcuts) assert.ok(existsSync(join(RAIZ, a.url)), a.url);
   // a tela inicial leva à Oficina e a Oficina volta à tela inicial
   assert.match(ler('index.html'), /href="oficina\.html"/);
-  assert.match(ler('oficina.html'), /<a [^>]*href="\.\/"[^>]*id="botao-apps"/);
+  assert.match(ler('index.html'), /href="balcao\.html"/);
+  for (const p of ['oficina.html', 'balcao.html']) assert.match(ler(p), /<a [^>]*href="\.\/"[^>]*id="botao-apps"/, `${p} sem o botão Apps`);
   // a tela inicial é leve: não carrega o 3D nem a Oficina
   const inicio = ler('js/inicio.js');
   assert.ok(!/three|app\.js|historico|ops\//.test(inicio.replace(/^\s*\/\/.*$/gm, '')), 'inicio.js não importa coisas da Oficina');
@@ -51,6 +56,10 @@ test('service worker guarda todos os arquivos do app (para funcionar offline)', 
   const lista = [...sw.matchAll(/^\s+'([^']+)',$/gm)].map((m) => m[1]).filter((c) => !c.startsWith('http'));
   for (const c of lista) if (c !== './') assert.ok(existsSync(join(RAIZ, c)), `${c} não existe`);
   for (const js of arquivosJs('js')) assert.ok(lista.includes(js), `${js} falta no sw.js`);
+  // as fontes do Balcão também (o chaveiro sai sem internet)
+  for (const f of readdirSync(join(RAIZ, 'assets', 'fontes')).filter((n) => n.endsWith('.ttf'))) {
+    assert.ok(lista.includes(`assets/fontes/${f}`), `assets/fontes/${f} falta no sw.js`);
+  }
 });
 
 test('manifest válido com ícones que existem', () => {

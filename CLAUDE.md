@@ -61,18 +61,21 @@ App web do Yuri (L.Y.K.E 3D, Pacatuba-CE) para dividir, conectar, pintar, textur
 ## Estrutura do repositório
 
 ```
-index.html   tela inicial (escolher o app); oficina.html = a Oficina (o editor)
-css/         base.css (comum a todos os apps) + um por app (inicio.css, oficina.css)
+index.html   tela inicial (escolher o app); oficina.html = a Oficina (o editor);
+             balcao.html = o Balcão (chaveiros e pedidos rápidos, versão própria)
+css/         base.css (comum a todos os apps) + um por app (inicio.css, oficina.css, balcao.css)
 js/config.js configurações (ex.: ID de cliente do Google, vazio por enquanto)
 js/inicio.js tela inicial
 js/base/     comum a todos os apps: malha, projeto, histórico, armazenamento, caixa de
-             entrada, pintura, capacidade, memória, registro de operações (operacoes.js)
+             entrada, pintura, capacidade, memória, registro de operações (operacoes.js),
+             fontes, formas 2D (texto em contornos) e extrusão
 js/base/io/  3MF, STL, OBJ, GLB, PLY, pintura do Bambu
 js/base/mesa/ operações da mesa (mover, girar, tamanho, placas, organizar, filamento…)
 js/base/ui/  visualizador, gestos, painéis, atalhos, painéis de peças e histórico
 js/oficina/  a Oficina: app.js, operacoes.js (registra as dela), nucleo/ (seleção,
              corte, conserto…), ops/ (uma operação por arquivo), ui/, workers/
-js/mapas/, js/balcao/, js/estudio/  os outros apps, quando começarem
+js/balcao/   o Balcão: app.js, chaveiro.js, padroes.js
+js/mapas/, js/estudio/  os outros apps, quando começarem
 assets/      fontes livres, presets, logo
 testes/      testes automáticos + testes/modelos/ (arquivos de referência)
 docs/PLANO.md

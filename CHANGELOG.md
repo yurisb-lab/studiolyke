@@ -1,5 +1,33 @@
 # Mudanças
 
+## Balcão v0.0.2 — Etapa 4.1b: acabamento do chaveiro (16/12/2026)
+
+- **Estilo** do pedido, logo no começo:
+  - **Letras em relevo** (como antes): letras 1 mm acima da base;
+  - **Letras embutidas**: as letras ficam rentes, num rebaixo da base; o topo sai liso e a cor muda só nas últimas camadas (o campo "Fundo das letras embutidas" diz a profundidade; sobra pelo menos 0,8 mm de base embaixo, com aviso se precisar);
+  - **Nome de mesa**: as letras ficam em pé (5 mm de grossura, ajustável) sobre um trilho, numa base deitada de cantos redondos, funda o bastante para ficar de pé (pelo menos 10 mm). Acentos, til e pingos ganham uma perninha fina até a letra de baixo, para não ficarem soltos no ar. Sem furo. O arquivo sai como `Nome_de_mesa_<nome>.3mf`.
+- **Traços finos para o bico de 0,4 mm**: quando alguma parte das letras tem menos de 0,5 mm (acontece nas cursivas finas em tamanho pequeno, como Kaushan Script com 8 mm), aparece um aviso. A opção **Engrossar traços finos** engrossa só essas partes, sem mexer no resto da letra; a prévia mostra quantos traços foram engrossados.
+- **Guardados**: o botão **Guardar este** guarda o pedido pelo nome (nome + estilo); a lista mostra a fonte e o tamanho, um toque abre igualzinho e o × apaga. Ficam no aparelho (na mesma camada de armazenamento dos projetos, que depois vai para o Google Drive) e não aparecem na lista de projetos da Oficina.
+- **Conserto:** em alguns nomes compridos com certas fontes (Chewy, Grand Hotel), a v0.0.1 podia sair com uma frestinha na malha das letras onde três pontos ficavam alinhados, ou onde um furo da letra encostava no contorno num ponto só. A extrusão agora divide a parede e a tampa nesses pontos e abre o ponto de encosto (2 µm, não aparece na impressão). Conferido com 1.344 combinações (12 fontes × 3 estilos × 4 tamanhos × 3 furos × engrossar, com acentos): todas fechadas.
+- Testes novos em `balcao.test.mjs` (extrusão com pontos alinhados e furo encostando, traços finos e engrossar, letras embutidas nas 12 fontes, nome de mesa nas 12 fontes com volume e apoio, 3MF do nome de mesa) e no navegador (estilos, aviso e engrossar, nome de mesa exportado, guardar/abrir/recarregar/apagar, embutido aberto na Oficina sem aviso de malha, alvos de 44 px no S23 Ultra).
+
+## Balcão v0.0.1 — Etapa 4.1a: chaveiro com nome (16/12/2026)
+
+- **Balcão** abre na tela inicial (o cartão deixou de ser "em breve") e no atalho "Balcão" do ícone instalado. É o app dos pedidos rápidos: preencher e sair o 3MF.
+- **Chaveiro com nome:**
+  - digite o nome e escolha uma das **12 fontes livres** (Pacifico, Lobster, Kaushan Script, Grand Hotel, Titan One, Lilita One, Sniglet, Chewy, Luckiest Guy, Righteous, Bebas Neue, Anton), cada uma com a amostra no próprio nome; todas têm acento e ç;
+  - **tamanho** pela altura das maiúsculas (padrão 14 mm) ou pelo **comprimento total** (o app acerta a altura das letras para dar a medida pedida);
+  - **contorno automático** em volta das letras (borda de 2,5 mm), cheio por dentro: o miolo do "o" e os pingos e acentos ficam presos na base; nome com espaço ganha uma barrinha por trás para não sair em dois pedaços;
+  - **argola** à esquerda, à direita ou em cima, **furo para cordão** dentro da base, ou sem furo; furo de 4 mm com anel de 2 mm e pelo menos 1,2 mm de parede até as letras (avisa se não der);
+  - **duas cores**: base de 3 mm no filamento 1 (preto) e letras 1 mm acima no filamento 4 (branco), como duas partes do mesmo objeto; dá para trocar os filamentos (avisa se ficarem iguais);
+  - **ajustes finos**: borda, espessura da base, altura das letras, espaço entre as letras e anel do furo.
+- **Prévia 3D** com as medidas (comprimento × altura × espessura) que se refaz enquanto digita.
+- **Exportar 3MF** pronto para o Bambu Studio (com a configuração da A1 e os 4 filamentos do AMS) ou **Abrir na Oficina** (pela caixa de entrada) para mexer mais.
+- O último chaveiro fica guardado: reabrir o Balcão volta nele. Funciona sem internet (fontes e bibliotecas guardadas).
+- Feito para PC e celular: no celular a prévia fica em cima, o formulário embaixo e os botões Exportar e Abrir na Oficina na barra de baixo, com alvos de 44 px.
+- Por dentro: na base comum, `js/base/fontes.js` (catálogo das fontes), `js/base/formas2d.js` (texto em contornos, união, borda e furos) e `js/base/extrudar.js` (sólido fechado a partir dos contornos), para placas, medalhas e o Mapas usarem depois. Bibliotecas novas: opentype.js 1.3.4 (MIT) e clipper2-ts 3.0.0 (Boost). O `baixar` do 3MF foi para `js/base/ui/baixar.js`.
+- Testes novos: `testes/unidade/balcao.test.mjs` (formas 2D, extrusão fechada com o volume certo, as 12 fontes com acento, altura das maiúsculas, as 12 fontes × 5 tipos de furo com malha fechada, base inteira e parede do furo, medida pelo comprimento, receita fora dos limites, 3MF reaberto com 2 partes e os 4 filamentos) e, no navegador, o Balcão no PC de 4 GB e no S23 Ultra (prévia, fonte, furo, cor, exportar, reabrir, abrir na Oficina, alvos de 44 px) e sem internet.
+
 ## v0.1.13 — Etapa 1.12d: carregar só quando usa (16/12/2026)
 
 - Arrumação por dentro, **sem mudar nada na tela**: a Oficina baixa menos código ao abrir.

@@ -4,18 +4,28 @@
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
 const VERSAO = 'v0.1.13'; // igual a js/config.js (um teste confere)
-const CACHE_APP = `fatiador-app-${VERSAO}`;
+const VERSAO_BALCAO = 'v0.0.2'; // idem
+const CACHE_APP = `fatiador-app-${VERSAO}-balcao-${VERSAO_BALCAO}`;
 const CACHE_CDN = 'fatiador-cdn';
 
 const ARQUIVOS_APP = [
   './',
   'index.html',
   'oficina.html',
+  'balcao.html',
   'manifest.webmanifest',
   'css/base.css',
   'css/inicio.css',
   'css/oficina.css',
+  'css/balcao.css',
   'js/inicio.js',
+  'js/balcao/app.js',
+  'js/balcao/chaveiro.js',
+  'js/balcao/padroes.js',
+  'js/base/fontes.js',
+  'js/base/formas2d.js',
+  'js/base/extrudar.js',
+  'js/base/ui/baixar.js',
   'js/oficina/app.js',
   'js/oficina/estado.js',
   'js/oficina/secoes/abrir.js',
@@ -111,6 +121,18 @@ const ARQUIVOS_APP = [
   'js/oficina/workers/carregar.js',
   'assets/presets/projeto-a1.json',
   'assets/icones/icone.svg',
+  'assets/fontes/Anton-Regular.ttf',
+  'assets/fontes/BebasNeue-Regular.ttf',
+  'assets/fontes/Chewy-Regular.ttf',
+  'assets/fontes/GrandHotel-Regular.ttf',
+  'assets/fontes/KaushanScript-Regular.ttf',
+  'assets/fontes/LilitaOne-Regular.ttf',
+  'assets/fontes/Lobster-Regular.ttf',
+  'assets/fontes/LuckiestGuy-Regular.ttf',
+  'assets/fontes/Pacifico-Regular.ttf',
+  'assets/fontes/Righteous-Regular.ttf',
+  'assets/fontes/Sniglet-ExtraBold.ttf',
+  'assets/fontes/TitanOne-Regular.ttf',
   'assets/icones/icone-192.png',
   'assets/icones/icone-512.png',
   'assets/icones/icone-maskable-512.png',
@@ -125,6 +147,8 @@ const ARQUIVOS_CDN = [
   'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js',
   'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.js',
   'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.wasm',
+  'https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.module.js',
+  'https://cdn.jsdelivr.net/npm/clipper2-ts@3.0.0/dist/clipper2.min.mjs',
 ];
 
 self.addEventListener('install', (e) => {

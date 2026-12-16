@@ -1,7 +1,10 @@
 // Configurações gerais do Fatiador L.Y.K.E 3D.
 // Nenhum segredo fica aqui (nem em lugar nenhum do código).
 
-export const VERSAO = 'v0.1.13';
+export const VERSAO = 'v0.1.13'; // a Oficina
+
+// Cada app tem a própria versão (a Oficina segue a numeração de antes, em VERSAO).
+export const VERSAO_BALCAO = 'v0.0.2';
 
 // Bibliotecas pelo CDN, sempre com versão fixa.
 // O importmap do index.html usa os mesmos endereços; os Web Workers não enxergam
@@ -19,6 +22,9 @@ export const CDN = {
   // conserto forte (1.11c): união das partes (Apache 2.0), carregada só quando é usada
   manifold: 'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.js',
   manifoldWasm: 'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.wasm',
+  // textos em relevo (Balcão): ler as fontes (MIT) e unir/engordar contornos (Boost)
+  opentype: 'https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.module.js',
+  clipper: 'https://cdn.jsdelivr.net/npm/clipper2-ts@3.0.0/dist/clipper2.min.mjs',
 };
 
 // Google Drive (para depois): ID de cliente OAuth com escopo drive.file.

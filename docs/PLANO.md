@@ -280,14 +280,15 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 ### Onde estamos e próximo passo *(atualizado em 16/12/2026)*
 
-- **Última versão:** v0.1.13. Feitos: fase 1, blocos 1.10 (arrumar a mesa), 1.11 (consertar malha) e 1.12 (arrumação em apps, PR #17 juntado em 16/12/2026).
+- **Última versão:** Oficina v0.1.13 e **Balcão v0.0.2**. Feitos: fase 1, blocos 1.10 (arrumar a mesa), 1.11 (consertar malha) e 1.12 (arrumação em apps, PR #17 juntado em 16/12/2026). **Bloco 4.1 (chaveiro com nome no Balcão) adiantado a pedido do Yuri e feito** (4.1a e 4.1b).
+- **Falta o Yuri conferir o bloco 4.1** no PC de 4 GB e no S23 Ultra: cartão do Balcão, chaveiro com nome nas fontes, furos e cores, letras embutidas, nome de mesa, aviso de traço fino, guardados, exportar e abrir no Bambu Studio, abrir na Oficina, e imprimir um chaveiro de teste (argola, parede do furo, letras na segunda cor). As próximas partes do Balcão (4.2 logo/QR/ímã, 4.3 lote e medalhas, 4.4 modelos da casa) só quando ele pedir.
 - **Falta o Yuri conferir o bloco 1.12** no PC de 4 GB e no S23 Ultra: tela inicial com os 4 cartões, Oficina pelo cartão, botão Apps, "Continuar de onde parou", atalho "Oficina" no ícone instalado, e cortar, consertar, alisar, incrustar e desfazer funcionando como antes. Se algo falhar, conserta-se antes de seguir.
-- **Próximo bloco: Fase 2, etapa 2.1** (painel de conectores depois de cada corte; biscoito em arco e pino com posicionamento automático), que vira a v0.1.14. É etapa pesada, vai sozinha num bloco. Depois seguem 2.2 (perfis de folga com placa de teste), 2.3, 2.4, 2.5 e 2.6 (dividir automático com receitas), na ordem da Fase 2 abaixo; a v0.2 sai no fim da fase.
+- **Depois do bloco 4.1, volta a Fase 2, etapa 2.1** (painel de conectores depois de cada corte; biscoito em arco e pino com posicionamento automático), que vira a v0.1.14. É etapa pesada, vai sozinha num bloco. Depois seguem 2.2 (perfis de folga com placa de teste), 2.3, 2.4, 2.5 e 2.6 (dividir automático com receitas), na ordem da Fase 2 abaixo; a v0.2 sai no fim da fase.
 - **Na próxima sessão**, o Claude Code lê este plano, apresenta o plano do bloco e espera o OK do Yuri antes de escrever código.
 - **Pendências guardadas (só quando precisar):**
   - Peças, girar e tamanho, organizar e projetos ainda moram em `js/oficina/secoes/`. Vão para `js/base/ui/` quando o segundo app (Balcão ou Mapas) começar.
   - O núcleo do corte ainda carrega ao abrir a Oficina. Separar a parte que a tela usa fora do modo corte (deitar numa face, plano do corte) se a memória no PC de 4 GB voltar a apertar.
-  - Mapas, Balcão e Estúdio aparecem como "em breve" na tela inicial; cada um ganha `mapas.html`, `balcao.html` ou `estudio.html` e versão própria (v0.0.1) quando o Yuri pedir.
+  - Mapas e Estúdio aparecem como "em breve" na tela inicial; cada um ganha `mapas.html` ou `estudio.html` e versão própria (v0.0.1) quando o Yuri pedir.
 
 ### Como vamos trabalhar
 
@@ -437,7 +438,9 @@ Pronto quando: um modelo GLB texturizado sai pintado em 4 cores e o otimizador m
 
 ### Fase 4 — Chaveiros, Biblioteca e Estúdio básico (Balcão e Estúdio, com versão própria; low poly na Oficina)
 
-1. Texto com fontes livres, contorno automático, argola, furo para cordão, base com nome.
+1. Texto com fontes livres, contorno automático, argola, furo para cordão, base com nome. Vai em duas partes (bloco 4.1, adiantado a pedido do Yuri antes da Fase 2):
+   - [x] **4.1a Chaveiro com nome** (Balcão v0.0.1). `balcao.html` com o cartão ativo na tela inicial e o atalho "Balcão" no ícone instalado. Nome + 12 fontes livres guardadas no app (cursivas, redondas e altas, todas com acento), tamanho pela altura das maiúsculas (padrão 14 mm) ou pelo comprimento total, contorno automático cheio (borda 2,5 mm; pingos e acentos presos; nome com espaço ganha uma barrinha por trás), argola à esquerda, à direita ou em cima, furo para cordão ou sem furo (furo Ø4 mm com anel de 2 mm, parede mínima 1,2 mm até as letras). Base de 3 mm no filamento 1 e letras +1 mm no filamento 4: duas partes do mesmo objeto. Prévia 3D com as medidas, exportar 3MF para o Bambu Studio ou abrir na Oficina pela caixa de entrada. O último chaveiro fica guardado; funciona sem internet. *Feito em 16/12/2026:* `js/base/fontes.js`, `js/base/formas2d.js` (texto em contornos, união, borda e furos com o Clipper2) e `js/base/extrudar.js` (sólido fechado a partir dos contornos) ficaram na base, para placas, medalhas e Mapas usarem depois; o chaveiro em `js/balcao/`. **Mudança:** o Clipper2 é o port `clipper2-ts` 3.0.0 (Boost); o `clipper2-js` 1.2.4 tinha um erro no contorno (cantos errados) e foi trocado antes de entrar.
+   - [x] **4.1b Acabamento** (Balcão v0.0.2). Aviso de traço fino para o bico 0,4 com "engrossar", letras embutidas (rentes), nome de mesa (letras em pé numa base) e guardar/abrir chaveiros pelo nome. *Feito em 16/12/2026:* traço fino = parte com menos de 0,5 mm (`partesFinas` em `js/base/formas2d.js`), "Engrossar traços finos" engrossa só essas partes; letras embutidas num rebaixo (topo liso); nome de mesa com as letras em pé sobre um trilho, perninhas ligando acentos e pingos, base de pelo menos 10 mm de fundo; guardados na coleção `projetos` com chaves `__balcao:<estilo>:<nome>` (a lista da Oficina esconde as chaves com `__`). A extrusão passou a dividir parede e tampa em pontos alinhados e a abrir pontos onde um furo encosta no contorno (conserto de frestas raras da v0.0.1).
 2. Logo PNG/SVG para chaveiro de 2 a 4 cores; QR e ímã.
 3. Lote de nomes e medalhas; tempo e gramas por cor para a Calculadora 3D.
 4. Biblioteca de modelos da casa: formato do pacote de modelo e os primeiros modelos.
