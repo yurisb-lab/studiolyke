@@ -51,7 +51,8 @@ export function renderizarCorte(el, s) {
   const c = s.corte;
   const o = c.opcoes;
   if (!s.temModelo) {
-    el.innerHTML = '<p class="dica">Abra uma peça para cortar.</p>';
+    // sem modelo: os perfis de folga e a placa de teste continuam à mão (2.2b)
+    el.innerHTML = `<p class="dica">Abra uma peça para cortar.</p>${s.folga ? htmlDaFolga(s.folga) : ''}`;
     return;
   }
   const pecas = `<label class="campo-linha"><span>Peça</span><select id="corte-objeto" class="seletor-filamento">
@@ -115,7 +116,7 @@ export function renderizarCorte(el, s) {
       ${segmento('corte-modo', 'plano', c.ativo ? c.modo : '', '✂ Plano', 'Cortar com um plano (C): toque na peça')}
       ${segmento('corte-modo', 'pe', c.ativo ? c.modo : '', 'Pôr de pé', 'Nivela pelas solas e corta o mínimo para ficar firme')}
     </div>
-    ${c.ativo ? pecas : '<p class="dica">"✂ Plano": toque na peça e o plano aparece ali. "Pôr de pé": nivela a peça pelas solas.</p>'}
+    ${c.ativo ? pecas : `<p class="dica">"✂ Plano": toque na peça e o plano aparece ali. "Pôr de pé": nivela a peça pelas solas.</p>${s.folga ? htmlDaFolga(s.folga) : ''}`}
     ${plano}
     ${c.ativo && c.modo === 'plano' ? `
     <div class="segmentos" role="group" aria-label="Depois do corte">

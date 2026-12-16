@@ -27,6 +27,27 @@ export function htmlDaFolga(f) {
   return linha + (f.aberto ? htmlDosPerfis(f) : '');
 }
 
+/** Placa de teste (2.2b): abrir para imprimir e dizer qual encaixou melhor. */
+function htmlDaPlaca(f) {
+  const { dados } = f;
+  const id = f.placaPerfil && dados.perfis.some((p) => p.id === f.placaPerfil) ? f.placaPerfil : dados.padrao;
+  const perfil = dados.perfis.find((p) => p.id === id);
+  const botoes = f.folgasTeste.map((v) => {
+    const ativo = Math.abs(perfil.folga - v) < 1e-9;
+    return `<button type="button" class="segmento${ativo ? ' ativo' : ''}" data-placa-resultado="${v}" aria-pressed="${ativo}" title="O ${Math.round(v * 100)} encaixou melhor: folga de ${mm(v)} mm">${Math.round(v * 100)}</button>`;
+  }).join('');
+  return `
+      <h4>Placa de teste</h4>
+      <p class="dica">Uma placa pequena (70 × 46 × 8 mm) com 5 rasgos de biscoito e 5 furos de pino, cada coluna com uma folga (o número em cima, em centésimos: 10 = 0,10 mm), e um biscoito e um pino soltos. Imprima com o filamento do perfil.</p>
+      <div class="linha-folga">
+        <select id="placa-perfil" aria-label="Perfil da placa de teste">${dados.perfis.map((p) => `<option value="${esc(p.id)}"${p.id === id ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>
+        <button type="button" class="botao" data-placa-abrir title="Abre a placa como um modelo novo (o trabalho atual fica guardado)">Abrir a placa</button>
+      </div>
+      <div class="campo-rotulo" id="rotulo-placa-resultado">Depois de imprimir: qual encaixou melhor?</div>
+      <div class="segmentos" role="group" aria-labelledby="rotulo-placa-resultado">${botoes}</div>
+      <p class="dica">O certo entra com a pressão do dedo, não fica jogando e não cai com a placa de cabeça para baixo. Ficou entre dois? Ponha o meio (ex.: 0,175) no campo da folga do perfil.</p>`;
+}
+
 function htmlDosPerfis(f) {
   const { dados } = f;
   const padrao = perfilPadrao(dados);
@@ -61,5 +82,6 @@ function htmlDosPerfis(f) {
       <p class="dica">Diga uma vez qual marca está em cada filamento: o corte usa a folga dela.</p>
       <ul class="lista-filamentos-folga">${filamentos}</ul>
       ${atualizar}
+      ${htmlDaPlaca(f)}
     </div>`;
 }

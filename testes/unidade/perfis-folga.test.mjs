@@ -162,3 +162,67 @@ test('receita do corte com a folga do perfil: rasgo maior, biscoito igual; troca
   assert.doesNotMatch(operacao('cortar').rotulo(receita), /folga/);
   assert.match(operacao('cortar').rotulo({ ...receita, ...mudanca }), /com biscoito, folga 0,25 mm/);
 });
+
+// ---------- placa de teste de folga (etapa 2.2b) ----------
+
+test('placa de teste: 5 rasgos e 5 furos de 0,10 a 0,30 mm, números, biscoito e pino soltos; malha fechada e sem conserto', async () => {
+  const { criarPlacaDeFolga, FOLGAS_TESTE, BISCOITO_TESTE, PINO_TESTE, centesimos } = await import('../../js/oficina/ops/placa-folga.js');
+  const { diagnosticar } = await import('../../js/oficina/nucleo/diagnostico.js');
+  const { gravar3mf } = await import('../../js/base/io/3mf-gravar.js');
+  const { ler3mf } = await import('../../js/base/io/3mf.js');
+  const JSZip = (await import('jszip')).default;
+  assert.deepEqual([...FOLGAS_TESTE], [0.1, 0.15, 0.2, 0.25, 0.3]);
+  assert.deepEqual(FOLGAS_TESTE.map(centesimos), ['10', '15', '20', '25', '30']);
+  const { malha: m, colunas, medidas } = criarPlacaDeFolga({ nome: 'Multifila' });
+  assert.deepEqual(medidas, { largura: 70, profundidade: 46, espessura: 8 });
+  assert.equal(colunas.length, 5);
+  assert.ok(colunas.every((c) => c.biscoito.cabe && c.pino.cabe));
+  assert.deepEqual(m.objetos.map((o) => o.nome), ['Placa de teste de folga · Multifila', `Biscoito ${BISCOITO_TESTE.C} × ${BISCOITO_TESTE.t} mm`, `Pino Ø${PINO_TESTE.D} × ${PINO_TESTE.L} mm`]);
+  assert.deepEqual(m.objetos[0].partes.map((p) => p.nome), ['Placa', 'Números']);
+  // cada objeto fechado (cada aresta com o par no outro sentido)
+  for (const o of m.objetos) {
+    const lados = new Map();
+    for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+      for (let e = 0; e < 3; e++) { const k = `${m.indices[t * 3 + e]},${m.indices[t * 3 + (e + 1) % 3]}`; lados.set(k, (lados.get(k) || 0) + 1); }
+    }
+    for (const [k, n] of lados) {
+      const [a, b] = k.split(',');
+      assert.equal(n, 1, `${o.nome}: lado ${k} repetido`);
+      assert.equal(lados.get(`${b},${a}`), 1, `${o.nome}: lado ${k} sem par`);
+    }
+  }
+  // o conferidor de malha da Oficina não acha nada para consertar (nem sujeira nos números)
+  const d = diagnosticar(m, { earcut });
+  assert.equal(d.problemas, false, JSON.stringify(d.total));
+  // a largura de cada rasgo: 3 mm + 2 × a folga da coluna (medida no meio do fundo)
+  const p = m.posicoes, o = m.objetos[0].partes[0];
+  for (const c of colunas) {
+    let y0 = Infinity, y1 = -Infinity, x0 = Infinity, x1 = -Infinity;
+    for (let t = o.primeiroTriangulo * 3; t < (o.primeiroTriangulo + o.numTriangulos) * 3; t++) {
+      const k = m.indices[t] * 3;
+      if (p[k + 2] > 7 || p[k + 2] < 4 || Math.abs(p[k] - c.x) > 4 || Math.abs(p[k + 1] - 15) > 4) continue;
+      x0 = Math.min(x0, p[k]); x1 = Math.max(x1, p[k]); y0 = Math.min(y0, p[k + 1]); y1 = Math.max(y1, p[k + 1]);
+    }
+    assert.ok(Math.abs(x1 - x0 - (3 + 2 * c.folga)) < 2e-3, `rasgo de ${c.folga}: ${x1 - x0}`);
+    // o furo do pino: diâmetro 5 + 2 × folga (raio medido no fundo)
+    let r = 0;
+    for (let t = o.primeiroTriangulo * 3; t < (o.primeiroTriangulo + o.numTriangulos) * 3; t++) {
+      const k = m.indices[t] * 3;
+      if (p[k + 2] > 7.5 || p[k + 2] < 0.5 || Math.hypot(p[k] - c.x, p[k + 1] - 36.5) > 4) continue;
+      r = Math.max(r, Math.hypot(p[k] - c.x, p[k + 1] - 36.5));
+    }
+    assert.ok(r >= 2.5 + c.folga - 1e-3 && r < 2.5 + c.folga + 0.05, `furo de ${c.folga}: raio ${r}`);
+  }
+  // números em relevo (0,6 mm em cima da placa de 8 mm), um por coluna
+  const nums = m.objetos[0].partes[1];
+  let zmax = 0;
+  for (let t = nums.primeiroTriangulo * 3; t < (nums.primeiroTriangulo + nums.numTriangulos) * 3; t++) zmax = Math.max(zmax, p[m.indices[t] * 3 + 2]);
+  assert.ok(Math.abs(zmax - 8.6) < 1e-4);
+  // cabe na mesa e vai e volta pelo 3MF
+  const g = await gravar3mf(m);
+  const bytes = new Uint8Array(await new Blob(g.pedacos).arrayBuffer());
+  const m2 = await ler3mf(bytes, JSZip);
+  assert.deepEqual(m2.objetos.map((x) => x.nome), m.objetos.map((x) => x.nome));
+  assert.equal(m2.indices.length, m.indices.length);
+  assert.throws(() => criarPlacaDeFolga({ folgas: [0.175] }), /centésimos/);
+});

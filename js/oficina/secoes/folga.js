@@ -3,6 +3,10 @@
 // perfil, e refazer os cortes do projeto quando a folga de um perfil muda.
 
 import * as P from '../../base/perfis-folga.js';
+import { CDN } from '../../config.js';
+import { registrarBiblioteca, temBiblioteca } from '../../base/bibliotecas.js';
+import { nomeSeguro } from '../../base/ui/baixar.js';
+import { abrirArquivo } from './abrir.js';
 import { todasAsPartes, filamentoDaParte, numFilamentos, corDoFilamento, rotuloFilamento } from '../../base/projeto.js';
 import { avisar } from '../../base/ui/paineis.js';
 import { folgaDaReceita, receitaComFolga, corteTemConector } from '../nucleo/encaixes.js';
@@ -77,6 +81,7 @@ export function dadosDaFolga() {
   return {
     dados: d, atual: perfilPeloFilamento(), escolha, aberto: !!estado.corte.verPerfis,
     filamentos, desatualizados: estado.corte.verPerfis ? cortesDesatualizados().length : 0,
+    placaPerfil: estado.corte.placaPerfil || null, folgasTeste: FOLGAS_DA_PLACA,
   };
 }
 
@@ -97,6 +102,41 @@ function mudar(fazer) {
   return P.gravarPerfis(estado.folgas).catch(() => avisar('Não consegui guardar os perfis de folga neste aparelho.', 'erro', 6000));
 }
 
+// --- placa de teste (2.2b) -----------------------------------------------------------
+
+// as mesmas de js/oficina/ops/placa-folga.js (aqui sem carregar o corte)
+export const FOLGAS_DA_PLACA = [0.1, 0.15, 0.2, 0.25, 0.3];
+
+/** Monta a placa de teste do perfil e abre como um modelo novo. */
+export async function abrirPlacaDeTeste(id) {
+  if (estado.ocupado) return false;
+  const perfil = P.perfilPorId(estado.folgas, id) || P.perfilPadrao(estado.folgas);
+  estado.corte.placaPerfil = perfil.id;
+  let arquivo;
+  try {
+    const [earcut, placa, gravar] = await Promise.all([import(CDN.earcut), import('../ops/placa-folga.js'), import('../../base/io/3mf-gravar.js')]);
+    if (!temBiblioteca('earcut')) registrarBiblioteca('earcut', earcut.default);
+    const { malha } = placa.criarPlacaDeFolga({ nome: perfil.nome, folgas: FOLGAS_DA_PLACA });
+    const g = await gravar.gravar3mf(malha);
+    arquivo = new File(g.pedacos, nomeSeguro(`Placa_de_teste_de_folga_${perfil.nome}.3mf`), { type: 'model/3mf' });
+  } catch (erro) {
+    avisar(`Não consegui montar a placa de teste: ${erro.message}`, 'erro', 0);
+    return false;
+  }
+  await abrirArquivo(arquivo);
+  avisar(`Placa de teste do ${perfil.nome} aberta: exporte e imprima com esse filamento. Depois diga em "Perfis…" qual encaixou melhor.`, 'ok', 9000);
+  return true;
+}
+
+/** O número que encaixou melhor na placa vira a folga do perfil (testado hoje). */
+export function resultadoDaPlaca(id, folga) {
+  const perfil = P.perfilPorId(estado.folgas, id) || P.perfilPadrao(estado.folgas);
+  return mudar((x) => P.mudarFolga(x, perfil.id, folga, Date.now())).then(() => {
+    const p = P.perfilPorId(estado.folgas, perfil.id);
+    avisar(`${p.nome}: folga de ${p.folga.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 })} mm, testada na placa.`, 'ok', 6000);
+  });
+}
+
 /** Refaz os cortes do projeto com a folga atual dos perfis. */
 export async function atualizarCortes() {
   const lista = cortesDesatualizados();
@@ -114,7 +154,7 @@ export function ligarFolga(opcoes) {
   const mudarOpcao = opcoes.mudarOpcao;
   const el = $('conteudo-corte');
   el.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-folga-perfis], [data-perfil-padrao], [data-perfil-apagar], [data-perfil-novo], [data-folga-atualizar]');
+    const b = e.target.closest('[data-folga-perfis], [data-perfil-padrao], [data-perfil-apagar], [data-perfil-novo], [data-folga-atualizar], [data-placa-abrir], [data-placa-resultado]');
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.folgaPerfis !== undefined) {
@@ -132,10 +172,13 @@ export function ligarFolga(opcoes) {
         if (ultimo) { ultimo.focus(); ultimo.select(); }
       });
     } else if (d.folgaAtualizar !== undefined) atualizarCortes();
+    else if (d.placaAbrir !== undefined) abrirPlacaDeTeste(estado.corte.placaPerfil || estado.folgas.padrao);
+    else if (d.placaResultado) resultadoDaPlaca(estado.corte.placaPerfil || estado.folgas.padrao, Number(d.placaResultado));
   });
   el.addEventListener('change', (e) => {
     const t = e.target, d = t.dataset;
     if (t.id === 'corte-perfil-folga') mudarOpcao({ perfilFolga: t.value });
+    else if (t.id === 'placa-perfil') { estado.corte.placaPerfil = t.value; redesenhar(); }
     else if (d.perfilNome) mudar((x) => P.renomearPerfil(x, d.perfilNome, t.value));
     else if (d.perfilFolga) mudar((x) => P.mudarFolga(x, d.perfilFolga, t.value));
     else if (d.filamentoPerfil) mudar((x) => P.ligarFilamento(x, Number(d.filamentoPerfil), t.value || null));

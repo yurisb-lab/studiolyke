@@ -93,6 +93,7 @@ export const estado = {
       perfilFolga: 'filamento', // perfil de folga (2.2a): 'filamento' = pelo filamento das peças, ou o id
     },
     verPerfis: false, // painel dos perfis de folga aberto
+    placaPerfil: null, // perfil da placa de teste de folga (2.2b)
   },
   // perfis de folga (etapa 2.2a), lidos ao abrir o app (js/base/perfis-folga.js)
   folgas: perfisIniciais(),

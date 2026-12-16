@@ -1,5 +1,15 @@
 # Mudanças
 
+## v0.1.18 — Etapa 2.2b: placa de teste de folga (16/12/2026)
+
+- Em **Corte → Perfis…** entra a **Placa de teste**: escolha o perfil (Multifila, Voolt3D…) e toque em **Abrir a placa**. Abre um modelo novo, pronto para exportar e imprimir:
+  - placa de 70 × 46 × 8 mm com **5 rasgos de biscoito** (16 × 3 mm) e **5 furos de pino** (Ø 5 mm), um de cada folga: **0,10 · 0,15 · 0,20 · 0,25 · 0,30 mm**;
+  - em cima de cada coluna, o **número em relevo** (em centésimos: 10 = 0,10 mm), numa parte própria para poder trocar a cor;
+  - **um biscoito e um pino soltos** ao lado, para testar coluna por coluna.
+- Depois de imprimir, em **"qual encaixou melhor?"** toque no número (10 a 30): a folga vai para o perfil, marcado como **testado na placa** com a data. Ficou entre dois? Ponha o meio (ex.: 0,175) no campo da folga do perfil.
+- A linha **Folga** e os perfis agora aparecem no painel do corte mesmo antes de cortar (e sem modelo aberto).
+- Testes novos em `perfis-folga.test.mjs` (5 colunas cabem, objetos e partes, malha fechada e sem nada para consertar, largura de cada rasgo e de cada furo pela folga, números em relevo, 3MF ida e volta, folga inválida) e no navegador (abrir a placa do Voolt3D, escolher 0,20, exportar).
+
 ## v0.1.17 — Etapa 2.2a: perfis de folga (16/12/2026)
 
 - **Perfis de folga:** a folga (o espacinho de cada lado entre o conector e o buraco) agora depende da marca do filamento. Começa com **Multifila** (padrão) e **Voolt3D**, os dois com 0,15 mm até a placa de teste da 2.2b dizer o valor certo.

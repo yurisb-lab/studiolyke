@@ -2155,6 +2155,11 @@ async function principal() {
       d = await perfis(pagina);
       confere(d.perfis.length === 2, 'apagar um perfil', JSON.stringify(d.perfis));
       // escolher um perfil fixo na lista
+      if (!(await pagina.locator('#conteudo-corte [data-corte-conector="biscoito"]').count())) {
+        await pagina.evaluate(() => window.__fatiador.corte.ligar('plano'));
+        await pagina.click('#conteudo-corte [data-corte-comando="metade"]');
+        await pagina.waitForTimeout(150);
+      }
       await pagina.selectOption('#corte-perfil-folga', 'multifila');
       txt = await pagina.locator('#corte-perfil-folga option:checked').textContent();
       confere(txt === 'Multifila · 0,15 mm' && /0,15 mm por lado/.test(await pagina.getAttribute('#conteudo-corte [data-corte-conector="biscoito"]', 'title')), 'escolher o perfil na linha "Folga"', txt);
@@ -2165,6 +2170,46 @@ async function principal() {
       d = await perfis(pagina);
       const op = await pagina.evaluate(() => window.__fatiador.estado.corte.opcoes.perfilFolga);
       confere(d.perfis[1].folga === 0.2 && d.porFilamento[1] === 'voolt3d' && op === 'multifila', 'perfis e escolha guardados no aparelho (voltam ao recarregar)', JSON.stringify([d, op]));
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+
+      // ---- 2.2b: placa de teste de folga (sem modelo aberto) ----
+      await pagina.keyboard.press('Escape');
+      if (!(await pagina.locator('#conteudo-corte [data-folga-perfis]').count())) await pagina.evaluate(() => window.__fatiador.corte.sair && window.__fatiador.corte.sair());
+      await pagina.waitForTimeout(150);
+      confere(await pagina.locator('#conteudo-corte [data-folga-perfis]').count() === 1, 'a linha "Folga" e os perfis aparecem no painel do corte mesmo sem cortar');
+      if (!(await pagina.locator('#perfis-folga').count())) await pagina.click('#conteudo-corte [data-folga-perfis]');
+      await pagina.selectOption('#perfis-folga #placa-perfil', 'voolt3d');
+      await pagina.click('#perfis-folga [data-placa-abrir]');
+      await esperarCarregar(pagina, 'Placa_de_teste_de_folga_Voolt3D.3mf');
+      await esperarLivre(pagina);
+      const placa = await pagina.evaluate(() => {
+        const m = window.__fatiador.estado.malha;
+        const lados = new Map();
+        const fechados = m.objetos.map((o) => {
+          lados.clear();
+          for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+            for (let e = 0; e < 3; e++) { const k = m.indices[t * 3 + e] + ',' + m.indices[t * 3 + (e + 1) % 3]; lados.set(k, (lados.get(k) || 0) + 1); }
+          }
+          for (const [k, n] of lados) { const [a, b] = k.split(','); if (n !== 1 || lados.get(b + ',' + a) !== 1) return false; }
+          return true;
+        });
+        const a = document.getElementById('aviso-malha');
+        return { objetos: m.objetos.map((o) => o.nome), partes: m.objetos[0].partes.map((p) => p.nome), fechados, aviso: a && !a.hidden ? a.textContent.trim().slice(0, 120) : '' };
+      });
+      confere(placa.objetos.length === 3 && placa.objetos[0] === 'Placa de teste de folga · Voolt3D' && /Biscoito 16/.test(placa.objetos[1]) && /Pino Ø5/.test(placa.objetos[2])
+        && placa.partes.join() === 'Placa,Números' && placa.fechados.every(Boolean) && !placa.aviso,
+      '"Abrir a placa": placa de teste do Voolt3D com números, biscoito e pino soltos, malha fechada e sem aviso', JSON.stringify(placa));
+      await pagina.screenshot({ path: join(RESULTADOS, 'folga-placa-pc.png') });
+      // qual encaixou melhor: 0,20 vai para o perfil, com a data do teste
+      if (!(await pagina.locator('#perfis-folga').count())) await pagina.click('#conteudo-corte [data-folga-perfis]');
+      await pagina.click('#perfis-folga [data-placa-resultado="0.2"]');
+      await pagina.waitForTimeout(100);
+      d = await perfis(pagina);
+      confere(d.perfis[1].folga === 0.2 && d.perfis[1].testado > 0 && /testado na placa em/.test(await pagina.textContent('#perfis-folga')) && /Voolt3D: folga de 0,20 mm, testada na placa/.test(await pagina.textContent('#avisos')),
+        '"qual encaixou melhor": a folga vai para o perfil, marcado como testado', JSON.stringify(d.perfis));
+      // a placa exporta como um 3MF normal
+      const arqPlaca = await exportar(pagina, () => pagina.keyboard.press('Control+e'));
+      confere(/Placa_de_teste_de_folga_Voolt3D.*\.3mf$/.test(arqPlaca.nome) && arqPlaca.buffer.length > 1000, `exporta a placa (${arqPlaca.nome})`);
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
       await contexto.close();
 
