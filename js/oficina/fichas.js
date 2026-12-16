@@ -56,7 +56,10 @@ export const FICHAS = {
       const com = nc === 0 ? ', sem conectores' : nc > 0 ? `, ${nc === 1 ? '1 conector' : `${nc} conectores`} à mão` : p.biscoito ? ', com biscoito' : p.pino ? ', com pino' : '';
       const f = p.escala && Number(p.escala.fator);
       const tam = f && Math.abs(f - 1) > 1e-9 ? `, tamanho ${(f * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} %` : '';
-      return `Cortar ${onde}${com}${p.posicao === 'no-lugar' ? ', no lugar' : ''}${tam}`;
+      // folga fora do comum (perfil de folga, 2.2a) aparece no rótulo
+      const fg = (p.biscoito && p.biscoito.folga) ?? (p.pino && p.pino.folga);
+      const folga = nc !== 0 && fg != null && Math.abs(fg - 0.15) > 1e-9 ? `, folga ${fg.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 })} mm` : '';
+      return `Cortar ${onde}${com}${folga}${p.posicao === 'no-lugar' ? ', no lugar' : ''}${tam}`;
     },
     carregar: () => import('./ops/cortar.js').then((m) => m.cortar),
   },

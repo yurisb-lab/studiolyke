@@ -1,6 +1,6 @@
 # Fatiador L.Y.K.E 3D
 
-App web do Yuri (L.Y.K.E 3D, Pacatuba-CE) para dividir, conectar, pintar, texturizar e fotografar peças 3D e exportar 3MF pronto para o Bambu Studio. Impressora: Bambu Lab A1 com AMS (4 cores), filamento eSUN PLA+, bico 0,4 mm, mesa 256 × 256 mm.
+App web do Yuri (L.Y.K.E 3D, Pacatuba-CE) para dividir, conectar, pintar, texturizar e fotografar peças 3D e exportar 3MF pronto para o Bambu Studio. Impressora: Bambu Lab A1 com AMS (4 cores), filamento PLA da **Multifila** (às vezes **Voolt3D**), bico 0,4 mm, mesa 256 × 256 mm.
 
 **O plano completo está em `docs/PLANO.md`. Ele é a fonte da verdade: leia antes de cada etapa.**
 
@@ -53,7 +53,7 @@ App web do Yuri (L.Y.K.E 3D, Pacatuba-CE) para dividir, conectar, pintar, textur
 
 ## Folgas e conectores (valores testados)
 
-- Folga padrão de encaixe: 0,15 mm por lado (perfil eSUN PLA+); permitir perfis por filamento.
+- Folga de encaixe: 0,15 mm por lado como ponto de partida; cada marca tem o próprio **perfil de folga** (Multifila, Voolt3D), ajustado pela placa de teste (etapa 2.2).
 - Parede mínima ao redor de furos e rasgos: 1,2 mm.
 - Ao escalar, regerar conectores no tamanho final (não escalar a folga).
 - Conector prioritário: biscoito em arco (solto, impresso deitado), com reservatório de cola de 0,3 a 0,5 mm e chanfro na entrada.

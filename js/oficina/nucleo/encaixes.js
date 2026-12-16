@@ -212,3 +212,21 @@ export function receitaNoTamanho(params, painel, f, base) {
   }
   return novo;
 }
+
+// ---------------------------------------------------------------------------
+// folga do perfil (etapa 2.2a)
+
+/** A folga (mm por lado) com que o corte foi feito. */
+export function folgaDaReceita(params) {
+  return (params.biscoito && params.biscoito.folga) ?? (params.pino && params.pino.folga) ?? FOLGA;
+}
+
+/** O que muda na receita do corte para usar outra folga (biscoito, pino e os postos à mão). */
+export function receitaComFolga(params, folga, perfil = undefined) {
+  const novo = {};
+  if (params.biscoito) novo.biscoito = { ...params.biscoito, folga };
+  if (params.pino) novo.pino = { ...params.pino, folga };
+  if (Array.isArray(params.conectores)) novo.conectores = params.conectores.map((c) => ({ ...c, folga }));
+  if (perfil !== undefined) novo.perfil = perfil;
+  return novo;
+}

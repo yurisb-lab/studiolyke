@@ -331,7 +331,7 @@ export function volumeEArea(malha, objetos) {
   return { volume: Math.abs(vol), area };
 }
 
-// Estimativa de gramas (eSUN PLA+, perfil padrão do Bambu: 2 paredes de 0,42 mm,
+// Estimativa de gramas (PLA, perfil padrão do Bambu: 2 paredes de 0,42 mm,
 // topo/fundo parecidos, 15 % de preenchimento). É só uma ideia do gasto: o valor
 // certo vem do fatiador.
 export const DENSIDADE_PLA = 1.24; // g/cm³

@@ -2093,6 +2093,108 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- perfis de folga (2.2a) ----------------
+    console.log('\n[perfis de folga]');
+    if (rodar('folga')) {
+      const doCorte = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, h = f.estado.historico;
+        const passo = [...h.passos.slice(0, h.posicao)].reverse().find((p) => p.tipo === 'cortar');
+        return passo && { folga: (passo.params.biscoito || passo.params.pino || {}).folga, perfil: passo.params.perfil, rotulo: passo.rotulo, passos: h.passos.length };
+      });
+      const perfis = (pg) => pg.evaluate(() => JSON.parse(JSON.stringify(window.__fatiador.estado.folgas)));
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, arq.esferaStl);
+      await pagina.keyboard.press('c');
+      await pagina.click('#conteudo-corte [data-corte-comando="metade"]');
+      await pagina.waitForTimeout(150);
+      await pagina.click('#conteudo-corte [data-corte-conector="biscoito"]');
+      let txt = await pagina.locator('#corte-perfil-folga option:checked').textContent();
+      confere(txt === 'Pelo filamento: Multifila · 0,15 mm', 'no corte, a folga vem do perfil do filamento (Multifila, 0,15 mm)', txt);
+      await pagina.click('#conteudo-corte [data-folga-perfis]');
+      confere(await pagina.locator('#perfis-folga .perfil-folga').count() === 2 && /Voolt3D/.test(await pagina.textContent('#perfis-folga')), '"Perfis…" mostra Multifila e Voolt3D');
+      // Voolt3D com 0,25 e ligado ao filamento 1
+      await pagina.fill('#perfis-folga [data-perfil-folga="voolt3d"]', '0.25');
+      await pagina.press('#perfis-folga [data-perfil-folga="voolt3d"]', 'Tab');
+      await pagina.selectOption('#perfis-folga [data-filamento-perfil="1"]', 'voolt3d');
+      await pagina.waitForTimeout(100);
+      let d = await perfis(pagina);
+      txt = await pagina.locator('#corte-perfil-folga option:checked').textContent();
+      confere(d.perfis[1].folga === 0.25 && d.porFilamento[1] === 'voolt3d' && txt === 'Pelo filamento: Voolt3D · 0,25 mm', 'mudar a folga do Voolt3D e ligar o filamento 1 a ele', JSON.stringify([d, txt]));
+      await pagina.click('#conteudo-corte [data-corte-aplicar]');
+      await esperarLivre(pagina);
+      let r = await doCorte(pagina);
+      confere(r && r.folga === 0.25 && r.perfil === 'voolt3d' && /folga 0,25 mm/.test(r.rotulo), 'o corte usa a folga do Voolt3D e guarda o perfil na receita', JSON.stringify(r));
+      // a folga do perfil muda: o painel oferece refazer o corte
+      await pagina.keyboard.press('c');
+      await pagina.waitForTimeout(150);
+      if (!(await pagina.locator('#perfis-folga').count())) {
+        await pagina.click('#conteudo-corte [data-corte-comando="metade"]');
+        await pagina.waitForTimeout(150);
+      }
+      if (!(await pagina.locator('#perfis-folga').count())) await pagina.click('#conteudo-corte [data-folga-perfis]');
+      await pagina.fill('#perfis-folga [data-perfil-folga="voolt3d"]', '0.2');
+      await pagina.press('#perfis-folga [data-perfil-folga="voolt3d"]', 'Tab');
+      await pagina.waitForTimeout(100);
+      const oferta = await pagina.locator('#perfis-folga [data-folga-atualizar]').count();
+      await pagina.click('#perfis-folga [data-folga-atualizar]');
+      await esperarLivre(pagina);
+      const r2 = await doCorte(pagina);
+      confere(oferta === 1 && r2.folga === 0.2 && r2.passos === r.passos && /1 corte refeito|Corte refeito/.test(await pagina.textContent('#avisos'))
+        && await pagina.locator('#perfis-folga [data-folga-atualizar]').count() === 0,
+      'folga do perfil mudou: "Usar a folga dos perfis em todos os cortes" refaz o corte no mesmo passo', JSON.stringify(r2));
+      // novo perfil, renomear e apagar
+      await pagina.click('#perfis-folga [data-perfil-novo]');
+      await pagina.waitForTimeout(100);
+      await pagina.fill('#perfis-folga [data-perfil-nome="novo-filamento"]', 'Multifila PETG');
+      await pagina.press('#perfis-folga [data-perfil-nome="novo-filamento"]', 'Enter');
+      await pagina.waitForTimeout(100);
+      d = await perfis(pagina);
+      confere(d.perfis.length === 3 && d.perfis[2].nome === 'Multifila PETG', 'novo perfil e renomear', JSON.stringify(d.perfis));
+      await pagina.click('#perfis-folga [data-perfil-apagar="novo-filamento"]');
+      await pagina.waitForTimeout(100);
+      d = await perfis(pagina);
+      confere(d.perfis.length === 2, 'apagar um perfil', JSON.stringify(d.perfis));
+      // escolher um perfil fixo na lista
+      await pagina.selectOption('#corte-perfil-folga', 'multifila');
+      txt = await pagina.locator('#corte-perfil-folga option:checked').textContent();
+      confere(txt === 'Multifila · 0,15 mm' && /0,15 mm por lado/.test(await pagina.getAttribute('#conteudo-corte [data-corte-conector="biscoito"]', 'title')), 'escolher o perfil na linha "Folga"', txt);
+      await pagina.screenshot({ path: join(RESULTADOS, 'folga-perfis-pc.png') });
+      // guardados: voltam depois de recarregar
+      await pagina.reload();
+      await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim' && window.__fatiador);
+      d = await perfis(pagina);
+      const op = await pagina.evaluate(() => window.__fatiador.estado.corte.opcoes.perfilFolga);
+      confere(d.perfis[1].folga === 0.2 && d.porFilamento[1] === 'voolt3d' && op === 'multifila', 'perfis e escolha guardados no aparelho (voltam ao recarregar)', JSON.stringify([d, op]));
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+
+      // ---- S23: alvos de 44 px nos perfis ----
+      const cel = await abrirApp(navegador, base, APARELHOS.s23);
+      const pg = cel.pagina;
+      await abrirModelo(pg, arq.esferaStl);
+      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await pg.waitForTimeout(400);
+      await pg.locator('#conteudo-corte [data-corte-comando="metade"]').tap();
+      await pg.waitForTimeout(300);
+      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await pg.waitForTimeout(400);
+      await pg.locator('#conteudo-corte [data-folga-perfis]').tap();
+      await pg.waitForTimeout(200);
+      await pg.locator('#perfis-folga').scrollIntoViewIfNeeded();
+      const pequenos = await pg.evaluate(() => {
+        const ruins = [];
+        for (const el of document.querySelectorAll('.linha-folga button, .linha-folga select, #perfis-folga button, #perfis-folga input, #perfis-folga select')) {
+          const b = el.getBoundingClientRect();
+          if (b.width && b.height && (b.width < 43.5 || b.height < 43.5)) ruins.push(`${(el.textContent || el.value || '').trim().slice(0, 20)} ${Math.round(b.width)}x${Math.round(b.height)}`);
+        }
+        return ruins;
+      });
+      confere(pequenos.length === 0 && await pg.locator('#perfis-folga .perfil-folga').count() === 2, 'S23: perfis de folga com alvos de 44 px', pequenos.join(', '));
+      await pg.screenshot({ path: join(RESULTADOS, 'folga-perfis-celular.png') });
+      confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
     // ---------------- navegação da câmera (v0.0.9) ----------------
     console.log('\n[navegação da câmera]');
     if (rodar('navegação')) {

@@ -1,5 +1,7 @@
 // Painel "Corte" (ferramentas da esquerda) e a barrinha do corte sobre a peça.
 
+import { htmlDaFolga } from './painel-folga.js';
+
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
 const segmento = (grupo, valor, atual, texto, titulo = '') => `<button type="button" class="segmento${valor === atual ? ' ativo' : ''}" data-${grupo}="${valor}" aria-pressed="${valor === atual}"${titulo ? ` title="${esc(titulo)}"` : ''}>${texto}</button>`;
@@ -73,11 +75,12 @@ export function renderizarCorte(el, s) {
     ${c.faixa ? `<input type="range" id="corte-faixa" class="faixa-corte" min="${c.faixa[0].toFixed(1)}" max="${c.faixa[1].toFixed(1)}" step="0.1" value="${Math.min(c.faixa[1], Math.max(c.faixa[0], c.valor)).toFixed(1)}" aria-label="Posição do plano">` : ''}` : ''}
     ${infoSecao(c)}` : '';
   const conector = o.conector === 'pino' || o.conector === 'nenhum' ? o.conector : 'biscoito';
+  const folgaAtual = s.folga ? (s.folga.escolha === 'filamento' ? s.folga.atual.perfil.folga : (s.folga.dados.perfis.find((p) => p.id === s.folga.escolha) || s.folga.atual.perfil).folga) : 0.15;
   const pino = `
     <div class="campo-rotulo" id="rotulo-conector">Conector</div>
     <div class="segmentos" role="group" aria-labelledby="rotulo-conector">
-      ${segmento('corte-conector', 'biscoito', conector, 'Biscoito', `Biscoito em arco solto (impresso deitado), metade em cada peça: rasgo nas duas faces com folga de ${fmt(o.folga, 2)} mm por lado, chanfro e espaço para a cola`)}
-      ${segmento('corte-conector', 'pino', conector, 'Pino', `Furos nas duas faces e pinos soltos, com folga de ${fmt(o.folga, 2)} mm por lado, chanfro e espaço para a cola`)}
+      ${segmento('corte-conector', 'biscoito', conector, 'Biscoito', `Biscoito em arco solto (impresso deitado), metade em cada peça: rasgo nas duas faces com folga de ${fmt(folgaAtual, 3)} mm por lado, chanfro e espaço para a cola`)}
+      ${segmento('corte-conector', 'pino', conector, 'Pino', `Furos nas duas faces e pinos soltos, com folga de ${fmt(folgaAtual, 3)} mm por lado, chanfro e espaço para a cola`)}
       ${segmento('corte-conector', 'nenhum', conector, 'Nenhum', 'Só corta (sem encaixe)')}
     </div>
     ${conector === 'biscoito' ? `<div class="ajustes-pino">
@@ -97,7 +100,8 @@ export function renderizarCorte(el, s) {
         ${segmento('corte-pinos', '1', String(o.pinoQuantos), '1')}
         ${segmento('corte-pinos', '2', String(o.pinoQuantos), '2')}
       </div>
-    </div>` : ''}`;
+    </div>` : ''}
+    ${conector !== 'nenhum' && s.folga ? htmlDaFolga(s.folga) : ''}`;
   const pe = c.ativo && c.modo === 'pe' ? `
     ${medidorPe(c.apoio, o)}
     <label class="campo-faixa"><span>Firmeza pedida: <strong id="corte-firmeza-valor">${o.anguloAlvo}°</strong></span>

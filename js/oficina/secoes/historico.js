@@ -205,6 +205,21 @@ export async function editarPasso(i, params, { avisarOk = true } = {}) {
   return ok;
 }
 
+/** Edita vários passos de uma vez ([{ i, params }]) e refaz o modelo uma vez só. */
+export async function editarPassos(lista) {
+  const h = estado.historico;
+  if (!lista.length || estado.ocupado || lista.some(({ i }) => !h.passos[i])) return false;
+  let refazer = false;
+  for (const { i, params } of lista) {
+    projetos.apagarPontos(h.editar(i, params)).catch(() => {});
+    if (i < h.posicao) refazer = true;
+  }
+  estado.editando = null;
+  const ok = refazer ? await reabrirAte(h.posicao) : true;
+  depoisDeMudar();
+  return ok;
+}
+
 export async function apagarPasso(i) {
   const h = estado.historico;
   const passo = h.passos[i];

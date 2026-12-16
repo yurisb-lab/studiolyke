@@ -1,5 +1,17 @@
 # Mudanças
 
+## v0.1.17 — Etapa 2.2a: perfis de folga (16/12/2026)
+
+- **Perfis de folga:** a folga (o espacinho de cada lado entre o conector e o buraco) agora depende da marca do filamento. Começa com **Multifila** (padrão) e **Voolt3D**, os dois com 0,15 mm até a placa de teste da 2.2b dizer o valor certo.
+  - Criar, renomear, mudar a folga (0,05 a 0,50 mm), marcar o padrão (★) e apagar.
+  - **Filamentos do AMS:** diga uma vez qual perfil está em cada filamento (1 a 4); o corte usa a folga do filamento das peças. Sem ligação, vale um perfil cujo nome aparece no filamento do 3MF (ex.: "Voolt3D PLA @BBL A1") e, se não, o padrão.
+  - Ficam guardados no aparelho, na mesma camada dos projetos (depois vão para o Google Drive).
+- No corte, a linha **Folga** mostra o perfil em uso ("Pelo filamento: Multifila · 0,15 mm") e deixa escolher outro; **Perfis…** abre a lista.
+- A receita do corte guarda a folga e o perfil. Mudar a folga de um perfil não mexe nos cortes já feitos, mas o painel avisa e oferece **"Usar a folga dos perfis em todos os cortes"** (refaz os cortes no mesmo passo do histórico).
+- O histórico mostra a folga do corte quando não é 0,15 mm ("…, com biscoito, folga 0,20 mm").
+- Os textos do projeto deixam de citar eSUN PLA+ (o filamento é Multifila e, às vezes, Voolt3D).
+- Testes novos em `perfis-folga.test.mjs` (perfis iniciais, perfil por filamento, pelo nome e misturado, criar/renomear/limites/padrão/apagar, dados estragados, guardar e ler, rasgo mais largo com a folga do perfil, receita com folga nova, rótulo) e no navegador (folga pelo filamento, ligar o filamento 1 ao Voolt3D, cortar com a folga dele, refazer os cortes, novo/renomear/apagar, escolher na linha, recarregar, S23 Ultra com alvos de 44 px).
+
 ## v0.1.16 — Etapa 2.1c: tamanho depois do corte (16/12/2026)
 
 - No modo **Peças**, mudar o tamanho de peças que saíram de um **corte com conector** (botões de %, régua, campo de %, medidas com a proporção travada ou **Caber na mesa**) agora **refaz o corte no tamanho novo**, em vez de esticar tudo:

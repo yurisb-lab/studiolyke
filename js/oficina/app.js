@@ -25,6 +25,7 @@ import { ligarModoPecas, escolherPecas, escolherTodas, objetoNoPonto, tocarNasPe
 import { girarEscolha, espelharEscolha, escalarEscolha, definirMedida, tamanhoDoArquivo, caberNaMesa, deitarNoPonto, ligarDeitar, ligarArgolas, gramasDaEscolha, duplicarEscolha, excluirEscolha, copiarEscolha, podeColar, colarPecas, renomearEscolha, ligarPecas } from './secoes/girar-tamanho.js';
 import { juntarEscolha, separarEscolha, alternarOculto, esconderEscolha, mostrarTodas, placaDaVista, arrumarPlacas, nomearPlaca, escolherAdicionar, adicionarModelo, ligarMedida, medirNoPonto } from './secoes/organizar.js';
 import { ligarEncaixes } from './secoes/encaixes.js';
+import { carregarPerfisDeFolga } from './secoes/folga.js';
 import { ligarModoCorte, sairDoCorte, tocarNoCorte, mudarEixoCorte, girarCorte, moverPlano, mudarOpcaoCorte, cortarAgora, aplicarComandoCorte, analisarPe, aplicarPe, ligarCorte } from './secoes/corte.js';
 import { timerSalvar, salvarAgora, salvarProjetoAgora, ligarProjetos, abrirListaProjetos, baixarProjetoAtual, abrirDoEndereco } from './secoes/projetos.js';
 import { atualizarPaineis, atualizarMedidor, mostrarAvisoAparelho } from './secoes/paineis.js';
@@ -40,6 +41,8 @@ async function iniciar() {
   const opcoesCorte = await armazenamento.ler('preferencias', 'opcoesCorte', {});
   if (!opcoesCorte.conector && opcoesCorte.pino) opcoesCorte.conector = 'pino'; // guardado antes da 2.1
   delete opcoesCorte.pino;
+  delete opcoesCorte.folga; // antes da 2.2 a folga era uma só; agora vem dos perfis
+  await carregarPerfisDeFolga();
   Object.assign(estado.corte.opcoes, opcoesCorte, { corteManual: null });
   estado.perfil = perfilEmUso(estado.capacidade, estado.preferenciaLeve);
   document.documentElement.dataset.modoLeve = estado.perfil.modoLeve ? 'ligado' : 'desligado';

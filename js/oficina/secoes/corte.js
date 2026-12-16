@@ -11,6 +11,7 @@ import { segundos, executarPesada } from './recortar.js';
 import { ligarModoPecas } from './pecas.js';
 import { ocultosNaMalha, ligarMedida } from './organizar.js';
 import { BISCOITO_PADRAO } from '../padroes.js';
+import { dadosDaFolga, perfilDoCorte, ligarFolga } from './folga.js';
 
 // --- corte (etapa 1.7) ------------------------------------------------------------
 
@@ -23,6 +24,7 @@ export function renderizarPainelCorte() {
     corte: estado.corte,
     objetos: estado.malha ? estado.malha.objetos.map((o) => o.nome) : [],
     temModelo: !!estado.malha,
+    folga: estado.folgas ? dadosDaFolga() : null,
   };
   const el = $('conteudo-corte');
   // não redesenha enquanto a pessoa digita o comando
@@ -151,7 +153,7 @@ export function definirValorCorte(v, opcoes = {}) {
 
 export function mudarOpcaoCorte(novas) {
   Object.assign(estado.corte.opcoes, novas);
-  const { corteManual, ...guardar } = estado.corte.opcoes;
+  const { corteManual, folga, ...guardar } = estado.corte.opcoes;
   armazenamento.gravar('preferencias', 'opcoesCorte', guardar).catch(() => {});
   renderizarPainelCorte();
 }
@@ -243,13 +245,17 @@ export async function cortarAgora() {
   }
   const o = c.opcoes;
   const cx = caixaAlvoCorte();
+  // folga do perfil (2.2a): o escolhido, ou o do filamento das peças
+  const pf = estado.folgas ? perfilDoCorte() : null;
+  const folga = pf ? pf.perfil.folga : BISCOITO_PADRAO.folga;
   const onde = c.planos && c.planos.length ? c.textoComando : corte.nomeDoPlano(c.plano, cx);
   const params = {
     planos: planos.map((p) => ({ origem: [...p.origem], normal: [...p.normal] })),
     objetos: c.objeto == null ? null : [c.objeto],
     posicao: o.posicao === 'no-lugar' ? 'no-lugar' : 'deitada',
-    biscoito: o.conector === 'biscoito' ? { comprimento: o.biscoitoComprimento === 'auto' ? 'auto' : Number(o.biscoitoComprimento), espessura: BISCOITO_PADRAO.espessura, quantos: o.biscoitoQuantos === 'auto' ? 'auto' : Number(o.biscoitoQuantos), folga: o.folga } : null,
-    pino: o.conector === 'pino' ? { diametro: o.pinoDiametro, comprimento: o.pinoComprimento, quantos: o.pinoQuantos === 'auto' ? 'auto' : Number(o.pinoQuantos), folga: o.folga } : null,
+    biscoito: o.conector === 'biscoito' ? { comprimento: o.biscoitoComprimento === 'auto' ? 'auto' : Number(o.biscoitoComprimento), espessura: BISCOITO_PADRAO.espessura, quantos: o.biscoitoQuantos === 'auto' ? 'auto' : Number(o.biscoitoQuantos), folga } : null,
+    pino: o.conector === 'pino' ? { diametro: o.pinoDiametro, comprimento: o.pinoComprimento, quantos: o.pinoQuantos === 'auto' ? 'auto' : Number(o.pinoQuantos), folga } : null,
+    ...(pf && o.conector !== 'nenhum' ? { perfil: pf.perfil.id } : {}),
     nome: c.objeto == null ? onde : `${m.objetos[c.objeto].nome} ${onde}`,
   };
   const r = await executarPesada('cortar', params, planos.length > 1 ? `Cortando em ${planos.length} planos…` : 'Cortando…');
@@ -399,6 +405,7 @@ export function ligarCorte() {
   };
   el.addEventListener('click', clique);
   barra.addEventListener('click', clique);
+  ligarFolga({ redesenhar: renderizarPainelCorte, mudarOpcao: mudarOpcaoCorte });
   el.addEventListener('change', (e) => {
     const id = e.target.id, v = e.target.value;
     const c = estado.corte;
