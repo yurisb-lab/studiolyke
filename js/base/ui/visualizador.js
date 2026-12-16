@@ -5,18 +5,30 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { IMPRESSORA } from '../../config.js';
 import { origemPlaca } from '../placas.js';
+import { corDoTema } from '../tema.js';
 
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
-const COR_PECA = 0xdfe3e8;
-const COR_MESA = 0x22262d;
-const COR_GRADE = 0x2f343c;
-const COR_GRADE_FORTE = 0x3d444f;
-const COR_BORDA = 0x59616e;
-const COR_SELECAO = 0xff8a3d; // a cor de destaque do app
-const COR_CORTE = 0x4cc3ff; // o plano de corte
-const COR_SECAO = 0xffffff; // o contorno do corte
-const COR_AVISO = 0xff5a5a; // peça fora da mesa
+// Cores da cena: vêm do tema (variáveis --3d-* em css/base.css) e mudam junto com ele.
+function coresDoTema() {
+  return {
+    fundo: corDoTema('--3d-fundo', '#f4f7fb'),
+    mesa: corDoTema('--3d-mesa', '#dfe6f0'),
+    grade: corDoTema('--3d-grade', '#ccd6e4'),
+    gradeForte: corDoTema('--3d-grade-forte', '#aebfd5'),
+    borda: corDoTema('--3d-borda', '#8fa1ba'),
+    peca: corDoTema('--3d-peca', '#cdd5e0'), // peça sem filamento
+    chao: corDoTema('--3d-chao', '#b9c3d1'), // luz que vem de baixo
+    selecao: corDoTema('--3d-selecao', '#f07a2a'), // laranja: o que está marcado na peça
+    corte: corDoTema('--3d-corte', '#e8651a'), // o plano de corte
+    secao: corDoTema('--3d-secao', '#0f1a2a'), // o contorno do corte
+    aviso: corDoTema('--3d-aviso', '#d92d20'), // peça fora da mesa
+    medida: corDoTema('--3d-medida', '#a16207'), // régua de medir
+    rotuloFundo: corDoTema('--painel', '#ffffff'),
+    rotuloBorda: corDoTema('--borda-forte', '#9fadc1'),
+    rotuloTexto: corDoTema('--texto', '#0f1a2a'),
+  };
+}
 
 // Profundidade para a seleção: distância da câmera (mm) / longe, guardada em 24 bits (RGB).
 const PROFUNDIDADE_VERTICE = `
@@ -62,7 +74,8 @@ export class Visualizador {
       antialias: !perfil.modoLeve,
       powerPreference: perfil.modoLeve ? 'default' : 'high-performance',
     });
-    this.renderer.setClearColor(0x15171a, 1);
+    this.cores = coresDoTema();
+    this.renderer.setClearColor(this.cores.fundo, 1);
     this.renderer.domElement.className = 'tela-3d';
     this.renderer.domElement.setAttribute('aria-label', 'Visualização 3D da peça');
     container.prepend(this.renderer.domElement);
@@ -72,7 +85,8 @@ export class Visualizador {
     this.cena.add(this.camera);
 
     // Luz: céu + chave fixa (com sombra no modo normal) + luz que acompanha a câmera.
-    this.cena.add(new THREE.HemisphereLight(0xffffff, 0x3a3f48, 1.4));
+    this.luzCeu = new THREE.HemisphereLight(0xffffff, this.cores.chao, 1.4);
+    this.cena.add(this.luzCeu);
     this.luzChave = new THREE.DirectionalLight(0xffffff, 1.6);
     this.luzChave.position.set(-120, -160, 260);
     this.cena.add(this.luzChave, this.luzChave.target);
@@ -139,6 +153,41 @@ export class Visualizador {
     this.aplicarPerfil(perfil);
     this.redimensionar();
     this.enquadrar('iso');
+    this._aoMudarTema = () => this.aplicarTema();
+    document.addEventListener('lyke:tema', this._aoMudarTema);
+  }
+
+  /** Relê as cores do tema (claro/escuro) e troca na cena, sem refazer a peça. */
+  aplicarTema() {
+    const antes = this.cores;
+    this.cores = coresDoTema();
+    const c = this.cores;
+    this.renderer.setClearColor(c.fundo, 1);
+    this.luzCeu.groundColor.set(c.chao);
+    if (this._recursosMesa) {
+      const r = this._recursosMesa;
+      r.matPlaca.color.set(c.mesa);
+      r.matFina.color.set(c.grade);
+      r.matForte.color.set(c.gradeForte);
+      r.matBorda.color.set(c.borda);
+    }
+    // os números das placas são desenhados com as cores do tema: refaz
+    const n = this._numPlacasDesenhadas;
+    this._numPlacasDesenhadas = 0;
+    this._desenharPlacas(n);
+    if (this._matSelecao) this._matSelecao.color.set(c.selecao);
+    if (this._matCaixa) this._matCaixa.color.set(c.selecao);
+    if (this._matCaixaAviso) this._matCaixaAviso.color.set(c.aviso);
+    if (this._matSecao) this._matSecao.color.set(c.secao);
+    // o plano de corte que está na tela troca de cor junto
+    const mats = this._materiaisCorte && this._materiaisCorte.get(antes.corte);
+    if (mats) for (const m of Object.values(mats)) m.color.set(c.corte);
+    if (mats) { this._materiaisCorte.delete(antes.corte); this._materiaisCorte.set(c.corte, mats); }
+    // peça sem filamento: troca o cinza padrão
+    for (const m of [this.peca, this.detalhe]) {
+      if (m && m.material && !Array.isArray(m.material) && m.material === this._material(antes.peca)) m.material = this._material(c.peca);
+    }
+    this.desenhar();
   }
 
   /** Uma mesa (256 × 256 mm, grade de 10 mm), centrada em (0, 0). */
@@ -165,11 +214,11 @@ export class Visualizador {
       // as placas repetem a mesma geometria e os mesmos materiais (quase nada de memória)
       this._recursosMesa = {
         placa: new THREE.PlaneGeometry(X, Y),
-        matPlaca: new THREE.MeshBasicMaterial({ color: COR_MESA }),
+        matPlaca: new THREE.MeshBasicMaterial({ color: this.cores.mesa }),
         fina: geo(fina), forte: geo(forte), borda: geo(borda),
-        matFina: new THREE.LineBasicMaterial({ color: COR_GRADE }),
-        matForte: new THREE.LineBasicMaterial({ color: COR_GRADE_FORTE }),
-        matBorda: new THREE.LineBasicMaterial({ color: COR_BORDA }),
+        matFina: new THREE.LineBasicMaterial({ color: this.cores.grade }),
+        matForte: new THREE.LineBasicMaterial({ color: this.cores.gradeForte }),
+        matBorda: new THREE.LineBasicMaterial({ color: this.cores.borda }),
       };
     }
     const r = this._recursosMesa;
@@ -189,14 +238,17 @@ export class Visualizador {
     const c = document.createElement('canvas');
     c.width = c.height = 64;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = 'rgba(21,23,26,0.85)';
+    const cores = this.cores;
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = cores.rotuloFundo;
     ctx.beginPath();
     ctx.arc(32, 32, 30, 0, Math.PI * 2);
     ctx.fill();
+    ctx.globalAlpha = 1;
     ctx.lineWidth = 3;
-    ctx.strokeStyle = '#59616e';
+    ctx.strokeStyle = cores.rotuloBorda;
     ctx.stroke();
-    ctx.fillStyle = '#e6e9ee';
+    ctx.fillStyle = cores.rotuloTexto;
     ctx.font = 'bold 34px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -557,7 +609,7 @@ export class Visualizador {
     const [x0, y0, z0] = caixa.min, [x1, y1, z1] = caixa.max;
     geo.boundingBox = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
     geo.boundingSphere = geo.boundingBox.getBoundingSphere(new THREE.Sphere());
-    this.peca = new THREE.Mesh(geo, this._material(COR_PECA));
+    this.peca = new THREE.Mesh(geo, this._material(this.cores.peca));
     this.peca.castShadow = !!this.perfil.sombras;
     this.peca.name = 'peca';
     this.grupoModelo.add(this.peca);
@@ -578,7 +630,7 @@ export class Visualizador {
       gd.setAttribute('position', new THREE.BufferAttribute(d.posicoes, 3));
       gd.boundingBox = geo.boundingBox.clone();
       gd.boundingSphere = geo.boundingSphere.clone();
-      this.detalhe = new THREE.Mesh(gd, this._material(COR_PECA));
+      this.detalhe = new THREE.Mesh(gd, this._material(this.cores.peca));
       this.detalhe.castShadow = !!this.perfil.sombras;
       this.detalhe.name = 'pintura-fina';
       this.grupoModelo.add(this.detalhe);
@@ -637,7 +689,7 @@ export class Visualizador {
         atual = geo.groups[geo.groups.length - 1];
       }
     });
-    malha3d.material = materiais.length ? materiais : this._material(COR_PECA);
+    malha3d.material = materiais.length ? materiais : this._material(this.cores.peca);
   }
 
   /** Material por cor, guardado para reaproveitar. */
@@ -981,7 +1033,7 @@ export class Visualizador {
     if (!this.peca || !d) return;
     if (!this._matSelecao) {
       this._matSelecao = new THREE.MeshBasicMaterial({
-        color: COR_SELECAO,
+        color: this.cores.selecao,
         transparent: true,
         opacity: 0.6,
         depthWrite: false,
@@ -1048,7 +1100,7 @@ export class Visualizador {
    * (segmentos: Float32Array, 6 por segmento). centro/tamanho: da peça, para o
    * tamanho do quadro. O primeiro plano ganha a alça (para arrastar).
    */
-  mostrarCorte({ planos, centro, tamanho, segmentos = null, cor = COR_CORTE }) {
+  mostrarCorte({ planos, centro, tamanho, segmentos = null, cor = this.cores.corte }) {
     this.limparCorte();
     if (!planos || !planos.length) return;
     if (!this._geoPlano) {
@@ -1096,7 +1148,7 @@ export class Visualizador {
       }
     });
     if (segmentos && segmentos.length) {
-      if (!this._matSecao) this._matSecao = new THREE.LineBasicMaterial({ color: COR_SECAO, depthTest: false, transparent: true, opacity: 0.95 });
+      if (!this._matSecao) this._matSecao = new THREE.LineBasicMaterial({ color: this.cores.secao, depthTest: false, transparent: true, opacity: 0.95 });
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(segmentos, 3));
       const l = new THREE.LineSegments(geo, this._matSecao);
@@ -1129,8 +1181,8 @@ export class Visualizador {
     if (!caixas || !caixas.length) return;
     if (!this._geoCaixa) this._geoCaixa = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
     if (!this._matCaixa) {
-      this._matCaixa = new THREE.LineBasicMaterial({ color: COR_SELECAO, depthTest: false, transparent: true, opacity: 0.95 });
-      this._matCaixaAviso = new THREE.LineBasicMaterial({ color: COR_AVISO, depthTest: false, transparent: true, opacity: 0.95 });
+      this._matCaixa = new THREE.LineBasicMaterial({ color: this.cores.selecao, depthTest: false, transparent: true, opacity: 0.95 });
+      this._matCaixaAviso = new THREE.LineBasicMaterial({ color: this.cores.aviso, depthTest: false, transparent: true, opacity: 0.95 });
     }
     const g = new THREE.Group();
     g.name = 'caixas-pecas';
@@ -1349,8 +1401,8 @@ export class Visualizador {
     if (!pontos || !pontos.length) return;
     const g = new THREE.Group();
     g.name = 'medida';
-    const mat = new THREE.LineBasicMaterial({ color: 0xffd34d, depthTest: false, transparent: true });
-    const matBola = new THREE.MeshBasicMaterial({ color: 0xffd34d, depthTest: false, transparent: true });
+    const mat = new THREE.LineBasicMaterial({ color: this.cores.medida, depthTest: false, transparent: true });
+    const matBola = new THREE.MeshBasicMaterial({ color: this.cores.medida, depthTest: false, transparent: true });
     const raio = Math.max(0.4, (this.caixa ? Math.hypot(...this.caixa.tamanho) : 50) * 0.008);
     const geoBola = new THREE.SphereGeometry(raio, 12, 8);
     const descartar = [mat, matBola, geoBola];

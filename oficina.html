@@ -5,10 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Oficina — Fatiador L.Y.K.E 3D</title>
   <meta name="description" content="Dividir, conectar, pintar e exportar peças 3D para o Bambu Studio.">
-  <meta name="theme-color" content="#15171a">
+  <meta name="theme-color" content="#ffffff">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icones/icone.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icones/icone-192.png">
+  <script src="js/base/tema-cedo.js"></script>
+  <link rel="preload" href="assets/fontes/app/Archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/oficina.css">
   <!-- Bibliotecas com versão fixa (mesmos endereços de js/config.js) -->
@@ -54,16 +56,20 @@
       </a>
       <div class="marca">
         <span class="logo" aria-hidden="true">
-          <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M5 17.5l22-6" stroke="var(--destaque)" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path class="faixa" d="M5 17.5l22-6" stroke-width="2.4" stroke-linecap="round"/></svg>
         </span>
         <span class="nome-app"><strong>Oficina</strong> <span class="sub">L.Y.K.E 3D</span></span>
-        <span class="versao" data-versao id="versao">v0.1.20</span>
+        <span class="versao" data-versao id="versao">v0.1.22</span>
       </div>
       <div class="topo-direita">
         <div class="grupo-historico fora-celular" role="group" aria-label="Histórico">
           <button type="button" class="botao-icone" data-acao="desfazer" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled><svg aria-hidden="true"><use href="#i-desfazer"/></svg></button>
           <button type="button" class="botao-icone" data-acao="refazer" title="Refazer (Ctrl+Y)" aria-label="Refazer" disabled><svg aria-hidden="true"><use href="#i-refazer"/></svg></button>
         </div>
+        <button type="button" class="botao-icone botao-tema" data-acao="tema" title="Usar o tema escuro" aria-label="Usar o tema escuro" aria-pressed="false">
+          <svg class="sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.8v2.2M12 19v2.2M2.8 12H5M19 12h2.2M5.5 5.5l1.6 1.6M16.9 16.9l1.6 1.6M5.5 18.5l1.6-1.6M16.9 7.1l1.6-1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <svg class="lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.6 7.6 0 0 1 9.4 4.5a7.6 7.6 0 1 0 10.1 10.1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        </button>
         <button type="button" id="chip-modo-leve" class="chip" aria-pressed="false">Modo leve</button>
         <button type="button" id="medidor" class="medidor" data-nivel="ok">
           <span class="barra" aria-hidden="true"><span></span></span>
@@ -140,7 +146,7 @@
             <svg aria-hidden="true"><use href="#i-lado"/></svg><span>Lado</span>
           </button>
           <button type="button" class="ferramenta" data-acao="medir" aria-pressed="false" title="Medir a distância entre dois pontos da peça" disabled>
-            <span class="icone-texto" aria-hidden="true">📏</span><span>Medir</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 15.5l12-12 5 5-12 12z M7 12l2 2M10 9l1.5 1.5M13 6l2 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Medir</span>
           </button>
         </div>
         <p class="dica so-computador">Mouse: arrastar gira em volta do ponto clicado, rodinha dá zoom, botão direito (ou Shift) arrasta a vista. Duplo clique centraliza ali. Z (ou F, fora do modo Peças) enquadra a seleção (ou a peça). Segurar o clique abre o menu. P mostra ou esconde a pintura.</p>
@@ -172,6 +178,7 @@
       <button type="button" id="achar-peca" class="achar-peca" data-acao="achar-peca" title="Centralizar a peça" aria-label="Centralizar a peça">
         <svg aria-hidden="true"><use href="#i-enquadrar"/></svg><span>Achar a peça</span>
       </button>
+      <dl id="carimbo" class="carimbo" aria-label="Peça aberta"></dl>
       <p id="erro-inicio" class="erro-inicio" hidden></p>
     </main>
 
@@ -193,7 +200,7 @@
         <h2>Memória</h2>
         <div id="conteudo-memoria"></div>
       </section>
-      <p class="rodape-painel">Fatiador L.Y.K.E 3D <span data-versao>v0.1.20</span></p>
+      <p class="rodape-painel">Fatiador L.Y.K.E 3D <span data-versao>v0.1.22</span></p>
     </aside>
 
     <nav class="barra-inferior" aria-label="Barra de ferramentas">

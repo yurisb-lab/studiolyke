@@ -1,10 +1,10 @@
 // Configurações gerais do Fatiador L.Y.K.E 3D.
 // Nenhum segredo fica aqui (nem em lugar nenhum do código).
 
-export const VERSAO = 'v0.1.20'; // a Oficina
+export const VERSAO = 'v0.1.22'; // a Oficina
 
 // Cada app tem a própria versão (a Oficina segue a numeração de antes, em VERSAO).
-export const VERSAO_BALCAO = 'v0.0.2';
+export const VERSAO_BALCAO = 'v0.0.4';
 
 // Bibliotecas pelo CDN, sempre com versão fixa.
 // O importmap do index.html usa os mesmos endereços; os Web Workers não enxergam

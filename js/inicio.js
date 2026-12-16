@@ -4,6 +4,7 @@
 
 import { VERSAO, VERSAO_BALCAO } from './config.js';
 import * as armazenamento from './base/armazenamento.js';
+import { iniciarTema } from './base/tema.js';
 import { listarCaixa, endereco } from './base/caixa-entrada.js';
 
 /** Mesma chave de RASCUNHO em js/base/projetos.js (um teste confere). */
@@ -49,6 +50,7 @@ async function mostrarCaixa() {
 }
 
 async function iniciar() {
+  iniciarTema().catch((e) => console.warn('Tema:', e));
   document.querySelectorAll('[data-versao]').forEach((el) => { el.textContent = VERSAO; });
   document.querySelectorAll('[data-versao-balcao]').forEach((el) => { el.textContent = VERSAO_BALCAO; });
   const onde = await armazenamento.onde();

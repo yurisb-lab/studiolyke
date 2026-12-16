@@ -50,6 +50,25 @@ export function renderizarModelo(el, estado) {
   `;
 }
 
+/**
+ * O "carimbo" no canto da vista (como no desenho técnico): o nome e as medidas da peça.
+ * Fica vazio sem modelo; o CSS mostra só no computador e no tablet.
+ */
+export function renderizarCarimbo(el, estado) {
+  if (!el) return;
+  const m = estado.malha;
+  if (!m || !estado.caixa) {
+    el.innerHTML = '';
+    return;
+  }
+  const t = estado.caixa.tamanho;
+  const nome = String(m.nome || 'Peça').replace(/\.(3mf|stl|obj|glb|gltf|ply|lyke|zip)$/i, '');
+  el.innerHTML = `
+    <dt>peça</dt><dd title="${esc(m.nome || '')}">${esc(nome)}</dd>
+    <dt>medidas</dt><dd>${mm(t[0])} × ${mm(t[1])} × ${mm(t[2])} mm</dd>
+    ${m.objetos && m.objetos.length > 1 ? `<dt>objetos</dt><dd>${formatarNumero(m.objetos.length)}</dd>` : ''}`;
+}
+
 const MAX_OBJETOS = 200;
 
 /** "malha completa", ou quantos triângulos a malha leve tem (+ pedaços da pintura fina). */

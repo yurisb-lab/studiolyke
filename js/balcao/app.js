@@ -11,6 +11,7 @@ import { Visualizador } from '../base/ui/visualizador.js';
 import { avisar } from '../base/ui/paineis.js';
 import { baixar, nomeSeguro } from '../base/ui/baixar.js';
 import * as armazenamento from '../base/armazenamento.js';
+import { iniciarTema } from '../base/tema.js';
 import { guardarNaCaixa, endereco } from '../base/caixa-entrada.js';
 import { caixaDaMalha } from '../base/malha.js';
 import { aparenciaDasPartes, faixasDasPartes } from '../base/projeto.js';
@@ -392,6 +393,7 @@ async function apagarGuardado(chave) {
 // --- início ---------------------------------------------------------------------
 
 async function iniciar() {
+  iniciarTema().catch((e) => console.warn('Tema:', e));
   document.querySelectorAll('[data-versao]').forEach((el) => { el.textContent = VERSAO_BALCAO; });
   montarFontes();
   montarSlots('slots-base', 'filBase');
