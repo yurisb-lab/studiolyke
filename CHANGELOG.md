@@ -1,5 +1,51 @@
 # Mudanças
 
+## v0.1.13 — Etapa 1.12d: carregar só quando usa (16/12/2026)
+
+- Arrumação por dentro, **sem mudar nada na tela**: a Oficina baixa menos código ao abrir.
+  - A página conhece só a **ficha** de cada operação (nome, se é editável, se é pesada, o texto do histórico) em `js/oficina/fichas.js`; o código de recortar, cortar, pôr de pé, incrustar, pintar, consertar, fundir e alisar só é baixado na primeira vez que a operação é usada ou que o histórico precisa refazê-la.
+  - O processamento pesado (worker) baixa só o leitor do formato aberto e só as operações que aparecem nas receitas.
+  - Os números padrão (folga, parede, resolução, limite do conserto…) ficaram juntos em `js/oficina/padroes.js`; as cores do mapa de espessura, as frases do conserto e a estimativa do conserto forte foram para arquivos pequenos, para a tela não precisar do código pesado só por causa delas.
+- Medido no perfil do PC de 4 GB (mediana de 5 vezes), antes → depois:
+  - código baixado ao abrir: 80 módulos (1.049 KB) → 68 módulos (714 KB), um terço a menos;
+  - worker depois de abrir o smile e o arco: 47 módulos (648 KB) → 34 módulos (351 KB), quase metade;
+  - memória do JS ao abrir: 7,1 → 6,7 MB; smile 28,1 → 27,7 MB; arco 55,6 → 55,2 MB;
+  - tempo para abrir o smile (≈2,0 s) e o arco (≈1,3 s): igual (a diferença ficou dentro da variação da medida).
+- O código do corte continua sendo baixado ao abrir: a tela usa partes dele fora do modo corte (deitar numa face, o plano do corte), e separar agora traria risco sem ganho grande.
+- Testes novos: a página e o worker não importam o código das operações de saída; operação não carregada avisa em vez de quebrar; o histórico carrega antes de refazer; no navegador, abrir a Oficina não baixa o código pesado. Script de medida `testes/navegador/medir.mjs`. Todos os testes passam (274 de unidade, 476 no navegador).
+
+## v0.1.12 — Etapa 1.12c: o app.js dividido em seções (16/12/2026)
+
+- Arrumação por dentro, **sem mudar nada na tela**: o arquivo principal da Oficina (4.400 linhas) virou:
+  - `js/oficina/app.js` (358 linhas): começa o app, liga os botões, o menu, os gestos e os atalhos;
+  - `js/oficina/estado.js`: o estado que as seções dividem (modelo, seleção, corte, conserto, peças) e o visualizador, os painéis e o menu;
+  - `js/oficina/secoes/`: um arquivo por seção da tela (abrir, exportar, histórico, seleção e câmera, recortar, consertar, conserto forte, peças, girar e tamanho, organizar, corte, projetos, painéis).
+- Peças, girar e tamanho, organizar e projetos ainda ficam na Oficina (usam o estado dela); vão para a base quando o segundo app precisar.
+- A divisão foi feita por programa e conferida com o eslint: nenhum nome ficou sem import.
+- Teste novo (em `fronteira.test.mjs`): o `app.js` curto, as seções separadas e nenhuma seção importando o `app.js`. Todos os testes passam (273 de unidade, 475 no navegador, que passam por todas as seções).
+
+## v0.1.11 — Etapa 1.12b: base comum (16/12/2026)
+
+- Arrumação por dentro, **sem mudar nada na tela**: os arquivos foram separados entre o que serve a todos os apps e o que é só da Oficina.
+  - `js/base/`: malha, projeto, histórico, armazenamento, caixa de entrada, pintura, capacidade e memória; `js/base/io/` (3MF, STL, OBJ, GLB, PLY, pintura do Bambu); `js/base/mesa/` (mover, girar, tamanho, placas, organizar, juntar e separar, filamento, nomes); `js/base/ui/` (visualizador, gestos, painéis, atalhos, peças, histórico).
+  - `js/oficina/`: seleção, corte, membrana, conserto, fundir, alisar, espessura (`nucleo/`), recortar, cortar, incrustar, pintar, consertar (`ops/`), os painéis deles (`ui/`) e o processamento pesado (`workers/`).
+- **Registro de operações**: a base conhece as operações da mesa e cada app registra as suas (`js/oficina/operacoes.js`); o histórico refaz qualquer receita como antes. Projetos e receitas antigas continuam abrindo iguais.
+- `css/app.css` virou `css/oficina.css` (o comum já estava em `css/base.css`).
+- Teste novo `testes/unidade/fronteira.test.mjs`: a base nunca importa da Oficina, um app não importa de outro, a tela inicial só usa a base, nada sobrou nas pastas antigas e o registro tem as mesmas 17 operações de antes. Todos os outros testes passam com os caminhos novos (272 de unidade, 475 no navegador).
+
+## v0.1.10 — Etapa 1.12a: tela inicial dos apps (16/12/2026)
+
+- **Tela inicial** (o endereço de sempre): os quatro apps em cartões grandes. A **Oficina** abre; **Mapas**, **Balcão** e **Estúdio** aparecem como "em breve".
+  - **Continuar de onde parou**: quando há trabalho salvo sozinho, a tela mostra o nome, os passos e quando foi mexido; o botão reabre direto na Oficina, sem perguntar de novo.
+  - **Esperando para abrir**: lista o que outro app deixou na caixa de entrada (pronto para quando o Mapas e o Balcão chegarem).
+  - A tela é leve: não carrega o 3D nem as ferramentas; funciona sem internet como o resto.
+- **Oficina** (o editor de sempre) agora mora em `oficina.html`, igualzinha, com o botão **Apps** (quadradinhos) no canto do topo para voltar. O botão grava o trabalho antes de sair, mesmo se a última mudança foi há menos de um segundo.
+- **Caixa de entrada** entre os apps: um app guarda um modelo e o outro abre por `oficina.html?abrir=…`; depois de aberto o item sai da caixa. Itens esquecidos somem em 7 dias. A limpeza dos arquivos sem projeto não mexe na caixa.
+- App instalado: o ícone ganha o atalho **Oficina** (segurar o ícone no celular).
+- Arrumação: cores, botões e a marca do topo foram para `css/base.css`, que todos os apps vão usar (a Oficina ficou com o mesmo visual, conferido estilo por estilo).
+- Testes novos: `testes/unidade/caixa-entrada.test.mjs` (guardar, listar, abrir, tirar, vencer, limpeza não apaga) e, no `pwa.test`, as duas páginas com a versão, no service worker e no atalho, e a tela inicial sem o 3D. No navegador: tela inicial no PC de 4 GB e no S23 Ultra (uma coluna, alvos de 44 px), item da caixa abrindo na Oficina, botão Apps gravando antes de sair e "Continuar na Oficina".
+- Teste do navegador mais firme: o "F com seleção" media o tamanho antes de a câmera parar (passava ou falhava conforme a máquina); agora confere que a seleção fica no centro e ocupa boa parte da área 3D.
+
 ## v0.1.9 — Etapa 1.11c3: alisar a linha do corte (05/12/2026)
 
 - **Linha do corte** no "Recortar pela cor": a linha onde a cor muda não precisa mais seguir cada pontinho da pintura (a escadinha que deixava a face de encaixe com degraus e caroços).

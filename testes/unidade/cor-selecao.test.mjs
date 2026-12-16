@@ -1,10 +1,10 @@
 // Etapa 1.9b: varinha por cor com tolerância (cor suave), contorno exato no meio dos triângulos.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lerGltf } from '../../js/io/gltf.js';
-import * as sel from '../../js/core/selecao.js';
-import * as S from '../../js/core/selecao-suave.js';
-import { corNoPontoDoTriangulo, labDe } from '../../js/core/cor-suave.js';
+import { lerGltf } from '../../js/base/io/gltf.js';
+import * as sel from '../../js/oficina/nucleo/selecao.js';
+import * as S from '../../js/oficina/nucleo/selecao-suave.js';
+import { corNoPontoDoTriangulo, labDe } from '../../js/base/cor-suave.js';
 import { lerPng } from '../png.mjs';
 import * as M from '../modelos-cor.mjs';
 
@@ -63,7 +63,7 @@ test('contorno exato: a área cortada no meio dos triângulos segue a linha da c
   // tolerância cai numa reta x = constante, no meio dos triângulos
   const posicoes = new Float32Array([0, 0, 0, 10, 0, 0, 10, 10, 0, 0, 10, 0]);
   const indices = new Uint32Array([0, 1, 2, 0, 2, 3]);
-  const { criarMalha } = await import('../../js/core/malha.js');
+  const { criarMalha } = await import('../../js/base/malha.js');
   const m = criarMalha({ posicoes, indices, objetos: null });
   const cinza = (x) => Math.round(25.5 * x);
   m.corSuave = new Uint8Array(18);

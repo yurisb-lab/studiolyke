@@ -1,0 +1,102 @@
+// Estado da Oficina, que todas as seções dividem: o modelo aberto, a seleção, o corte,
+// o conserto, as peças… e as peças da tela (visualizador, painéis, menu).
+
+import { PINO_PADRAO, FOLGA, ITENS_PADRAO, ESPESSURA_FOLHA, RESOLUCAO_PADRAO, LIMITE_PADRAO as LIMITE_ALISAR, INTENSIDADE_PADRAO, QUINA_PADRAO } from './padroes.js';
+import { TOLERANCIA_PADRAO } from './nucleo/selecao-suave.js';
+
+export const $ = (id) => document.getElementById(id);
+
+export const estado = {
+  capacidade: null,
+  preferenciaLeve: 'auto',
+  perfil: null,
+  ondeSalva: '',
+  malha: null, // malha completa (a única cópia)
+  tela: null, // malha leve da tela, ou null quando a tela usa a própria malha
+  caixa: null,
+  ocupado: false,
+  mostrarPintura: true,
+  limiteDaTela: 0, // limite de triângulos usado para montar a tela atual
+  versaoTela: 0, // muda sempre que a malha da tela é refeita
+  historico: null, // receitas das operações (js/base/historico.js)
+  arquivoBase: null, // o arquivo original (File/Blob, fica no disco, não na memória)
+  projeto: null, // registro do projeto (js/base/projetos.js)
+  guardandoBase: Promise.resolve(), // gravação do original no navegador
+  editando: null, // passo do histórico sendo editado
+  salvoEm: null,
+  sel: {
+    mascara: null, // Uint8Array por triângulo (js/oficina/nucleo/selecao.js) ou null
+    ctx: null, // vizinhança e partes (montado na primeira seleção)
+    resumo: null,
+    opcoes: {
+      ferramenta: 'varinha', modo: 'cor', angulo: 30, contiguo: true, soVisivel: true, combinar: 'nova', mm: 1,
+      tolerancia: TOLERANCIA_PADRAO, // varinha por cor em modelos coloridos (%)
+      pintFilamento: 0, // pintar a seleção: 0 = filamento novo (com a cor média da região)
+      recCompletar: true, recBuracos: true, recPosicao: 'deitada', // recortar pela cor
+      recLinha: 'alisar', recFaixa: 1.5, // linha do corte (1.11c3)
+      // separar por cor (incrustação)
+      incProfundidade: 1, incDirecao: 'normais', incBorda: 0, incSuavizar: 0, incJuntar: [], incCompletar: true,
+    },
+  },
+  ocultos: new Set(), // peças escondidas (só na tela; continuam no 3MF)
+  linhaDoCorte: null, // prévia da linha do corte (1.11c3): [{ antes, depois }]
+  conserto: {
+    diag: null, // diagnóstico da malha (js/oficina/nucleo/diagnostico.js)
+    valido: false, // false: a peça mudou depois da conferência
+    previa: null, // o "depois" do conserto (antes de aplicar)
+    vendo: 'depois', // na prévia: 'antes' ou 'depois'
+    itens: { ...ITENS_PADRAO }, // o que consertar (as caixinhas)
+    marcas: true, // marcas dos problemas na tela
+    ver: null, // só um item marcado ("ver")
+    avisoFechado: false,
+    espessura: ESPESSURA_FOLHA, // mm das folhas (1.11b)
+    lado: 'dentro', // para que lado a folha engrossa
+    fora: [], // peças (índices dos objetos) que ficam fora da proposta de partes
+    mapa: null, // mapa de espessura: { ligado, valores (por ponto da malha), resumo, cores, paraTela }
+    forte: { modo: 'auto', resolucao: RESOLUCAO_PADRAO, cores: true }, // conserto forte (1.11c1)
+    alisar: { intensidade: INTENSIDADE_PADRAO, limite: LIMITE_ALISAR, quina: QUINA_PADRAO, selecao: false }, // alisar (1.11c2)
+    estimativa: null, // { chave, segundos } do refazer por voxels
+  },
+  medida: { ativo: false, pontos: [] }, // régua de medir (1.10c)
+  pecas: {
+    ativo: false, // modo Peças: o toque escolhe a peça inteira e arrastar move
+    somar: false, // cada toque soma (ou tira) uma peça (celular)
+    escolhidas: [], // índices dos objetos escolhidos
+    passo: 1, // mm das setas
+    copias: 1,
+    copiadas: null, // Ctrl+C: { objetos, n } (n = quantos objetos havia)
+    pressionou: 0, // hora do último toque numa peça (o "toque" do gesto não desfaz a escolha)
+    giroEixo: 'z', graus: 45, argolas: false, deitar: false, // girar e deitar (1.10b)
+    proporcao: true, juntas: true, // tamanho (1.10b)
+    gramas: null, // estimativa guardada { chave, gramas, volume, area }
+    cache: null, // avisos da mesa (refeitos quando o modelo muda)
+  },
+  corte: {
+    ativo: false,
+    modo: 'plano', // 'plano' ou 'pe' (pôr de pé)
+    plano: null, // { origem, normal } (mm, coordenadas da placa)
+    planos: null, // vários planos (comando "3 partes", "caber na A1")
+    eixo: 'z', // 'x', 'y', 'z', 'face' ou 'livre'
+    normalFace: null, // normal da face tocada por último
+    objeto: null, // índice do objeto a cortar (null = todos que o plano cruza)
+    valor: 0, // posição do plano na normal, a partir do canto da peça (mm)
+    faixa: null, // [de, até] da posição (mm)
+    secao: null, avisos: [], apoio: null,
+    comando: '', textoComando: '', arrastou: 0,
+    opcoes: {
+      posicao: 'deitada', pino: false, pinoDiametro: PINO_PADRAO.diametro, pinoComprimento: PINO_PADRAO.comprimento,
+      pinoQuantos: 'auto', folga: FOLGA, anguloAlvo: 10, corteManual: null,
+    },
+  },
+};
+
+export let visualizador;
+export let paineis;
+export let menu;
+
+/** Guarda as peças da tela criadas no início (as seções leem pelas variáveis acima). */
+export function definirTela(pecas) {
+  if ('visualizador' in pecas) visualizador = pecas.visualizador;
+  if ('paineis' in pecas) paineis = pecas.paineis;
+  if ('menu' in pecas) menu = pecas.menu;
+}

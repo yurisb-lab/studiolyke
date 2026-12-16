@@ -8,6 +8,8 @@ import { VERSAO, CDN } from '../../js/config.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ler = (c) => readFileSync(join(RAIZ, c), 'utf8');
+/** As páginas do site: a tela inicial e um arquivo por app. */
+const PAGINAS = ['index.html', 'oficina.html'];
 
 function arquivosJs(pasta) {
   const lista = [];
@@ -19,10 +21,29 @@ function arquivosJs(pasta) {
   return lista;
 }
 
-test('versão igual no config, no service worker e na página', () => {
+test('versão igual no config, no service worker e nas páginas', () => {
   const sw = ler('sw.js');
   assert.match(sw, new RegExp(`const VERSAO = '${VERSAO.replaceAll('.', '\\.')}'`));
-  assert.ok(ler('index.html').includes(`>${VERSAO}<`));
+  for (const p of PAGINAS) assert.ok(ler(p).includes(`>${VERSAO}<`), `${p} sem a versão ${VERSAO}`);
+});
+
+test('tela inicial e Oficina: páginas certas no service worker e no manifest', () => {
+  const sw = ler('sw.js');
+  for (const p of PAGINAS) assert.ok(sw.includes(`'${p}'`), `${p} falta no sw.js`);
+  for (const css of readdirSync(join(RAIZ, 'css'))) assert.ok(sw.includes(`'css/${css}'`), `css/${css} falta no sw.js`);
+  const m = JSON.parse(ler('manifest.webmanifest'));
+  assert.ok(m.shortcuts.some((a) => a.url === 'oficina.html'), 'atalho da Oficina no manifest');
+  for (const a of m.shortcuts) assert.ok(existsSync(join(RAIZ, a.url)), a.url);
+  // a tela inicial leva à Oficina e a Oficina volta à tela inicial
+  assert.match(ler('index.html'), /href="oficina\.html"/);
+  assert.match(ler('oficina.html'), /<a [^>]*href="\.\/"[^>]*id="botao-apps"/);
+  // a tela inicial é leve: não carrega o 3D nem a Oficina
+  const inicio = ler('js/inicio.js');
+  assert.ok(!/three|app\.js|historico|ops\//.test(inicio.replace(/^\s*\/\/.*$/gm, '')), 'inicio.js não importa coisas da Oficina');
+  assert.ok(!/importmap|three/.test(ler('index.html')), 'a tela inicial não carrega o three.js');
+  // a chave do rascunho é a mesma dos projetos
+  const chave = /CHAVE_RASCUNHO = '([^']+)'/.exec(inicio)[1];
+  assert.match(ler('js/base/projetos.js'), new RegExp(`RASCUNHO = '${chave}'`));
 });
 
 test('service worker guarda todos os arquivos do app (para funcionar offline)', () => {
@@ -43,7 +64,7 @@ test('manifest válido com ícones que existem', () => {
 
 test('bibliotecas do CDN com versão fixa e iguais ao package.json dos testes', () => {
   const pkg = JSON.parse(ler('package.json'));
-  const html = ler('index.html');
+  const html = PAGINAS.map(ler).join('\n');
   const sw = ler('sw.js');
   const todos = [...Object.values(CDN), ...html.matchAll(/https:\/\/cdn\.jsdelivr\.net\/[^"']+/g), ...sw.matchAll(/https:\/\/cdn\.jsdelivr\.net\/[^"']+/g)].map(String);
   for (const url of todos) {
@@ -55,7 +76,7 @@ test('bibliotecas do CDN com versão fixa e iguais ao package.json dos testes', 
 });
 
 test('só caminhos relativos (o app pode mudar de endereço)', () => {
-  const html = ler('index.html');
+  const html = PAGINAS.map(ler).join('\n');
   for (const m of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
     const c = m[1];
     if (c.startsWith('#') || c.startsWith('https://cdn.jsdelivr.net/')) continue;

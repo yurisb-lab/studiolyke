@@ -1,7 +1,7 @@
 {
   "name": "Fatiador L.Y.K.E 3D",
   "short_name": "Fatiador",
-  "description": "Dividir, conectar, pintar e exportar peças 3D para o Bambu Studio.",
+  "description": "Apps da L.Y.K.E 3D: Oficina (dividir, consertar, pintar e exportar 3MF para o Bambu Studio), Mapas, Balcão e Estúdio.",
   "lang": "pt-BR",
   "id": "./",
   "start_url": "./",
@@ -11,9 +11,44 @@
   "background_color": "#15171a",
   "theme_color": "#15171a",
   "icons": [
-    { "src": "assets/icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "assets/icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "assets/icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "assets/icones/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "assets/icones/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icones/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icones/icone-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "assets/icones/icone.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Oficina",
+      "short_name": "Oficina",
+      "description": "Abrir a Oficina direto",
+      "url": "oficina.html",
+      "icons": [
+        {
+          "src": "assets/icones/icone-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

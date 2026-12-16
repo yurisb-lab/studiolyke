@@ -10,18 +10,22 @@ import JSZip from 'jszip';
 import earcut from 'earcut';
 import Manifold from 'manifold-3d';
 import { MeshoptSimplifier } from 'meshoptimizer';
-import { ler3mf } from '../../js/io/3mf.js';
-import { gravar3mf } from '../../js/io/3mf-gravar.js';
-import { registrarBiblioteca } from '../../js/core/bibliotecas.js';
-import { atualizarResumo } from '../../js/core/pintura.js';
-import { compactar } from '../../js/core/selecao.js';
-import { diagnosticar } from '../../js/core/diagnostico.js';
-import { pintarPorRegiao } from '../../js/io/pintura-bambu.js';
-import { alisarMalha } from '../../js/ops/alisar.js';
-import { fundirMalha } from '../../js/ops/fundir.js';
-import { ErroAlisar } from '../../js/core/alisar.js';
-import { aplicarReceitas, operacao } from '../../js/ops/index.js';
+import { ler3mf } from '../../js/base/io/3mf.js';
+import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
+import { registrarBiblioteca } from '../../js/base/bibliotecas.js';
+import { atualizarResumo } from '../../js/base/pintura.js';
+import { compactar } from '../../js/oficina/nucleo/selecao.js';
+import { diagnosticar } from '../../js/oficina/nucleo/diagnostico.js';
+import { pintarPorRegiao } from '../../js/base/io/pintura-bambu.js';
+import { alisarMalha } from '../../js/oficina/ops/alisar.js';
+import { fundirMalha } from '../../js/oficina/ops/fundir.js';
+import { ErroAlisar } from '../../js/oficina/nucleo/alisar.js';
+import { aplicarReceitas, operacao } from '../../js/oficina/operacoes.js';
 import * as M from '../modelos-reparo.mjs';
+import { carregarTodas } from '../../js/oficina/operacoes.js';
+
+// o código das operações da Oficina vem só quando é usado (etapa 1.12d): aqui, todas
+await carregarTodas();
 
 registrarBiblioteca('earcut', earcut);
 const wasm = await Manifold();

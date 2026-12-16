@@ -9,16 +9,20 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import earcut from 'earcut';
-import { registrarBiblioteca } from '../../js/core/bibliotecas.js';
-import { corSimples } from '../../js/core/pintura.js';
-import { compactar } from '../../js/core/selecao.js';
-import { diagnosticar } from '../../js/core/diagnostico.js';
-import { ler3mf } from '../../js/io/3mf.js';
-import { gravar3mf } from '../../js/io/3mf-gravar.js';
-import { recortarMalha } from '../../js/ops/recortar.js';
-import { alisarLinhaDaSelecao } from '../../js/ops/linha-corte.js';
-import { aplicarReceitas } from '../../js/ops/index.js';
+import { registrarBiblioteca } from '../../js/base/bibliotecas.js';
+import { corSimples } from '../../js/base/pintura.js';
+import { compactar } from '../../js/oficina/nucleo/selecao.js';
+import { diagnosticar } from '../../js/oficina/nucleo/diagnostico.js';
+import { ler3mf } from '../../js/base/io/3mf.js';
+import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
+import { recortarMalha } from '../../js/oficina/ops/recortar.js';
+import { alisarLinhaDaSelecao } from '../../js/oficina/ops/linha-corte.js';
+import { aplicarReceitas } from '../../js/oficina/operacoes.js';
 import { cilindro, pintada } from '../modelos-recorte.mjs';
+import { carregarTodas } from '../../js/oficina/operacoes.js';
+
+// o código das operações da Oficina vem só quando é usado (etapa 1.12d): aqui, todas
+await carregarTodas();
 
 registrarBiblioteca('earcut', earcut);
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');

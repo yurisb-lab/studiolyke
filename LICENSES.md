@@ -32,17 +32,17 @@ three-mesh-bvh (MIT), Clipper2 (Boost), polylabel (ISC), opentype.js (MIT), thre
 
 O Bambu Studio (AGPL) foi usado só como programa, para fatiar e conferir os 3MF exportados; nenhum código dele está no app.
 
-A membrana do recorte pela cor (`js/core/membrana.js`, etapa 1.6) e o recorte (`js/ops/recortar.js`) foram escritos do zero; o split3mf serviu só de ideia.
+A membrana do recorte pela cor (`js/oficina/nucleo/membrana.js`, etapa 1.6) e o recorte (`js/oficina/ops/recortar.js`) foram escritos do zero; o split3mf serviu só de ideia.
 
-O corte por plano, os pinos e o pôr de pé (`js/ops/cortar.js`, `js/ops/por-de-pe.js`, `js/core/corte.js`, etapa 1.7) também foram escritos do zero, sem biblioteca nova: a tampa usa a mesma membrana (earcut) e os furos são montados direto, sem booleana. O corte do Bambu Studio e do PrusaSlicer (AGPL) não foi olhado nem copiado.
+O corte por plano, os pinos e o pôr de pé (`js/oficina/ops/cortar.js`, `js/oficina/ops/por-de-pe.js`, `js/oficina/nucleo/corte.js`, etapa 1.7) também foram escritos do zero, sem biblioteca nova: a tampa usa a mesma membrana (earcut) e os furos são montados direto, sem booleana. O corte do Bambu Studio e do PrusaSlicer (AGPL) não foi olhado nem copiado.
 
-O conserto da malha (`js/core/reparo.js`, `js/core/diagnostico.js`, `js/ops/consertar.js`, etapa 1.11a) foi escrito do zero, sem biblioteca nova (os furos planos usam o earcut; os curvos, a mesma membrana da etapa 1.6). O reparo do Bambu Studio, do PrusaSlicer e do admesh (AGPL/GPL) não foi olhado nem copiado.
-Na etapa 1.11c1, o refazer por voxels (`js/core/fundir.js`: dentro/fora, distância na faixa da superfície e tetraedros) e a passagem da pintura para a malha nova (`js/ops/fundir.js`) foram escritos do zero; o manifold-3d só faz a união. O alisar a superfície (`js/core/alisar.js`, etapa 1.11c2) também foi escrito do zero. O alisar a linha do corte (`js/ops/linha-corte.js`, etapa 1.11c3) também foi escrito do zero.
-Na etapa 1.11b, a proposta de partes (`js/core/partes.js`), a espessura das folhas (`js/core/folhas.js`) e o mapa de espessura (`js/core/espessura.js`) também foram escritos do zero, sem biblioteca nova.
+O conserto da malha (`js/oficina/nucleo/reparo.js`, `js/oficina/nucleo/diagnostico.js`, `js/oficina/ops/consertar.js`, etapa 1.11a) foi escrito do zero, sem biblioteca nova (os furos planos usam o earcut; os curvos, a mesma membrana da etapa 1.6). O reparo do Bambu Studio, do PrusaSlicer e do admesh (AGPL/GPL) não foi olhado nem copiado.
+Na etapa 1.11c1, o refazer por voxels (`js/oficina/nucleo/fundir.js`: dentro/fora, distância na faixa da superfície e tetraedros) e a passagem da pintura para a malha nova (`js/oficina/ops/fundir.js`) foram escritos do zero; o manifold-3d só faz a união. O alisar a superfície (`js/oficina/nucleo/alisar.js`, etapa 1.11c2) também foi escrito do zero. O alisar a linha do corte (`js/oficina/ops/linha-corte.js`, etapa 1.11c3) também foi escrito do zero.
+Na etapa 1.11b, a proposta de partes (`js/oficina/nucleo/partes.js`), a espessura das folhas (`js/oficina/nucleo/folhas.js`) e o mapa de espessura (`js/oficina/nucleo/espessura.js`) também foram escritos do zero, sem biblioteca nova.
 
-A leitura e a gravação da pintura do Bambu (`js/io/pintura-bambu.js`, etapa 1.3) foram escritas do zero a partir do formato do arquivo (a árvore de subdivisão em hexadecimal). Nenhum código do Bambu Studio nem do PrusaSlicer (ambos AGPL) foi copiado.
+A leitura e a gravação da pintura do Bambu (`js/base/io/pintura-bambu.js`, etapa 1.3) foram escritas do zero a partir do formato do arquivo (a árvore de subdivisão em hexadecimal). Nenhum código do Bambu Studio nem do PrusaSlicer (ambos AGPL) foi copiado.
 
-Os leitores de GLB/glTF, OBJ com cor e PLY (`js/io/gltf.js`, `js/io/obj.js`, `js/io/ply.js`) e a leitura da cor da textura (`js/core/textura.js`, `js/core/cor-suave.js`, etapa 1.9) e a divisão na linha da cor com a pintura (`js/core/selecao-suave.js`, `js/ops/pintar.js`, etapas 1.9b e 1.9c) foram escritos do zero a partir das especificações públicas (glTF 2.0 da Khronos, OBJ/MTL, PLY), sem usar o GLTFLoader do three.js: assim a malha vai direto para os arrays compactos, sem uma segunda cópia.
+Os leitores de GLB/glTF, OBJ com cor e PLY (`js/base/io/gltf.js`, `js/base/io/obj.js`, `js/base/io/ply.js`) e a leitura da cor da textura (`js/base/textura.js`, `js/base/cor-suave.js`, etapa 1.9) e a divisão na linha da cor com a pintura (`js/oficina/nucleo/selecao-suave.js`, `js/oficina/ops/pintar.js`, etapas 1.9b e 1.9c) foram escritos do zero a partir das especificações públicas (glTF 2.0 da Khronos, OBJ/MTL, PLY), sem usar o GLTFLoader do three.js: assim a malha vai direto para os arrays compactos, sem uma segunda cópia.
 
 A configuração de projeto usada nos 3MF de modelos que não vieram do Bambu (`assets/presets/projeto-a1.json`) é a do próprio Yuri, tirada de um 3MF dele (Bambu Lab A1, bico 0,4 mm); são só ajustes, sem código.
 

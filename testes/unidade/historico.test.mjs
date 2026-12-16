@@ -6,16 +6,20 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
-import { ler3mf } from '../../js/io/3mf.js';
-import { lerStl } from '../../js/io/stl.js';
-import { garantirEstrutura, todasAsPartes } from '../../js/core/projeto.js';
-import { atualizarResumo, prepararTela } from '../../js/core/pintura.js';
-import { Historico } from '../../js/core/historico.js';
-import { aplicarReceitas, operacao } from '../../js/ops/index.js';
-import { gravarPacote, lerPacote, paraJson, deJson } from '../../js/core/pacote.js';
-import * as armazenamento from '../../js/core/armazenamento.js';
-import * as projetos from '../../js/core/projetos.js';
+import { ler3mf } from '../../js/base/io/3mf.js';
+import { lerStl } from '../../js/base/io/stl.js';
+import { garantirEstrutura, todasAsPartes } from '../../js/base/projeto.js';
+import { atualizarResumo, prepararTela } from '../../js/base/pintura.js';
+import { Historico } from '../../js/base/historico.js';
+import { aplicarReceitas, operacao } from '../../js/oficina/operacoes.js';
+import { gravarPacote, lerPacote, paraJson, deJson } from '../../js/base/pacote.js';
+import * as armazenamento from '../../js/base/armazenamento.js';
+import * as projetos from '../../js/base/projetos.js';
 import { bambu3mf, cubo, stlBinario } from '../gerar-modelos.mjs';
+import { carregarTodas } from '../../js/oficina/operacoes.js';
+
+// o código das operações da Oficina vem só quando é usado (etapa 1.12d): aqui, todas
+await carregarTodas();
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SMILE = join(RAIZ, 'testes', 'modelos', 'boneco_smile_conectores.3mf');

@@ -1,0 +1,217 @@
+// Seção: conserto forte (fundir ou refazer por voxels) e alisar a superfície.
+
+import { transferiveis } from '../../base/malha.js';
+import * as sel from '../nucleo/selecao.js';
+import { executar } from '../tarefas.js';
+import { avisar, modoGaveta } from '../../base/ui/paineis.js';
+import { renderizarConsertar, renderizarAvisoMalha } from '../ui/painel-consertar.js';
+import { estimarFundir } from '../nucleo/estimativa-voxels.js';
+import { LIMITE_MIN as LIMITE_ALISAR_MIN, LIMITE_MAX as LIMITE_ALISAR_MAX, RESOLUCAO_MIN, RESOLUCAO_MAX } from '../padroes.js';
+import { $, estado, visualizador, paineis } from '../estado.js';
+import { mostrarProgresso, esconderProgresso } from './abrir.js';
+import { aparencia, mostrarModelo, telaParaMostrar, atualizarBotoes } from './exportar.js';
+import { mostrarDestaque } from './selecao.js';
+import { segundos, executarPesada } from './recortar.js';
+import { limiteConferir, mapaLigado, alternarMapaDeEspessura, mostrarMarcasDoConserto, verItemDoConserto, abrirSecaoConsertar, conferirMalhaAgora, previaConserto, mostrarLadoDoConserto, sairDaPrevia, cancelarConserto, aplicarConserto } from './consertar.js';
+import { ligarMedida } from './organizar.js';
+import { sairDoCorte } from './corte.js';
+import { atualizarPaineis, atualizarMedidor } from './paineis.js';
+
+// --- conserto forte (etapa 1.11c) ------------------------------------------------
+
+/** Parâmetros do conserto forte (os mesmos na prévia e na receita). */
+export function paramsDoForte() {
+  const f = estado.conserto.forte;
+  return { modo: f.modo, resolucao: f.resolucao, cores: f.cores ? 'auto' : false };
+}
+
+/** Quanto o refazer por voxels deve levar neste aparelho (guardado enquanto a peça é a mesma). */
+export function estimativaDoForte() {
+  const c = estado.conserto, m = estado.malha;
+  if (!m || c.forte.modo !== 'voxels') return null;
+  const chave = `${m.indices.length}:${m.posicoes.length}:${m.objetos.length}:${c.forte.resolucao}:${estado.versaoTela}`;
+  if (!c.estimativa || c.estimativa.chave !== chave) {
+    const e = estimarFundir(m, c.forte.resolucao);
+    // o teste rápido dá ~1,5 ms num PC comum; aparelho mais lento leva mais
+    const fator = Math.max(1, ((estado.capacidade && estado.capacidade.testeMs) || 1.5) / 1.5);
+    c.estimativa = { chave, segundos: e.segundos * fator };
+  }
+  return c.estimativa;
+}
+
+/**
+ * Prévia de uma operação do conserto forte: roda numa cópia (no worker) e mostra o
+ * antes e o depois. receita = { tipo, params, texto }. Nada muda ainda.
+ */
+export async function previaOperacao(receita) {
+  const c = estado.conserto;
+  const m = estado.malha;
+  if (!m || estado.ocupado) return null;
+  if (c.previa) sairDaPrevia();
+  if (estado.corte.ativo) sairDoCorte();
+  if (estado.medida.ativo) ligarMedida(false);
+  if (mapaLigado()) c.mapa.ligado = false;
+  estado.ocupado = true;
+  atualizarBotoes();
+  mostrarProgresso(receita.texto, 0);
+  estado.malha = null;
+  try {
+    const r = await executar('previa-operacao', { malha: m, receita, limiteTela: estado.perfil.limiteTela }, transferiveis(m), mostrarProgresso);
+    estado.malha = r.malha;
+    if (r.erro) {
+      if (!estado.tela || !estado.tela.posicoes) {
+        mostrarModelo(telaParaMostrar(), estado.caixa, aparencia());
+        mostrarDestaque();
+      }
+      avisar(`Não deu: ${r.erro}`, 'erro', 10000);
+      return null;
+    }
+    c.previa = r.previa;
+    c.ver = null;
+    if (modoGaveta()) paineis.fechar();
+    mostrarLadoDoConserto('depois');
+    return r.previa.info;
+  } catch (erro) {
+    console.error(erro);
+    if (!estado.malha) {
+      avisar('O modelo se perdeu no processo. Abra o arquivo de novo.', 'erro', 0);
+      visualizador.limpar();
+      estado.tela = null;
+    }
+    return null;
+  } finally {
+    estado.ocupado = false;
+    esconderProgresso();
+    atualizarPaineis();
+    atualizarMedidor();
+  }
+}
+
+/** Tem seleção (não vazia) para o "Só na seleção" do alisar? */
+export function temSelecaoParaAlisar() {
+  return !!(estado.malha && estado.sel.mascara && !sel.vazia(estado.sel.mascara));
+}
+
+/** Prévia do alisar a superfície (1.11c2), com os valores da seção Consertar. */
+export function previaAlisar() {
+  const a = estado.conserto.alisar;
+  const params = { intensidade: a.intensidade, limite: a.limite, quina: a.quina };
+  if (a.selecao && temSelecaoParaAlisar()) params.selecao = sel.compactar(estado.sel.mascara);
+  return previaOperacao({ tipo: 'alisar', params, texto: 'Alisando (prévia)…' });
+}
+
+export function previaForte() {
+  const p = paramsDoForte();
+  return previaOperacao({ tipo: 'fundir', params: p, texto: p.modo === 'voxels' ? 'Refazendo a malha (prévia)…' : 'Fundindo (prévia)…' });
+}
+
+/** Aplica de verdade a operação da prévia (entra no histórico, com ponto de restauração). */
+export async function aplicarOperacaoDaPrevia() {
+  const { receita } = estado.conserto.previa;
+  sairDaPrevia();
+  const texto = receita.texto.replace(' (prévia)', '');
+  const r = await executarPesada(receita.tipo, receita.params, texto);
+  if (!r) return null;
+  if (r.erro) {
+    avisar(`Não deu: ${r.erro}`, 'erro', 10000);
+    return r;
+  }
+  for (const a of r.info.avisos || []) avisar(a, 'aviso', 12000);
+  avisar(`Pronto (${segundos(r.segundos)} s). Desfazer volta como era.`, 'ok', 6000);
+  return r;
+}
+
+export function renderizarPainelConsertar() {
+  const dados = {
+    temModelo: !!estado.malha,
+    conserto: estado.conserto,
+    ocupado: estado.ocupado,
+    grande: !!estado.malha && estado.malha.indices.length / 3 > limiteConferir(),
+    estimativa: estimativaDoForte(),
+    temSelecao: temSelecaoParaAlisar(),
+  };
+  renderizarConsertar($('conteudo-consertar'), dados);
+  renderizarAvisoMalha($('aviso-malha'), dados);
+  document.body.classList.toggle('com-previa-conserto', !!estado.conserto.previa);
+}
+
+export function ligarConsertar() {
+  const tratar = (e) => {
+    const b = e.target.closest('[data-conserto], [data-conserto-ver], [data-conserto-vendo]');
+    if (!b || b.disabled) return;
+    if (b.dataset.consertoVer) return verItemDoConserto(b.dataset.consertoVer);
+    if (b.dataset.consertoVendo) return mostrarLadoDoConserto(b.dataset.consertoVendo);
+    switch (b.dataset.conserto) {
+      case 'conferir': return conferirMalhaAgora();
+      case 'previa': return previaConserto();
+      case 'aplicar': return aplicarConserto();
+      case 'cancelar': return cancelarConserto();
+      case 'mapa': return alternarMapaDeEspessura();
+      case 'previa-forte': return previaForte();
+      case 'previa-alisar': return previaAlisar();
+      case 'ver-tudo':
+        estado.conserto.marcas = true;
+        estado.conserto.ver = null;
+        mostrarMarcasDoConserto();
+        abrirSecaoConsertar();
+        return renderizarPainelConsertar();
+      case 'fechar-aviso':
+        estado.conserto.avisoFechado = true;
+        return renderizarPainelConsertar();
+      default:
+    }
+  };
+  $('conteudo-consertar').addEventListener('click', tratar);
+  $('aviso-malha').addEventListener('click', tratar);
+  // a intensidade aparece enquanto arrasta (o valor só vale no "change")
+  $('conteudo-consertar').addEventListener('input', (e) => {
+    if (e.target.dataset.alisarCampo !== 'intensidade') return;
+    const o = document.getElementById('alisar-intensidade-valor');
+    if (o) o.textContent = e.target.value;
+  });
+  $('conteudo-consertar').addEventListener('change', (e) => {
+    const x = e.target;
+    const c = estado.conserto;
+    if (x.dataset.consertoItem) {
+      c.itens[x.dataset.consertoItem] = x.checked;
+      mostrarMarcasDoConserto();
+      renderizarPainelConsertar();
+    } else if (x.dataset.consertoPeca !== undefined) {
+      const io = Number(x.dataset.consertoPeca);
+      c.fora = x.checked ? c.fora.filter((i) => i !== io) : [...new Set([...c.fora, io])];
+      renderizarPainelConsertar();
+    } else if (x.dataset.consertoCampo === 'espessura') {
+      const v = Number(String(x.value).replace(',', '.'));
+      if (v >= 0.4 && v <= 5) c.espessura = Math.round(v * 100) / 100;
+      else avisar('A espessura das folhas vai de 0,4 a 5 mm.', 'aviso');
+      renderizarPainelConsertar();
+    } else if (x.dataset.consertoCampo === 'lado') {
+      c.lado = x.value;
+    } else if (x.dataset.forteCampo === 'modo') {
+      c.forte.modo = x.value === 'voxels' ? 'voxels' : 'auto';
+      renderizarPainelConsertar();
+    } else if (x.dataset.forteCampo === 'resolucao') {
+      const v = Number(String(x.value).replace(',', '.'));
+      if (v >= RESOLUCAO_MIN && v <= RESOLUCAO_MAX) c.forte.resolucao = Math.round(v * 100) / 100;
+      else avisar('A resolução vai de 0,1 a 0,3 mm.', 'aviso');
+      renderizarPainelConsertar();
+    } else if (x.dataset.forteCampo === 'cores') {
+      c.forte.cores = x.checked;
+    } else if (x.dataset.alisarCampo) {
+      const a = c.alisar, campo = x.dataset.alisarCampo;
+      const v = Number(String(x.value).replace(',', '.'));
+      if (campo === 'selecao') a.selecao = x.checked;
+      else if (campo === 'intensidade' && v >= 1 && v <= 10) a.intensidade = Math.round(v);
+      else if (campo === 'limite' && v >= LIMITE_ALISAR_MIN && v <= LIMITE_ALISAR_MAX) a.limite = Math.round(v * 100) / 100;
+      else if (campo === 'quina' && v >= 10 && v <= 90) a.quina = Math.round(v);
+      else if (campo === 'limite') avisar('O quanto anda vai de 0,02 a 0,5 mm.', 'aviso');
+      else if (campo === 'quina') avisar('O ângulo das quinas vai de 10° a 90°.', 'aviso');
+      renderizarPainelConsertar();
+    } else if (x.dataset.conserto === 'marcas') {
+      c.marcas = x.checked;
+      c.ver = null;
+      mostrarMarcasDoConserto();
+      renderizarPainelConsertar();
+    }
+  });
+}

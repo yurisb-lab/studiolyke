@@ -17,10 +17,10 @@ import JSZip from 'jszip';
 import { gerarTodos, esfera } from '../gerar-modelos.mjs';
 import { gerarColoridos } from '../modelos-cor.mjs';
 import { VERSAO } from '../../js/config.js';
-import { ler3mf } from '../../js/io/3mf.js';
-import { TEMPO_DUPLO } from '../../js/ui/gestos.js';
-import { gravar3mf } from '../../js/io/3mf-gravar.js';
-import { todasAsPartes } from '../../js/core/projeto.js';
+import { ler3mf } from '../../js/base/io/3mf.js';
+import { TEMPO_DUPLO } from '../../js/base/ui/gestos.js';
+import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
+import { todasAsPartes } from '../../js/base/projeto.js';
 import { cuboPintadoEstragado, bolaEmPedacos, bonecoPicado, capa, cuboGrade, peca, juntarObjetos, bola } from '../modelos-reparo.mjs';
 
 const require = createRequire(import.meta.url);
@@ -142,7 +142,7 @@ const APARELHOS = {
   },
 };
 
-async function abrirApp(navegador, base, aparelho) {
+async function abrirApp(navegador, base, aparelho, pagina0 = 'oficina.html') {
   const contexto = await navegador.newContext({ ...aparelho.contexto, serviceWorkers: 'block' });
   await contexto.route('https://cdn.jsdelivr.net/**', rotaCdn);
   await contexto.addInitScript(scriptAparelho(aparelho.sim));
@@ -151,8 +151,8 @@ async function abrirApp(navegador, base, aparelho) {
   pagina.on('pageerror', (e) => erros.push(String(e)));
   pagina.on('console', (m) => { if (m.type() === 'error') erros.push(m.text()); });
   pagina.on('worker', (w) => w.on('console', (m) => { if (m.type() === 'error') erros.push(`worker: ${m.text()}`); }));
-  await pagina.goto(base, { waitUntil: 'load' });
-  await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim' || !document.getElementById('erro-inicio').hidden, null, { timeout: 30000 });
+  await pagina.goto(base + pagina0, { waitUntil: 'load' });
+  await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim' || (document.getElementById('erro-inicio') && !document.getElementById('erro-inicio').hidden), null, { timeout: 30000 });
   return { contexto, pagina, erros };
 }
 
@@ -358,8 +358,8 @@ async function caixaNaTela(pagina, objeto) {
 /** Um ponto da pintura de cor "estado" (pintura fina) no topo de um objeto. */
 async function pontoDaCor(pagina, objeto, estadoCor) {
   const p = await pagina.evaluate(async ([io, e]) => {
-    const { pedacos } = await import('./js/io/pintura-bambu.js');
-    const { corSimples } = await import('./js/core/pintura.js');
+    const { pedacos } = await import('./js/base/io/pintura-bambu.js');
+    const { corSimples } = await import('./js/base/pintura.js');
     const m = window.__fatiador.estado.malha;
     const o = m.objetos[io];
     const cor = m.pinturaCor;
@@ -732,6 +732,78 @@ async function principal() {
   const triEsfera = esfera(20, 48, 96).indices.length / 3;
 
   try {
+    // ---------------- tela inicial e caixa de entrada (etapa 1.12a) ----------------
+    console.log('\n[tela inicial]');
+    if (rodar('tela inicial')) {
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, '');
+      confere(await pagina.textContent('#versao') === VERSAO, `tela inicial mostra a versão ${VERSAO}`);
+      confere(await pagina.locator('.cartao').count() === 4 && await pagina.locator('a.cartao').count() === 1, 'quatro apps: a Oficina aberta, Mapas, Balcão e Estúdio "em breve"');
+      confere(await pagina.isHidden('#continuar') && await pagina.isHidden('#caixa'), 'sem trabalho: sem "Continuar" e sem caixa de entrada');
+      confere(await pagina.evaluate(() => !window.THREE && !document.querySelector('script[type="importmap"]')), 'tela inicial leve (sem o 3D)');
+      // outro app deixa um modelo na caixa de entrada para a Oficina
+      const nomeArq = arq.conferencia.split(/[\\/]/).pop();
+      const b64 = readFileSync(arq.conferencia).toString('base64');
+      await pagina.evaluate(async ({ nome, b64 }) => {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const { guardarNaCaixa } = await import('./js/base/caixa-entrada.js');
+        await guardarNaCaixa({ nome, dados: new Blob([bytes]), destino: 'oficina', origem: 'mapas' });
+      }, { nome: nomeArq, b64 });
+      await pagina.reload();
+      await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
+      const textoCaixa = await pagina.textContent('#lista-caixa');
+      confere(await pagina.isVisible('#caixa') && textoCaixa.includes(nomeArq) && /de Mapas para Oficina/.test(textoCaixa), `caixa de entrada mostra "${nomeArq}" de Mapas para a Oficina`);
+      await pagina.click('#lista-caixa a');
+      await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim' && window.__fatiador);
+      await esperarCarregar(pagina, nomeArq);
+      const urlOficina = new URL(pagina.url());
+      const resto = await pagina.evaluate(async () => (await (await import('./js/base/caixa-entrada.js')).listarCaixa()).length);
+      confere(urlOficina.pathname.endsWith('/oficina.html') && !urlOficina.search && resto === 0, 'o item abre na Oficina, sai da caixa e o endereço fica limpo');
+      // um passo: vira rascunho; a tela inicial oferece continuar
+      await pagina.selectOption('.seletor-filamento[data-objeto="0"][data-parte="0"]', '3');
+      confere(await pagina.locator('#botao-apps').boundingBox().then((b) => b.width >= 44 && b.height >= 44), 'botão Apps na Oficina com 44 px');
+      // sai logo depois do passo (antes do salvamento automático): o botão grava antes de sair
+      await pagina.click('#botao-apps');
+      await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim' && document.querySelector('.cartoes'));
+      const textoCont = await pagina.textContent('#continuar-texto');
+      confere(await pagina.isVisible('#continuar') && textoCont.includes(nomeArq) && /1 passo/.test(textoCont), `botão Apps volta à tela inicial, que oferece continuar ("${textoCont}")`);
+      await pagina.click('#botao-continuar');
+      await pagina.waitForFunction(() => window.__fatiador && window.__fatiador.estado.malha && !window.__fatiador.estado.ocupado, null, { timeout: 60000 });
+      await esperarCarregar(pagina, nomeArq);
+      await pagina.waitForTimeout(300);
+      const continuou = await pagina.evaluate(() => ({
+        passos: document.querySelectorAll('#lista-historico .passo').length,
+        extrusora: window.__fatiador.estado.malha.objetos[0].partes[0].extrusora,
+        perguntou: !!document.querySelector('#dialogo-confirmar[open]'),
+        busca: location.search,
+      }));
+      confere(continuou.passos === 2 && continuou.extrusora === 3 && !continuou.perguntou && !continuou.busca, '"Continuar na Oficina" reabre o trabalho com o passo, sem perguntar', JSON.stringify(continuou));
+      // carregar só quando usa (1.12d): abrir e mudar o filamento não baixa o código das operações da Oficina
+      const opsBaixadas = await pagina.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\/js\/oficina\/(ops|nucleo\/(reparo|diagnostico|fundir|espessura))\//.test(n)));
+      confere(opsBaixadas.length === 0, 'a página não baixou o código pesado das operações (só as fichas)', opsBaixadas.join(' '));
+      // item que sumiu da caixa: aviso, sem erro
+      await pagina.goto(base + 'oficina.html?abrir=naoexiste');
+      await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
+      await pagina.waitForSelector('.aviso-rapido', { timeout: 5000 });
+      confere(/não está mais na caixa/.test(await pagina.textContent('.aviso-rapido')), 'item que não existe mais: aviso, sem travar');
+      await pagina.screenshot({ path: join(RESULTADOS, 'tela-inicial-oficina.png') });
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+
+      // celular: cartões em uma coluna, alvos de 44 px, nada sai da tela
+      const cel = await abrirApp(navegador, base, APARELHOS.s23, '');
+      const medidas = await cel.pagina.evaluate(() => {
+        const c = [...document.querySelectorAll('.cartao')].map((e) => e.getBoundingClientRect());
+        return { uma: c.every((r) => Math.abs(r.left - c[0].left) < 1), altura: Math.min(...c.map((r) => r.height)), largura: document.documentElement.scrollWidth, tela: innerWidth };
+      });
+      confere(medidas.uma && medidas.altura >= 44 && medidas.largura <= medidas.tela, 'S23 Ultra: apps em uma coluna, alvos grandes, sem rolar para o lado', JSON.stringify(medidas));
+      await cel.pagina.screenshot({ path: join(RESULTADOS, 'tela-inicial-s23.png') });
+      await cel.pagina.click('#app-oficina');
+      await cel.pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim' && window.__fatiador, null, { timeout: 30000 });
+      confere(await cel.pagina.isVisible('#botao-apps'), 'S23 Ultra: a Oficina abre pelo cartão e mostra o botão Apps');
+      confere(cel.erros.length === 0, 'sem erros no console (S23)', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
     // ---------------- PC de 4 GB ----------------
     console.log('\n[PC de 4 GB]');
     if (rodar('PC de 4 GB')) {
@@ -1190,7 +1262,7 @@ async function principal() {
     if (rodar('recortar')) {
       /** Um ponto da frente do sapato azul (triângulo todo azul, virado para -y). */
       const pontoAzul = async (pg) => naTela(pg, await pg.evaluate(async () => {
-        const { corSimples } = await import('./js/core/pintura.js');
+        const { corSimples } = await import('./js/base/pintura.js');
         const m = window.__fatiador.estado.malha;
         let melhor = null;
         for (let t = 0; t < m.indices.length / 3; t++) {
@@ -1323,7 +1395,7 @@ async function principal() {
     if (rodar('incrust')) {
       /** Um ponto do olho direito (cor 2, virado para -y). */
       const pontoOlho = async (pg) => naTela(pg, await pg.evaluate(async () => {
-        const { corSimples } = await import('./js/core/pintura.js');
+        const { corSimples } = await import('./js/base/pintura.js');
         const m = window.__fatiador.estado.malha;
         let melhor = null, dist = Infinity;
         for (let t = 0; t < m.indices.length / 3; t++) {
@@ -1597,7 +1669,7 @@ async function principal() {
       await esperarLivre(pagina);
       r = await resumoCorte(pagina);
       const pe = await pagina.evaluate(async () => {
-        const { analisarApoio } = await import('./js/core/corte.js');
+        const { analisarApoio } = await import('./js/oficina/nucleo/corte.js');
         const a = analisarApoio(window.__fatiador.estado.malha, 0);
         return { inclinacao: a.inclinacao, jaFirme: a.jaFirme };
       });
@@ -1749,6 +1821,7 @@ async function principal() {
       // F com seleção: enquadra só a seleção
       await abrirModelo(pagina, arq.conferencia);
       await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('cima'));
+      await esperarCamera(pagina); // medir só com a câmera parada (com a máquina ocupada a transição demora)
       const cubo = await caixaNaTela(pagina, 0);
       await pagina.click('[data-sel-modo="casca"]');
       const topo = await pontoDoTopo(pagina, 0);
@@ -1763,8 +1836,12 @@ async function principal() {
       });
       cam = await camera(pagina);
       const cuboPerto = await caixaNaTela(pagina, 0);
-      confere(dist(cam.t, centroSel) < 0.05 && (cuboPerto.x1 - cuboPerto.x0) > (cubo.x1 - cubo.x0) * 1.3,
-        `F com seleção centraliza e aproxima a seleção (${Math.round(cubo.x1 - cubo.x0)} → ${Math.round(cuboPerto.x1 - cuboPerto.x0)} px)`);
+      // a seleção fica no centro e ocupa boa parte da área 3D (comparar com o "antes" falhava
+      // conforme onde a câmera parou: o cubo já aparecia grande na vista da peça inteira)
+      const area = await pagina.locator('#area-3d').boundingBox();
+      const larguraPerto = cuboPerto.x1 - cuboPerto.x0;
+      confere(dist(cam.t, centroSel) < 0.05 && larguraPerto >= (cubo.x1 - cubo.x0) && larguraPerto >= 0.45 * Math.min(area.width, area.height),
+        `F com seleção centraliza e aproxima a seleção (${Math.round(cubo.x1 - cubo.x0)} → ${Math.round(larguraPerto)} px, área ${Math.round(Math.min(area.width, area.height))} px)`);
       await pagina.keyboard.press('Control+d');
       await pagina.keyboard.press('f');
       await pagina.waitForTimeout(30);
@@ -1788,7 +1865,7 @@ async function principal() {
       const telaBate = async (io, meio = false) => {
         const topo = meio
           ? await naTela(pagina, await pagina.evaluate(async (io) => {
-            const { caixaDoObjeto } = await import('./js/core/placas.js');
+            const { caixaDoObjeto } = await import('./js/base/placas.js');
             const c = caixaDoObjeto(window.__fatiador.estado.malha, io);
             return [0, 1, 2].map((e) => (c.min[e] + c.max[e]) / 2);
           }, io))
@@ -1802,7 +1879,7 @@ async function principal() {
         }, [topo.x, topo.y, io]);
         if (!r) return Infinity;
         const malha = await pagina.evaluate(([o, d]) => {
-          return import('./js/core/selecao.js').then((sel) => {
+          return import('./js/oficina/nucleo/selecao.js').then((sel) => {
             const a = sel.raioNaMalha(window.__fatiador.estado.malha, o, d);
             return a && a.ponto;
           });
@@ -1810,7 +1887,7 @@ async function principal() {
         return malha ? dist(malha, r.tela) : Infinity;
       };
       const dentro = (io, ip) => pagina.evaluate(async ([io, ip]) => {
-        const { caixaDoObjeto, origemPlaca } = await import('./js/core/placas.js');
+        const { caixaDoObjeto, origemPlaca } = await import('./js/base/placas.js');
         const m = window.__fatiador.estado.malha;
         const c = caixaDoObjeto(m, io), o = origemPlaca(ip, m.placas.length);
         return c.min[0] >= o[0] - 1e-3 && c.max[0] <= o[0] + 256 + 1e-3 && c.min[1] >= o[1] - 1e-3 && c.max[1] <= o[1] + 256 + 1e-3;
@@ -1831,7 +1908,7 @@ async function principal() {
       let longe = await telaBate(1);
       confere(longe < 0.5, `a malha da tela andou junto (${longe.toFixed(3)} mm)`);
       const cuboNaTela = await naTela(pagina, await pagina.evaluate(async () => {
-        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        const { caixaDoObjeto } = await import('./js/base/placas.js');
         const c = caixaDoObjeto(window.__fatiador.estado.malha, 1);
         return [0, 1, 2].map((e) => (c.min[e] + c.max[e]) / 2);
       }));
@@ -1873,7 +1950,7 @@ async function principal() {
       await pagina.click('[data-placa-remover="1"]');
       pl = await placas();
       const separados = await pagina.evaluate(async () => {
-        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        const { caixaDoObjeto } = await import('./js/base/placas.js');
         const m = window.__fatiador.estado.malha;
         const a = caixaDoObjeto(m, 0), b = caixaDoObjeto(m, 1);
         return !(a.min[0] < b.max[0] && a.max[0] > b.min[0] && a.min[1] < b.max[1] && a.max[1] > b.min[1]);
@@ -1925,7 +2002,7 @@ async function principal() {
     if (rodar('peças')) {
       const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
       const caixa = (io) => pagina.evaluate(async (io) => {
-        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        const { caixaDoObjeto } = await import('./js/base/placas.js');
         return caixaDoObjeto(window.__fatiador.estado.malha, io);
       }, io);
       const centro = (c) => [0, 1, 2].map((e) => (c.min[e] + c.max[e]) / 2);
@@ -1942,7 +2019,7 @@ async function principal() {
           const p = v.pontoNaTela(x, y);
           if (!p) return null;
           const { origem, direcao } = v.raio(x, y);
-          const sel = await import('./js/core/selecao.js');
+          const sel = await import('./js/oficina/nucleo/selecao.js');
           const a = sel.raioNaMalha(window.__fatiador.estado.malha, origem, direcao);
           const t = [p.x - v.grupoModelo.position.x, p.y - v.grupoModelo.position.y, p.z - v.grupoModelo.position.z];
           return a ? Math.hypot(a.ponto[0] - t[0], a.ponto[1] - t[1], a.ponto[2] - t[2]) : null;
@@ -2100,7 +2177,7 @@ async function principal() {
       await pagina.waitForTimeout(TEMPO_DUPLO + 80);
       const pedacos = await pagina.evaluate(async () => {
         // os pedaços da pintura do cubo 1 continuam em cima dele
-        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        const { caixaDoObjeto } = await import('./js/base/placas.js');
         const f = window.__fatiador, e = f.estado, c = caixaDoObjeto(e.malha, 1);
         const d = e.tela.detalhe;
         let dentro = 0, total = 0;
@@ -2136,7 +2213,7 @@ async function principal() {
       await pagina.evaluate(() => { window.__fatiador.visualizador.enquadrar('iso'); window.__fatiador.pecas.ligar(true); window.__fatiador.pecas.escolher([0]); });
       const medidas = async (io) => { const c = await caixa(io); return [0, 1, 2].map((e) => +(c.max[e] - c.min[e]).toFixed(3)); };
       const volumeDe = (io) => pagina.evaluate(async (io) => {
-        const { volumeEArea } = await import('./js/core/pecas.js');
+        const { volumeEArea } = await import('./js/base/pecas.js');
         const m = window.__fatiador.estado.malha, o = m.objetos[io], p = m.posicoes, idx = m.indices;
         let v = 0;
         for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
@@ -2276,7 +2353,7 @@ async function principal() {
         return { x: r.left + (q.x + 1) / 2 * r.width, y: r.top + (1 - q.y) / 2 * r.height };
       }, p);
       const caixaS = (io) => pg.evaluate(async (io) => {
-        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        const { caixaDoObjeto } = await import('./js/base/placas.js');
         return caixaDoObjeto(window.__fatiador.estado.malha, io);
       }, io);
       confere(await pg.evaluate(() => window.__fatiador.estado.pecas.ativo) && await visivelNaTela(pg, '#barra-pecas'), 'S23: "Mover peças" fecha a gaveta e mostra a barrinha das peças');
@@ -2343,7 +2420,7 @@ async function principal() {
       });
       const avisosSem = (tipos) => pagina.evaluate((tipos) => window.__fatiador.pecas.avisos().filter((a) => tipos.includes(a.tipo)).length, tipos);
       const caixa = (io) => pagina.evaluate(async (io) => {
-        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        const { caixaDoObjeto } = await import('./js/base/placas.js');
         return caixaDoObjeto(window.__fatiador.estado.malha, io);
       }, io);
 
@@ -2405,7 +2482,7 @@ async function principal() {
       i = await info();
       confere(JSON.stringify(i.placas) === JSON.stringify([antes[1], antes[0]]), '↑ troca a placa 2 com a 1 (as peças vão junto)', JSON.stringify(i.placas));
       const dentro = await pagina.evaluate(async () => {
-        const { caixaDoObjeto, origemPlaca } = await import('./js/core/placas.js');
+        const { caixaDoObjeto, origemPlaca } = await import('./js/base/placas.js');
         const m = window.__fatiador.estado.malha;
         return m.placas.every((pl, ip) => pl.objetos.every((io) => {
           const c = caixaDoObjeto(m, io), o = origemPlaca(ip, m.placas.length);
@@ -2422,8 +2499,8 @@ async function principal() {
       // bagunça: tudo no mesmo ponto da placa 2; "Arrumar" separa
       await pagina.evaluate(async () => {
         const f = window.__fatiador, m = f.estado.malha;
-        const { caixaDoObjeto, origemPlaca } = await import('./js/core/placas.js');
-        const { translacao } = await import('./js/core/pecas.js');
+        const { caixaDoObjeto, origemPlaca } = await import('./js/base/placas.js');
+        const { translacao } = await import('./js/base/pecas.js');
         for (const io of m.placas[1].objetos) {
           const c = caixaDoObjeto(m, io), o = origemPlaca(1, m.placas.length);
           f.pecas.transformar('mover', { objetos: [io], T: translacao([o[0] + 128 - c.min[0], o[1] + 128 - c.min[1], 0]) });
@@ -2444,7 +2521,7 @@ async function principal() {
       await esperarCamera(pagina);
       await pagina.evaluate(async () => {
         const f = window.__fatiador, m = f.estado.malha;
-        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        const { caixaDoObjeto } = await import('./js/base/placas.js');
         const c = caixaDoObjeto(m, 0);
         f.visualizador.enquadrarCaixa(c.min, c.max);
       });
@@ -2853,7 +2930,7 @@ async function principal() {
       const pagina = await contexto.newPage();
       const erros = [];
       pagina.on('pageerror', (e) => erros.push(String(e)));
-      await pagina.goto(base);
+      await pagina.goto(base + 'oficina.html');
       await pagina.evaluate(() => navigator.serviceWorker.ready);
       await pagina.waitForFunction(async () => {
         const n = (await (await caches.open('fatiador-cdn')).keys()).length;

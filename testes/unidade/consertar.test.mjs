@@ -8,16 +8,20 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import earcut from 'earcut';
-import { ler3mf } from '../../js/io/3mf.js';
-import { gravar3mf } from '../../js/io/3mf-gravar.js';
-import { registrarBiblioteca } from '../../js/core/bibliotecas.js';
-import { atualizarResumo } from '../../js/core/pintura.js';
-import { todasAsPartes, filamentoDaParte } from '../../js/core/projeto.js';
-import { diagnosticar, frasesDoResumo } from '../../js/core/diagnostico.js';
-import { consertarMalha } from '../../js/ops/consertar.js';
-import { operacao, aplicarReceitas } from '../../js/ops/index.js';
-import { inverterCodigo, pedacos, pintarPorRegiao, folha } from '../../js/io/pintura-bambu.js';
+import { ler3mf } from '../../js/base/io/3mf.js';
+import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
+import { registrarBiblioteca } from '../../js/base/bibliotecas.js';
+import { atualizarResumo } from '../../js/base/pintura.js';
+import { todasAsPartes, filamentoDaParte } from '../../js/base/projeto.js';
+import { diagnosticar, frasesDoResumo } from '../../js/oficina/nucleo/diagnostico.js';
+import { consertarMalha } from '../../js/oficina/ops/consertar.js';
+import { operacao, aplicarReceitas } from '../../js/oficina/operacoes.js';
+import { inverterCodigo, pedacos, pintarPorRegiao, folha } from '../../js/base/io/pintura-bambu.js';
 import * as M from '../modelos-reparo.mjs';
+import { carregarTodas } from '../../js/oficina/operacoes.js';
+
+// o código das operações da Oficina vem só quando é usado (etapa 1.12d): aqui, todas
+await carregarTodas();
 
 registrarBiblioteca('earcut', earcut);
 

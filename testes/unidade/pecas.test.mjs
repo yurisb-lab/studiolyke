@@ -4,16 +4,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
-import { ler3mf } from '../../js/io/3mf.js';
-import { gravar3mf } from '../../js/io/3mf-gravar.js';
-import { lerObj } from '../../js/io/obj.js';
-import { garantirEstrutura } from '../../js/core/projeto.js';
-import { caixaDoObjeto, origemPlaca } from '../../js/core/placas.js';
-import { avisosDasPecas, translacao, placaNoPonto } from '../../js/core/pecas.js';
-import { atualizarResumo } from '../../js/core/pintura.js';
-import { operacao, aplicarReceitas } from '../../js/ops/index.js';
+import { ler3mf } from '../../js/base/io/3mf.js';
+import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
+import { lerObj } from '../../js/base/io/obj.js';
+import { garantirEstrutura } from '../../js/base/projeto.js';
+import { caixaDoObjeto, origemPlaca } from '../../js/base/placas.js';
+import { avisosDasPecas, translacao, placaNoPonto } from '../../js/base/pecas.js';
+import { atualizarResumo } from '../../js/base/pintura.js';
+import { operacao, aplicarReceitas } from '../../js/oficina/operacoes.js';
 import { objCubos, conferenciaPintura3mf } from '../gerar-modelos.mjs';
 import { IMPRESSORA } from '../../js/config.js';
+import { carregarTodas } from '../../js/oficina/operacoes.js';
+
+// o código das operações da Oficina vem só quando é usado (etapa 1.12d): aqui, todas
+await carregarTodas();
 
 const transformar = operacao('transformar');
 const pecas = operacao('pecas');
@@ -250,7 +254,7 @@ test('receitas refazem igual (reabrir o projeto)', () => {
 
 // --- etapa 1.10b: girar, tamanho, espelhar, deitar e gramas ---------------------
 
-import { rotacao, escala, espelho, deitarNaFace, aplicarNoPonto, volumeEArea, estimarGramas, caixaDepoisDe } from '../../js/core/pecas.js';
+import { rotacao, escala, espelho, deitarNaFace, aplicarNoPonto, volumeEArea, estimarGramas, caixaDepoisDe } from '../../js/base/pecas.js';
 
 test('girar: 90° em cada eixo no sentido certo, em volta do ponto dado', () => {
   const c = [10, 20, 30];

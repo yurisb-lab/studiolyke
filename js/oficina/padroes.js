@@ -1,0 +1,47 @@
+// Valores padrão da Oficina (mm, %, graus), num arquivo leve: a página usa estes números
+// antes de precisar do código pesado de cada operação, que carrega só quando é usado.
+// Os módulos de cada operação importam daqui (um lugar só para cada valor).
+
+// corte e pinos (etapa 1.7)
+export const FOLGA = 0.15; // mm por lado (perfil eSUN PLA+)
+export const PAREDE = 1.2; // mm de parede mínima em volta do furo
+export const COLA = 0.4; // mm de reservatório de cola no fundo de cada furo
+export const CHANFRO = 0.4; // mm de chanfro na entrada do furo e nas pontas do pino
+export const PINO_PADRAO = Object.freeze({ diametro: 5, comprimento: 12, quantos: 'auto', folga: FOLGA });
+export const DIAMETRO_MINIMO = 3;
+
+/** O que o conserto leve faz (cada item pode ser desligado). */
+export const ITENS_PADRAO = Object.freeze({
+  costurar: true, // pedaços cortados pelo gerador (borda com borda) viram uma pele só
+  folhas: true, // superfícies sem espessura (cabelo, capa) ganham espessura (1.11b)
+  partes: true, // peças que se encostam/atravessam viram partes de um objeto (1.11b)
+  soldar: true, // pontos repetidos na borda
+  limpar: true, // triângulos achatados e repetidos
+  sujeira: true, // cascas minúsculas soltas
+  leques: true, // arestas com 3 ou mais faces
+  virar: true, // faces viradas e peça do avesso
+  furos: true, // fechar furos (os grandes ganham tampa)
+  macica: true, // tirar as paredes de dentro de peça oca
+});
+
+// folhas (superfícies sem espessura, etapa 1.11b)
+export const ESPESSURA_FOLHA = 1.2; // mm
+export const LADOS_FOLHA = ['dentro', 'centro', 'fora'];
+
+// refazer por voxels (etapa 1.11c1)
+export const RESOLUCAO_PADRAO = 0.2; // mm
+export const RESOLUCAO_MIN = 0.1;
+export const RESOLUCAO_MAX = 0.3;
+
+// alisar a superfície (etapa 1.11c2)
+export const LIMITE_PADRAO = 0.15; // mm
+export const LIMITE_MIN = 0.02;
+export const LIMITE_MAX = 0.5;
+export const INTENSIDADE_PADRAO = 5;
+export const QUINA_PADRAO = 40; // graus
+
+// separar por cor = incrustação (etapa 1.8)
+export const PROFUNDIDADE_PADRAO = 1; // mm
+export const PROFUNDIDADE_MIN = 0.4;
+export const PROFUNDIDADE_MAX = 3;
+export const BORDA_MAX = 1; // mm, para mais ou para menos

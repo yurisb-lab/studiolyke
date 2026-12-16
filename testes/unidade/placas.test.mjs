@@ -6,15 +6,19 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
-import { ler3mf } from '../../js/io/3mf.js';
-import { gravar3mf } from '../../js/io/3mf-gravar.js';
-import { lerObj } from '../../js/io/obj.js';
-import { lerStl } from '../../js/io/stl.js';
-import { garantirEstrutura } from '../../js/core/projeto.js';
-import { colunas, origemPlaca, caixaDoObjeto, acharLugar, noEspacoDaPlaca } from '../../js/core/placas.js';
-import { operacao, aplicarReceitas } from '../../js/ops/index.js';
+import { ler3mf } from '../../js/base/io/3mf.js';
+import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
+import { lerObj } from '../../js/base/io/obj.js';
+import { lerStl } from '../../js/base/io/stl.js';
+import { garantirEstrutura } from '../../js/base/projeto.js';
+import { colunas, origemPlaca, caixaDoObjeto, acharLugar, noEspacoDaPlaca } from '../../js/base/placas.js';
+import { operacao, aplicarReceitas } from '../../js/oficina/operacoes.js';
 import { objCubos, stlBinario, esfera } from '../gerar-modelos.mjs';
 import { IMPRESSORA } from '../../js/config.js';
+import { carregarTodas } from '../../js/oficina/operacoes.js';
+
+// o código das operações da Oficina vem só quando é usado (etapa 1.12d): aqui, todas
+await carregarTodas();
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MODELOS = join(RAIZ, 'testes', 'modelos');

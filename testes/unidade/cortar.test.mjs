@@ -9,19 +9,23 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import earcut from 'earcut';
-import { registrarBiblioteca } from '../../js/core/bibliotecas.js';
-import { cortar, cortarComPlanos, CHANFRO, COLA, FOLGA } from '../../js/ops/cortar.js';
-import { porDePe } from '../../js/ops/por-de-pe.js';
-import { operacao, aplicarReceitas } from '../../js/ops/index.js';
-import * as C from '../../js/core/corte.js';
-import { criarMalha } from '../../js/core/malha.js';
-import { atualizarResumo, corSimples } from '../../js/core/pintura.js';
-import { analisar } from '../../js/io/pintura-bambu.js';
-import { ler3mf } from '../../js/io/3mf.js';
-import { gravar3mf } from '../../js/io/3mf-gravar.js';
-import { vizinhanca } from '../../js/core/selecao.js';
+import { registrarBiblioteca } from '../../js/base/bibliotecas.js';
+import { cortar, cortarComPlanos, CHANFRO, COLA, FOLGA } from '../../js/oficina/ops/cortar.js';
+import { porDePe } from '../../js/oficina/ops/por-de-pe.js';
+import { operacao, aplicarReceitas } from '../../js/oficina/operacoes.js';
+import * as C from '../../js/oficina/nucleo/corte.js';
+import { criarMalha } from '../../js/base/malha.js';
+import { atualizarResumo, corSimples } from '../../js/base/pintura.js';
+import { analisar } from '../../js/base/io/pintura-bambu.js';
+import { ler3mf } from '../../js/base/io/3mf.js';
+import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
+import { vizinhanca } from '../../js/oficina/nucleo/selecao.js';
 import { IMPRESSORA } from '../../js/config.js';
 import { cilindro, pintada, bonecoInclinado } from '../modelos-recorte.mjs';
+import { carregarTodas } from '../../js/oficina/operacoes.js';
+
+// o código das operações da Oficina vem só quando é usado (etapa 1.12d): aqui, todas
+await carregarTodas();
 
 registrarBiblioteca('earcut', earcut);
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');

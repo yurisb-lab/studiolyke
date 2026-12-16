@@ -9,12 +9,12 @@ import JSZip from 'jszip';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import {
   textoParaNibbles, nibblesParaTexto, analisar, pedacos, trocarCores, pintarPorRegiao, folha,
-} from '../../js/io/pintura-bambu.js';
-import { ler3mf } from '../../js/io/3mf.js';
-import { gravar3mf, inverter } from '../../js/io/3mf-gravar.js';
-import { multiplicar } from '../../js/io/3mf.js';
-import { todasAsPartes, numFilamentos } from '../../js/core/projeto.js';
-import { atualizarResumo, prepararTela, trocarCorDaPintura, trocarCorNaTela, parteEspelhada } from '../../js/core/pintura.js';
+} from '../../js/base/io/pintura-bambu.js';
+import { ler3mf } from '../../js/base/io/3mf.js';
+import { gravar3mf, inverter } from '../../js/base/io/3mf-gravar.js';
+import { multiplicar } from '../../js/base/io/3mf.js';
+import { todasAsPartes, numFilamentos } from '../../js/base/projeto.js';
+import { atualizarResumo, prepararTela, trocarCorDaPintura, trocarCorNaTela, parteEspelhada } from '../../js/base/pintura.js';
 import { conferenciaPintura3mf, cuboConferencia, letraF, bambuProjeto3mf } from '../gerar-modelos.mjs';
 
 await MeshoptSimplifier.ready;
