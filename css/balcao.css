@@ -1,0 +1,245 @@
+/* Balcão (L.Y.K.E 3D) — pedidos rápidos: preencher e sair o 3MF.
+   O que todos os apps usam (cores, botões, marca) fica em css/base.css.
+   Computador >= 900 px: campos à esquerda, prévia à direita.
+   Celular/tablet em pé < 900 px: prévia em cima, campos embaixo, ações na barra de baixo. */
+
+html, body { height: 100%; }
+body.balcao { overflow: hidden; overscroll-behavior: none; }
+
+/* fontes do catálogo (js/base/fontes.js): só para mostrar a amostra de cada uma */
+@font-face { font-family: "L Pacifico"; src: url("../assets/fontes/Pacifico-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L Lobster"; src: url("../assets/fontes/Lobster-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L KaushanScript"; src: url("../assets/fontes/KaushanScript-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L GrandHotel"; src: url("../assets/fontes/GrandHotel-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L TitanOne"; src: url("../assets/fontes/TitanOne-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L LilitaOne"; src: url("../assets/fontes/LilitaOne-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L Sniglet"; src: url("../assets/fontes/Sniglet-ExtraBold.ttf"); font-display: swap; }
+@font-face { font-family: "L Chewy"; src: url("../assets/fontes/Chewy-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L LuckiestGuy"; src: url("../assets/fontes/LuckiestGuy-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L Righteous"; src: url("../assets/fontes/Righteous-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L BebasNeue"; src: url("../assets/fontes/BebasNeue-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L Anton"; src: url("../assets/fontes/Anton-Regular.ttf"); font-display: swap; }
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--texto-3);
+}
+
+/* ---------- estrutura ---------- */
+
+.app-balcao {
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(320px, 380px) 1fr;
+  grid-template-rows: var(--topo) 1fr;
+  grid-template-areas: "topo topo" "form palco";
+}
+
+.topo {
+  grid-area: topo;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  background: var(--painel);
+  border-bottom: 1px solid var(--borda);
+  min-width: 0;
+}
+.topo-direita { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.topo-direita .botao { min-height: 38px; padding: 0 14px; }
+
+.palco { grid-area: palco; position: relative; min-width: 0; min-height: 0; }
+.area-3d { position: absolute; inset: 0; overflow: hidden; }
+.tela-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+.pivo-giro {
+  position: absolute; z-index: 4; width: 12px; height: 12px; margin: -6px 0 0 -6px;
+  border-radius: 50%; border: 2px solid #fff; background: var(--destaque); pointer-events: none;
+}
+.pivo-giro[hidden] { display: none; }
+
+.medidas {
+  position: absolute; z-index: 3; left: 12px; top: 12px; margin: 0;
+  padding: 6px 12px; border-radius: 999px;
+  background: rgb(21 23 26 / .82); border: 1px solid var(--borda);
+  font-size: 13.5px; font-variant-numeric: tabular-nums; pointer-events: none;
+  max-width: calc(100% - 80px);
+}
+.medidas strong { color: var(--destaque); font-weight: 650; }
+.enquadrar { position: absolute; z-index: 3; right: 10px; top: 8px; background: rgb(21 23 26 / .82); }
+.erro-inicio {
+  position: absolute; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(420px, calc(100% - 32px)); margin: 0; padding: 16px; border-radius: var(--raio);
+  background: #2e2124; border: 1px solid var(--perigo); text-align: center;
+}
+
+.formulario {
+  grid-area: form;
+  overflow-y: auto;
+  background: var(--painel);
+  border-right: 1px solid var(--borda);
+  padding: 16px 16px 24px;
+  -webkit-overflow-scrolling: touch;
+}
+.formulario section + section, .formulario details { margin-top: 20px; }
+
+.barra-inferior { display: none; }
+
+/* ---------- campos ---------- */
+
+.campo-nome {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  border-radius: var(--raio);
+  border: 1px solid var(--borda);
+  background: var(--fundo);
+  color: var(--texto);
+  font: 600 22px/1.2 system-ui, sans-serif;
+}
+.campo-nome:focus { outline: 2px solid var(--destaque); outline-offset: 1px; border-color: transparent; }
+
+.fontes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.fonte {
+  position: relative;
+  min-height: 56px;
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  padding: 4px 10px;
+  border-radius: var(--raio);
+  border: 1px solid var(--borda);
+  background: var(--fundo);
+  overflow: hidden;
+  text-align: left;
+}
+/* o rádio de verdade fica invisível por cima do cartão inteiro (alvo do tamanho do cartão) */
+.fonte input, .segmento input, .slot input {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+  opacity: 0; pointer-events: none;
+}
+.fonte .amostra { font-size: 22px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.fonte .nome-fonte { font-size: 11.5px; color: var(--texto-3); }
+.fonte:has(input:checked) { border-color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); }
+.fonte:has(input:focus-visible) { outline: 2px solid var(--destaque); outline-offset: 2px; }
+
+.segmentos {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  overflow: hidden;
+}
+.segmento {
+  position: relative;
+  min-height: var(--toque);
+  display: grid; place-items: center;
+  padding: 4px 6px;
+  font-size: 13px; line-height: 1.15; text-align: center;
+  cursor: pointer;
+}
+.segmento + .segmento { border-left: 1px solid var(--borda); }
+.segmento:has(input:checked) { background: var(--painel-2); color: var(--destaque); box-shadow: inset 0 -2px 0 var(--destaque); }
+.segmento:has(input:focus-visible) { outline: 2px solid var(--destaque); outline-offset: -2px; }
+.grade-furos { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grade-furos .segmento { border-left: 0; border-top: 1px solid var(--borda); }
+.grade-furos .segmento:nth-child(-n + 3) { border-top: 0; }
+.grade-furos .segmento:not(:nth-child(3n + 1)) { border-left: 1px solid var(--borda); }
+
+.campo-mm { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; color: var(--texto-2); }
+.campo-mm > span:first-child { flex: 1; }
+.campo-mm input {
+  width: 86px; min-height: 40px; padding: 0 8px;
+  border-radius: 8px; border: 1px solid var(--borda);
+  background: var(--fundo); color: var(--texto); font: inherit; text-align: right;
+}
+.campo-mm input:focus { outline: 2px solid var(--destaque); outline-offset: 1px; }
+.campo-mm .un { color: var(--texto-3); width: 26px; }
+.campo-mm[hidden] { display: none; }
+
+.linha-cor { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.linha-cor > span { width: 56px; font-size: 14px; color: var(--texto-2); }
+.slots { display: flex; gap: 6px; }
+.slot {
+  position: relative;
+  width: var(--toque); height: var(--toque);
+  display: grid; place-items: center;
+  border-radius: var(--raio);
+  border: 1px solid var(--borda);
+  cursor: pointer;
+}
+.slot .bolinha { width: 26px; height: 26px; border-radius: 50%; border: 1px solid #ffffff40; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+.slot:has(input:checked) { border-color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); }
+.slot:has(input:focus-visible) { outline: 2px solid var(--destaque); outline-offset: 2px; }
+
+details.finos summary {
+  min-height: var(--toque);
+  display: flex; align-items: center;
+  cursor: pointer;
+  font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-3);
+}
+details.finos .botao { margin-top: 10px; }
+
+.avisos-chaveiro { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 6px; }
+.avisos-chaveiro li {
+  padding: 8px 12px; border-radius: 8px; font-size: 13.5px;
+  border: 1px solid color-mix(in srgb, var(--atencao) 50%, var(--borda));
+  background: color-mix(in srgb, var(--atencao) 8%, transparent);
+}
+.avisos-chaveiro li.erro { border-color: color-mix(in srgb, var(--perigo) 60%, var(--borda)); background: #2e2124; }
+.rodape-form { margin: 24px 0 0; font-size: 12px; color: var(--texto-3); }
+
+/* avisos rápidos (js/base/ui/paineis.js) */
+.avisos {
+  position: fixed; z-index: 40; left: 50%; bottom: 16px; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: 8px;
+  width: min(460px, calc(100% - 32px)); pointer-events: none;
+}
+.aviso-rapido {
+  pointer-events: auto; display: flex; align-items: flex-start; gap: 8px;
+  padding: 10px 6px 10px 14px; border-radius: 10px;
+  background: #262b33; border: 1px solid var(--borda); box-shadow: 0 8px 30px rgb(0 0 0 / .35);
+  font-size: 14px;
+}
+.aviso-rapido.aviso { border-color: color-mix(in srgb, var(--atencao) 50%, var(--borda)); }
+.aviso-rapido.ok { border-color: color-mix(in srgb, var(--ok) 55%, var(--borda)); }
+.aviso-rapido.erro { border-color: color-mix(in srgb, var(--perigo) 60%, var(--borda)); background: #2e2124; }
+.fechar-aviso {
+  flex: none; width: var(--toque); height: var(--toque); margin: -10px -2px -10px auto;
+  border: 0; background: transparent; color: var(--texto-2); font-size: 20px; line-height: 1;
+}
+
+button:disabled { opacity: .45; cursor: default; }
+
+/* ---------- celular e tablet em pé ---------- */
+
+@media (max-width: 899px) {
+  .app-balcao {
+    grid-template-columns: 1fr;
+    grid-template-rows: var(--topo) minmax(200px, 40dvh) 1fr auto;
+    grid-template-areas: "topo" "palco" "form" "barra";
+  }
+  .fora-celular { display: none; }
+  .formulario { border-right: 0; border-top: 1px solid var(--borda); padding-bottom: 16px; }
+  .fontes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .barra-inferior {
+    grid-area: barra;
+    display: grid; grid-template-columns: 1fr 1.3fr; gap: 8px;
+    padding: 8px 12px calc(8px + var(--seguro-baixo));
+    background: var(--painel); border-top: 1px solid var(--borda);
+  }
+  .barra-inferior .botao { min-height: 48px; padding: 0 10px; font-size: 14.5px; }
+  .avisos { bottom: calc(80px + var(--seguro-baixo)); }
+}
+@media (max-width: 479px) {
+  .fontes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grade-furos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grade-furos .segmento { border-left: 0 !important; border-top: 1px solid var(--borda) !important; }
+  .grade-furos .segmento:nth-child(-n + 2) { border-top: 0 !important; }
+  .grade-furos .segmento:nth-child(2n) { border-left: 1px solid var(--borda) !important; }
+}
+@media (pointer: coarse) {
+  .campo-mm input { min-height: var(--toque); }
+}

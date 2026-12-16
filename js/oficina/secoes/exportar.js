@@ -17,6 +17,7 @@ import { limiteConferir, definirDiagnostico, mapaLigado, coresDoMapaNaTela, abri
 import { mostrarPecasNaTela } from './girar-tamanho.js';
 import { corteDepoisDeMudarModelo } from './corte.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
+import { nomeSeguro, baixar } from '../../base/ui/baixar.js';
 
 // --- filamentos e exportação ----------------------------------------------------
 
@@ -366,27 +367,7 @@ export async function exportar3mf(opcoes = {}) {
   }
 }
 
-/**
- * Nome de arquivo sem acento nem caractere especial: alguns Chrome trocam um nome
- * com "ê" por "download" (e o arquivo perde a extensão).
- */
-export function nomeSeguro(nome) {
-  return String(nome || 'arquivo').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^\w.\-]+/g, '_').replace(/_+/g, '_').replace(/^_|_(?=\.)/g, '') || 'arquivo';
-}
-
-export function baixar(blob, nome) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nomeSeguro(nome);
-  a.hidden = true;
-  // com uma janela aberta, o resto da página fica "inerte": o link vai dentro dela
-  (document.querySelector('dialog[open]') || document.body).append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
-}
+export { nomeSeguro, baixar };
 
 export function atualizarBotoes() {
   const pode = !!estado.malha && !estado.ocupado;

@@ -1,0 +1,310 @@
+// Formas planas (2D) para peças feitas de contornos: texto em relevo, chaveiro, placa,
+// medalha, bandeja do mapa… Tudo em mm na entrada e na saída.
+//
+// Por dentro, uma "forma" é uma lista de contornos com pontos inteiros em micrômetros
+// (o jeito do Clipper2, licença Boost, registrado como 'clipper' em js/base/bibliotecas.js).
+// O Clipper2 faz a união (letras que se tocam viram uma peça só), o contorno em volta
+// (borda) e os furos; o resto (texto em contornos, organizar furos) foi escrito do zero.
+//
+// Escrito do zero para o Fatiador L.Y.K.E 3D.
+
+import { biblioteca } from './bibliotecas.js';
+
+/** Micrômetros por mm (pontos inteiros do Clipper2). */
+export const ESCALA = 1000;
+/** Erro máximo ao trocar uma curva por retas (mm). */
+export const TOLERANCIA_CURVA = 0.02;
+/** Erro máximo nos arcos do contorno arredondado (mm). */
+const TOLERANCIA_ARCO = 0.01;
+/** Contornos menores que isso (µm², = 0,01 mm²) são lasquinhas de conta: saem. */
+const AREA_MINIMA = 0.01 * ESCALA * ESCALA;
+
+const C = () => biblioteca('clipper');
+const um = (mm) => Math.round(mm * ESCALA);
+
+// ---------------------------------------------------------------------------
+// texto
+
+/**
+ * Altura das maiúsculas da fonte, em unidades da fonte (o "H" quando a fonte não diz).
+ */
+export function alturaMaiusculaDaFonte(fonte) {
+  const os2 = fonte.tables && fonte.tables.os2;
+  if (os2 && os2.sCapHeight > 0) return os2.sCapHeight;
+  const h = fonte.charToGlyph('H');
+  const bb = h && h.getBoundingBox ? h.getBoundingBox() : null;
+  if (bb && bb.y2 > 0) return bb.y2;
+  return fonte.unitsPerEm * 0.7;
+}
+
+/**
+ * Texto em contornos.
+ * altura: altura das maiúsculas em mm (o "A" de "Ana" fica com essa altura; acentos e
+ * pernas do "g" passam um pouco). espacamento: mm a mais (ou a menos) entre as letras.
+ * A linha de base fica em y = 0 e o texto começa em x = 0 (y para cima).
+ * Devolve { forma, glifos: [{ x0, x1 }] (onde cada letra ficou, em mm) }.
+ */
+export function textoEmForma(fonte, texto, { altura = 10, espacamento = 0 } = {}) {
+  const tamanho = (altura * fonte.unitsPerEm) / alturaMaiusculaDaFonte(fonte); // mm por "em"
+  const porUnidade = tamanho / fonte.unitsPerEm;
+  const glifos = fonte.stringToGlyphs(String(texto || ''));
+  const contornos = [];
+  const posicoes = [];
+  let x = 0;
+  glifos.forEach((g, i) => {
+    const caminho = g.getPath(x, 0, tamanho);
+    const antes = contornos.length;
+    contornosDoCaminho(caminho.commands, contornos);
+    posicoes.push({ x0: x, x1: x + (g.advanceWidth || 0) * porUnidade, tinhaDesenho: contornos.length > antes });
+    x += (g.advanceWidth || 0) * porUnidade + espacamento;
+    if (i + 1 < glifos.length && fonte.getKerningValue) x += fonte.getKerningValue(g, glifos[i + 1]) * porUnidade;
+  });
+  const forma = contornos.length ? C().union(contornos, C().FillRule.NonZero) : [];
+  return { forma: limpar(forma), glifos: posicoes };
+}
+
+/** Comandos de desenho (y para baixo, como na tela) em contornos de pontos inteiros (y para cima). */
+function contornosDoCaminho(cmds, saida) {
+  let atual = null;
+  let px = 0, py = 0, sx = 0, sy = 0;
+  const ponto = (x, y) => { atual.push({ x: um(x), y: um(-y) }); px = x; py = y; };
+  const fechar = () => { if (atual && atual.length >= 3) saida.push(atual); atual = null; };
+  for (const c of cmds) {
+    if (c.type === 'M') {
+      fechar();
+      atual = [];
+      ponto(c.x, c.y);
+      sx = c.x; sy = c.y;
+    } else if (c.type === 'L') {
+      if (!atual) { atual = []; ponto(px, py); }
+      ponto(c.x, c.y);
+    } else if (c.type === 'Q') {
+      if (!atual) { atual = []; ponto(px, py); }
+      const x0 = px, y0 = py;
+      const n = passosDaCurva([x0, y0, c.x1, c.y1, c.x, c.y]);
+      for (let k = 1; k <= n; k++) {
+        const t = k / n, s = 1 - t;
+        ponto(s * s * x0 + 2 * s * t * c.x1 + t * t * c.x, s * s * y0 + 2 * s * t * c.y1 + t * t * c.y);
+      }
+    } else if (c.type === 'C') {
+      if (!atual) { atual = []; ponto(px, py); }
+      const x0 = px, y0 = py;
+      const n = passosDaCurva([x0, y0, c.x1, c.y1, c.x2, c.y2, c.x, c.y]);
+      for (let k = 1; k <= n; k++) {
+        const t = k / n, s = 1 - t;
+        const a = s * s * s, b = 3 * s * s * t, d = 3 * s * t * t, e = t * t * t;
+        ponto(a * x0 + b * c.x1 + d * c.x2 + e * c.x, a * y0 + b * c.y1 + d * c.y2 + e * c.y);
+      }
+    } else if (c.type === 'Z') {
+      if (atual) { px = sx; py = sy; }
+      fechar();
+    }
+  }
+  fechar();
+}
+
+/** Quantas retas para uma curva (pelo quanto ela se afasta da corda). */
+function passosDaCurva(p) {
+  const n = p.length / 2;
+  const x0 = p[0], y0 = p[1], x1 = p[p.length - 2], y1 = p[p.length - 1];
+  let desvio = 0;
+  for (let i = 1; i < n - 1; i++) desvio = Math.max(desvio, distanciaAoSegmento(p[i * 2], p[i * 2 + 1], x0, y0, x1, y1));
+  if (desvio <= 1e-9) return 1;
+  // a curva se afasta até ~3/4 do desvio dos pontos de controle; o erro cai com o quadrado dos passos
+  return Math.max(1, Math.min(64, Math.ceil(Math.sqrt((0.75 * desvio) / TOLERANCIA_CURVA))));
+}
+
+function distanciaAoSegmento(x, y, ax, ay, bx, by) {
+  const ex = bx - ax, ey = by - ay;
+  const ll = ex * ex + ey * ey;
+  const t = ll > 0 ? Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / ll)) : 0;
+  return Math.hypot(x - ax - ex * t, y - ay - ey * t);
+}
+
+// ---------------------------------------------------------------------------
+// formas simples
+
+/** Círculo (mm), com lados de no máximo ~0,3 mm (e ao menos 24). */
+export function circulo(cx, cy, r) {
+  const n = Math.max(24, Math.min(256, Math.ceil((2 * Math.PI * r) / 0.3)));
+  const p = [];
+  for (let k = 0; k < n; k++) {
+    const a = (2 * Math.PI * k) / n;
+    p.push({ x: um(cx + r * Math.cos(a)), y: um(cy + r * Math.sin(a)) });
+  }
+  return [p];
+}
+
+/** Retângulo (mm). */
+export function retangulo(x0, y0, x1, y1) {
+  return [[{ x: um(x0), y: um(y0) }, { x: um(x1), y: um(y0) }, { x: um(x1), y: um(y1) }, { x: um(x0), y: um(y1) }]];
+}
+
+/**
+ * Cápsula: o segmento a–b engordado por r (pontas redondas). Feita à mão: o contorno de
+ * uma linha aberta pelo Clipper2 deixa uma "costura" por dentro, que estraga um furo
+ * feito depois em cima dela.
+ */
+export function capsula(ax, ay, bx, by, r) {
+  const L = Math.hypot(bx - ax, by - ay);
+  if (L < 1e-6) return circulo(ax, ay, r);
+  const ang = Math.atan2(by - ay, bx - ax);
+  const n = Math.max(12, Math.min(128, Math.ceil((Math.PI * r) / 0.3)));
+  const p = [];
+  // meia-volta em b (de -90° a +90° em relação à direção a->b), depois em a
+  for (let k = 0; k <= n; k++) {
+    const a = ang - Math.PI / 2 + (Math.PI * k) / n;
+    p.push({ x: um(bx + r * Math.cos(a)), y: um(by + r * Math.sin(a)) });
+  }
+  for (let k = 0; k <= n; k++) {
+    const a = ang + Math.PI / 2 + (Math.PI * k) / n;
+    p.push({ x: um(ax + r * Math.cos(a)), y: um(ay + r * Math.sin(a)) });
+  }
+  return limpar([p]);
+}
+
+// ---------------------------------------------------------------------------
+// operações
+
+/** União de várias formas (regra "não zero": contornos que se cruzam viram um só). */
+export function unir(...formas) {
+  const todos = formas.flat();
+  if (!todos.length) return [];
+  const { union, FillRule } = C();
+  return limpar(union(todos, FillRule.NonZero));
+}
+
+/** a menos b. */
+export function subtrair(a, b) {
+  if (!a.length) return [];
+  if (!b.length) return a;
+  const { difference, FillRule } = C();
+  return limpar(difference(a, b, FillRule.NonZero));
+}
+
+/** a e b ao mesmo tempo (a parte comum). */
+export function intersecao(a, b) {
+  if (!a.length || !b.length) return [];
+  const { intersect, FillRule } = C();
+  return limpar(intersect(a, b, FillRule.NonZero));
+}
+
+/** Engorda (mm > 0) ou emagrece (mm < 0) a forma, com cantos redondos. */
+export function inflar(forma, mm) {
+  if (!forma.length) return [];
+  if (Math.abs(mm) < 1e-6) return forma;
+  const { inflatePaths, JoinType, EndType } = C();
+  return limpar(inflatePaths(forma, um(mm), JoinType.Round, EndType.Polygon, 2, TOLERANCIA_ARCO * ESCALA));
+}
+
+/** Só os contornos de fora (tapa os furos: o "o" e o "a" viram cheios). */
+export function semFuros(forma) {
+  return unir(...poligonos(forma).map((p) => paraPontos(p.fora)));
+}
+
+// ---------------------------------------------------------------------------
+// medidas e saída
+
+/** Área (mm²) da forma (furos descontados). */
+export function area(forma) {
+  let s = 0;
+  for (const p of forma) s += areaDoContorno(p);
+  return s / (ESCALA * ESCALA);
+}
+
+function areaDoContorno(p) {
+  let a = 0;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) a += (p[j].x + p[i].x) * (p[j].y - p[i].y);
+  return -a / 2; // positiva no sentido anti-horário (y para cima)
+}
+
+/** Caixa (mm): { x0, y0, x1, y1, largura, altura } ou null se vazia. */
+export function caixa(forma) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of forma) for (const q of p) {
+    if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x;
+    if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y;
+  }
+  if (!Number.isFinite(x0)) return null;
+  return { x0: x0 / ESCALA, y0: y0 / ESCALA, x1: x1 / ESCALA, y1: y1 / ESCALA, largura: (x1 - x0) / ESCALA, altura: (y1 - y0) / ESCALA };
+}
+
+/** Desloca a forma (mm). */
+export function mover(forma, dx, dy) {
+  const ix = um(dx), iy = um(dy);
+  return forma.map((p) => p.map((q) => ({ x: q.x + ix, y: q.y + iy })));
+}
+
+/** Espelha em x (em volta de x = 0). */
+export function espelharX(forma) {
+  return forma.map((p) => p.map((q) => ({ x: -q.x, y: q.y })).reverse());
+}
+
+/** Quantas peças soltas a forma tem (contornos de fora). */
+export function pecasSoltas(forma) {
+  return forma.filter((p) => areaDoContorno(p) > 0).length;
+}
+
+/** Algum ponto da forma está dentro (ou na borda) do círculo? */
+export function tocaCirculo(forma, cx, cy, r) {
+  return area(intersecao(forma, circulo(cx, cy, r))) > 1e-4;
+}
+
+/**
+ * Polígonos para triangular: [{ fora, furos }], cada um em mm (Float64Array x, y, x, y…),
+ * o de fora no sentido anti-horário e os furos no horário.
+ */
+export function poligonos(forma) {
+  const fora = [], furos = [];
+  for (const p of forma) {
+    const a = areaDoContorno(p);
+    if (Math.abs(a) < 1) continue; // menos de 1 µm²: sobra de conta
+    (a > 0 ? fora : furos).push({ p, a: Math.abs(a) });
+  }
+  fora.sort((x, y) => x.a - y.a); // o furo vai para o menor contorno que o contém
+  const r = fora.map((f) => ({ fora: paraMm(f.p), furos: [], _p: f.p }));
+  for (const h of furos) {
+    const q = h.p[0];
+    const dono = r.find((f) => dentro(f._p, q.x, q.y));
+    if (dono) dono.furos.push(paraMm(h.p));
+  }
+  for (const f of r) delete f._p;
+  return r;
+}
+
+function paraMm(p) {
+  const a = new Float64Array(p.length * 2);
+  p.forEach((q, i) => { a[i * 2] = q.x / ESCALA; a[i * 2 + 1] = q.y / ESCALA; });
+  return a;
+}
+
+function paraPontos(a) {
+  const p = [];
+  for (let i = 0; i < a.length; i += 2) p.push({ x: um(a[i]), y: um(a[i + 1]) });
+  return [p];
+}
+
+function dentro(p, x, y) {
+  let r = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const xi = p[i].x, yi = p[i].y, xj = p[j].x, yj = p[j].y;
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) r = !r;
+  }
+  return r;
+}
+
+/** Tira pontos repetidos em seguida e contornos com menos de 3 pontos. */
+function limpar(forma) {
+  const r = [];
+  for (const p of forma) {
+    const q = [];
+    for (const pt of p) {
+      const u = q[q.length - 1];
+      if (u && u.x === pt.x && u.y === pt.y) continue;
+      q.push({ x: pt.x, y: pt.y });
+    }
+    while (q.length > 1 && q[0].x === q[q.length - 1].x && q[0].y === q[q.length - 1].y) q.pop();
+    if (q.length >= 3 && Math.abs(areaDoContorno(q)) >= AREA_MINIMA) r.push(q);
+  }
+  return r;
+}

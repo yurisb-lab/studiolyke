@@ -77,7 +77,7 @@ a.cartao:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px
 
 .cartao.breve { opacity: .62; }
 .cartao.breve .cartao-icone { color: var(--texto-3); }
-.selo-breve {
+.selo-breve, .selo-versao {
   font-size: 11px;
   font-weight: 600;
   color: var(--texto-3);
@@ -85,6 +85,8 @@ a.cartao:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px
   border-radius: 999px;
   padding: 0 8px;
 }
+
+.selo-versao { font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* ---------- continuar e caixa de entrada ---------- */
 

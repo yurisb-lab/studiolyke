@@ -2,7 +2,7 @@
 // outro app deixou na caixa de entrada. Fica leve de propósito: não carrega o 3D nem
 // as operações da Oficina (só a camada de armazenamento).
 
-import { VERSAO } from './config.js';
+import { VERSAO, VERSAO_BALCAO } from './config.js';
 import * as armazenamento from './base/armazenamento.js';
 import { listarCaixa, endereco } from './base/caixa-entrada.js';
 
@@ -50,6 +50,7 @@ async function mostrarCaixa() {
 
 async function iniciar() {
   document.querySelectorAll('[data-versao]').forEach((el) => { el.textContent = VERSAO; });
+  document.querySelectorAll('[data-versao-balcao]').forEach((el) => { el.textContent = VERSAO_BALCAO; });
   const onde = await armazenamento.onde();
   $('onde-salva').textContent = onde === 'local'
     ? 'Seus trabalhos ficam salvos neste aparelho.'

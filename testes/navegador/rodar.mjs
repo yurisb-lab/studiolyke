@@ -16,7 +16,7 @@ import { createRequire } from 'node:module';
 import JSZip from 'jszip';
 import { gerarTodos, esfera } from '../gerar-modelos.mjs';
 import { gerarColoridos } from '../modelos-cor.mjs';
-import { VERSAO } from '../../js/config.js';
+import { VERSAO, VERSAO_BALCAO } from '../../js/config.js';
 import { ler3mf } from '../../js/base/io/3mf.js';
 import { TEMPO_DUPLO } from '../../js/base/ui/gestos.js';
 import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
@@ -38,6 +38,7 @@ const TIPOS = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.wasm': 'application/wasm',
+  '.ttf': 'font/ttf',
 };
 
 // Rodar só algumas partes: SO="histórico" node testes/navegador/rodar.mjs
@@ -737,7 +738,8 @@ async function principal() {
     if (rodar('tela inicial')) {
       const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, '');
       confere(await pagina.textContent('#versao') === VERSAO, `tela inicial mostra a versão ${VERSAO}`);
-      confere(await pagina.locator('.cartao').count() === 4 && await pagina.locator('a.cartao').count() === 1, 'quatro apps: a Oficina aberta, Mapas, Balcão e Estúdio "em breve"');
+      confere(await pagina.locator('.cartao').count() === 4 && await pagina.locator('a.cartao').count() === 2, 'quatro apps: a Oficina e o Balcão abertos, Mapas e Estúdio "em breve"');
+      confere(await pagina.textContent('[data-versao-balcao]') === VERSAO_BALCAO, `cartão do Balcão mostra ${VERSAO_BALCAO}`);
       confere(await pagina.isHidden('#continuar') && await pagina.isHidden('#caixa'), 'sem trabalho: sem "Continuar" e sem caixa de entrada');
       confere(await pagina.evaluate(() => !window.THREE && !document.querySelector('script[type="importmap"]')), 'tela inicial leve (sem o 3D)');
       // outro app deixa um modelo na caixa de entrada para a Oficina
@@ -800,6 +802,93 @@ async function principal() {
       await cel.pagina.click('#app-oficina');
       await cel.pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim' && window.__fatiador, null, { timeout: 30000 });
       confere(await cel.pagina.isVisible('#botao-apps'), 'S23 Ultra: a Oficina abre pelo cartão e mostra o botão Apps');
+      confere(cel.erros.length === 0, 'sem erros no console (S23)', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
+    // ---------------- Balcão: chaveiro com nome (etapa 4.1a) ----------------
+    console.log('\n[balcão]');
+    if (rodar('balcão')) {
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, 'balcao.html');
+      const lerB = () => pagina.evaluate(() => {
+        const e = window.__balcao;
+        const r = e.resultado;
+        return {
+          ocupado: e.ocupado || e.calculando,
+          texto: r && r.receita.texto, medidas: r && r.medidas,
+          partes: r && r.malha.objetos[0].partes.map((p) => [p.nome, p.extrusora]),
+          rotulo: document.getElementById('medidas').textContent,
+        };
+      });
+      const esperarB = (texto) => pagina.waitForFunction((t) => {
+        const e = window.__balcao;
+        return !e.ocupado && !e.calculando && e.resultado && (t == null || e.resultado.receita.texto === t);
+      }, texto, { timeout: 30000 });
+      confere(await pagina.textContent('.versao') === VERSAO_BALCAO, `Balcão mostra a versão ${VERSAO_BALCAO}`);
+      await esperarB(null);
+      let b = await lerB();
+      confere(b.medidas && b.medidas.alturaLetra === 14 && b.partes.join('|') === 'Base,1|Letras,4', `já abre com um chaveiro de exemplo (${b.rotulo})`);
+      confere(await pagina.locator('#fontes .fonte').count() >= 12, '12 fontes para escolher, com amostra');
+      await pagina.fill('#campo-texto', 'Lúcia');
+      await esperarB('Lúcia');
+      b = await lerB();
+      confere(/× 4 mm/.test(b.rotulo) && b.medidas.largura > 30, `digitar o nome refaz a prévia (${b.rotulo})`);
+      // comprimento total: 70 mm
+      await pagina.click('label:has(input[name="medida"][value="largura"])');
+      await pagina.fill('input[name="largura"]', '70');
+      await pagina.waitForFunction(() => window.__balcao.resultado && Math.abs(window.__balcao.resultado.medidas.largura - 70) < 1 && !window.__balcao.calculando, null, { timeout: 30000 });
+      b = await lerB();
+      confere(Math.abs(b.medidas.largura - 70) < 1, `medida pelo comprimento: ${b.medidas.largura.toFixed(1)} mm (pedido 70)`);
+      // outra fonte e furo em cima
+      await pagina.click('#fontes .fonte:nth-child(5)');
+      await pagina.click('label:has(input[name="furo"][value="cima"])');
+      await pagina.click('#slots-letras label:nth-child(3)');
+      await pagina.waitForFunction(() => { const r = window.__balcao.resultado; return r && r.receita.furo === 'cima' && r.receita.filLetras === 3 && !window.__balcao.calculando && !window.__balcao.ocupado; }, null, { timeout: 30000 });
+      b = await lerB();
+      confere(b.partes.join('|') === 'Base,1|Letras,3', 'trocar fonte, furo e cor das letras refaz o chaveiro');
+      await pagina.screenshot({ path: join(RESULTADOS, 'balcao-pc.png') });
+      // exportar: 3MF com 1 objeto, 2 partes (base e letras) e os 4 filamentos da A1
+      const [download] = await Promise.all([pagina.waitForEvent('download', { timeout: 60000 }), pagina.click('.topo [data-acao="exportar"]')]);
+      const caminho3mf = join(RESULTADOS, download.suggestedFilename());
+      await download.saveAs(caminho3mf);
+      const lido = await ler3mf(readFileSync(caminho3mf), JSZip);
+      const arestas = arestasRuins(lido);
+      confere(download.suggestedFilename() === 'Chaveiro_Lucia.3mf' && lido.objetos.length === 1 && lido.objetos[0].partes.length === 2
+        && lido.objetos[0].partes.map((p) => p.extrusora).join() === '1,3' && lido.filamentos.length === 4 && arestas === 0,
+      `exporta "${download.suggestedFilename()}": 1 objeto, 2 partes (filamentos 1 e 3), 4 filamentos, malha fechada`, JSON.stringify({ o: lido.objetos.length, arestas, f: lido.filamentos.length, p: lido.objetos[0].partes.map((p) => p.extrusora) }));
+      // a receita fica guardada: reabrir a página volta no mesmo chaveiro
+      await pagina.waitForTimeout(700);
+      await pagina.reload();
+      await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
+      await esperarB(null);
+      b = await lerB();
+      confere(b.texto === 'Lúcia' && b.partes.join('|') === 'Base,1|Letras,3', 'reabrir o Balcão volta no último chaveiro');
+      // abrir na Oficina (pela caixa de entrada)
+      await pagina.click('.topo [data-acao="oficina"]');
+      await pagina.waitForFunction(() => window.__fatiador && document.documentElement.dataset.pronto === 'sim', null, { timeout: 30000 });
+      await esperarCarregar(pagina, 'Chaveiro_Lucia.3mf');
+      const naOficina = await estado(pagina);
+      const partesOf = await pagina.evaluate(() => window.__fatiador.estado.malha.objetos[0].partes.map((p) => p.extrusora).join());
+      confere(naOficina.objetos.length === 1 && partesOf === '1,3' && !naOficina.erroVisivel, '"Abrir na Oficina" abre o chaveiro lá, com as 2 partes');
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+
+      // celular
+      const cel = await abrirApp(navegador, base, APARELHOS.s23, 'balcao.html');
+      await cel.pagina.waitForFunction(() => window.__balcao.resultado && !window.__balcao.calculando, null, { timeout: 30000 });
+      const larg = await cel.pagina.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+      confere(larg[0] <= larg[1], 'S23 Ultra: sem rolar para o lado', JSON.stringify(larg));
+      confere(await visivelNaTela(cel.pagina, '#area-3d') && await visivelNaTela(cel.pagina, '.barra-inferior [data-acao="exportar"]'), 'S23 Ultra: prévia em cima e o botão Exportar embaixo');
+      const pequenosB = await alvosPequenos(cel.pagina);
+      confere(pequenosB.length === 0, 'S23 Ultra: alvos de toque com 44 px ou mais', pequenosB.join(', '));
+      await cel.pagina.locator('#campo-texto').fill('Zé');
+      await cel.pagina.waitForFunction(() => window.__balcao.resultado && window.__balcao.resultado.receita.texto === 'Zé' && !window.__balcao.calculando, null, { timeout: 30000 });
+      await cel.pagina.screenshot({ path: join(RESULTADOS, 'balcao-s23.png') });
+      const [dl] = await Promise.all([cel.pagina.waitForEvent('download', { timeout: 60000 }), cel.pagina.locator('.barra-inferior [data-acao="exportar"]').tap()]);
+      confere(dl.suggestedFilename() === 'Chaveiro_Ze.3mf', `S23 Ultra: exporta pelo botão de baixo (${dl.suggestedFilename()})`);
+      await cel.pagina.locator('#botao-apps').tap();
+      await cel.pagina.waitForFunction(() => document.querySelector('.cartoes'), null, { timeout: 30000 });
+      confere(true, 'S23 Ultra: botão Apps volta à tela inicial');
       confere(cel.erros.length === 0, 'sem erros no console (S23)', cel.erros.join(' | '));
       await cel.contexto.close();
     }
@@ -2946,6 +3035,14 @@ async function principal() {
       confere(e.objetos.length === 2, 'sem internet ainda abre 3MF (worker e JSZip guardados)');
       const baixado = await exportar(pagina, () => pagina.click('.painel [data-acao="exportar"]'));
       confere(baixado.buffer.length > 500, 'sem internet também exporta 3MF');
+      // o Balcão também abre sem internet (página, fontes e bibliotecas guardadas)
+      await pagina.goto(base + 'balcao.html');
+      await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim' && window.__balcao.resultado && !window.__balcao.calculando, null, { timeout: 30000 });
+      await pagina.fill('#campo-texto', 'Offline');
+      await pagina.waitForFunction(() => window.__balcao.resultado.receita.texto === 'Offline' && !window.__balcao.calculando, null, { timeout: 30000 });
+      await pagina.click('#fontes .fonte:last-child');
+      await pagina.waitForFunction(() => window.__balcao.resultado.receita.fonte === 'anton' && !window.__balcao.calculando, null, { timeout: 30000 });
+      confere(await pagina.isHidden('#erro-inicio'), 'sem internet o Balcão abre e troca de fonte');
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
       await contexto.close();
     }

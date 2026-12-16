@@ -13,6 +13,17 @@ Regra do projeto: só MIT, Apache 2.0, BSD, ISC, Boost e OFL (fontes). Nada de G
 | [Draco](https://github.com/google/draco) (decodificador em WASM, o que vem junto com o three.js 0.187.0) | 1.5.x (do three 0.187.0) | Apache 2.0 | Abrir GLB comprimido com Draco (carregado só quando o arquivo pede) | v0.0.11 |
 | meshoptimizer (decodificador `meshopt_decoder.mjs`) | 1.3.0 | MIT | Abrir GLB comprimido com meshopt (EXT_meshopt_compression) | v0.0.11 |
 | [manifold-3d](https://github.com/elalish/manifold) (WASM) | 3.5.5 | Apache 2.0 | União das partes no conserto forte (carregada só quando usada) | v0.1.7 |
+| [opentype.js](https://github.com/opentypejs/opentype.js) | 1.3.4 | MIT | Ler as fontes do chaveiro (Balcão) | Balcão v0.0.1 |
+| [clipper2-ts](https://github.com/countertype/clipper2-ts) (port do Clipper2 de Angus Johnson) | 3.0.0 | Boost (BSL-1.0) | União das letras, contorno (borda) e furos do chaveiro (Balcão) | Balcão v0.0.1 |
+
+## Fontes do Balcão (guardadas no app, em `assets/fontes/`)
+
+Todas vêm do repositório [google/fonts](https://github.com/google/fonts); a licença de cada uma está em `assets/fontes/licencas/`. A OFL permite usar as fontes em produtos vendidos (o chaveiro impresso) e guardar junto com o app; só não deixa vender a fonte sozinha.
+
+| Fonte | Licença |
+| --- | --- |
+| Pacifico, Lobster, Kaushan Script, Grand Hotel, Titan One, Lilita One, Sniglet, Righteous, Bebas Neue, Anton | SIL Open Font License 1.1 (OFL) |
+| Chewy, Luckiest Guy | Apache 2.0 |
 
 Para gravar o 3MF o app usa o compressor que já vem no navegador (`CompressionStream`), sem biblioteca nova.
 
@@ -21,14 +32,14 @@ Para gravar o 3MF o app usa o compressor que já vem no navegador (`CompressionS
 | Ferramenta | Versão | Licença |
 | --- | --- | --- |
 | Playwright | 1.63.0 | Apache 2.0 |
-| three, meshoptimizer, jszip, earcut, manifold-3d (mesmas versões acima, servidas do `node_modules` nos testes) | — | ver acima |
+| three, meshoptimizer, jszip, earcut, manifold-3d, opentype.js, clipper2-ts (mesmas versões acima, servidas do `node_modules` nos testes) | — | ver acima |
 | [draco3d](https://www.npmjs.com/package/draco3d) (codificador, para gerar o GLB comprimido dos testes) | 1.5.7 | Apache 2.0 |
 
 O pacote npm do manifold-3d traz junto, só para a linha de comando dele, o gltf-transform (MIT) e o sharp (Apache 2.0), que instala os binários do libvips (LGPL-3.0). Nenhum deles é usado pelos testes nem pelo app: ficam só no `node_modules` da máquina que roda os testes (fora do repositório). O app carrega do CDN apenas `manifold.js` e `manifold.wasm` (Apache 2.0).
 
 ## Previstas para as próximas etapas
 
-three-mesh-bvh (MIT), Clipper2 (Boost), polylabel (ISC), opentype.js (MIT), three-gpu-pathtracer (MIT).
+three-mesh-bvh (MIT), polylabel (ISC), three-gpu-pathtracer (MIT).
 
 O Bambu Studio (AGPL) foi usado só como programa, para fatiar e conferir os 3MF exportados; nenhum código dele está no app.
 
@@ -45,5 +56,7 @@ A leitura e a gravação da pintura do Bambu (`js/base/io/pintura-bambu.js`, eta
 Os leitores de GLB/glTF, OBJ com cor e PLY (`js/base/io/gltf.js`, `js/base/io/obj.js`, `js/base/io/ply.js`) e a leitura da cor da textura (`js/base/textura.js`, `js/base/cor-suave.js`, etapa 1.9) e a divisão na linha da cor com a pintura (`js/oficina/nucleo/selecao-suave.js`, `js/oficina/ops/pintar.js`, etapas 1.9b e 1.9c) foram escritos do zero a partir das especificações públicas (glTF 2.0 da Khronos, OBJ/MTL, PLY), sem usar o GLTFLoader do three.js: assim a malha vai direto para os arrays compactos, sem uma segunda cópia.
 
 A configuração de projeto usada nos 3MF de modelos que não vieram do Bambu (`assets/presets/projeto-a1.json`) é a do próprio Yuri, tirada de um 3MF dele (Bambu Lab A1, bico 0,4 mm); são só ajustes, sem código.
+
+O chaveiro do Balcão (`js/balcao/chaveiro.js`), o texto em contornos (`js/base/formas2d.js`) e a extrusão dos contornos (`js/base/extrudar.js`, etapa 4.1a) foram escritos do zero; o opentype.js só lê a fonte, o Clipper2 faz a união, a borda e os furos, e o earcut triangula a tampa. O `clipper2-js` 1.2.4 (Boost) foi testado e descartado: errava os cantos do contorno.
 
 Ferramentas de referência como BumpMesh/stlTexturizer e three-slicer (AGPL) servem só de inspiração: nenhum código delas é copiado.

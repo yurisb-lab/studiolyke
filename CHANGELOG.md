@@ -1,5 +1,22 @@
 # Mudanças
 
+## Balcão v0.0.1 — Etapa 4.1a: chaveiro com nome (16/12/2026)
+
+- **Balcão** abre na tela inicial (o cartão deixou de ser "em breve") e no atalho "Balcão" do ícone instalado. É o app dos pedidos rápidos: preencher e sair o 3MF.
+- **Chaveiro com nome:**
+  - digite o nome e escolha uma das **12 fontes livres** (Pacifico, Lobster, Kaushan Script, Grand Hotel, Titan One, Lilita One, Sniglet, Chewy, Luckiest Guy, Righteous, Bebas Neue, Anton), cada uma com a amostra no próprio nome; todas têm acento e ç;
+  - **tamanho** pela altura das maiúsculas (padrão 14 mm) ou pelo **comprimento total** (o app acerta a altura das letras para dar a medida pedida);
+  - **contorno automático** em volta das letras (borda de 2,5 mm), cheio por dentro: o miolo do "o" e os pingos e acentos ficam presos na base; nome com espaço ganha uma barrinha por trás para não sair em dois pedaços;
+  - **argola** à esquerda, à direita ou em cima, **furo para cordão** dentro da base, ou sem furo; furo de 4 mm com anel de 2 mm e pelo menos 1,2 mm de parede até as letras (avisa se não der);
+  - **duas cores**: base de 3 mm no filamento 1 (preto) e letras 1 mm acima no filamento 4 (branco), como duas partes do mesmo objeto; dá para trocar os filamentos (avisa se ficarem iguais);
+  - **ajustes finos**: borda, espessura da base, altura das letras, espaço entre as letras e anel do furo.
+- **Prévia 3D** com as medidas (comprimento × altura × espessura) que se refaz enquanto digita.
+- **Exportar 3MF** pronto para o Bambu Studio (com a configuração da A1 e os 4 filamentos do AMS) ou **Abrir na Oficina** (pela caixa de entrada) para mexer mais.
+- O último chaveiro fica guardado: reabrir o Balcão volta nele. Funciona sem internet (fontes e bibliotecas guardadas).
+- Feito para PC e celular: no celular a prévia fica em cima, o formulário embaixo e os botões Exportar e Abrir na Oficina na barra de baixo, com alvos de 44 px.
+- Por dentro: na base comum, `js/base/fontes.js` (catálogo das fontes), `js/base/formas2d.js` (texto em contornos, união, borda e furos) e `js/base/extrudar.js` (sólido fechado a partir dos contornos), para placas, medalhas e o Mapas usarem depois. Bibliotecas novas: opentype.js 1.3.4 (MIT) e clipper2-ts 3.0.0 (Boost). O `baixar` do 3MF foi para `js/base/ui/baixar.js`.
+- Testes novos: `testes/unidade/balcao.test.mjs` (formas 2D, extrusão fechada com o volume certo, as 12 fontes com acento, altura das maiúsculas, as 12 fontes × 5 tipos de furo com malha fechada, base inteira e parede do furo, medida pelo comprimento, receita fora dos limites, 3MF reaberto com 2 partes e os 4 filamentos) e, no navegador, o Balcão no PC de 4 GB e no S23 Ultra (prévia, fonte, furo, cor, exportar, reabrir, abrir na Oficina, alvos de 44 px) e sem internet.
+
 ## v0.1.13 — Etapa 1.12d: carregar só quando usa (16/12/2026)
 
 - Arrumação por dentro, **sem mudar nada na tela**: a Oficina baixa menos código ao abrir.
