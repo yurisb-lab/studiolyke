@@ -278,6 +278,17 @@ Com a divisão em apps (14/12/2026), cada fase pertence a um app. Antes da fase 
 
 A implementação anda em etapas pequenas, cada uma com uma entrega testável no seu PC e na A1. A primeira versão útil (v0.1) sai ao fim da fase 1.
 
+### Onde estamos e próximo passo *(atualizado em 16/12/2026)*
+
+- **Última versão:** v0.1.13. Feitos: fase 1, blocos 1.10 (arrumar a mesa), 1.11 (consertar malha) e 1.12 (arrumação em apps, PR #17 juntado em 16/12/2026).
+- **Falta o Yuri conferir o bloco 1.12** no PC de 4 GB e no S23 Ultra: tela inicial com os 4 cartões, Oficina pelo cartão, botão Apps, "Continuar de onde parou", atalho "Oficina" no ícone instalado, e cortar, consertar, alisar, incrustar e desfazer funcionando como antes. Se algo falhar, conserta-se antes de seguir.
+- **Próximo bloco: Fase 2, etapa 2.1** (painel de conectores depois de cada corte; biscoito em arco e pino com posicionamento automático), que vira a v0.1.14. É etapa pesada, vai sozinha num bloco. Depois seguem 2.2 (perfis de folga com placa de teste), 2.3, 2.4, 2.5 e 2.6 (dividir automático com receitas), na ordem da Fase 2 abaixo; a v0.2 sai no fim da fase.
+- **Na próxima sessão**, o Claude Code lê este plano, apresenta o plano do bloco e espera o OK do Yuri antes de escrever código.
+- **Pendências guardadas (só quando precisar):**
+  - Peças, girar e tamanho, organizar e projetos ainda moram em `js/oficina/secoes/`. Vão para `js/base/ui/` quando o segundo app (Balcão ou Mapas) começar.
+  - O núcleo do corte ainda carrega ao abrir a Oficina. Separar a parte que a tela usa fora do modo corte (deitar numa face, plano do corte) se a memória no PC de 4 GB voltar a apertar.
+  - Mapas, Balcão e Estúdio aparecem como "em breve" na tela inicial; cada um ganha `mapas.html`, `balcao.html` ou `estudio.html` e versão própria (v0.0.1) quando o Yuri pedir.
+
 ### Como vamos trabalhar
 
 - **O Claude Code escreve e testa o código na nuvem (claude.ai/code)** antes de entregar: testes automáticos de abrir e exportar, malha fechada depois de cada corte, cores preservadas.
@@ -310,10 +321,9 @@ Depois do bloco 1.12 (arrumação em apps), a estrutura passa a ser:
 | `js/base/` | Base comum: malha, projeto, histórico, armazenamento e caixa de entrada, capacidade e memória, pintura |
 | `js/base/io/` | Leitura e gravação de 3MF, STL, OBJ, GLB, PLY e da pintura do Bambu |
 | `js/base/mesa/` | Operações da mesa: mover, girar, tamanho, placas, arrumar, juntar e separar, renomear, filamento |
-| `js/base/ui/` | Visualizador, gestos, painéis, atalhos, casca do app (cabeçalho, menu de apps, medidor), painéis de peças e histórico |
-| `js/oficina/` | A Oficina: `app.js` (liga as seções), `secoes/` (uma por seção da tela), `nucleo/` (seleção, corte, conserto…), `ops/` (cortar, recortar, incrustar, consertar…), `ui/` (painéis) |
+| `js/base/ui/` | Visualizador, gestos, painéis, atalhos, propriedades, painéis de peças e histórico, janela de projetos |
+| `js/oficina/` | A Oficina: `app.js` (liga as seções), `estado.js`, `secoes/` (uma por seção da tela), `nucleo/` (seleção, corte, conserto…), `ops/` (cortar, recortar, incrustar, consertar…), `fichas.js` e `padroes.js`, `ui/` (painéis), `workers/` (processamento pesado fora da tela) |
 | `js/mapas/`, `js/balcao/`, `js/estudio/` | Cada app novo, quando começar |
-| `js/workers/` | Processamento pesado fora da tela |
 | `assets/`, `testes/` | Como antes |
 
 Regra da fronteira: a base comum nunca importa nada de um app; um app só importa da base e de si mesmo (um teste confere).
@@ -390,6 +400,8 @@ Prepara a divisão em quatro apps (ver "Divisão em apps") **sem mudar nada do q
 - [x] **1.12d Carregar só quando usa** (v0.1.13). Hoje a página e o worker carregam todas as operações ao abrir. Passa a ser: a página conhece só a "ficha" de cada operação (nome, se é editável, se é pesada) e baixa o código na primeira vez que a operação é usada; antes de refazer o histórico, o worker carrega só as operações que aparecem nas receitas; os leitores carregam só o do formato aberto; as seções Consertar, Conserto forte e Corte carregam o código ao serem abertas. Medir no perfil do PC de 4 GB, antes e depois, a memória e o tempo para abrir o smile e o arco, e registrar aqui. *Feito em 16/12/2026:* `js/oficina/fichas.js` tem a ficha das 8 operações da Oficina (o código vem por `import()` na primeira vez; o registro da base ganhou `carregarOperacoes` e avisa "ainda não foi carregada" em vez de quebrar); o histórico carrega as operações do caminho antes de refazer; o worker carrega o leitor do formato e as operações das receitas por `import()`; números padrão em `js/oficina/padroes.js`. Medido no perfil do PC de 4 GB (mediana de 5, `testes/navegador/medir.mjs`), antes → depois: abrir a Oficina 80 módulos / 1.049 KB → 68 / 714 KB e 7,1 → 6,7 MB de memória do JS; smile 1,97 s / 28,1 MB → 2,04 s / 27,7 MB; arco 1,30 s / 55,6 MB → 1,34 s / 55,2 MB (tempos iguais dentro da variação); worker depois dos dois modelos 47 módulos / 648 KB → 34 / 351 KB. **Mudança no plano:** o núcleo do corte (com a membrana) continua carregando ao abrir, porque a tela usa partes dele fora do modo corte (deitar numa face, o plano do corte); as seções Consertar e Conserto forte já não puxam o código pesado (usam arquivos leves de cores, frases e estimativa).
 
 Pronto quando: a tela inicial mostra os quatro apps; a Oficina faz tudo o que fazia na v0.1.9 (testes automáticos e o teste no navegador passando, smile e arco abrindo, desfazer, projetos antigos reabrindo, 3MF exportado igual); nenhum arquivo da base depende da Oficina; e a Oficina abre usando menos memória no PC de 4 GB.
+
+   **Bloco 1.12 completo na v0.1.13** (16/12/2026, PR #17). Falta a conferência do Yuri no PC e no S23 Ultra.
 
 ### Fase 2 — Divisão e conectores (Oficina, v0.2)
 
