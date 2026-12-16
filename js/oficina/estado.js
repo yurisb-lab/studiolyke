@@ -31,6 +31,7 @@ export const estado = {
     resumo: null,
     opcoes: {
       ferramenta: 'varinha', modo: 'cor', angulo: 30, contiguo: true, soVisivel: true, combinar: 'nova', mm: 1,
+      pincel: 6, // diâmetro do pincel de seleção (mm, etapa 2.3b)
       tolerancia: TOLERANCIA_PADRAO, // varinha por cor em modelos coloridos (%)
       pintFilamento: 0, // pintar a seleção: 0 = filamento novo (com a cor média da região)
       recCompletar: true, recBuracos: true, recPosicao: 'deitada', // recortar pela cor
@@ -94,6 +95,11 @@ export const estado = {
     },
     verPerfis: false, // painel dos perfis de folga aberto
     placaPerfil: null, // perfil da placa de teste de folga (2.2b)
+    sugestoes: null, // sugestões de corte nos pontos estreitos (2.3a): [{ plano, texto, … }]
+    marcadas: [], // índices das sugestões marcadas para cortar
+    limite: null, // "separar isto" (2.3b): { ponto, lado }: corta só o contorno deste ponto
+    soContorno: true, // com limite: só este contorno (desligado: o plano inteiro)
+    separar: null, // resultado do "separar isto": { dentro, leva, avisos, bom }
   },
   // perfis de folga (etapa 2.2a), lidos ao abrir o app (js/base/perfis-folga.js)
   folgas: perfisIniciais(),

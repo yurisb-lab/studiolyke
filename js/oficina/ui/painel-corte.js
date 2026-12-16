@@ -27,6 +27,25 @@ function infoSecao(c) {
   return `<p class="info-corte" id="info-corte" data-planos="1" data-contornos="${s.contornos}">${txt}</p>${avisos ? `<ul class="avisos-corte" id="avisos-corte">${avisos}</ul>` : ''}`;
 }
 
+/** Sugestões de corte (2.3a) e o "separar isto" (2.3b). */
+function htmlSugestoes(c) {
+  const lista = c.sugestoes;
+  const sep = c.separar && c.limite ? `
+    <div class="caixa-separar" id="caixa-separar" data-dentro="${Math.round(c.separar.dentro * 100)}">
+      <p class="info-corte">Separar isto: ${Math.round(c.separar.dentro * 100)} % da parte marcada fica do lado que sai.</p>
+      ${c.separar.avisos.length ? `<ul class="avisos-corte">${c.separar.avisos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+      <label class="interruptor" title="Corta só o contorno da parte marcada: o resto que o plano cruza (a outra perna, por exemplo) fica inteiro"><input type="checkbox" id="corte-so-contorno"${c.soContorno ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Só esta parte (o contorno marcado)</span></label>
+    </div>` : '';
+  const itens = lista && lista.length ? `<ul class="lista-sugestoes" id="lista-sugestoes">${lista.map((x, i) => `<li data-sugestao="${i}">
+      <label><input type="checkbox" id="sugestao-${i}" data-sugestao-marcar="${i}"${c.marcadas.includes(i) ? ' checked' : ''}><span class="num">${i + 1}</span><span>${esc(x.texto)}${(x.avisos || []).map((a) => `<span class="aviso">${esc(a)}</span>`).join('')}</span></label>
+      <button type="button" class="botao pequeno-largo" data-sugestao-ajustar="${i}" title="Só esta, para mover o plano">Ajustar</button>
+    </li>`).join('')}</ul>
+    <p class="dica">Marcadas são cortadas juntas. "Ajustar" deixa só uma no plano, para mover.</p>` : lista ? '<p class="nota" id="lista-sugestoes" data-vazia>Nenhum ponto estreito nesta peça.</p>' : '';
+  return `${sep}
+    <button type="button" class="botao" data-corte-sugerir title="Procura os pontos estreitos (pescoço, cintura, tornozelo) e sugere onde cortar">✦ Sugerir cortes</button>
+    ${itens}`;
+}
+
 function medidorPe(a, o) {
   if (!a) return '';
   const nivel = a.angulo >= o.anguloAlvo ? 'ok' : a.angulo > 0 ? 'atencao' : 'perigo';
@@ -74,7 +93,8 @@ export function renderizarCorte(el, s) {
       <button type="button" class="botao" data-corte-girar title="Girar 90° (R)">↻ 90°</button>
     </div>
     ${c.faixa ? `<input type="range" id="corte-faixa" class="faixa-corte" min="${c.faixa[0].toFixed(1)}" max="${c.faixa[1].toFixed(1)}" step="0.1" value="${Math.min(c.faixa[1], Math.max(c.faixa[0], c.valor)).toFixed(1)}" aria-label="Posição do plano">` : ''}` : ''}
-    ${infoSecao(c)}` : '';
+    ${infoSecao(c)}
+    ${htmlSugestoes(c)}` : '';
   const conector = o.conector === 'pino' || o.conector === 'nenhum' ? o.conector : 'biscoito';
   const folgaAtual = s.folga ? (s.folga.escolha === 'filamento' ? s.folga.atual.perfil.folga : (s.folga.dados.perfis.find((p) => p.id === s.folga.escolha) || s.folga.atual.perfil).folga) : 0.15;
   const pino = `
@@ -116,7 +136,9 @@ export function renderizarCorte(el, s) {
       ${segmento('corte-modo', 'plano', c.ativo ? c.modo : '', '✂ Plano', 'Cortar com um plano (C): toque na peça')}
       ${segmento('corte-modo', 'pe', c.ativo ? c.modo : '', 'Pôr de pé', 'Nivela pelas solas e corta o mínimo para ficar firme')}
     </div>
-    ${c.ativo ? pecas : `<p class="dica">"✂ Plano": toque na peça e o plano aparece ali. "Pôr de pé": nivela a peça pelas solas.</p>${s.folga ? htmlDaFolga(s.folga) : ''}`}
+    ${c.ativo ? pecas : `<p class="dica">"✂ Plano": toque na peça e o plano aparece ali. "Pôr de pé": nivela a peça pelas solas.</p>
+    <button type="button" class="botao" data-corte-sugerir title="Procura os pontos estreitos (pescoço, cintura, tornozelo) e sugere onde cortar">✦ Sugerir cortes</button>
+    ${s.folga ? htmlDaFolga(s.folga) : ''}`}
     ${plano}
     ${c.ativo && c.modo === 'plano' ? `
     <div class="segmentos" role="group" aria-label="Depois do corte">

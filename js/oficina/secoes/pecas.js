@@ -24,7 +24,7 @@ export function ligarModoPecas(ligar = true) {
   if (ligar && estado.medida.ativo) ligarMedida(false);
   p.ativo = !!ligar;
   if (!p.ativo) p.deitar = false;
-  visualizador.modoLaco(!p.ativo && !estado.corte.ativo && estado.sel.opcoes.ferramenta === 'laco');
+  visualizador.modoLaco(!p.ativo && !estado.corte.ativo && (estado.sel.opcoes.ferramenta === 'laco' || estado.sel.opcoes.ferramenta === 'pincel'));
   if (p.ativo && !p.escolhidas.length) avisar('Peças: toque numa peça para escolher e arraste para mover.', 'info', 3000);
   mostrarPecasNaTela();
   renderizarPainelPecas();

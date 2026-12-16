@@ -17,7 +17,7 @@ import { $, estado, visualizador, paineis, menu, definirTela } from './estado.js
 import { escolherArquivo, ligarArrastarESoltar, juntarArquivos, abrirArquivo, mudarModoLeve } from './secoes/abrir.js';
 import { aplicarPlacas, temPintura, temCorNaTela, mudarMostrarPintura, trocarPintura, apagarPinturaDaParte, mudarFilamento, exportar3mf } from './secoes/exportar.js';
 import { desfazer, refazer, irPara, ligarHistorico } from './secoes/historico.js';
-import { caixaDaSelecao, enquadrarAgora, mudarVista, usarVarinha, usarLaco, ajustarSelecao, mudarOpcaoSelecao, salvarSelecao, usarSelecaoSalva, ligarSelecao } from './secoes/selecao.js';
+import { caixaDaSelecao, enquadrarAgora, mudarVista, usarVarinha, usarLaco, ajustarSelecao, mudarOpcaoSelecao, salvarSelecao, usarSelecaoSalva, ligarSelecao, mudarPincel } from './secoes/selecao.js';
 import { pintarSelecao, recortarSelecao, incrustarSelecao } from './secoes/recortar.js';
 import { mapaLigado, alternarMapaDeEspessura, verItemDoConserto, conferirMalhaAgora, previaConserto, mostrarLadoDoConserto, cancelarConserto, aplicarConserto } from './secoes/consertar.js';
 import { previaOperacao, previaAlisar, previaForte, ligarConsertar } from './secoes/conserto-forte.js';
@@ -124,7 +124,8 @@ async function iniciar() {
         tocarNasPecas(t);
         return;
       }
-      // toque rápido = varinha mágica
+      // toque rápido = varinha mágica (no pincel, o toque já pintou)
+      if (estado.sel.opcoes.ferramenta === 'pincel') return;
       usarVarinha(t);
     },
     // toque duplo = centraliza a vista ali (no corte, cada toque põe o plano)
@@ -152,6 +153,7 @@ async function iniciar() {
       tudo: () => ajustarSelecao('tudo'),
       inverter: () => ajustarSelecao('inverter'),
       ferramenta: (f) => mudarOpcaoSelecao({ ferramenta: f }),
+      pincel: (sinal) => { const d = Number(estado.sel.opcoes.pincel) || 6; const novo = mudarPincel(d + sinal * (d < 4 ? 0.5 : d < 15 ? 1 : 2)); avisar(`Pincel: ${novo.toLocaleString('pt-BR')} mm`, 'info', 1200); },
       recortar: () => recortarSelecao(),
       incrustar: () => incrustarSelecao(),
       pintar: () => pintarSelecao(),

@@ -609,6 +609,46 @@ export function laco(malha, poligono, vista, visivel = null) {
 }
 
 // ---------------------------------------------------------------------------
+// pincel de seleção (etapa 2.3b)
+
+/**
+ * Uma pincelada: marca em "sel" os triângulos com algum ponto a menos de "raio" mm do
+ * ponto tocado, crescendo pela superfície a partir do triângulo tocado (nunca atravessa
+ * a peça). visivel: Uint8Array ou null (só faces visíveis). marca: Uint32Array do
+ * tamanho dos triângulos, reaproveitada entre as pinceladas (carimbo = número da
+ * pincelada, sempre maior que o anterior). Devolve quantos triângulos entraram.
+ */
+export function pincelada(malha, ctx, sel, triangulo, ponto, raio, { visivel = null, marca, carimbo }) {
+  const p = malha.posicoes, idx = malha.indices, viz = ctx.viz;
+  const r2 = raio * raio;
+  const [qx, qy, qz] = ponto;
+  const perto = (t) => {
+    for (let e = 0; e < 3; e++) {
+      const v = idx[t * 3 + e] * 3;
+      const dx = p[v] - qx, dy = p[v + 1] - qy, dz = p[v + 2] - qz;
+      if (dx * dx + dy * dy + dz * dz <= r2) return true;
+    }
+    // triângulo grande: o ponto pode estar dentro dele sem nenhum canto perto
+    const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
+    return distanciaPontoTriangulo(ponto, p[a], p[a + 1], p[a + 2], p[b], p[b + 1], p[b + 2], p[c], p[c + 1], p[c + 2]) <= r2; // devolve a distância ao quadrado
+  };
+  const fila = [triangulo];
+  marca[triangulo] = carimbo;
+  let novos = 0;
+  while (fila.length) {
+    const t = fila.pop();
+    if (t !== triangulo && !perto(t)) continue;
+    if (visivel && !visivel[t] && t !== triangulo) continue;
+    if (sel[t] !== INTEIRO) { sel[t] = INTEIRO; novos++; }
+    for (let e = 0; e < 3; e++) {
+      const w = viz[t * 3 + e];
+      if (w >= 0 && marca[w] !== carimbo) { marca[w] = carimbo; fila.push(w); }
+    }
+  }
+  return novos;
+}
+
+// ---------------------------------------------------------------------------
 // combinar e ajustar
 
 function somarValor(a, b) {

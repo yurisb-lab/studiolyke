@@ -19,6 +19,10 @@
 //              [{ plano, tipo, x, y, ang, C, t | D, L, folga }] no plano de cada corte
 //              (x, y na base do plano). Com ela, nada é escolhido sozinho: cada um vai
 //              onde está, se couber (os que não cabem ficam de fora, com o motivo).
+//   limite:    (opcional, "separar isto" da etapa 2.3b) { ponto: [x, y, z], lado: 1 | −1 }:
+//              corta só o contorno da seção que passa pelo ponto (a outra perna, que
+//              também cruza o plano, fica inteira com o corpo). lado = onde fica a parte
+//              que se solta. Só com um plano.
 //   descartar: '+' joga fora o lado de cima (usado pelo "pôr de pé")
 //   escala:    (opcional, etapa 2.1c) { fator, objetos: [índices] }: o tamanho das peças
 //              cortadas mudou DEPOIS do corte. O app guarda a mudança aqui, e o corte é
@@ -33,7 +37,7 @@ import { LevarCores } from '../../base/cor-suave.js';
 import { todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
 import { corSimples, atualizarResumo } from '../../base/pintura.js';
 import { analisar, folha } from '../../base/io/pintura-bambu.js';
-import { criarContexto } from '../nucleo/selecao.js';
+import { criarContexto, vizinhanca } from '../nucleo/selecao.js';
 import { membranaPlanaComFuros, baseDoPlano, poligonoSimples } from '../nucleo/membrana.js';
 import { ArrayCrescente } from '../../base/malha.js';
 import { multiplicar } from '../../base/io/3mf.js';
@@ -116,8 +120,15 @@ export function cortarComPlanos(malha, p) {
     : null;
   const resultados = [];
   const painel = { planos: [], conectores: [], manual: !!manuais };
+  let limite = null;
+  if (p.limite) {
+    if (planos.length !== 1) throw new ErroRecorte('O corte "só neste contorno" é com um plano só.');
+    const q = p.limite.ponto.map(Number);
+    limite = { ponto: escala ? q.map((x, e) => centro[e] + escala.fator * (x - centro[e])) : q, lado: p.limite.lado || 1 };
+  }
   planos.forEach((plano, ip) => {
     const r = cortarMalha(m, plano, {
+      limite,
       alvo: (o) => !alvo || alvo.has(o._origem),
       conector: manuais ? null : biscoito || pino ? { biscoito, pino } : null,
       manuais: manuais ? manuais.filter((c) => c.plano === ip) : null,
@@ -231,7 +242,7 @@ function cortarMalha(m, plano, opcoes) {
 // ---------------------------------------------------------------------------
 // um plano
 
-function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar }) {
+function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar, limite = null }) {
   const { n, off } = plano;
   const earcut = biblioteca('earcut');
   const trab = novoTrabalho(m);
@@ -240,7 +251,11 @@ function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar }) {
   for (let v = 0; v < nV0; v++) dist0[v] = P[v * 3] * n[0] + P[v * 3 + 1] * n[1] + P[v * 3 + 2] * n[2] - off;
   const dv = (v) => (v < nV0 ? dist0[v] : coord(trab, v, 0) * n[0] + coord(trab, v, 1) * n[1] + coord(trab, v, 2) * n[2] - off);
   const sg = (v) => { const d = dv(v); return d > TOL ? 1 : d < -TOL ? -1 : 0; };
-  const geo = { plano, n, off, base: baseDoPlano(n), dv, sg };
+  const geo = { plano, n, off, base: baseDoPlano(n), dv, sg, limite: null };
+  if (limite) {
+    const { u, v } = geo.base, q = limite.ponto;
+    geo.limite = { x: q[0] * u[0] + q[1] * u[1] + q[2] * u[2], y: q[0] * v[0] + q[1] * v[1] + q[2] * v[2], lado: limite.lado || 1 };
+  }
   const partes = todasAsPartes(m);
   const porParte = new Array(partes.length).fill(null);
   const cortado = new Uint8Array(m.objetos.length);
@@ -256,6 +271,18 @@ function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar }) {
     if (!cortado[indiceObjeto]) return;
     if (porParte[k].lado === 'ambos') porParte[k] = cortarParte(trab, geo, partes, k, comum);
   });
+  if (geo.limite) {
+    // só neste contorno: as outras partes dos objetos cortados vão inteiras, com a
+    // parte solta se estiverem dentro da caixa dela, senão com o resto
+    if (!comum.limbo) throw new ErroTampa('Não achei o contorno escolhido neste plano. Marque a parte de novo e toque em "Separar isto".');
+    const { lado, caixa } = comum.limbo;
+    partes.forEach(({ parte, indiceObjeto }, k) => {
+      if (!cortado[indiceObjeto] || porParte[k].lado === 'ambos') return;
+      const c = centroDaParte(m, parte);
+      const junto = c.every((x, e) => x >= caixa.min[e] - 0.5 && x <= caixa.max[e] + 0.5);
+      porParte[k] = { lado: (junto ? lado : -lado) > 0 ? '+' : '-' };
+    });
+  }
   for (const c of cortado) cortados += c;
   if (!cortados) return { cortados: 0, conectores: [], avisos: [], regioes: [], lista: lista || [] };
   montarResultado(m, trab, porParte, cortado, comum.soltos, descartar);
@@ -337,7 +364,6 @@ function cortarParte(trab, geo, partes, k, comum) {
   const sinal = vol < 0 ? -1 : 1; // malha "do avesso" (STL com as normais para dentro)
 
   // 2. os dois lados (triângulos cortados viram 1 + 2 triângulos, sem "T")
-  const menos = novoLado(nL), mais = novoLado(nL);
   const inter = new Map();
   const noLado = (a, b) => {
     const lo = a < b ? a : b, hi = a < b ? b : a;
@@ -351,32 +377,73 @@ function cortarParte(trab, geo, partes, k, comum) {
     }
     return v;
   };
-  const V = [0, 0, 0], S = [0, 0, 0];
-  for (let i = 0; i < nL; i++) {
-    V[0] = L[i * 3]; V[1] = L[i * 3 + 1]; V[2] = L[i * 3 + 2];
-    S[0] = sg(V[0]); S[1] = sg(V[1]); S[2] = sg(V[2]);
-    const p = S[0] > 0 || S[1] > 0 || S[2] > 0, q = S[0] < 0 || S[1] < 0 || S[2] < 0;
-    if (p !== q) { (p ? mais : menos).push(V[0], V[1], V[2], origDe(i), estDe(i)); continue; }
-    if (!p) {
-      // deitado em cima do plano: fica com o lado que ele "tampa"
-      (normalDot(V[0], V[1], V[2]) * sinal > 0 ? menos : mais).push(V[0], V[1], V[2], origDe(i), estDe(i));
-      continue;
-    }
-    const e = corDe(i);
-    for (const [s, alvo] of [[1, mais], [-1, menos]]) {
-      const poli = [];
-      for (let a = 0; a < 3; a++) {
-        const b = (a + 1) % 3;
-        if (S[a] !== -s) poli.push(V[a]);
-        if (S[a] * S[b] < 0) poli.push(noLado(V[a], V[b]));
+  // anel: (só no corte "só neste contorno") os pontos do contorno escolhido; os
+  // triângulos cortados fora dele ficam inteiros (vão para "inteiros")
+  const dividir = (anel) => {
+    const menos = novoLado(nL), mais = novoLado(nL);
+    const inteiros = anel ? [] : null, noAnel = anel ? new Uint8Array(nL) : null;
+    const V = [0, 0, 0], S = [0, 0, 0];
+    for (let i = 0; i < nL; i++) {
+      V[0] = L[i * 3]; V[1] = L[i * 3 + 1]; V[2] = L[i * 3 + 2];
+      S[0] = sg(V[0]); S[1] = sg(V[1]); S[2] = sg(V[2]);
+      const p = S[0] > 0 || S[1] > 0 || S[2] > 0, q = S[0] < 0 || S[1] < 0 || S[2] < 0;
+      if (anel) {
+        let corta = false;
+        if (p && q) {
+          for (let a = 0; a < 3 && !corta; a++) {
+            const b = (a + 1) % 3;
+            if (S[a] * S[b] < 0) {
+              const lo = V[a] < V[b] ? V[a] : V[b], hi = V[a] < V[b] ? V[b] : V[a];
+              const w = inter.get(lo * K + hi);
+              if (w !== undefined && anel.has(w)) corta = true;
+            } else if (S[a] === 0 && anel.has(V[a])) corta = true;
+          }
+        }
+        if (!corta) { inteiros.push(i); continue; }
+        noAnel[i] = 1;
+      } else if (p !== q) { (p ? mais : menos).push(V[0], V[1], V[2], origDe(i), estDe(i)); continue; }
+      if (!p) {
+        // deitado em cima do plano: fica com o lado que ele "tampa"
+        (normalDot(V[0], V[1], V[2]) * sinal > 0 ? menos : mais).push(V[0], V[1], V[2], origDe(i), estDe(i));
+        continue;
       }
-      for (let j = 1; j + 1 < poli.length; j++) alvo.push(poli[0], poli[j], poli[j + 1], -1, e);
+      const e = corDe(i);
+      for (const [s, alvo] of [[1, mais], [-1, menos]]) {
+        const poli = [];
+        for (let a = 0; a < 3; a++) {
+          const b = (a + 1) % 3;
+          if (S[a] !== -s) poli.push(V[a]);
+          if (S[a] * S[b] < 0) poli.push(noLado(V[a], V[b]));
+        }
+        for (let j = 1; j + 1 < poli.length; j++) alvo.push(poli[0], poli[j], poli[j + 1], -1, e);
+      }
     }
-  }
+    return { menos, mais, inteiros, noAnel };
+  };
+  let { menos, mais } = dividir(null);
 
   // 3. bordas do corte e regiões (contorno + furos)
-  const regMenos = regioes(trab, geo, lacosDoLado(menos, dv, nome), nome);
-  const regMais = regioes(trab, geo, lacosDoLado(mais, dv, nome), nome);
+  let regMenos = regioes(trab, geo, lacosDoLado(menos, dv, nome), nome);
+  let regMais = regioes(trab, geo, lacosDoLado(mais, dv, nome), nome);
+
+  // 3b. só neste contorno (etapa 2.3b): fica só a região do ponto escolhido
+  if (geo.limite) {
+    const rm = regiaoPerto(regMenos, geo.limite), rM = regiaoPerto(regMais, geo.limite);
+    if (!rm || !rM) return { lado: 'inteira' };
+    const outras = regMenos.length > 1 || regMais.length > 1 || (regMenos.miudos || []).length || (regMais.miudos || []).length;
+    const ladoLimbo = geo.limite.lado || 1;
+    if (outras) {
+      const anel = new Set();
+      for (const l of [rm.fora, ...rm.furos, rM.fora, ...rM.furos]) for (const id of l.ids) anel.add(id);
+      const d2 = dividir(anel);
+      menos = d2.menos; mais = d2.mais;
+      const caixa = juntarInteiros(trab, L, nL, d2, sg, nome, ladoLimbo, origDe, estDe);
+      comum.limbo = { lado: ladoLimbo, caixa };
+    } else {
+      comum.limbo = { lado: ladoLimbo, caixa: caixaDoLado(trab, ladoLimbo > 0 ? mais : menos) };
+    }
+    regMenos = [rm]; regMais = [rM];
+  }
 
   // 4. conectores (os furos entram nas duas tampas)
   let conectores = [];
@@ -393,6 +460,106 @@ function cortarParte(trab, geo, partes, k, comum) {
   const fil = filamentoDaParte(parte, objeto);
   for (const c of conectores) comum.soltos.push({ ...c, lado: criarSolto(trab, c), fil, objeto, nomeParte: nome });
   return { lado: 'ambos', menos, mais, areaMenos, areaMais };
+}
+
+// ---------------------------------------------------------------------------
+// só neste contorno (etapa 2.3b)
+
+/** Região (das regiões de um lado) com uma borda a menos de 1 mm do ponto, a mais perto. */
+function regiaoPerto(regs, { x, y }) {
+  let melhor = null, dm = 1;
+  for (const r of regs) {
+    for (const l of [r.fora, ...r.furos]) {
+      const xy = l.xy, k = xy.length / 2;
+      for (let i = 0, j = k - 1; i < k; j = i++) {
+        const ax = xy[j * 2], ay = xy[j * 2 + 1], bx = xy[i * 2] - ax, by = xy[i * 2 + 1] - ay;
+        const l2 = bx * bx + by * by;
+        const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) / l2)) : 0;
+        const d = Math.hypot(ax + bx * t - x, ay + by * t - y);
+        if (d < dm) { dm = d; melhor = r; }
+      }
+    }
+  }
+  return melhor;
+}
+
+function caixaVazia() { return { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] }; }
+function crescerCaixa(cx, trab, v) {
+  for (let e = 0; e < 3; e++) { const x = coord(trab, v, e); if (x < cx.min[e]) cx.min[e] = x; if (x > cx.max[e]) cx.max[e] = x; }
+}
+
+function caixaDoLado(trab, lado) {
+  const cx = caixaVazia(), T = lado.T.dados;
+  for (let i = 0; i < lado.n * 3; i++) crescerCaixa(cx, trab, T[i]);
+  return cx;
+}
+
+function centroDaParte(m, parte) {
+  const p = m.posicoes, idx = m.indices;
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let k = parte.primeiroTriangulo * 3; k < (parte.primeiroTriangulo + parte.numTriangulos) * 3; k++) {
+    for (let e = 0; e < 3; e++) { const x = p[idx[k] * 3 + e]; if (x < lo[e]) lo[e] = x; if (x > hi[e]) hi[e] = x; }
+  }
+  return [0, 1, 2].map((e) => (lo[e] + hi[e]) / 2);
+}
+
+/**
+ * Corte só no contorno escolhido: os triângulos que ficaram inteiros vão para o lado
+ * de que estão ligados pela pele (a outra perna, que também passa pelo plano, fica com
+ * o corpo). Pedaços soltos que não encostam no corte vão com a parte solta se estiverem
+ * dentro da caixa dela. Põe tudo nos lados e devolve a caixa da parte solta.
+ */
+function juntarInteiros(trab, L, nL, d2, sg, nome, ladoLimbo, origDe, estDe) {
+  const viz = vizinhanca({ posicoes: { length: (trab.nV0 + trab.novos.tamanho / 3) * 3 }, indices: L });
+  const { noAnel, inteiros, menos, mais } = d2;
+  const lab = new Int8Array(nL);
+  const fila = new Int32Array(nL);
+  let fim = 0, vazou = false;
+  const marcar = (w, s) => {
+    if (lab[w] === 0) { lab[w] = s; fila[fim++] = w; } else if (lab[w] !== s) vazou = true;
+  };
+  for (let i = 0; i < nL; i++) {
+    if (!noAnel[i]) continue;
+    for (let e = 0; e < 3; e++) {
+      const sa = sg(L[i * 3 + e]), sb = sg(L[i * 3 + (e + 1) % 3]);
+      if (sa * sb < 0) continue;
+      const s = sa || sb;
+      const w = viz[i * 3 + e];
+      if (!s || w < 0 || noAnel[w]) continue;
+      marcar(w, s);
+    }
+  }
+  for (let ini = 0; ini < fim && !vazou; ini++) {
+    const i = fila[ini];
+    for (let e = 0; e < 3; e++) { const w = viz[i * 3 + e]; if (w >= 0 && !noAnel[w]) marcar(w, lab[i]); }
+  }
+  if (vazou) throw new ErroRecorte(`A parte escolhida de "${nome}" encosta no resto da peça em outro lugar, então um corte só neste contorno não a solta. Corte a peça inteira ou use o "Recortar seleção".`);
+  // caixa da parte solta: os triângulos dela e os do contorno
+  const caixa = caixaVazia();
+  const ladoDaParteSolta = ladoLimbo > 0 ? mais : menos;
+  for (let i = 0; i < ladoDaParteSolta.n * 3; i++) crescerCaixa(caixa, trab, ladoDaParteSolta.T.dados[i]);
+  for (let i = 0; i < nL; i++) if (lab[i] === ladoLimbo) for (let e = 0; e < 3; e++) crescerCaixa(caixa, trab, L[i * 3 + e]);
+  // pedaços que não encostam no corte (cascas soltas dentro da mesma parte)
+  for (const i0 of inteiros) {
+    if (lab[i0]) continue;
+    fim = 0;
+    lab[i0] = 2; fila[fim++] = i0;
+    const cx = caixaVazia();
+    for (let ini = 0; ini < fim; ini++) {
+      const i = fila[ini];
+      for (let e = 0; e < 3; e++) {
+        crescerCaixa(cx, trab, L[i * 3 + e]);
+        const w = viz[i * 3 + e];
+        if (w >= 0 && !noAnel[w] && !lab[w]) { lab[w] = 2; fila[fim++] = w; }
+      }
+    }
+    const c = [0, 1, 2].map((e) => (cx.min[e] + cx.max[e]) / 2);
+    const junto = c.every((x, e) => x >= caixa.min[e] - 0.5 && x <= caixa.max[e] + 0.5);
+    const s = junto ? ladoLimbo : -ladoLimbo;
+    for (let k = 0; k < fim; k++) lab[fila[k]] = s;
+  }
+  for (const i of inteiros) (lab[i] > 0 ? mais : menos).push(L[i * 3], L[i * 3 + 1], L[i * 3 + 2], origDe(i), estDe(i));
+  return caixa;
 }
 
 /** Laços da borda do corte num lado (cada um no sentido da borda dos triângulos). */

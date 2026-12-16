@@ -14,6 +14,7 @@ import { depoisDeMudar } from './historico.js';
 import { pintarSelecao, verLinhaDoCorte, limparLinhaDoCorte, recortarSelecao, incrustarSelecao } from './recortar.js';
 import { renderizarPainelConsertar } from './conserto-forte.js';
 import { ocultosNaMalha } from './organizar.js';
+import { separarIsto } from './corte.js';
 
 // --- seleção ------------------------------------------------------------------
 
@@ -214,7 +215,7 @@ export function ajustarSelecao(acao) {
 
 export function mudarOpcaoSelecao(novas) {
   Object.assign(estado.sel.opcoes, novas);
-  visualizador.modoLaco(estado.sel.opcoes.ferramenta === 'laco' && !estado.corte.ativo);
+  visualizador.modoLaco(desenhaNaPeca() && !estado.corte.ativo);
   const { combinar, ...guardar } = estado.sel.opcoes;
   armazenamento.gravar('preferencias', 'opcoesSelecao', guardar).catch(() => {});
   renderizarPainelSelecao();
@@ -263,12 +264,21 @@ export function renderizarPainelSelecao() {
   if (estado.corte.ativo || estado.pecas.ativo || estado.medida.ativo) $('barra-selecao').hidden = true;
 }
 
+const TEXTO_FERRAMENTA = {
+  varinha: 'Varinha: toque na peça.',
+  laco: 'Laço: desenhe um contorno na peça.',
+  pincel: 'Pincel: pinte na peça (com a S Pen, a pressão afina o traço). [ e ] mudam o tamanho.',
+};
+
 export function ligarSelecao() {
   const clique = (e) => {
-    const b = e.target.closest('[data-sel-ferramenta], [data-sel-modo], [data-sel-combinar], [data-sel-ajuste], [data-usar-salva], [data-somar-salva], [data-apagar-salva], [data-recortar], [data-pintar], [data-rec-posicao], [data-ver-linha], [data-incrustar], [data-incrustar-todas], [data-inc-direcao], [data-inc-suavizar], [data-inc-juntar]');
+    const b = e.target.closest('[data-sel-ferramenta], [data-sel-modo], [data-sel-combinar], [data-sel-ajuste], [data-usar-salva], [data-somar-salva], [data-apagar-salva], [data-recortar], [data-pintar], [data-rec-posicao], [data-ver-linha], [data-incrustar], [data-incrustar-todas], [data-inc-direcao], [data-inc-suavizar], [data-inc-juntar], [data-separar-isto]');
     if (!b) return;
     const d = b.dataset;
-    if (d.recortar !== undefined) {
+    if (d.separarIsto !== undefined) {
+      if (modoGaveta()) paineis.fechar();
+      separarIsto();
+    } else if (d.recortar !== undefined) {
       if (modoGaveta()) paineis.fechar();
       recortarSelecao();
     } else if (d.pintar !== undefined) {
@@ -291,8 +301,8 @@ export function ligarSelecao() {
     }
     else if (d.selFerramenta) {
       mudarOpcaoSelecao({ ferramenta: d.selFerramenta });
-      if (d.selFerramenta === 'laco' && modoGaveta()) paineis.fechar();
-      avisar(d.selFerramenta === 'laco' ? 'Laço: desenhe um contorno na peça.' : 'Varinha: toque na peça.', 'info', 2500);
+      if (d.selFerramenta !== 'varinha' && modoGaveta()) paineis.fechar();
+      avisar(TEXTO_FERRAMENTA[d.selFerramenta] || TEXTO_FERRAMENTA.varinha, 'info', 2500);
     } else if (d.selModo) mudarOpcaoSelecao({ modo: d.selModo });
     else if (d.selCombinar) {
       mudarOpcaoSelecao({ combinar: d.selCombinar });
@@ -320,6 +330,7 @@ export function ligarSelecao() {
       mudarOpcaoSelecao({ tolerancia: Math.min(100, Math.max(0, Number(e.target.value) || 0)) });
       refazerVarinhaSuave();
     }
+    else if (id === 'sel-pincel') mudarPincel(Number(e.target.value) || 6);
     else if (id === 'sel-mm') mudarOpcaoSelecao({ mm: Math.min(50, Math.max(0.1, Number(e.target.value) || 1)) });
     else if (id === 'rec-completar') mudarOpcaoSelecao({ recCompletar: e.target.checked });
     else if (id === 'rec-buracos') mudarOpcaoSelecao({ recBuracos: e.target.checked });
@@ -332,6 +343,7 @@ export function ligarSelecao() {
   });
   $('conteudo-selecao').addEventListener('input', (e) => {
     if (e.target.id === 'sel-angulo') $('sel-angulo-valor').textContent = `${e.target.value}°`;
+    else if (e.target.id === 'sel-pincel') $('sel-pincel-valor').textContent = `${Number(e.target.value).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mm`;
     else if (e.target.id === 'sel-tolerancia') $('sel-tolerancia-valor').textContent = `${e.target.value} %`;
     else if (e.target.id === 'inc-prof') $('inc-prof-valor').textContent = profundidadeTexto(Number(e.target.value));
     else if (e.target.id === 'inc-borda') $('inc-borda-valor').textContent = bordaTexto(Number(e.target.value));
@@ -346,7 +358,173 @@ export function ligarSelecao() {
     renderizarPainelSelecao();
   });
   ligarLaco();
-  visualizador.modoLaco(estado.sel.opcoes.ferramenta === 'laco');
+  ligarPincel();
+  visualizador.modoLaco(desenhaNaPeca());
+}
+
+/** O arrastar de um dedo desenha (laço ou pincel) em vez de girar a vista. */
+export function desenhaNaPeca() {
+  const f = estado.sel.opcoes.ferramenta;
+  return f === 'laco' || f === 'pincel';
+}
+
+// --- pincel de seleção (etapa 2.3b) -------------------------------------------
+
+export const PINCEL_MIN = 0.5, PINCEL_MAX = 60; // mm (diâmetro)
+
+/** Diâmetro do pincel em mm, com a pressão da caneta (S Pen): de 25 % a 100 %. */
+function raioDoPincel(e) {
+  const d = Math.min(PINCEL_MAX, Math.max(PINCEL_MIN, Number(estado.sel.opcoes.pincel) || 6));
+  const f = e && e.pointerType === 'pen' && e.pressure > 0 ? 0.25 + 0.75 * Math.min(1, e.pressure) : 1;
+  return (d / 2) * f;
+}
+
+/** Muda o tamanho do pincel ([ e ] no teclado, campo no painel). */
+export function mudarPincel(mm) {
+  const d = Math.round(Math.min(PINCEL_MAX, Math.max(PINCEL_MIN, mm)) * 10) / 10;
+  mudarOpcaoSelecao({ pincel: d });
+  return d;
+}
+
+/**
+ * Pincel: pinta a seleção com o mouse, o dedo ou a S Pen (Pointer Events). Cada traço
+ * entra no histórico como um passo ("Pincel"). Sem Shift/Alt e com "Nova", o traço
+ * soma ao que já está marcado (vários traços montam a região). Com a caneta passando
+ * sobre a tela sem tocar (e com o mouse), um círculo mostra o tamanho do pincel.
+ */
+export function ligarPincel() {
+  const canvas = visualizador.renderer.domElement;
+  const svg = $('pincel-cursor');
+  const circulo = svg && svg.querySelector('circle');
+  let traco = null;
+  const toques = new Set();
+  const ativo = () => estado.sel.opcoes.ferramenta === 'pincel' && estado.malha && !estado.ocupado && !estado.corte.ativo && !estado.pecas.ativo && !estado.medida.ativo && !estado.conserto.previa;
+  const esconderCursor = () => { if (svg) svg.hidden = true; };
+  const mostrarCursor = (x, y, ponto, raio) => {
+    if (!svg) return;
+    const centro = visualizador.pontoParaTela(ponto);
+    const { direcao } = visualizador.raio(x, y);
+    // um vetor de lado (perpendicular à visão) com o comprimento do raio
+    let lado = [direcao[1], -direcao[0], 0];
+    const l = Math.hypot(...lado);
+    lado = l > 1e-6 ? lado.map((v) => (v / l) * raio) : [raio, 0, 0];
+    const borda = visualizador.pontoParaTela([ponto[0] + lado[0], ponto[1] + lado[1], ponto[2] + lado[2]]);
+    const r = $('area-3d').getBoundingClientRect();
+    circulo.setAttribute('cx', (centro[0] - r.left).toFixed(1));
+    circulo.setAttribute('cy', (centro[1] - r.top).toFixed(1));
+    circulo.setAttribute('r', Math.max(2, Math.hypot(borda[0] - centro[0], borda[1] - centro[1])).toFixed(1));
+    svg.hidden = false;
+  };
+  /** Ponto da peça embaixo do ponteiro (mm, no espaço do modelo), ou null. */
+  const pontoDaPeca = (x, y) => {
+    const w = visualizador.pontoNaTela(x, y);
+    if (!w) return null;
+    const g = visualizador.grupoModelo.position;
+    return [w.x - g.x, w.y - g.y, w.z - g.z];
+  };
+  let pendente = 0;
+  const redesenhar = () => {
+    if (pendente) return;
+    pendente = requestAnimationFrame(() => {
+      pendente = 0;
+      if (!traco) return;
+      const m = estado.malha;
+      const junta = sel.combinar(estado.sel.mascara, traco.sel, traco.modo, m);
+      visualizador.mostrarSelecao(sel.destaque(m, contextoSelecao(), junta, estado.tela));
+    });
+  };
+  /** Uma pincelada no ponto da tela. */
+  const pincelar = (x, y, e) => {
+    const m = estado.malha;
+    const ponto = pontoDaPeca(x, y);
+    if (!ponto) return false;
+    const raio = raioDoPincel(e);
+    let t = traco.ultimo;
+    if (t >= 0) t = andarAte(m, traco.ctx, t, ponto);
+    if (t < 0 || distanciaAoTriangulo(m, t, ponto) > Math.max(raio, 0.5)) {
+      const { origem, direcao } = visualizador.raio(x, y);
+      const acerto = sel.raioNaMalha(m, origem, direcao, ocultosNaMalha());
+      if (!acerto) return false;
+      t = acerto.triangulo;
+    }
+    traco.ultimo = t;
+    sel.pincelada(m, traco.ctx, traco.sel, t, ponto, raio, { visivel: traco.visivel, marca: traco.marca, carimbo: ++traco.carimbo });
+    traco.pinceladas++;
+    mostrarCursor(x, y, ponto, raio);
+    redesenhar();
+    return true;
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    toques.add(e.pointerId);
+    if (!ativo()) return;
+    if (toques.size > 1 || e.button !== 0) { // pinça e dois dedos: mexem na vista
+      if (traco) { traco = null; mostrarDestaque(); }
+      return;
+    }
+    const m = estado.malha;
+    const ctx = contextoSelecao();
+    const nTri = m.indices.length / 3;
+    const comb = modoCombinar({ shift: e.shiftKey, alt: e.altKey });
+    traco = {
+      id: e.pointerId, ctx, sel: new Uint8Array(nTri), marca: new Uint32Array(nTri), carimbo: 0, ultimo: -1, pinceladas: 0,
+      visivel: estado.sel.opcoes.soVisivel ? sel.visiveis(m, ctx, vistaSelecao()) : null,
+      modo: comb === 'nova' ? 'somar' : comb,
+      x: e.clientX, y: e.clientY,
+    };
+    if (!pincelar(e.clientX, e.clientY, e)) traco.ultimo = -1;
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (traco && e.pointerId === traco.id) {
+      // passos de no máximo ~1/3 do pincel na tela entre uma pincelada e outra
+      const dx = e.clientX - traco.x, dy = e.clientY - traco.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 2) return;
+      const passos = Math.min(6, Math.max(1, Math.ceil(dist / 12)));
+      for (let k = 1; k <= passos; k++) pincelar(traco.x + (dx * k) / passos, traco.y + (dy * k) / passos, e);
+      traco.x = e.clientX; traco.y = e.clientY;
+      return;
+    }
+    // caneta passando sem tocar, ou mouse: mostra o tamanho do pincel
+    if (!ativo() || e.pointerType === 'touch' || toques.size) { esconderCursor(); return; }
+    const ponto = pontoDaPeca(e.clientX, e.clientY);
+    if (ponto) mostrarCursor(e.clientX, e.clientY, ponto, raioDoPincel(e)); else esconderCursor();
+  });
+  const soltar = (e) => {
+    toques.delete(e.pointerId);
+    if (!traco || e.pointerId !== traco.id) return;
+    const t = traco;
+    traco = null;
+    if (e.pointerType === 'touch') esconderCursor();
+    if (e.type !== 'pointerup' || !t.pinceladas || sel.vazia(t.sel)) { mostrarDestaque(); return; }
+    aplicarSelecao(t.sel, t.modo, 'Pincel');
+  };
+  canvas.addEventListener('pointerup', soltar);
+  canvas.addEventListener('pointercancel', soltar);
+  canvas.addEventListener('pointerleave', (e) => { if (!traco && e.pointerType !== 'touch') esconderCursor(); });
+}
+
+/** Distância do ponto ao triângulo t (mm). */
+function distanciaAoTriangulo(m, t, q) {
+  const p = m.posicoes, idx = m.indices;
+  const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
+  return Math.sqrt(sel.distanciaPontoTriangulo(q, p[a], p[a + 1], p[a + 2], p[b], p[b + 1], p[b + 2], p[c], p[c + 1], p[c + 2]));
+}
+
+/** Anda pela superfície, de vizinho em vizinho, até o triângulo mais perto do ponto. */
+function andarAte(m, ctx, t, q) {
+  let d = distanciaAoTriangulo(m, t, q);
+  for (let passo = 0; passo < 500; passo++) {
+    let melhor = -1, dm = d;
+    for (let e = 0; e < 3; e++) {
+      const w = ctx.viz[t * 3 + e];
+      if (w < 0) continue;
+      const dw = distanciaAoTriangulo(m, w, q);
+      if (dw < dm - 1e-9) { dm = dw; melhor = w; }
+    }
+    if (melhor < 0) return t;
+    t = melhor; d = dm;
+  }
+  return t;
 }
 
 /** Laço: desenhar com o mouse, o dedo ou a S Pen (Pointer Events). */
