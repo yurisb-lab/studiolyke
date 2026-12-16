@@ -1,0 +1,471 @@
+// Seção: corte com plano, pinos e pôr de pé.
+
+import * as armazenamento from '../../base/armazenamento.js';
+import * as sel from '../nucleo/selecao.js';
+import * as corte from '../nucleo/corte.js';
+import { nomeDoPlano } from '../ops/cortar.js';
+import { renderizarCorte, renderizarBarraCorte } from '../ui/painel-corte.js';
+import { avisar, modoGaveta } from '../../base/ui/paineis.js';
+import { $, estado, visualizador, paineis } from '../estado.js';
+import { contextoSelecao, renderizarPainelSelecao } from './selecao.js';
+import { segundos, executarPesada } from './recortar.js';
+import { ligarModoPecas } from './pecas.js';
+import { ocultosNaMalha, ligarMedida } from './organizar.js';
+
+// --- corte (etapa 1.7) ------------------------------------------------------------
+
+export const EIXO_VETOR = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+export const numero = (v) => Number(String(v).replace(',', '.'));
+export const limitar = (v, a, b) => Math.min(b, Math.max(a, Number.isFinite(v) ? v : a));
+
+export function renderizarPainelCorte() {
+  const dados = {
+    corte: estado.corte,
+    objetos: estado.malha ? estado.malha.objetos.map((o) => o.nome) : [],
+    temModelo: !!estado.malha,
+  };
+  const el = $('conteudo-corte');
+  // não redesenha enquanto a pessoa digita o comando
+  const foco = document.activeElement;
+  if (!(el.contains(foco) && foco.type === 'text')) renderizarCorte(el, dados);
+  renderizarBarraCorte($('barra-corte'), dados);
+  if (estado.corte.ativo) $('barra-selecao').hidden = true;
+}
+
+/** Caixa da peça a cortar (ou de todas). */
+export function caixaAlvoCorte() {
+  const c = estado.corte;
+  return corte.caixaDeObjetos(estado.malha, c.objeto == null ? null : [c.objeto]);
+}
+
+export function objetoDoTriangulo(t) {
+  const os = estado.malha.objetos;
+  for (let i = 0; i < os.length; i++) if (t >= os[i].primeiroTriangulo && t < os[i].primeiroTriangulo + os[i].numTriangulos) return i;
+  return null;
+}
+
+export function normalDoTriangulo(t) {
+  const p = estado.malha.posicoes, idx = estado.malha.indices;
+  const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
+  const u = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]], v = [p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]];
+  try { return corte.normalizar([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]); } catch { return [0, 0, 1]; }
+}
+
+export function ligarModoCorte(modo = 'plano') {
+  const c = estado.corte;
+  if (!estado.malha) return;
+  if (estado.pecas.ativo) ligarModoPecas(false);
+  if (estado.medida.ativo) ligarMedida(false);
+  c.ativo = true;
+  c.modo = modo;
+  visualizador.modoLaco(false);
+  if (modo === 'pe') prepararPe();
+  else if (!c.plano && !c.planos) avisar('Corte: toque na peça onde quer cortar.', 'info', 3000);
+  atualizarPreviaCorte();
+  renderizarPainelSelecao();
+}
+
+export function sairDoCorte() {
+  const c = estado.corte;
+  Object.assign(c, { ativo: false, plano: null, planos: null, apoio: null, secao: null, avisos: [], faixa: null, textoComando: '' });
+  visualizador.limparCorte();
+  visualizador.modoLaco(estado.sel.opcoes.ferramenta === 'laco');
+  renderizarPainelCorte();
+  renderizarPainelSelecao();
+}
+
+/** O modelo mudou (corte, desfazer, abrir): o plano e o objeto não valem mais. */
+export function corteDepoisDeMudarModelo(novo) {
+  const c = estado.corte;
+  Object.assign(c, { plano: null, planos: null, apoio: null, secao: null, avisos: [], objeto: null, faixa: null, textoComando: '' });
+  if (novo) c.ativo = false;
+  visualizador.limparCorte();
+  if (!c.ativo) visualizador.modoLaco(estado.sel.opcoes.ferramenta === 'laco');
+}
+
+/** Toque na peça no modo corte: põe o plano ali (ou escolhe a peça do pôr de pé). */
+export function tocarNoCorte({ x, y }) {
+  const m = estado.malha;
+  if (!m || estado.ocupado) return false;
+  const { origem, direcao } = visualizador.raio(x, y);
+  const acerto = sel.raioNaMalha(m, origem, direcao, ocultosNaMalha());
+  if (!acerto) return false;
+  const c = estado.corte;
+  c.objeto = objetoDoTriangulo(acerto.triangulo);
+  if (c.modo === 'pe') {
+    analisarPe();
+    return true;
+  }
+  c.normalFace = normalDoTriangulo(acerto.triangulo);
+  let normal = EIXO_VETOR[c.eixo];
+  if (c.eixo === 'face') normal = c.normalFace;
+  else if (c.eixo === 'livre') normal = c.plano ? c.plano.normal : (c.eixo = 'z', EIXO_VETOR.z);
+  c.plano = { origem: acerto.ponto, normal: [...normal] };
+  c.planos = null;
+  c.textoComando = '';
+  atualizarPreviaCorte();
+  return true;
+}
+
+export function mudarEixoCorte(e) {
+  const c = estado.corte;
+  if (!c.ativo) ligarModoCorte('plano');
+  if (e === 'face' && !c.normalFace) {
+    avisar('Toque na peça: o plano se alinha com a face tocada.', 'info', 3500);
+    c.eixo = 'face';
+    renderizarPainelCorte();
+    return;
+  }
+  c.eixo = e;
+  if (c.plano) c.plano = { ...c.plano, normal: [...(e === 'face' ? c.normalFace : EIXO_VETOR[e])] };
+  atualizarPreviaCorte();
+}
+
+/** Gira o plano 90° (Z → X → Y → Z; inclinado: em volta do eixo de pé). */
+export function girarCorte() {
+  const c = estado.corte;
+  if (!c.plano) return;
+  const ordem = { z: 'x', x: 'y', y: 'z' };
+  if (ordem[c.eixo]) { mudarEixoCorte(ordem[c.eixo]); return; }
+  const n = c.plano.normal;
+  const e = Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+  const nova = corte.normalizar([n[1] * e[2] - n[2] * e[1], n[2] * e[0] - n[0] * e[2], n[0] * e[1] - n[1] * e[0]]);
+  c.plano = { ...c.plano, normal: nova };
+  c.eixo = corte.eixoDaNormal(nova) || 'livre';
+  atualizarPreviaCorte();
+}
+
+export function moverPlano(mm, { painel = true, agendar = false } = {}) {
+  const c = estado.corte;
+  if (!c.plano || !Number.isFinite(mm)) return;
+  const n = corte.normalizar(c.plano.normal);
+  const o = c.plano.origem;
+  c.plano = { ...c.plano, origem: [o[0] + n[0] * mm, o[1] + n[1] * mm, o[2] + n[2] * mm] };
+  if (agendar) agendarPreviaCorte(painel); else atualizarPreviaCorte({ painel });
+}
+
+export function definirValorCorte(v, opcoes = {}) {
+  if (!Number.isFinite(v)) return;
+  moverPlano(v - estado.corte.valor, opcoes);
+}
+
+export function mudarOpcaoCorte(novas) {
+  Object.assign(estado.corte.opcoes, novas);
+  const { corteManual, ...guardar } = estado.corte.opcoes;
+  armazenamento.gravar('preferencias', 'opcoesCorte', guardar).catch(() => {});
+  renderizarPainelCorte();
+}
+
+export let previaPendente = 0, previaComPainel = false;
+export function agendarPreviaCorte(painel = true) {
+  previaComPainel = previaComPainel || painel;
+  if (previaPendente) return;
+  previaPendente = requestAnimationFrame(() => {
+    previaPendente = 0;
+    const p = previaComPainel;
+    previaComPainel = false;
+    atualizarPreviaCorte({ painel: p });
+  });
+}
+
+/** Mostra o plano, o contorno do corte e os avisos (prévia ao vivo, na malha completa). */
+export function atualizarPreviaCorte({ painel = true } = {}) {
+  const c = estado.corte, m = estado.malha;
+  if (!c.ativo || !m) {
+    visualizador.limparCorte();
+    if (painel) renderizarPainelCorte();
+    return;
+  }
+  const cx = caixaAlvoCorte() || corte.caixaDeObjetos(m, null);
+  if (!cx) return;
+  const tamanho = Math.hypot(...cx.tamanho) * 1.1;
+  const objetos = c.objeto == null ? null : [c.objeto];
+  if (c.modo === 'pe') {
+    const a = c.apoio;
+    if (a) visualizador.mostrarCorte({ planos: [{ origem: a.origem, normal: a.normal }], centro: cx.centro, tamanho, segmentos: a.contorno });
+    else visualizador.limparCorte();
+  } else if (c.planos && c.planos.length) {
+    let total = 0;
+    const secoes = c.planos.map((pl) => { const s = corte.secao(m, pl, { objetos }); total += s.segmentos.length; return s; });
+    const segs = new Float32Array(total);
+    let k = 0;
+    for (const s of secoes) { segs.set(s.segmentos, k); k += s.segmentos.length; }
+    c.secao = null;
+    c.avisos = [...new Set(secoes.flatMap((s) => corte.avisosDaSecao(s)))];
+    visualizador.mostrarCorte({ planos: c.planos, centro: cx.centro, tamanho, segmentos: segs });
+  } else if (c.plano) {
+    const s = corte.secao(m, c.plano, { objetos });
+    c.secao = s;
+    c.avisos = corte.avisosDaSecao(s);
+    const n = corte.normalizar(c.plano.normal);
+    const dot = (p) => p[0] * n[0] + p[1] * n[1] + p[2] * n[2];
+    const base = dot(cx.min);
+    c.valor = dot(c.plano.origem) - base;
+    let lo = Infinity, hi = -Infinity;
+    for (const x of [cx.min[0], cx.max[0]]) for (const y of [cx.min[1], cx.max[1]]) for (const z of [cx.min[2], cx.max[2]]) {
+      const d = dot([x, y, z]) - base;
+      if (d < lo) lo = d;
+      if (d > hi) hi = d;
+    }
+    c.faixa = [lo, hi];
+    visualizador.mostrarCorte({ planos: [c.plano], centro: cx.centro, tamanho, segmentos: s.segmentos });
+  } else {
+    c.secao = null;
+    c.avisos = [];
+    visualizador.limparCorte();
+  }
+  if (painel) renderizarPainelCorte();
+  else {
+    renderizarBarraCorte($('barra-corte'), { corte: c, objetos: [], temModelo: true });
+    const campo = $('corte-valor');
+    if (campo && document.activeElement !== campo) campo.value = String(Math.round(c.valor * 100) / 100);
+    const info = $('info-corte');
+    if (info && c.secao) info.textContent = c.secao.cruzados.length ? `Seção: ${(c.secao.area / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} cm² · ${c.secao.contornos} contorno${c.secao.contornos === 1 ? '' : 's'}` : 'O plano está fora da peça.';
+  }
+}
+
+/** Cortar com o plano (ou os planos do comando). Devolve o resumo ou null. */
+export async function cortarAgora() {
+  const c = estado.corte, m = estado.malha;
+  if (!m || estado.ocupado) return null;
+  if (!c.ativo || c.modo !== 'plano') {
+    ligarModoCorte('plano');
+    return null;
+  }
+  const planos = c.planos && c.planos.length ? c.planos : c.plano ? [c.plano] : null;
+  if (!planos) {
+    avisar('Toque na peça para pôr o plano de corte.', 'aviso');
+    return null;
+  }
+  if (c.plano && c.secao && !c.secao.cruzados.length) {
+    avisar('O plano está fora da peça: mova para dentro dela.', 'aviso');
+    return null;
+  }
+  const o = c.opcoes;
+  const cx = caixaAlvoCorte();
+  const onde = c.planos && c.planos.length ? c.textoComando : nomeDoPlano(c.plano, cx);
+  const params = {
+    planos: planos.map((p) => ({ origem: [...p.origem], normal: [...p.normal] })),
+    objetos: c.objeto == null ? null : [c.objeto],
+    posicao: o.posicao === 'no-lugar' ? 'no-lugar' : 'deitada',
+    pino: o.pino ? { diametro: o.pinoDiametro, comprimento: o.pinoComprimento, quantos: o.pinoQuantos === 'auto' ? 'auto' : Number(o.pinoQuantos), folga: o.folga } : null,
+    nome: c.objeto == null ? onde : `${m.objetos[c.objeto].nome} ${onde}`,
+  };
+  const r = await executarPesada('cortar', params, planos.length > 1 ? `Cortando em ${planos.length} planos…` : 'Cortando…');
+  if (!r) return null;
+  if (r.erro) {
+    avisar(`Não consegui cortar: ${r.erro}`, 'erro', 0);
+    return null;
+  }
+  const info = r.info;
+  const pinos = info.pinos ? ` e ${info.pinos} pino${info.pinos === 1 ? '' : 's'}` : '';
+  avisar(`Cortado em ${segundos(r.segundos)} s: ${info.pecas.length} parte${info.pecas.length === 1 ? '' : 's'}${pinos}${params.posicao === 'deitada' ? ', deitadas pela face cortada' : ''}. Ctrl+Z desfaz.`, 'ok', 9000);
+  for (const a of info.avisos || []) avisar(a, 'aviso', 9000);
+  renderizarPainelCorte();
+  return info;
+}
+
+export function aplicarComandoCorte(texto) {
+  const m = estado.malha;
+  if (!m) return null;
+  const c = estado.corte;
+  c.comando = String(texto || '');
+  if (c.objeto == null && m.objetos.length > 1) {
+    if (!c.ativo) ligarModoCorte('plano');
+    avisar('Escolha a peça (toque nela, ou em "Peça") e use o comando de novo.', 'aviso', 6000);
+    renderizarPainelCorte();
+    return null;
+  }
+  if (c.objeto == null) c.objeto = 0;
+  const r = corte.interpretarComando(c.comando, caixaAlvoCorte());
+  if (r.erro) {
+    avisar(r.erro, 'aviso', 6000);
+    renderizarPainelCorte();
+    return null;
+  }
+  c.ativo = true;
+  c.modo = 'plano';
+  visualizador.modoLaco(false);
+  if (r.planos.length === 1) {
+    c.plano = r.planos[0];
+    c.planos = null;
+    c.eixo = corte.eixoDaNormal(c.plano.normal) || 'livre';
+  } else {
+    c.plano = null;
+    c.planos = r.planos;
+  }
+  c.textoComando = r.texto;
+  atualizarPreviaCorte();
+  renderizarPainelSelecao();
+  avisar(`${r.texto}: confira na tela e toque em ✂ Cortar.`, 'info', 5000);
+  return r;
+}
+
+/** Recorte pela cor que não fechou: um plano reto perto da linha da cor. */
+export function oferecerCorteReto(mascara) {
+  const m = estado.malha;
+  if (!m || !mascara) return;
+  const pl = corte.planoDaSelecao(m, contextoSelecao().viz, mascara);
+  if (!pl) return;
+  let primeiro = 0;
+  while (primeiro < mascara.length && !mascara[primeiro]) primeiro++;
+  const c = estado.corte;
+  Object.assign(c, { plano: pl, planos: null, objeto: objetoDoTriangulo(primeiro), eixo: corte.eixoDaNormal(pl.normal) || 'livre', normalFace: pl.normal });
+  ligarModoCorte('plano');
+  avisar('Pus um plano de corte reto perto da linha da cor. Ajuste (setas, rodinha ou arrastando a bolinha) e toque em ✂ Cortar.', 'info', 10000);
+}
+
+// pôr de pé
+
+export function prepararPe() {
+  const c = estado.corte, m = estado.malha;
+  if (c.objeto == null && m.objetos.length === 1) c.objeto = 0;
+  if (c.objeto == null) {
+    c.apoio = null;
+    avisar('Pôr de pé: toque na peça que vai ficar de pé.', 'info', 4000);
+    return;
+  }
+  analisarPe({ redesenhar: false });
+}
+
+export function analisarPe({ redesenhar = true } = {}) {
+  const c = estado.corte;
+  if (!estado.malha || c.objeto == null) return null;
+  try {
+    c.apoio = corte.analisarApoio(estado.malha, c.objeto, { anguloAlvo: c.opcoes.anguloAlvo, corte: c.opcoes.corteManual });
+  } catch (e) {
+    console.error(e);
+    c.apoio = null;
+  }
+  if (!c.apoio) avisar('Não consegui analisar o apoio desta peça.', 'aviso');
+  if (redesenhar) atualizarPreviaCorte();
+  return c.apoio;
+}
+
+export async function aplicarPe() {
+  const c = estado.corte, a = c.apoio;
+  if (!estado.malha || !a || c.objeto == null) return null;
+  const params = { objeto: c.objeto, normal: [...a.normal], corte: a.corte, nome: estado.malha.objetos[c.objeto].nome };
+  const r = await executarPesada('por-de-pe', params, 'Pondo de pé…');
+  if (!r) return null;
+  if (r.erro) {
+    avisar(r.erro, 'erro', 0);
+    return null;
+  }
+  sairDoCorte();
+  const feito = [];
+  if (r.info.inclinacao > 0.05) feito.push(`nivelou ${segundos(r.info.inclinacao)}°`);
+  if (r.info.corte > 0.005) feito.push(`cortou ${segundos(r.info.corte)} mm embaixo`);
+  const firme = a.angulo > 0 ? `aguenta inclinar ${segundos(a.angulo)}° sem tombar` : 'ainda tomba: use uma base';
+  avisar(`De pé em ${segundos(r.segundos)} s: ${feito.join(' e ') || 'nada mudou'}; ${firme}. Ctrl+Z desfaz.`, 'ok', 9000);
+  return r.info;
+}
+
+export function ligarCorte() {
+  const el = $('conteudo-corte');
+  const barra = $('barra-corte');
+  const clique = (e) => {
+    const b = e.target.closest('[data-corte-modo], [data-corte-eixo], [data-corte-mover], [data-corte-girar], [data-corte-aplicar], [data-corte-sair], [data-corte-posicao], [data-corte-pinos], [data-corte-comando], [data-pe-aplicar]');
+    if (!b || b.disabled) return;
+    const d = b.dataset;
+    if (d.corteModo) {
+      if (estado.corte.ativo && estado.corte.modo === d.corteModo) sairDoCorte();
+      else {
+        if (modoGaveta()) paineis.fechar();
+        ligarModoCorte(d.corteModo);
+      }
+    } else if (d.corteEixo) mudarEixoCorte(d.corteEixo);
+    else if (d.corteMover) moverPlano(Number(d.corteMover) * (e.shiftKey ? 0.1 : 1));
+    else if (d.corteGirar !== undefined) girarCorte();
+    else if (d.corteAplicar !== undefined) {
+      if (modoGaveta()) paineis.fechar();
+      cortarAgora();
+    } else if (d.corteSair !== undefined) sairDoCorte();
+    else if (d.cortePosicao) mudarOpcaoCorte({ posicao: d.cortePosicao });
+    else if (d.cortePinos) mudarOpcaoCorte({ pinoQuantos: d.cortePinos });
+    else if (d.corteComando) {
+      if (modoGaveta()) paineis.fechar();
+      aplicarComandoCorte(d.corteComando);
+    } else if (d.peAplicar !== undefined) {
+      if (modoGaveta()) paineis.fechar();
+      aplicarPe();
+    }
+  };
+  el.addEventListener('click', clique);
+  barra.addEventListener('click', clique);
+  el.addEventListener('change', (e) => {
+    const id = e.target.id, v = e.target.value;
+    const c = estado.corte;
+    if (id === 'corte-objeto') {
+      c.objeto = v === '' ? null : Number(v);
+      if (c.modo === 'pe') analisarPe(); else atualizarPreviaCorte();
+    } else if (id === 'corte-valor') definirValorCorte(numero(v));
+    else if (id === 'corte-faixa') definirValorCorte(Number(v));
+    else if (id === 'corte-pino') mudarOpcaoCorte({ pino: e.target.checked });
+    else if (id === 'corte-pino-diametro') mudarOpcaoCorte({ pinoDiametro: limitar(numero(v), 3, 12) });
+    else if (id === 'corte-pino-comprimento') mudarOpcaoCorte({ pinoComprimento: limitar(numero(v), 6, 40) });
+    else if (id === 'corte-firmeza') { c.opcoes.anguloAlvo = limitar(Number(v), 3, 30); mudarOpcaoCorte({}); analisarPe(); }
+    else if (id === 'corte-pe-mm') { c.opcoes.corteManual = v === '' ? null : limitar(numero(v), 0, 30); analisarPe(); }
+  });
+  el.addEventListener('input', (e) => {
+    if (e.target.id === 'corte-faixa') definirValorCorte(Number(e.target.value), { painel: false, agendar: true });
+    else if (e.target.id === 'corte-firmeza') $('corte-firmeza-valor').textContent = `${e.target.value}°`;
+  });
+  el.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const campo = $('corte-comando');
+    campo.blur();
+    if (modoGaveta()) paineis.fechar();
+    aplicarComandoCorte(campo.value);
+  });
+
+  // arrastar a alça do plano (mouse, dedo ou S Pen) e a rodinha
+  const area = $('area-3d');
+  const canvas = visualizador.renderer.domElement;
+  let arrasto = null;
+  area.addEventListener('pointerdown', (e) => {
+    const c = estado.corte;
+    if (!c.ativo || c.modo !== 'plano' || !c.plano || estado.ocupado || e.target !== canvas || e.button !== 0 || !e.isPrimary) return;
+    const n = corte.normalizar(c.plano.normal);
+    const { origem, direcao } = visualizador.raio(e.clientX, e.clientY);
+    const pego = visualizador.pegarPlano(e.clientX, e.clientY, n, () => {
+      const a = sel.raioNaMalha(estado.malha, origem, direcao);
+      return a ? a.distancia : Infinity;
+    });
+    if (!pego) return;
+    arrasto = { id: e.pointerId, x: e.clientX, y: e.clientY, porMm: pego.pixelsPorMm, feito: 0 };
+    visualizador.controles.enabled = false;
+    c.arrastou = performance.now();
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* sem captura */ }
+  }, true);
+  area.addEventListener('pointermove', (e) => {
+    if (!arrasto || e.pointerId !== arrasto.id) return;
+    const [px, py] = arrasto.porMm;
+    const mm = ((e.clientX - arrasto.x) * px + (e.clientY - arrasto.y) * py) / (px * px + py * py);
+    const passo = e.shiftKey ? 0.1 : 0.5;
+    const alvo = Math.round(mm / passo) * passo;
+    if (Math.abs(alvo - arrasto.feito) > 1e-9) {
+      moverPlano(alvo - arrasto.feito, { painel: false, agendar: true });
+      arrasto.feito = alvo;
+    }
+    estado.corte.arrastou = performance.now();
+  }, true);
+  const soltar = (e) => {
+    if (!arrasto || e.pointerId !== arrasto.id) return;
+    arrasto = null;
+    visualizador.controles.enabled = true;
+    estado.corte.arrastou = performance.now();
+    atualizarPreviaCorte();
+  };
+  area.addEventListener('pointerup', soltar, true);
+  area.addEventListener('pointercancel', soltar, true);
+  area.addEventListener('wheel', (e) => {
+    const c = estado.corte;
+    if (!c.ativo || c.modo !== 'plano' || !c.plano || e.ctrlKey || estado.ocupado) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const d = e.deltaY || e.deltaX;
+    if (!d) return;
+    moverPlano((d < 0 ? 1 : -1) * (e.shiftKey ? 0.1 : 1), { agendar: true });
+  }, { capture: true, passive: false });
+}

@@ -87,3 +87,18 @@ test('registro: a base conhece só a mesa; a Oficina registra as dela', async ()
   assert.throws(() => base.registrar({ tipo: 'recortar', aplicar() {} }), /repetida/);
   assert.throws(() => base.registrar({ tipo: 'x' }), /sem aplicar/);
 });
+
+test('Oficina dividida: app.js curto e uma seção por arquivo (etapa 1.12c)', () => {
+  const linhas = (c) => readFileSync(join(RAIZ, c), 'utf8').split('\n').length;
+  assert.ok(linhas('js/oficina/app.js') < 500, `js/oficina/app.js tem ${linhas('js/oficina/app.js')} linhas`);
+  const secoes = readdirSync(join(RAIZ, 'js/oficina/secoes'));
+  assert.ok(secoes.length >= 10, 'as seções da tela em js/oficina/secoes/');
+  for (const s of secoes) assert.ok(linhas(`js/oficina/secoes/${s}`) < 800, `${s} grande demais`);
+  // a página da Oficina carrega o app novo; o antigo não existe mais
+  assert.match(readFileSync(join(RAIZ, 'oficina.html'), 'utf8'), /src="js\/oficina\/app\.js"/);
+  assert.throws(() => statSync(join(RAIZ, 'js/app.js')));
+  // nenhuma seção importa o app.js (ele só liga as partes)
+  for (const s of secoes) {
+    for (const dep of dependencias(`js/oficina/secoes/${s}`)) assert.notEqual(dep, 'js/oficina/app.js', `${s} importa o app.js`);
+  }
+});

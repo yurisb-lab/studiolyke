@@ -1,5 +1,15 @@
 # Mudanças
 
+## v0.1.12 — Etapa 1.12c: o app.js dividido em seções (16/12/2026)
+
+- Arrumação por dentro, **sem mudar nada na tela**: o arquivo principal da Oficina (4.400 linhas) virou:
+  - `js/oficina/app.js` (358 linhas): começa o app, liga os botões, o menu, os gestos e os atalhos;
+  - `js/oficina/estado.js`: o estado que as seções dividem (modelo, seleção, corte, conserto, peças) e o visualizador, os painéis e o menu;
+  - `js/oficina/secoes/`: um arquivo por seção da tela (abrir, exportar, histórico, seleção e câmera, recortar, consertar, conserto forte, peças, girar e tamanho, organizar, corte, projetos, painéis).
+- Peças, girar e tamanho, organizar e projetos ainda ficam na Oficina (usam o estado dela); vão para a base quando o segundo app precisar.
+- A divisão foi feita por programa e conferida com o eslint: nenhum nome ficou sem import.
+- Teste novo (em `fronteira.test.mjs`): o `app.js` curto, as seções separadas e nenhuma seção importando o `app.js`. Todos os testes passam (273 de unidade, 475 no navegador, que passam por todas as seções).
+
 ## v0.1.11 — Etapa 1.12b: base comum (16/12/2026)
 
 - Arrumação por dentro, **sem mudar nada na tela**: os arquivos foram separados entre o que serve a todos os apps e o que é só da Oficina.
