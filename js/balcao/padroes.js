@@ -16,6 +16,10 @@ export const CHAVEIRO_PADRAO = Object.freeze({
   anel: 2, // mm de parede em volta do furo
   filBase: 1, // slot 1 do AMS = preto (regra da L.Y.K.E)
   filLetras: 4, // slot 4 do AMS = branco
+  // etapa 4.1b
+  estilo: 'relevo', // 'relevo' (letras acima da base) | 'embutido' (rentes, topo liso) | 'mesa' (nome de mesa, letras em pé)
+  engrossar: false, // engrossar os traços mais finos que TRACO_MINIMO
+  espessuraMesa: 5, // mm, grossura das letras em pé (nome de mesa)
 });
 
 /** Limites de cada campo [mínimo, máximo] (mm). */
@@ -28,10 +32,14 @@ export const LIMITES = Object.freeze({
   relevo: [0.4, 5],
   diametroFuro: [2, 10],
   anel: [1.2, 5],
+  espessuraMesa: [2, 15],
 });
 
 export const MAX_LETRAS = 40;
 export const PAREDE = 1.2; // mm de parede mínima (regra do projeto)
+export const TRACO_MINIMO = 0.5; // mm: traço mais fino que isso sai falhado com o bico de 0,4 mm
+export const FUNDO_MINIMO = 0.8; // mm de base que sobra embaixo das letras embutidas
+export const FUNDO_MESA = 10; // mm: profundidade mínima da base do nome de mesa (para ficar de pé)
 
 /** Os quatro filamentos do AMS (as cores do projeto da A1 do Yuri). */
 export const SLOTS = Object.freeze([

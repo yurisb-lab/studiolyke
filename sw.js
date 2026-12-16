@@ -4,7 +4,7 @@
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
 const VERSAO = 'v0.1.13'; // igual a js/config.js (um teste confere)
-const VERSAO_BALCAO = 'v0.0.1'; // idem
+const VERSAO_BALCAO = 'v0.0.2'; // idem
 const CACHE_APP = `fatiador-app-${VERSAO}-balcao-${VERSAO_BALCAO}`;
 const CACHE_CDN = 'fatiador-cdn';
 

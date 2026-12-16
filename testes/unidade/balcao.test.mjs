@@ -1,5 +1,6 @@
-// Balcão, chaveiro com nome (etapa 4.1a): formas 2D, extrusão fechada, medidas,
-// argola com parede mínima e o 3MF com as duas partes.
+// Balcão, chaveiro com nome (etapas 4.1a e 4.1b): formas 2D, extrusão fechada, medidas,
+// argola com parede mínima, o 3MF com as duas partes, traços finos, letras embutidas e
+// nome de mesa.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -13,10 +14,11 @@ import { registrarBiblioteca } from '../../js/base/bibliotecas.js';
 import { FONTES, fichaDaFonte, FONTE_PADRAO } from '../../js/base/fontes.js';
 import {
   circulo, retangulo, capsula, unir, subtrair, inflar, semFuros, area, caixa, poligonos, pecasSoltas, textoEmForma, alturaMaiusculaDaFonte,
+  partesFinas, separar, poligonosParaExtrudar,
 } from '../../js/base/formas2d.js';
 import { novaMontagem, extrudar, volumeDe } from '../../js/base/extrudar.js';
 import { gerarChaveiro, desenhar, normalizar } from '../../js/balcao/chaveiro.js';
-import { CHAVEIRO_PADRAO, PAREDE } from '../../js/balcao/padroes.js';
+import { CHAVEIRO_PADRAO, PAREDE, TRACO_MINIMO, FUNDO_MESA } from '../../js/balcao/padroes.js';
 import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
 import { ler3mf } from '../../js/base/io/3mf.js';
 
@@ -51,6 +53,20 @@ function arestasRuins(indices, t0, t1) {
   }
   return ruins;
 }
+
+/** Menor e maior x, y e z dos vértices de uma faixa de triângulos. */
+function limites(m, p) {
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let t = p.primeiroTriangulo; t < p.primeiroTriangulo + p.numTriangulos; t++) {
+    for (let k = 0; k < 3; k++) {
+      const v = m.indices[t * 3 + k] * 3;
+      for (let e = 0; e < 3; e++) { lo[e] = Math.min(lo[e], m.posicoes[v + e]); hi[e] = Math.max(hi[e], m.posicoes[v + e]); }
+    }
+  }
+  return { lo, hi };
+}
+const volumeDaParte = (m, p) => volumeDe(m.posicoes, m.indices, p.primeiroTriangulo, p.primeiroTriangulo + p.numTriangulos);
+const fechada = (m, p) => arestasRuins(m.indices, p.primeiroTriangulo, p.primeiroTriangulo + p.numTriangulos) === 0;
 
 test('formas 2D: círculo, união, furo e inflar', () => {
   const c = circulo(0, 0, 5);
@@ -158,6 +174,98 @@ test('todas as fontes e todos os furos: malha fechada, base inteira e parede do 
   }
 });
 
+test('extrusão: pontos alinhados e furo encostando num ponto do contorno continuam fechados', () => {
+  // o earcut pula pontos alinhados; a parede usa todos
+  const m = novaMontagem();
+  const fora = Float64Array.from([0, 0, 2.5, 0, 5, 0, 10, 0, 10, 10, 5, 10, 0, 10]);
+  const furo = Float64Array.from([5, 1, 3, 4, 7, 4]);
+  const n = extrudar(m, [{ fora, furos: [furo] }], 0, 2);
+  const pos = Float32Array.from(m.pos.final());
+  const ind = m.tri.final();
+  assert.equal(arestasRuins(ind, 0, n), 0, 'alinhados');
+  assert.ok(Math.abs(volumeDe(pos, ind) - (100 - 6) * 2) < 1e-3);
+  // um furo com a ponta na aresta de fora (ou no canto): a forma abre uma frestinha de 4 µm
+  for (const [caso, ponta] of [['no meio da aresta', 5], ['num canto', 0]]) {
+    const forma = subtrair(retangulo(0, 0, 10, 10), [[{ x: ponta * 1000, y: 0 }, { x: (ponta + 2) * 1000, y: 3000 }, { x: (ponta - 2) * 1000, y: 3000 }]]);
+    const m2 = novaMontagem();
+    const n2 = extrudar(m2, poligonosParaExtrudar(forma), 0, 2);
+    const ind2 = m2.tri.final(); // final() entrega uma vez só
+    const v = volumeDe(Float32Array.from(m2.pos.final()), ind2);
+    assert.equal(arestasRuins(ind2, 0, n2), 0, caso);
+    assert.ok(Math.abs(v - area(forma) * 2) < 0.5, `${caso}: volume ${v}`);
+  }
+});
+
+test('traços finos: acha o que o bico não imprime e não reclama de cantos vivos', () => {
+  assert.equal(partesFinas(retangulo(0, 0, 10, 2), TRACO_MINIMO).length, 0, 'retângulo grosso');
+  assert.equal(partesFinas(unir(retangulo(0, 0, 4, 4), retangulo(4, 0, 8, 1)), TRACO_MINIMO).length, 0, 'cantos de 90°');
+  const fino = unir(retangulo(0, 0, 4, 4), retangulo(4, 1, 12, 1.3)); // perna de 0,3 mm
+  const f = partesFinas(fino, TRACO_MINIMO);
+  assert.equal(separar(f).length, 1);
+  assert.ok(Math.abs(area(f) - 8 * 0.3) < 0.2, `área fina ${area(f)}`);
+  // a letra cursiva pequena tem traço fino; engrossar resolve
+  const p = { texto: 'João Lúcia Ágata', fonte: 'kaushan', altura: 8 };
+  const sem = gerarChaveiro(p, fonte('kaushan'));
+  assert.ok(sem.avisos.some((a) => /podem sair falhadas/.test(a)), 'avisa');
+  const com = gerarChaveiro({ ...p, engrossar: true }, fonte('kaushan'));
+  assert.ok(!com.avisos.some((a) => /falhadas/.test(a)), 'engrossado não avisa');
+  assert.ok(com.medidas.engrossados > 0 && com.medidas.areaLetras > sem.medidas.areaLetras);
+  const d = desenhar({ ...p, engrossar: true }, fonte('kaushan'));
+  assert.equal(partesFinas(d.letras, TRACO_MINIMO * 0.9).length, 0, 'depois de engrossar não sobra traço fino');
+  // letra grossa: nada muda
+  const a = gerarChaveiro({ texto: 'Ana', engrossar: true }, fonte());
+  assert.equal(a.medidas.engrossados, 0);
+});
+
+test('letras embutidas: topo liso, rebaixo do tamanho das letras e base cheia embaixo', () => {
+  for (const f of FONTES) {
+    const r = gerarChaveiro({ texto: 'João Lúcia', fonte: f.id, estilo: 'embutido' }, fonte(f.id));
+    const m = r.malha;
+    const [base, letras] = m.objetos[0].partes;
+    assert.ok(fechada(m, base) && fechada(m, letras), `${f.id}: malha aberta`);
+    assert.deepEqual([limites(m, base).lo[2], limites(m, base).hi[2]], [0, 3], f.id);
+    assert.deepEqual([limites(m, letras).lo[2], limites(m, letras).hi[2]], [2, 3], `${f.id}: letras de 2 a 3 mm (rentes ao topo)`);
+    assert.equal(r.avisos.length, 0, `${f.id}: ${r.avisos}`);
+    assert.equal(r.medidas.espessura, 3);
+    // base + letras = o chaveiro cheio (as letras preenchem o rebaixo)
+    const total = volumeDaParte(m, base) + volumeDaParte(m, letras);
+    // (a forma encolhe 2 µm antes de extrudar: tira perímetro × 0,002 mm² de cada área)
+    assert.ok(Math.abs(total - r.medidas.areaBase * 3) / total < 0.01, `${f.id}: volume ${total} × ${r.medidas.areaBase * 3}`);
+    assert.ok(Math.abs(volumeDaParte(m, letras) - r.medidas.areaLetras * 1) / volumeDaParte(m, letras) < 0.01, f.id);
+  }
+  // fundo de menos: sobra 0,8 mm de base embaixo, com aviso
+  const r = gerarChaveiro({ estilo: 'embutido', base: 2, relevo: 1.8 }, fonte());
+  const [, letras] = r.malha.objetos[0].partes;
+  assert.ok(Math.abs(limites(r.malha, letras).lo[2] - 0.8) < 1e-6);
+  assert.ok(r.avisos.some((a) => /fundo/.test(a)));
+});
+
+test('nome de mesa: letras em pé sobre a base, sem furo, firmes', () => {
+  for (const f of FONTES) {
+    const r = gerarChaveiro({ texto: 'João Lúcia', fonte: f.id, estilo: 'mesa' }, fonte(f.id));
+    const m = r.malha;
+    assert.match(m.objetos[0].nome, /^Nome de mesa /);
+    const [base, letras] = m.objetos[0].partes;
+    assert.ok(fechada(m, base) && fechada(m, letras), `${f.id}: malha aberta`);
+    assert.equal(r.furo, null);
+    const lb = limites(m, base), ll = limites(m, letras);
+    assert.deepEqual([lb.lo[2], lb.hi[2]], [0, 3], f.id);
+    assert.ok(Math.abs(ll.lo[2] - 3) < 0.005, `${f.id}: letras apoiadas na base (${ll.lo[2]})`);
+    assert.ok(Math.abs(ll.lo[1] + 2.5) < 1e-6 && Math.abs(ll.hi[1] - 2.5) < 1e-6, `${f.id}: letras com 5 mm de grossura`);
+    assert.ok(ll.lo[0] >= lb.lo[0] && ll.hi[0] <= lb.hi[0] && ll.lo[1] >= lb.lo[1] && ll.hi[1] <= lb.hi[1], `${f.id}: letras dentro da base`);
+    assert.ok(lb.hi[1] - lb.lo[1] >= FUNDO_MESA - 0.01, `${f.id}: base funda o bastante para ficar de pé`);
+    // em pé de verdade (giro, não espelho): volume positivo = área do perfil × grossura
+    const v = volumeDaParte(m, letras);
+    assert.ok(v > 0 && Math.abs(v - r.medidas.areaLetras * 5) / v < 0.01, `${f.id}: volume ${v}`);
+    assert.ok(Math.abs(r.medidas.espessura - (ll.hi[2])) < 0.005, f.id);
+    // as letras são uma peça só (o trilho segura todas)
+    assert.equal(pecasSoltas(desenhar({ texto: 'João Lúcia', fonte: f.id, estilo: 'mesa' }, fonte(f.id)).letras), 1, f.id);
+  }
+  // comprimento total também vale para o nome de mesa
+  const r = gerarChaveiro({ texto: 'Família', estilo: 'mesa', medida: 'largura', largura: 150 }, fonte('lobster'));
+  assert.ok(Math.abs(r.medidas.largura - 150) < 0.5, `${r.medidas.largura}`);
+});
+
 test('medida pelo comprimento total acerta a largura pedida', () => {
   for (const largura of [40, 70, 120]) {
     const r = gerarChaveiro({ texto: 'Maria Clara', medida: 'largura', largura }, fonte('lobster'));
@@ -166,7 +274,11 @@ test('medida pelo comprimento total acerta a largura pedida', () => {
 });
 
 test('receita: limites, campos errados e texto vazio', () => {
-  const r = normalizar({ altura: 999, borda: 0, furo: 'xyz', filBase: 9, fonte: 'naoexiste', texto: 'a\nb' });
+  const r = normalizar({ altura: 999, borda: 0, furo: 'xyz', filBase: 9, fonte: 'naoexiste', texto: 'a\nb', estilo: 'outro', espessuraMesa: 1 });
+  assert.equal(r.estilo, 'relevo');
+  assert.equal(r.espessuraMesa, 2);
+  assert.equal(r.engrossar, false);
+  assert.equal(normalizar({ engrossar: true }).engrossar, true);
   assert.equal(r.altura, 80);
   assert.equal(r.borda, 1.2);
   assert.equal(r.furo, CHAVEIRO_PADRAO.furo);
@@ -174,6 +286,16 @@ test('receita: limites, campos errados e texto vazio', () => {
   assert.equal(r.fonte, FONTE_PADRAO);
   assert.equal(r.texto, 'a b');
   assert.throws(() => gerarChaveiro({ texto: '   ' }, fonte()), /Digite o nome/);
+});
+
+test('3MF do nome de mesa: 1 objeto, 2 partes fechadas', async () => {
+  const r = gerarChaveiro({ texto: 'Bia', estilo: 'mesa', filLetras: 2 }, fonte('titanone'));
+  const modeloProjeto = JSON.parse(readFileSync(join(RAIZ, 'assets', 'presets', 'projeto-a1.json'), 'utf8'));
+  const g = await gravar3mf(r.malha, { modeloProjeto });
+  const l = await ler3mf(Buffer.concat(g.pedacos.map((p) => Buffer.from(p.buffer, p.byteOffset, p.length))), JSZip);
+  assert.equal(l.objetos[0].nome, 'Nome de mesa Bia');
+  assert.deepEqual(l.objetos[0].partes.map((p) => [p.nome, p.extrusora]), [['Base', 1], ['Letras', 2]]);
+  for (const p of l.objetos[0].partes) assert.ok(fechada(l, p));
 });
 
 test('3MF do chaveiro: reabre com 1 objeto, 2 partes e os filamentos certos', async () => {

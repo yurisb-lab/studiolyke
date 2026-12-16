@@ -272,6 +272,45 @@ export function poligonos(forma) {
   return r;
 }
 
+/**
+ * Polígonos prontos para extrudar (js/base/extrudar.js). A forma encolhe 2 µm antes: onde
+ * um furo encosta no contorno num ponto só (ou duas partes se tocam num ponto), o sólido
+ * teria uma aresta com quatro faces, que o fatiador estranha; encolhendo, o ponto vira uma
+ * frestinha de 4 µm, que não aparece na impressão.
+ */
+export function poligonosParaExtrudar(forma) {
+  return poligonos(inflar(forma, -0.002));
+}
+
+/** O ponto mais baixo (menor y) da forma, em mm: { x, y }. */
+export function pontoMaisBaixo(forma) {
+  let m = null;
+  for (const p of forma) for (const q of p) if (!m || q.y < m.y) m = q;
+  return m ? { x: m.x / ESCALA, y: m.y / ESCALA } : null;
+}
+
+/** Cada peça solta da forma, como uma forma própria (o contorno de fora e os furos dela). */
+export function separar(forma) {
+  return poligonos(forma).map((p) => [paraPontos(p.fora)[0], ...p.furos.map((h) => paraPontos(h)[0])]);
+}
+
+/**
+ * As partes da forma mais finas que "minimo" mm (o que o bico não imprime direito): o que
+ * some quando a forma emagrece minimo/2 e engorda de volta. Sobras de cantos vivos (curtas)
+ * não contam: só pedaços com mais de 3 × minimo de comprimento.
+ */
+export function partesFinas(forma, minimo) {
+  if (!forma.length) return [];
+  const meio = minimo / 2;
+  const aberta = inflar(inflar(forma, -meio), meio + 0.005);
+  const sobra = subtrair(forma, aberta);
+  const finas = separar(sobra).filter((f) => {
+    const c = caixa(f);
+    return c && Math.max(c.largura, c.altura) > 3 * minimo && area(f) > (minimo * minimo) / 2;
+  });
+  return finas.length ? unir(...finas) : [];
+}
+
 function paraMm(p) {
   const a = new Float64Array(p.length * 2);
   p.forEach((q, i) => { a[i * 2] = q.x / ESCALA; a[i * 2 + 1] = q.y / ESCALA; });

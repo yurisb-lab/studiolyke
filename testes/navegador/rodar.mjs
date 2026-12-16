@@ -873,14 +873,88 @@ async function principal() {
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
       await contexto.close();
 
+      // 4.1b: estilos, traços finos e guardados
+      {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, 'balcao.html');
+        const esperarR = (cond, arg) => pagina.waitForFunction(([c, a]) => {
+          const e = window.__balcao;
+          return !e.calculando && e.resultado && new Function('r', 'a', `return ${c}`)(e.resultado, a);
+        }, [cond, arg], { timeout: 30000 });
+        await esperarR('true');
+        await pagina.fill('#campo-texto', 'Ágata');
+        await pagina.click('label:has(input[name="estilo"][value="embutido"])');
+        await esperarR('r.receita.estilo === "embutido" && r.receita.texto === "Ágata"');
+        let t = await pagina.textContent('#medidas');
+        confere(/× 3 mm/.test(t) && /rentes/.test(await pagina.textContent('#dica-estilo')), `letras embutidas: topo liso, 3 mm no total (${t})`);
+        await pagina.click('label:has(input[name="estilo"][value="mesa"])');
+        await esperarR('r.receita.estilo === "mesa"');
+        t = await pagina.textContent('#medidas');
+        confere(await pagina.isHidden('#secao-furo') && /× 10 × /.test(t), `nome de mesa: sem furo, base de 10 mm de fundo (${t})`);
+        await pagina.screenshot({ path: join(RESULTADOS, 'balcao-mesa.png') });
+        const [dlMesa] = await Promise.all([pagina.waitForEvent('download', { timeout: 60000 }), pagina.click('.topo [data-acao="exportar"]')]);
+        const caminhoMesa = join(RESULTADOS, dlMesa.suggestedFilename());
+        await dlMesa.saveAs(caminhoMesa);
+        const lidoMesa = await ler3mf(readFileSync(caminhoMesa), JSZip);
+        confere(dlMesa.suggestedFilename() === 'Nome_de_mesa_Agata.3mf' && lidoMesa.objetos[0].partes.length === 2 && arestasRuins(lidoMesa) === 0,
+          `nome de mesa exporta "${dlMesa.suggestedFilename()}" com 2 partes fechadas`);
+        // traço fino: avisa; "engrossar" resolve
+        await pagina.click('label:has(input[name="estilo"][value="relevo"])');
+        await pagina.fill('#campo-texto', 'João Lúcia Ágata');
+        await pagina.click('#fontes .fonte:nth-child(3)'); // Kaushan Script
+        await pagina.fill('input[name="altura"]', '8');
+        await esperarR('r.receita.fonte === "kaushan" && r.receita.altura === 8 && r.receita.estilo === "relevo" && r.receita.texto === "João Lúcia Ágata"');
+        const avisoFino = await pagina.textContent('#avisos-chaveiro');
+        confere(await pagina.isVisible('#avisos-chaveiro') && /falhadas/.test(avisoFino), 'letra cursiva pequena: avisa do traço fino para o bico de 0,4');
+        await pagina.click('label.caixa-marcar');
+        await esperarR('r.receita.engrossar === true');
+        t = await pagina.textContent('#medidas');
+        confere(!(/falhadas/.test(await pagina.textContent('#avisos-chaveiro'))) && /engrossado/.test(t), `"Engrossar traços finos" tira o aviso (${t.split(' · ').pop()})`);
+        // guardar, mudar, abrir o guardado, reabrir a página, apagar
+        await pagina.click('[data-acao="guardar"]');
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
+        const item = await pagina.textContent('#lista-guardados li');
+        await pagina.fill('#campo-texto', 'Outro');
+        await pagina.click('label:has(input[name="estilo"][value="mesa"])');
+        await esperarR('r.receita.texto === "Outro" && r.receita.estilo === "mesa"');
+        await pagina.click('#lista-guardados .abrir-guardado');
+        await esperarR('r.receita.texto === "João Lúcia Ágata" && r.receita.estilo === "relevo" && r.receita.fonte === "kaushan" && r.receita.engrossar');
+        confere(await pagina.inputValue('#campo-texto') === 'João Lúcia Ágata' && /Kaushan/.test(item), `guardar e abrir o guardado volta igual (${item.trim()})`);
+        await pagina.reload();
+        await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim' && document.querySelectorAll('#lista-guardados li').length === 1, null, { timeout: 30000 });
+        confere(true, 'os guardados continuam lá depois de recarregar');
+        const projetosOficina = await pagina.evaluate(async () => (await (await import('./js/base/projetos.js')).listarProjetos()).length);
+        confere(projetosOficina === 0, 'os guardados do Balcão não aparecem nos projetos da Oficina');
+        await pagina.click('#lista-guardados .apagar-guardado');
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 0 && !document.getElementById('sem-guardados').hidden);
+        confere(true, 'apagar tira da lista');
+        // embutido aberto na Oficina: sem aviso de malha estragada
+        await pagina.click('label:has(input[name="estilo"][value="embutido"])');
+        await esperarR('r.receita.estilo === "embutido"');
+        await pagina.click('.topo [data-acao="oficina"]');
+        await pagina.waitForFunction(() => window.__fatiador && document.documentElement.dataset.pronto === 'sim', null, { timeout: 30000 });
+        await esperarCarregar(pagina, 'Chaveiro_Joao_Lucia_Agata.3mf');
+        const of = await estado(pagina);
+        const avisoMalha = await pagina.evaluate(() => { const a = document.getElementById('aviso-malha'); return a && !a.hidden ? a.textContent.trim().slice(0, 120) : ''; });
+        confere(of.objetos.length === 1 && !of.erroVisivel && !avisoMalha, 'letras embutidas abrem na Oficina sem aviso de malha', avisoMalha);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+
       // celular
       const cel = await abrirApp(navegador, base, APARELHOS.s23, 'balcao.html');
       await cel.pagina.waitForFunction(() => window.__balcao.resultado && !window.__balcao.calculando, null, { timeout: 30000 });
       const larg = await cel.pagina.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
       confere(larg[0] <= larg[1], 'S23 Ultra: sem rolar para o lado', JSON.stringify(larg));
       confere(await visivelNaTela(cel.pagina, '#area-3d') && await visivelNaTela(cel.pagina, '.barra-inferior [data-acao="exportar"]'), 'S23 Ultra: prévia em cima e o botão Exportar embaixo');
-      const pequenosB = await alvosPequenos(cel.pagina);
-      confere(pequenosB.length === 0, 'S23 Ultra: alvos de toque com 44 px ou mais', pequenosB.join(', '));
+      await cel.pagina.locator('[data-acao="guardar"]').tap();
+      await cel.pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
+      await cel.pagina.locator('details.finos summary').tap();
+      const pequenosB = [];
+      for (const sel of ['#fontes', 'label.caixa-marcar', '#secao-furo', 'details.finos', '.guardados']) {
+        await cel.pagina.locator(sel).scrollIntoViewIfNeeded();
+        pequenosB.push(...await alvosPequenos(cel.pagina));
+      }
+      confere(pequenosB.length === 0, 'S23 Ultra: alvos de toque com 44 px ou mais (fontes, engrossar, furo, ajustes, guardados)', [...new Set(pequenosB)].join(', '));
       await cel.pagina.locator('#campo-texto').fill('Zé');
       await cel.pagina.waitForFunction(() => window.__balcao.resultado && window.__balcao.resultado.receita.texto === 'Zé' && !window.__balcao.calculando, null, { timeout: 30000 });
       await cel.pagina.screenshot({ path: join(RESULTADOS, 'balcao-s23.png') });

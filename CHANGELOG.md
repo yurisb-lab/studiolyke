@@ -1,5 +1,16 @@
 # Mudanças
 
+## Balcão v0.0.2 — Etapa 4.1b: acabamento do chaveiro (16/12/2026)
+
+- **Estilo** do pedido, logo no começo:
+  - **Letras em relevo** (como antes): letras 1 mm acima da base;
+  - **Letras embutidas**: as letras ficam rentes, num rebaixo da base; o topo sai liso e a cor muda só nas últimas camadas (o campo "Fundo das letras embutidas" diz a profundidade; sobra pelo menos 0,8 mm de base embaixo, com aviso se precisar);
+  - **Nome de mesa**: as letras ficam em pé (5 mm de grossura, ajustável) sobre um trilho, numa base deitada de cantos redondos, funda o bastante para ficar de pé (pelo menos 10 mm). Acentos, til e pingos ganham uma perninha fina até a letra de baixo, para não ficarem soltos no ar. Sem furo. O arquivo sai como `Nome_de_mesa_<nome>.3mf`.
+- **Traços finos para o bico de 0,4 mm**: quando alguma parte das letras tem menos de 0,5 mm (acontece nas cursivas finas em tamanho pequeno, como Kaushan Script com 8 mm), aparece um aviso. A opção **Engrossar traços finos** engrossa só essas partes, sem mexer no resto da letra; a prévia mostra quantos traços foram engrossados.
+- **Guardados**: o botão **Guardar este** guarda o pedido pelo nome (nome + estilo); a lista mostra a fonte e o tamanho, um toque abre igualzinho e o × apaga. Ficam no aparelho (na mesma camada de armazenamento dos projetos, que depois vai para o Google Drive) e não aparecem na lista de projetos da Oficina.
+- **Conserto:** em alguns nomes compridos com certas fontes (Chewy, Grand Hotel), a v0.0.1 podia sair com uma frestinha na malha das letras onde três pontos ficavam alinhados, ou onde um furo da letra encostava no contorno num ponto só. A extrusão agora divide a parede e a tampa nesses pontos e abre o ponto de encosto (2 µm, não aparece na impressão). Conferido com 1.344 combinações (12 fontes × 3 estilos × 4 tamanhos × 3 furos × engrossar, com acentos): todas fechadas.
+- Testes novos em `balcao.test.mjs` (extrusão com pontos alinhados e furo encostando, traços finos e engrossar, letras embutidas nas 12 fontes, nome de mesa nas 12 fontes com volume e apoio, 3MF do nome de mesa) e no navegador (estilos, aviso e engrossar, nome de mesa exportado, guardar/abrir/recarregar/apagar, embutido aberto na Oficina sem aviso de malha, alvos de 44 px no S23 Ultra).
+
 ## Balcão v0.0.1 — Etapa 4.1a: chaveiro com nome (16/12/2026)
 
 - **Balcão** abre na tela inicial (o cartão deixou de ser "em breve") e no atalho "Balcão" do ícone instalado. É o app dos pedidos rápidos: preencher e sair o 3MF.

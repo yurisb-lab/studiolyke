@@ -1,9 +1,14 @@
-// Chaveiro com nome (Balcão, etapa 4.1a).
+// Chaveiro com nome (Balcão, etapas 4.1a e 4.1b).
 //
 // Receita (só números e textos; o mesmo chaveiro sai igual de novo):
 //   { texto, fonte, medida: 'altura'|'largura', altura, largura, espacamento,
 //     borda, base, relevo, furo: 'esquerda'|'direita'|'cima'|'cordao'|'nenhum',
-//     diametroFuro, anel, filBase, filLetras }
+//     diametroFuro, anel, filBase, filLetras,
+//     estilo: 'relevo'|'embutido'|'mesa', engrossar, espessuraMesa }
+//
+// Estilos (4.1b): "relevo" (letras acima da base, o padrão), "embutido" (as letras ficam
+// rentes, num rebaixo da base: topo liso) e "mesa" (nome de mesa: as letras em pé, sobre
+// um trilho, numa base deitada; sem furo).
 //
 // Como sai:
 //   1. o nome vira contornos (a fonte escolhida), com as letras que se tocam unidas;
@@ -20,12 +25,14 @@
 
 import {
   textoEmForma, inflar, semFuros, unir, subtrair, intersecao, retangulo, circulo, capsula,
-  caixa, mover, poligonos, pecasSoltas, area, tocaCirculo,
+  caixa, mover, pecasSoltas, area, tocaCirculo, partesFinas, separar, poligonosParaExtrudar, pontoMaisBaixo,
 } from '../base/formas2d.js';
 import { novaMontagem, extrudar } from '../base/extrudar.js';
 import { criarMalha } from '../base/malha.js';
 import { IDENTIDADE } from '../base/projeto.js';
-import { CHAVEIRO_PADRAO, LIMITES, MAX_LETRAS, PAREDE, SLOTS } from './padroes.js';
+import {
+  CHAVEIRO_PADRAO, LIMITES, MAX_LETRAS, PAREDE, SLOTS, TRACO_MINIMO, FUNDO_MINIMO, FUNDO_MESA,
+} from './padroes.js';
 import { fichaDaFonte } from '../base/fontes.js';
 
 /** Erro com texto para o Yuri. */
@@ -33,6 +40,7 @@ export class ErroChaveiro extends Error {}
 
 const fmt = (x) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 const FUROS = ['esquerda', 'direita', 'cima', 'cordao', 'nenhum'];
+const ESTILOS = ['relevo', 'embutido', 'mesa'];
 
 /** Receita completa e dentro dos limites (campos que faltam = padrão). */
 export function normalizar(p = {}) {
@@ -45,6 +53,8 @@ export function normalizar(p = {}) {
     if (p[k] != null && p[k] !== '' && Number.isFinite(v)) r[k] = Math.min(hi, Math.max(lo, v));
   }
   if (FUROS.includes(p.furo)) r.furo = p.furo;
+  if (ESTILOS.includes(p.estilo)) r.estilo = p.estilo;
+  if (p.engrossar != null) r.engrossar = p.engrossar === true || p.engrossar === 'sim';
   for (const k of ['filBase', 'filLetras']) {
     const v = Math.round(Number(p[k]));
     if (v >= 1 && v <= SLOTS.length) r[k] = v;
@@ -67,7 +77,7 @@ export function desenhar(p, fonte) {
       const cl = caixa(d.letras), cb = caixa(d.base);
       const extras = cb.largura - cl.largura;
       const alvo = p.largura - extras;
-      if (alvo <= 1) { d.avisos.push(`Com essa borda e essa argola o chaveiro não fica com menos de ${fmt(extras + 5)} mm.`); break; }
+      if (alvo <= 1) { d.avisos.push(`Com essa borda${p.estilo === 'mesa' ? '' : ' e essa argola'} não fica com menos de ${fmt(extras + 5)} mm.`); break; }
       const nova = Math.min(LIMITES.altura[1], Math.max(LIMITES.altura[0], (alturaLetra * alvo) / cl.largura));
       if (Math.abs(nova - alturaLetra) < 0.005) break;
       alturaLetra = nova;
@@ -80,8 +90,23 @@ export function desenhar(p, fonte) {
 
 function desenharComAltura(p, fonte, alturaLetra) {
   const avisos = [];
-  const { forma: letras, glifos } = textoEmForma(fonte, p.texto.trim(), { altura: alturaLetra, espacamento: p.espacamento });
+  const texto = textoEmForma(fonte, p.texto.trim(), { altura: alturaLetra, espacamento: p.espacamento });
+  const { glifos } = texto;
+  let letras = texto.forma;
   if (!letras.length) throw new ErroChaveiro(`A fonte ${fichaDaFonte(p.fonte).nome} não tem essas letras.`);
+
+  // traços finos para o bico de 0,4 mm: avisa ou engrossa só eles
+  const finas = partesFinas(letras, TRACO_MINIMO);
+  let engrossados = 0;
+  if (finas.length) {
+    if (p.engrossar) {
+      letras = unir(letras, inflar(finas, TRACO_MINIMO / 2));
+      engrossados = pecasSoltas(finas);
+    } else {
+      avisos.push(`Algumas partes das letras têm menos de ${fmt(TRACO_MINIMO)} mm e podem sair falhadas com o bico de 0,4 mm: aumente o tamanho, troque a fonte ou marque "Engrossar traços finos".`);
+    }
+  }
+  if (p.estilo === 'mesa') return desenharMesa(p, letras, alturaLetra, avisos, engrossados);
   const cl = caixa(letras);
 
   // base: contorno em volta das letras, cheio por dentro
@@ -137,7 +162,44 @@ function desenharComAltura(p, fonte, alturaLetra) {
     base: mover(base, dx, dy),
     furo: furo ? { x: furo.x + dx, y: furo.y + dy, r: furo.r } : null,
     avisos,
+    engrossados,
   };
+}
+
+/**
+ * Nome de mesa: as letras em pé sobre um trilho (que segura todas juntas e firma na base)
+ * e a base deitada, com cantos redondos. No desenho, "letras" é o perfil (x, altura) e
+ * "base" é a pegada da base vista de cima (x, profundidade), ambos centrados em x = 0.
+ */
+function desenharMesa(p, letras, alturaLetra, avisos, engrossados) {
+  let cl = caixa(letras);
+  letras = mover(letras, 0, -cl.y0); // a parte mais baixa (pernas do g, j, p) apoia na base
+  cl = caixa(letras);
+  const trilho = Math.max(1.5, alturaLetra * 0.12);
+  letras = unir(letras, retangulo(cl.x0, 0, cl.x1, trilho));
+  // acentos e pingos ficariam soltos no ar: uma perninha fina liga cada um à letra de baixo
+  const perna = Math.max(0.8, alturaLetra * 0.06);
+  for (let volta = 0; volta < 60; volta++) {
+    const pecas = separar(letras).map((f) => ({ f, c: caixa(f) })).sort((a, b) => a.c.y0 - b.c.y0);
+    if (pecas.length <= 1) break;
+    const principal = pecas[0].f; // a que tem o trilho
+    const { f: solta, c } = pecas[1]; // a solta mais baixa
+    // a perna sai do ponto mais baixo dela (um pouco para dentro) e desce até a letra
+    const xm = Math.min(c.x1 - perna / 2, Math.max(c.x0 + perna / 2, pontoMaisBaixo(solta).x));
+    const faixa = (y0, y1) => retangulo(xm - perna / 2, y0, xm + perna / 2, y1);
+    const dentro = intersecao(solta, faixa(c.y0 - 1, c.y1 + 1));
+    const fundo = dentro.length ? caixa(dentro).y0 : c.y0;
+    const embaixo = intersecao(principal, faixa(-1, fundo));
+    const topo = embaixo.length ? caixa(embaixo).y1 : trilho;
+    letras = unir(letras, faixa(topo - 0.3, fundo + 0.3));
+  }
+  if (pecasSoltas(letras) > 1) avisos.push('Alguma parte das letras ficou solta: troque a fonte ou o espaço entre as letras.');
+  cl = caixa(letras);
+  const t = p.espessuraMesa;
+  const meia = Math.max(t / 2, FUNDO_MESA / 2 - p.borda, alturaLetra * 0.25 - p.borda);
+  const base = inflar(retangulo(cl.x0, -meia, cl.x1, meia), p.borda);
+  const dx = -(cl.x0 + cl.x1) / 2;
+  return { letras: mover(letras, dx, 0), base: mover(base, dx, 0), furo: null, avisos, engrossados, profundidade: 2 * (meia + p.borda) };
 }
 
 /**
@@ -148,11 +210,29 @@ export function gerarChaveiro(p, fonte) {
   p = normalizar(p);
   const d = desenhar(p, fonte);
   const m = novaMontagem();
-  const nBase = extrudar(m, poligonos(d.base), 0, p.base);
-  const nLetras = extrudar(m, poligonos(d.letras), p.base, p.base + p.relevo);
+  let nBase = 0, nLetras = 0, espessura;
+  if (p.estilo === 'mesa') {
+    nBase = extrudar(m, poligonosParaExtrudar(d.base), 0, p.base);
+    nLetras = extrudarEmPe(m, poligonosParaExtrudar(d.letras), p.espessuraMesa, p.base);
+    espessura = p.base + caixa(d.letras).altura;
+  } else if (p.estilo === 'embutido') {
+    // rebaixo na base com as letras dentro: o topo fica liso (a cor muda nas últimas camadas)
+    let fundo = p.base - p.relevo;
+    if (fundo < FUNDO_MINIMO) {
+      fundo = FUNDO_MINIMO;
+      d.avisos.push(`As letras embutidas ficaram com ${fmt(p.base - fundo)} mm de fundo, para sobrar ${fmt(FUNDO_MINIMO)} mm de base embaixo.`);
+    }
+    nBase = extrudar(m, poligonosParaExtrudar(d.base), 0, fundo) + extrudar(m, poligonosParaExtrudar(subtrair(d.base, d.letras)), fundo, p.base);
+    nLetras = extrudar(m, poligonosParaExtrudar(d.letras), fundo, p.base);
+    espessura = p.base;
+  } else {
+    nBase = extrudar(m, poligonosParaExtrudar(d.base), 0, p.base);
+    nLetras = extrudar(m, poligonosParaExtrudar(d.letras), p.base, p.base + p.relevo);
+    espessura = p.base + p.relevo;
+  }
   const posicoes = Float32Array.from(m.pos.final());
   const indices = m.tri.final();
-  const nome = `Chaveiro ${p.texto.trim()}`;
+  const nome = `${p.estilo === 'mesa' ? 'Nome de mesa' : 'Chaveiro'} ${p.texto.trim()}`;
   const parte = (nomeParte, t0, n, fil) => ({
     nome: nomeParte, subtipo: 'normal_part', primeiroTriangulo: t0, numTriangulos: n, matriz: IDENTIDADE, extrusora: fil, config: [],
   });
@@ -170,8 +250,28 @@ export function gerarChaveiro(p, fonte) {
   return {
     malha,
     receita: p,
-    medidas: { largura: cb.largura, altura: cb.altura, espessura: p.base + p.relevo, alturaLetra: d.alturaLetra, areaBase: area(d.base), areaLetras: area(d.letras) },
+    medidas: {
+      largura: cb.largura, altura: cb.altura, espessura, alturaLetra: d.alturaLetra,
+      areaBase: area(d.base), areaLetras: area(d.letras), engrossados: d.engrossados || 0,
+    },
     furo: d.furo,
     avisos: d.avisos,
   };
+}
+
+/**
+ * Extruda o perfil (x, altura) com "grossura" mm e o põe em pé: a altura do desenho vira
+ * z (a partir de z0) e a grossura fica centrada em y = 0. É um giro de verdade (sem
+ * espelhar), então os triângulos continuam com a frente para fora.
+ */
+function extrudarEmPe(m, polis, grossura, z0) {
+  const v0 = m.pos.tamanho / 3;
+  const n = extrudar(m, polis, 0, grossura);
+  const pos = m.pos.dados;
+  for (let v = v0; v < m.pos.tamanho / 3; v++) {
+    const y = pos[v * 3 + 1], z = pos[v * 3 + 2];
+    pos[v * 3 + 1] = grossura / 2 - z; // (x, y, z) -> (x, -z, y): giro de 90° em volta do x
+    pos[v * 3 + 2] = z0 + y;
+  }
+  return n;
 }

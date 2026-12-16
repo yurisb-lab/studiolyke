@@ -42,7 +42,7 @@
           <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M5 17.5l22-6" stroke="var(--destaque)" stroke-width="2.4" stroke-linecap="round"/></svg>
         </span>
         <span class="nome-app"><strong>Balcão</strong> <span class="sub">L.Y.K.E 3D</span></span>
-        <span class="versao" data-versao id="versao">v0.0.1</span>
+        <span class="versao" data-versao id="versao">v0.0.2</span>
       </div>
       <div class="topo-direita fora-celular">
         <button type="button" class="botao" data-acao="oficina" disabled><svg aria-hidden="true"><use href="#i-oficina"/></svg>Abrir na Oficina</button>
@@ -66,8 +66,19 @@
         </section>
 
         <section>
+          <h2>Estilo</h2>
+          <div class="segmentos" role="radiogroup" aria-label="Estilo">
+            <label class="segmento"><input type="radio" name="estilo" value="relevo" checked><span>Letras em relevo</span></label>
+            <label class="segmento"><input type="radio" name="estilo" value="embutido"><span>Letras embutidas</span></label>
+            <label class="segmento"><input type="radio" name="estilo" value="mesa"><span>Nome de mesa</span></label>
+          </div>
+          <p class="dica" id="dica-estilo"></p>
+        </section>
+
+        <section>
           <h2>Fonte</h2>
           <div class="fontes" id="fontes" role="radiogroup" aria-label="Fonte"></div>
+          <label class="caixa-marcar"><input type="checkbox" name="engrossar" value="sim"><span class="marca" aria-hidden="true"></span><span>Engrossar traços finos <small>(menos de 0,5 mm; o bico é de 0,4 mm)</small></span></label>
         </section>
 
         <section>
@@ -77,10 +88,10 @@
             <label class="segmento"><input type="radio" name="medida" value="largura"><span>Comprimento total</span></label>
           </div>
           <label class="campo-mm" id="linha-altura"><span>Altura das maiúsculas</span><input type="number" name="altura" min="4" max="80" step="0.5" value="14" inputmode="decimal"><span class="un">mm</span></label>
-          <label class="campo-mm" id="linha-largura" hidden><span>Comprimento do chaveiro</span><input type="number" name="largura" min="15" max="240" step="1" value="60" inputmode="decimal"><span class="un">mm</span></label>
+          <label class="campo-mm" id="linha-largura" hidden><span>Comprimento total</span><input type="number" name="largura" min="15" max="240" step="1" value="60" inputmode="decimal"><span class="un">mm</span></label>
         </section>
 
-        <section>
+        <section id="secao-furo">
           <h2>Furo</h2>
           <div class="segmentos grade-furos" role="radiogroup" aria-label="Furo">
             <label class="segmento"><input type="radio" name="furo" value="esquerda" checked><span>Argola à esquerda</span></label>
@@ -102,14 +113,22 @@
           <summary>Ajustes finos</summary>
           <label class="campo-mm"><span>Borda em volta das letras</span><input type="number" name="borda" min="1.2" max="10" step="0.1" value="2.5" inputmode="decimal"><span class="un">mm</span></label>
           <label class="campo-mm"><span>Espessura da base</span><input type="number" name="base" min="1.2" max="10" step="0.1" value="3" inputmode="decimal"><span class="un">mm</span></label>
-          <label class="campo-mm"><span>Letras acima da base</span><input type="number" name="relevo" min="0.4" max="5" step="0.1" value="1" inputmode="decimal"><span class="un">mm</span></label>
+          <label class="campo-mm" id="linha-relevo"><span id="rotulo-relevo">Letras acima da base</span><input type="number" name="relevo" min="0.4" max="5" step="0.1" value="1" inputmode="decimal"><span class="un">mm</span></label>
+          <label class="campo-mm" id="linha-espessura-mesa" hidden><span>Grossura das letras em pé</span><input type="number" name="espessuraMesa" min="2" max="15" step="0.5" value="5" inputmode="decimal"><span class="un">mm</span></label>
           <label class="campo-mm"><span>Espaço entre as letras</span><input type="number" name="espacamento" min="-3" max="6" step="0.1" value="0" inputmode="decimal"><span class="un">mm</span></label>
-          <label class="campo-mm"><span>Anel em volta do furo</span><input type="number" name="anel" min="1.2" max="5" step="0.1" value="2" inputmode="decimal"><span class="un">mm</span></label>
+          <label class="campo-mm" id="linha-anel"><span>Anel em volta do furo</span><input type="number" name="anel" min="1.2" max="5" step="0.1" value="2" inputmode="decimal"><span class="un">mm</span></label>
           <button type="button" class="botao discreto" data-acao="padrao">Voltar ao padrão</button>
         </details>
 
         <ul class="avisos-chaveiro" id="avisos-chaveiro" hidden></ul>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.1</span> · fontes livres (OFL e Apache 2.0)</p>
+
+        <section class="guardados">
+          <h2>Guardados</h2>
+          <button type="button" class="botao" data-acao="guardar"><span>Guardar este</span></button>
+          <ul class="lista-guardados" id="lista-guardados"></ul>
+          <p class="dica" id="sem-guardados">Guarde os pedidos que se repetem: depois é só tocar no nome para abrir igual.</p>
+        </section>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.2</span> · fontes livres (OFL e Apache 2.0)</p>
       </form>
     </aside>
 

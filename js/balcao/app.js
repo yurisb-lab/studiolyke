@@ -1,4 +1,5 @@
-// Balcão (L.Y.K.E 3D): pedidos rápidos sem mexer em malha. Etapa 4.1a: chaveiro com nome.
+// Balcão (L.Y.K.E 3D): pedidos rápidos sem mexer em malha. Etapa 4.1a: chaveiro com nome;
+// 4.1b: traços finos, letras embutidas, nome de mesa e chaveiros guardados pelo nome.
 // Digita o nome, escolhe a fonte, o tamanho, o furo e as cores, e sai o 3MF pronto para
 // o Bambu Studio (ou vai direto para a Oficina pela caixa de entrada).
 // O chaveiro é pequeno (alguns milhares de triângulos): tudo roda na própria página.
@@ -20,6 +21,15 @@ import { CHAVEIRO_PADRAO, SLOTS } from './padroes.js';
 const $ = (id) => document.getElementById(id);
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
 const CHAVE_ULTIMO = 'balcao-chaveiro'; // em 'preferencias': o último chaveiro (volta igual ao reabrir)
+// os guardados ficam na coleção 'projetos' com este começo de chave (a lista de projetos
+// da Oficina esconde as chaves que começam com "__")
+const PREFIXO_GUARDADO = '__balcao:';
+const NOMES_ESTILO = { relevo: 'relevo', embutido: 'embutido', mesa: 'nome de mesa' };
+const DICAS_ESTILO = {
+  relevo: 'As letras ficam 1 mm acima da base: dá para sentir com o dedo.',
+  embutido: 'As letras ficam rentes, num rebaixo da base: topo liso, a cor muda só nas últimas camadas.',
+  mesa: 'As letras ficam em pé, sobre um trilho, numa base deitada: para mesa, estante ou bolo.',
+};
 const ESPERA_MS = 120; // espera o dedo parar de digitar antes de refazer
 
 const estado = {
@@ -29,6 +39,8 @@ const estado = {
   pedido: 0, // número do pedido de prévia (o último vence)
   ocupado: false,
   larguraMostrada: 0,
+  estiloMostrado: null,
+  guardados: [], // [{ chave, nome, receita, alterado }]
 };
 
 // para os testes no navegador
@@ -95,12 +107,15 @@ function clara(cor) {
   return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150;
 }
 
+const CAMPOS_MM = ['altura', 'largura', 'diametroFuro', 'borda', 'base', 'relevo', 'espacamento', 'anel', 'espessuraMesa'];
+
 /** Põe a receita nos campos. */
 function preencher(r) {
   const f = $('form-chaveiro');
   f.elements.texto.value = r.texto;
-  for (const k of ['altura', 'largura', 'diametroFuro', 'borda', 'base', 'relevo', 'espacamento', 'anel']) f.elements[k].value = String(r[k]);
-  for (const [nome, valor] of [['fonte', r.fonte], ['medida', r.medida], ['furo', r.furo], ['filBase', String(r.filBase)], ['filLetras', String(r.filLetras)]]) {
+  for (const k of CAMPOS_MM) f.elements[k].value = String(r[k]);
+  f.elements.engrossar.checked = !!r.engrossar;
+  for (const [nome, valor] of [['fonte', r.fonte], ['medida', r.medida], ['furo', r.furo], ['estilo', r.estilo], ['filBase', String(r.filBase)], ['filLetras', String(r.filLetras)]]) {
     const el = f.querySelector(`input[name="${nome}"][value="${valor}"]`);
     if (el) el.checked = true;
   }
@@ -112,7 +127,7 @@ function lerCampos() {
   const f = $('form-chaveiro');
   const r = { ...estado.receita };
   r.texto = f.elements.texto.value;
-  for (const k of ['altura', 'largura', 'diametroFuro', 'borda', 'base', 'relevo', 'espacamento', 'anel']) {
+  for (const k of CAMPOS_MM) {
     const v = f.elements[k].value;
     if (v !== '' && Number.isFinite(Number(v))) r[k] = Number(v);
   }
@@ -120,6 +135,8 @@ function lerCampos() {
   r.fonte = marcado('fonte') || r.fonte;
   r.medida = marcado('medida') || r.medida;
   r.furo = marcado('furo') || r.furo;
+  r.estilo = marcado('estilo') || r.estilo;
+  r.engrossar = f.elements.engrossar.checked;
   r.filBase = Number(marcado('filBase')) || r.filBase;
   r.filLetras = Number(marcado('filLetras')) || r.filLetras;
   return normalizar(r);
@@ -133,6 +150,14 @@ function atualizarCampos() {
   $('linha-largura').hidden = medida !== 'largura';
   const furo = (f.querySelector('input[name="furo"]:checked') || {}).value;
   $('linha-furo').hidden = furo === 'nenhum';
+  const estilo = (f.querySelector('input[name="estilo"]:checked') || {}).value || 'relevo';
+  const mesa = estilo === 'mesa';
+  $('secao-furo').hidden = mesa; // o nome de mesa não tem furo
+  $('linha-anel').hidden = mesa;
+  $('linha-relevo').hidden = mesa;
+  $('linha-espessura-mesa').hidden = !mesa;
+  $('rotulo-relevo').textContent = estilo === 'embutido' ? 'Fundo das letras embutidas' : 'Letras acima da base';
+  $('dica-estilo').textContent = DICAS_ESTILO[estilo];
   const texto = f.elements.texto.value.trim();
   document.querySelectorAll('.fonte').forEach((l) => {
     const ficha = fichaDaFonte(l.querySelector('input').value);
@@ -191,15 +216,17 @@ function mostrar(r) {
     faixas: faixasDasPartes(r.malha),
     partes: aparenciaDasPartes(r.malha),
   });
-  // o nome cresceu ou encolheu bastante: enquadra de novo
+  // o nome cresceu ou encolheu bastante (ou mudou o estilo): enquadra de novo
   const w = r.medidas.largura;
-  if (!estado.larguraMostrada || w > estado.larguraMostrada * 1.25 || w < estado.larguraMostrada * 0.7) {
+  if (!estado.larguraMostrada || w > estado.larguraMostrada * 1.25 || w < estado.larguraMostrada * 0.7 || estado.estiloMostrado !== r.receita.estilo) {
     v.enquadrar('iso');
     estado.larguraMostrada = w;
+    estado.estiloMostrado = r.receita.estilo;
   }
   const m = r.medidas;
   const cor = (n) => SLOTS[n - 1].nome.toLowerCase();
-  $('medidas').innerHTML = `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong> · letras de ${fmt(m.alturaLetra)} mm · base ${cor(r.receita.filBase)}, letras ${cor(r.receita.filLetras)}`;
+  const engrossou = m.engrossados ? ` · ${m.engrossados} traço${m.engrossados > 1 ? 's' : ''} engrossado${m.engrossados > 1 ? 's' : ''}` : '';
+  $('medidas').innerHTML = `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong> · letras de ${fmt(m.alturaLetra)} mm · base ${cor(r.receita.filBase)}, letras ${cor(r.receita.filLetras)}${engrossou}`;
   $('medidas').dataset.largura = m.largura.toFixed(2);
   mostrarAvisos(r.avisos, r.receita.filBase === r.receita.filLetras ? ['Base e letras no mesmo filamento: o nome não vai aparecer em outra cor.'] : []);
   ligarBotoes(true);
@@ -253,7 +280,8 @@ async function gerar3mf() {
     miniatura = png || null;
   } catch { /* sem miniatura */ }
   const g = await gravar3mf(r.malha, { miniatura, modeloProjeto: await configuracaoDaA1() });
-  return { blob: new Blob(g.pedacos, { type: 'model/3mf' }), nome: nomeSeguro(`Chaveiro_${r.receita.texto.trim()}.3mf`) };
+  const tipo = r.receita.estilo === 'mesa' ? 'Nome_de_mesa' : 'Chaveiro';
+  return { blob: new Blob(g.pedacos, { type: 'model/3mf' }), nome: nomeSeguro(`${tipo}_${r.receita.texto.trim()}.3mf`) };
 }
 
 async function exportar() {
@@ -290,6 +318,77 @@ async function abrirNaOficina() {
   }
 }
 
+// --- guardados -------------------------------------------------------------------
+
+const chaveGuardado = (r) => `${PREFIXO_GUARDADO}${r.estilo}:${r.texto.trim().toLowerCase()}`;
+const descricao = (r) => `${fichaDaFonte(r.fonte).nome} · ${r.medida === 'largura' ? `${fmt(r.largura)} mm de comprimento` : `letras de ${fmt(r.altura)} mm`} · ${NOMES_ESTILO[r.estilo]}`;
+
+async function carregarGuardados() {
+  const chaves = (await armazenamento.listar('projetos')).filter((k) => typeof k === 'string' && k.startsWith(PREFIXO_GUARDADO));
+  const lista = [];
+  for (const chave of chaves) {
+    const g = await armazenamento.ler('projetos', chave, null);
+    if (g && g.receita) lista.push({ ...g, chave, receita: normalizar(g.receita) });
+  }
+  lista.sort((a, b) => (b.alterado || 0) - (a.alterado || 0));
+  estado.guardados = lista;
+  mostrarGuardados();
+}
+
+function mostrarGuardados() {
+  const ul = $('lista-guardados');
+  ul.replaceChildren();
+  for (const g of estado.guardados) {
+    const li = document.createElement('li');
+    const abrir = document.createElement('button');
+    abrir.type = 'button';
+    abrir.className = 'abrir-guardado';
+    abrir.dataset.chave = g.chave;
+    const nome = document.createElement('strong');
+    nome.textContent = g.receita.texto;
+    const det = document.createElement('small');
+    det.textContent = descricao(g.receita);
+    abrir.append(nome, det);
+    const apagar = document.createElement('button');
+    apagar.type = 'button';
+    apagar.className = 'botao-icone apagar-guardado';
+    apagar.dataset.apagar = g.chave;
+    apagar.title = `Apagar "${g.receita.texto}"`;
+    apagar.setAttribute('aria-label', `Apagar ${g.receita.texto}`);
+    apagar.textContent = '×';
+    li.append(abrir, apagar);
+    ul.append(li);
+  }
+  $('sem-guardados').hidden = estado.guardados.length > 0;
+}
+
+async function guardar() {
+  const r = lerCampos();
+  if (!r.texto.trim()) { avisar('Digite o nome antes de guardar.', 'erro'); return; }
+  const chave = chaveGuardado(r);
+  const existia = estado.guardados.some((g) => g.chave === chave);
+  await armazenamento.gravar('projetos', chave, { tipo: 'balcao-chaveiro', nome: r.texto.trim(), receita: r, alterado: Date.now() });
+  await carregarGuardados();
+  avisar(existia ? `"${r.texto.trim()}" atualizado nos guardados.` : `"${r.texto.trim()}" guardado.`, 'ok');
+}
+
+async function abrirGuardado(chave) {
+  const g = estado.guardados.find((x) => x.chave === chave);
+  if (!g) return;
+  estado.receita = normalizar(g.receita);
+  preencher(estado.receita);
+  await pedirPrevia(true);
+  avisar(`"${g.receita.texto}" aberto.`, 'ok', 2500);
+}
+
+async function apagarGuardado(chave) {
+  const g = estado.guardados.find((x) => x.chave === chave);
+  if (!g) return;
+  await armazenamento.apagar('projetos', chave);
+  await carregarGuardados();
+  avisar(`"${g.receita.texto}" apagado dos guardados.`, 'ok', 2500);
+}
+
 // --- início ---------------------------------------------------------------------
 
 async function iniciar() {
@@ -309,6 +408,12 @@ async function iniciar() {
   form.addEventListener('change', () => { atualizarCampos(); pedirPrevia(); });
   form.addEventListener('submit', (e) => { e.preventDefault(); pedirPrevia(true); });
   $('campo-texto').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.currentTarget.blur(); });
+  $('lista-guardados').addEventListener('click', (e) => {
+    const abrir = e.target.closest('[data-chave]');
+    const apagar = e.target.closest('[data-apagar]');
+    if (abrir) abrirGuardado(abrir.dataset.chave);
+    else if (apagar) apagarGuardado(apagar.dataset.apagar);
+  });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-acao]');
     if (!b || b.disabled) return;
@@ -316,8 +421,9 @@ async function iniciar() {
     if (acao === 'exportar') exportar();
     else if (acao === 'oficina') abrirNaOficina();
     else if (acao === 'enquadrar') estado.visualizador.enquadrar('iso', { animar: true });
+    else if (acao === 'guardar') guardar().catch((erro) => avisar(`Não consegui guardar: ${erro.message}`, 'erro', 0));
     else if (acao === 'padrao') {
-      estado.receita = normalizar({ ...CHAVEIRO_PADRAO, texto: estado.receita.texto });
+      estado.receita = normalizar({ ...CHAVEIRO_PADRAO, texto: estado.receita.texto, estilo: estado.receita.estilo });
       preencher(estado.receita);
       pedirPrevia(true);
     }
@@ -326,6 +432,7 @@ async function iniciar() {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'e') { e.preventDefault(); exportar(); }
   });
 
+  carregarGuardados().catch((e) => console.warn('Guardados não lidos:', e));
   await carregarBibliotecas();
   await pedirPrevia(true);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {

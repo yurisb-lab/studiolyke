@@ -116,7 +116,7 @@ h2 {
 }
 /* o rádio de verdade fica invisível por cima do cartão inteiro (alvo do tamanho do cartão) */
 .fonte input, .segmento input, .slot input {
-  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+  position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); margin: 0; /* cobre a borda também */
   opacity: 0; pointer-events: none;
 }
 .fonte .amostra { font-size: 22px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
@@ -190,6 +190,43 @@ details.finos .botao { margin-top: 10px; }
 }
 .avisos-chaveiro li.erro { border-color: color-mix(in srgb, var(--perigo) 60%, var(--borda)); background: #2e2124; }
 .rodape-form { margin: 24px 0 0; font-size: 12px; color: var(--texto-3); }
+
+/* 4.1b: dica do estilo, engrossar e guardados */
+.dica { margin: 8px 0 0; font-size: 13px; color: var(--texto-3); line-height: 1.4; }
+.dica:empty { display: none; }
+.caixa-marcar {
+  display: flex; align-items: center; gap: 10px;
+  min-height: var(--toque); margin-top: 8px;
+  font-size: 14px; color: var(--texto-2); cursor: pointer;
+}
+.caixa-marcar { position: relative; }
+/* a caixinha de verdade cobre a linha inteira (alvo de toque grande); a marca é desenhada */
+.caixa-marcar input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.caixa-marcar .marca {
+  flex: none; width: 22px; height: 22px; border-radius: 6px;
+  border: 2px solid var(--texto-3); display: grid; place-items: center;
+}
+.caixa-marcar:has(input:checked) .marca { background: var(--destaque); border-color: var(--destaque); }
+.caixa-marcar:has(input:checked) .marca::after { content: ''; width: 6px; height: 11px; border: solid #15171a; border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
+.caixa-marcar:has(input:focus-visible) .marca { outline: 2px solid var(--destaque); outline-offset: 2px; }
+.caixa-marcar small { color: var(--texto-3); font-size: 12px; }
+
+.formulario section.guardados { margin-top: 24px; }
+.guardados > .botao { width: 100%; }
+.lista-guardados { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.lista-guardados li { display: flex; align-items: stretch; gap: 6px; }
+.abrir-guardado {
+  flex: 1; min-width: 0; min-height: var(--toque);
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  padding: 6px 12px; text-align: left;
+  border: 1px solid var(--borda); border-radius: var(--raio);
+  background: var(--fundo); color: var(--texto); font: inherit; cursor: pointer;
+}
+.abrir-guardado:hover { border-color: var(--destaque); }
+.abrir-guardado strong { font-size: 15px; font-weight: 650; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.abrir-guardado small { font-size: 12px; color: var(--texto-3); }
+.apagar-guardado { font-size: 22px; color: var(--texto-3); border: 1px solid var(--borda); }
+.apagar-guardado:hover { color: var(--perigo); }
 
 /* avisos rápidos (js/base/ui/paineis.js) */
 .avisos {

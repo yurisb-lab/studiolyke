@@ -28,7 +28,11 @@ export function extrudar(montagem, polis, z0, z1) {
     const lacos = [pl.fora, ...pl.furos];
     const plano = [];
     const furosIdx = [];
-    const base = pos.tamanho / 3; // vértice de baixo do ponto i = base + 2i; o de cima = base + 2i + 1
+    // vértice de baixo do ponto único u = base + 2u; o de cima = base + 2u + 1. Pontos
+    // repetidos (um furo encostando no contorno bem num canto) viram o mesmo vértice.
+    const base = pos.tamanho / 3;
+    const unico = [];
+    const vistos = new Map();
     let n = 0;
     const inicios = [];
     for (const l of lacos) {
@@ -38,24 +42,45 @@ export function extrudar(montagem, polis, z0, z1) {
       for (let i = 0; i < k; i++) {
         const x = l[i * 2], y = l[i * 2 + 1];
         plano.push(x, y);
-        pos.push3(x, y, z0);
-        pos.push3(x, y, z1);
+        const chave = `${x},${y}`;
+        let u = vistos.get(chave);
+        if (u === undefined) {
+          u = vistos.size;
+          vistos.set(chave, u);
+          pos.push3(x, y, z0);
+          pos.push3(x, y, z1);
+        }
+        unico.push(u);
       }
       n += k;
     }
+    /** Os pontos (do plano) viram vértices únicos, sem dois iguais em seguida. */
+    const vertices = (lista) => {
+      const r = [];
+      for (const i of lista) { const u = unico[i]; if (r[r.length - 1] !== u) r.push(u); }
+      return r;
+    };
+    // pontos que caem no meio de uma aresta (o earcut pula pontos alinhados; o Clipper2 às
+    // vezes entrega um furo encostando num ponto do contorno): a parede e a tampa são
+    // divididas neles, senão a malha fica com fresta
+    const naAresta = indiceDeArestas(plano);
     // paredes: aresta a -> b do laço (o sólido fica à esquerda), a normal para a direita (fora)
     lacos.forEach((l, j) => {
       const k = l.length / 2, i0 = inicios[j];
       for (let i = 0; i < k; i++) {
-        const a = base + 2 * (i0 + i), b = base + 2 * (i0 + ((i + 1) % k));
-        tri.push3(a, b, b + 1);
-        tri.push3(a, b + 1, a + 1);
+        const cadeia = vertices([i0 + i, ...naAresta(i0 + i, i0 + ((i + 1) % k)), i0 + ((i + 1) % k)]);
+        for (let q = 0; q + 1 < cadeia.length; q++) {
+          const a = base + 2 * cadeia[q], b = base + 2 * cadeia[q + 1];
+          tri.push3(a, b, b + 1);
+          tri.push3(a, b + 1, a + 1);
+        }
       }
     });
     // tampa (anti-horário visto de cima = normal para cima) e fundo (ao contrário)
-    const t = tampa(plano, furosIdx, lacos.map((l) => l.length / 2), earcut);
+    const t = tampa(plano, furosIdx, earcut, naAresta);
     for (let i = 0; i < t.length; i += 3) {
-      const p = t[i], q = t[i + 1], r = t[i + 2];
+      const p = unico[t[i]], q = unico[t[i + 1]], r = unico[t[i + 2]];
+      if (p === q || q === r || r === p) continue;
       tri.push3(base + 2 * p + 1, base + 2 * q + 1, base + 2 * r + 1);
       tri.push3(base + 2 * p, base + 2 * r, base + 2 * q);
     }
@@ -64,43 +89,82 @@ export function extrudar(montagem, polis, z0, z1) {
 }
 
 /**
- * Triângulos da tampa (índices dos pontos, todos no sentido anti-horário). O earcut pula
- * pontos alinhados com os vizinhos; a parede usa todos, então o triângulo que passou
- * por cima de um ponto pulado é dividido nele (sem isso a malha ficaria com fresta).
+ * Triângulos da tampa (índices dos pontos, todos no sentido anti-horário). Um triângulo
+ * com um ponto no meio de uma aresta é dividido nele (leque a partir do canto oposto),
+ * do mesmo jeito que a parede: assim cada aresta tem um par do outro lado.
  */
-function tampa(plano, furosIdx, tamanhos, earcut) {
+function tampa(plano, furosIdx, earcut, naAresta) {
   const t = earcut(plano, furosIdx, 2);
-  const tris = [];
+  const fila = [];
   for (let i = 0; i < t.length; i += 3) {
     const a = t[i], b = t[i + 1], c = t[i + 2];
     const ax = plano[a * 2], ay = plano[a * 2 + 1];
     const cruz = (plano[b * 2] - ax) * (plano[c * 2 + 1] - ay) - (plano[b * 2 + 1] - ay) * (plano[c * 2] - ax);
-    tris.push(cruz >= 0 ? [a, b, c] : [a, c, b]);
+    // triângulo achatado (três pontos alinhados): não cobre nada; a aresta do vizinho
+    // que passa pelo ponto do meio é dividida abaixo
+    if (Math.abs(cruz) < 1e-8) continue;
+    fila.push(cruz > 0 ? [a, b, c] : [a, c, b]);
   }
-  const usado = new Uint8Array(plano.length / 2);
-  for (const tr of tris) for (const v of tr) usado[v] = 1;
-  let ini = 0;
-  for (const k of tamanhos) {
-    // trechos de pontos pulados entre dois pontos usados (a ... b)
-    for (let i = 0; i < k; i++) {
-      const a = ini + i;
-      if (!usado[a] || usado[ini + ((i + 1) % k)]) continue;
-      const meio = [];
-      let j = (i + 1) % k;
-      while (!usado[ini + j] && meio.length < k) { meio.push(ini + j); j = (j + 1) % k; }
-      const b = ini + j;
-      const ti = tris.findIndex((tr) => (tr[0] === a && tr[1] === b) || (tr[1] === a && tr[2] === b) || (tr[2] === a && tr[0] === b));
-      if (ti < 0) continue;
-      const tr = tris[ti];
-      const c = tr[(tr.indexOf(b) + 1) % 3];
+  const saida = [];
+  let voltas = 0;
+  while (fila.length) {
+    const tr = fila.pop();
+    let dividiu = false;
+    for (let k = 0; k < 3 && voltas < 1e6; k++) {
+      const a = tr[k], b = tr[(k + 1) % 3], c = tr[(k + 2) % 3];
+      const meio = naAresta(a, b);
+      if (!meio.length) continue;
       const cadeia = [a, ...meio, b];
-      tris.splice(ti, 1);
-      for (let q = 0; q + 1 < cadeia.length; q++) tris.push([cadeia[q], cadeia[q + 1], c]);
-      for (const v of meio) usado[v] = 1;
+      for (let q = 0; q + 1 < cadeia.length; q++) fila.push([cadeia[q], cadeia[q + 1], c]);
+      dividiu = true;
+      voltas++;
+      break;
     }
-    ini += k;
+    if (!dividiu) saida.push(tr[0], tr[1], tr[2]);
   }
-  return tris.flat();
+  return saida;
+}
+
+/**
+ * Índice dos pontos por x: naAresta(i, j) devolve os pontos que ficam no meio do segmento
+ * i–j (alinhados, sem ser as pontas), em ordem de i para j. Os pontos vêm da grade de 1 µm
+ * das formas, então "alinhado" é conta exata (folga bem abaixo de 1 µm²).
+ */
+function indiceDeArestas(plano) {
+  const n = plano.length / 2;
+  const ordem = new Uint32Array(n);
+  for (let i = 0; i < n; i++) ordem[i] = i;
+  ordem.sort((p, q) => plano[p * 2] - plano[q * 2]);
+  const xs = new Float64Array(n);
+  for (let i = 0; i < n; i++) xs[i] = plano[ordem[i] * 2];
+  const FOLGA = 1e-7; // mm² (a grade de 1 µm dá 1e-6)
+  const PERTO = 1e-9; // mm²: o mesmo ponto
+  return (i, j) => {
+    const ax = plano[i * 2], ay = plano[i * 2 + 1], bx = plano[j * 2], by = plano[j * 2 + 1];
+    const dx = bx - ax, dy = by - ay;
+    const L2 = dx * dx + dy * dy;
+    if (L2 <= PERTO) return [];
+    const x0 = Math.min(ax, bx) - 1e-6, x1 = Math.max(ax, bx) + 1e-6;
+    const y0 = Math.min(ay, by) - 1e-6, y1 = Math.max(ay, by) + 1e-6;
+    // primeiro ponto com x >= x0 (busca binária)
+    let lo = 0, hi = n;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (xs[m] < x0) lo = m + 1; else hi = m; }
+    const achados = [];
+    for (let s = lo; s < n && xs[s] <= x1; s++) {
+      const p = ordem[s];
+      if (p === i || p === j) continue;
+      const px = plano[p * 2], py = plano[p * 2 + 1];
+      if (py < y0 || py > y1) continue;
+      const cruz = dx * (py - ay) - dy * (px - ax);
+      if (Math.abs(cruz) > FOLGA * Math.sqrt(L2)) continue;
+      const tt = ((px - ax) * dx + (py - ay) * dy) / L2;
+      const da = (px - ax) ** 2 + (py - ay) ** 2, db = (px - bx) ** 2 + (py - by) ** 2;
+      if (tt <= 0 || tt >= 1 || da <= PERTO || db <= PERTO) continue;
+      achados.push([tt, p]);
+    }
+    achados.sort((u, v) => u[0] - v[0]);
+    return achados.map((u) => u[1]);
+  };
 }
 
 /** Volume (mm³) de uma faixa de triângulos fechada. */
