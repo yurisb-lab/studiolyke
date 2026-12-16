@@ -1,55 +1,12 @@
-/* Fatiador L.Y.K.E 3D — visual e layout responsivo.
+/* Oficina (Fatiador L.Y.K.E 3D) — layout responsivo. O que todos os apps usam
+   (cores, botões, marca) fica em css/base.css, carregado antes deste.
    Computador >= 1100 px | Tablet 700–1099 px | Celular < 700 px */
 
-:root {
-  --fundo: #15171a;
-  --painel: #1c1f24;
-  --painel-2: #23272e;
-  --borda: #2e333b;
-  --texto: #e7e9ec;
-  --texto-2: #a1a8b3;
-  --texto-3: #757d89;
-  --destaque: #ff8a3d;
-  --destaque-texto: #1a0f06;
-  --ok: #5fc48a;
-  --atencao: #f2c14e;
-  --perigo: #ff6b6b;
-  --raio: 10px;
-  --toque: 44px;
-  --topo: 52px;
-  --largura-esq: 232px;
-  --largura-dir: 300px;
-  --barra: 64px;
-  --seguro-baixo: env(safe-area-inset-bottom, 0px);
-  color-scheme: dark;
-}
-
-* { box-sizing: border-box; }
-
 html, body {
-  margin: 0;
   height: 100%;
-  background: var(--fundo);
-  color: var(--texto);
-  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
-  -webkit-text-size-adjust: 100%;
   overflow: hidden;
   overscroll-behavior: none;
 }
-
-button {
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-button:focus-visible {
-  outline: 2px solid var(--destaque);
-  outline-offset: 2px;
-}
-
-svg { width: 22px; height: 22px; flex: none; }
 
 h2 {
   margin: 0 0 10px;
@@ -90,20 +47,6 @@ h3 {
   min-width: 0;
 }
 
-.marca { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.logo { display: grid; place-items: center; color: var(--texto); }
-.logo svg { width: 26px; height: 26px; }
-.nome-app { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nome-app strong { font-weight: 700; }
-.nome-app .sub { color: var(--texto-2); font-weight: 500; }
-.versao {
-  font-size: 12px;
-  color: var(--texto-3);
-  border: 1px solid var(--borda);
-  border-radius: 999px;
-  padding: 1px 8px;
-  font-variant-numeric: tabular-nums;
-}
 
 .topo-direita { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 
@@ -146,16 +89,6 @@ h3 {
 .medidor[data-nivel="perigo"] .barra > span { background: var(--perigo); }
 .medidor[data-nivel="perigo"] .texto { color: var(--perigo); }
 
-.botao-icone {
-  width: var(--toque);
-  height: var(--toque);
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: var(--raio);
-  background: transparent;
-}
-.botao-icone:hover { background: var(--painel-2); }
 
 .painel {
   background: var(--painel);
@@ -476,20 +409,6 @@ h3 {
 .vazio-sub { margin: 4px 0 0; color: var(--texto-3); font-size: 14px; }
 .vazio .botao { margin-top: 16px; }
 
-.botao {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: var(--toque);
-  padding: 0 18px;
-  border-radius: var(--raio);
-  border: 1px solid var(--borda);
-  background: var(--painel-2);
-  font-weight: 600;
-}
-.botao.principal { background: var(--destaque); color: var(--destaque-texto); border-color: transparent; }
-.botao.discreto { background: transparent; border-color: transparent; color: var(--texto-2); }
 
 .progresso {
   position: absolute;
@@ -978,10 +897,6 @@ h3 {
 
 @media (max-width: 429px) {
   .nome-app { display: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; animation: none !important; }
 }
 
 /* tamanho da peça ao abrir (etapa 1.9a) */

@@ -1,5 +1,18 @@
 # Mudanças
 
+## v0.1.10 — Etapa 1.12a: tela inicial dos apps (16/12/2026)
+
+- **Tela inicial** (o endereço de sempre): os quatro apps em cartões grandes. A **Oficina** abre; **Mapas**, **Balcão** e **Estúdio** aparecem como "em breve".
+  - **Continuar de onde parou**: quando há trabalho salvo sozinho, a tela mostra o nome, os passos e quando foi mexido; o botão reabre direto na Oficina, sem perguntar de novo.
+  - **Esperando para abrir**: lista o que outro app deixou na caixa de entrada (pronto para quando o Mapas e o Balcão chegarem).
+  - A tela é leve: não carrega o 3D nem as ferramentas; funciona sem internet como o resto.
+- **Oficina** (o editor de sempre) agora mora em `oficina.html`, igualzinha, com o botão **Apps** (quadradinhos) no canto do topo para voltar. O botão grava o trabalho antes de sair, mesmo se a última mudança foi há menos de um segundo.
+- **Caixa de entrada** entre os apps: um app guarda um modelo e o outro abre por `oficina.html?abrir=…`; depois de aberto o item sai da caixa. Itens esquecidos somem em 7 dias. A limpeza dos arquivos sem projeto não mexe na caixa.
+- App instalado: o ícone ganha o atalho **Oficina** (segurar o ícone no celular).
+- Arrumação: cores, botões e a marca do topo foram para `css/base.css`, que todos os apps vão usar (a Oficina ficou com o mesmo visual, conferido estilo por estilo).
+- Testes novos: `testes/unidade/caixa-entrada.test.mjs` (guardar, listar, abrir, tirar, vencer, limpeza não apaga) e, no `pwa.test`, as duas páginas com a versão, no service worker e no atalho, e a tela inicial sem o 3D. No navegador: tela inicial no PC de 4 GB e no S23 Ultra (uma coluna, alvos de 44 px), item da caixa abrindo na Oficina, botão Apps gravando antes de sair e "Continuar na Oficina".
+- Teste do navegador mais firme: o "F com seleção" media o tamanho antes de a câmera parar (passava ou falhava conforme a máquina); agora confere que a seleção fica no centro e ocupa boa parte da área 3D.
+
 ## v0.1.9 — Etapa 1.11c3: alisar a linha do corte (05/12/2026)
 
 - **Linha do corte** no "Recortar pela cor": a linha onde a cor muda não precisa mais seguir cada pontinho da pintura (a escadinha que deixava a face de encaixe com degraus e caroços).

@@ -18,6 +18,7 @@ import { Historico } from './core/historico.js';
 import { operacao } from './ops/index.js';
 import * as projetos from './core/projetos.js';
 import { gravarPacote } from './core/pacote.js';
+import { lerDaCaixa, tirarDaCaixa, idNoEndereco } from './core/caixa-entrada.js';
 import { GravadorZip } from './io/zip-gravar.js';
 import { renderizarHistorico, lerEditor } from './ui/painel-historico.js';
 import { renderizarProjetos } from './ui/dialogo-projetos.js';
@@ -333,10 +334,24 @@ async function iniciar() {
 
   // Pontos de restauração só valem enquanto o app está aberto.
   projetos.apagarTodosOsPontos().catch(() => {});
-  await oferecerContinuar();
+  await abrirDoEndereco();
 }
 
 function ligarBotoes() {
+  // Voltar aos apps: grava o trabalho antes de sair (o salvamento automático espera 0,7 s).
+  $('botao-apps').addEventListener('click', async (ev) => {
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button !== 0) return; // abrir em outra aba
+    ev.preventDefault();
+    const destino = ev.currentTarget.href;
+    if (estado.ocupado) {
+      avisar('Espere terminar antes de voltar aos apps.', 'aviso');
+      return;
+    }
+    if (estado.projeto && estado.malha) await salvarAgora();
+    location.href = destino;
+  });
+  window.addEventListener('pagehide', () => { if (timerSalvar) salvarAgora(); });
+
   const entrada = $('entrada-arquivo');
   // No celular o filtro por extensão às vezes esconde o .3mf; lá deixamos sem filtro.
   if (!window.matchMedia('(pointer: coarse)').matches) entrada.accept = '.stl,.obj,.3mf,.glb,.gltf,.ply,.zip,.mtl,.png,.jpg,.jpeg,.webp,.bin,.lyke';
@@ -4279,7 +4294,34 @@ async function baixarPacote(registro, modelo) {
 }
 
 /** Ao abrir o app: se ficou trabalho de antes, oferece continuar. */
-async function oferecerContinuar() {
+/**
+ * O que abrir ao entrar na Oficina:
+ * - ?abrir=<id>: um modelo que outro app deixou na caixa de entrada;
+ * - ?continuar: o rascunho (veio do "Continuar de onde parou" da tela inicial);
+ * - nada: pergunta se quer continuar o rascunho.
+ */
+async function abrirDoEndereco() {
+  const busca = new URLSearchParams(location.search);
+  const id = idNoEndereco(location.search);
+  if (busca.has('abrir') || busca.has('continuar')) {
+    // limpa o endereço: recarregar a página não abre de novo
+    history.replaceState(null, '', location.pathname + location.hash);
+  }
+  if (id) {
+    const item = await lerDaCaixa(id).catch(() => null);
+    if (!item || !item.dados) {
+      avisar('O modelo que veio do outro app não está mais na caixa de entrada.', 'aviso');
+      return;
+    }
+    const arquivo = new File([item.dados], item.nome, { type: item.tipo || '' });
+    await abrirArquivo(arquivo);
+    if (estado.malha) await tirarDaCaixa(id).catch(() => {});
+    return;
+  }
+  await oferecerContinuar({ semPerguntar: busca.has('continuar') });
+}
+
+async function oferecerContinuar({ semPerguntar = false } = {}) {
   let r;
   try {
     r = await projetos.lerRascunho();
@@ -4290,6 +4332,10 @@ async function oferecerContinuar() {
   if (!((r.passos && r.passos.length) || (r.selecoes && r.selecoes.length) || r.id)) return;
   const blob = await projetos.lerArquivo(r.base.chaveArquivo);
   if (!blob || estado.malha) return;
+  if (semPerguntar) {
+    await abrirRegistro(r);
+    return;
+  }
   const quando = new Date(r.alterado).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const n = (r.passos || []).length;
   const ok = await confirmar(

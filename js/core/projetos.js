@@ -138,7 +138,8 @@ export async function limparArquivos(manter = []) {
   }
   let apagados = 0;
   for (const k of await armazenamento.listar('arquivos')) {
-    if (!usados.has(k)) {
+    // os itens da caixa de entrada (caixa:…) esperam outro app abrir: não são sobra
+    if (!usados.has(k) && !(typeof k === 'string' && k.startsWith('caixa:'))) {
       await armazenamento.apagar('arquivos', k);
       apagados++;
     }
