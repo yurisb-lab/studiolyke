@@ -12,6 +12,7 @@ import { renderizarPainelSelecao } from './selecao.js';
 import { renderizarPainelConsertar } from './conserto-forte.js';
 import { renderizarPainelPecas } from './girar-tamanho.js';
 import { renderizarPainelCorte } from './corte.js';
+import { renderizarPainelEncaixes } from './encaixes.js';
 
 // --- painéis e medidor --------------------------------------------------------
 
@@ -19,6 +20,7 @@ export function atualizarPaineis() {
   renderizarHistorico($('conteudo-historico'), estado);
   renderizarPainelSelecao();
   renderizarPainelCorte();
+  renderizarPainelEncaixes();
   renderizarPainelPecas();
   renderizarPainelConsertar();
   renderizarModelo($('conteudo-modelo'), estado);

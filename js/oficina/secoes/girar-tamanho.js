@@ -15,6 +15,7 @@ import { executarPesada } from './recortar.js';
 import { ligarModoPecas, escolhaValida, escolherPecas, escolherTodas, faixasDaTela, objetoNoPonto, caixaVirtual, posicaoDaEscolha, avisosDaMesa, nomeDaEscolha, transformarEscolha, moverEscolha, definirPosicao, centralizarEscolha, baixarEscolha } from './pecas.js';
 import { juntarEscolha, separarEscolha, ocultosNaMalha, esconderEscolha, mostrarTodas, placaDaVista, arrumarPlacas } from './organizar.js';
 import { numero, objetoDoTriangulo, normalDoTriangulo } from './corte.js';
+import { tamanhoNoCorte, refazerCorteNoTamanho } from './encaixes.js';
 
 // --- girar, tamanho, espelhar e deitar (etapa 1.10b) -------------------------------
 
@@ -73,6 +74,14 @@ export function escalarEscolha(fatores, acao = 'tamanho') {
     avisar('Pequeno demais: a peça ficaria com menos de 0,1 mm.', 'aviso', 4000);
     return false;
   }
+  // peças de um corte com conector (2.1c): o corte é refeito no tamanho novo, para os
+  // conectores saírem no tamanho certo sem escalar a folga
+  const noCorte = tamanhoNoCorte(lista, f);
+  if (noCorte && noCorte.refazer) {
+    refazerCorteNoTamanho(noCorte.refazer.u, noCorte.refazer.f);
+    return 'corte';
+  }
+  if (noCorte && noCorte.aviso) avisar(noCorte.aviso, 'aviso', 8000);
   const extra = { fatores: f.map((x) => Math.round(x * 1e6) / 1e6) };
   if (estado.pecas.juntas || lista.length === 1) {
     const { Tvirt } = emVoltaDaEscolha(lista, (c) => escala(f, c), baseDe, { noChao: false });
@@ -99,6 +108,13 @@ export function tamanhoDoArquivo() {
   const m = estado.malha;
   const lista = escolhaValida();
   if (!lista.length) return false;
+  // peças de um corte que mudou de tamanho (2.1c): o corte volta ao tamanho de antes
+  const noCorte = tamanhoNoCorte(lista, [1, 1, 1]);
+  const escala = noCorte && noCorte.refazer && noCorte.refazer.u.passo.params.escala;
+  if (escala && Number(escala.fator) > 0 && Math.abs(escala.fator - 1) > 1e-9) {
+    refazerCorteNoTamanho(noCorte.refazer.u, 1 / Number(escala.fator));
+    return 'corte';
+  }
   const lineares = lista.map((io) => (m.objetos[io].matriz ? semEscala(m.objetos[io].matriz) : [1, 0, 0, 0, 1, 0, 0, 0, 1]));
   const igual = (L) => L.every((v, k) => Math.abs(v - [1, 0, 0, 0, 1, 0, 0, 0, 1][k]) < 1e-6);
   if (lineares.every(igual)) { avisar('Já está no tamanho do arquivo.', 'info', 2500); return false; }
@@ -131,8 +147,8 @@ export function caberNaMesa() {
   estado.pecas.juntas = true; // caber é sempre o conjunto
   const ok = escalarEscolha([f, f, f], 'caber');
   estado.pecas.juntas = juntas;
-  if (ok) {
-    // e vai para o centro da placa, para não sobrar pedaço para fora
+  if (ok === true) {
+    // e vai para o centro da placa (o corte refeito já arruma as peças sozinho), para não sobrar pedaço para fora
     const p = posicaoDaEscolha();
     if (p) moverEscolha([IMPRESSORA.mesaX / 2 - p.x, IMPRESSORA.mesaY / 2 - p.y, 0], 'centralizar');
   }

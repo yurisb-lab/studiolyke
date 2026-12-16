@@ -3,7 +3,7 @@
 // a cópia guardada quando estiver sem internet.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.13'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.1.16'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.2'; // idem
 const CACHE_APP = `fatiador-app-${VERSAO}-balcao-${VERSAO_BALCAO}`;
 const CACHE_CDN = 'fatiador-cdn';
@@ -32,6 +32,7 @@ const ARQUIVOS_APP = [
   'js/oficina/secoes/consertar.js',
   'js/oficina/secoes/conserto-forte.js',
   'js/oficina/secoes/corte.js',
+  'js/oficina/secoes/encaixes.js',
   'js/oficina/secoes/exportar.js',
   'js/oficina/secoes/girar-tamanho.js',
   'js/oficina/secoes/historico.js',
@@ -49,6 +50,7 @@ const ARQUIVOS_APP = [
   'js/base/cor-suave.js',
   'js/oficina/nucleo/diagnostico.js',
   'js/oficina/nucleo/corte.js',
+  'js/oficina/nucleo/encaixes.js',
   'js/base/historico.js',
   'js/base/malha.js',
   'js/oficina/nucleo/membrana.js',
@@ -85,6 +87,7 @@ const ARQUIVOS_APP = [
   'js/base/mesa/adicionar.js',
   'js/oficina/ops/consertar.js',
   'js/oficina/ops/cortar.js',
+  'js/oficina/ops/conectores.js',
   'js/base/mesa/escalar.js',
   'js/base/mesa/filamento.js',
   'js/oficina/ops/fundir.js',
@@ -113,6 +116,7 @@ const ARQUIVOS_APP = [
   'js/base/ui/painel-historico.js',
   'js/oficina/ui/painel-selecao.js',
   'js/oficina/ui/painel-corte.js',
+  'js/oficina/ui/painel-encaixes.js',
   'js/oficina/ui/painel-consertar.js',
   'js/base/ui/painel-pecas.js',
   'js/base/ui/paineis.js',

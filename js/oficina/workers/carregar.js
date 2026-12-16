@@ -233,7 +233,7 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
       atualizarResumo(malha);
     }
   }
-  let resultado = { falhas: [], voltas: [] };
+  let resultado = { falhas: [], voltas: [], paineis: [] };
   if (receitas && receitas.length) {
     await carregarBibliotecasDasOperacoes(receitas);
     const lidos = await lerAnexos(id, receitas, anexos, { limiteTextura, ladoTextura });
@@ -252,7 +252,7 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
   const diagnostico = conferir && malha.indices.length / 3 <= conferir ? await conferirMalha(id, malha) : null;
   postMessage({
     id, tipo: 'pronto', malha, tela, caixa,
-    falhas: resultado.falhas, voltas: resultado.voltas,
+    falhas: resultado.falhas, voltas: resultado.voltas, paineis: resultado.paineis,
     projeto, modelo: modeloDoPacote, anexos: anexosDoPacote, diagnostico,
   }, [...new Set([...transferiveis(malha, tela), ...transferiveisDasVoltas(resultado.voltas), ...transferiveisDoDiagnostico(diagnostico)])]);
 }

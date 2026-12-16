@@ -1770,16 +1770,19 @@ async function principal() {
       const camB = await camera(pagina);
       confere(r.valor > antes + 1 && dist(camA.p, camB.p) < 1e-6, `arrastar a alça sobe o plano (${(r.valor - antes).toFixed(1)} mm) sem girar a vista`);
       await pagina.screenshot({ path: join(RESULTADOS, 'corte-plano-pc.png') });
-      // volta para Z = 20,3 e corta com pino (Enter)
+      // volta para Z = 20,3 e corta com o conector padrão, o biscoito (Enter): a perna
+      // (Ø12) é fina para o biscoito, então vai pino e avisa
       await pagina.evaluate(() => { const f = window.__fatiador; f.corte.mover(20.3 - f.estado.corte.valor); });
-      await pagina.click('#corte-pino');
+      confere(await pagina.getAttribute('#conteudo-corte [data-corte-conector="biscoito"]', 'aria-pressed') === 'true' && await pagina.locator('#corte-biscoito-comprimento').count() === 1,
+        'conector padrão: biscoito (com o comprimento automático)');
       const t0 = Date.now();
       await pagina.keyboard.press('Enter');
       await esperarLivre(pagina);
       r = await resumoCorte(pagina);
       confere(r.objetos.length === 3 && r.fechados.every(Boolean) && r.passos.endsWith('cortar'),
         `Enter corta (${Date.now() - t0} ms): 2 partes + 1 pino, todos fechados, no histórico`, JSON.stringify(r));
-      confere(r.objetos[2].startsWith('Pino Ø5'), `pino solto (${r.objetos[2]})`);
+      confere(r.objetos[2].startsWith('Pino Ø5'), `pino solto no lugar do biscoito (${r.objetos[2]})`);
+      confere(/biscoito não coube: usei pino/.test(await pagina.textContent('#avisos')), 'avisa que o biscoito não coube');
       confere(/Cortado/.test(await pagina.textContent('#avisos')), 'aviso de "Cortado" na tela');
       await pagina.screenshot({ path: join(RESULTADOS, 'corte-feito-pc.png') });
       await pagina.waitForFunction(() => window.__fatiador.estado.historico.pontos.size > 0, null, { timeout: 30000 });
@@ -1799,8 +1802,8 @@ async function principal() {
       r = await resumoCorte(pagina);
       const rotulo = await pagina.evaluate(() => window.__fatiador.estado.historico.passos[0].rotulo);
       confere(r.objetos.length === 3 && r.fechados.every(Boolean) && /Z = 25,3 mm/.test(rotulo), `editar o passo move o plano 5 mm ("${rotulo}")`);
-      // comando: "2 partes em x" numa peça (agora sem pino)
-      await pagina.click('#corte-pino');
+      // comando: "2 partes em x" numa peça (agora sem conector)
+      await pagina.click('#conteudo-corte [data-corte-conector="nenhum"]');
       await pagina.selectOption('#corte-objeto', '0');
       await pagina.fill('#corte-comando', '2 partes em x');
       await pagina.press('#corte-comando', 'Enter');
@@ -1816,6 +1819,18 @@ async function principal() {
       await conferirXml(pagina, baixado.buffer, 'corte');
       const volta = await ler3mf(baixado.buffer, JSZip);
       confere(volta.objetos.length === 4, `3MF exportado com as partes e o pino (${volta.objetos.map((o) => o.nome).join(', ')})`);
+      // biscoito em arco (2.1a): esfera de Ø40 cortada ao meio
+      await abrirModelo(pagina, arq.esferaStl);
+      await pagina.click('#conteudo-corte [data-corte-comando="metade"]');
+      await pagina.waitForTimeout(150);
+      await pagina.click('#conteudo-corte [data-corte-conector="biscoito"]');
+      await pagina.click('#conteudo-corte [data-corte-aplicar]');
+      await esperarLivre(pagina);
+      r = await resumoCorte(pagina);
+      confere(r.objetos.length === 3 && r.fechados.every(Boolean) && /^Biscoito \d+ × 3 mm$/.test(r.objetos[2]),
+        `biscoito: esfera cortada ao meio, 2 partes + biscoito solto, fechados (${r.objetos.join(', ')})`, JSON.stringify(r));
+      confere(/1 biscoito/.test(await pagina.textContent('#avisos')), 'aviso conta o biscoito');
+      await pagina.screenshot({ path: join(RESULTADOS, 'corte-biscoito-pc.png') });
       await pagina.keyboard.press('Escape');
       r = await resumoCorte(pagina);
       confere(!r.ativo && r.naTela === 0, 'Esc sai do corte');
@@ -1879,7 +1894,201 @@ async function principal() {
       await pg.locator('#barra-corte [data-corte-aplicar]').tap();
       await esperarLivre(pg);
       r = await resumoCorte(pg);
-      confere(r.objetos.length === 2 && r.fechados.every(Boolean), 'S23: ✂ na barrinha corta', JSON.stringify(r.objetos));
+      confere(r.objetos.length === 3 && r.fechados.every(Boolean) && /^Pino/.test(r.objetos[2]), 'S23: ✂ na barrinha corta (com o pino no lugar do biscoito, que não cabe na perna)', JSON.stringify(r.objetos));
+      confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
+    // ---------------- conectores do corte (2.1b) e tamanho depois do corte (2.1c) ----------------
+    console.log('\n[conectores do corte]');
+    if (rodar('conectores')) {
+      const estadoEncaixes = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, h = f.estado.historico, m = f.estado.malha;
+        const passo = [...h.passos.slice(0, h.posicao)].reverse().find((p) => p.tipo === 'cortar');
+        const lados = new Map();
+        const fechados = m.objetos.map((o) => {
+          lados.clear();
+          for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+            for (let e = 0; e < 3; e++) { const k = m.indices[t * 3 + e] + ',' + m.indices[t * 3 + (e + 1) % 3]; lados.set(k, (lados.get(k) || 0) + 1); }
+          }
+          for (const [k, n] of lados) { const [a, b] = k.split(','); if (n !== 1 || lados.get(b + ',' + a) !== 1) return false; }
+          return true;
+        });
+        return {
+          objetos: m.objetos.map((o) => o.nome), fechados,
+          passos: h.passos.length, rotulo: passo && passo.rotulo,
+          manual: !!(passo && Array.isArray(passo.params.conectores)),
+          lista: passo && passo.params.conectores, painel: passo && passo.painel && passo.painel.conectores,
+          naTela: document.querySelectorAll('#desenho-encaixes [data-conector]').length,
+          itens: document.querySelectorAll('#conteudo-encaixes [data-encaixe-escolher]').length,
+          visivel: !document.getElementById('conteudo-encaixes').hidden,
+        };
+      });
+      const centroDo = (pg, n) => pg.evaluate((n) => {
+        const b = document.querySelector(`#desenho-encaixes [data-conector="${n}"] .forma`).getBoundingClientRect();
+        return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+      }, n);
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, arq.esferaStl);
+      await pagina.keyboard.press('c');
+      await pagina.click('#conteudo-corte [data-corte-comando="metade"]');
+      await pagina.waitForTimeout(150);
+      await pagina.click('#conteudo-corte [data-corte-conector="biscoito"]');
+      await pagina.click('#conteudo-corte [data-corte-aplicar]');
+      await esperarLivre(pagina);
+      let r = await estadoEncaixes(pagina);
+      confere(r.visivel && r.naTela === 1 && r.itens === 1 && !r.manual && /Biscoito/.test(r.objetos[2]),
+        'depois do corte, o painel mostra a face com o biscoito número 1', JSON.stringify(r));
+      await pagina.locator('#desenho-encaixes').scrollIntoViewIfNeeded();
+      await pagina.screenshot({ path: join(RESULTADOS, 'conectores-painel-pc.png') });
+      // arrastar o 1 com o mouse: vai para o lado (o corte é refeito com a lista)
+      const x0 = r.painel[0].x, y0 = r.painel[0].y;
+      let c = await centroDo(pagina, 1);
+      await pagina.mouse.move(c.x, c.y);
+      await pagina.mouse.down();
+      for (let k = 1; k <= 6; k++) await pagina.mouse.move(c.x + k, c.y); // de través (o comprimento é em pé), uns 2 mm
+      await pagina.mouse.up();
+      await esperarLivre(pagina);
+      r = await estadoEncaixes(pagina);
+      const andou = Math.hypot(r.painel[0].x - x0, r.painel[0].y - y0);
+      confere(r.manual && r.lista.length === 1 && andou > 1 && r.painel[0].cabe && r.fechados.every(Boolean) && r.passos === 1 && /1 conector à mão/.test(r.rotulo),
+        `arrastar o biscoito no desenho muda o lugar (${andou.toFixed(1)} mm) e refaz o corte, no mesmo passo do histórico`, JSON.stringify(r));
+      // escolher o 1, trocar para pino, girar não aparece no pino
+      await pagina.click('#conteudo-encaixes [data-encaixe-escolher="1"]');
+      confere(await pagina.locator('#ajustes-encaixe').count() === 1, 'tocar no item mostra os ajustes do conector');
+      await pagina.click('#ajustes-encaixe [data-encaixe-girar="90"]');
+      await esperarLivre(pagina);
+      r = await estadoEncaixes(pagina);
+      confere(Math.abs(r.lista[0].ang - Math.PI / 2) < 1e-3 && r.painel[0].ang === r.lista[0].ang && r.fechados.every(Boolean), `girar 90° o biscoito (${r.painel[0].cabe ? 'cabe' : 'agora não cabe: fica vermelho'})`, JSON.stringify(r.painel));
+      await pagina.click('#ajustes-encaixe [data-encaixe-tipo="pino"]');
+      await esperarLivre(pagina);
+      r = await estadoEncaixes(pagina);
+      confere(r.lista[0].tipo === 'pino' && r.objetos.some((o) => /^Pino Ø5/.test(o)) && r.fechados.every(Boolean), 'trocar o 1 para pino', JSON.stringify(r.objetos));
+      // pôr mais um e tirar
+      await pagina.click('#conteudo-encaixes [data-encaixe-por]');
+      await esperarLivre(pagina);
+      r = await estadoEncaixes(pagina);
+      confere(r.lista.length === 2 && r.naTela === 2 && r.painel.every((x) => x.cabe) && r.objetos.length === 4 && r.fechados.every(Boolean), `"＋ Pôr conector" acha um lugar livre (${r.objetos.join(', ')})`, JSON.stringify(r.painel));
+      await pagina.click('#ajustes-encaixe [data-encaixe-tirar]');
+      await esperarLivre(pagina);
+      r = await estadoEncaixes(pagina);
+      confere(r.lista.length === 1 && r.objetos.length === 3, 'tirar um conector', JSON.stringify(r.objetos));
+      // arrastar para a borda: fica vermelho e de fora, com aviso
+      c = await centroDo(pagina, 1);
+      const caixa = await pagina.locator('#desenho-encaixes .face').boundingBox();
+      await pagina.mouse.move(c.x, c.y);
+      await pagina.mouse.down();
+      await pagina.mouse.move((c.x + caixa.x + caixa.width) / 2, c.y, { steps: 3 });
+      await pagina.mouse.move(caixa.x + caixa.width - 2, c.y, { steps: 3 });
+      const vermelho = await pagina.evaluate(() => document.querySelector('#desenho-encaixes [data-conector="1"]').classList.contains('ruim'));
+      await pagina.mouse.up();
+      await esperarLivre(pagina);
+      r = await estadoEncaixes(pagina);
+      confere(vermelho && !r.painel[0].cabe && r.objetos.length === 2 && /não coube/.test(await pagina.textContent('#conteudo-encaixes')) && /não coube/.test(await pagina.textContent('#avisos')),
+        'arrastado para a borda: fica vermelho, de fora, e avisa', JSON.stringify(r.painel));
+      // automático de novo
+      await pagina.click('#conteudo-encaixes [data-encaixe-auto]');
+      await esperarLivre(pagina);
+      r = await estadoEncaixes(pagina);
+      confere(!r.manual && r.painel.length === 1 && r.painel[0].tipo === 'biscoito' && r.objetos.length === 3, '"Automático" volta ao biscoito escolhido sozinho', JSON.stringify(r));
+      // o painel continua depois de desfazer e refazer
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
+      r = await estadoEncaixes(pagina);
+      confere(!r.visivel, 'desfeito o corte, o painel some');
+      await pagina.keyboard.press('Control+y');
+      await esperarLivre(pagina);
+      r = await estadoEncaixes(pagina);
+      confere(r.visivel && r.naTela === 1, 'refeito, o painel volta');
+      // 2.1c: mudar o tamanho das peças cortadas refaz o corte (conector no tamanho certo)
+      const medidaDoSolto = () => pagina.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha;
+        const io = m.objetos.findIndex((o) => /^(Biscoito|Pino)/.test(o.nome));
+        const o = m.objetos[io];
+        const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+        for (let t = o.primeiroTriangulo * 3; t < (o.primeiroTriangulo + o.numTriangulos) * 3; t++) {
+          const v = m.indices[t] * 3;
+          for (let e = 0; e < 3; e++) { lo[e] = Math.min(lo[e], m.posicoes[v + e]); hi[e] = Math.max(hi[e], m.posicoes[v + e]); }
+        }
+        const h = f.estado.historico;
+        const passo = [...h.passos.slice(0, h.posicao)].reverse().find((p) => p.tipo === 'cortar');
+        return { nome: o.nome, medidas: [0, 1, 2].map((e) => Math.round((hi[e] - lo[e]) * 1000) / 1000).sort((a, b) => a - b), escala: passo.params.escala || null, rotulo: passo.rotulo, passos: h.passos.length, objetos: m.objetos.length };
+      });
+      const antes = await medidaDoSolto();
+      await pagina.evaluate(() => { window.__fatiador.pecas.ligar(true); window.__fatiador.pecas.todas(); });
+      await pagina.waitForTimeout(150);
+      await pagina.click('[data-pecas-escala="150"]');
+      await esperarLivre(pagina);
+      let depois = await medidaDoSolto();
+      r = await estadoEncaixes(pagina);
+      confere(depois.escala && depois.escala.fator === 1.5 && depois.passos === antes.passos && /tamanho 150 %/.test(depois.rotulo) && r.fechados.every(Boolean)
+        && /Corte refeito no tamanho novo/.test(await pagina.textContent('#avisos')),
+      'tamanho 150 % nas peças cortadas: o corte é refeito no tamanho novo, no mesmo passo', JSON.stringify(depois));
+      // o biscoito é escolhido de novo no tamanho final (pode ficar maior), mas sai com as
+      // medidas do próprio nome: espessura 3 mm, nada escalado
+      const nominal = (d) => { const [C, t] = d.nome.match(/(\d+) × (\d+)/).slice(1).map(Number); return [t, C / 2, C]; };
+      confere(/^Biscoito/.test(depois.nome) && depois.medidas.every((x, e) => Math.abs(x - nominal(depois)[e]) < 1e-3) && antes.medidas.every((x, e) => Math.abs(x - nominal(antes)[e]) < 1e-3),
+        `o conector sai no tamanho certo, sem escalar (${antes.nome} → ${depois.nome})`, JSON.stringify([antes, depois]));
+      await pagina.evaluate(() => window.__fatiador.pecas.todas());
+      await pagina.waitForTimeout(100);
+      await pagina.click('[data-pecas-escala="100"]');
+      await esperarLivre(pagina);
+      depois = await medidaDoSolto();
+      confere(!depois.escala && !/tamanho/.test(depois.rotulo) && depois.nome === antes.nome && depois.medidas.every((x, e) => Math.abs(x - antes.medidas[e]) < 1e-3), '100 %: o corte volta ao tamanho de antes', JSON.stringify(depois));
+      await pagina.evaluate(() => window.__fatiador.pecas.ligar(false));
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+
+      // ---- S23: arrastar com o dedo, alvos de 44 px ----
+      const cel = await abrirApp(navegador, base, APARELHOS.s23);
+      const pg = cel.pagina;
+      await abrirModelo(pg, arq.esferaStl);
+      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await pg.waitForTimeout(400);
+      await pg.locator('#conteudo-corte [data-corte-comando="metade"]').tap();
+      await pg.waitForTimeout(300);
+      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await pg.waitForTimeout(400);
+      await pg.locator('#conteudo-corte [data-corte-conector="biscoito"]').tap();
+      await pg.locator('#conteudo-corte [data-corte-aplicar]').tap();
+      await esperarLivre(pg);
+      if (!(await visivelNaTela(pg, '#painel-ferramentas'))) {
+        await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+        await pg.waitForTimeout(400);
+      }
+      await pg.locator('#desenho-encaixes').scrollIntoViewIfNeeded();
+      await pg.waitForTimeout(200);
+      r = await estadoEncaixes(pg);
+      const xa = r.painel[0].x, ya = r.painel[0].y;
+      const cc = await centroDo(pg, 1);
+      const cdp = await pg.context().newCDPSession(pg);
+      await arrastarDedos(cdp, [[cc.x, cc.y]], [[cc.x + 8, cc.y]]);
+      await esperarLivre(pg);
+      r = await estadoEncaixes(pg);
+      confere(r.manual && Math.hypot(r.painel[0].x - xa, r.painel[0].y - ya) > 1 && r.fechados.every(Boolean), 'S23: arrastar o biscoito com o dedo', JSON.stringify(r.painel));
+      await pg.locator('#desenho-encaixes').scrollIntoViewIfNeeded();
+      await pg.locator('#conteudo-encaixes [data-encaixe-escolher="1"]').tap();
+      await pg.waitForTimeout(200);
+      const pequenos = await pg.evaluate(() => {
+        const ruins = [];
+        for (const el of document.querySelectorAll('#conteudo-encaixes button, #conteudo-encaixes input')) {
+          const b = el.getBoundingClientRect();
+          if (b.width && b.height && (b.width < 43.5 || b.height < 43.5)) ruins.push(`${el.textContent.trim().slice(0, 20)} ${Math.round(b.width)}x${Math.round(b.height)}`);
+        }
+        return ruins;
+      });
+      confere(pequenos.length === 0, 'S23: botões do painel de conectores com 44 px', pequenos.join(', '));
+      await pg.screenshot({ path: join(RESULTADOS, 'conectores-celular.png') });
+      // 2.1c no S23: 80 % nas peças cortadas refaz o corte com os conectores postos à mão
+      await pg.evaluate(() => { window.__fatiador.pecas.ligar(true); window.__fatiador.pecas.todas(); window.__fatiador.pecas.escalar([0.8, 0.8, 0.8]); });
+      await esperarLivre(pg);
+      const s23 = await pg.evaluate(() => {
+        const h = window.__fatiador.estado.historico;
+        const passo = [...h.passos.slice(0, h.posicao)].reverse().find((p) => p.tipo === 'cortar');
+        return { escala: passo.params.escala, manual: Array.isArray(passo.params.conectores), cabe: passo.painel.conectores.map((c) => c.cabe) };
+      });
+      r = await estadoEncaixes(pg);
+      confere(s23.escala && s23.escala.fator === 0.8 && s23.manual && r.fechados.every(Boolean), 'S23: tamanho 80 % refaz o corte com os conectores postos à mão', JSON.stringify(s23));
       confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
       await cel.contexto.close();
     }

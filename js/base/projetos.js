@@ -5,7 +5,7 @@
 // Registro de um projeto (coleção "projetos"):
 //   { id, nome, criado, alterado, versaoApp,
 //     base: { nome, tamanho, chaveArquivo, simplificarPara, textura },   (arquivo original; textura = { limite, lado } dos modelos com textura)
-//     passos: [{ id, tipo, params, rotulo, quando }], posicao,   (receitas, ver historico.js)
+//     passos: [{ id, tipo, params, rotulo, quando, painel? }], posicao,   (receitas, ver historico.js)
 //     selecoes: [{ nome, selecao }], selecaoAtual,               (seleções compactas)
 //     vista: { posicao: [x,y,z], alvo: [x,y,z] } }
 // O original fica na coleção "arquivos" (Blob), pela chave; vários registros podem

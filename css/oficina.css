@@ -737,6 +737,9 @@ h3 {
 .ajustes-pino { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ajustes-pino .campo-mm { grid-column: auto; }
 .ajustes-pino .campo-mm input { width: 62px; }
+.ajustes-pino .dica { flex-basis: 100%; }
+.ajustes-pino #corte-biscoito-comprimento { width: 72px; }
+.campo-rotulo { font-size: 13px; color: var(--texto-2); margin-top: 4px; }
 .campo-mm .pre { color: var(--texto-2); }
 .segmentos.pequenos { flex: 1; min-width: 140px; }
 .segmentos.pequenos .segmento { min-height: 36px; }
@@ -1098,3 +1101,36 @@ h3 {
 .aviso-malha.previa { border-color: color-mix(in srgb, var(--ok) 50%, var(--borda)); }
 .aviso-malha .segmentos { display: inline-grid; grid-template-columns: 1fr 1fr; min-width: 160px; }
 @media (pointer: coarse) { .aviso-malha .linha-botoes .botao { min-height: var(--toque); } }
+
+/* ---------- conectores do corte (etapa 2.1b) ---------- */
+.encaixes { display: grid; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--borda); }
+.encaixes h3 { margin: 0; }
+.encaixes .dica { margin: 0; }
+.desenho-encaixes {
+  width: 100%; height: auto; max-height: 260px; aspect-ratio: 4 / 3;
+  background: var(--fundo); border: 1px solid var(--borda); border-radius: var(--raio);
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.desenho-encaixes .face { fill: #3a414b; stroke: var(--texto-3); stroke-width: 0.3; vector-effect: non-scaling-stroke; }
+.desenho-encaixes .conector { cursor: grab; outline: none; }
+.desenho-encaixes .conector.arrastando { cursor: grabbing; }
+.desenho-encaixes .forma > * { fill: rgba(255, 138, 61, 0.35); stroke: var(--destaque); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.desenho-encaixes .conector.escolhido .forma > *,
+.desenho-encaixes .conector:focus-visible .forma > * { fill: rgba(255, 138, 61, 0.7); stroke: #fff; }
+.desenho-encaixes .conector.ruim .forma > * { fill: rgba(255, 107, 107, 0.45); stroke: var(--perigo); }
+.desenho-encaixes text { fill: #fff; text-anchor: middle; font-weight: 700; pointer-events: none; paint-order: stroke; stroke: rgba(0, 0, 0, 0.6); stroke-width: 0.4px; }
+.lista-encaixes { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.item-encaixe { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; min-height: 36px; }
+.item-encaixe .num { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--destaque); color: var(--destaque-texto); font-weight: 700; font-size: 12px; }
+.item-encaixe small { display: block; color: var(--perigo); font-size: 12px; }
+.item-encaixe.ruim .num { background: var(--perigo); }
+.item-encaixe.ativo { border-color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); }
+.ajustes-encaixe { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ajustes-encaixe .segmentos { flex-basis: 100%; }
+.ajustes-encaixe .campo-mm input { width: 62px; }
+.botoes-encaixe { display: flex; gap: 6px; flex-wrap: wrap; }
+.botoes-encaixe .botao { flex: 1; }
+@media (pointer: coarse) {
+  .item-encaixe { min-height: var(--toque); }
+  .ajustes-encaixe .botao, .botoes-encaixe .botao { min-height: var(--toque); }
+}

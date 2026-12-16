@@ -5,7 +5,8 @@
 // Receita: { fator, antes (maior medida antes, mm), depois (maior medida pedida, mm) }
 // Cada objeto cresce/encolhe em volta do centro da base dele (a peça continua no lugar,
 // apoiada na mesa). Operação pesada: roda no worker e refaz a tela.
-// (Os conectores das próximas fases são regerados no tamanho final, sem escalar a folga.)
+// (Peças cortadas com conector, no modo Peças: a Oficina refaz o corte no tamanho novo,
+// etapa 2.1c, e os conectores saem no tamanho final, sem escalar a folga.)
 
 const fmt = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 

@@ -1,0 +1,141 @@
+// Painel "Conectores do corte" (etapa 2.1b): o desenho da face cortada com os
+// conectores numerados (arrastar com o mouse, o dedo ou a S Pen), a lista e os
+// ajustes do conector escolhido.
+
+import { boca, nomeDoConector, MOTIVOS, COMPRIMENTO_BISCOITO, DIAMETRO_PINO } from '../nucleo/encaixes.js';
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
+const segmento = (grupo, valor, atual, texto, titulo = '') => `<button type="button" class="segmento${valor === atual ? ' ativo' : ''}" data-${grupo}="${valor}" aria-pressed="${valor === atual}"${titulo ? ` title="${esc(titulo)}"` : ''}>${texto}</button>`;
+
+/**
+ * Vista da face: o plano visto de frente (do lado de cima do corte), com "para cima"
+ * no Z do mundo quando o corte é em pé e no Y quando é deitado.
+ * Devolve { paraTela(x, y) → [X, Y], doTela(X, Y) → [x, y] } (Y da tela para baixo).
+ */
+export function vistaDaFace(normal, base) {
+  const n = normal;
+  const l = Math.hypot(n[0], n[1], n[2]) || 1;
+  const w = [n[0] / l, n[1] / l, n[2] / l];
+  const ref = Math.abs(w[2]) < 0.9 ? [0, 0, 1] : [0, 1, 0];
+  const d = ref[0] * w[0] + ref[1] * w[1] + ref[2] * w[2];
+  let cima = [ref[0] - d * w[0], ref[1] - d * w[1], ref[2] - d * w[2]];
+  const lc = Math.hypot(...cima) || 1;
+  cima = cima.map((x) => x / lc);
+  const direita = [cima[1] * w[2] - cima[2] * w[1], cima[2] * w[0] - cima[0] * w[2], cima[0] * w[1] - cima[1] * w[0]];
+  const pt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const { u, v } = base;
+  // (x, y) no plano → (direita, cima)
+  const ru = pt(u, direita), rv = pt(v, direita), cu = pt(u, cima), cv = pt(v, cima);
+  return {
+    paraTela: (x, y) => [x * ru + y * rv, -(x * cu + y * cv)],
+    doTela: (X, Y) => {
+      const a = X, b = -Y; // a = x·ru + y·rv, b = x·cu + y·cv
+      const det = ru * cv - rv * cu || 1;
+      return [(a * cv - b * rv) / det, (ru * b - cu * a) / det];
+    },
+    // ângulo do comprimento na tela (graus, sentido da tela)
+    anguloNaTela: (ang) => {
+      const ex = Math.cos(ang), ey = Math.sin(ang);
+      return (Math.atan2(-(ex * cu + ey * cv), ex * ru + ey * rv) * 180) / Math.PI;
+    },
+  };
+}
+
+/** Caminho SVG das regiões (contorno e furos, regra par-ímpar). */
+function caminho(regioes, vista) {
+  const partes = [];
+  for (const r of regioes) {
+    for (const l of [r.fora, ...r.furos]) {
+      const xy = l.xy;
+      let d = '';
+      for (let i = 0; i < xy.length; i += 2) {
+        const [X, Y] = vista.paraTela(xy[i], xy[i + 1]);
+        d += `${i ? 'L' : 'M'}${X.toFixed(2)} ${Y.toFixed(2)}`;
+      }
+      partes.push(`${d}Z`);
+    }
+  }
+  return partes.join('');
+}
+
+/** Desenho de um conector (grupo SVG), na posição da tela. */
+export function desenhoDoConector(c, vista, { escolhido = false, problema = null } = {}) {
+  const [X, Y] = vista.paraTela(c.x, c.y);
+  const { a, b } = boca(c);
+  const giro = c.tipo === 'pino' ? 0 : vista.anguloNaTela(c.ang);
+  const forma = c.tipo === 'pino'
+    ? `<circle r="${a.toFixed(2)}"></circle>`
+    : `<rect x="${(-a).toFixed(2)}" y="${(-b).toFixed(2)}" width="${(2 * a).toFixed(2)}" height="${(2 * b).toFixed(2)}" rx="${Math.min(b, 1).toFixed(2)}"></rect>`;
+  const texto = Math.max(2.2, Math.min(5, a * 0.5));
+  return `<g class="conector${escolhido ? ' escolhido' : ''}${problema ? ' ruim' : ''}" data-conector="${c.n}" transform="translate(${X.toFixed(2)} ${Y.toFixed(2)})" tabindex="0" role="button" aria-label="Conector ${c.n}: ${esc(nomeDoConector(c))}${problema ? ` (${esc(MOTIVOS[problema] || problema)})` : ''}">
+    <g class="forma" transform="rotate(${giro.toFixed(2)})">${forma}</g>
+    <text y="${(texto * 0.36).toFixed(2)}" font-size="${texto.toFixed(2)}">${c.n}</text>
+  </g>`;
+}
+
+/**
+ * @param {HTMLElement} el
+ * @param {{ painel, plano, escolhido, base, ocupado }} s — painel do passo do corte (ou null)
+ */
+export function renderizarEncaixes(el, s) {
+  const p = s.painel;
+  if (!p || !p.planos || !p.planos.length) {
+    el.innerHTML = '';
+    el.hidden = true;
+    return;
+  }
+  el.hidden = false;
+  const ip = Math.min(s.plano || 0, p.planos.length - 1);
+  const pl = p.planos[ip];
+  const vista = vistaDaFace(pl.normal, s.base(pl.normal));
+  // caixa do desenho
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const r of pl.regioes) {
+    const xy = r.fora.xy;
+    for (let i = 0; i < xy.length; i += 2) {
+      const [X, Y] = vista.paraTela(xy[i], xy[i + 1]);
+      x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y);
+    }
+  }
+  if (!Number.isFinite(x0)) { x0 = -10; y0 = -10; x1 = 10; y1 = 10; }
+  const m = Math.max(3, 0.06 * Math.max(x1 - x0, y1 - y0));
+  const vb = [x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m];
+  const meus = p.conectores.filter((c) => c.plano === ip);
+  const sel = p.conectores.find((c) => c.n === s.escolhido) || null;
+  const planos = p.planos.length > 1 ? `<div class="segmentos pequenos" role="group" aria-label="Qual corte">
+      ${p.planos.map((_, i) => segmento('encaixe-plano', String(i), String(ip), `Corte ${i + 1}`)).join('')}
+    </div>` : '';
+  const lista = p.conectores.length ? `<ol class="lista-encaixes">
+      ${p.conectores.map((c) => `<li><button type="button" class="botao item-encaixe${c.n === s.escolhido ? ' ativo' : ''}${c.cabe ? '' : ' ruim'}" data-encaixe-escolher="${c.n}" aria-pressed="${c.n === s.escolhido}">
+        <span class="num">${c.n}</span><span>${esc(nomeDoConector(c))}${p.planos.length > 1 ? ` · corte ${c.plano + 1}` : ''}${c.cabe ? '' : `<small>não coube: ${esc(MOTIVOS[c.motivo] || c.motivo || '')}</small>`}</span>
+      </button></li>`).join('')}
+    </ol>` : '<p class="dica">Nenhum conector neste corte.</p>';
+  const ajustes = sel ? `<div class="ajustes-encaixe" id="ajustes-encaixe" data-n="${sel.n}">
+      <div class="segmentos pequenos" role="group" aria-label="Tipo do conector ${sel.n}">
+        ${segmento('encaixe-tipo', 'biscoito', sel.tipo, 'Biscoito')}
+        ${segmento('encaixe-tipo', 'pino', sel.tipo, 'Pino')}
+      </div>
+      ${sel.tipo === 'pino'
+        ? `<label class="campo-mm" title="Diâmetro do pino"><span class="pre">Ø</span><input type="number" id="encaixe-tamanho" min="${DIAMETRO_PINO[0]}" max="${DIAMETRO_PINO[1]}" step="0.5" value="${sel.D}" inputmode="decimal"><span>mm</span></label>`
+        : `<label class="campo-mm" title="Comprimento do biscoito"><span class="pre">↔</span><input type="number" id="encaixe-tamanho" min="${COMPRIMENTO_BISCOITO[0]}" max="${COMPRIMENTO_BISCOITO[1]}" step="1" value="${sel.C}" inputmode="decimal"><span>mm</span></label>
+        <button type="button" class="botao" data-encaixe-girar="-15" title="Girar 15° para a esquerda" aria-label="Girar 15° para a esquerda">↺ 15°</button>
+        <button type="button" class="botao" data-encaixe-girar="15" title="Girar 15° para a direita" aria-label="Girar 15° para a direita">↻ 15°</button>
+        <button type="button" class="botao" data-encaixe-girar="90" title="Girar 90°">↻ 90°</button>`}
+      <button type="button" class="botao discreto" data-encaixe-tirar>Tirar o ${sel.n}</button>
+    </div>` : '';
+  el.innerHTML = `
+    <h3>Conectores do corte</h3>
+    <p class="dica">${p.manual ? 'Postos à mão.' : 'Escolhidos sozinhos.'} Arraste um conector no desenho para mudar de lugar; toque para escolher. A face aparece vista de cima do corte.</p>
+    ${planos}
+    <svg class="desenho-encaixes" id="desenho-encaixes" data-plano="${ip}" viewBox="${vb.map((x) => x.toFixed(2)).join(' ')}" role="group" aria-label="Face do corte ${ip + 1} com ${meus.length} conector${meus.length === 1 ? '' : 'es'}">
+      <path class="face" d="${caminho(pl.regioes, vista)}" fill-rule="evenodd"></path>
+      ${meus.map((c) => desenhoDoConector(c, vista, { escolhido: c.n === s.escolhido, problema: c.cabe ? null : c.motivo })).join('')}
+    </svg>
+    ${lista}
+    ${ajustes}
+    <div class="botoes-encaixe">
+      <button type="button" class="botao" data-encaixe-por${s.ocupado ? ' disabled' : ''}>＋ Pôr conector</button>
+      <button type="button" class="botao discreto" data-encaixe-auto${p.manual && !s.ocupado ? '' : ' disabled'} title="Volta a escolher sozinho (tamanho, quantos e onde)">Automático</button>
+    </div>`;
+}

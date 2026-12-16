@@ -89,17 +89,20 @@ export function operacao(tipo) {
 export function aplicarReceitas(malha, receitas, { guardarVolta = false, aoProgresso = null, anexos = null } = {}) {
   const falhas = [];
   const voltas = [];
+  const paineis = []; // o que o painel de cada passo mostra (ex.: conectores do corte)
   receitas.forEach((r, i) => {
     if (aoProgresso) aoProgresso(i / Math.max(1, receitas.length));
     try {
       const res = operacaoPronta(r.tipo).aplicar(malha, r.params, { guardarVolta, anexos });
       voltas.push(guardarVolta && res.volta ? { volta: res.volta, voltaBytes: res.voltaBytes || 0 } : null);
+      paineis.push((res.info && res.info.painel) || null);
     } catch (erro) {
       voltas.push(null);
+      paineis.push(null);
       falhas.push({ indice: i, mensagem: erro && erro.message ? erro.message : String(erro) });
     }
   });
-  return { falhas, voltas };
+  return { falhas, voltas, paineis };
 }
 
 /** Buffers das voltas (para devolver do worker sem copiar). */

@@ -229,6 +229,16 @@ test('salvar e carregar o histórico (só receitas)', async () => {
   assert.equal(h2.passos.length, 2);
   assert.equal(h2.posicao, 1);
   assert.match(h2.passos[1].rotulo, /Outra/);
+  // o desenho do painel de conectores vai junto (é pequeno) e volta igual
+  const painel = { planos: [{ origem: [0, 0, 5], normal: [0, 0, 1], regioes: [] }], conectores: [{ tipo: 'pino', x: 1, y: 2, ang: 0, D: 5, n: 1, cabe: true, motivo: null }], manual: true };
+  h2.passos[0].painel = painel;
+  const salvo2 = JSON.parse(JSON.stringify(h2.paraSalvar()));
+  assert.deepEqual(salvo2.passos[0].painel, painel);
+  assert.ok(!('painel' in salvo2.passos[1]), 'passo sem conector não leva painel');
+  const h3 = new Historico();
+  h3.carregar(salvo2);
+  assert.deepEqual(h3.passos[0].painel, painel);
+  assert.equal(h3.passos[1].painel, null);
 });
 
 test('arquivo .lyke: projeto e modelo vão e voltam iguais', async () => {

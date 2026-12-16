@@ -7,12 +7,24 @@
 // os da pintura fina viram os pedaços reais antes (o corte segue o desenho).
 //
 // Receita: { planos: [{ origem, normal }], objetos: [índices] | null, posicao,
+//            biscoito: null | { comprimento, espessura, quantos, folga },
 //            pino: null | { diametro, comprimento, quantos, folga }, nome, descartar }
 //   objetos:   só estes objetos (null = todos que o plano atravessa)
 //   posicao:   'deitada' (cada parte deita pela face cortada, lado a lado) ou 'no-lugar'
+//   biscoito:  rasgo em arco nas duas faces + biscoito solto (etapa 2.1, ver
+//              conectores.js); onde não cabe, pino. comprimento 'auto' = 40 a 12 mm.
 //   pino:      furos nas duas faces + pinos soltos (impressos deitados), com folga,
 //              chanfro na entrada e reservatório de cola. Só onde cabe com parede.
+//   conectores: (opcional, painel de conectores da etapa 2.1b) a lista posta à mão,
+//              [{ plano, tipo, x, y, ang, C, t | D, L, folga }] no plano de cada corte
+//              (x, y na base do plano). Com ela, nada é escolhido sozinho: cada um vai
+//              onde está, se couber (os que não cabem ficam de fora, com o motivo).
 //   descartar: '+' joga fora o lado de cima (usado pelo "pôr de pé")
+//   escala:    (opcional, etapa 2.1c) { fator, objetos: [índices] }: o tamanho das peças
+//              cortadas mudou DEPOIS do corte. O app guarda a mudança aqui, e o corte é
+//              refeito com estes objetos já no tamanho novo (em volta do centro de baixo
+//              deles juntos; os planos vão junto). Assim os conectores saem no tamanho
+//              certo e a folga não muda. A lista "conectores" já está no tamanho novo.
 // Operação pesada: roda no worker, sem volta rápida; o histórico guarda a receita.
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
@@ -31,11 +43,14 @@ import { planoDe, caixaDeObjetos, nomeDoPlano } from '../nucleo/corte.js';
 
 export { nomeDoPlano };
 import { ErroRecorte, novoTrabalho, coord, criarVertice, triangulosDaParte, rotacaoParaBaixo } from './recortar.js';
+import { novoLado, dentro, naRegiao, escolherConectores, conectoresManuais, aneisDoFuro, criarSolto, nomeDoConector } from './conectores.js';
+import { normalizarConector, paraReceita } from '../nucleo/encaixes.js';
 
-import { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO } from '../padroes.js';
+import { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO, BISCOITO_PADRAO } from '../padroes.js';
 import { FICHAS } from '../fichas.js';
 
-export { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO };
+export { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO, BISCOITO_PADRAO };
+export { medidasDoBiscoito } from './conectores.js';
 
 const TOL = 1e-4; // mm: vértice a menos disso do plano conta como em cima dele
 const TOLERANCIAS_TAMPA = [0, 0.02, 0.05, 0.1, 0.2, 0.4]; // mm
@@ -63,37 +78,133 @@ export const cortar = {
 /**
  * Corta a malha com os planos da receita (em sequência) e deita/arruma as partes.
  * Muda a malha só no fim (se der erro no meio, ela fica como estava).
- * Devolve { pecas: [{ nome, filamento, triangulos, deitada }], pinos, avisos }.
+ * Devolve { pecas: [{ nome, filamento, triangulos, deitada }], pinos, biscoitos,
+ * conectores: [{ plano, tipo, x, y, ang, … }] (os que entraram), avisos, painel }.
+ * painel = o que o painel de conectores mostra (a seção de cada plano e todos os
+ * conectores, numerados, com cabe/motivo), no formato da receita.
  */
 export function cortarComPlanos(malha, p) {
   const planos = (p.planos || []).map(planoDe);
   if (!planos.length) throw new ErroRecorte('Escolha onde cortar.');
   const posicao = p.posicao === 'no-lugar' ? 'no-lugar' : 'deitada';
+  const biscoito = p.biscoito ? { ...BISCOITO_PADRAO, ...p.biscoito } : null;
   const pino = p.pino ? { ...PINO_PADRAO, ...p.pino } : null;
   const m = copiaRasa(malha);
   const alvo = p.objetos ? new Set(p.objetos) : null;
   m.objetos.forEach((o, i) => { o._origem = i; });
+  // tamanho mudado depois do corte (2.1c): escala os objetos antes e os planos junto
+  const escala = escalaDaReceita(p, m);
+  let centro = null;
+  if (escala) {
+    centro = centroDeBaixo(m, escala.objetos);
+    escalarObjetos(m, escala.objetos, escala.fator, centro);
+    const f = escala.fator;
+    planos.forEach((pl, ip) => {
+      const o = p.planos[ip].origem.map((x, e) => centro[e] + f * (x - centro[e]));
+      planos[ip] = planoDe({ origem: o, normal: pl.n });
+    });
+  }
   const caixasOrig = m.objetos.map((_, i) => caixaDeObjetos(m, [i]));
   const nomesOrig = m.objetos.map((o) => o.nome);
   const avisos = [];
-  let cortados = 0, pinos = 0;
-  for (const plano of planos) {
+  let cortados = 0;
+  const conectores = [];
+  // à mão (painel): a lista da receita, numerada
+  const folga = (biscoito && biscoito.folga) ?? (pino && pino.folga) ?? FOLGA;
+  const manuais = Array.isArray(p.conectores) && !p.descartar
+    ? p.conectores.map((c, i) => ({ n: i + 1, ...normalizarConector(c, folga) }))
+    : null;
+  const resultados = [];
+  const painel = { planos: [], conectores: [], manual: !!manuais };
+  planos.forEach((plano, ip) => {
     const r = cortarMalha(m, plano, {
       alvo: (o) => !alvo || alvo.has(o._origem),
-      pino,
+      conector: manuais ? null : biscoito || pino ? { biscoito, pino } : null,
+      manuais: manuais ? manuais.filter((c) => c.plano === ip) : null,
       descartar: p.descartar || null,
     });
     cortados += r.cortados;
-    pinos += r.pinos;
+    for (const c of r.conectores) conectores.push({ ...c, plano: ip });
     for (const a of r.avisos) if (!avisos.includes(a)) avisos.push(a);
+    resultados.push(r);
+    painel.planos.push({ origem: [...plano.origem], normal: [...plano.n], regioes: r.regioes });
+  });
+  if (manuais) {
+    for (const c of manuais) {
+      if (c.plano >= planos.length) c.motivo = 'fora';
+      const item = resultados[c.plano] && resultados[c.plano].lista.find((x) => x.c === c);
+      const motivo = item ? (item.feito ? null : item.motivo || 'fora') : 'fora';
+      painel.conectores.push({ ...paraReceita(c), n: c.n, cabe: !motivo, motivo });
+    }
+    const fora = painel.conectores.filter((c) => !c.cabe).map((c) => c.n);
+    if (fora.length) avisos.push(`${fora.length === 1 ? `O conector ${fora[0]} não coube e ficou de fora` : `Os conectores ${fora.join(', ')} não couberam e ficaram de fora`}: veja no painel de conectores.`);
+  } else {
+    conectores.forEach((c, i) => painel.conectores.push({ ...paraReceita(c), n: i + 1, cabe: true, motivo: null, parte: c.parte }));
   }
   if (!cortados) throw new ErroRecorte('O plano não atravessa a peça: não há nada para cortar. Mova o plano para dentro dela.');
-  const pecas = posicionar(m, posicao, caixasOrig, nomesOrig, planos, p.descartar ? null : 'nomear');
+  const saida = { grupos: [], objetos: [] };
+  const pecas = posicionar(m, posicao, caixasOrig, nomesOrig, planos, p.descartar ? null : 'nomear', saida);
+  // o que o app precisa para mudar o tamanho depois (2.1c): quais objetos foram cortados
+  // (antes do corte), em volta de que ponto, e quais objetos saíram do corte
+  painel.objetos = escala ? [...escala.objetos] : saida.grupos;
+  painel.centro = centro || centroDeCaixas(saida.grupos.map((g) => caixasOrig[g]));
+  painel.saida = saida.objetos;
+  painel.escala = escala ? escala.fator : 1;
   for (const k of ['posicoes', 'indices', 'objetos', 'placas', 'pinturaCor', 'pinturaOutros', 'corSuave']) malha[k] = m[k];
   if (malha.arquivo3mf) malha.arquivo3mf.ordemPreservada = false;
   if (malha.pinturaCor) atualizarResumo(malha);
-  if (pino && !pinos) avisos.push('Não coube nenhum pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do furo).');
-  return { pecas, pinos, avisos };
+  if (manuais) { /* já avisou */ } else if (biscoito && !conectores.length) avisos.push('Não coube nenhum biscoito nem pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do encaixe).');
+  else if (pino && !conectores.length) avisos.push('Não coube nenhum pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do furo).');
+  const pinos = conectores.filter((c) => c.tipo === 'pino').length;
+  return { pecas, pinos, biscoitos: conectores.length - pinos, conectores, avisos, painel };
+}
+
+// ---------------------------------------------------------------------------
+// tamanho mudado depois do corte (etapa 2.1c)
+
+export const ESCALA_MIN = 0.01;
+export const ESCALA_MAX = 100;
+
+/** { fator, objetos } da receita (null = sem mudança de tamanho). */
+function escalaDaReceita(p, m) {
+  const e = p.escala;
+  if (!e) return null;
+  const fator = Number(e.fator);
+  if (!(fator >= ESCALA_MIN && fator <= ESCALA_MAX)) throw new ErroRecorte('Tamanho fora do possível: confira a medida.');
+  if (Math.abs(fator - 1) < 1e-9) return null;
+  const objetos = [...new Set(e.objetos || [])].filter((io) => Number.isInteger(io) && io >= 0 && io < m.objetos.length).sort((a, b) => a - b);
+  if (!objetos.length) return null;
+  return { fator, objetos };
+}
+
+/** Centro de baixo da caixa de várias caixas. */
+function centroDeCaixas(caixas) {
+  const ok = caixas.filter((c) => c && Number.isFinite(c.min[0]));
+  if (!ok.length) return [0, 0, 0];
+  const lo = [0, 1, 2].map((e) => Math.min(...ok.map((c) => c.min[e])));
+  const hi = [0, 1].map((e) => Math.max(...ok.map((c) => c.max[e])));
+  return [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]];
+}
+
+function centroDeBaixo(m, objetos) {
+  return centroDeCaixas(objetos.map((io) => caixaDeObjetos(m, [io])));
+}
+
+/** Escala os objetos (vértices e posição na placa) em volta de c. Copia as posições antes. */
+function escalarObjetos(m, objetos, f, c) {
+  const p = m.posicoes = m.posicoes.slice();
+  const idx = m.indices;
+  const feito = new Uint8Array(p.length / 3);
+  for (const io of objetos) {
+    const o = m.objetos[io];
+    for (let i = o.primeiroTriangulo * 3, fim = (o.primeiroTriangulo + o.numTriangulos) * 3; i < fim; i++) {
+      const v = idx[i];
+      if (feito[v]) continue;
+      feito[v] = 1;
+      for (let e = 0; e < 3; e++) p[v * 3 + e] = c[e] + f * (p[v * 3 + e] - c[e]);
+    }
+    if (o.matriz) o.matriz = multiplicar(o.matriz, [f, 0, 0, 0, f, 0, 0, 0, f, c[0] * (1 - f), c[1] * (1 - f), c[2] * (1 - f)]);
+  }
 }
 
 function copiaRasa(malha) {
@@ -120,7 +231,7 @@ function cortarMalha(m, plano, opcoes) {
 // ---------------------------------------------------------------------------
 // um plano
 
-function cortarUmaVez(m, plano, { alvo, pino, descartar }) {
+function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar }) {
   const { n, off } = plano;
   const earcut = biblioteca('earcut');
   const trab = novoTrabalho(m);
@@ -133,7 +244,8 @@ function cortarUmaVez(m, plano, { alvo, pino, descartar }) {
   const partes = todasAsPartes(m);
   const porParte = new Array(partes.length).fill(null);
   const cortado = new Uint8Array(m.objetos.length);
-  const comum = { ctx: null, earcut, pino, avisos: [], pinos: [] };
+  const lista = manuais ? manuais.map((c) => ({ c, feito: false, motivo: null })) : null;
+  const comum = { ctx: null, earcut, conector, lista, avisos: [], soltos: [], regioes: [] };
 
   partes.forEach(({ parte, objeto, indiceObjeto }, k) => {
     porParte[k] = { lado: ladoDaParte(parte, idx, dv, sg) };
@@ -145,9 +257,10 @@ function cortarUmaVez(m, plano, { alvo, pino, descartar }) {
     if (porParte[k].lado === 'ambos') porParte[k] = cortarParte(trab, geo, partes, k, comum);
   });
   for (const c of cortado) cortados += c;
-  if (!cortados) return { cortados: 0, pinos: 0, avisos: [] };
-  montarResultado(m, trab, porParte, cortado, comum.pinos, descartar);
-  return { cortados, pinos: comum.pinos.length, avisos: comum.avisos };
+  if (!cortados) return { cortados: 0, conectores: [], avisos: [], regioes: [], lista: lista || [] };
+  montarResultado(m, trab, porParte, cortado, comum.soltos, descartar);
+  const conectores = comum.soltos.map(({ lado, fil, objeto, nomeParte, ...c }) => ({ ...c, parte: nomeParte }));
+  return { cortados, conectores, avisos: comum.avisos, regioes: comum.regioes, lista: lista || [] };
 }
 
 /** '+', '−' ou 'ambos' (modificadores e partes negativas vão inteiros para o lado do centro). */
@@ -167,19 +280,8 @@ function ladoDaParte(parte, idx, dv, sg) {
   return pos && neg ? 'ambos' : pos ? '+' : '-';
 }
 
-function novoLado(n) {
-  const T = new ArrayCrescente(Uint32Array, n * 3 + 64);
-  const O = new ArrayCrescente(Int32Array, n + 64);
-  const E = new ArrayCrescente(Uint8Array, n + 64);
-  return {
-    T, O, E,
-    push(a, b, c, o, e) { T.push3(a, b, c); O.push1(o); E.push1(e); },
-    get n() { return O.tamanho; },
-  };
-}
-
 /**
- * Corta uma parte: os dois lados, as tampas (com os furos dos pinos) e os pinos.
+ * Corta uma parte: os dois lados, as tampas (com os furos dos conectores) e os conectores.
  * Devolve { lado: 'ambos', menos, mais, areaMenos, areaMais }.
  */
 function cortarParte(trab, geo, partes, k, comum) {
@@ -276,17 +378,20 @@ function cortarParte(trab, geo, partes, k, comum) {
   const regMenos = regioes(trab, geo, lacosDoLado(menos, dv, nome), nome);
   const regMais = regioes(trab, geo, lacosDoLado(mais, dv, nome), nome);
 
-  // 4. pinos (os furos entram nas duas tampas)
-  let pinos = [];
-  if (comum.pino && regMenos.length && regMais.length) {
-    pinos = escolherPinos(trab, geo, L, regMenos, regMais, comum.pino, nome, comum.avisos);
+  // 4. conectores (os furos entram nas duas tampas)
+  let conectores = [];
+  if (comum.lista && regMenos.length && regMais.length) {
+    conectores = conectoresManuais(trab, geo, L, regMenos, regMais, comum.lista);
+  } else if (comum.conector && regMenos.length && regMais.length) {
+    conectores = escolherConectores(trab, geo, L, regMenos, regMais, comum.conector, nome, comum.avisos);
   }
+  for (const R of regMenos) comum.regioes.push(regiaoParaODesenho(R));
 
   // 5. tampas e furos
-  const areaMenos = tampar(trab, geo, menos, regMenos, pinos, -1, comum.earcut, nome);
-  const areaMais = tampar(trab, geo, mais, regMais, pinos, 1, comum.earcut, nome);
+  const areaMenos = tampar(trab, geo, menos, regMenos, conectores, -1, comum.earcut, nome);
+  const areaMais = tampar(trab, geo, mais, regMais, conectores, 1, comum.earcut, nome);
   const fil = filamentoDaParte(parte, objeto);
-  for (const pn of pinos) comum.pinos.push({ ...pn, lado: criarPino(trab, pn.D, pn.L), fil, objeto, nomeParte: nome });
+  for (const c of conectores) comum.soltos.push({ ...c, lado: criarSolto(trab, c), fil, objeto, nomeParte: nome });
   return { lado: 'ambos', menos, mais, areaMenos, areaMais };
 }
 
@@ -382,41 +487,49 @@ function regioes(trab, geo, lacos, nome) {
   return r;
 }
 
-function dentro(xy, x, y) {
-  let r = false;
+/** Região simplificada (para o painel desenhar): pontos a cada ~0,05 mm de desvio, no máximo ~600. */
+function regiaoParaODesenho(R) {
+  const laco = (xy) => {
+    let tol = 0.05, r = simplificar(xy, tol);
+    while (r.length > 1200 && tol < 5) { tol *= 2; r = simplificar(xy, tol); }
+    return { xy: r.map((v) => Math.round(v * 100) / 100) };
+  };
+  return { fora: laco(R.fora.xy), furos: R.furos.map((f) => laco(f.xy)) };
+}
+
+/** Linha fechada simplificada (Douglas–Peucker), xy = [x0, y0, …]. */
+function simplificar(xy, tol) {
   const n = xy.length / 2;
-  for (let i = 0, j = n - 1; i < n; j = i++) {
-    const xi = xy[i * 2], yi = xy[i * 2 + 1], xj = xy[j * 2], yj = xy[j * 2 + 1];
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) r = !r;
+  if (n <= 8) return Array.from(xy);
+  const manter = new Uint8Array(n);
+  // começa pelos dois pontos mais longe um do outro (aprox.: o primeiro e o mais longe dele)
+  let longe = 0, dmax = -1;
+  for (let i = 1; i < n; i++) { const d = (xy[i * 2] - xy[0]) ** 2 + (xy[i * 2 + 1] - xy[1]) ** 2; if (d > dmax) { dmax = d; longe = i; } }
+  manter[0] = manter[longe] = 1;
+  const pilha = [[0, longe], [longe, n]];
+  while (pilha.length) {
+    const [a, b] = pilha.pop();
+    if (b - a < 2) continue;
+    const ax = xy[a * 2], ay = xy[a * 2 + 1], bx = xy[(b % n) * 2], by = xy[(b % n) * 2 + 1];
+    const ex = bx - ax, ey = by - ay, l = Math.hypot(ex, ey) || 1;
+    let pior = -1, dp = 0;
+    for (let i = a + 1; i < b; i++) {
+      const d = Math.abs((xy[i * 2] - ax) * ey - (xy[i * 2 + 1] - ay) * ex) / l;
+      if (d > dp) { dp = d; pior = i; }
+    }
+    if (dp > tol) { manter[pior] = 1; pilha.push([a, pior], [pior, b]); }
   }
+  const r = [];
+  for (let i = 0; i < n; i++) if (manter[i]) r.push(xy[i * 2], xy[i * 2 + 1]);
   return r;
 }
 
-const naRegiao = (r, x, y) => dentro(r.fora.xy, x, y) && !r.furos.some((f) => dentro(f.xy, x, y));
-
-/** Distância do ponto às bordas da região (contorno e furos). */
-function distanciaABorda(r, x, y) {
-  let menor = Infinity;
-  for (const l of [r.fora, ...r.furos]) {
-    const xy = l.xy, k = xy.length / 2;
-    for (let i = 0, j = k - 1; i < k; j = i++) {
-      const ax = xy[j * 2], ay = xy[j * 2 + 1], bx = xy[i * 2], by = xy[i * 2 + 1];
-      const ex = bx - ax, ey = by - ay;
-      const ll = ex * ex + ey * ey;
-      const t = ll > 0 ? Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / ll)) : 0;
-      const d = Math.hypot(x - ax - ex * t, y - ay - ey * t);
-      if (d < menor) menor = d;
-    }
-  }
-  return menor;
-}
-
 /**
- * Tampa de um lado: membrana plana por região (furos da seção + furos dos pinos)
- * e, em cada pino, o furo (chanfro, parede e fundo). s = -1 (lado de baixo) ou +1.
- * Devolve a área da tampa (mm², sem os furos dos pinos).
+ * Tampa de um lado: membrana plana por região (furos da seção + bocas dos conectores)
+ * e, em cada conector, o furo (chanfro, parede e fundo; ver aneisDoFuro).
+ * s = -1 (lado de baixo) ou +1. Devolve a área da tampa (mm², sem os furos).
  */
-function tampar(trab, geo, lado, regs, pinos, s, earcut, nome) {
+function tampar(trab, geo, lado, regs, conectores, s, earcut, nome) {
   const { n, off, base: { u, v } } = geo;
   let area = 0;
   for (const l of regs.miudos || []) {
@@ -428,254 +541,54 @@ function tampar(trab, geo, lado, regs, pinos, s, earcut, nome) {
   }
   for (const r of regs) {
     area += Math.abs(r.fora.area) - r.furos.reduce((a, f) => a + Math.abs(f.area), 0);
-    const meus = pinos.filter((pn) => naRegiao(r, pn.x, pn.y));
-    const aneis = meus.map((pn) => {
-      // anel da entrada (com chanfro), no sentido contrário ao do contorno
-      const S = segmentosDoFuro(pn.rh);
-      const sentido = r.fora.area > 0 ? -1 : 1;
-      const raio = pn.rh + CHANFRO;
-      const c = [n[0] * off + u[0] * pn.x + v[0] * pn.y, n[1] * off + u[1] * pn.x + v[1] * pn.y, n[2] * off + u[2] * pn.x + v[2] * pn.y];
-      const anel = (rr, prof) => {
-        const ids = new Array(S);
-        for (let k2 = 0; k2 < S; k2++) {
-          const a = (sentido * 2 * Math.PI * k2) / S;
-          const ca = Math.cos(a) * rr, sa = Math.sin(a) * rr;
-          ids[k2] = criarVertice(trab,
-            c[0] + u[0] * ca + v[0] * sa + n[0] * prof * s,
-            c[1] + u[1] * ca + v[1] * sa + n[1] * prof * s,
-            c[2] + u[2] * ca + v[2] * sa + n[2] * prof * s, false);
-        }
-        return ids;
-      };
-      const entrada = anel(raio, 0);
-      const pts = new Float64Array(S * 3);
-      entrada.forEach((id, i) => { pts[i * 3] = coord(trab, id, 0); pts[i * 3 + 1] = coord(trab, id, 1); pts[i * 3 + 2] = coord(trab, id, 2); });
-      return { pn, entrada, pts, anel, c };
+    const meus = conectores.filter((c) => naRegiao(r, c.x, c.y));
+    // anéis do furo (a boca no sentido contrário ao do contorno), já com os vértices
+    const furos = meus.map((c) => {
+      const ex = Math.cos(c.ang || 0), ey = Math.sin(c.ang || 0);
+      const aneis = aneisDoFuro(c);
+      if (r.fora.area > 0) for (const a of aneis) a.reverse();
+      const ids = aneis.map((anel) => {
+        const mesmos = new Map();
+        return anel.map(([a, w, d]) => {
+          const chave = `${a}|${w}|${d}`;
+          if (mesmos.has(chave)) return mesmos.get(chave);
+          const X = c.x + a * ex - w * ey, Y = c.y + a * ey + w * ex, D = d * s;
+          const id = criarVertice(trab,
+            n[0] * (off + D) + u[0] * X + v[0] * Y,
+            n[1] * (off + D) + u[1] * X + v[1] * Y,
+            n[2] * (off + D) + u[2] * X + v[2] * Y, false);
+          mesmos.set(chave, id);
+          return id;
+        });
+      });
+      const boca = ids[0];
+      const pts = new Float64Array(boca.length * 3);
+      boca.forEach((id, i) => { pts[i * 3] = coord(trab, id, 0); pts[i * 3 + 1] = coord(trab, id, 1); pts[i * 3 + 2] = coord(trab, id, 2); });
+      return { ids, pts };
     });
     const lacos = [r.fora, ...r.furos];
-    const ids = [...lacos.flatMap((l) => l.ids), ...aneis.flatMap((a) => a.entrada)];
+    const ids = [...lacos.flatMap((l) => l.ids), ...furos.flatMap((f) => f.ids[0])];
     // sem simplificar primeiro; se a malha tiver dobrinhas que se cruzam (cascas
     // sobrepostas), simplifica a linha (os pontos tirados voltam em leque)
-    const todos = [...lacos.map((l) => l.pts), ...aneis.map((a) => a.pts)];
+    const todos = [...lacos.map((l) => l.pts), ...furos.map((f) => f.pts)];
     let mem = null;
     for (const tol of TOLERANCIAS_TAMPA) { mem = membranaPlanaComFuros(todos, earcut, n, tol); if (mem) break; }
     if (!mem) throw new ErroTampa(`Não consegui fechar o corte de "${nome}" (a seção é complicada demais neste ponto). Mova o plano um pouco e tente de novo.`);
     for (let i = 0; i < mem.tris.length; i += 3) lado.push(ids[mem.tris[i]], ids[mem.tris[i + 1]], ids[mem.tris[i + 2]], -1, 0);
-    // furo: entrada -> fim do chanfro -> fundo (a tampa tem a borda entrada[i] -> entrada[i+1])
-    for (const a of aneis) {
-      const meio = a.anel(a.pn.rh, CHANFRO);
-      const fundo = a.anel(a.pn.rh, a.pn.h);
-      const S = a.entrada.length;
-      for (const [A, B] of [[a.entrada, meio], [meio, fundo]]) {
+    // paredes do furo, anel a anel (a tampa tem a borda boca[i] -> boca[i+1]);
+    // onde o anel de baixo repete um ponto (fundo), o triângulo achatado sai
+    for (const f of furos) {
+      for (let j = 0; j + 1 < f.ids.length; j++) {
+        const A = f.ids[j], B = f.ids[j + 1], S = A.length;
         for (let k2 = 0; k2 < S; k2++) {
           const k3 = (k2 + 1) % S;
-          lado.push(A[k3], A[k2], B[k2], -1, 0);
-          lado.push(A[k3], B[k2], B[k3], -1, 0);
+          if (A[k3] !== A[k2] && A[k2] !== B[k2] && A[k3] !== B[k2]) lado.push(A[k3], A[k2], B[k2], -1, 0);
+          if (B[k2] !== B[k3] && A[k3] !== B[k2] && A[k3] !== B[k3]) lado.push(A[k3], B[k2], B[k3], -1, 0);
         }
       }
-      const cf = criarVertice(trab, a.c[0] + n[0] * a.pn.h * s, a.c[1] + n[1] * a.pn.h * s, a.c[2] + n[2] * a.pn.h * s, false);
-      for (let k2 = 0; k2 < S; k2++) lado.push(cf, fundo[(k2 + 1) % S], fundo[k2], -1, 0);
     }
   }
   return area;
-}
-
-const segmentosDoFuro = (r) => Math.max(24, Math.min(64, Math.round((2 * Math.PI * r) / 0.5)));
-
-// ---------------------------------------------------------------------------
-// pinos
-
-/** Tamanhos a tentar: o pedido e, se não couber, menores (até Ø3 mm). */
-function tamanhosDoPino(pino) {
-  const D0 = Math.max(DIAMETRO_MINIMO, Number(pino.diametro) || PINO_PADRAO.diametro);
-  const L0 = Math.max(2 * D0, Number(pino.comprimento) || PINO_PADRAO.comprimento);
-  const r = [];
-  for (let D = D0; D >= DIAMETRO_MINIMO - 1e-9; D -= 1) {
-    for (const L of [L0, Math.max(2 * D, L0 * 0.75), 2 * D]) {
-      if (L > L0 + 1e-9 || L < 2 * D - 1e-9) continue;
-      if (!r.some((x) => Math.abs(x.D - D) < 1e-9 && Math.abs(x.L - L) < 1e-9)) r.push({ D, L });
-    }
-  }
-  return r;
-}
-
-/** Escolhe onde vão os pinos (um ou dois por região), conferindo parede e profundidade. */
-function escolherPinos(trab, geo, L, regMenos, regMais, pino, nome, avisos) {
-  const folga = Number.isFinite(pino.folga) ? pino.folga : FOLGA;
-  const tamanhos = tamanhosDoPino(pino);
-  const r = [];
-  for (const R of regMenos) {
-    // pontos candidatos: grade dentro da região, nos dois lados
-    const xy = R.fora.xy;
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (let i = 0; i < xy.length; i += 2) { x0 = Math.min(x0, xy[i]); x1 = Math.max(x1, xy[i]); y0 = Math.min(y0, xy[i + 1]); y1 = Math.max(y1, xy[i + 1]); }
-    const w = x1 - x0, h = y1 - y0;
-    const precisaMin = DIAMETRO_MINIMO / 2 + folga + PAREDE;
-    if (Math.min(w, h) < 2 * precisaMin) continue;
-    let passo = Math.max(0.25, Math.min(2, Math.min(w, h) / 40));
-    passo = Math.max(passo, Math.sqrt((w * h) / 6000));
-    const pts = [];
-    for (let y = y0 + passo / 2; y < y1; y += passo) {
-      for (let x = x0 + passo / 2; x < x1; x += passo) {
-        if (!naRegiao(R, x, y)) continue;
-        const outro = regMais.find((q) => naRegiao(q, x, y));
-        if (!outro) continue;
-        const d = Math.min(distanciaABorda(R, x, y), distanciaABorda(outro, x, y));
-        if (d >= precisaMin) pts.push({ x, y, d });
-      }
-    }
-    if (!pts.length) continue;
-    let aceito = null;
-    for (const { D, L: comp } of tamanhos) {
-      const rh = D / 2 + folga;
-      const prof = comp / 2 + COLA;
-      const bons = pts.filter((q) => q.d >= rh + PAREDE);
-      if (!bons.length) continue;
-      const escolha = posicoesDosPinos(bons, pino.quantos, D, rh);
-      if (escolha.every((q) => cabeNaFundura(trab, geo, L, q.x, q.y, rh, prof))) { aceito = escolha.map((q) => ({ x: q.x, y: q.y, D, L: comp, rh, h: prof })); break; }
-      // dois não cabem: tenta um só
-      if (escolha.length > 1) {
-        const um = posicoesDosPinos(bons, 1, D, rh);
-        if (cabeNaFundura(trab, geo, L, um[0].x, um[0].y, rh, prof)) { aceito = um.map((q) => ({ x: q.x, y: q.y, D, L: comp, rh, h: prof })); break; }
-      }
-    }
-    if (!aceito) continue;
-    const pedido = Math.max(DIAMETRO_MINIMO, Number(pino.diametro) || PINO_PADRAO.diametro);
-    if (aceito[0].D < pedido - 1e-9 || aceito[0].L < (Number(pino.comprimento) || PINO_PADRAO.comprimento) - 1e-9) {
-      avisos.push(`Em "${nome}" o pino pedido não cabia: ficou Ø${fmt(aceito[0].D)} × ${fmt(aceito[0].L)} mm.`);
-    }
-    r.push(...aceito);
-  }
-  return r;
-}
-
-/**
- * 1 pino no ponto mais folgado (perto do meio, se houver empate); 2 pinos: um em cada
- * metade da região (pelo eixo maior), perto do meio de cada metade, com parede folgada.
- */
-function posicoesDosPinos(bons, quantos, D, rh) {
-  let mx = 0, my = 0;
-  for (const q of bons) { mx += q.x; my += q.y; }
-  mx /= bons.length; my /= bons.length;
-  const melhor = (lista, nota) => lista.reduce((a, b) => (nota(b) > nota(a) ? b : a));
-  const um = () => [melhor(bons, (q) => q.d - 0.01 * Math.hypot(q.x - mx, q.y - my))];
-  if (quantos === 1 || quantos === '1') return um();
-  // eixo maior (direção principal dos pontos)
-  let sxx = 0, syy = 0, sxy = 0;
-  for (const q of bons) { sxx += (q.x - mx) ** 2; syy += (q.y - my) ** 2; sxy += (q.x - mx) * (q.y - my); }
-  const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy);
-  const ex = Math.cos(ang), ey = Math.sin(ang);
-  const proj = (q) => (q.x - mx) * ex + (q.y - my) * ey;
-  let lo = Infinity, hi = -Infinity;
-  for (const q of bons) { const t = proj(q); if (t < lo) lo = t; if (t > hi) hi = t; }
-  const comprido = hi - lo;
-  if ((quantos === 'auto' && comprido < 5 * D) || comprido < 2 * rh + 2 * CHANFRO + PAREDE) return um();
-  const a = bons.filter((q) => proj(q) < 0), b = bons.filter((q) => proj(q) >= 0);
-  if (!a.length || !b.length) return um();
-  const folgado = rh + PAREDE + 2; // parede a mais não ajuda: aí vale ficar no meio da metade
-  const nota = (alvo) => (q) => Math.min(q.d, folgado) - 0.2 * Math.abs(proj(q) - alvo);
-  const pa = melhor(a, nota(lo / 2)), pb = melhor(b, nota(hi / 2));
-  if (Math.hypot(pa.x - pb.x, pa.y - pb.y) < 2 * (rh + CHANFRO) + PAREDE) return um();
-  return [pa, pb];
-}
-
-/** O furo cabe nos dois lados (fundo + parede antes de chegar na superfície)? */
-function cabeNaFundura(trab, geo, L, x, y, rh, prof) {
-  const { n, off, base: { u, v } } = geo;
-  const raio = rh + PAREDE;
-  const pos = (id, e) => coord(trab, id, e);
-  // triângulos perto do eixo do furo
-  const cand = [];
-  const nL = L.length / 3;
-  for (let i = 0; i < nL; i++) {
-    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
-    for (let q = 0; q < 3; q++) {
-      const id = L[i * 3 + q];
-      const X = pos(id, 0), Y = pos(id, 1), Z = pos(id, 2);
-      const a = X * u[0] + Y * u[1] + Z * u[2], b = X * v[0] + Y * v[1] + Z * v[2];
-      if (a < a0) a0 = a; if (a > a1) a1 = a; if (b < b0) b0 = b; if (b > b1) b1 = b;
-    }
-    if (a1 < x - raio || a0 > x + raio || b1 < y - raio || b0 > y + raio) continue;
-    cand.push(i);
-  }
-  const testes = [[0, 0, prof + PAREDE]];
-  for (let k = 0; k < 8; k++) testes.push([Math.cos((k * Math.PI) / 4) * raio, Math.sin((k * Math.PI) / 4) * raio, prof]);
-  for (const s of [-1, 1]) {
-    const dir = [n[0] * s, n[1] * s, n[2] * s];
-    for (const [da, db, precisa] of testes) {
-      const o = [0, 1, 2].map((e) => n[e] * off + u[e] * (x + da) + v[e] * (y + db));
-      if (primeiroToque(trab, L, cand, o, dir) < precisa) return false;
-    }
-  }
-  return true;
-}
-
-/** Distância até a primeira superfície no raio (Möller–Trumbore, os dois lados). */
-function primeiroToque(trab, L, cand, o, d) {
-  let melhor = Infinity;
-  const pos = (id, e) => coord(trab, id, e);
-  for (const i of cand) {
-    const a = L[i * 3], b = L[i * 3 + 1], c = L[i * 3 + 2];
-    const ax = pos(a, 0), ay = pos(a, 1), az = pos(a, 2);
-    const e1x = pos(b, 0) - ax, e1y = pos(b, 1) - ay, e1z = pos(b, 2) - az;
-    const e2x = pos(c, 0) - ax, e2y = pos(c, 1) - ay, e2z = pos(c, 2) - az;
-    const px = d[1] * e2z - d[2] * e2y, py = d[2] * e2x - d[0] * e2z, pz = d[0] * e2y - d[1] * e2x;
-    const det = e1x * px + e1y * py + e1z * pz;
-    if (Math.abs(det) < 1e-14) continue;
-    const inv = 1 / det;
-    const tx = o[0] - ax, ty = o[1] - ay, tz = o[2] - az;
-    const uu = (tx * px + ty * py + tz * pz) * inv;
-    if (uu < 0 || uu > 1) continue;
-    const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x;
-    const vv = (d[0] * qx + d[1] * qy + d[2] * qz) * inv;
-    if (vv < 0 || uu + vv > 1) continue;
-    const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
-    if (t > 0.01 && t < melhor) melhor = t;
-  }
-  return melhor;
-}
-
-/**
- * Pino solto, deitado no eixo X, com um lado achatado embaixo (fica firme na mesa
- * e o achatado deixa a cola respirar) e chanfro nas pontas. Vértices novos no trab.
- */
-function criarPino(trab, D, comp) {
-  const r = D / 2;
-  const ch = Math.min(CHANFRO, r * 0.25);
-  const yf = -0.8 * r; // altura do achatado
-  const S = 32;
-  const perfil = [];
-  for (let k = 0; k < S; k++) {
-    const a = (2 * Math.PI * k) / S;
-    perfil.push([r * Math.cos(a), Math.max(r * Math.sin(a), yf)]);
-  }
-  const xs = [0, ch, comp - ch, comp];
-  const esc = [(r - ch) / r, 1, 1, (r - ch) / r];
-  const aneis = xs.map((x, j) => perfil.map(([a, b]) => criarVertice(trab, x, a * esc[j], b * esc[j] - yf, false)));
-  const c0 = criarVertice(trab, 0, 0, -yf, false), c1 = criarVertice(trab, comp, 0, -yf, false);
-  const lado = novoLado(S * 8);
-  for (let j = 0; j < 3; j++) {
-    for (let k = 0; k < S; k++) {
-      const k2 = (k + 1) % S;
-      lado.push(aneis[j][k], aneis[j + 1][k], aneis[j + 1][k2], -1, 0);
-      lado.push(aneis[j][k], aneis[j + 1][k2], aneis[j][k2], -1, 0);
-    }
-  }
-  for (let k = 0; k < S; k++) {
-    const k2 = (k + 1) % S;
-    lado.push(c0, aneis[0][k], aneis[0][k2], -1, 0);
-    lado.push(c1, aneis[3][k2], aneis[3][k], -1, 0);
-  }
-  // confere o sentido (normais para fora)
-  const T = lado.T.dados;
-  let vol = 0;
-  const pos = (id, e) => coord(trab, id, e);
-  for (let i = 0; i < lado.n; i++) {
-    const a = T[i * 3], b = T[i * 3 + 1], c = T[i * 3 + 2];
-    vol += pos(a, 0) * (pos(b, 1) * pos(c, 2) - pos(b, 2) * pos(c, 1)) - pos(a, 1) * (pos(b, 0) * pos(c, 2) - pos(b, 2) * pos(c, 0)) + pos(a, 2) * (pos(b, 0) * pos(c, 1) - pos(b, 1) * pos(c, 0));
-  }
-  if (vol < 0) for (let i = 0; i < lado.n; i++) { const x = T[i * 3 + 1]; T[i * 3 + 1] = T[i * 3 + 2]; T[i * 3 + 2] = x; }
-  return lado;
 }
 
 // ---------------------------------------------------------------------------
@@ -683,7 +596,7 @@ function criarPino(trab, D, comp) {
 
 /**
  * Monta a malha nova. Cada objeto cortado vira dois: o de baixo fica no lugar dele
- * (mesmo índice, mesma placa) e o de cima entra no fim, na mesma placa; os pinos
+ * (mesmo índice, mesma placa) e o de cima entra no fim, na mesma placa; os conectores
  * também. Cada objeto ganha os próprios vértices.
  */
 function montarResultado(m, trab, porParte, cortado, pinos, descartar) {
@@ -713,9 +626,9 @@ function montarResultado(m, trab, porParte, cortado, pinos, descartar) {
   for (const pn of pinos) {
     const o = pn.objeto;
     const io = m.objetos.indexOf(o);
-    const nome = `Pino Ø${fmt(pn.D)} × ${fmt(pn.L)} mm`;
+    const nome = nomeDoConector(pn);
     extras.push({
-      rec: { ...o, nome, montagem: null, extrusora: pn.fil, _pino: true, _cortado: false, config: (o.config || []).map((x) => [...x]) },
+      rec: { ...o, nome, montagem: null, extrusora: pn.fil, _solto: true, _cortado: false, config: (o.config || []).map((x) => [...x]) },
       partes: [{
         rec: { nome, subtipo: 'normal_part', matriz: (o.partes[0] && o.partes[0].matriz) || null, extrusora: pn.fil, config: [], primeiroVertice: 0, numVertices: 0 },
         fonte: 'lado', lado: pn.lado, fil: pn.fil,
@@ -887,13 +800,13 @@ export function comporMatriz(matriz, R, t) {
 
 /**
  * Deita cada parte cortada pela maior face cortada (se couber na mesa) e arruma
- * as partes e os pinos lado a lado, onde estava a peça. "no-lugar": as partes
- * ficam onde estavam e os pinos vão ao lado. Dá nome às partes.
+ * as partes e os conectores soltos lado a lado, onde estava a peça. "no-lugar": as
+ * partes ficam onde estavam e os conectores vão ao lado. Dá nome às partes.
  */
-function posicionar(m, posicao, caixasOrig, nomesOrig, planos, nomear) {
+function posicionar(m, posicao, caixasOrig, nomesOrig, planos, nomear, saida = null) {
   const grupos = new Map();
   m.objetos.forEach((o, io) => {
-    if (!o._cortado && !o._pino) return;
+    if (!o._cortado && !o._solto) return;
     if (!grupos.has(o._origem)) grupos.set(o._origem, []);
     grupos.get(o._origem).push(io);
   });
@@ -903,7 +816,7 @@ function posicionar(m, posicao, caixasOrig, nomesOrig, planos, nomear) {
     const itens = lista.map((io) => {
       const o = m.objetos[io];
       let R = null;
-      if (!o._pino && posicao === 'deitada') {
+      if (!o._solto && posicao === 'deitada') {
         let melhor = null, areaM = 0;
         for (const pl of planos) {
           for (const s of [1, -1]) {
@@ -922,7 +835,7 @@ function posicionar(m, posicao, caixasOrig, nomesOrig, planos, nomear) {
     if (posicao === 'deitada') {
       // prateleiras: da esquerda para a direita, a partir do canto da peça original
       const largura = Math.max(IMPRESSORA.mesaX, base.tamanho[0]);
-      const ordem = itens.filter((it) => !it.o._pino).sort((a, b) => b.caixa.tamanho[1] - a.caixa.tamanho[1]).concat(itens.filter((it) => it.o._pino));
+      const ordem = itens.filter((it) => !it.o._solto).sort((a, b) => b.caixa.tamanho[1] - a.caixa.tamanho[1]).concat(itens.filter((it) => it.o._solto));
       let x = base.min[0], y = base.min[1], linha = 0;
       for (const it of ordem) {
         const [sx, sy] = it.caixa.tamanho;
@@ -934,13 +847,13 @@ function posicionar(m, posicao, caixasOrig, nomesOrig, planos, nomear) {
     } else {
       let x = base.max[0] + AFASTAMENTO;
       for (const it of itens) {
-        if (!it.o._pino) continue;
+        if (!it.o._solto) continue;
         moverObjeto(m, it.o, null, [x - it.caixa.min[0], base.min[1] - it.caixa.min[1], base.min[2] - it.caixa.min[2]]);
         x += it.caixa.tamanho[0] + AFASTAMENTO;
       }
     }
     // nomes: "Peça · parte 1, 2…"
-    const pecas = itens.filter((it) => !it.o._pino);
+    const pecas = itens.filter((it) => !it.o._solto);
     pecas.sort((a, b) => a.io - b.io);
     pecas.forEach((it, i) => {
       if (nomear && pecas.length > 1) {
@@ -951,6 +864,10 @@ function posicionar(m, posicao, caixasOrig, nomesOrig, planos, nomear) {
       info.push({ nome: it.o.nome, filamento: it.o.extrusora, triangulos: it.o.numTriangulos, deitada: !!it.R });
     });
   }
-  for (const o of m.objetos) { delete o._origem; delete o._cortado; delete o._pino; delete o._v0; delete o._v1; }
+  if (saida) {
+    saida.grupos = [...grupos.keys()].sort((a, b) => a - b);
+    saida.objetos = [...grupos.values()].flat().sort((a, b) => a - b);
+  }
+  for (const o of m.objetos) { delete o._origem; delete o._cortado; delete o._solto; delete o._v0; delete o._v1; }
   return info;
 }

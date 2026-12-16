@@ -1,5 +1,44 @@
 # Mudanças
 
+## v0.1.16 — Etapa 2.1c: tamanho depois do corte (16/12/2026)
+
+- No modo **Peças**, mudar o tamanho de peças que saíram de um **corte com conector** (botões de %, régua, campo de %, medidas com a proporção travada ou **Caber na mesa**) agora **refaz o corte no tamanho novo**, em vez de esticar tudo:
+  - as peças mudam de tamanho **antes** do corte e o plano vai junto;
+  - os conectores automáticos são **escolhidos de novo** no tamanho final (numa peça maior pode entrar um biscoito maior; numa menor, um menor ou pino);
+  - os conectores postos à mão no painel **acompanham a face** (o lugar cresce junto, o tamanho do conector fica);
+  - **folga** (0,15 mm), chanfro e cola **não mudam**.
+- As peças do mesmo corte mudam juntas (para os encaixes baterem). **100 %** volta o corte ao tamanho de antes.
+- Fica no **mesmo passo** do histórico, que mostra "…, tamanho 150 %". Para voltar, mude o tamanho de novo (ou edite o passo).
+- Tamanho diferente em cada eixo (proporção destravada), ou junto com peças que não vieram do corte, continua como antes e **avisa** que os conectores mudaram de tamanho junto.
+- Testes novos em `cortar.test.mjs` (150 % igual a cortar a peça já grande, biscoito solto com as mesmas medidas, tamanho acumulado, 30 % com conector menor, conectores à mão acompanhando a face numa peça fora do centro, receita pelo histórico) e no navegador (150 % e 100 % no PC; 80 % com conectores à mão no S23 Ultra).
+
+## v0.1.15 — Etapa 2.1b: painel de conectores (16/12/2026)
+
+- Depois de cada corte com conector aparece o painel **Conectores do corte** (à esquerda no computador; na folha de baixo no celular):
+  - a **face cortada** desenhada vista de cima do corte, com os conectores **numerados**, e a lista deles embaixo;
+  - **toque** num conector para escolher; **arraste** com o mouse, o dedo ou a S Pen para mudar de lugar (fica **vermelho** enquanto não couber); as setas do teclado também movem;
+  - no escolhido: **tipo** (biscoito ou pino), **comprimento** (biscoito, 12 a 40 mm) ou **diâmetro** (pino, 3 a 12 mm), **girar** 15° para cada lado e 90° (biscoito) e **tirar**;
+  - **＋ Pôr conector** põe mais um num lugar livre; **Automático** volta a escolher sozinho (tamanho, quantos e onde);
+  - num corte com vários planos, escolhe-se qual corte ver.
+- Cada mudança **refaz o corte** a partir da receita: a lista de conectores fica guardada no passo do histórico (não guarda cópia do modelo). Folga, chanfro, cola e parede continuam os mesmos da 2.1a.
+- O que não couber (fora da face, parede fina perto da borda, raso, encostado em outro conector) **fica de fora com aviso** e aparece em vermelho na lista com o motivo.
+- O histórico mostra "N conectores à mão" quando foram mexidos; mudar o tipo de conector no editor do passo volta para o automático.
+- Desfazer, refazer, voltar no histórico e reabrir um projeto salvo trazem o painel de volta.
+- Testes novos em `cortar.test.mjs` (lista à mão movida, trocada, girada e com um a mais; lista vazia; motivos fora/parede/raso/encosta; dois planos) e no navegador (painel depois do corte, escolher, arrastar, girar, trocar tipo, tamanho, tirar, pôr, automático, desfazer/refazer, S23 Ultra com o dedo e botões de 44 px).
+
+## v0.1.14 — Etapa 2.1a: biscoito em arco (16/12/2026)
+
+- No corte, o encaixe agora se escolhe em **Conector: Biscoito / Pino / Nenhum**. O **biscoito** é o padrão.
+- **Biscoito em arco:** uma lente chata (duas meias-luas, 3 mm de espessura) que sai solta, **impressa deitada**, e entra metade em cada peça.
+  - Cada face cortada ganha um **rasgo** do tamanho da meia-lente com **folga de 0,15 mm** em toda a volta (o biscoito não fica jogando), **chanfro de 0,4 mm** na boca e **reservatório de cola** de 0,4 mm no meio do fundo.
+  - Vai na **direção comprida** da face, longe das bordas, com **parede de 1,2 mm** em volta e no fundo. Nas faces compridas vão **dois**.
+  - **Tamanho automático** de 40 a 20 mm de comprimento (o maior que couber). Se não couber, tenta 16 e 12 mm e avisa; se nem assim couber, põe **pino** e avisa.
+  - Dá para escolher o comprimento (12 a 40 mm; vazio = automático) e quantos (Auto, 1 ou 2).
+- O aviso do corte conta biscoitos e pinos; o histórico mostra "com biscoito".
+- Cortes antigos com pino (no histórico e nos projetos) continuam iguais. Quem tinha deixado o pino ligado continua com o pino.
+- Por dentro: o código dos conectores foi para `js/oficina/ops/conectores.js` (pino e biscoito juntos); a tampa do corte faz o furo dos dois do mesmo jeito.
+- Testes novos em `cortar.test.mjs` (folga medida em volta da lente, cola no meio, chanfro, parede nas bordas e no fundo, direção comprida, dois numa face comprida, um quando pedido, comprimento pedido, menor e pino quando não cabe, nada numa peça fina, plano inclinado, tubo com furo no meio, receita, deitado, 3MF ida e volta, smile e arco) e no navegador (biscoito padrão, pino no lugar do biscoito numa perna fina, esfera cortada com biscoito, S23 Ultra).
+
 ## Balcão v0.0.2 — Etapa 4.1b: acabamento do chaveiro (16/12/2026)
 
 - **Estilo** do pedido, logo no começo:
