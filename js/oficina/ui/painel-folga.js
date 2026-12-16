@@ -1,6 +1,7 @@
 // Painel: a linha "Folga" do corte e os perfis de folga (etapa 2.2a).
 // Só monta o HTML; quem cuida dos cliques é js/oficina/secoes/folga.js.
 
+import { icone } from '../../base/ui/icones.js';
 import { nomeDoPerfil, perfilPadrao, FOLGA_MIN, FOLGA_MAX } from '../../base/perfis-folga.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -55,8 +56,8 @@ function htmlDosPerfis(f) {
       <li class="perfil-folga" data-perfil="${esc(p.id)}">
         <input type="text" class="perfil-nome" data-perfil-nome="${esc(p.id)}" value="${esc(p.nome)}" maxlength="40" aria-label="Nome do perfil" autocomplete="off">
         <label class="campo-mm" title="Folga por lado"><input type="number" data-perfil-folga="${esc(p.id)}" min="${FOLGA_MIN}" max="${FOLGA_MAX}" step="0.005" value="${p.folga}" inputmode="decimal" aria-label="Folga de ${esc(p.nome)} (mm)"><span>mm</span></label>
-        <button type="button" class="botao${p.id === dados.padrao ? ' ativo' : ''}" data-perfil-padrao="${esc(p.id)}" aria-pressed="${p.id === dados.padrao}" title="${p.id === dados.padrao ? 'Este é o perfil padrão' : 'Usar como padrão'}">${p.id === dados.padrao ? '★ Padrão' : '☆'}</button>
-        <button type="button" class="botao discreto" data-perfil-apagar="${esc(p.id)}"${dados.perfis.length <= 1 ? ' disabled' : ''} aria-label="Apagar o perfil ${esc(p.nome)}" title="Apagar">🗑</button>
+        <button type="button" class="botao${p.id === dados.padrao ? ' ativo' : ''}" data-perfil-padrao="${esc(p.id)}" aria-pressed="${p.id === dados.padrao}" title="${p.id === dados.padrao ? 'Este é o perfil padrão' : 'Usar como padrão'}">${p.id === dados.padrao ? `${icone('estrela-cheia')}Padrão` : icone('estrela')}</button>
+        <button type="button" class="botao discreto" data-perfil-apagar="${esc(p.id)}"${dados.perfis.length <= 1 ? ' disabled' : ''} aria-label="Apagar o perfil ${esc(p.nome)}" title="Apagar">${icone('lixo')}</button>
         <small class="perfil-testado">${p.testado ? `testado na placa em ${data(p.testado)}` : 'ainda não testado na placa'}</small>
       </li>`).join('');
   const filamentos = f.filamentos.map(({ n, cor, rotulo, ligado }) => `

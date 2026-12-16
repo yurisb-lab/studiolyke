@@ -3,8 +3,8 @@
 // a cópia guardada quando estiver sem internet.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.21'; // igual a js/config.js (um teste confere)
-const VERSAO_BALCAO = 'v0.0.3'; // idem
+const VERSAO = 'v0.1.22'; // igual a js/config.js (um teste confere)
+const VERSAO_BALCAO = 'v0.0.4'; // idem
 const CACHE_APP = `fatiador-app-${VERSAO}-balcao-${VERSAO_BALCAO}`;
 const CACHE_CDN = 'fatiador-cdn';
 
@@ -26,6 +26,7 @@ const ARQUIVOS_APP = [
   'js/base/formas2d.js',
   'js/base/extrudar.js',
   'js/base/ui/baixar.js',
+  'js/base/ui/icones.js',
   'js/oficina/app.js',
   'js/oficina/estado.js',
   'js/oficina/secoes/abrir.js',
@@ -132,6 +133,7 @@ const ARQUIVOS_APP = [
   'js/oficina/workers/carregar.js',
   'assets/presets/projeto-a1.json',
   'assets/icones/icone.svg',
+  'assets/fontes/app/Archivo.woff2',
   'assets/fontes/Anton-Regular.ttf',
   'assets/fontes/BebasNeue-Regular.ttf',
   'assets/fontes/Chewy-Regular.ttf',

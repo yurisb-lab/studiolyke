@@ -1,5 +1,19 @@
 # Mudanças
 
+## v0.1.22 e Balcão v0.0.4 — Etapa 1.13b: visual novo (16/12/2026)
+
+- **Letra nova, a Archivo** (licença livre OFL), guardada dentro do app: aparece igual no PC e no celular, também sem internet. Os títulos das seções usam a versão estreita dela, **sem letras maiúsculas**.
+- **Estilo de prancheta técnica**: fundo branco, linhas finas entre as seções, uma linha firme embaixo do topo e cantos pouco arredondados. Botões e campos brancos com borda; o botão principal em azul.
+- **Abas** (ex.: Biscoito / Pino / Nenhum) num trilho cinza, com a escolhida em branco e azul.
+- **Histórico** mais limpo: os passos em linhas soltas e o passo atual em azul-claro.
+- **Carimbo da peça**: no canto de cima da tela 3D, um quadrinho com o **nome, as medidas e o número de objetos** da peça aberta, como no desenho técnico (no computador e no tablet).
+- As **barrinhas sobre a peça**, os avisos, o menu e os diálogos ficaram sólidos, com sombra leve (sem o efeito de vidro).
+- Os **emojis coloridos dos botões viraram ícones desenhados** no mesmo traço dos outros (conferir, consertar, conserto forte, alisar, mapa de espessura, medir, pintar, ver a linha, apagar, proporção, perfil padrão).
+- **Movimento suave**: as gavetas e a folha do celular abrem rápido e assentam devagar; os avisos e as barrinhas entram deslizando de leve; na tela inicial os cartões sobem um pouco ao passar o mouse. Se o aparelho pedir menos movimento, tudo fica parado.
+- O painel de ferramentas no computador ficou um pouco mais largo, e o conteúdo do Consertar não passa mais da borda.
+- **Tela inicial** com título maior, os apps "em breve" tracejados; **Balcão** no mesmo estilo (nome, fontes, abas, campos e avisos).
+- Teste novo `visual.test.mjs`: letra guardada e no service worker, títulos sem caixa alta, nenhum emoji colorido na interface, ícones e carimbo.
+
 ## v0.1.21 e Balcão v0.0.3 — Etapa 1.13a: modo claro (16/12/2026)
 
 - **O app agora é claro**: fundo branco, letras escuras, **azul** nos botões e no que você aperta e **laranja** no que está marcado na peça (seleção, laço, pincel, plano de corte, conectores). Vale para a tela inicial, a Oficina e o Balcão.

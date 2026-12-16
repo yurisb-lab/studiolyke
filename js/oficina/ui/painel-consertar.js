@@ -2,6 +2,7 @@
 // Só monta o HTML: o app liga os cliques (data-conserto-*).
 
 import { frasesDoResumo } from '../nucleo/frases-conserto.js';
+import { icone } from '../../base/ui/icones.js';
 import { FINO, ALERTA, MAXIMO_MAPA, gradienteDaLegenda } from '../nucleo/cores-espessura.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -108,7 +109,7 @@ export function renderizarConsertar(el, s) {
       : s.grande ? 'Modelo grande: a conferência não roda sozinha neste aparelho.' : 'Confere furos, faces viradas, peça oca, folhas sem espessura, pedaços soltos e partes se atravessando.';
     el.innerHTML = `<p class="dica">${esc(nota)}</p>
       <button type="button" class="ferramenta principal" data-conserto="conferir" id="conserto-conferir"${dis}>
-        <span class="icone-texto" aria-hidden="true">🩺</span><span>Conferir a malha</span>
+        ${icone('conferir')}<span>Conferir a malha</span>
       </button>
       ${htmlMapa(c, dis)}
       ${htmlForte(c, dis, s)}
@@ -136,7 +137,7 @@ export function renderizarConsertar(el, s) {
     <ul class="lista-conserto" id="lista-conserto">${lista.map((i) => htmlItem(i, c, dis)).join('')}</ul>
     ${lista.some((i) => i.temMarca) ? htmlMarcasLigadas(c, dis) : ''}
     <button type="button" class="ferramenta principal" data-conserto="previa" id="conserto-previa"${algum ? dis : ' disabled'}>
-      <span class="icone-texto" aria-hidden="true">🛠️</span><span>Consertar tudo</span>
+      ${icone('consertar')}<span>Consertar tudo</span>
     </button>
     <p class="dica">Mostra o antes e o depois; só muda a peça quando você tocar em Aplicar. A pintura e as cores vão junto.</p>
     <button type="button" class="ferramenta" data-conserto="conferir" id="conserto-conferir"${dis}><span>Conferir de novo</span></button>
@@ -172,7 +173,7 @@ function htmlForte(c, dis, s) {
       ${estimativa}
       <label class="campo-check" title="Antes de juntar, cada parte do gerador ganha um filamento (uma cor). A linha entre elas (camisa e manga) continua na peça como pintura, para recortar depois."><input type="checkbox" data-forte-campo="cores" id="forte-cores"${f.cores ? ' checked' : ''}${dis}> Cada parte vira uma cor (quando estão todas iguais)</label>
       <button type="button" class="ferramenta" data-conserto="previa-forte" id="forte-previa"${dis}>
-        <span class="icone-texto" aria-hidden="true">🧱</span><span>Prévia do conserto forte</span>
+        ${icone('blocos')}<span>Prévia do conserto forte</span>
       </button>
     </div>`;
 }
@@ -189,7 +190,7 @@ function htmlAlisar(c, dis, s) {
       <label title="Onde as faces se dobram mais que este ângulo é quina: fica no lugar.">Quina a partir de <input type="number" inputmode="numeric" min="10" max="90" step="5" value="${a.quina}" data-alisar-campo="quina" id="alisar-quina"${dis}> °</label>
       <label class="campo-check"><input type="checkbox" data-alisar-campo="selecao" id="alisar-selecao"${a.selecao && temSel ? ' checked' : ''}${temSel ? '' : ' disabled'}${dis}> Só na seleção${temSel ? '' : ' (selecione antes)'}</label>
       <button type="button" class="ferramenta" data-conserto="previa-alisar" id="alisar-previa"${dis}>
-        <span class="icone-texto" aria-hidden="true">🪄</span><span>Prévia do alisar</span>
+        ${icone('alisar')}<span>Prévia do alisar</span>
       </button>
     </div>`;
 }
@@ -199,13 +200,13 @@ function htmlMapa(c, dis) {
   const m = c.mapa;
   const ligado = !!(m && m.ligado);
   const botao = `<button type="button" class="ferramenta${ligado ? ' ativa' : ''}" data-conserto="mapa" id="conserto-mapa" aria-pressed="${ligado}"${dis}>
-      <span class="icone-texto" aria-hidden="true">🌡️</span><span>${ligado ? 'Esconder o mapa de espessura' : 'Mapa de espessura'}</span>
+      ${icone('espessura')}<span>${ligado ? 'Esconder o mapa de espessura' : 'Mapa de espessura'}</span>
     </button>`;
   if (!ligado) return botao;
   const r = m.resumo;
   const cm2 = (mm2) => fmt(mm2 / 100, mm2 < 100 ? 2 : 1);
   let resumo;
-  if (r.areaFina > 0.5) resumo = `<p class="aviso-espessura fino" id="mapa-resumo" data-nivel="fino">⚠️ ${cm2(r.areaFina)} cm² com menos de ${fmt(FINO)} mm: o bico não imprime.${r.areaAlerta > 0.5 ? ` E ${cm2(r.areaAlerta)} cm² entre ${fmt(FINO)} e ${fmt(ALERTA)} mm (fraco).` : ''}</p>`;
+  if (r.areaFina > 0.5) resumo = `<p class="aviso-espessura fino" id="mapa-resumo" data-nivel="fino">${cm2(r.areaFina)} cm² com menos de ${fmt(FINO)} mm: o bico não imprime.${r.areaAlerta > 0.5 ? ` E ${cm2(r.areaAlerta)} cm² entre ${fmt(FINO)} e ${fmt(ALERTA)} mm (fraco).` : ''}</p>`;
   else if (r.areaAlerta > 0.5) resumo = `<p class="aviso-espessura alerta" id="mapa-resumo" data-nivel="alerta">${cm2(r.areaAlerta)} cm² entre ${fmt(FINO)} e ${fmt(ALERTA)} mm: imprime, mas fica fraco (uma linha só).</p>`;
   else resumo = `<p class="aviso-espessura ok" id="mapa-resumo" data-nivel="ok">Nenhuma parede fina: tudo com ${fmt(ALERTA)} mm ou mais.</p>`;
   return `${botao}

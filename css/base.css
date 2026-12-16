@@ -1,5 +1,18 @@
 /* Base comum dos apps L.Y.K.E 3D (Oficina, Mapas, Balcão, Estúdio e a tela inicial):
-   cores, letra, botões e a marca do topo. Cada app carrega este e depois o seu. */
+   cores, letra, botões e a marca do topo. Cada app carrega este e depois o seu.
+   Visual (bloco 1.13): estilo "prancheta técnica" — branco, linhas finas, cantos pouco
+   arredondados, letra Archivo; azul nas ações, laranja no que está marcado na peça. */
+
+/* Archivo (OFL, assets/fontes/licencas/archivo-OFL.txt), guardada no app: funciona sem internet.
+   Uma fonte só, variável: peso 100–900 e largura 62–125 % (a estreita vai nos títulos). */
+@font-face {
+  font-family: "Archivo";
+  src: url("../assets/fontes/app/Archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
   /* Cores por FUNÇÃO (não pelo tom). Tema claro é o padrão; o escuro está logo abaixo.
@@ -45,10 +58,15 @@
   --3d-aviso: #d92d20;
   --3d-medida: #a16207;
 
-  --raio: 10px;
+  --linha-topo: #0f1a2a;      /* a linha firme embaixo do topo, como na prancheta */
+  --letra: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mov: cubic-bezier(.16, 1, .3, 1); /* movimento: sai rápido e assenta devagar */
+  --raio: 6px;
+  --raio-p: 4px;
+  --raio-g: 10px;
   --toque: 44px;
   --topo: 52px;
-  --largura-esq: 232px;
+  --largura-esq: 256px;
   --largura-dir: 300px;
   --barra: 64px;
   --seguro-baixo: env(safe-area-inset-bottom, 0px);
@@ -94,6 +112,7 @@
   --3d-secao: #ffffff;
   --3d-aviso: #ff5a5a;
   --3d-medida: #ffd34d;
+  --linha-topo: #4a5a72;
   color-scheme: dark;
 }
 
@@ -103,9 +122,38 @@ html, body {
   margin: 0;
   background: var(--fundo);
   color: var(--texto);
-  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  font: 15px/1.45 var(--letra);
   -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
 }
+:root[data-tema="escuro"] body { line-height: 1.5; }
+
+/* rolagem, cursor e caixas de escolha nas cores do tema */
+* { scrollbar-width: thin; scrollbar-color: var(--borda-forte) transparent; }
+input, textarea { caret-color: var(--destaque); }
+input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--destaque); }
+h1, h2, h3, .titulo { text-wrap: balance; }
+p { text-wrap: pretty; }
+
+/* campos de texto, números e listas de escolha (todos os apps) */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+select,
+textarea {
+  background-color: var(--campo);
+  border-color: var(--borda);
+  color: var(--texto);
+  transition: border-color .15s, box-shadow .15s;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):hover,
+select:hover { border-color: var(--borda-forte); }
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--destaque) 22%, transparent);
+}
+input::placeholder, textarea::placeholder { color: var(--texto-3); }
 
 a { color: inherit; -webkit-tap-highlight-color: transparent; }
 
@@ -139,6 +187,7 @@ a:focus-visible {
 .nome-app { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nome-app strong { font-weight: 700; }
 .nome-app .sub { color: var(--texto-2); font-weight: 500; }
+.nome-app { letter-spacing: -0.01em; }
 .versao {
   font-size: 12px;
   color: var(--texto-3);
@@ -159,7 +208,8 @@ a:focus-visible {
   border-radius: var(--raio);
   background: transparent;
 }
-.botao-icone:hover { background: var(--painel-2); }
+.botao-icone { color: var(--texto-2); transition: background-color .15s, color .15s; }
+.botao-icone:hover { background: var(--painel-2); color: var(--texto); }
 
 /* trocar o tema (sol = está claro; lua = está escuro) */
 .botao-tema .lua { display: none; }
@@ -174,11 +224,18 @@ a:focus-visible {
   padding: 0 18px;
   border-radius: var(--raio);
   border: 1px solid var(--borda);
-  background: var(--painel-2);
+  background: var(--campo);
   font-weight: 600;
+  transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s;
 }
+.botao:hover:not(:disabled) { border-color: var(--borda-forte); background: var(--painel-2); }
+.botao:active:not(:disabled) { background: var(--painel-3); }
 .botao.principal { background: var(--destaque); color: var(--destaque-texto); border-color: transparent; }
+.botao.principal:hover:not(:disabled) { background: color-mix(in srgb, var(--destaque) 86%, var(--texto)); }
 .botao.discreto { background: transparent; border-color: transparent; color: var(--texto-2); }
+.botao.discreto:hover:not(:disabled) { background: var(--painel-2); color: var(--texto); }
+.botao svg.icone, .ferramenta svg.icone { width: 20px; height: 20px; }
+svg.icone-fim { width: 16px; height: 16px; color: var(--texto-3); }
 a.botao, a.botao-icone { text-decoration: none; }
 
 @media (prefers-reduced-motion: reduce) {

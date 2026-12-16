@@ -1,5 +1,7 @@
 // Painel "Seleção" (ferramentas da esquerda) e a barrinha da seleção sobre a peça.
 
+import { icone } from '../../base/ui/icones.js';
+
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export const NOMES_MODO = { cor: 'Cor', angulo: 'Ângulo', casca: 'Casca' };
@@ -83,7 +85,7 @@ export function renderizarSelecao(el, s) {
       <option value="0"${!(o.pintFilamento > 0) ? ' selected' : ''}>${s.temCorSuave ? 'Novo (cor média da região)' : 'Novo'}</option>
       ${filamentos.map((f) => `<option value="${f.n}"${o.pintFilamento === f.n ? ' selected' : ''}>${esc(f.rotulo)}</option>`).join('')}
     </select></label>
-    <button type="button" class="botao principal botao-recortar" data-pintar${tem ? '' : ' disabled'} title="Pintar a seleção (G)">🖌 Pintar seleção</button>
+    <button type="button" class="botao principal botao-recortar" data-pintar${tem ? '' : ' disabled'} title="Pintar a seleção (G)">${icone('pincel')}Pintar seleção</button>
     <h3>Separar isto</h3>
     <p class="dica">O app acha o melhor corte reto que solta a parte marcada (um braço, um tênis), passando pelo lugar mais estreito perto da borda, e corta só esse contorno. Depois você ajusta e corta, com conectores.</p>
     <button type="button" class="botao principal botao-recortar" data-separar-isto${tem ? '' : ' disabled'} title="Achar o corte reto que solta a parte marcada">⊘ Separar isto</button>
@@ -102,7 +104,7 @@ export function renderizarSelecao(el, s) {
     </select></label>
     ${o.recLinha === 'seguir' ? '' : `<label class="campo-faixa"><span>Pode sair da cor até <strong id="rec-faixa-valor">${mm(o.recFaixa ?? 1.5)} mm</strong></span>
       <input type="range" id="rec-faixa" min="0.3" max="5" step="0.1" value="${o.recFaixa ?? 1.5}"></label>
-    <button type="button" class="botao" data-ver-linha${tem ? '' : ' disabled'} title="Mostra na peça a linha da cor (vermelha) e a linha do corte (verde), sem cortar">👁 Ver a linha do corte</button>`}
+    <button type="button" class="botao" data-ver-linha${tem ? '' : ' disabled'} title="Mostra na peça a linha da cor (vermelha) e a linha do corte (verde), sem cortar">${icone('olho')}Ver a linha do corte</button>`}
     <button type="button" class="botao principal botao-recortar" data-recortar${tem ? '' : ' disabled'} title="Recortar a seleção (Ctrl+X)">✂ Recortar seleção</button>
     <h3>Separar por cor (incrustação)</h3>
     <p class="dica">A cor vira uma camada que segue a superfície; o corpo ganha só o rebaixo. As duas viram partes do mesmo objeto, cada uma no seu filamento, prontas para o AMS.</p>

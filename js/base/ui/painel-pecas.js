@@ -3,6 +3,8 @@
 // centralizar, baixar até a mesa, duplicar, copiar/colar, excluir, renomear e os
 // avisos da mesa.
 
+import { icone } from './icones.js';
+
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
 const valor = (x) => String(Math.round(x * 100) / 100);
@@ -97,7 +99,7 @@ export function renderizarPecas(el, s) {
     <div class="campos-eixo">
       ${['x', 'y', 'z'].map((e, k) => `<label class="campo-eixo" title="${['Largura (X)', 'Profundidade (Y)', 'Altura (Z)'][k]} em mm"><span class="pre">${['L', 'P', 'A'][k]}</span><input type="number" id="pecas-mm-${e}" step="0.1" min="0.1" value="${s.caixa ? valor(s.caixa.max[k] - s.caixa.min[k]) : ''}" inputmode="decimal"${desl}></label>`).join('')}
     </div>
-    <label class="interruptor" title="Mudar uma medida muda as outras na mesma proporção"><input type="checkbox" id="pecas-proporcao"${s.proporcao ? ' checked' : ''}${desl}><span class="chave" aria-hidden="true"></span><span>Manter a proporção 🔒</span></label>
+    <label class="interruptor" title="Mudar uma medida muda as outras na mesma proporção"><input type="checkbox" id="pecas-proporcao"${s.proporcao ? ' checked' : ''}${desl}><span class="chave" aria-hidden="true"></span><span>Manter a proporção</span>${icone('cadeado', 'icone icone-fim')}</label>
     ${n > 1 ? `<div class="segmentos pequenos" role="group" aria-label="Com várias peças">
       ${segmento('pecas-juntas', 'juntas', s.juntas ? 'juntas' : 'cada', 'Juntas', 'O conjunto muda de tamanho como um bloco (as peças se afastam)')}
       ${segmento('pecas-juntas', 'cada', s.juntas ? 'juntas' : 'cada', 'Cada uma', 'Cada peça muda de tamanho no lugar dela')}

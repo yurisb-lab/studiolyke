@@ -25,6 +25,14 @@ Todas vêm do repositório [google/fonts](https://github.com/google/fonts); a li
 | Pacifico, Lobster, Kaushan Script, Grand Hotel, Titan One, Lilita One, Sniglet, Righteous, Bebas Neue, Anton | SIL Open Font License 1.1 (OFL) |
 | Chewy, Luckiest Guy | Apache 2.0 |
 
+## Letra da interface (guardada no app, em `assets/fontes/app/`)
+
+| Fonte | Licença | Para que serve | Desde |
+| --- | --- | --- | --- |
+| [Archivo](https://github.com/Omnibus-Type/Archivo) (variável: peso 100–900, largura 62–125 %; só o alfabeto latino com acentos, 88 KB, tirada do Google Fonts) | SIL Open Font License 1.1 (OFL), em `assets/fontes/licencas/archivo-OFL.txt` | Letra de todos os apps (bloco 1.13b) | v0.1.22 |
+
+Os ícones dos botões (`js/base/ui/icones.js`) foram desenhados para o app; nenhum veio de pacote de ícones.
+
 Para gravar o 3MF o app usa o compressor que já vem no navegador (`CompressionStream`), sem biblioteca nova.
 
 ## Usadas só nos testes automáticos (não vão para o app)

@@ -10,7 +10,7 @@ body.inicio { min-height: 100dvh; }
   min-height: var(--topo);
   padding: 0 16px;
   background: var(--painel);
-  border-bottom: 1px solid var(--borda);
+  border-bottom: 2px solid var(--linha-topo);
 }
 .inicio-topo .botao-tema { margin-left: auto; }
 
@@ -23,18 +23,20 @@ body.inicio { min-height: 100dvh; }
 }
 
 .inicio-titulo {
-  margin: 8px 0 0;
-  font-size: 22px;
+  margin: 12px 0 4px;
+  font-size: 30px;
+  line-height: 1.1;
   font-weight: 700;
+  font-stretch: 82%;
+  letter-spacing: -0.01em;
 }
 
 .inicio h2 {
   margin: 0 0 6px;
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--texto-3);
+  font-size: 16px;
+  font-weight: 700;
+  font-stretch: 85%;
+  color: var(--texto);
 }
 
 /* ---------- os quatro apps ---------- */
@@ -53,14 +55,16 @@ body.inicio { min-height: 100dvh; }
   row-gap: 4px;
   align-items: start;
   min-height: 112px;
-  padding: 16px;
+  padding: 18px;
   border: 1px solid var(--borda);
-  border-radius: 14px;
+  border-radius: var(--raio-g);
   background: var(--painel);
   text-decoration: none;
   color: var(--texto);
+  transition: border-color .2s, box-shadow .3s var(--mov), translate .3s var(--mov);
 }
-a.cartao:hover { border-color: color-mix(in srgb, var(--destaque) 55%, var(--borda)); background: var(--painel-2); }
+a.cartao:hover { border-color: var(--destaque); box-shadow: 0 14px 30px -18px var(--sombra); translate: 0 -2px; }
+a.cartao:hover .cartao-icone { background: var(--destaque-2); color: var(--destaque); }
 a.cartao:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
 
 .cartao-icone {
@@ -69,22 +73,26 @@ a.cartao:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 12px;
+  border-radius: var(--raio);
+  border: 1px solid var(--borda);
   background: var(--painel-2);
+  transition: background-color .2s, color .2s;
 }
 .cartao-icone svg { width: 28px; height: 28px; }
-.cartao-nome { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cartao-nome { font-size: 19px; font-weight: 700; font-stretch: 88%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cartao-texto { color: var(--texto-2); font-size: 14px; }
 
-.cartao.breve { opacity: .62; }
+.cartao.breve { background: var(--fundo); border-style: dashed; }
+.cartao.breve .cartao-nome, .cartao.breve .cartao-texto { color: var(--texto-3); }
 .cartao.breve .cartao-icone { color: var(--texto-3); }
 .selo-breve, .selo-versao {
   font-size: 11px;
   font-weight: 600;
   color: var(--texto-3);
   border: 1px solid var(--borda);
-  border-radius: 999px;
-  padding: 0 8px;
+  border-radius: var(--raio-p);
+  padding: 0 7px;
+  font-stretch: 100%;
 }
 
 .selo-versao { font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -99,15 +107,15 @@ a.cartao:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px
   flex-wrap: wrap;
   padding: 14px 16px;
   border: 1px solid color-mix(in srgb, var(--destaque) 45%, var(--borda));
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--destaque) 7%, var(--painel));
+  border-radius: var(--raio-g);
+  background: var(--destaque-2);
 }
 .continuar-texto { margin: 0; color: var(--texto-2); }
 
 .caixa {
   padding: 14px 16px;
   border: 1px solid var(--borda);
-  border-radius: 14px;
+  border-radius: var(--raio-g);
   background: var(--painel);
 }
 .lista-caixa { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -138,6 +146,6 @@ a.cartao:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px
 
 @media (max-width: 699px) {
   .cartoes { grid-template-columns: 1fr; }
-  .inicio-titulo { font-size: 19px; }
+  .inicio-titulo { font-size: 25px; }
   .continuar .botao { width: 100%; }
 }

@@ -5,7 +5,7 @@ import { bytesDaMalha } from '../../base/malha.js';
 import * as armazenamento from '../../base/armazenamento.js';
 import { renderizarHistorico } from '../../base/ui/painel-historico.js';
 import { avisar } from '../../base/ui/paineis.js';
-import { renderizarModelo, renderizarAparelho, renderizarMemoria } from '../../base/ui/propriedades.js';
+import { renderizarModelo, renderizarAparelho, renderizarMemoria, renderizarCarimbo } from '../../base/ui/propriedades.js';
 import { $, estado, visualizador } from '../estado.js';
 import { atualizarBotoes } from './exportar.js';
 import { renderizarPainelSelecao } from './selecao.js';
@@ -24,6 +24,7 @@ export function atualizarPaineis() {
   renderizarPainelPecas();
   renderizarPainelConsertar();
   renderizarModelo($('conteudo-modelo'), estado);
+  renderizarCarimbo($('carimbo'), estado);
   renderizarAparelho($('conteudo-aparelho'), estado);
   const chip = $('chip-modo-leve');
   chip.textContent = estado.perfil.modoLeve ? 'Modo leve' : 'Completo';

@@ -39,6 +39,7 @@ const TIPOS = {
   '.png': 'image/png',
   '.wasm': 'application/wasm',
   '.ttf': 'font/ttf',
+  '.woff2': 'font/woff2',
 };
 
 // Rodar só algumas partes: SO="histórico" node testes/navegador/rodar.mjs
