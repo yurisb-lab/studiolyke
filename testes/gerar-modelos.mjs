@@ -5,8 +5,8 @@ import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
-import { nibblesParaTexto, pintarPorRegiao } from '../js/io/pintura-bambu.js';
-import { gravar3mf } from '../js/io/3mf-gravar.js';
+import { nibblesParaTexto, pintarPorRegiao } from '../js/base/io/pintura-bambu.js';
+import { gravar3mf } from '../js/base/io/3mf-gravar.js';
 import { cilindro, pintada, bonecoInclinado, esferaFechada, corDoRosto } from './modelos-recorte.mjs';
 
 const aqui = dirname(fileURLToPath(import.meta.url));

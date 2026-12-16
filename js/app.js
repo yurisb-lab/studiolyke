@@ -1,48 +1,48 @@
 // Ponto de partida do Fatiador L.Y.K.E 3D.
 
 import { VERSAO, IMPRESSORA } from './config.js';
-import { medirCapacidade, perfilEmUso } from './core/capacidade.js';
-import { estimarAbertura, usoAtual, formatarMB, formatarTriangulos, extensao, FORMATOS, MB } from './core/memoria.js';
-import { bytesDaMalha, transferiveis, caixaDaMalha } from './core/malha.js';
-import { noEspacoDaPlaca, planoParaPlaca, origemPlaca, caixaDoObjeto } from './core/placas.js';
+import { medirCapacidade, perfilEmUso } from './base/capacidade.js';
+import { estimarAbertura, usoAtual, formatarMB, formatarTriangulos, extensao, FORMATOS, MB } from './base/memoria.js';
+import { bytesDaMalha, transferiveis, caixaDaMalha } from './base/malha.js';
+import { noEspacoDaPlaca, planoParaPlaca, origemPlaca, caixaDoObjeto } from './base/placas.js';
 import {
   avisosDasPecas, placaNoPonto, translacao, determinante, compor as compor3mf, caixaDosObjetos, rotacao, escala, espelho,
   deitarNaFace, caixaDepoisDe, volumeEArea, estimarGramas, semEscala,
-} from './core/pecas.js';
-import { limparNome } from './ops/renomear.js';
-import { MAX_COPIAS } from './ops/pecas.js';
-import { renderizarPecas, renderizarBarraPecas } from './ui/painel-pecas.js';
-import { aparenciaDasPartes, faixasDasPartes, corDoFilamento, todasAsPartes, rotuloFilamento, filamentoDaParte, numFilamentos } from './core/projeto.js';
-import * as armazenamento from './core/armazenamento.js';
-import { Historico } from './core/historico.js';
-import { operacao } from './ops/index.js';
-import * as projetos from './core/projetos.js';
-import { gravarPacote } from './core/pacote.js';
-import { lerDaCaixa, tirarDaCaixa, idNoEndereco } from './core/caixa-entrada.js';
-import { GravadorZip } from './io/zip-gravar.js';
-import { renderizarHistorico, lerEditor } from './ui/painel-historico.js';
-import { renderizarProjetos } from './ui/dialogo-projetos.js';
-import * as sel from './core/selecao.js';
-import { renderizarSelecao, renderizarBarraSelecao, NOMES_COMBINAR, bordaTexto, profundidadeTexto } from './ui/painel-selecao.js';
-import * as corte from './core/corte.js';
-import { nomeDoPlano, PINO_PADRAO, FOLGA } from './ops/cortar.js';
-import { tamanhoSuspeito } from './ops/escalar.js';
-import { varinhaSuave, TOLERANCIA_PADRAO } from './core/selecao-suave.js';
-import { corNoPontoDoTriangulo, hexDe } from './core/cor-suave.js';
-import { corSimples } from './core/pintura.js';
-import { renderizarCorte, renderizarBarraCorte } from './ui/painel-corte.js';
-import { executar } from './core/tarefas.js';
-import { Visualizador } from './ui/visualizador.js';
-import { ligarGestos } from './ui/gestos.js';
-import { iniciarPaineis, criarMenuContexto, avisar, modoGaveta } from './ui/paineis.js';
-import { ligarAtalhos } from './ui/atalhos.js';
-import { renderizarModelo, renderizarAparelho, renderizarMemoria } from './ui/propriedades.js';
-import { renderizarConsertar, renderizarAvisoMalha, CORES_MARCAS, MARCAS_DO_ITEM, itensDoDiagnostico, resumoDaReceita, temProblemaImportante } from './ui/painel-consertar.js';
-import { ITENS_PADRAO } from './core/reparo.js';
-import { ESPESSURA_FOLHA } from './core/folhas.js';
-import { coresDoMapa } from './core/espessura.js';
-import { estimarFundir, RESOLUCAO_PADRAO, RESOLUCAO_MIN, RESOLUCAO_MAX } from './core/fundir.js';
-import { LIMITE_PADRAO as LIMITE_ALISAR, LIMITE_MIN as LIMITE_ALISAR_MIN, LIMITE_MAX as LIMITE_ALISAR_MAX, INTENSIDADE_PADRAO, QUINA_PADRAO } from './core/alisar.js';
+} from './base/pecas.js';
+import { limparNome } from './base/mesa/renomear.js';
+import { MAX_COPIAS } from './base/mesa/pecas.js';
+import { renderizarPecas, renderizarBarraPecas } from './base/ui/painel-pecas.js';
+import { aparenciaDasPartes, faixasDasPartes, corDoFilamento, todasAsPartes, rotuloFilamento, filamentoDaParte, numFilamentos } from './base/projeto.js';
+import * as armazenamento from './base/armazenamento.js';
+import { Historico } from './base/historico.js';
+import { operacao } from './oficina/operacoes.js';
+import * as projetos from './base/projetos.js';
+import { gravarPacote } from './base/pacote.js';
+import { lerDaCaixa, tirarDaCaixa, idNoEndereco } from './base/caixa-entrada.js';
+import { GravadorZip } from './base/io/zip-gravar.js';
+import { renderizarHistorico, lerEditor } from './base/ui/painel-historico.js';
+import { renderizarProjetos } from './base/ui/dialogo-projetos.js';
+import * as sel from './oficina/nucleo/selecao.js';
+import { renderizarSelecao, renderizarBarraSelecao, NOMES_COMBINAR, bordaTexto, profundidadeTexto } from './oficina/ui/painel-selecao.js';
+import * as corte from './oficina/nucleo/corte.js';
+import { nomeDoPlano, PINO_PADRAO, FOLGA } from './oficina/ops/cortar.js';
+import { tamanhoSuspeito } from './base/mesa/escalar.js';
+import { varinhaSuave, TOLERANCIA_PADRAO } from './oficina/nucleo/selecao-suave.js';
+import { corNoPontoDoTriangulo, hexDe } from './base/cor-suave.js';
+import { corSimples } from './base/pintura.js';
+import { renderizarCorte, renderizarBarraCorte } from './oficina/ui/painel-corte.js';
+import { executar } from './oficina/tarefas.js';
+import { Visualizador } from './base/ui/visualizador.js';
+import { ligarGestos } from './base/ui/gestos.js';
+import { iniciarPaineis, criarMenuContexto, avisar, modoGaveta } from './base/ui/paineis.js';
+import { ligarAtalhos } from './base/ui/atalhos.js';
+import { renderizarModelo, renderizarAparelho, renderizarMemoria } from './base/ui/propriedades.js';
+import { renderizarConsertar, renderizarAvisoMalha, CORES_MARCAS, MARCAS_DO_ITEM, itensDoDiagnostico, resumoDaReceita, temProblemaImportante } from './oficina/ui/painel-consertar.js';
+import { ITENS_PADRAO } from './oficina/nucleo/reparo.js';
+import { ESPESSURA_FOLHA } from './oficina/nucleo/folhas.js';
+import { coresDoMapa } from './oficina/nucleo/espessura.js';
+import { estimarFundir, RESOLUCAO_PADRAO, RESOLUCAO_MIN, RESOLUCAO_MAX } from './oficina/nucleo/fundir.js';
+import { LIMITE_PADRAO as LIMITE_ALISAR, LIMITE_MIN as LIMITE_ALISAR_MIN, LIMITE_MAX as LIMITE_ALISAR_MAX, INTENSIDADE_PADRAO, QUINA_PADRAO } from './oficina/nucleo/alisar.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -58,14 +58,14 @@ const estado = {
   mostrarPintura: true,
   limiteDaTela: 0, // limite de triângulos usado para montar a tela atual
   versaoTela: 0, // muda sempre que a malha da tela é refeita
-  historico: null, // receitas das operações (js/core/historico.js)
+  historico: null, // receitas das operações (js/base/historico.js)
   arquivoBase: null, // o arquivo original (File/Blob, fica no disco, não na memória)
-  projeto: null, // registro do projeto (js/core/projetos.js)
+  projeto: null, // registro do projeto (js/base/projetos.js)
   guardandoBase: Promise.resolve(), // gravação do original no navegador
   editando: null, // passo do histórico sendo editado
   salvoEm: null,
   sel: {
-    mascara: null, // Uint8Array por triângulo (js/core/selecao.js) ou null
+    mascara: null, // Uint8Array por triângulo (js/oficina/nucleo/selecao.js) ou null
     ctx: null, // vizinhança e partes (montado na primeira seleção)
     resumo: null,
     opcoes: {
@@ -81,7 +81,7 @@ const estado = {
   ocultos: new Set(), // peças escondidas (só na tela; continuam no 3MF)
   linhaDoCorte: null, // prévia da linha do corte (1.11c3): [{ antes, depois }]
   conserto: {
-    diag: null, // diagnóstico da malha (js/core/diagnostico.js)
+    diag: null, // diagnóstico da malha (js/oficina/nucleo/diagnostico.js)
     valido: false, // false: a peça mudou depois da conferência
     previa: null, // o "depois" do conserto (antes de aplicar)
     vendo: 'depois', // na prévia: 'antes' ou 'depois'

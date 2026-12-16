@@ -1,0 +1,542 @@
+// Worker de processamento: lê o arquivo (ou o projeto .lyke), aplica as receitas do
+// histórico, monta a malha compacta, gera a malha leve da tela e grava o 3MF. Roda fora da tela para a página não travar. Cada tarefa usa um worker novo, que é
+// encerrado no fim: assim a memória de trabalho (inclusive a do WASM) é devolvida.
+
+import { CDN } from '../../config.js';
+import { lerStl } from '../../base/io/stl.js';
+import { lerObjColorido } from '../../base/io/obj.js';
+import { ler3mf } from '../../base/io/3mf.js';
+import { lerGltf, carregarDraco } from '../../base/io/gltf.js';
+import { lerPly } from '../../base/io/ply.js';
+import { decodificarImagemNavegador } from '../../base/textura.js';
+import { comCoresSuaves } from '../../base/cor-suave.js';
+import { gravar3mf, precisaListaDeFilamentos } from '../../base/io/3mf-gravar.js';
+import { garantirEstrutura } from '../../base/projeto.js';
+import { caixaDaMalha, caixasDosObjetos, transferiveis } from '../../base/malha.js';
+import { simplificarMalha } from '../../base/simplificar.js';
+import { prepararTela, atualizarResumo } from '../../base/pintura.js';
+import { aplicarReceitas, transferiveisDasVoltas, operacao } from '../operacoes.js';
+import { registrarBiblioteca, temBiblioteca } from '../../base/bibliotecas.js';
+import { lerPacote } from '../../base/pacote.js';
+import * as armazenamento from '../../base/armazenamento.js';
+import { biblioteca } from '../../base/bibliotecas.js';
+import { diagnosticar, transferiveisDoDiagnostico } from '../nucleo/diagnostico.js';
+import { consertarMalha } from '../ops/consertar.js';
+import { mapaDeEspessura } from '../nucleo/espessura.js';
+import { fundirMalha } from '../ops/fundir.js';
+import { alisarMalha } from '../ops/alisar.js';
+import { alisarLinhaDaSelecao } from '../ops/linha-corte.js';
+import { completarSemEngolir, criarContexto } from '../nucleo/selecao.js';
+
+let meshopt = null;
+async function obterMeshopt() {
+  if (!meshopt) {
+    const m = await import(CDN.meshoptSimplificador);
+    meshopt = m.MeshoptSimplifier;
+    await meshopt.ready;
+  }
+  return meshopt;
+}
+
+let jszip = null;
+async function obterJSZip() {
+  if (!jszip) {
+    // O JSZip só existe em formato UMD; carregado assim ele se registra em self.JSZip.
+    await import(CDN.jszip);
+    jszip = self.JSZip;
+    if (!jszip) throw new Error('Não consegui carregar o leitor de ZIP (JSZip).');
+  }
+  return jszip;
+}
+
+let draco = null;
+async function obterDraco() {
+  if (!draco) {
+    const [texto, wasm] = await Promise.all([
+      fetch(CDN.dracoWrapper).then((r) => { if (!r.ok) throw new Error('sem internet?'); return r.text(); }),
+      fetch(CDN.dracoWasm).then((r) => { if (!r.ok) throw new Error('sem internet?'); return r.arrayBuffer(); }),
+    ]);
+    draco = await carregarDraco(texto, wasm);
+  }
+  return draco;
+}
+
+let meshoptDec = null;
+async function obterMeshoptDecodificador() {
+  if (!meshoptDec) {
+    const m = await import(CDN.meshoptDecodificador);
+    meshoptDec = m.MeshoptDecoder;
+    await meshoptDec.ready;
+  }
+  return meshoptDec;
+}
+
+// Formatos de modelo que podem vir dentro de um .zip (em ordem de preferência)
+const MODELOS_NO_ZIP = ['glb', 'gltf', 'obj', 'ply', 'stl', '3mf'];
+
+/**
+ * .zip com o modelo e os arquivos dele (OBJ + MTL + imagens, glTF + .bin + imagens):
+ * devolve { arquivo (o modelo, como File), ext, arquivos: Map nome -> bytes (o resto) }.
+ */
+async function abrirZip(arquivo) {
+  const JSZip = await obterJSZip();
+  const zip = await JSZip.loadAsync(arquivo);
+  const nomes = Object.keys(zip.files).filter((n) => !zip.files[n].dir && !/(^|\/)(__MACOSX|\.)/.test(n));
+  const extDe = (n) => ((/\.([a-z0-9]+)$/i.exec(n) || [])[1] || '').toLowerCase();
+  let modelo = null;
+  for (const e of MODELOS_NO_ZIP) {
+    modelo = nomes.find((n) => extDe(n) === e);
+    if (modelo) break;
+  }
+  if (!modelo) throw new Error('O .zip não tem nenhum modelo (GLB, glTF, OBJ, PLY, STL ou 3MF).');
+  const arquivos = new Map();
+  for (const n of nomes) {
+    if (n === modelo) continue;
+    // só o que o modelo pode usar: materiais, buffers e imagens
+    if (!/\.(mtl|bin|png|jpe?g|webp|bmp|gif)$/i.test(n)) continue;
+    arquivos.set(n, await zip.file(n).async('uint8array'));
+  }
+  const bytes = await zip.file(modelo).async('uint8array');
+  return { arquivo: new File([bytes], modelo.split('/').pop()), ext: extDe(modelo), arquivos };
+}
+
+/** Operações que precisam do manifold-3d e do simplificador (conserto forte, 1.11c). */
+const PRECISAM_DO_MANIFOLD = new Set(['fundir']);
+
+/**
+ * Bibliotecas que as operações usam (o recorte usa o earcut). O manifold-3d (WASM,
+ * ~0,5 MB) só é carregado quando alguma das receitas é o conserto forte.
+ */
+async function carregarBibliotecasDasOperacoes(receitas = []) {
+  if (!temBiblioteca('earcut')) {
+    const m = await import(CDN.earcut);
+    registrarBiblioteca('earcut', m.default);
+  }
+  if (receitas.some((r) => r && PRECISAM_DO_MANIFOLD.has(r.tipo))) {
+    if (!temBiblioteca('meshopt')) registrarBiblioteca('meshopt', await obterMeshopt());
+    if (!temBiblioteca('manifold')) {
+      try {
+        const m = await import(CDN.manifold);
+        const wasm = await m.default({ locateFile: () => CDN.manifoldWasm });
+        wasm.setup();
+        registrarBiblioteca('manifold', wasm);
+      } catch (erro) {
+        // sem a união (sem internet na primeira vez): o conserto forte usa os voxels
+        console.warn('Não consegui carregar o manifold-3d:', erro);
+      }
+    }
+  }
+}
+
+const avisar = (id, fase, fracao) => postMessage({ id, tipo: 'progresso', fase, fracao });
+
+/** Lê um modelo (STL, OBJ, 3MF, GLB, glTF, PLY ou .zip com eles) e devolve a malha compacta. */
+async function lerModelo(id, arquivo, ext, { limiteTextura = 2_000_000, ladoTextura = 4096 } = {}) {
+  let malha = null;
+  {
+    let arquivos = null;
+    if (ext === 'zip') {
+      avisar(id, 'Abrindo o .zip…', 0);
+      ({ arquivo, ext, arquivos } = await abrirZip(arquivo));
+    }
+    const cores = {
+      arquivos,
+      decodificarImagem: (b, tipo) => decodificarImagemNavegador(b, tipo, ladoTextura),
+      obterDraco,
+      obterMeshopt: obterMeshoptDecodificador,
+      orcamentoTextura: limiteTextura,
+    };
+    if (ext === '3mf') {
+      malha = await ler3mf(arquivo, await obterJSZip(), (f) => avisar(id, 'Lendo o 3MF…', f));
+    } else {
+      let buffer = await arquivo.arrayBuffer();
+      if (ext === 'stl') malha = lerStl(buffer, (f) => avisar(id, 'Lendo o STL…', f));
+      else if (ext === 'obj') malha = await lerObjColorido(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.5 ? 'Lendo o OBJ…' : 'Lendo a cor da textura…', f) });
+      else if (ext === 'glb' || ext === 'gltf') malha = await lerGltf(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.6 ? 'Lendo o modelo…' : 'Lendo a cor da textura…', f) });
+      else if (ext === 'ply') malha = await lerPly(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.6 ? 'Lendo o PLY…' : 'Lendo a cor da textura…', f) });
+      else throw new Error(`Formato .${ext || '?'} não suportado. Use STL, OBJ, 3MF, GLB, glTF, PLY, um .zip com eles ou um projeto .lyke.`);
+      buffer = null;
+    }
+  }
+  return malha;
+}
+
+/**
+ * Arquivos de outras peças que as receitas usam (adicionar modelo): lê cada um que for
+ * preciso. anexos: { chave: Blob/File }; devolve { chave: malha }.
+ */
+async function lerAnexos(id, receitas, anexos, opcoes) {
+  const lidos = {};
+  for (const r of receitas || []) {
+    if (r.tipo !== 'adicionar' || !r.params || lidos[r.params.chave]) continue;
+    const blob = anexos && anexos[r.params.chave];
+    if (!blob) continue; // a operação avisa que o arquivo sumiu
+    avisar(id, `Lendo ${r.params.nome || 'o modelo adicionado'}…`, 0);
+    const nome = blob.name || r.params.nome || 'modelo';
+    const ext = (/\.([a-z0-9]+)$/i.exec(nome) || [])[1]?.toLowerCase();
+    const m = await lerModelo(id, blob, ext, opcoes);
+    garantirEstrutura(m);
+    if (m.pinturaCor) atualizarResumo(m);
+    lidos[r.params.chave] = m;
+  }
+  return lidos;
+}
+
+/**
+ * Abre um arquivo (STL, OBJ, 3MF ou projeto .lyke) e, se vierem receitas, aplica
+ * em ordem (é assim que o histórico volta no tempo e que um projeto reabre).
+ *   ponto: chave de um ponto de restauração (modelo já pronto, no IndexedDB)
+ *   guardarVolta: as receitas devolvem a volta (para o desfazer rápido continuar valendo)
+ */
+async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null, ponto = null, guardarVolta = false, limiteTextura = 2_000_000, ladoTextura = 4096, anexos = null, conferir = 0 }) {
+  let nome = arquivo ? arquivo.name || 'modelo' : 'modelo';
+  let ext = (/\.([a-z0-9]+)$/i.exec(nome) || [])[1]?.toLowerCase();
+  let projeto = null;
+  let modeloDoPacote = null;
+  let anexosDoPacote = null;
+  if (ext === 'lyke') {
+    avisar(id, 'Lendo o projeto…', 0);
+    const pacote = await lerPacote(arquivo, await obterJSZip());
+    projeto = pacote.projeto;
+    modeloDoPacote = pacote.modelo;
+    anexosDoPacote = pacote.anexos || null;
+    anexos = { ...(anexos || {}), ...(anexosDoPacote || {}) };
+    arquivo = pacote.modelo;
+    nome = arquivo.name;
+    ext = (/\.([a-z0-9]+)$/i.exec(nome) || [])[1]?.toLowerCase();
+    simplificarPara = projeto.base && projeto.base.simplificarPara ? projeto.base.simplificarPara : simplificarPara;
+    if (projeto.base && projeto.base.textura) ({ limite: limiteTextura, lado: ladoTextura } = projeto.base.textura);
+    receitas = projeto.passos.slice(0, projeto.posicao).map((p) => ({ tipo: p.tipo, params: p.params }));
+    guardarVolta = true;
+  }
+
+  let malha = null;
+  let trianguloOriginal = 0;
+  if (ponto) {
+    avisar(id, 'Lendo o ponto de restauração…', 0);
+    malha = await armazenamento.ler('pontos-restauracao', ponto, null);
+    if (!malha) throw new Error('O ponto de restauração sumiu do navegador.');
+    trianguloOriginal = malha.trianguloOriginal || malha.indices.length / 3;
+  } else {
+    avisar(id, 'Lendo o arquivo…', 0);
+    malha = await lerModelo(id, arquivo, ext, { limiteTextura, ladoTextura });
+    if (malha.indices.length === 0) throw new Error('O arquivo não tem nenhum triângulo.');
+    garantirEstrutura(malha);
+    trianguloOriginal = malha.indices.length / 3;
+    if (simplificarPara && trianguloOriginal > simplificarPara) {
+      avisar(id, 'Simplificando o modelo…', 0);
+      malha = simplificarMalha(await obterMeshopt(), malha, simplificarPara);
+      malha.simplificadoAoAbrir = true;
+    }
+    if (malha.pinturaCor) {
+      avisar(id, 'Lendo a pintura…', 0);
+      atualizarResumo(malha);
+    }
+  }
+  let resultado = { falhas: [], voltas: [] };
+  if (receitas && receitas.length) {
+    await carregarBibliotecasDasOperacoes(receitas);
+    const lidos = await lerAnexos(id, receitas, anexos, { limiteTextura, ladoTextura });
+    resultado = aplicarReceitas(malha, receitas, {
+      guardarVolta,
+      anexos: lidos,
+      aoProgresso: (f) => avisar(id, 'Refazendo os passos…', f),
+    });
+  }
+  const tela = await gerarTela(id, malha, limiteTela);
+  malha.nome = nome;
+  malha.trianguloOriginal = trianguloOriginal;
+  const caixa = caixaDaMalha(malha);
+  caixasDosObjetos(malha).forEach((t, i) => { malha.objetos[i].tamanho = t; });
+  // conferir a malha ao abrir (1.11a): até "conferir" triângulos (o PC fraco pula os enormes)
+  const diagnostico = conferir && malha.indices.length / 3 <= conferir ? await conferirMalha(id, malha) : null;
+  postMessage({
+    id, tipo: 'pronto', malha, tela, caixa,
+    falhas: resultado.falhas, voltas: resultado.voltas,
+    projeto, modelo: modeloDoPacote, anexos: anexosDoPacote, diagnostico,
+  }, [...new Set([...transferiveis(malha, tela), ...transferiveisDasVoltas(resultado.voltas), ...transferiveisDoDiagnostico(diagnostico)])]);
+}
+
+/** Confere a malha (furos, faces viradas, peça oca…). Um erro aqui não impede de abrir. */
+async function conferirMalha(id, malha) {
+  try {
+    await carregarBibliotecasDasOperacoes();
+    avisar(id, 'Conferindo a malha…', 0);
+    return diagnosticar(malha, { earcut: biblioteca('earcut'), aoProgresso: (f) => avisar(id, 'Conferindo a malha…', f) });
+  } catch (erro) {
+    console.warn('Não consegui conferir a malha:', erro);
+    return null;
+  }
+}
+
+/** Recebe a malha emprestada, confere e devolve as duas coisas. */
+async function tarefaDiagnosticar(id, { malha, itens }) {
+  await carregarBibliotecasDasOperacoes();
+  avisar(id, 'Conferindo a malha…', 0);
+  let diagnostico = null, erro = null;
+  try {
+    diagnostico = diagnosticar(malha, { earcut: biblioteca('earcut'), itens, aoProgresso: (f) => avisar(id, 'Conferindo a malha…', f) });
+  } catch (e) {
+    erro = e && e.message ? e.message : String(e);
+  }
+  postMessage({ id, tipo: 'pronto', malha, diagnostico, erro }, [...transferiveis(malha), ...transferiveisDoDiagnostico(diagnostico)]);
+}
+
+/**
+ * Prévia do conserto (o "depois"): conserta uma cópia rasa da malha (as operações
+ * montam arrays novos no fim; só as posições são copiadas, porque juntar pedaços de
+ * objetos diferentes pode mexer nelas), gera a tela dela e devolve só o que a tela
+ * precisa. A malha de verdade volta como estava.
+ */
+async function previaConserto(id, { malha, itens, espessura, lado, fora, limiteTela }) {
+  await carregarBibliotecasDasOperacoes();
+  avisar(id, 'Consertando (prévia)…', 0.1);
+  const copia = {
+    ...malha,
+    posicoes: malha.posicoes.slice(),
+    objetos: malha.objetos.map((o) => ({ ...o, partes: o.partes.map((p) => ({ ...p })) })),
+    placas: malha.placas.map((p) => ({ ...p, objetos: p.objetos.slice() })),
+    pinturaCor: malha.pinturaCor ? { ...malha.pinturaCor } : null,
+    arquivo3mf: malha.arquivo3mf ? { ...malha.arquivo3mf } : null,
+  };
+  let r;
+  try {
+    r = consertarMalha(copia, itens, { marcarMudancas: true, espessura, lado, fora: fora || [] });
+  } catch (erro) {
+    postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));
+    return;
+  }
+  avisar(id, 'Preparando a prévia…', 0.8);
+  let tela = await gerarTela(id, copia, limiteTela);
+  // sem tela própria (malha pequena, sem cor): a prévia usa a malha consertada inteira
+  if (!tela) tela = { posicoes: copia.posicoes, indices: copia.indices };
+  else if (!tela.posicoes) tela = { ...tela, posicoes: copia.posicoes };
+  const caixa = caixaDaMalha(copia);
+  // o que mudou, para marcar na tela: triângulos novos (tampas) e desvirados
+  const triangulos = (lista) => {
+    const out = new Float32Array(lista.length * 9);
+    const P = copia.posicoes, I = copia.indices;
+    lista.forEach((t, i) => {
+      for (let c = 0; c < 3; c++) {
+        const v = I[t * 3 + c] * 3;
+        out[i * 9 + c * 3] = P[v]; out[i * 9 + c * 3 + 1] = P[v + 1]; out[i * 9 + c * 3 + 2] = P[v + 2];
+      }
+    });
+    return out;
+  };
+  const LIMITE = 120000;
+  const novos = triangulos(r.novos.length > LIMITE ? r.novos.subarray(0, LIMITE) : r.novos);
+  const virados = triangulos(r.virados.length > LIMITE ? r.virados.subarray(0, LIMITE) : r.virados);
+  delete r.novos;
+  delete r.virados;
+  const estrutura = {
+    objetos: copia.objetos,
+    placas: copia.placas,
+    filamentos: copia.filamentos,
+    arquivo3mf: copia.arquivo3mf ? { ordemPreservada: false } : null,
+    pinturaCor: copia.pinturaCor ? { resumo: copia.pinturaCor.resumo } : null,
+    corSuave: !!copia.corSuave,
+    triangulos: copia.indices.length / 3,
+  };
+  const previa = { tela, caixa, estrutura, info: r, mudou: { novos, virados } };
+  const listaT = [...new Set([...transferiveis(malha), ...transferiveis(null, tela), novos.buffer, virados.buffer])];
+  postMessage({ id, tipo: 'pronto', malha, previa }, listaT);
+}
+
+/**
+ * Prévia de uma operação do conserto forte (fundir, alisar): faz numa cópia rasa e
+ * devolve só o que a tela precisa, como a prévia do conserto. A malha volta igual.
+ */
+async function previaOperacao(id, { malha, receita, limiteTela }) {
+  await carregarBibliotecasDasOperacoes([receita]);
+  avisar(id, receita.texto || 'Preparando a prévia…', 0.05);
+  const copia = copiaParaPrevia(malha);
+  let r;
+  try {
+    const progresso = (f) => avisar(id, receita.texto || 'Preparando a prévia…', 0.05 + f * 0.75);
+    if (receita.tipo === 'fundir') r = fundirMalha(copia, receita.params, { marcarMudancas: true, aoProgresso: progresso });
+    else if (receita.tipo === 'alisar') r = alisarMalha(copia, receita.params, { marcarMudancas: true, aoProgresso: progresso });
+    else throw new Error(`Sem prévia para "${receita.tipo}".`);
+  } catch (erro) {
+    postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));
+    return;
+  }
+  await enviarPrevia(id, malha, copia, r, limiteTela, receita);
+}
+
+/** Cópia rasa para a prévia (as operações montam arrays novos; posições e listas são copiadas). */
+function copiaParaPrevia(malha) {
+  return {
+    ...malha,
+    posicoes: malha.posicoes.slice(),
+    objetos: malha.objetos.map((o) => ({ ...o, partes: o.partes.map((p) => ({ ...p })) })),
+    placas: malha.placas.map((p) => ({ ...p, objetos: p.objetos.slice() })),
+    filamentos: (malha.filamentos || []).map((f) => ({ ...f })),
+    pinturaCor: malha.pinturaCor ? { ...malha.pinturaCor } : null,
+    arquivo3mf: malha.arquivo3mf ? { ...malha.arquivo3mf } : null,
+  };
+}
+
+/** Gera a tela da cópia e devolve a prévia (com o que mudou marcado). */
+async function enviarPrevia(id, malha, copia, r, limiteTela, receita = null) {
+  avisar(id, 'Preparando a prévia…', 0.85);
+  let tela = await gerarTela(id, copia, limiteTela);
+  if (!tela) tela = { posicoes: copia.posicoes, indices: copia.indices };
+  else if (!tela.posicoes) tela = { ...tela, posicoes: copia.posicoes };
+  const caixa = caixaDaMalha(copia);
+  const triangulos = (lista) => {
+    const out = new Float32Array(lista.length * 9);
+    const P = copia.posicoes, I = copia.indices;
+    lista.forEach((t, i) => {
+      for (let c = 0; c < 3; c++) {
+        const v = I[t * 3 + c] * 3;
+        out[i * 9 + c * 3] = P[v]; out[i * 9 + c * 3 + 1] = P[v + 1]; out[i * 9 + c * 3 + 2] = P[v + 2];
+      }
+    });
+    return out;
+  };
+  const LIMITE = 120000;
+  const corta = (a) => (a && a.length > LIMITE ? a.subarray(0, LIMITE) : a || new Uint32Array(0));
+  const novos = triangulos(corta(r.novos));
+  const virados = triangulos(corta(r.virados));
+  delete r.novos;
+  delete r.virados;
+  const estrutura = {
+    objetos: copia.objetos,
+    placas: copia.placas,
+    filamentos: copia.filamentos,
+    arquivo3mf: copia.arquivo3mf ? { ordemPreservada: false } : null,
+    pinturaCor: copia.pinturaCor ? { resumo: copia.pinturaCor.resumo } : null,
+    corSuave: !!copia.corSuave,
+    triangulos: copia.indices.length / 3,
+  };
+  const previa = { tela, caixa, estrutura, info: r, mudou: { novos, virados }, receita };
+  const listaT = [...new Set([...transferiveis(malha), ...transferiveis(null, tela), novos.buffer, virados.buffer])];
+  postMessage({ id, tipo: 'pronto', malha, previa }, listaT);
+}
+
+/**
+ * Prévia da linha do corte (1.11c3): a linha da cor e a alisada (ou reta), sem cortar.
+ * A pintura nova fica numa cópia rasa (a função troca malha.pinturaCor por outra).
+ */
+async function tarefaLinhaCorte(id, { malha, mascara, completar, modo, faixa }) {
+  avisar(id, 'Alisando a linha do corte…', 0.1);
+  let r = null, erro = null;
+  try {
+    const copia = { ...malha };
+    const m = completar ? completarSemEngolir(copia, criarContexto(copia), mascara).mascara : mascara;
+    r = alisarLinhaDaSelecao(copia, m, { modo, faixa });
+  } catch (e) {
+    erro = e && e.message ? e.message : String(e);
+  }
+  if (!r) {
+    postMessage({ id, tipo: 'pronto', malha, erro }, transferiveis(malha));
+    return;
+  }
+  const linhas = r.linhas;
+  const lista = [...transferiveis(malha), ...linhas.flatMap((l) => [l.antes.buffer, l.depois.buffer])];
+  postMessage({ id, tipo: 'pronto', malha, linhas, avisos: r.avisos, alisadas: r.alisadas, retas: r.retas }, lista);
+}
+
+/** Mapa de espessura: recebe a malha emprestada e devolve junto a espessura de cada ponto. */
+async function tarefaEspessura(id, { malha }) {
+  avisar(id, 'Medindo a espessura…', 0);
+  let r = null, erro = null;
+  try {
+    r = mapaDeEspessura(malha, { aoProgresso: (f) => avisar(id, 'Medindo a espessura…', f) });
+  } catch (e) {
+    erro = e && e.message ? e.message : String(e);
+  }
+  if (!r) {
+    postMessage({ id, tipo: 'pronto', malha, erro }, transferiveis(malha));
+    return;
+  }
+  const { valores, ...resumo } = r;
+  postMessage({ id, tipo: 'pronto', malha, valores, resumo }, [...transferiveis(malha), valores.buffer]);
+}
+
+async function gerarTela(id, malha, limiteTela) {
+  const precisaSimplificar = malha.indices.length / 3 > limiteTela;
+  // sem pintura, sem cor e abaixo do limite: a tela usa a própria malha
+  if (!precisaSimplificar && !malha.pinturaCor && !malha.corSuave) return null;
+  avisar(id, malha.pinturaCor ? 'Preparando a pintura na tela…' : malha.corSuave ? 'Preparando a cor na tela…' : 'Preparando a malha leve da tela…', 0);
+  const tela = precisaSimplificar || malha.pinturaCor ? prepararTela(precisaSimplificar ? await obterMeshopt() : null, malha, limiteTela) : null;
+  return malha.corSuave ? comCoresSuaves(malha, tela) : tela;
+}
+
+/** Recebe a malha emprestada (transferida), gera a tela e devolve as duas. */
+async function refazerTela(id, { malha, limiteTela }) {
+  const tela = await gerarTela(id, malha, limiteTela);
+  postMessage({ id, tipo: 'pronto', malha, tela }, transferiveis(malha, tela));
+}
+
+/**
+ * Recebe a malha emprestada (transferida), grava o 3MF aos pedaços e devolve
+ * o arquivo pronto (Blob) junto com a malha.
+ */
+async function exportar(id, { malha, miniatura, conferir = 0 }) {
+  avisar(id, 'Gravando o 3MF…', 0);
+  let r;
+  try {
+    let modeloProjeto = null;
+    if (precisaListaDeFilamentos(malha)) {
+      // a configuração do projeto do Yuri (A1): para GLB/OBJ/STL pintados com filamentos novos
+      const resp = await fetch(new URL('../../../assets/presets/projeto-a1.json', import.meta.url));
+      if (resp.ok) modeloProjeto = await resp.json();
+    }
+    r = await gravar3mf(malha, { miniatura, modeloProjeto, aoProgresso: (fase, f) => avisar(id, fase, f) });
+  } catch (erro) {
+    // devolve a malha mesmo com erro, para o app não perder o modelo
+    postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));
+    return;
+  }
+  avisar(id, 'Terminando o arquivo…', 1);
+  const arquivo = new Blob(r.pedacos, { type: 'model/3mf' });
+  r.pedacos.length = 0;
+  // o Bambu vai pedir conserto? (só quando o app não tem uma conferência válida)
+  const diagnostico = conferir && malha.indices.length / 3 <= conferir ? await conferirMalha(id, malha) : null;
+  postMessage({ id, tipo: 'pronto', malha, arquivo, info: r.info, diagnostico }, [...transferiveis(malha), ...transferiveisDoDiagnostico(diagnostico)]);
+}
+
+/**
+ * Recebe a malha emprestada (transferida), aplica UMA operação pesada (ex.: o
+ * recorte), refaz a tela e devolve tudo. Se a operação falhar, a malha volta
+ * como estava (as operações só mexem nela no fim), com o erro.
+ */
+async function operar(id, { malha, receita, limiteTela, anexos = null, conferir = 0 }) {
+  avisar(id, 'Preparando…', 0);
+  await carregarBibliotecasDasOperacoes([receita]);
+  let r;
+  try {
+    const lidos = await lerAnexos(id, [receita], anexos, {});
+    avisar(id, receita.texto || 'Processando…', 0.1);
+    r = operacao(receita.tipo).aplicar(malha, receita.params, { guardarVolta: true, anexos: lidos });
+  } catch (erro) {
+    postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));
+    return;
+  }
+  if (malha.pinturaCor) atualizarResumo(malha);
+  const tela = await gerarTela(id, malha, limiteTela);
+  const caixa = caixaDaMalha(malha);
+  caixasDosObjetos(malha).forEach((t, i) => { malha.objetos[i].tamanho = t; });
+  const diagnostico = conferir && malha.indices.length / 3 <= conferir ? await conferirMalha(id, malha) : null;
+  postMessage({ id, tipo: 'pronto', malha, tela, caixa, info: r.info || null, diagnostico }, [...new Set([...transferiveis(malha, tela), ...transferiveisDoDiagnostico(diagnostico)])]);
+}
+
+self.onmessage = async (e) => {
+  const { id, tipo, dados } = e.data;
+  try {
+    if (tipo === 'abrir') await abrir(id, dados);
+    else if (tipo === 'tela') await refazerTela(id, dados);
+    else if (tipo === 'exportar') await exportar(id, dados);
+    else if (tipo === 'operar') await operar(id, dados);
+    else if (tipo === 'diagnosticar') await tarefaDiagnosticar(id, dados);
+    else if (tipo === 'previa-conserto') await previaConserto(id, dados);
+    else if (tipo === 'espessura') await tarefaEspessura(id, dados);
+    else if (tipo === 'linha-corte') await tarefaLinhaCorte(id, dados);
+    else if (tipo === 'previa-operacao') await previaOperacao(id, dados);
+    else throw new Error(`Tarefa desconhecida: ${tipo}`);
+  } catch (erro) {
+    postMessage({ id, tipo: 'erro', mensagem: erro && erro.message ? erro.message : String(erro) });
+  }
+};

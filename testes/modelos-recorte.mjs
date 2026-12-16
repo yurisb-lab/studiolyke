@@ -1,8 +1,8 @@
 // Modelos de teste do recorte pela cor (etapa 1.6): uma "perna" (cilindro fechado)
 // com a pintura do Bambu dada por uma função.
-import { criarMalha } from '../js/core/malha.js';
-import { atualizarResumo } from '../js/core/pintura.js';
-import { pintarPorRegiao, folha } from '../js/io/pintura-bambu.js';
+import { criarMalha } from '../js/base/malha.js';
+import { atualizarResumo } from '../js/base/pintura.js';
+import { pintarPorRegiao, folha } from '../js/base/io/pintura-bambu.js';
 
 
 /** Cilindro fechado (raio r, altura h), em pé sobre a mesa. */

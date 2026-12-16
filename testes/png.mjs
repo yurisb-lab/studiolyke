@@ -2,7 +2,7 @@
 // Grava e lê PNG de 8 bits RGB/RGBA, sem entrelaçar. Só para testes.
 
 import { deflateSync, inflateSync } from 'node:zlib';
-import { crc32 } from '../js/io/zip-gravar.js';
+import { crc32 } from '../js/base/io/zip-gravar.js';
 
 function pedaco(tipo, dados) {
   const t = new TextEncoder().encode(tipo);

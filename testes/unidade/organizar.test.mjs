@@ -3,17 +3,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
-import { ler3mf } from '../../js/io/3mf.js';
-import { gravar3mf } from '../../js/io/3mf-gravar.js';
-import { lerObj } from '../../js/io/obj.js';
-import { lerStl } from '../../js/io/stl.js';
-import { garantirEstrutura } from '../../js/core/projeto.js';
-import { caixaDoObjeto, origemPlaca } from '../../js/core/placas.js';
-import { atualizarResumo } from '../../js/core/pintura.js';
-import { avisosDasPecas, translacao } from '../../js/core/pecas.js';
-import { organizar, cascas } from '../../js/ops/organizar.js';
-import { adicionar } from '../../js/ops/adicionar.js';
-import { operacao } from '../../js/ops/index.js';
+import { ler3mf } from '../../js/base/io/3mf.js';
+import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
+import { lerObj } from '../../js/base/io/obj.js';
+import { lerStl } from '../../js/base/io/stl.js';
+import { garantirEstrutura } from '../../js/base/projeto.js';
+import { caixaDoObjeto, origemPlaca } from '../../js/base/placas.js';
+import { atualizarResumo } from '../../js/base/pintura.js';
+import { avisosDasPecas, translacao } from '../../js/base/pecas.js';
+import { organizar, cascas } from '../../js/base/mesa/organizar.js';
+import { adicionar } from '../../js/base/mesa/adicionar.js';
+import { operacao } from '../../js/oficina/operacoes.js';
 import { objCubos, conferenciaPintura3mf, cubo, stlBinario } from '../gerar-modelos.mjs';
 import { IMPRESSORA } from '../../js/config.js';
 
@@ -192,8 +192,8 @@ test('placas: trocar a ordem, dar nome e arrumar', async () => {
 });
 
 test('.lyke leva os modelos adicionados junto (e volta com a mesma chave)', async () => {
-  const { gravarPacote, lerPacote } = await import('../../js/core/pacote.js');
-  const { chavesDosAnexos } = await import('../../js/core/projetos.js');
+  const { gravarPacote, lerPacote } = await import('../../js/base/pacote.js');
+  const { chavesDosAnexos } = await import('../../js/base/projetos.js');
   const registro = {
     nome: 'mesa', base: { nome: 'cubos.obj' }, posicao: 1, selecoes: [],
     passos: [{ id: 'a', tipo: 'adicionar', params: { chave: 'arq-123', nome: 'outro.stl' }, rotulo: 'Adicionar outro.stl' }],

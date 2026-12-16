@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import JSZip from 'jszip';
 import { MeshoptDecoder } from 'meshoptimizer';
-import { lerGltf, carregarDraco } from '../../js/io/gltf.js';
-import { lerObj, lerObjColorido, lerMtl } from '../../js/io/obj.js';
-import { lerPly } from '../../js/io/ply.js';
-import { caixaDaMalha } from '../../js/core/malha.js';
-import { aplicarTextura, amostrar } from '../../js/core/textura.js';
+import { lerGltf, carregarDraco } from '../../js/base/io/gltf.js';
+import { lerObj, lerObjColorido, lerMtl } from '../../js/base/io/obj.js';
+import { lerPly } from '../../js/base/io/ply.js';
+import { caixaDaMalha } from '../../js/base/malha.js';
+import { aplicarTextura, amostrar } from '../../js/base/textura.js';
 import { lerPng, gravarPng } from '../png.mjs';
 import * as M from '../modelos-cor.mjs';
 

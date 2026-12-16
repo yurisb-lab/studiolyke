@@ -1,9 +1,9 @@
 // Caixa de entrada entre os apps (etapa 1.12a).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as armazenamento from '../../js/core/armazenamento.js';
-import * as projetos from '../../js/core/projetos.js';
-import { guardarNaCaixa, lerDaCaixa, tirarDaCaixa, listarCaixa, endereco, idNoEndereco } from '../../js/core/caixa-entrada.js';
+import * as armazenamento from '../../js/base/armazenamento.js';
+import * as projetos from '../../js/base/projetos.js';
+import { guardarNaCaixa, lerDaCaixa, tirarDaCaixa, listarCaixa, endereco, idNoEndereco } from '../../js/base/caixa-entrada.js';
 
 function memoria() {
   const dados = new Map();

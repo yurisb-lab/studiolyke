@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
-import { malhaDaTela, simplificarMalha } from '../../js/core/simplificar.js';
-import { criarMalha, caixaDaMalha, caixasDosObjetos, transferiveis, compactar } from '../../js/core/malha.js';
+import { malhaDaTela, simplificarMalha } from '../../js/base/simplificar.js';
+import { criarMalha, caixaDaMalha, caixasDosObjetos, transferiveis, compactar } from '../../js/base/malha.js';
 import { esfera } from '../gerar-modelos.mjs';
 
 await MeshoptSimplifier.ready;
@@ -73,9 +73,9 @@ test('medidas de cada objeto', () => {
 
 test('malha da tela separa as partes (cada uma na cor do seu filamento)', async () => {
   const JSZip = (await import('jszip')).default;
-  const { ler3mf } = await import('../../js/io/3mf.js');
+  const { ler3mf } = await import('../../js/base/io/3mf.js');
   const { bambuProjeto3mf } = await import('../gerar-modelos.mjs');
-  const { faixasDasPartes } = await import('../../js/core/projeto.js');
+  const { faixasDasPartes } = await import('../../js/base/projeto.js');
   const m = await ler3mf(await bambuProjeto3mf(), JSZip);
   const tela = malhaDaTela(MeshoptSimplifier, m, 40);
   const faixas = faixasDasPartes(m);
@@ -89,7 +89,7 @@ test('malha da tela separa as partes (cada uma na cor do seu filamento)', async 
 
 test('simplificar ao abrir mantém partes, filamentos e placas; a pintura sai com aviso', async () => {
   const JSZip = (await import('jszip')).default;
-  const { ler3mf } = await import('../../js/io/3mf.js');
+  const { ler3mf } = await import('../../js/base/io/3mf.js');
   const { bambuProjeto3mf } = await import('../gerar-modelos.mjs');
   const m = await ler3mf(await bambuProjeto3mf(), JSZip);
   const s = simplificarMalha(MeshoptSimplifier, m, 60);

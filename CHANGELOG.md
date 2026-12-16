@@ -1,5 +1,14 @@
 # Mudanças
 
+## v0.1.11 — Etapa 1.12b: base comum (16/12/2026)
+
+- Arrumação por dentro, **sem mudar nada na tela**: os arquivos foram separados entre o que serve a todos os apps e o que é só da Oficina.
+  - `js/base/`: malha, projeto, histórico, armazenamento, caixa de entrada, pintura, capacidade e memória; `js/base/io/` (3MF, STL, OBJ, GLB, PLY, pintura do Bambu); `js/base/mesa/` (mover, girar, tamanho, placas, organizar, juntar e separar, filamento, nomes); `js/base/ui/` (visualizador, gestos, painéis, atalhos, peças, histórico).
+  - `js/oficina/`: seleção, corte, membrana, conserto, fundir, alisar, espessura (`nucleo/`), recortar, cortar, incrustar, pintar, consertar (`ops/`), os painéis deles (`ui/`) e o processamento pesado (`workers/`).
+- **Registro de operações**: a base conhece as operações da mesa e cada app registra as suas (`js/oficina/operacoes.js`); o histórico refaz qualquer receita como antes. Projetos e receitas antigas continuam abrindo iguais.
+- `css/app.css` virou `css/oficina.css` (o comum já estava em `css/base.css`).
+- Teste novo `testes/unidade/fronteira.test.mjs`: a base nunca importa da Oficina, um app não importa de outro, a tela inicial só usa a base, nada sobrou nas pastas antigas e o registro tem as mesmas 17 operações de antes. Todos os outros testes passam com os caminhos novos (272 de unidade, 475 no navegador).
+
 ## v0.1.10 — Etapa 1.12a: tela inicial dos apps (16/12/2026)
 
 - **Tela inicial** (o endereço de sempre): os quatro apps em cartões grandes. A **Oficina** abre; **Mapas**, **Balcão** e **Estúdio** aparecem como "em breve".

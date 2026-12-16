@@ -43,7 +43,7 @@ test('tela inicial e Oficina: páginas certas no service worker e no manifest', 
   assert.ok(!/importmap|three/.test(ler('index.html')), 'a tela inicial não carrega o three.js');
   // a chave do rascunho é a mesma dos projetos
   const chave = /CHAVE_RASCUNHO = '([^']+)'/.exec(inicio)[1];
-  assert.match(ler('js/core/projetos.js'), new RegExp(`RASCUNHO = '${chave}'`));
+  assert.match(ler('js/base/projetos.js'), new RegExp(`RASCUNHO = '${chave}'`));
 });
 
 test('service worker guarda todos os arquivos do app (para funcionar offline)', () => {

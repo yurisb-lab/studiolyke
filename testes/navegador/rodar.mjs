@@ -17,10 +17,10 @@ import JSZip from 'jszip';
 import { gerarTodos, esfera } from '../gerar-modelos.mjs';
 import { gerarColoridos } from '../modelos-cor.mjs';
 import { VERSAO } from '../../js/config.js';
-import { ler3mf } from '../../js/io/3mf.js';
-import { TEMPO_DUPLO } from '../../js/ui/gestos.js';
-import { gravar3mf } from '../../js/io/3mf-gravar.js';
-import { todasAsPartes } from '../../js/core/projeto.js';
+import { ler3mf } from '../../js/base/io/3mf.js';
+import { TEMPO_DUPLO } from '../../js/base/ui/gestos.js';
+import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
+import { todasAsPartes } from '../../js/base/projeto.js';
 import { cuboPintadoEstragado, bolaEmPedacos, bonecoPicado, capa, cuboGrade, peca, juntarObjetos, bola } from '../modelos-reparo.mjs';
 
 const require = createRequire(import.meta.url);
@@ -358,8 +358,8 @@ async function caixaNaTela(pagina, objeto) {
 /** Um ponto da pintura de cor "estado" (pintura fina) no topo de um objeto. */
 async function pontoDaCor(pagina, objeto, estadoCor) {
   const p = await pagina.evaluate(async ([io, e]) => {
-    const { pedacos } = await import('./js/io/pintura-bambu.js');
-    const { corSimples } = await import('./js/core/pintura.js');
+    const { pedacos } = await import('./js/base/io/pintura-bambu.js');
+    const { corSimples } = await import('./js/base/pintura.js');
     const m = window.__fatiador.estado.malha;
     const o = m.objetos[io];
     const cor = m.pinturaCor;
@@ -745,7 +745,7 @@ async function principal() {
       const b64 = readFileSync(arq.conferencia).toString('base64');
       await pagina.evaluate(async ({ nome, b64 }) => {
         const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-        const { guardarNaCaixa } = await import('./js/core/caixa-entrada.js');
+        const { guardarNaCaixa } = await import('./js/base/caixa-entrada.js');
         await guardarNaCaixa({ nome, dados: new Blob([bytes]), destino: 'oficina', origem: 'mapas' });
       }, { nome: nomeArq, b64 });
       await pagina.reload();
@@ -756,7 +756,7 @@ async function principal() {
       await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim' && window.__fatiador);
       await esperarCarregar(pagina, nomeArq);
       const urlOficina = new URL(pagina.url());
-      const resto = await pagina.evaluate(async () => (await (await import('./js/core/caixa-entrada.js')).listarCaixa()).length);
+      const resto = await pagina.evaluate(async () => (await (await import('./js/base/caixa-entrada.js')).listarCaixa()).length);
       confere(urlOficina.pathname.endsWith('/oficina.html') && !urlOficina.search && resto === 0, 'o item abre na Oficina, sai da caixa e o endereço fica limpo');
       // um passo: vira rascunho; a tela inicial oferece continuar
       await pagina.selectOption('.seletor-filamento[data-objeto="0"][data-parte="0"]', '3');
@@ -1259,7 +1259,7 @@ async function principal() {
     if (rodar('recortar')) {
       /** Um ponto da frente do sapato azul (triângulo todo azul, virado para -y). */
       const pontoAzul = async (pg) => naTela(pg, await pg.evaluate(async () => {
-        const { corSimples } = await import('./js/core/pintura.js');
+        const { corSimples } = await import('./js/base/pintura.js');
         const m = window.__fatiador.estado.malha;
         let melhor = null;
         for (let t = 0; t < m.indices.length / 3; t++) {
@@ -1392,7 +1392,7 @@ async function principal() {
     if (rodar('incrust')) {
       /** Um ponto do olho direito (cor 2, virado para -y). */
       const pontoOlho = async (pg) => naTela(pg, await pg.evaluate(async () => {
-        const { corSimples } = await import('./js/core/pintura.js');
+        const { corSimples } = await import('./js/base/pintura.js');
         const m = window.__fatiador.estado.malha;
         let melhor = null, dist = Infinity;
         for (let t = 0; t < m.indices.length / 3; t++) {
@@ -1666,7 +1666,7 @@ async function principal() {
       await esperarLivre(pagina);
       r = await resumoCorte(pagina);
       const pe = await pagina.evaluate(async () => {
-        const { analisarApoio } = await import('./js/core/corte.js');
+        const { analisarApoio } = await import('./js/oficina/nucleo/corte.js');
         const a = analisarApoio(window.__fatiador.estado.malha, 0);
         return { inclinacao: a.inclinacao, jaFirme: a.jaFirme };
       });
@@ -1862,7 +1862,7 @@ async function principal() {
       const telaBate = async (io, meio = false) => {
         const topo = meio
           ? await naTela(pagina, await pagina.evaluate(async (io) => {
-            const { caixaDoObjeto } = await import('./js/core/placas.js');
+            const { caixaDoObjeto } = await import('./js/base/placas.js');
             const c = caixaDoObjeto(window.__fatiador.estado.malha, io);
             return [0, 1, 2].map((e) => (c.min[e] + c.max[e]) / 2);
           }, io))
@@ -1876,7 +1876,7 @@ async function principal() {
         }, [topo.x, topo.y, io]);
         if (!r) return Infinity;
         const malha = await pagina.evaluate(([o, d]) => {
-          return import('./js/core/selecao.js').then((sel) => {
+          return import('./js/oficina/nucleo/selecao.js').then((sel) => {
             const a = sel.raioNaMalha(window.__fatiador.estado.malha, o, d);
             return a && a.ponto;
           });
@@ -1884,7 +1884,7 @@ async function principal() {
         return malha ? dist(malha, r.tela) : Infinity;
       };
       const dentro = (io, ip) => pagina.evaluate(async ([io, ip]) => {
-        const { caixaDoObjeto, origemPlaca } = await import('./js/core/placas.js');
+        const { caixaDoObjeto, origemPlaca } = await import('./js/base/placas.js');
         const m = window.__fatiador.estado.malha;
         const c = caixaDoObjeto(m, io), o = origemPlaca(ip, m.placas.length);
         return c.min[0] >= o[0] - 1e-3 && c.max[0] <= o[0] + 256 + 1e-3 && c.min[1] >= o[1] - 1e-3 && c.max[1] <= o[1] + 256 + 1e-3;
@@ -1905,7 +1905,7 @@ async function principal() {
       let longe = await telaBate(1);
       confere(longe < 0.5, `a malha da tela andou junto (${longe.toFixed(3)} mm)`);
       const cuboNaTela = await naTela(pagina, await pagina.evaluate(async () => {
-        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        const { caixaDoObjeto } = await import('./js/base/placas.js');
         const c = caixaDoObjeto(window.__fatiador.estado.malha, 1);
         return [0, 1, 2].map((e) => (c.min[e] + c.max[e]) / 2);
       }));
@@ -1947,7 +1947,7 @@ async function principal() {
       await pagina.click('[data-placa-remover="1"]');
       pl = await placas();
       const separados = await pagina.evaluate(async () => {
-        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        const { caixaDoObjeto } = await import('./js/base/placas.js');
         const m = window.__fatiador.estado.malha;
         const a = caixaDoObjeto(m, 0), b = caixaDoObjeto(m, 1);
         return !(a.min[0] < b.max[0] && a.max[0] > b.min[0] && a.min[1] < b.max[1] && a.max[1] > b.min[1]);
@@ -1999,7 +1999,7 @@ async function principal() {
     if (rodar('peças')) {
       const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
       const caixa = (io) => pagina.evaluate(async (io) => {
-        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        const { caixaDoObjeto } = await import('./js/base/placas.js');
         return caixaDoObjeto(window.__fatiador.estado.malha, io);
       }, io);
       const centro = (c) => [0, 1, 2].map((e) => (c.min[e] + c.max[e]) / 2);
@@ -2016,7 +2016,7 @@ async function principal() {
           const p = v.pontoNaTela(x, y);
           if (!p) return null;
           const { origem, direcao } = v.raio(x, y);
-          const sel = await import('./js/core/selecao.js');
+          const sel = await import('./js/oficina/nucleo/selecao.js');
           const a = sel.raioNaMalha(window.__fatiador.estado.malha, origem, direcao);
           const t = [p.x - v.grupoModelo.position.x, p.y - v.grupoModelo.position.y, p.z - v.grupoModelo.position.z];
           return a ? Math.hypot(a.ponto[0] - t[0], a.ponto[1] - t[1], a.ponto[2] - t[2]) : null;
@@ -2174,7 +2174,7 @@ async function principal() {
       await pagina.waitForTimeout(TEMPO_DUPLO + 80);
       const pedacos = await pagina.evaluate(async () => {
         // os pedaços da pintura do cubo 1 continuam em cima dele
-        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        const { caixaDoObjeto } = await import('./js/base/placas.js');
         const f = window.__fatiador, e = f.estado, c = caixaDoObjeto(e.malha, 1);
         const d = e.tela.detalhe;
         let dentro = 0, total = 0;
@@ -2210,7 +2210,7 @@ async function principal() {
       await pagina.evaluate(() => { window.__fatiador.visualizador.enquadrar('iso'); window.__fatiador.pecas.ligar(true); window.__fatiador.pecas.escolher([0]); });
       const medidas = async (io) => { const c = await caixa(io); return [0, 1, 2].map((e) => +(c.max[e] - c.min[e]).toFixed(3)); };
       const volumeDe = (io) => pagina.evaluate(async (io) => {
-        const { volumeEArea } = await import('./js/core/pecas.js');
+        const { volumeEArea } = await import('./js/base/pecas.js');
         const m = window.__fatiador.estado.malha, o = m.objetos[io], p = m.posicoes, idx = m.indices;
         let v = 0;
         for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
@@ -2350,7 +2350,7 @@ async function principal() {
         return { x: r.left + (q.x + 1) / 2 * r.width, y: r.top + (1 - q.y) / 2 * r.height };
       }, p);
       const caixaS = (io) => pg.evaluate(async (io) => {
-        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        const { caixaDoObjeto } = await import('./js/base/placas.js');
         return caixaDoObjeto(window.__fatiador.estado.malha, io);
       }, io);
       confere(await pg.evaluate(() => window.__fatiador.estado.pecas.ativo) && await visivelNaTela(pg, '#barra-pecas'), 'S23: "Mover peças" fecha a gaveta e mostra a barrinha das peças');
@@ -2417,7 +2417,7 @@ async function principal() {
       });
       const avisosSem = (tipos) => pagina.evaluate((tipos) => window.__fatiador.pecas.avisos().filter((a) => tipos.includes(a.tipo)).length, tipos);
       const caixa = (io) => pagina.evaluate(async (io) => {
-        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        const { caixaDoObjeto } = await import('./js/base/placas.js');
         return caixaDoObjeto(window.__fatiador.estado.malha, io);
       }, io);
 
@@ -2479,7 +2479,7 @@ async function principal() {
       i = await info();
       confere(JSON.stringify(i.placas) === JSON.stringify([antes[1], antes[0]]), '↑ troca a placa 2 com a 1 (as peças vão junto)', JSON.stringify(i.placas));
       const dentro = await pagina.evaluate(async () => {
-        const { caixaDoObjeto, origemPlaca } = await import('./js/core/placas.js');
+        const { caixaDoObjeto, origemPlaca } = await import('./js/base/placas.js');
         const m = window.__fatiador.estado.malha;
         return m.placas.every((pl, ip) => pl.objetos.every((io) => {
           const c = caixaDoObjeto(m, io), o = origemPlaca(ip, m.placas.length);
@@ -2496,8 +2496,8 @@ async function principal() {
       // bagunça: tudo no mesmo ponto da placa 2; "Arrumar" separa
       await pagina.evaluate(async () => {
         const f = window.__fatiador, m = f.estado.malha;
-        const { caixaDoObjeto, origemPlaca } = await import('./js/core/placas.js');
-        const { translacao } = await import('./js/core/pecas.js');
+        const { caixaDoObjeto, origemPlaca } = await import('./js/base/placas.js');
+        const { translacao } = await import('./js/base/pecas.js');
         for (const io of m.placas[1].objetos) {
           const c = caixaDoObjeto(m, io), o = origemPlaca(1, m.placas.length);
           f.pecas.transformar('mover', { objetos: [io], T: translacao([o[0] + 128 - c.min[0], o[1] + 128 - c.min[1], 0]) });
@@ -2518,7 +2518,7 @@ async function principal() {
       await esperarCamera(pagina);
       await pagina.evaluate(async () => {
         const f = window.__fatiador, m = f.estado.malha;
-        const { caixaDoObjeto } = await import('./js/core/placas.js');
+        const { caixaDoObjeto } = await import('./js/base/placas.js');
         const c = caixaDoObjeto(m, 0);
         f.visualizador.enquadrarCaixa(c.min, c.max);
       });

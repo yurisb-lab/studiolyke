@@ -3,10 +3,10 @@
 // as operações da Oficina (só a camada de armazenamento).
 
 import { VERSAO } from './config.js';
-import * as armazenamento from './core/armazenamento.js';
-import { listarCaixa, endereco } from './core/caixa-entrada.js';
+import * as armazenamento from './base/armazenamento.js';
+import { listarCaixa, endereco } from './base/caixa-entrada.js';
 
-/** Mesma chave de RASCUNHO em js/core/projetos.js (um teste confere). */
+/** Mesma chave de RASCUNHO em js/base/projetos.js (um teste confere). */
 export const CHAVE_RASCUNHO = '__rascunho';
 
 const NOMES_APPS = { oficina: 'Oficina', mapas: 'Mapas', balcao: 'Balcão', estudio: 'Estúdio', chat: 'chat' };

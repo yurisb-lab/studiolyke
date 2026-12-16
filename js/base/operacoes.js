@@ -1,0 +1,79 @@
+// Registro das operações que mudam o modelo (uma por arquivo).
+// A base conhece as operações da mesa (js/base/mesa/: mover, girar, tamanho, placas,
+// organizar, juntar e separar, filamento, nomes); cada app registra as suas com
+// registrar() (a Oficina: js/oficina/operacoes.js). Assim o histórico refaz qualquer
+// receita sem a base importar nada de um app.
+// Cada operação tem:
+//   tipo, editavel, rotulo(receita)
+//   aplicar(malha, receita, { guardarVolta }) -> { volta, voltaBytes, tela, ... }
+//   desfazer(malha, receita, volta)            (quando há volta guardada)
+//   naTela(tela, receita)                      (opcional: atualiza a tela sem refazer)
+//   pesada                                     (opcional: roda no worker, grava ponto de
+//                                              restauração; refazer = reabrir pelo ponto)
+//   limpaSelecao                               (opcional: muda os triângulos; a seleção de antes não vale mais)
+// O histórico guarda só a receita { tipo, params }; refazer = aplicar as receitas de novo.
+
+import { filamento } from './mesa/filamento.js';
+import { pinturaTrocar } from './mesa/pintura-trocar.js';
+import { placas } from './mesa/placas.js';
+import { escalar } from './mesa/escalar.js';
+import { transformar } from './mesa/transformar.js';
+import { pecas } from './mesa/pecas.js';
+import { renomear } from './mesa/renomear.js';
+import { organizar } from './mesa/organizar.js';
+import { adicionar } from './mesa/adicionar.js';
+
+/** tipo -> operação. Só leitura fora daqui: para incluir, use registrar(). */
+export const OPERACOES = {};
+
+/** Registra operações (um app chama ao carregar). Registrar de novo o mesmo tipo é recusado. */
+export function registrar(...ops) {
+  for (const op of ops) {
+    if (!op || !op.tipo || typeof op.aplicar !== 'function') throw new Error('Operação sem tipo ou sem aplicar.');
+    if (OPERACOES[op.tipo] && OPERACOES[op.tipo] !== op) throw new Error(`Operação repetida: ${op.tipo}`);
+    OPERACOES[op.tipo] = op;
+  }
+}
+
+/** Operações da mesa: servem a todos os apps. */
+export const DA_MESA = [filamento, pinturaTrocar, placas, escalar, transformar, pecas, renomear, organizar, adicionar];
+registrar(...DA_MESA);
+
+export function operacao(tipo) {
+  const op = OPERACOES[tipo];
+  if (!op) throw new Error(`Operação desconhecida: ${tipo}`);
+  return op;
+}
+
+/**
+ * Aplica receitas em ordem (ao reabrir um projeto ou refazer o histórico).
+ * anexos: arquivos já lidos que algumas receitas usam (adicionar modelo), por chave.
+ * Uma receita que falha é pulada. Devolve { falhas: [{ indice, mensagem }], voltas }.
+ * Com guardarVolta, voltas[i] = { volta, voltaBytes } de cada receita (para o desfazer rápido).
+ * @param {{tipo:string, params:object}[]} receitas
+ */
+export function aplicarReceitas(malha, receitas, { guardarVolta = false, aoProgresso = null, anexos = null } = {}) {
+  const falhas = [];
+  const voltas = [];
+  receitas.forEach((r, i) => {
+    if (aoProgresso) aoProgresso(i / Math.max(1, receitas.length));
+    try {
+      const res = operacao(r.tipo).aplicar(malha, r.params, { guardarVolta, anexos });
+      voltas.push(guardarVolta && res.volta ? { volta: res.volta, voltaBytes: res.voltaBytes || 0 } : null);
+    } catch (erro) {
+      voltas.push(null);
+      falhas.push({ indice: i, mensagem: erro && erro.message ? erro.message : String(erro) });
+    }
+  });
+  return { falhas, voltas };
+}
+
+/** Buffers das voltas (para devolver do worker sem copiar). */
+export function transferiveisDasVoltas(voltas) {
+  const lista = [];
+  for (const v of voltas) {
+    if (!v || !v.volta) continue;
+    for (const a of Object.values(v.volta)) if (a && a.buffer && a.buffer.byteLength && !lista.includes(a.buffer)) lista.push(a.buffer);
+  }
+  return lista;
+}

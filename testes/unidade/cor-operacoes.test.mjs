@@ -4,13 +4,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import earcut from 'earcut';
 import { MeshoptSimplifier } from 'meshoptimizer';
-import { registrarBiblioteca } from '../../js/core/bibliotecas.js';
-import { lerGltf } from '../../js/io/gltf.js';
-import { operacao } from '../../js/ops/index.js';
-import { recortarMalha } from '../../js/ops/recortar.js';
-import { incrustarMalha } from '../../js/ops/incrustar.js';
-import { simplificarMalha } from '../../js/core/simplificar.js';
-import { comCoresSuaves, coresPorVertice, corNoPontoDoTriangulo, labDe, LevarCores } from '../../js/core/cor-suave.js';
+import { registrarBiblioteca } from '../../js/base/bibliotecas.js';
+import { lerGltf } from '../../js/base/io/gltf.js';
+import { operacao } from '../../js/oficina/operacoes.js';
+import { recortarMalha } from '../../js/oficina/ops/recortar.js';
+import { incrustarMalha } from '../../js/oficina/ops/incrustar.js';
+import { simplificarMalha } from '../../js/base/simplificar.js';
+import { comCoresSuaves, coresPorVertice, corNoPontoDoTriangulo, labDe, LevarCores } from '../../js/base/cor-suave.js';
 import { lerPng } from '../png.mjs';
 import * as M from '../modelos-cor.mjs';
 
@@ -153,8 +153,8 @@ test('contas de cor: Lab e cor num ponto do triângulo', () => {
 });
 
 test('tamanho: escala em volta da base, pela maior medida pedida, e reconhece tamanhos estranhos', async () => {
-  const { escalar, tamanhoSuspeito, fatorDaReceita } = await import('../../js/ops/escalar.js');
-  const { caixaDaMalha } = await import('../../js/core/malha.js');
+  const { escalar, tamanhoSuspeito, fatorDaReceita } = await import('../../js/base/mesa/escalar.js');
+  const { caixaDaMalha } = await import('../../js/base/malha.js');
   const m = await abrir();
   const cor = m.corSuave.slice();
   escalar.aplicar(m, { antes: 40, depois: 100, fator: 2.5 });

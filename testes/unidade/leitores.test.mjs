@@ -2,12 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
-import { lerStl, ehStlBinario } from '../../js/io/stl.js';
-import { lerObj } from '../../js/io/obj.js';
-import { ler3mf, multiplicar } from '../../js/io/3mf.js';
-import { listarZip } from '../../js/io/zip-indice.js';
-import { caixaDaMalha, numVertices, numTriangulos } from '../../js/core/malha.js';
-import { lerNumero } from '../../js/io/texto.js';
+import { lerStl, ehStlBinario } from '../../js/base/io/stl.js';
+import { lerObj } from '../../js/base/io/obj.js';
+import { ler3mf, multiplicar } from '../../js/base/io/3mf.js';
+import { listarZip } from '../../js/base/io/zip-indice.js';
+import { caixaDaMalha, numVertices, numTriangulos } from '../../js/base/malha.js';
+import { lerNumero } from '../../js/base/io/texto.js';
 import { esfera, cubo, stlBinario, stlTexto, objCubos, bambu3mf } from '../gerar-modelos.mjs';
 
 const perto = (a, b, tol = 1e-4) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);

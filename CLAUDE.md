@@ -13,7 +13,7 @@ App web do Yuri (L.Y.K.E 3D, Pacatuba-CE) para dividir, conectar, pintar, textur
 ## Regras de código
 
 - **JS puro** (ES modules), HTML e CSS. Sem frameworks (nada de React, Vue etc.) e sem etapa de build. O app roda abrindo o GitHub Pages.
-- Bibliotecas pelo CDN (jsDelivr ou esm.sh) com **versão fixa**, via `importmap` no `index.html`.
+- Bibliotecas pelo CDN (jsDelivr ou esm.sh) com **versão fixa**, via `importmap` na página de cada app (ex.: `oficina.html`).
 - **Licenças:** só MIT, Apache 2.0, BSD, ISC, Boost, OFL (fontes). **Nada de GPL ou AGPL**, nem copiar código delas (BumpMesh/stlTexturizer, three-slicer etc. servem só de inspiração). Registrar cada biblioteca e licença em `LICENSES.md`.
 - Bibliotecas previstas: three.js, three-mesh-bvh, manifold-3d (WASM), Clipper2, polylabel, JSZip, opentype.js, three-gpu-pathtracer.
 - Comentários e nomes de interface em português.
@@ -41,7 +41,7 @@ App web do Yuri (L.Y.K.E 3D, Pacatuba-CE) para dividir, conectar, pintar, textur
 ## Preparado para depois (NÃO implementar agora — só deixar a base pronta)
 
 - **Acesso só do Yuri:** no futuro o app pode ir para o Cloudflare Pages (repositório privado) com Cloudflare Access na frente. Por isso: usar só caminhos relativos, nunca depender do endereço do GitHub Pages, e **nunca** criar "senha" em JavaScript no próprio app (não protege nada).
-- **Arquivos no Google Drive:** no futuro, sincronizar projetos, 3MFs, modelos da casa, perfis de folga e preços numa pasta "Fatiador L.Y.K.E", com o escopo `drive.file`. Por isso: toda leitura e gravação passa por **uma única camada de armazenamento** (`js/core/armazenamento.js`) com implementação local (IndexedDB) agora; o adaptador do Drive entra depois sem mudar o resto. O ID de cliente do Google fica em `js/config.js`, vazio por enquanto. Nenhum segredo no código.
+- **Arquivos no Google Drive:** no futuro, sincronizar projetos, 3MFs, modelos da casa, perfis de folga e preços numa pasta "Fatiador L.Y.K.E", com o escopo `drive.file`. Por isso: toda leitura e gravação passa por **uma única camada de armazenamento** (`js/base/armazenamento.js`) com implementação local (IndexedDB) agora; o adaptador do Drive entra depois sem mudar o resto. O ID de cliente do Google fica em `js/config.js`, vazio por enquanto. Nenhum segredo no código.
 - Firebase Storage está descartado (exige plano Blaze).
 
 ## 3MF e Bambu Studio
@@ -61,17 +61,24 @@ App web do Yuri (L.Y.K.E 3D, Pacatuba-CE) para dividir, conectar, pintar, textur
 ## Estrutura do repositório
 
 ```
-index.html, css/
+index.html   tela inicial (escolher o app); oficina.html = a Oficina (o editor)
+css/         base.css (comum a todos os apps) + um por app (inicio.css, oficina.css)
 js/config.js configurações (ex.: ID de cliente do Google, vazio por enquanto)
-js/core/     histórico, malha, seleção, memória, armazenamento
-js/io/       3MF, STL, OBJ, pintura do Bambu
-js/ops/      uma operação por arquivo (corte, conectores, incrustação…)
-js/ui/       visualizador, ferramentas, painéis, atalhos
-js/workers/  processamento pesado
+js/inicio.js tela inicial
+js/base/     comum a todos os apps: malha, projeto, histórico, armazenamento, caixa de
+             entrada, pintura, capacidade, memória, registro de operações (operacoes.js)
+js/base/io/  3MF, STL, OBJ, GLB, PLY, pintura do Bambu
+js/base/mesa/ operações da mesa (mover, girar, tamanho, placas, organizar, filamento…)
+js/base/ui/  visualizador, gestos, painéis, atalhos, painéis de peças e histórico
+js/oficina/  a Oficina: app.js, operacoes.js (registra as dela), nucleo/ (seleção,
+             corte, conserto…), ops/ (uma operação por arquivo), ui/, workers/
+js/mapas/, js/balcao/, js/estudio/  os outros apps, quando começarem
 assets/      fontes livres, presets, logo
 testes/      testes automáticos + testes/modelos/ (arquivos de referência)
 docs/PLANO.md
 ```
+
+**Fronteira:** a base nunca importa nada de um app; um app só importa da base e de si mesmo (o teste `testes/unidade/fronteira.test.mjs` confere). Operação nova de um app entra no `operacoes.js` do app (`registrar`).
 
 ## Fluxo de trabalho
 

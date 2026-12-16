@@ -2,9 +2,9 @@
 // imitando os defeitos dos modelos do Meshy e do Tripo (furos, faces viradas, peça do
 // avesso, oca, sem fundo, pontos repetidos, pedaços soltos, arestas em leque e peça
 // cortada em pedaços no lugar errado).
-import { criarMalha } from '../js/core/malha.js';
-import { atualizarResumo } from '../js/core/pintura.js';
-import { folha, pintarPorRegiao } from '../js/io/pintura-bambu.js';
+import { criarMalha } from '../js/base/malha.js';
+import { atualizarResumo } from '../js/base/pintura.js';
+import { folha, pintarPorRegiao } from '../js/base/io/pintura-bambu.js';
 import { esferaFechada } from './modelos-recorte.mjs';
 
 /** Cubo fechado subdividido (n × n quadrados por face), lado L, canto em "origem". Triângulos para fora. */
