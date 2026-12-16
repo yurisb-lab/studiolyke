@@ -87,7 +87,7 @@ export function renderizarPecas(el, s) {
       <button type="button" class="botao" data-pecas-girar="90" title="+90°"${desl}>↻ 90°</button>
     </div>
     <label class="interruptor" title="Argolas na tela para girar arrastando (R); de 15 em 15°, Shift gira livre"><input type="checkbox" id="pecas-argolas"${s.argolas ? ' checked' : ''}${desl}><span class="chave" aria-hidden="true"></span><span>Argolas na tela (R)</span></label>
-    <h3>Tamanho ${s.gramas ? `<span class="nota" id="pecas-gramas" title="Estimativa: eSUN PLA+, 2 paredes, 15 % de preenchimento. O valor certo vem do Bambu Studio.">${textoGramas(s.gramas)}</span>` : ''}</h3>
+    <h3>Tamanho ${s.gramas ? `<span class="nota" id="pecas-gramas" title="Estimativa: PLA, 2 paredes, 15 % de preenchimento. O valor certo vem do Bambu Studio.">${textoGramas(s.gramas)}</span>` : ''}</h3>
     <label class="campo-faixa"><span>Tamanho: <strong id="pecas-escala-valor">100 %</strong> <span class="nota" id="pecas-escala-gramas"></span></span>
       <input type="range" id="pecas-escala" min="10" max="300" step="1" value="100"${desl}></label>
     <div class="ajustes-pino">

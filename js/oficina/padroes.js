@@ -3,7 +3,7 @@
 // Os módulos de cada operação importam daqui (um lugar só para cada valor).
 
 // corte e pinos (etapa 1.7)
-export const FOLGA = 0.15; // mm por lado (perfil eSUN PLA+)
+export const FOLGA = 0.15; // mm por lado: a folga de partida (receitas sem folga); a do corte vem dos perfis de folga (2.2a)
 export const PAREDE = 1.2; // mm de parede mínima em volta do furo
 export const COLA = 0.4; // mm de reservatório de cola no fundo de cada furo
 export const CHANFRO = 0.4; // mm de chanfro na entrada do furo e nas pontas do pino
