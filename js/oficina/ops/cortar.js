@@ -20,6 +20,11 @@
 //              (x, y na base do plano). Com ela, nada é escolhido sozinho: cada um vai
 //              onde está, se couber (os que não cabem ficam de fora, com o motivo).
 //   descartar: '+' joga fora o lado de cima (usado pelo "pôr de pé")
+//   escala:    (opcional, etapa 2.1c) { fator, objetos: [índices] }: o tamanho das peças
+//              cortadas mudou DEPOIS do corte. O app guarda a mudança aqui, e o corte é
+//              refeito com estes objetos já no tamanho novo (em volta do centro de baixo
+//              deles juntos; os planos vão junto). Assim os conectores saem no tamanho
+//              certo e a folga não muda. A lista "conectores" já está no tamanho novo.
 // Operação pesada: roda no worker, sem volta rápida; o histórico guarda a receita.
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
@@ -87,6 +92,18 @@ export function cortarComPlanos(malha, p) {
   const m = copiaRasa(malha);
   const alvo = p.objetos ? new Set(p.objetos) : null;
   m.objetos.forEach((o, i) => { o._origem = i; });
+  // tamanho mudado depois do corte (2.1c): escala os objetos antes e os planos junto
+  const escala = escalaDaReceita(p, m);
+  let centro = null;
+  if (escala) {
+    centro = centroDeBaixo(m, escala.objetos);
+    escalarObjetos(m, escala.objetos, escala.fator, centro);
+    const f = escala.fator;
+    planos.forEach((pl, ip) => {
+      const o = p.planos[ip].origem.map((x, e) => centro[e] + f * (x - centro[e]));
+      planos[ip] = planoDe({ origem: o, normal: pl.n });
+    });
+  }
   const caixasOrig = m.objetos.map((_, i) => caixaDeObjetos(m, [i]));
   const nomesOrig = m.objetos.map((o) => o.nome);
   const avisos = [];
@@ -110,7 +127,7 @@ export function cortarComPlanos(malha, p) {
     for (const c of r.conectores) conectores.push({ ...c, plano: ip });
     for (const a of r.avisos) if (!avisos.includes(a)) avisos.push(a);
     resultados.push(r);
-    painel.planos.push({ origem: [...p.planos[ip].origem], normal: [...plano.n], regioes: r.regioes });
+    painel.planos.push({ origem: [...plano.origem], normal: [...plano.n], regioes: r.regioes });
   });
   if (manuais) {
     for (const c of manuais) {
@@ -125,7 +142,14 @@ export function cortarComPlanos(malha, p) {
     conectores.forEach((c, i) => painel.conectores.push({ ...paraReceita(c), n: i + 1, cabe: true, motivo: null, parte: c.parte }));
   }
   if (!cortados) throw new ErroRecorte('O plano não atravessa a peça: não há nada para cortar. Mova o plano para dentro dela.');
-  const pecas = posicionar(m, posicao, caixasOrig, nomesOrig, planos, p.descartar ? null : 'nomear');
+  const saida = { grupos: [], objetos: [] };
+  const pecas = posicionar(m, posicao, caixasOrig, nomesOrig, planos, p.descartar ? null : 'nomear', saida);
+  // o que o app precisa para mudar o tamanho depois (2.1c): quais objetos foram cortados
+  // (antes do corte), em volta de que ponto, e quais objetos saíram do corte
+  painel.objetos = escala ? [...escala.objetos] : saida.grupos;
+  painel.centro = centro || centroDeCaixas(saida.grupos.map((g) => caixasOrig[g]));
+  painel.saida = saida.objetos;
+  painel.escala = escala ? escala.fator : 1;
   for (const k of ['posicoes', 'indices', 'objetos', 'placas', 'pinturaCor', 'pinturaOutros', 'corSuave']) malha[k] = m[k];
   if (malha.arquivo3mf) malha.arquivo3mf.ordemPreservada = false;
   if (malha.pinturaCor) atualizarResumo(malha);
@@ -133,6 +157,54 @@ export function cortarComPlanos(malha, p) {
   else if (pino && !conectores.length) avisos.push('Não coube nenhum pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do furo).');
   const pinos = conectores.filter((c) => c.tipo === 'pino').length;
   return { pecas, pinos, biscoitos: conectores.length - pinos, conectores, avisos, painel };
+}
+
+// ---------------------------------------------------------------------------
+// tamanho mudado depois do corte (etapa 2.1c)
+
+export const ESCALA_MIN = 0.01;
+export const ESCALA_MAX = 100;
+
+/** { fator, objetos } da receita (null = sem mudança de tamanho). */
+function escalaDaReceita(p, m) {
+  const e = p.escala;
+  if (!e) return null;
+  const fator = Number(e.fator);
+  if (!(fator >= ESCALA_MIN && fator <= ESCALA_MAX)) throw new ErroRecorte('Tamanho fora do possível: confira a medida.');
+  if (Math.abs(fator - 1) < 1e-9) return null;
+  const objetos = [...new Set(e.objetos || [])].filter((io) => Number.isInteger(io) && io >= 0 && io < m.objetos.length).sort((a, b) => a - b);
+  if (!objetos.length) return null;
+  return { fator, objetos };
+}
+
+/** Centro de baixo da caixa de várias caixas. */
+function centroDeCaixas(caixas) {
+  const ok = caixas.filter((c) => c && Number.isFinite(c.min[0]));
+  if (!ok.length) return [0, 0, 0];
+  const lo = [0, 1, 2].map((e) => Math.min(...ok.map((c) => c.min[e])));
+  const hi = [0, 1].map((e) => Math.max(...ok.map((c) => c.max[e])));
+  return [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]];
+}
+
+function centroDeBaixo(m, objetos) {
+  return centroDeCaixas(objetos.map((io) => caixaDeObjetos(m, [io])));
+}
+
+/** Escala os objetos (vértices e posição na placa) em volta de c. Copia as posições antes. */
+function escalarObjetos(m, objetos, f, c) {
+  const p = m.posicoes = m.posicoes.slice();
+  const idx = m.indices;
+  const feito = new Uint8Array(p.length / 3);
+  for (const io of objetos) {
+    const o = m.objetos[io];
+    for (let i = o.primeiroTriangulo * 3, fim = (o.primeiroTriangulo + o.numTriangulos) * 3; i < fim; i++) {
+      const v = idx[i];
+      if (feito[v]) continue;
+      feito[v] = 1;
+      for (let e = 0; e < 3; e++) p[v * 3 + e] = c[e] + f * (p[v * 3 + e] - c[e]);
+    }
+    if (o.matriz) o.matriz = multiplicar(o.matriz, [f, 0, 0, 0, f, 0, 0, 0, f, c[0] * (1 - f), c[1] * (1 - f), c[2] * (1 - f)]);
+  }
 }
 
 function copiaRasa(malha) {
@@ -731,7 +803,7 @@ export function comporMatriz(matriz, R, t) {
  * as partes e os conectores soltos lado a lado, onde estava a peça. "no-lugar": as
  * partes ficam onde estavam e os conectores vão ao lado. Dá nome às partes.
  */
-function posicionar(m, posicao, caixasOrig, nomesOrig, planos, nomear) {
+function posicionar(m, posicao, caixasOrig, nomesOrig, planos, nomear, saida = null) {
   const grupos = new Map();
   m.objetos.forEach((o, io) => {
     if (!o._cortado && !o._solto) return;
@@ -791,6 +863,10 @@ function posicionar(m, posicao, caixasOrig, nomesOrig, planos, nomear) {
       }
       info.push({ nome: it.o.nome, filamento: it.o.extrusora, triangulos: it.o.numTriangulos, deitada: !!it.R });
     });
+  }
+  if (saida) {
+    saida.grupos = [...grupos.keys()].sort((a, b) => a - b);
+    saida.objetos = [...grupos.values()].flat().sort((a, b) => a - b);
   }
   for (const o of m.objetos) { delete o._origem; delete o._cortado; delete o._solto; delete o._v0; delete o._v1; }
   return info;

@@ -1,5 +1,17 @@
 # Mudanças
 
+## v0.1.16 — Etapa 2.1c: tamanho depois do corte (16/12/2026)
+
+- No modo **Peças**, mudar o tamanho de peças que saíram de um **corte com conector** (botões de %, régua, campo de %, medidas com a proporção travada ou **Caber na mesa**) agora **refaz o corte no tamanho novo**, em vez de esticar tudo:
+  - as peças mudam de tamanho **antes** do corte e o plano vai junto;
+  - os conectores automáticos são **escolhidos de novo** no tamanho final (numa peça maior pode entrar um biscoito maior; numa menor, um menor ou pino);
+  - os conectores postos à mão no painel **acompanham a face** (o lugar cresce junto, o tamanho do conector fica);
+  - **folga** (0,15 mm), chanfro e cola **não mudam**.
+- As peças do mesmo corte mudam juntas (para os encaixes baterem). **100 %** volta o corte ao tamanho de antes.
+- Fica no **mesmo passo** do histórico, que mostra "…, tamanho 150 %". Para voltar, mude o tamanho de novo (ou edite o passo).
+- Tamanho diferente em cada eixo (proporção destravada), ou junto com peças que não vieram do corte, continua como antes e **avisa** que os conectores mudaram de tamanho junto.
+- Testes novos em `cortar.test.mjs` (150 % igual a cortar a peça já grande, biscoito solto com as mesmas medidas, tamanho acumulado, 30 % com conector menor, conectores à mão acompanhando a face numa peça fora do centro, receita pelo histórico) e no navegador (150 % e 100 % no PC; 80 % com conectores à mão no S23 Ultra).
+
 ## v0.1.15 — Etapa 2.1b: painel de conectores (16/12/2026)
 
 - Depois de cada corte com conector aparece o painel **Conectores do corte** (à esquerda no computador; na folha de baixo no celular):

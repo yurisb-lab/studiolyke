@@ -6,7 +6,7 @@
 import { baseDoPlano } from '../nucleo/membrana.js';
 import {
   normalizarConector, paraReceita, problemaNoPlano, encostam, naRegiao, distanciaABorda,
-  COMPRIMENTO_BISCOITO, DIAMETRO_PINO,
+  COMPRIMENTO_BISCOITO, DIAMETRO_PINO, corteTemConector, receitaNoTamanho,
 } from '../nucleo/encaixes.js';
 import { FOLGA, PINO_PADRAO, BISCOITO_PADRAO, COMPRIMENTOS_BISCOITO } from '../padroes.js';
 import { renderizarEncaixes, vistaDaFace } from '../ui/painel-encaixes.js';
@@ -75,6 +75,52 @@ function mudarConector(n, mudar) {
   // os números são a posição na lista
   const escolhido = novo ? k + 1 : null;
   return aplicarLista(u, lista, escolhido);
+}
+
+// ---------------------------------------------------------------------------
+// mudar o tamanho de peças cortadas (etapa 2.1c)
+
+// passos que podem vir depois do corte sem mudar quais objetos saíram dele
+const DEPOIS_DO_CORTE = new Set(['selecao', 'transformar', 'renomear', 'filamento']);
+const fmtPct = (f) => (f * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
+/**
+ * O que fazer ao mudar o tamanho (fatores [fx, fy, fz]) dos objetos da lista:
+ * { refazer: { u, f } } = refazer o corte no tamanho novo; { aviso } = escalar como
+ * sempre, mas avisar; null = escalar como sempre (não tem a ver com corte com conector).
+ */
+export function tamanhoNoCorte(lista, fatores) {
+  const u = ultimoCorte();
+  if (!u || !corteTemConector(u.passo.params)) return null;
+  const p = u.passo.painel;
+  if (!p || !Array.isArray(p.saida) || !Array.isArray(p.objetos) || !p.objetos.length) return null;
+  const h = estado.historico;
+  for (let i = u.i + 1; i < h.posicao; i++) {
+    const q = h.passos[i];
+    if (!DEPOIS_DO_CORTE.has(q.tipo) || (q.tipo === 'transformar' && ['tamanho', 'caber'].includes(q.params.acao))) return null;
+  }
+  const saida = new Set(p.saida);
+  const doCorte = lista.filter((io) => saida.has(io));
+  if (!doCorte.length) return null;
+  const igual = fatores.every((x) => Math.abs(x - fatores[0]) < 1e-6);
+  if (!igual) return { aviso: 'Os conectores esticaram junto com a peça. Para eles saírem no tamanho certo, mude o tamanho com a proporção travada (o corte é refeito).' };
+  if (doCorte.length < lista.length) return { aviso: 'Os conectores mudaram de tamanho junto. Para eles saírem no tamanho certo, mude o tamanho só das peças do corte (o corte é refeito).' };
+  return { refazer: { u, f: fatores[0] } };
+}
+
+/** Refaz o corte u com as peças f vezes maiores (os conectores e a folga não mudam). */
+export async function refazerCorteNoTamanho(u, f) {
+  if (estado.ocupado) return false;
+  const params = receitaNoTamanho(u.passo.params, u.passo.painel, f, baseDoPlano);
+  const total = params.escala ? params.escala.fator : 1;
+  const ok = await editarPasso(u.i, params, { avisarOk: false });
+  if (ok) {
+    const p = u.passo.painel;
+    const ruins = p ? p.conectores.filter((c) => !c.cabe) : [];
+    const n = p ? p.conectores.filter((c) => c.cabe).length : 0;
+    avisar(`Corte refeito no tamanho novo (${fmtPct(total)} %): ${n === 1 ? '1 conector feito' : `${n} conectores feitos`} de novo no tamanho certo, com a mesma folga.${ruins.length ? ` ${ruins.length === 1 ? '1 não coube' : `${ruins.length} não couberam`}: veja em vermelho no painel.` : ''} Para voltar, mude o tamanho de novo.`, ruins.length ? 'aviso' : 'ok', 8000);
+  }
+  return ok;
 }
 
 /** Direção comprida das regiões (eixo maior dos pontos do contorno). */

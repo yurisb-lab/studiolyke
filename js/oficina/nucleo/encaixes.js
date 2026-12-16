@@ -176,3 +176,39 @@ export const MOTIVOS = Object.freeze({
   raso: 'a peça é rasa ali (o furo passaria do outro lado)',
   encosta: 'encostado em outro conector',
 });
+
+// ---------------------------------------------------------------------------
+// tamanho mudado depois do corte (etapa 2.1c)
+
+/** O corte põe conectores? (automático com biscoito/pino, ou lista à mão com algum) */
+export function corteTemConector(params) {
+  if (!params || params.descartar) return false;
+  if (Array.isArray(params.conectores)) return params.conectores.length > 0;
+  return !!(params.biscoito || params.pino);
+}
+
+/**
+ * O que muda na receita do corte quando as peças que saíram dele mudam de tamanho
+ * (fator f, igual nos três eixos): o tamanho acumulado (escala) e, se a lista foi
+ * posta à mão, os lugares dos conectores, que acompanham a face (x, y crescem em volta
+ * do centro de baixo das peças cortadas). O tamanho dos conectores e a folga não mudam.
+ * painel = o painel do corte (objetos, centro, planos, conectores).
+ */
+export function receitaNoTamanho(params, painel, f, base) {
+  const antes = params.escala && Number(params.escala.fator) > 0 ? Number(params.escala.fator) : 1;
+  const fator = Math.round(antes * f * 1e9) / 1e9;
+  const novo = { escala: Math.abs(fator - 1) < 1e-9 ? undefined : { fator, objetos: [...painel.objetos] } };
+  if (Array.isArray(params.conectores)) {
+    const c0 = painel.centro || [0, 0, 0];
+    novo.conectores = params.conectores.map((c) => {
+      const pl = painel.planos[c.plano];
+      if (!pl) return { ...c };
+      const { u, v } = base(pl.normal);
+      const cu = c0[0] * u[0] + c0[1] * u[1] + c0[2] * u[2];
+      const cv = c0[0] * v[0] + c0[1] * v[1] + c0[2] * v[2];
+      const r = (x) => Math.round(x * 1e4) / 1e4;
+      return { ...c, x: r(f * c.x + (1 - f) * cu), y: r(f * c.y + (1 - f) * cv) };
+    });
+  }
+  return novo;
+}

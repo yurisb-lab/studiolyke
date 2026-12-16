@@ -828,3 +828,108 @@ test('smile e arco com biscoito: pernas, tronco e o rendilhado fecham; onde não
   conferirFechada(a, [a.objetos[io], ...a.objetos.slice(14)]);
   assert.ok(s < 15);
 });
+
+// ---------- tamanho mudado depois do corte (etapa 2.1c) ----------
+
+test('tamanho depois do corte: o corte é refeito no tamanho novo; conectores e folga não escalam', () => {
+  const plano = { origem: [0, 0, 20], normal: [0, 0, 1] };
+  const nova = () => malhaDe(caixa(160, 20, 40, [-80, -10, 0]));
+  const receita = { planos: [plano], posicao: 'deitada', biscoito: {} };
+  const m0 = nova();
+  const r0 = cortarComPlanos(m0, receita);
+  // o painel diz o que o app precisa: objetos cortados, centro de baixo e o que saiu
+  assert.deepEqual(r0.painel.objetos, [0]);
+  assert.deepEqual(r0.painel.centro, [0, 0, 0]);
+  assert.deepEqual(r0.painel.saida, [0, 1, 2, 3]);
+  assert.equal(r0.painel.escala, 1);
+  assert.ok(E.corteTemConector(receita));
+  assert.ok(!E.corteTemConector({ ...receita, biscoito: null }));
+  assert.ok(!E.corteTemConector({ ...receita, conectores: [] }));
+  // 150 %: a receita guarda o tamanho; o corte refeito dá peças 1,5× maiores
+  const p1 = E.receitaNoTamanho(receita, r0.painel, 1.5, baseDoPlano);
+  assert.deepEqual(p1.escala, { fator: 1.5, objetos: [0] });
+  assert.ok(!('conectores' in p1));
+  const m1 = nova();
+  const r1 = cortarComPlanos(m1, { ...receita, ...p1 });
+  conferirFechada(m1);
+  const pecas = (m, r) => m.objetos.slice(0, 2);
+  const vol0 = somaVolumes(m0, pecas(m0)), vol1 = somaVolumes(m1, pecas(m1));
+  // (o rasgo tira um pouco de volume, igual nos dois tamanhos)
+  const cheio0 = 160 * 20 * 40, cheio1 = cheio0 * 1.5 ** 3;
+  assert.ok(Math.abs((cheio1 - vol1) - (cheio0 - vol0) * (r1.biscoitos / r0.biscoitos)) < 1, `volumes ${vol0} ${vol1}`);
+  assert.ok(r1.painel.conectores.every((c) => c.tipo === 'biscoito' && c.C === 40 && c.t === 3), 'biscoito no tamanho certo, sem escalar');
+  assert.equal(r1.painel.escala, 1.5);
+  // o plano foi junto: corta na metade da peça maior (z = 30)
+  assert.ok(Math.abs(r1.painel.planos[0].origem[2] - 30) < 1e-9);
+  // o biscoito solto tem as mesmas medidas do de antes (folga igual, não escalada)
+  const solto0 = caixaDoObjeto(m0, m0.objetos.find((o) => /Biscoito/.test(o.nome)));
+  const solto1 = caixaDoObjeto(m1, m1.objetos.find((o) => /Biscoito/.test(o.nome)));
+  for (let e = 0; e < 3; e++) assert.ok(Math.abs(solto0.tamanho[e] - solto1.tamanho[e]) < 1e-6);
+  // é igual a cortar a peça já no tamanho novo
+  const m2 = malhaDe(caixa(240, 30, 60, [-120, -15, 0]));
+  const r2 = cortarComPlanos(m2, { ...receita, planos: [{ origem: [0, 0, 30], normal: [0, 0, 1] }] });
+  assert.equal(m1.indices.length, m2.indices.length);
+  assert.ok(Math.abs(somaVolumes(m1) - somaVolumes(m2)) < 1e-6);
+  assert.deepEqual(r1.painel.conectores.map((c) => [c.x, c.y].map((x) => x.toFixed(3))), r2.painel.conectores.map((c) => [c.x, c.y].map((x) => x.toFixed(3))));
+  // muito menor: o conector é escolhido de novo no tamanho final (biscoito menor ou pino)
+  const p3 = E.receitaNoTamanho({ ...receita, ...p1 }, r1.painel, 0.2, baseDoPlano);
+  assert.ok(Math.abs(p3.escala.fator - 0.3) < 1e-9, 'o tamanho acumula (150 % × 20 % = 30 %)');
+  const m3 = nova();
+  const r3 = cortarComPlanos(m3, { ...receita, ...p3 });
+  conferirFechada(m3);
+  assert.ok(r3.painel.conectores.length >= 1 && r3.painel.conectores.every((c) => (c.tipo === 'biscoito' ? c.C < 40 : c.D < 6)), JSON.stringify(r3.painel.conectores));
+  // voltar a 100 % tira a escala da receita
+  assert.equal(E.receitaNoTamanho({ ...receita, escala: { fator: 2, objetos: [0] } }, r1.painel, 0.5, baseDoPlano).escala, undefined);
+  // o rótulo do histórico mostra o tamanho
+  assert.match(operacao('cortar').rotulo({ ...receita, ...p1 }), /tamanho 150 %/);
+});
+
+test('tamanho depois do corte: conectores postos à mão acompanham a face; peça fora do centro', () => {
+  const plano = { origem: [0, 0, 20], normal: [1, 0, 0] };
+  const nova = () => malhaDe(caixa(40, 160, 30, [30, 40, 0]));
+  const planoX = { origem: [50, 0, 0], normal: [1, 0, 0] };
+  let m = nova();
+  const r0 = cortarComPlanos(m, { planos: [planoX], posicao: 'no-lugar', biscoito: {} });
+  const lista = r0.painel.conectores.map(({ n, cabe, motivo, parte, ...c }) => c);
+  // o 1 vai um pouco para o lado e vira 20 mm
+  lista[0] = { ...lista[0], C: 20 };
+  const receita = { planos: [planoX], posicao: 'no-lugar', biscoito: {}, conectores: lista };
+  m = nova();
+  const r1 = cortarComPlanos(m, receita);
+  assert.ok(r1.painel.conectores.every((c) => c.cabe));
+  assert.deepEqual(r1.painel.centro, [50, 120, 0]);
+  const p2 = E.receitaNoTamanho(receita, r1.painel, 2, baseDoPlano);
+  assert.equal(p2.conectores.length, lista.length);
+  // a posição na face cresce em volta do centro; o tamanho do conector fica
+  const { u, v } = baseDoPlano([1, 0, 0]);
+  const c0 = r1.painel.centro;
+  const cu = c0[0] * u[0] + c0[1] * u[1] + c0[2] * u[2], cv = c0[0] * v[0] + c0[1] * v[1] + c0[2] * v[2];
+  p2.conectores.forEach((c, i) => {
+    assert.ok(Math.abs(c.x - (cu + 2 * (lista[i].x - cu))) < 1e-3 && Math.abs(c.y - (cv + 2 * (lista[i].y - cv))) < 1e-3);
+    assert.equal(c.C, lista[i].C);
+  });
+  m = nova();
+  const r2 = cortarComPlanos(m, { ...receita, ...p2 });
+  conferirFechada(m);
+  assert.ok(r2.painel.conectores.every((c) => c.cabe), JSON.stringify(r2.painel.conectores));
+  assert.deepEqual(r2.painel.conectores.map((c) => c.C), lista.map((c) => c.C));
+  // a peça dobrou em volta do centro de baixo: 80 × 320 × 60 e o corte no meio dela
+  const cx = [0, 1].map((k) => caixaDoObjeto(m, m.objetos[k]));
+  assert.ok(Math.abs(cx[0].tamanho[1] - 320) < 1e-6 && Math.abs(cx[0].tamanho[2] - 60) < 1e-6);
+  assert.ok(Math.abs(cx[0].tamanho[0] + cx[1].tamanho[0] - 80) < 1e-6);
+  assert.ok(Math.abs(r2.painel.planos[0].origem[0] - 50) < 1e-9, 'o plano passa pelo centro, então fica no lugar');
+});
+
+test('tamanho depois do corte: pelo histórico, a receita com escala refaz no tamanho novo', async () => {
+  const plano = { origem: [0, 0, 20], normal: [0, 0, 1] };
+  const m = malhaDe(caixa(160, 20, 40, [-80, -10, 0]));
+  const receita = { planos: [plano], posicao: 'deitada', biscoito: {}, escala: { fator: 0.5, objetos: [0] } };
+  const r = await aplicarReceitas(m, [{ tipo: 'cortar', params: receita }]);
+  assert.ok(r.paineis && r.paineis[0] && r.paineis[0].escala === 0.5);
+  conferirFechada(m);
+  const pecas = m.objetos.filter((o) => !/Biscoito|Pino/.test(o.nome));
+  const alturas = pecas.map((o) => caixaDoObjeto(m, o));
+  const vol = somaVolumes(m, pecas), cheio = 160 * 20 * 40 / 8;
+  assert.ok(vol < cheio && vol > cheio * 0.9, `volume ${vol} de ${cheio}`);
+  assert.ok(alturas.every((c) => c.tamanho.every((t) => t <= 80 + 1e-6)));
+});

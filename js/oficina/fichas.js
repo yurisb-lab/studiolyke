@@ -54,7 +54,9 @@ export const FICHAS = {
       const onde = p.nome || (n > 1 ? `em ${n} planos` : 'a peça');
       const nc = Array.isArray(p.conectores) ? p.conectores.length : -1;
       const com = nc === 0 ? ', sem conectores' : nc > 0 ? `, ${nc === 1 ? '1 conector' : `${nc} conectores`} à mão` : p.biscoito ? ', com biscoito' : p.pino ? ', com pino' : '';
-      return `Cortar ${onde}${com}${p.posicao === 'no-lugar' ? ', no lugar' : ''}`;
+      const f = p.escala && Number(p.escala.fator);
+      const tam = f && Math.abs(f - 1) > 1e-9 ? `, tamanho ${(f * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} %` : '';
+      return `Cortar ${onde}${com}${p.posicao === 'no-lugar' ? ', no lugar' : ''}${tam}`;
     },
     carregar: () => import('./ops/cortar.js').then((m) => m.cortar),
   },

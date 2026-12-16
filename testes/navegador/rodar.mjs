@@ -1899,7 +1899,7 @@ async function principal() {
       await cel.contexto.close();
     }
 
-    // ---------------- conectores do corte (2.1b) ----------------
+    // ---------------- conectores do corte (2.1b) e tamanho depois do corte (2.1c) ----------------
     console.log('\n[conectores do corte]');
     if (rodar('conectores')) {
       const estadoEncaixes = (pg) => pg.evaluate(() => {
@@ -2000,6 +2000,42 @@ async function principal() {
       await esperarLivre(pagina);
       r = await estadoEncaixes(pagina);
       confere(r.visivel && r.naTela === 1, 'refeito, o painel volta');
+      // 2.1c: mudar o tamanho das peças cortadas refaz o corte (conector no tamanho certo)
+      const medidaDoSolto = () => pagina.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha;
+        const io = m.objetos.findIndex((o) => /^(Biscoito|Pino)/.test(o.nome));
+        const o = m.objetos[io];
+        const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+        for (let t = o.primeiroTriangulo * 3; t < (o.primeiroTriangulo + o.numTriangulos) * 3; t++) {
+          const v = m.indices[t] * 3;
+          for (let e = 0; e < 3; e++) { lo[e] = Math.min(lo[e], m.posicoes[v + e]); hi[e] = Math.max(hi[e], m.posicoes[v + e]); }
+        }
+        const h = f.estado.historico;
+        const passo = [...h.passos.slice(0, h.posicao)].reverse().find((p) => p.tipo === 'cortar');
+        return { nome: o.nome, medidas: [0, 1, 2].map((e) => Math.round((hi[e] - lo[e]) * 1000) / 1000).sort((a, b) => a - b), escala: passo.params.escala || null, rotulo: passo.rotulo, passos: h.passos.length, objetos: m.objetos.length };
+      });
+      const antes = await medidaDoSolto();
+      await pagina.evaluate(() => { window.__fatiador.pecas.ligar(true); window.__fatiador.pecas.todas(); });
+      await pagina.waitForTimeout(150);
+      await pagina.click('[data-pecas-escala="150"]');
+      await esperarLivre(pagina);
+      let depois = await medidaDoSolto();
+      r = await estadoEncaixes(pagina);
+      confere(depois.escala && depois.escala.fator === 1.5 && depois.passos === antes.passos && /tamanho 150 %/.test(depois.rotulo) && r.fechados.every(Boolean)
+        && /Corte refeito no tamanho novo/.test(await pagina.textContent('#avisos')),
+      'tamanho 150 % nas peças cortadas: o corte é refeito no tamanho novo, no mesmo passo', JSON.stringify(depois));
+      // o biscoito é escolhido de novo no tamanho final (pode ficar maior), mas sai com as
+      // medidas do próprio nome: espessura 3 mm, nada escalado
+      const nominal = (d) => { const [C, t] = d.nome.match(/(\d+) × (\d+)/).slice(1).map(Number); return [t, C / 2, C]; };
+      confere(/^Biscoito/.test(depois.nome) && depois.medidas.every((x, e) => Math.abs(x - nominal(depois)[e]) < 1e-3) && antes.medidas.every((x, e) => Math.abs(x - nominal(antes)[e]) < 1e-3),
+        `o conector sai no tamanho certo, sem escalar (${antes.nome} → ${depois.nome})`, JSON.stringify([antes, depois]));
+      await pagina.evaluate(() => window.__fatiador.pecas.todas());
+      await pagina.waitForTimeout(100);
+      await pagina.click('[data-pecas-escala="100"]');
+      await esperarLivre(pagina);
+      depois = await medidaDoSolto();
+      confere(!depois.escala && !/tamanho/.test(depois.rotulo) && depois.nome === antes.nome && depois.medidas.every((x, e) => Math.abs(x - antes.medidas[e]) < 1e-3), '100 %: o corte volta ao tamanho de antes', JSON.stringify(depois));
+      await pagina.evaluate(() => window.__fatiador.pecas.ligar(false));
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
       await contexto.close();
 
@@ -2043,6 +2079,16 @@ async function principal() {
       });
       confere(pequenos.length === 0, 'S23: botões do painel de conectores com 44 px', pequenos.join(', '));
       await pg.screenshot({ path: join(RESULTADOS, 'conectores-celular.png') });
+      // 2.1c no S23: 80 % nas peças cortadas refaz o corte com os conectores postos à mão
+      await pg.evaluate(() => { window.__fatiador.pecas.ligar(true); window.__fatiador.pecas.todas(); window.__fatiador.pecas.escalar([0.8, 0.8, 0.8]); });
+      await esperarLivre(pg);
+      const s23 = await pg.evaluate(() => {
+        const h = window.__fatiador.estado.historico;
+        const passo = [...h.passos.slice(0, h.posicao)].reverse().find((p) => p.tipo === 'cortar');
+        return { escala: passo.params.escala, manual: Array.isArray(passo.params.conectores), cabe: passo.painel.conectores.map((c) => c.cabe) };
+      });
+      r = await estadoEncaixes(pg);
+      confere(s23.escala && s23.escala.fator === 0.8 && s23.manual && r.fechados.every(Boolean), 'S23: tamanho 80 % refaz o corte com os conectores postos à mão', JSON.stringify(s23));
       confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
       await cel.contexto.close();
     }
