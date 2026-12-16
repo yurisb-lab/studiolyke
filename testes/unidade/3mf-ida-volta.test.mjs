@@ -43,12 +43,12 @@ function resumo(m) {
   };
 }
 
-function mesmaGeometria(a, b) {
+function mesmaGeometria(a, b, tolerancia = 1e-9) {
   assert.equal(a.posicoes.length, b.posicoes.length, 'mesmo número de vértices');
   assert.equal(a.indices.length, b.indices.length, 'mesmo número de triângulos');
   let pior = 0;
   for (let i = 0; i < a.posicoes.length; i++) pior = Math.max(pior, Math.abs(a.posicoes[i] - b.posicoes[i]));
-  assert.ok(pior < 1e-9, `posições iguais (diferença ${pior} mm)`);
+  assert.ok(pior < tolerancia, `posições iguais (diferença ${pior} mm)`);
   assert.ok(a.indices.every((v, i) => v === b.indices[i]), 'triângulos iguais, na mesma ordem');
 }
 
@@ -298,6 +298,11 @@ test('matrizes: inversa e formato 4×4 do Bambu', () => {
 for (const [arquivo, esperado] of [
   ['boneco_smile_conectores.3mf', { objetos: 16, placas: [2, 2, 12], pintados: 147643, triangulos: 552964 }],
   ['arco_rendilhado_A.3mf', { objetos: 14, placas: null, pintados: 0, triangulos: 1106162 }],
+  // Tripo passado pelo Fatiador e salvo no Bambu Studio 02.09 (7 placas, 6 filamentos, pintura fina)
+  // As coordenadas dele estão em 3D/Objects/ com 9 algarismos e a volta grava o número mais curto que dá o mesmo
+  // float do Bambu: em dupla precisão a posição muda até ~0,00002 mm na placa, mas no float que o Bambu lê só
+  // 2 pontos em 1,08 milhão mudam (na última casa, por causa da matriz de rotação de ~1e-18 de uma peça).
+  ['tripo_convert_22b41b5c_fatiador.3mf', { objetos: 11, placas: [1, 4, 1, 2, 1, 1, 1], pintados: 496873, triangulos: 2166612, filamentos: 6, tolerancia: 1e-4, pontosDiferentes: 2 }],
 ]) {
   const caminho = join(MODELOS, arquivo);
   test(`referência ${arquivo}: vai e volta igual`, { skip: !existsSync(caminho) && 'arquivo não está em testes/modelos/' }, async () => {
@@ -305,7 +310,7 @@ for (const [arquivo, esperado] of [
     assert.equal(original.objetos.length, esperado.objetos);
     assert.equal(original.indices.length / 3, esperado.triangulos);
     assert.equal(original.trianguloPintados, esperado.pintados);
-    assert.equal(original.filamentos.length, 4);
+    assert.equal(original.filamentos.length, esperado.filamentos || 4);
     if (esperado.placas) assert.deepEqual(original.placas.map((p) => p.objetos.length), esperado.placas);
     const t0 = Date.now();
     const { buffer, info } = await gravar(original);
@@ -313,7 +318,7 @@ for (const [arquivo, esperado] of [
     console.log(`      ${arquivo}: gravado em ${ms} ms, ${(info.bytes / 1048576).toFixed(1)} MB (modelo ${(info.bytesModelo / 1048576).toFixed(0)} MB descompactado)`);
     const volta = await ler3mf(buffer, JSZip);
     assert.deepEqual(resumo(volta), resumo(original));
-    mesmaGeometria(original, volta);
+    mesmaGeometria(original, volta, esperado.tolerancia);
     mesmaPintura(original, volta);
     // malha tão fechada quanto a original, parte por parte
     const partesO = todasAsPartes(original), partesV = todasAsPartes(volta);
@@ -325,12 +330,24 @@ for (const [arquivo, esperado] of [
       assert.equal(Buffer.compare(await zo.file(c).async('nodebuffer'), await zv.file(c).async('nodebuffer')), 0, c);
     }
     // o Bambu lê as coordenadas em precisão simples: todas iguais às do original
-    const vert = (xml) => xml.match(/<vertex [^>]+>/g).map((v) => [...v.matchAll(/"([^"]+)"/g)].map((x) => Math.fround(Number(x[1]))));
-    const a = vert(await zo.file('3D/3dmodel.model').async('string'));
-    const b = vert(await zv.file('3D/3dmodel.model').async('string'));
+    // (todos os arquivos .model: o Bambu às vezes guarda cada objeto em 3D/Objects/; a volta grava tudo num só,
+    // então a comparação é pelo conjunto de pontos, sem depender da ordem dos arquivos)
+    const vertices = async (z) => {
+      const lista = [];
+      for (const nome of Object.keys(z.files).filter((n) => /\.model$/.test(n))) {
+        const xml = await z.file(nome).async('string');
+        for (const v of xml.matchAll(/<vertex x="([^"]+)" y="([^"]+)" z="([^"]+)"/g)) lista.push([1, 2, 3].map((k) => Math.fround(Number(v[k]))).join(' '));
+      }
+      return lista.sort();
+    };
+    const a = await vertices(zo);
+    const b = await vertices(zv);
     assert.equal(a.length, b.length);
+    const contagem = new Map();
+    for (const v of a) contagem.set(v, (contagem.get(v) || 0) + 1);
+    for (const v of b) contagem.set(v, (contagem.get(v) || 0) - 1);
     let diferentes = 0;
-    for (let i = 0; i < a.length; i++) if (a[i][0] !== b[i][0] || a[i][1] !== b[i][1] || a[i][2] !== b[i][2]) diferentes++;
-    assert.equal(diferentes, 0, 'coordenadas iguais às do original');
+    for (const n of contagem.values()) if (n > 0) diferentes += n;
+    assert.ok(diferentes <= (esperado.pontosDiferentes || 0), `coordenadas iguais às do original (${diferentes} diferentes)`);
   });
 }

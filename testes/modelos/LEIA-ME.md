@@ -20,3 +20,14 @@ Serve para conferir se o app entende a pintura fina do Bambu do mesmo jeito que 
 - **Cubo da direita:** é o espelho do outro. O F aparece ao contrário e o triangulinho bege fica no canto de cima à **direita**.
 
 No app tem que aparecer igual. Se no Bambu o desenho sair embaralhado, o app está lendo a pintura fina errado. O arquivo é refeito por `testes/gerar-modelos.mjs` (função `conferenciaPintura3mf`).
+
+## tripo_convert_22b41b5c_fatiador.3mf (enviado pelo Yuri em 16/12/2026)
+
+Modelo do Tripo que passou pelo Fatiador e foi salvo no Bambu Studio 02.09.02.62. É o maior modelo de referência:
+
+- 11 peças (`tripo_part_0` a `tripo_part_9` e uma "parte 2" recortada no app), em **7 placas**;
+- 2.166.612 triângulos, 496.873 com pintura fina do Bambu;
+- **6 filamentos** (rosa, verde, branco, preto, vermelho, azul), PLA Basic, A1 bico 0,4, 0,20 mm;
+- cada objeto guardado num arquivo próprio em `3D/Objects/` (jeito do Bambu 02.09).
+
+Serve para conferir abrir e exportar um modelo bem pesado no perfil do PC de 4 GB (abre em ~4,5 s com ~300 MB) e a ida e volta com 6 filamentos e 7 placas. Na volta, 2 dos 1,08 milhão de pontos mudam na última casa do número que o Bambu lê (menos de 0,00001 mm), por causa de uma matriz de rotação de ~1e-18 numa das peças; o teste aceita só isso.
