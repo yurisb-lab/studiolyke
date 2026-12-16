@@ -1,5 +1,14 @@
 # Mudanças
 
+## v0.1.21 e Balcão v0.0.3 — Etapa 1.13a: modo claro (16/12/2026)
+
+- **O app agora é claro**: fundo branco, letras escuras, **azul** nos botões e no que você aperta e **laranja** no que está marcado na peça (seleção, laço, pincel, plano de corte, conectores). Vale para a tela inicial, a Oficina e o Balcão.
+- **Botão de sol/lua no topo** de cada tela: troca para o tema escuro e volta. A escolha fica guardada e o app reabre do mesmo jeito (sem piscar a outra cor ao abrir).
+- **A cena 3D acompanha o tema**: mesa, grade, números das placas, seleção, plano de corte, contorno do corte e régua de medir trocam de cor na hora, sem recarregar a peça.
+- A barra do navegador no celular e o ícone instalado (fundo da abertura) ficaram claros.
+- Avisos, erros, listas, diálogos, gavetas e o desenho dos conectores usam as cores do tema (antes tinham cores fixas do escuro).
+- Teste novo `tema.test.mjs`: as cores existem nos dois temas, todo texto tem contraste de pelo menos 4,5 nos dois, nenhuma cor fixa antiga, toda página aplica o tema antes de aparecer e tem o botão.
+
 ## v0.1.20 — Etapa 2.3b: pincel de seleção e "Separar isto" (16/12/2026)
 
 - **Pincel de seleção** (Seleção → **Pincel**, ou a tecla **B**): pinte na peça a parte que quer pegar. Funciona com o mouse, o dedo e a **S Pen**: a **pressão da caneta** afina o traço (de 25 % a 100 % do tamanho), e um **círculo mostra o tamanho do pincel** quando a caneta (ou o mouse) passa sobre a peça sem tocar. Tamanho de 0,5 a 60 mm na régua do painel ou com **[** e **]**. Cresce pela superfície, só nas faces visíveis (se ligado), sem atravessar a peça. Cada traço soma ao que já está marcado (Alt ou "− Tirar" apaga) e é um passo no histórico. Dois dedos continuam mexendo na vista. Na barrinha sobre a peça, o botão da ferramenta passa por Varinha → Laço → Pincel.

@@ -5,6 +5,7 @@ import { VERSAO } from '../config.js';
 import { medirCapacidade, perfilEmUso } from '../base/capacidade.js';
 import { MB } from '../base/memoria.js';
 import * as armazenamento from '../base/armazenamento.js';
+import { iniciarTema } from '../base/tema.js';
 import { Historico } from '../base/historico.js';
 import * as projetos from '../base/projetos.js';
 import * as corte from './nucleo/corte.js';
@@ -31,6 +32,7 @@ import { timerSalvar, salvarAgora, salvarProjetoAgora, ligarProjetos, abrirLista
 import { atualizarPaineis, atualizarMedidor, mostrarAvisoAparelho } from './secoes/paineis.js';
 
 async function iniciar() {
+  iniciarTema().catch((e) => console.warn('Tema:', e));
   document.querySelectorAll('[data-versao]').forEach((el) => { el.textContent = VERSAO; });
 
   estado.capacidade = medirCapacidade();

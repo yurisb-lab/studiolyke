@@ -2,18 +2,49 @@
    cores, letra, botões e a marca do topo. Cada app carrega este e depois o seu. */
 
 :root {
-  --fundo: #15171a;
-  --painel: #1c1f24;
-  --painel-2: #23272e;
-  --borda: #2e333b;
-  --texto: #e7e9ec;
-  --texto-2: #a1a8b3;
-  --texto-3: #757d89;
-  --destaque: #ff8a3d;
-  --destaque-texto: #1a0f06;
-  --ok: #5fc48a;
-  --atencao: #f2c14e;
-  --perigo: #ff6b6b;
+  /* Cores por FUNÇÃO (não pelo tom). Tema claro é o padrão; o escuro está logo abaixo.
+     Azul = o que se aperta (botões, abas, item atual). Laranja (marca) = o que está
+     marcado na peça (seleção, laço, pincel, plano de corte, conectores) e o logo. */
+  --fundo: #f4f7fb;          /* atrás de tudo */
+  --painel: #ffffff;         /* painéis, topo, folhas */
+  --painel-2: #eef2f7;       /* blocos dentro do painel, botões comuns */
+  --painel-3: #e3e9f1;       /* passar o mouse */
+  --campo: #ffffff;          /* caixas de texto e listas de escolha */
+  --borda: #d5dce6;
+  --borda-forte: #9fadc1;
+  --texto: #0f1a2a;
+  --texto-2: #46546a;
+  --texto-3: #5f6c80;
+  --destaque: #1f4fd1;       /* azul: ações */
+  --destaque-2: #e8eefc;     /* fundo clarinho das ações e do item atual */
+  --destaque-texto: #ffffff;
+  --marca: #e8651a;          /* laranja L.Y.K.E: o que está marcado na peça */
+  --marca-2: #fdeee4;
+  --marca-texto: #b4470a;    /* laranja que dá para ler sobre o branco */
+  --ok: #1f9d55;
+  --ok-texto: #17713e;
+  --atencao: #e0a100;
+  --atencao-texto: #7a4d00;
+  --perigo: #d92d20;
+  --perigo-texto: #b42318;
+  --perigo-fundo: #fdecea;
+  --sombra: rgb(15 26 42 / .16);
+  --veu: rgb(15 26 42 / .32); /* atrás dos diálogos e gavetas */
+  --contorno-cor: rgb(15 26 42 / .28); /* volta das bolinhas de cor */
+  /* cena 3D (o visualizador lê estas) */
+  --3d-fundo: #f4f7fb;
+  --3d-mesa: #dfe6f0;
+  --3d-grade: #ccd6e4;
+  --3d-grade-forte: #aebfd5;
+  --3d-borda: #8fa1ba;
+  --3d-peca: #cdd5e0;
+  --3d-chao: #b9c3d1;
+  --3d-selecao: #f07a2a;
+  --3d-corte: #e8651a;
+  --3d-secao: #0f1a2a;
+  --3d-aviso: #d92d20;
+  --3d-medida: #a16207;
+
   --raio: 10px;
   --toque: 44px;
   --topo: 52px;
@@ -21,6 +52,48 @@
   --largura-dir: 300px;
   --barra: 64px;
   --seguro-baixo: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+}
+
+:root[data-tema="escuro"] {
+  --fundo: #0d131c;
+  --painel: #141b26;
+  --painel-2: #1b2431;
+  --painel-3: #233043;
+  --campo: #101722;
+  --borda: #2a3546;
+  --borda-forte: #4a5a72;
+  --texto: #e6ebf2;
+  --texto-2: #a9b4c4;
+  --texto-3: #8592a5;
+  --destaque: #7b9dff;
+  --destaque-2: #1c2a4a;
+  --destaque-texto: #0a1430;
+  --marca: #ff8a3d;
+  --marca-2: #3a2416;
+  --marca-texto: #ffab73;
+  --ok: #5fc48a;
+  --ok-texto: #7fd6a2;
+  --atencao: #f2c14e;
+  --atencao-texto: #f5dc9c;
+  --perigo: #ff6b6b;
+  --perigo-texto: #ffc2c2;
+  --perigo-fundo: #331c20;
+  --sombra: rgb(0 0 0 / .45);
+  --veu: rgb(0 0 0 / .55);
+  --contorno-cor: rgb(255 255 255 / .35);
+  --3d-fundo: #0d131c;
+  --3d-mesa: #18212d;
+  --3d-grade: #243042;
+  --3d-grade-forte: #33435a;
+  --3d-borda: #56677f;
+  --3d-peca: #dfe3e8;
+  --3d-chao: #3a3f48;
+  --3d-selecao: #ff8a3d;
+  --3d-corte: #ff8a3d;
+  --3d-secao: #ffffff;
+  --3d-aviso: #ff5a5a;
+  --3d-medida: #ffd34d;
   color-scheme: dark;
 }
 
@@ -43,6 +116,8 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
+::selection { background: color-mix(in srgb, var(--destaque) 24%, transparent); }
+
 button:focus-visible {
   outline: 2px solid var(--destaque);
   outline-offset: 2px;
@@ -59,6 +134,7 @@ a:focus-visible {
 
 .marca { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .logo { display: grid; place-items: center; color: var(--texto); }
+.logo .faixa { stroke: var(--marca); }
 .logo svg { width: 26px; height: 26px; }
 .nome-app { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nome-app strong { font-weight: 700; }
@@ -84,6 +160,11 @@ a:focus-visible {
   background: transparent;
 }
 .botao-icone:hover { background: var(--painel-2); }
+
+/* trocar o tema (sol = está claro; lua = está escuro) */
+.botao-tema .lua { display: none; }
+:root[data-tema="escuro"] .botao-tema .sol { display: none; }
+:root[data-tema="escuro"] .botao-tema .lua { display: block; }
 .botao {
   display: inline-flex;
   align-items: center;

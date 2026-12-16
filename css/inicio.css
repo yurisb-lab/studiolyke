@@ -12,6 +12,7 @@ body.inicio { min-height: 100dvh; }
   background: var(--painel);
   border-bottom: 1px solid var(--borda);
 }
+.inicio-topo .botao-tema { margin-left: auto; }
 
 .inicio-conteudo {
   max-width: 980px;

@@ -57,23 +57,23 @@ h2 {
 .tela-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
 .pivo-giro {
   position: absolute; z-index: 4; width: 12px; height: 12px; margin: -6px 0 0 -6px;
-  border-radius: 50%; border: 2px solid #fff; background: var(--destaque); pointer-events: none;
+  border-radius: 50%; border: 2px solid var(--painel); background: var(--marca); pointer-events: none;
 }
 .pivo-giro[hidden] { display: none; }
 
 .medidas {
   position: absolute; z-index: 3; left: 12px; top: 12px; margin: 0;
   padding: 6px 12px; border-radius: 999px;
-  background: rgb(21 23 26 / .82); border: 1px solid var(--borda);
+  background: color-mix(in srgb, var(--painel) 88%, transparent); border: 1px solid var(--borda);
   font-size: 13.5px; font-variant-numeric: tabular-nums; pointer-events: none;
   max-width: calc(100% - 80px);
 }
 .medidas strong { color: var(--destaque); font-weight: 650; }
-.enquadrar { position: absolute; z-index: 3; right: 10px; top: 8px; background: rgb(21 23 26 / .82); }
+.enquadrar { position: absolute; z-index: 3; right: 10px; top: 8px; background: color-mix(in srgb, var(--painel) 88%, transparent); }
 .erro-inicio {
   position: absolute; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: min(420px, calc(100% - 32px)); margin: 0; padding: 16px; border-radius: var(--raio);
-  background: #2e2124; border: 1px solid var(--perigo); text-align: center;
+  background: var(--perigo-fundo); color: var(--perigo-texto); border: 1px solid var(--perigo); text-align: center;
 }
 
 .formulario {
@@ -170,7 +170,7 @@ h2 {
   border: 1px solid var(--borda);
   cursor: pointer;
 }
-.slot .bolinha { width: 26px; height: 26px; border-radius: 50%; border: 1px solid #ffffff40; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+.slot .bolinha { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--contorno-cor); display: grid; place-items: center; font-size: 11px; font-weight: 700; }
 .slot:has(input:checked) { border-color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); }
 .slot:has(input:focus-visible) { outline: 2px solid var(--destaque); outline-offset: 2px; }
 
@@ -188,7 +188,7 @@ details.finos .botao { margin-top: 10px; }
   border: 1px solid color-mix(in srgb, var(--atencao) 50%, var(--borda));
   background: color-mix(in srgb, var(--atencao) 8%, transparent);
 }
-.avisos-chaveiro li.erro { border-color: color-mix(in srgb, var(--perigo) 60%, var(--borda)); background: #2e2124; }
+.avisos-chaveiro li.erro { border-color: color-mix(in srgb, var(--perigo) 60%, var(--borda)); background: var(--perigo-fundo); }
 .rodape-form { margin: 24px 0 0; font-size: 12px; color: var(--texto-3); }
 
 /* 4.1b: dica do estilo, engrossar e guardados */
@@ -207,7 +207,7 @@ details.finos .botao { margin-top: 10px; }
   border: 2px solid var(--texto-3); display: grid; place-items: center;
 }
 .caixa-marcar:has(input:checked) .marca { background: var(--destaque); border-color: var(--destaque); }
-.caixa-marcar:has(input:checked) .marca::after { content: ''; width: 6px; height: 11px; border: solid #15171a; border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
+.caixa-marcar:has(input:checked) .marca::after { content: ''; width: 6px; height: 11px; border: solid var(--destaque-texto); border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
 .caixa-marcar:has(input:focus-visible) .marca { outline: 2px solid var(--destaque); outline-offset: 2px; }
 .caixa-marcar small { color: var(--texto-3); font-size: 12px; }
 
@@ -237,12 +237,12 @@ details.finos .botao { margin-top: 10px; }
 .aviso-rapido {
   pointer-events: auto; display: flex; align-items: flex-start; gap: 8px;
   padding: 10px 6px 10px 14px; border-radius: 10px;
-  background: #262b33; border: 1px solid var(--borda); box-shadow: 0 8px 30px rgb(0 0 0 / .35);
+  background: var(--painel); border: 1px solid var(--borda); box-shadow: 0 8px 30px var(--sombra);
   font-size: 14px;
 }
 .aviso-rapido.aviso { border-color: color-mix(in srgb, var(--atencao) 50%, var(--borda)); }
 .aviso-rapido.ok { border-color: color-mix(in srgb, var(--ok) 55%, var(--borda)); }
-.aviso-rapido.erro { border-color: color-mix(in srgb, var(--perigo) 60%, var(--borda)); background: #2e2124; }
+.aviso-rapido.erro { border-color: color-mix(in srgb, var(--perigo) 60%, var(--borda)); background: var(--perigo-fundo); }
 .fechar-aviso {
   flex: none; width: var(--toque); height: var(--toque); margin: -10px -2px -10px auto;
   border: 0; background: transparent; color: var(--texto-2); font-size: 20px; line-height: 1;
@@ -259,6 +259,7 @@ button:disabled { opacity: .45; cursor: default; }
     grid-template-areas: "topo" "palco" "form" "barra";
   }
   .fora-celular { display: none; }
+  .topo > .botao-tema { margin-left: auto; }
   .formulario { border-right: 0; border-top: 1px solid var(--borda); padding-bottom: 16px; }
   .fontes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .barra-inferior {
