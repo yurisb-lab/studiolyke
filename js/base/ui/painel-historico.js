@@ -96,10 +96,13 @@ function editor(malha, passo) {
       <label><span class="rotulo">Suavizar borda</span><select class="seletor-filamento" data-campo="suavizar">${suav(0, 'não')}${suav(1, 'leve')}${suav(2, 'forte')}</select></label>`;
   } else if (passo.tipo === 'cortar') {
     const opc = (v, t) => `<option value="${v}"${(p.posicao || 'deitada') === v ? ' selected' : ''}>${t}</option>`;
-    const pino = p.pino || {};
+    const pino = p.pino || {}, bisc = p.biscoito || {};
+    const conector = p.biscoito ? 'biscoito' : p.pino ? 'pino' : 'nenhum';
+    const con = (v, t) => `<option value="${v}"${conector === v ? ' selected' : ''}>${t}</option>`;
     campos = `<label class="largo"><span class="rotulo">Partes</span><select class="seletor-filamento" data-campo="posicao">${opc('deitada', 'deitadas pela face cortada')}${opc('no-lugar', 'no lugar (montadas)')}</select></label>
       <label class="largo"><span class="rotulo">Mover ${(p.planos || []).length > 1 ? 'os planos' : 'o plano'} (mm, + ou −)</span><input type="number" class="campo-edicao" data-campo="mover" step="0.1" value="0" inputmode="decimal"></label>
-      <label class="largo"><input type="checkbox" data-campo="pino"${p.pino ? ' checked' : ''}> pino de encaixe</label>
+      <label class="largo"><span class="rotulo">Conector</span><select class="seletor-filamento" data-campo="conector">${con('biscoito', 'biscoito em arco')}${con('pino', 'pino')}${con('nenhum', 'nenhum')}</select></label>
+      <label class="largo"><span class="rotulo">Comprimento do biscoito (mm, vazio = automático)</span><input type="number" class="campo-edicao" data-campo="biscoito" min="12" max="40" step="1" placeholder="auto" value="${bisc.comprimento > 0 ? bisc.comprimento : ''}" inputmode="decimal"></label>
       <label><span class="rotulo">Ø do pino (mm)</span><input type="number" class="campo-edicao" data-campo="diametro" min="3" max="12" step="0.5" value="${pino.diametro || 5}" inputmode="decimal"></label>
       <label><span class="rotulo">Comprimento (mm)</span><input type="number" class="campo-edicao" data-campo="comprimento" min="6" max="40" step="1" value="${pino.comprimento || 12}" inputmode="decimal"></label>`;
   } else if (passo.tipo === 'escalar') {
@@ -152,6 +155,7 @@ export function lerEditor(el, passo) {
     const num = (nome, padrao) => { const v = Number(String(campo(nome).value).replace(',', '.')); return Number.isFinite(v) ? v : padrao; };
     const d = num('mover', 0);
     const p = passo.params;
+    const conector = campo('conector').value;
     const planos = (p.planos || []).map((pl) => {
       const l = Math.hypot(...pl.normal) || 1;
       return { origem: pl.origem.map((x, e) => x + (pl.normal[e] / l) * d), normal: [...pl.normal] };
@@ -162,7 +166,8 @@ export function lerEditor(el, passo) {
       planos,
       nome,
       posicao: campo('posicao').value === 'no-lugar' ? 'no-lugar' : 'deitada',
-      pino: campo('pino').checked ? { ...(p.pino || {}), diametro: Math.min(12, Math.max(3, num('diametro', 5))), comprimento: Math.min(40, Math.max(6, num('comprimento', 12))), quantos: (p.pino && p.pino.quantos) || 'auto' } : null,
+      biscoito: conector === 'biscoito' ? { ...(p.biscoito || {}), comprimento: String(campo('biscoito').value).trim() === '' ? 'auto' : Math.min(40, Math.max(12, num('biscoito', 30))) } : null,
+      pino: conector === 'pino' ? { ...(p.pino || {}), diametro: Math.min(12, Math.max(3, num('diametro', 5))), comprimento: Math.min(40, Math.max(6, num('comprimento', 12))), quantos: (p.pino && p.pino.quantos) || 'auto' } : null,
     };
   }
   if (passo.tipo === 'por-de-pe') {

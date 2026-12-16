@@ -10,6 +10,14 @@ export const CHANFRO = 0.4; // mm de chanfro na entrada do furo e nas pontas do 
 export const PINO_PADRAO = Object.freeze({ diametro: 5, comprimento: 12, quantos: 'auto', folga: FOLGA });
 export const DIAMETRO_MINIMO = 3;
 
+// biscoito em arco (etapa 2.1): lente chata solta, impressa deitada, metade em cada peça
+export const BISCOITO_PADRAO = Object.freeze({ comprimento: 'auto', espessura: 3, quantos: 'auto', folga: FOLGA });
+export const COMPRIMENTOS_BISCOITO = Object.freeze([40, 35, 30, 25, 20, 16, 12]); // mm, do maior ao menor
+export const BISCOITO_NORMAL = 20; // mm: menor que isso, avisa que ficou pequeno
+export const BISCOITO_FUNDO = 0.25; // altura de cada metade da lente = 1/4 do comprimento…
+export const BISCOITO_FUNDO_MAX = 10; // …até 10 mm
+export const ESPESSURA_BISCOITO = Object.freeze([2, 5]); // mm (mín., máx.)
+
 /** O que o conserto leve faz (cada item pode ser desligado). */
 export const ITENS_PADRAO = Object.freeze({
   costurar: true, // pedaços cortados pelo gerador (borda com borda) viram uma pele só

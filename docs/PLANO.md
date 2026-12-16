@@ -280,7 +280,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 ### Onde estamos e próximo passo *(atualizado em 16/12/2026)*
 
-- **Última versão:** Oficina v0.1.13 e **Balcão v0.0.2**. Feitos: fase 1, blocos 1.10 (arrumar a mesa), 1.11 (consertar malha) e 1.12 (arrumação em apps, PR #17 juntado em 16/12/2026). **Bloco 4.1 (chaveiro com nome no Balcão) adiantado a pedido do Yuri e feito** (4.1a e 4.1b).
+- **Última versão:** Oficina v0.1.14 e **Balcão v0.0.2**. **Bloco 2.1 em andamento:** 2.1a (biscoito em arco) feita; seguem 2.1b e 2.1c. Feitos: fase 1, blocos 1.10 (arrumar a mesa), 1.11 (consertar malha) e 1.12 (arrumação em apps, PR #17 juntado em 16/12/2026). **Bloco 4.1 (chaveiro com nome no Balcão) adiantado a pedido do Yuri e feito** (4.1a e 4.1b).
 - **Falta o Yuri conferir o bloco 4.1** no PC de 4 GB e no S23 Ultra: cartão do Balcão, chaveiro com nome nas fontes, furos e cores, letras embutidas, nome de mesa, aviso de traço fino, guardados, exportar e abrir no Bambu Studio, abrir na Oficina, e imprimir um chaveiro de teste (argola, parede do furo, letras na segunda cor). As próximas partes do Balcão (4.2 logo/QR/ímã, 4.3 lote e medalhas, 4.4 modelos da casa) só quando ele pedir.
 - **Falta o Yuri conferir o bloco 1.12** no PC de 4 GB e no S23 Ultra: tela inicial com os 4 cartões, Oficina pelo cartão, botão Apps, "Continuar de onde parou", atalho "Oficina" no ícone instalado, e cortar, consertar, alisar, incrustar e desfazer funcionando como antes. Se algo falhar, conserta-se antes de seguir.
 - **Depois do bloco 4.1, volta a Fase 2, etapa 2.1** (painel de conectores depois de cada corte; biscoito em arco e pino com posicionamento automático), que vira a v0.1.14. É etapa pesada, vai sozinha num bloco. Depois seguem 2.2 (perfis de folga com placa de teste), 2.3, 2.4, 2.5 e 2.6 (dividir automático com receitas), na ordem da Fase 2 abaixo; a v0.2 sai no fim da fase.
@@ -406,7 +406,10 @@ Pronto quando: a tela inicial mostra os quatro apps; a Oficina faz tudo o que fa
 
 ### Fase 2 — Divisão e conectores (Oficina, v0.2)
 
-1. Painel de conectores após cada corte; biscoito em arco e pino com posicionamento automático.
+1. Painel de conectores após cada corte; biscoito em arco e pino com posicionamento automático. Vai em três partes (bloco 2.1, pedido inteiro pelo Yuri em 16/12/2026):
+   - [x] **2.1a Biscoito em arco** (v0.1.14). *Feito em 16/12/2026:* no corte, **Conector: Biscoito (padrão) / Pino / Nenhum**. O biscoito é uma lente chata solta (duas meias-luas, 3 mm de espessura), impressa deitada, metade em cada peça; cada face cortada ganha o rasgo da meia-lente com folga de 0,15 mm em toda a volta (o biscoito não joga), chanfro de 0,4 mm na boca e reservatório de cola de 0,4 mm no meio do fundo. Vai na direção comprida da face, longe das bordas, com parede de 1,2 mm em volta e no fundo (conferido com raios dos dois lados); nas faces compridas vão dois. Tamanho automático de 40 a 20 mm (a altura de cada metade é 1/4 do comprimento, até 10 mm); se não couber, tenta 16 e 12 mm (avisa) e depois pino (avisa). Comprimento e quantidade (Auto/1/2) ajustáveis. Código em `js/oficina/ops/conectores.js` (pino e biscoito juntos; a tampa do corte ficou igual para os dois). Receitas antigas com pino continuam iguais.
+   - [ ] **2.1b Painel de conectores** (v0.1.15): depois de cada corte, os conectores aparecem numerados na face; mudar tipo, tamanho e quantidade, arrastar, girar e tirar; tudo guardado na receita do corte.
+   - [ ] **2.1c Escala depois do corte** (v0.1.16): ao mudar o tamanho de peças cortadas com conector, o corte é refeito no tamanho novo (conectores no tamanho final, folga igual).
 2. Perfis de folga com placa de teste.
 3. Sugestões automáticas de corte e "separar isto".
 4. Divisão otimizada para a A1 com numeração das partes.

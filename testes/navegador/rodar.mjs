@@ -1770,16 +1770,19 @@ async function principal() {
       const camB = await camera(pagina);
       confere(r.valor > antes + 1 && dist(camA.p, camB.p) < 1e-6, `arrastar a alça sobe o plano (${(r.valor - antes).toFixed(1)} mm) sem girar a vista`);
       await pagina.screenshot({ path: join(RESULTADOS, 'corte-plano-pc.png') });
-      // volta para Z = 20,3 e corta com pino (Enter)
+      // volta para Z = 20,3 e corta com o conector padrão, o biscoito (Enter): a perna
+      // (Ø12) é fina para o biscoito, então vai pino e avisa
       await pagina.evaluate(() => { const f = window.__fatiador; f.corte.mover(20.3 - f.estado.corte.valor); });
-      await pagina.click('#corte-pino');
+      confere(await pagina.getAttribute('#conteudo-corte [data-corte-conector="biscoito"]', 'aria-pressed') === 'true' && await pagina.locator('#corte-biscoito-comprimento').count() === 1,
+        'conector padrão: biscoito (com o comprimento automático)');
       const t0 = Date.now();
       await pagina.keyboard.press('Enter');
       await esperarLivre(pagina);
       r = await resumoCorte(pagina);
       confere(r.objetos.length === 3 && r.fechados.every(Boolean) && r.passos.endsWith('cortar'),
         `Enter corta (${Date.now() - t0} ms): 2 partes + 1 pino, todos fechados, no histórico`, JSON.stringify(r));
-      confere(r.objetos[2].startsWith('Pino Ø5'), `pino solto (${r.objetos[2]})`);
+      confere(r.objetos[2].startsWith('Pino Ø5'), `pino solto no lugar do biscoito (${r.objetos[2]})`);
+      confere(/biscoito não coube: usei pino/.test(await pagina.textContent('#avisos')), 'avisa que o biscoito não coube');
       confere(/Cortado/.test(await pagina.textContent('#avisos')), 'aviso de "Cortado" na tela');
       await pagina.screenshot({ path: join(RESULTADOS, 'corte-feito-pc.png') });
       await pagina.waitForFunction(() => window.__fatiador.estado.historico.pontos.size > 0, null, { timeout: 30000 });
@@ -1799,8 +1802,8 @@ async function principal() {
       r = await resumoCorte(pagina);
       const rotulo = await pagina.evaluate(() => window.__fatiador.estado.historico.passos[0].rotulo);
       confere(r.objetos.length === 3 && r.fechados.every(Boolean) && /Z = 25,3 mm/.test(rotulo), `editar o passo move o plano 5 mm ("${rotulo}")`);
-      // comando: "2 partes em x" numa peça (agora sem pino)
-      await pagina.click('#corte-pino');
+      // comando: "2 partes em x" numa peça (agora sem conector)
+      await pagina.click('#conteudo-corte [data-corte-conector="nenhum"]');
       await pagina.selectOption('#corte-objeto', '0');
       await pagina.fill('#corte-comando', '2 partes em x');
       await pagina.press('#corte-comando', 'Enter');
@@ -1816,6 +1819,18 @@ async function principal() {
       await conferirXml(pagina, baixado.buffer, 'corte');
       const volta = await ler3mf(baixado.buffer, JSZip);
       confere(volta.objetos.length === 4, `3MF exportado com as partes e o pino (${volta.objetos.map((o) => o.nome).join(', ')})`);
+      // biscoito em arco (2.1a): esfera de Ø40 cortada ao meio
+      await abrirModelo(pagina, arq.esferaStl);
+      await pagina.click('#conteudo-corte [data-corte-comando="metade"]');
+      await pagina.waitForTimeout(150);
+      await pagina.click('#conteudo-corte [data-corte-conector="biscoito"]');
+      await pagina.click('#conteudo-corte [data-corte-aplicar]');
+      await esperarLivre(pagina);
+      r = await resumoCorte(pagina);
+      confere(r.objetos.length === 3 && r.fechados.every(Boolean) && /^Biscoito \d+ × 3 mm$/.test(r.objetos[2]),
+        `biscoito: esfera cortada ao meio, 2 partes + biscoito solto, fechados (${r.objetos.join(', ')})`, JSON.stringify(r));
+      confere(/1 biscoito/.test(await pagina.textContent('#avisos')), 'aviso conta o biscoito');
+      await pagina.screenshot({ path: join(RESULTADOS, 'corte-biscoito-pc.png') });
       await pagina.keyboard.press('Escape');
       r = await resumoCorte(pagina);
       confere(!r.ativo && r.naTela === 0, 'Esc sai do corte');
@@ -1879,7 +1894,7 @@ async function principal() {
       await pg.locator('#barra-corte [data-corte-aplicar]').tap();
       await esperarLivre(pg);
       r = await resumoCorte(pg);
-      confere(r.objetos.length === 2 && r.fechados.every(Boolean), 'S23: ✂ na barrinha corta', JSON.stringify(r.objetos));
+      confere(r.objetos.length === 3 && r.fechados.every(Boolean) && /^Pino/.test(r.objetos[2]), 'S23: ✂ na barrinha corta (com o pino no lugar do biscoito, que não cabe na perna)', JSON.stringify(r.objetos));
       confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
       await cel.contexto.close();
     }

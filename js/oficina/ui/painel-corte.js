@@ -72,9 +72,24 @@ export function renderizarCorte(el, s) {
     </div>
     ${c.faixa ? `<input type="range" id="corte-faixa" class="faixa-corte" min="${c.faixa[0].toFixed(1)}" max="${c.faixa[1].toFixed(1)}" step="0.1" value="${Math.min(c.faixa[1], Math.max(c.faixa[0], c.valor)).toFixed(1)}" aria-label="Posição do plano">` : ''}` : ''}
     ${infoSecao(c)}` : '';
+  const conector = o.conector === 'pino' || o.conector === 'nenhum' ? o.conector : 'biscoito';
   const pino = `
-    <label class="interruptor" title="Furos nas duas faces e pinos soltos, com folga de ${fmt(o.folga, 2)} mm por lado, chanfro e espaço para a cola"><input type="checkbox" id="corte-pino"${o.pino ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Pino de encaixe</span></label>
-    ${o.pino ? `<div class="ajustes-pino">
+    <div class="campo-rotulo" id="rotulo-conector">Conector</div>
+    <div class="segmentos" role="group" aria-labelledby="rotulo-conector">
+      ${segmento('corte-conector', 'biscoito', conector, 'Biscoito', `Biscoito em arco solto (impresso deitado), metade em cada peça: rasgo nas duas faces com folga de ${fmt(o.folga, 2)} mm por lado, chanfro e espaço para a cola`)}
+      ${segmento('corte-conector', 'pino', conector, 'Pino', `Furos nas duas faces e pinos soltos, com folga de ${fmt(o.folga, 2)} mm por lado, chanfro e espaço para a cola`)}
+      ${segmento('corte-conector', 'nenhum', conector, 'Nenhum', 'Só corta (sem encaixe)')}
+    </div>
+    ${conector === 'biscoito' ? `<div class="ajustes-pino">
+      <label class="campo-mm" title="Comprimento do biscoito (vazio = automático, de 40 a 12 mm, o maior que couber)"><span class="pre">↔</span><input type="number" id="corte-biscoito-comprimento" min="12" max="40" step="1" placeholder="auto" value="${o.biscoitoComprimento === 'auto' ? '' : o.biscoitoComprimento}" inputmode="decimal"><span>mm</span></label>
+      <div class="segmentos pequenos" role="group" aria-label="Quantos biscoitos">
+        ${segmento('corte-biscoitos', 'auto', String(o.biscoitoQuantos), 'Auto', 'Dois nas faces compridas, um nas outras')}
+        ${segmento('corte-biscoitos', '1', String(o.biscoitoQuantos), '1')}
+        ${segmento('corte-biscoitos', '2', String(o.biscoitoQuantos), '2')}
+      </div>
+      <p class="dica">Onde o biscoito não couber, vai pino.</p>
+    </div>` : ''}
+    ${conector === 'pino' ? `<div class="ajustes-pino">
       <label class="campo-mm" title="Diâmetro do pino"><span class="pre">Ø</span><input type="number" id="corte-pino-diametro" min="3" max="12" step="0.5" value="${o.pinoDiametro}" inputmode="decimal"><span>mm</span></label>
       <label class="campo-mm" title="Comprimento do pino (metade em cada peça)"><span class="pre">×</span><input type="number" id="corte-pino-comprimento" min="6" max="40" step="1" value="${o.pinoComprimento}" inputmode="decimal"><span>mm</span></label>
       <div class="segmentos pequenos" role="group" aria-label="Quantos pinos">

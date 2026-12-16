@@ -10,6 +10,7 @@ import { contextoSelecao, renderizarPainelSelecao } from './selecao.js';
 import { segundos, executarPesada } from './recortar.js';
 import { ligarModoPecas } from './pecas.js';
 import { ocultosNaMalha, ligarMedida } from './organizar.js';
+import { BISCOITO_PADRAO } from '../padroes.js';
 
 // --- corte (etapa 1.7) ------------------------------------------------------------
 
@@ -247,7 +248,8 @@ export async function cortarAgora() {
     planos: planos.map((p) => ({ origem: [...p.origem], normal: [...p.normal] })),
     objetos: c.objeto == null ? null : [c.objeto],
     posicao: o.posicao === 'no-lugar' ? 'no-lugar' : 'deitada',
-    pino: o.pino ? { diametro: o.pinoDiametro, comprimento: o.pinoComprimento, quantos: o.pinoQuantos === 'auto' ? 'auto' : Number(o.pinoQuantos), folga: o.folga } : null,
+    biscoito: o.conector === 'biscoito' ? { comprimento: o.biscoitoComprimento === 'auto' ? 'auto' : Number(o.biscoitoComprimento), espessura: BISCOITO_PADRAO.espessura, quantos: o.biscoitoQuantos === 'auto' ? 'auto' : Number(o.biscoitoQuantos), folga: o.folga } : null,
+    pino: o.conector === 'pino' ? { diametro: o.pinoDiametro, comprimento: o.pinoComprimento, quantos: o.pinoQuantos === 'auto' ? 'auto' : Number(o.pinoQuantos), folga: o.folga } : null,
     nome: c.objeto == null ? onde : `${m.objetos[c.objeto].nome} ${onde}`,
   };
   const r = await executarPesada('cortar', params, planos.length > 1 ? `Cortando em ${planos.length} planos…` : 'Cortando…');
@@ -257,7 +259,10 @@ export async function cortarAgora() {
     return null;
   }
   const info = r.info;
-  const pinos = info.pinos ? ` e ${info.pinos} pino${info.pinos === 1 ? '' : 's'}` : '';
+  const soltos = [];
+  if (info.biscoitos) soltos.push(`${info.biscoitos} biscoito${info.biscoitos === 1 ? '' : 's'}`);
+  if (info.pinos) soltos.push(`${info.pinos} pino${info.pinos === 1 ? '' : 's'}`);
+  const pinos = soltos.length ? ` e ${soltos.join(' e ')}` : '';
   avisar(`Cortado em ${segundos(r.segundos)} s: ${info.pecas.length} parte${info.pecas.length === 1 ? '' : 's'}${pinos}${params.posicao === 'deitada' ? ', deitadas pela face cortada' : ''}. Ctrl+Z desfaz.`, 'ok', 9000);
   for (const a of info.avisos || []) avisar(a, 'aviso', 9000);
   renderizarPainelCorte();
@@ -364,7 +369,7 @@ export function ligarCorte() {
   const el = $('conteudo-corte');
   const barra = $('barra-corte');
   const clique = (e) => {
-    const b = e.target.closest('[data-corte-modo], [data-corte-eixo], [data-corte-mover], [data-corte-girar], [data-corte-aplicar], [data-corte-sair], [data-corte-posicao], [data-corte-pinos], [data-corte-comando], [data-pe-aplicar]');
+    const b = e.target.closest('[data-corte-modo], [data-corte-eixo], [data-corte-mover], [data-corte-girar], [data-corte-aplicar], [data-corte-sair], [data-corte-posicao], [data-corte-pinos], [data-corte-conector], [data-corte-biscoitos], [data-corte-comando], [data-pe-aplicar]');
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.corteModo) {
@@ -382,6 +387,8 @@ export function ligarCorte() {
     } else if (d.corteSair !== undefined) sairDoCorte();
     else if (d.cortePosicao) mudarOpcaoCorte({ posicao: d.cortePosicao });
     else if (d.cortePinos) mudarOpcaoCorte({ pinoQuantos: d.cortePinos });
+    else if (d.corteConector) mudarOpcaoCorte({ conector: d.corteConector });
+    else if (d.corteBiscoitos) mudarOpcaoCorte({ biscoitoQuantos: d.corteBiscoitos });
     else if (d.corteComando) {
       if (modoGaveta()) paineis.fechar();
       aplicarComandoCorte(d.corteComando);
@@ -400,7 +407,7 @@ export function ligarCorte() {
       if (c.modo === 'pe') analisarPe(); else atualizarPreviaCorte();
     } else if (id === 'corte-valor') definirValorCorte(numero(v));
     else if (id === 'corte-faixa') definirValorCorte(Number(v));
-    else if (id === 'corte-pino') mudarOpcaoCorte({ pino: e.target.checked });
+    else if (id === 'corte-biscoito-comprimento') mudarOpcaoCorte({ biscoitoComprimento: v.trim() === '' ? 'auto' : limitar(numero(v), 12, 40) });
     else if (id === 'corte-pino-diametro') mudarOpcaoCorte({ pinoDiametro: limitar(numero(v), 3, 12) });
     else if (id === 'corte-pino-comprimento') mudarOpcaoCorte({ pinoComprimento: limitar(numero(v), 6, 40) });
     else if (id === 'corte-firmeza') { c.opcoes.anguloAlvo = limitar(Number(v), 3, 30); mudarOpcaoCorte({}); analisarPe(); }

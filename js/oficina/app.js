@@ -36,7 +36,10 @@ async function iniciar() {
   estado.ondeSalva = await armazenamento.onde();
   estado.mostrarPintura = await armazenamento.ler('preferencias', 'mostrarPintura', true);
   Object.assign(estado.sel.opcoes, await armazenamento.ler('preferencias', 'opcoesSelecao', {}), { combinar: 'nova' });
-  Object.assign(estado.corte.opcoes, await armazenamento.ler('preferencias', 'opcoesCorte', {}), { corteManual: null });
+  const opcoesCorte = await armazenamento.ler('preferencias', 'opcoesCorte', {});
+  if (!opcoesCorte.conector && opcoesCorte.pino) opcoesCorte.conector = 'pino'; // guardado antes da 2.1
+  delete opcoesCorte.pino;
+  Object.assign(estado.corte.opcoes, opcoesCorte, { corteManual: null });
   estado.perfil = perfilEmUso(estado.capacidade, estado.preferenciaLeve);
   document.documentElement.dataset.modoLeve = estado.perfil.modoLeve ? 'ligado' : 'desligado';
   // Voltas rápidas do desfazer: limite de memória menor no modo leve.

@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import earcut from 'earcut';
 import { registrarBiblioteca } from '../../js/base/bibliotecas.js';
-import { cortar, cortarComPlanos, CHANFRO, COLA, FOLGA } from '../../js/oficina/ops/cortar.js';
+import { cortar, cortarComPlanos, medidasDoBiscoito, CHANFRO, COLA, FOLGA } from '../../js/oficina/ops/cortar.js';
+import { baseDoPlano } from '../../js/oficina/nucleo/membrana.js';
 import { porDePe } from '../../js/oficina/ops/por-de-pe.js';
 import { operacao, aplicarReceitas } from '../../js/oficina/operacoes.js';
 import * as C from '../../js/oficina/nucleo/corte.js';
@@ -301,6 +302,183 @@ test('pino menor quando o pedido não cabe: tenta Ø4, Ø3 e avisa', () => {
   conferirFechada(m);
 });
 
+// ---------- biscoito em arco (etapa 2.1a) ----------
+
+/** Área de um segmento de círculo (raio R, altura h). */
+const segmentoCirculo = (R, h) => R * R * Math.acos((R - h) / R) - (R - h) * Math.sqrt(Math.max(0, 2 * R * h - h * h));
+
+/** Distância do ponto (x, y) à linha (lista de pontos [x, y]). */
+function distanciaALinha(pts, x, y) {
+  let menor = Infinity;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+    const ex = bx - ax, ey = by - ay, ll = ex * ex + ey * ey;
+    const t = ll > 0 ? Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / ll)) : 0;
+    menor = Math.min(menor, Math.hypot(x - ax - ex * t, y - ay - ey * t));
+  }
+  return menor;
+}
+
+test('biscoito: rasgo em arco com folga, chanfro e cola nas duas faces, na direção comprida; biscoito solto deitado; tudo fechado', () => {
+  const m = malhaDe(caixa(60, 14, 40, [-30, -7, 0]));
+  const v0 = volumeObjeto(m, m.objetos[0]);
+  const r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 20], normal: [0, 0, 1] }], posicao: 'no-lugar', biscoito: { comprimento: 'auto' } });
+  assert.equal(r.biscoitos, 1);
+  assert.equal(r.pinos, 0);
+  assert.deepEqual(r.avisos, []);
+  assert.equal(m.objetos.length, 3);
+  conferirFechada(m);
+  const [baixo, cima, bisc] = m.objetos;
+  assert.equal(bisc.nome, 'Biscoito 40 × 3 mm');
+  const md = medidasDoBiscoito(40, 3, FOLGA);
+  assert.equal(md.H, 10);
+  // o biscoito: lente de 40 mm × 2H, 3 mm de espessura, deitado na mesa, ao lado da peça
+  const cb = caixaDoObjeto(m, bisc);
+  assert.ok(Math.abs(cb.tamanho[0] - 40) < 1e-9 && Math.abs(cb.tamanho[1] - 2 * md.H) < 1e-9 && Math.abs(cb.tamanho[2] - 3) < 1e-9, `biscoito ${cb.tamanho}`);
+  assert.ok(Math.abs(cb.min[2]) < 1e-9 && cb.min[0] > 30, 'na mesa, ao lado');
+  const lente = 2 * segmentoCirculo(md.Rb, md.H);
+  const vb = volumeObjeto(m, bisc);
+  assert.ok(vb < lente * 3 && vb > lente * 3 * 0.93, `volume do biscoito ${vb} (lente ${lente * 3})`);
+  // o rasgo em cada lado
+  const p = m.posicoes;
+  for (const [o, s] of [[baixo, -1], [cima, 1]]) {
+    const pts = [];
+    for (let t = o.primeiroTriangulo * 3; t < (o.primeiroTriangulo + o.numTriangulos) * 3; t++) {
+      const v = m.indices[t] * 3, d = (20 - p[v + 2]) * -s; // profundidade para dentro da peça
+      if (d > 1e-9 && Math.abs(p[v + 2]) > 1e-9 && Math.abs(p[v + 2] - 40) > 1e-9) pts.push([p[v], p[v + 1], d]);
+    }
+    assert.ok(pts.length > 20, 'vértices do rasgo');
+    const cy = r.conectores[0];
+    const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+    const meioY = (Math.max(...ys) + Math.min(...ys)) / 2, meioX = (Math.max(...xs) + Math.min(...xs)) / 2;
+    // comprido em X (a direção comprida da face), estreito em Y (espessura + folga)
+    for (const q of pts) assert.ok(Math.abs(q[0] - meioX) < md.meia(0) + 1e-6, 'comprimento do rasgo');
+    for (const q of pts) {
+      if (q[2] >= CHANFRO - 1e-9) assert.ok(Math.abs(Math.abs(q[1] - meioY) - (1.5 + FOLGA)) < 1e-6, `largura do rasgo = espessura + 2 folgas (${q[1] - meioY})`);
+    }
+    // fundo: metade da lente + folga + cola (o arco é um tiquinho maior que o círculo)
+    const fundo = Math.max(...pts.map((q) => q[2]));
+    assert.ok(fundo >= md.H + FOLGA + COLA - 1e-9 && fundo < md.H + FOLGA + COLA + 0.05, `fundo ${fundo}`);
+    // parede: 1,2 mm até as bordas e até a outra face
+    assert.ok(7 - Math.abs(meioY) - md.b0 >= 1.2 - 1e-9 && 30 - Math.abs(meioX) - md.a0 >= 1.2, 'parede em volta');
+    assert.ok(20 - fundo >= 1.2, 'parede no fundo');
+    // folga: a lente encaixada fica a pelo menos "folga" do arco do rasgo; no meio sobra a cola
+    const perfil = pts.filter((q) => q[1] - meioY > 0 && q[2] >= CHANFRO - 1e-9).map((q) => [q[0] - meioX, q[2]]).sort((a, b) => a[0] - b[0]);
+    let menor = Infinity;
+    for (let k = -50; k <= 50; k++) {
+      const th = (k / 50) * Math.asin(20 / md.Rb);
+      const a = md.Rb * Math.sin(th), d = md.H - md.Rb + md.Rb * Math.cos(th);
+      if (d < CHANFRO) continue;
+      menor = Math.min(menor, distanciaALinha(perfil, a, d));
+    }
+    assert.ok(menor >= FOLGA - 1e-6 && menor < FOLGA + 0.02, `folga mínima em volta do biscoito: ${menor}`);
+    // pelas pontas a folga é a mesma (o biscoito não joga); no meio sobra a cola
+    const ponta = md.Rb * Math.sin(Math.acos((md.Rb - md.H + CHANFRO) / md.Rb));
+    assert.ok(distanciaALinha(perfil, ponta, CHANFRO) < FOLGA + 0.02, 'folga na ponta');
+    assert.ok(Math.abs(distanciaALinha(perfil, 0, md.H) - (FOLGA + COLA)) < 0.02, 'cola no meio');
+    assert.ok(Math.abs(cy.ang) > 0, 'ângulo guardado');
+  }
+  // volume: cada metade perde o rasgo (meia-lente com folga e cola, × largura, + chanfro)
+  const rasgo = segmentoCirculo(md.Rp, md.Rp + md.zc) * 2 * md.b + (4 / 3) * COLA * (md.C / 4) * 2 * md.b;
+  for (const o of [baixo, cima]) {
+    const perdeu = v0 / 2 - volumeObjeto(m, o);
+    assert.ok(perdeu > rasgo * 0.98 && perdeu < rasgo * 1.1, `${o.nome}: rasgo de ${perdeu} mm³ (≈ ${rasgo})`);
+  }
+});
+
+test('biscoito: dois numa face comprida; menor quando não cabe; pino quando nem o menor cabe; nada numa peça fina', () => {
+  let m = malhaDe(caixa(160, 20, 40, [-80, -10, 0]));
+  let r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 20], normal: [0, 0, 1] }], posicao: 'deitada', biscoito: {} });
+  assert.equal(r.biscoitos, 2);
+  conferirFechada(m);
+  assert.ok(Math.abs(Math.sin(r.conectores[0].ang - r.conectores[1].ang)) < 1e-9, 'na mesma direção');
+  // um só, quando pedido
+  m = malhaDe(caixa(160, 20, 40, [-80, -10, 0]));
+  r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 20], normal: [0, 0, 1] }], posicao: 'deitada', biscoito: { quantos: 1 } });
+  assert.equal(r.biscoitos, 1);
+  // comprimento pedido
+  m = malhaDe(caixa(160, 20, 40, [-80, -10, 0]));
+  r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 20], normal: [0, 0, 1] }], posicao: 'deitada', biscoito: { comprimento: 25, quantos: 1 } });
+  assert.equal(m.objetos[2].nome, 'Biscoito 25 × 3 mm');
+  // seção de Ø24: o biscoito fica menor e avisa
+  m = malhaDe(cilindro(12, 40));
+  r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 20.2], normal: [0, 0, 1] }], posicao: 'deitada', biscoito: {} });
+  assert.equal(r.biscoitos, 1);
+  assert.ok(r.avisos.some((a) => /o biscoito ficou menor: 1\d mm/.test(a)), r.avisos.join(' | '));
+  conferirFechada(m);
+  // Ø12: não cabe biscoito, vai pino
+  m = malhaDe(cilindro(6, 40));
+  r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 20.2], normal: [0, 0, 1] }], posicao: 'deitada', biscoito: {} });
+  assert.equal(r.biscoitos, 0);
+  assert.equal(r.pinos, 1);
+  assert.ok(r.avisos.some((a) => /biscoito não coube: usei pino/.test(a)));
+  assert.match(m.objetos[2].nome, /Pino Ø5/);
+  conferirFechada(m);
+  // Ø6: nada cabe
+  m = malhaDe(cilindro(3, 40));
+  r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 20.2], normal: [0, 0, 1] }], posicao: 'deitada', biscoito: {} });
+  assert.equal(r.conectores.length, 0);
+  assert.ok(r.avisos.some((a) => /Não coube nenhum biscoito nem pino/.test(a)));
+  assert.equal(m.objetos.length, 2);
+  conferirFechada(m);
+});
+
+test('biscoito: plano inclinado e peça com furo no meio (o rasgo desvia do furo, com parede)', () => {
+  let m = malhaDe(caixa(80, 30, 40, [-40, -15, 0]));
+  const v0 = volumeObjeto(m, m.objetos[0]);
+  let r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 20], normal: [0.25, -0.2, 1] }], posicao: 'deitada', biscoito: {} });
+  assert.ok(r.biscoitos >= 1);
+  conferirFechada(m);
+  const pecas = m.objetos.filter((o) => !/Biscoito/.test(o.nome));
+  const soma = somaVolumes(m, pecas);
+  assert.ok(soma < v0 && soma > v0 - 2 * r.biscoitos * 1500, `volume ${soma} de ${v0}`);
+  // tubo quadrado: furo de 20 × 20 no meio de 60 × 60 — o biscoito vai numa das paredes
+  m = malhaDe(juntar([caixa(60, 60, 40, [-30, -30, 0])], [caixa(20, 20, 40, [-10, -10, 0]), true]));
+  r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 20], normal: [0, 0, 1] }], posicao: 'no-lugar', biscoito: {} });
+  assert.ok(r.biscoitos >= 1, r.avisos.join(' | '));
+  conferirFechada(m);
+  const b = medidasDoBiscoito(r.conectores[0].C, 3, FOLGA);
+  const { u, v } = baseDoPlano([0, 0, 1]);
+  for (const c of r.conectores) {
+    // a boca do rasgo inteira fica a 1,2 mm do furo e da borda
+    const ex = Math.cos(c.ang), ey = Math.sin(c.ang);
+    for (const [sa, sw] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const X = c.x + sa * b.a0 * ex - sw * b.b0 * ey, Y = c.y + sa * b.a0 * ey + sw * b.b0 * ex;
+      const x = u[0] * X + v[0] * Y, y = u[1] * X + v[1] * Y;
+      const dentroDoFuro = Math.max(Math.abs(x), Math.abs(y)) - 10;
+      assert.ok(dentroDoFuro >= 1.2 - 0.05 || 30 - Math.max(Math.abs(x), Math.abs(y)) < 0, `canto ${x},${y} longe do furo`);
+      assert.ok(30 - Math.max(Math.abs(x), Math.abs(y)) >= 1.2 - 0.05, `canto ${x},${y} longe da borda`);
+    }
+  }
+});
+
+test('biscoito: receita refaz igual, rótulo, deitado e 3MF ida e volta', async () => {
+  const params = { planos: [{ origem: [0, 0, 20.4], normal: [0, 0, 1] }], objetos: null, posicao: 'deitada', biscoito: { comprimento: 'auto', espessura: 3, quantos: 'auto', folga: FOLGA }, pino: null, nome: 'Z = 20,4 mm' };
+  const corDe = (x, y, z) => (z < 20 + 2 * Math.sin(Math.atan2(y, x) * 3) ? 2 : 0);
+  const a = pintada(cilindro(16, 40, 48, 20), corDe, 4), b = pintada(cilindro(16, 40, 48, 20), corDe, 4);
+  const ra = operacao('cortar').aplicar(a, params);
+  const { falhas } = aplicarReceitas(b, [{ tipo: 'cortar', params }]);
+  assert.deepEqual(falhas, []);
+  assert.equal(ra.info.biscoitos, 1);
+  assert.deepEqual([...a.indices], [...b.indices]);
+  assert.deepEqual([...a.posicoes], [...b.posicoes]);
+  assert.match(cortar.rotulo(params), /, com biscoito/);
+  assert.match(cortar.rotulo({ ...params, biscoito: null, pino: { diametro: 5 } }), /, com pino/);
+  // partes deitadas pela face cortada: o rasgo fica para cima, o biscoito deitado
+  const bisc = a.objetos.find((o) => /Biscoito/.test(o.nome));
+  const cb = caixaDoObjeto(a, bisc);
+  assert.ok(Math.abs(cb.tamanho[2] - 3) < 1e-9 && Math.abs(cb.min[2]) < 1e-9);
+  conferirFechada(a);
+  const v = await idaEVolta(a);
+  assert.deepEqual(v.objetos.map((o) => o.nome), a.objetos.map((o) => o.nome));
+  conferirFechada(v);
+  for (let i = 0; i < a.objetos.length; i++) {
+    assert.ok(Math.abs(volumeObjeto(a, a.objetos[i]) - volumeObjeto(v, v.objetos[i])) < 1e-3);
+    const x = areasDoObjeto(a, a.objetos[i]), y = areasDoObjeto(v, v.objetos[i]);
+    for (const k of Object.keys(x)) assert.ok(Math.abs(x[k] - y[k]) < 1e-3 * x[k] + 1e-6, `objeto ${i}, cor ${k}`);
+  }
+});
+
 test('vários planos ("3 partes") pela receita: três peças fechadas, e a receita refaz igual', () => {
   const geo = cilindro(6, 40);
   const caixaC = C.caixaDeObjetos(malhaDe(geo), null);
@@ -514,4 +692,37 @@ test('arco: peça rendilhada (muitos furos na seção) cortada ao meio com pinos
   const soma = volumeObjeto(m, m.objetos[io]) + volumeObjeto(m, m.objetos[14]);
   assert.ok(soma < v0 && soma > v0 - furos * 200, `volume: ${soma} de ${v0} (menos ${furos} furos)`);
   assert.ok(seg < 15);
+});
+
+test('smile e arco com biscoito: pernas, tronco e o rendilhado fecham; onde não cabe biscoito vai pino', { skip: !existsSync(SMILE) || !existsSync(ARCO) }, async () => {
+  const m = await ler3mf(readFileSync(SMILE), JSZip);
+  atualizarResumo(m);
+  const n0 = m.objetos.length;
+  const linhas = [];
+  for (const [io, frac] of [[1, 0.35], [0, 0.5]]) {
+    const cp = C.caixaDeObjetos(m, [io]);
+    const v0 = volumeObjeto(m, m.objetos[io]);
+    const t0 = performance.now();
+    const r = cortarComPlanos(m, { planos: [{ origem: [cp.centro[0], cp.centro[1], cp.min[2] + cp.tamanho[2] * frac], normal: [0, 0, 1] }], objetos: [io], posicao: 'deitada', biscoito: {} });
+    const s = (performance.now() - t0) / 1000;
+    linhas.push(`${m.objetos[io].nome}: ${r.biscoitos} biscoito(s), ${r.pinos} pino(s) em ${s.toFixed(2)} s${r.avisos.length ? ` (${r.avisos.join(' ')})` : ''}`);
+    assert.ok(r.conectores.length >= 1, r.avisos.join(' | '));
+    assert.ok(s < 10);
+    const novos = m.objetos.slice(n0);
+    conferirFechada(m, [m.objetos[io], ...novos]);
+    const pecas = [m.objetos[io], ...novos.filter((o) => !/Biscoito|Pino/.test(o.nome))];
+    assert.ok(somaVolumes(m, pecas) < v0, 'tirou o rasgo');
+    m.objetos.splice(n0); // (só para a próxima conta; a malha não é usada depois)
+  }
+  const a = await ler3mf(readFileSync(ARCO), JSZip);
+  const io = 8;
+  const cx = C.caixaDeObjetos(a, [io]);
+  const t0 = performance.now();
+  const r = cortarComPlanos(a, { planos: [{ origem: cx.centro, normal: [0, 1, 0] }], objetos: [io], posicao: 'deitada', biscoito: {} });
+  const s = (performance.now() - t0) / 1000;
+  linhas.push(`arco A3: ${r.biscoitos} biscoito(s), ${r.pinos} pino(s) em ${s.toFixed(2)} s`);
+  console.log(`  ${linhas.join('\n  ')}`);
+  assert.ok(r.conectores.length >= 3);
+  conferirFechada(a, [a.objetos[io], ...a.objetos.slice(14)]);
+  assert.ok(s < 15);
 });

@@ -1,5 +1,18 @@
 # Mudanças
 
+## v0.1.14 — Etapa 2.1a: biscoito em arco (16/12/2026)
+
+- No corte, o encaixe agora se escolhe em **Conector: Biscoito / Pino / Nenhum**. O **biscoito** é o padrão.
+- **Biscoito em arco:** uma lente chata (duas meias-luas, 3 mm de espessura) que sai solta, **impressa deitada**, e entra metade em cada peça.
+  - Cada face cortada ganha um **rasgo** do tamanho da meia-lente com **folga de 0,15 mm** em toda a volta (o biscoito não fica jogando), **chanfro de 0,4 mm** na boca e **reservatório de cola** de 0,4 mm no meio do fundo.
+  - Vai na **direção comprida** da face, longe das bordas, com **parede de 1,2 mm** em volta e no fundo. Nas faces compridas vão **dois**.
+  - **Tamanho automático** de 40 a 20 mm de comprimento (o maior que couber). Se não couber, tenta 16 e 12 mm e avisa; se nem assim couber, põe **pino** e avisa.
+  - Dá para escolher o comprimento (12 a 40 mm; vazio = automático) e quantos (Auto, 1 ou 2).
+- O aviso do corte conta biscoitos e pinos; o histórico mostra "com biscoito".
+- Cortes antigos com pino (no histórico e nos projetos) continuam iguais. Quem tinha deixado o pino ligado continua com o pino.
+- Por dentro: o código dos conectores foi para `js/oficina/ops/conectores.js` (pino e biscoito juntos); a tampa do corte faz o furo dos dois do mesmo jeito.
+- Testes novos em `cortar.test.mjs` (folga medida em volta da lente, cola no meio, chanfro, parede nas bordas e no fundo, direção comprida, dois numa face comprida, um quando pedido, comprimento pedido, menor e pino quando não cabe, nada numa peça fina, plano inclinado, tubo com furo no meio, receita, deitado, 3MF ida e volta, smile e arco) e no navegador (biscoito padrão, pino no lugar do biscoito numa perna fina, esfera cortada com biscoito, S23 Ultra).
+
 ## Balcão v0.0.2 — Etapa 4.1b: acabamento do chaveiro (16/12/2026)
 
 - **Estilo** do pedido, logo no começo:

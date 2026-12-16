@@ -52,7 +52,8 @@ export const FICHAS = {
     rotulo(p) {
       const n = (p.planos || []).length;
       const onde = p.nome || (n > 1 ? `em ${n} planos` : 'a peça');
-      return `Cortar ${onde}${p.pino ? ', com pino' : ''}${p.posicao === 'no-lugar' ? ', no lugar' : ''}`;
+      const com = p.biscoito ? ', com biscoito' : p.pino ? ', com pino' : '';
+      return `Cortar ${onde}${com}${p.posicao === 'no-lugar' ? ', no lugar' : ''}`;
     },
     carregar: () => import('./ops/cortar.js').then((m) => m.cortar),
   },
