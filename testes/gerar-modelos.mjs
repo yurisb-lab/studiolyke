@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import { nibblesParaTexto, pintarPorRegiao } from '../js/base/io/pintura-bambu.js';
 import { gravar3mf } from '../js/base/io/3mf-gravar.js';
-import { cilindro, pintada, bonecoInclinado, esferaFechada, corDoRosto } from './modelos-recorte.mjs';
+import { cilindro, pintada, bonecoInclinado, esferaFechada, corDoRosto, revolucao, perfilLiso, cubinhos } from './modelos-recorte.mjs';
 
 const aqui = dirname(fileURLToPath(import.meta.url));
 export const PASTA_GERADOS = join(aqui, 'gerados');
@@ -399,6 +399,9 @@ export async function gerarTodos({ pesado = true } = {}) {
     pernaSapato: gravar('perna-sapato.3mf', await pernaSapato3mf()),
     rosto: gravar('rosto.3mf', await rosto3mf()),
     bonecoInclinado: gravar('boneco-inclinado.stl', stlBinario(bonecoInclinado(6))),
+    // etapa 2.3: boneco redondo com pescoço (z = 76) e cintura (z = 45); calça de duas pernas
+    bonecoRedondo: gravar('boneco-redondo.stl', stlBinario(revolucao(perfilLiso([[0, 14], [35, 15], [45, 8], [55, 14], [70, 13], [76, 5], [80, 6], [90, 12], [100, 10], [104, 3]], 1)))),
+    calca: gravar('calca.stl', stlBinario(cubinhos((i, j, k) => k >= 4 || i <= 1 || i >= 3, [5, 2, 7], 5))),
   };
   if (pesado) {
     // ~1 milhão de triângulos, ~50 MB: o "modelo pesado" do modo leve

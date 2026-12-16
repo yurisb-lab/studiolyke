@@ -2240,6 +2240,174 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- sugestões de corte e separar isto (etapa 2.3) ----------------
+    console.log('\n[sugestões de corte e separar isto]');
+    if (rodar('sugest')) {
+      const estadoCorte = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, c = f.estado.corte;
+        const fechados = m.objetos.map((o) => {
+          const lados = new Map();
+          for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+            for (let e = 0; e < 3; e++) {
+              const k = m.indices[t * 3 + e] * 4194304 + m.indices[t * 3 + (e + 1) % 3];
+              lados.set(k, (lados.get(k) || 0) + 1);
+            }
+          }
+          for (const [k, n] of lados) { const a = Math.floor(k / 4194304), b = k % 4194304; if (n !== 1 || lados.get(b * 4194304 + a) !== 1) return false; }
+          return true;
+        });
+        const caixas = m.objetos.map((o) => {
+          let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+          for (let k = o.primeiroTriangulo * 3; k < (o.primeiroTriangulo + o.numTriangulos) * 3; k++) for (let e = 0; e < 3; e++) { const x = m.posicoes[m.indices[k] * 3 + e]; lo[e] = Math.min(lo[e], x); hi[e] = Math.max(hi[e], x); }
+          return { min: lo, max: hi };
+        });
+        return {
+          objetos: m.objetos.length, fechados, caixas,
+          sugestoes: c.sugestoes ? c.sugestoes.map((x) => ({ z: x.plano.origem[2], eixo: x.eixo, texto: x.texto })) : null,
+          marcadas: c.marcadas, plano: c.plano, planos: c.planos ? c.planos.length : 0,
+          limite: c.limite, separar: c.separar, contornos: c.secao ? c.secao.contornos : null,
+          selecao: f.estado.sel.resumo ? f.estado.sel.resumo.triangulos : 0,
+          ferramenta: f.estado.sel.opcoes.ferramenta, pincel: f.estado.sel.opcoes.pincel,
+          passos: f.estado.historico.passos.map((p) => p.tipo + ':' + p.rotulo),
+          lista: document.querySelectorAll('#lista-sugestoes li').length,
+          cursor: !document.getElementById('pincel-cursor').hidden ? Number(document.querySelector('#pincel-cursor circle').getAttribute('r')) : 0,
+        };
+      });
+      const esperarLivre = (pg) => pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 60000 });
+      // --- PC de 4 GB: sugestões ---
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, arq.bonecoRedondo);
+      await pagina.keyboard.press('c');
+      await pagina.click('#conteudo-corte [data-corte-sugerir]');
+      await pagina.waitForTimeout(100);
+      await esperarLivre(pagina);
+      let r = await estadoCorte(pagina);
+      confere(r.sugestoes && r.sugestoes.length >= 2 && r.lista === r.sugestoes.length, `"Sugerir cortes" lista ${r.sugestoes && r.sugestoes.length} sugestões`, JSON.stringify(r.sugestoes));
+      const z0 = r.caixas[0].min[2];
+      confere(r.sugestoes[0].eixo === 'z' && Math.abs(r.sugestoes[0].z - z0 - 76) < 1.5 && Math.abs(r.sugestoes[1].z - z0 - 45) < 1.5, `1ª no pescoço (${(r.sugestoes[0].z - z0).toFixed(1)} mm) e 2ª na cintura (${(r.sugestoes[1].z - z0).toFixed(1)} mm)`);
+      confere(r.plano && r.marcadas.join() === '0' && r.contornos === 1, 'a 1ª já fica no plano, com a seção');
+      await pagina.check('#sugestao-1');
+      r = await estadoCorte(pagina);
+      confere(!r.plano && r.planos === 2, 'marcar a 2ª: dois planos para cortar juntos');
+      await pagina.screenshot({ path: join(RESULTADOS, 'sugestoes-pc.png') });
+      await pagina.click('#conteudo-corte [data-corte-aplicar]');
+      await pagina.waitForTimeout(100);
+      await esperarLivre(pagina);
+      r = await estadoCorte(pagina);
+      confere(r.objetos >= 3 && r.fechados.every(Boolean), `cortado nas duas sugestões: ${r.objetos} objetos, todos fechados`);
+      confere(/cortar/.test(r.passos[r.passos.length - 1]), 'o corte entra no histórico (receita)');
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
+      r = await estadoCorte(pagina);
+      confere(r.objetos === 1, 'Ctrl+Z desfaz o corte');
+      // "Ajustar" deixa só uma no plano
+      await pagina.keyboard.press('c');
+      if (!(await pagina.locator('#lista-sugestoes li').count())) { await pagina.click('#conteudo-corte [data-corte-sugerir]'); await pagina.waitForTimeout(100); await esperarLivre(pagina); }
+      await pagina.click('#conteudo-corte [data-sugestao-ajustar="1"]');
+      r = await estadoCorte(pagina);
+      confere(r.plano && r.marcadas.join() === '1' && Math.abs(r.plano.origem[2] - z0 - 45) < 1.5, '"Ajustar" põe só a 2ª no plano');
+      await pagina.keyboard.press('Escape');
+
+      // --- PC de 4 GB: pincel e separar isto na calça ---
+      await abrirModelo(pagina, arq.calca);
+      await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('frente'));
+      await pagina.waitForTimeout(150);
+      await pagina.keyboard.press('b');
+      r = await estadoCorte(pagina);
+      confere(r.ferramenta === 'pincel', 'B liga o pincel de seleção');
+      await pagina.keyboard.press(']');
+      await pagina.keyboard.press(']');
+      r = await estadoCorte(pagina);
+      confere(r.pincel === 8, `] aumenta o pincel (6 → ${r.pincel} mm)`);
+      // pinta a frente da perna da esquerda (x 0–10, y = 0), de baixo até z ≈ 8 mm
+      const cx = await pagina.evaluate(() => { const m = window.__fatiador.estado.malha, p = m.posicoes; let lo = [Infinity, Infinity, Infinity]; for (let v = 0; v < p.length / 3; v++) for (let e = 0; e < 3; e++) lo[e] = Math.min(lo[e], p[v * 3 + e]); return lo; });
+      const pt = (x, z) => naTela(pagina, [cx[0] + x, cx[1], cx[2] + z]);
+      const a1 = await pt(5, 1), a2 = await pt(5, 8), a3 = await pt(2, 4), a4 = await pt(8, 4);
+      await pagina.evaluate(() => document.querySelectorAll('.aviso-rapido').forEach((x) => x.remove())); // os avisos não cobrem a peça
+      await pagina.mouse.move(a1.x, a1.y);
+      await pagina.waitForTimeout(50);
+      r = await estadoCorte(pagina);
+      confere(r.cursor > 2, `o círculo do pincel aparece com o mouse em cima (${r.cursor && r.cursor.toFixed(1)} px)`);
+      await pagina.mouse.down();
+      for (let k = 1; k <= 8; k++) await pagina.mouse.move(a1.x + (a2.x - a1.x) * k / 8, a1.y + (a2.y - a1.y) * k / 8);
+      await pagina.mouse.up();
+      await pagina.mouse.move(a3.x, a3.y);
+      await pagina.mouse.down();
+      for (let k = 1; k <= 8; k++) await pagina.mouse.move(a3.x + (a4.x - a3.x) * k / 8, a3.y + (a4.y - a3.y) * k / 8);
+      await pagina.mouse.up();
+      r = await estadoCorte(pagina);
+      confere(r.selecao > 0 && r.passos.filter((p) => /Pincel/.test(p)).length === 2, `dois traços do pincel: ${r.selecao} triângulos, dois passos no histórico`);
+      const pegouOutra = await pagina.evaluate(() => { const f = window.__fatiador, m = f.estado.malha, s = f.estado.sel.mascara; let lo = Infinity; for (let v = 0; v < m.posicoes.length / 3; v++) lo = Math.min(lo, m.posicoes[v * 3]); for (let t = 0; t < s.length; t++) if (s[t]) { for (let e = 0; e < 3; e++) if (m.posicoes[m.indices[t * 3 + e] * 3] > lo + 12) return true; } return false; });
+      confere(!pegouOutra, 'o pincel não pegou a outra perna nem atravessou a peça');
+      await pagina.click('#barra-selecao [data-separar-isto]');
+      await pagina.waitForTimeout(100);
+      await esperarLivre(pagina);
+      r = await estadoCorte(pagina);
+      confere(r.plano && r.limite && r.separar && r.contornos === 1, `"Separar isto" põe o plano só no contorno da perna (${r.separar && Math.round(r.separar.dentro * 100)} % da parte marcada)`, JSON.stringify(r.plano));
+      confere(r.plano && Math.abs(Math.abs(r.plano.normal[2]) - 1) < 0.1, 'o plano sai deitado (corta a perna na altura)');
+      await pagina.screenshot({ path: join(RESULTADOS, 'separar-isto-pc.png') });
+      await pagina.click('#conteudo-corte [data-corte-aplicar]');
+      await pagina.waitForTimeout(100);
+      await esperarLivre(pagina);
+      r = await estadoCorte(pagina);
+      const corpo = r.caixas.reduce((a, b) => ((b.max[2] - b.min[2]) > (a.max[2] - a.min[2]) ? b : a));
+      confere(r.objetos >= 2 && r.fechados.every(Boolean), `perna separada: ${r.objetos} objetos, todos fechados`);
+      confere(corpo.max[2] - corpo.min[2] > 34, 'a outra perna ficou inteira no corpo (35 mm de altura)');
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+
+      // --- S23 Ultra: S Pen (pressão e prévia no ar) e toque ---
+      const cel = await abrirApp(navegador, base, APARELHOS.s23);
+      const pg = cel.pagina;
+      await abrirModelo(pg, arq.calca);
+      await pg.evaluate(() => { window.__fatiador.visualizador.enquadrar('frente'); window.__fatiador.mudarOpcaoSelecao ? 0 : 0; });
+      await pg.waitForTimeout(150);
+      await pg.evaluate(() => document.querySelector('#barra-selecao [data-sel-ferramenta]').click());
+      await pg.evaluate(() => document.querySelector('#barra-selecao [data-sel-ferramenta]').click());
+      r = await estadoCorte(pg);
+      confere(r.ferramenta === 'pincel', 'S23: o botão da barrinha troca para o pincel (varinha → laço → pincel)');
+      const cdp = await cel.contexto.newCDPSession(pg);
+      const caneta = (type, p, force = 0, buttons = 0) => cdp.send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, pointerType: 'pen', force, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: type === 'mouseMoved' ? 0 : 1 });
+      const lo2 = await pg.evaluate(() => { const m = window.__fatiador.estado.malha, p = m.posicoes; let lo = [Infinity, Infinity, Infinity]; for (let v = 0; v < p.length / 3; v++) for (let e = 0; e < 3; e++) lo[e] = Math.min(lo[e], p[v * 3 + e]); return lo; });
+      const b1 = await naTela(pg, [lo2[0] + 5, lo2[1], lo2[2] + 4]);
+      await caneta('mouseMoved', b1);
+      await pg.waitForTimeout(50);
+      r = await estadoCorte(pg);
+      confere(r.cursor > 2, `S Pen no ar: o círculo do pincel aparece (${r.cursor && r.cursor.toFixed(1)} px)`);
+      const raioCheio = r.cursor;
+      await caneta('mousePressed', b1, 0.2, 1);
+      await pg.waitForTimeout(30);
+      r = await estadoCorte(pg);
+      confere(r.cursor > 0 && r.cursor < raioCheio * 0.6, `pressão leve afina o pincel (${r.cursor.toFixed(1)} px de ${raioCheio.toFixed(1)})`);
+      await caneta('mouseReleased', b1, 0, 0);
+      r = await estadoCorte(pg);
+      confere(r.selecao > 0, `S Pen pinta a seleção (${r.selecao} triângulos)`);
+      // dedo: arrastar pinta (e não gira a vista)
+      const cam = await pg.evaluate(() => window.__fatiador.visualizador.camera.position.toArray().join());
+      const d1 = await naTela(pg, [lo2[0] + 5, lo2[1], lo2[2] + 2]), d2 = await naTela(pg, [lo2[0] + 5, lo2[1], lo2[2] + 9]);
+      await arrastarDedos(cdp, [[d1.x, d1.y]], [[d2.x, d2.y]], 8);
+      r = await estadoCorte(pg);
+      const cam2 = await pg.evaluate(() => window.__fatiador.visualizador.camera.position.toArray().join());
+      confere(r.passos.filter((p) => /Pincel/.test(p)).length === 2 && cam === cam2, 'dedo arrastando pinta e não gira a vista');
+      await pg.evaluate(() => document.querySelector('#barra-selecao [data-separar-isto]').click());
+      await pg.waitForTimeout(100);
+      await esperarLivre(pg);
+      r = await estadoCorte(pg);
+      confere(r.plano && r.limite && r.contornos === 1, 'S23: "Separar isto" acha o corte só da perna');
+      const pequenos = await pg.evaluate(() => {
+        const ruins = [];
+        for (const el of document.querySelectorAll('#barra-selecao .chip-sel, #barra-corte .chip-sel')) {
+          const b = el.getBoundingClientRect();
+          if (b.width && b.height && (b.width < 43.5 || b.height < 43.5)) ruins.push(`${el.textContent.trim()} ${Math.round(b.width)}x${Math.round(b.height)}`);
+        }
+        return ruins;
+      });
+      confere(pequenos.length === 0, 'S23: botões das barrinhas com 44 px', pequenos.join(', '));
+      await pg.screenshot({ path: join(RESULTADOS, 'separar-isto-celular.png') });
+      confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
     // ---------------- navegação da câmera (v0.0.9) ----------------
     console.log('\n[navegação da câmera]');
     if (rodar('navegação')) {

@@ -191,7 +191,7 @@ export function ligarMedida(sim = true) {
   md.ativo = !!sim;
   md.pontos = [];
   visualizador.limparMedida();
-  visualizador.modoLaco(!md.ativo && !estado.corte.ativo && !estado.pecas.ativo && estado.sel.opcoes.ferramenta === 'laco');
+  visualizador.modoLaco(!md.ativo && !estado.corte.ativo && !estado.pecas.ativo && (estado.sel.opcoes.ferramenta === 'laco' || estado.sel.opcoes.ferramenta === 'pincel'));
   renderizarBarraMedida();
   renderizarPainelSelecao();
   document.querySelectorAll('[data-acao="medir"]').forEach((b) => { b.classList.toggle('ativa', md.ativo); b.setAttribute('aria-pressed', String(md.ativo)); });

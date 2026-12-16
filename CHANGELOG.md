@@ -1,5 +1,21 @@
 # Mudanças
 
+## v0.1.20 — Etapa 2.3b: pincel de seleção e "Separar isto" (16/12/2026)
+
+- **Pincel de seleção** (Seleção → **Pincel**, ou a tecla **B**): pinte na peça a parte que quer pegar. Funciona com o mouse, o dedo e a **S Pen**: a **pressão da caneta** afina o traço (de 25 % a 100 % do tamanho), e um **círculo mostra o tamanho do pincel** quando a caneta (ou o mouse) passa sobre a peça sem tocar. Tamanho de 0,5 a 60 mm na régua do painel ou com **[** e **]**. Cresce pela superfície, só nas faces visíveis (se ligado), sem atravessar a peça. Cada traço soma ao que já está marcado (Alt ou "− Tirar" apaga) e é um passo no histórico. Dois dedos continuam mexendo na vista. Na barrinha sobre a peça, o botão da ferramenta passa por Varinha → Laço → Pincel.
+- **Mudança de atalho:** **B** agora é o pincel (como no plano); **Pintar seleção** passou para **G**.
+- **⊘ Separar isto** (painel Seleção e barrinha sobre a peça): marque a parte (pincel, varinha ou laço) e o app acha o **melhor corte reto** que a solta: a direção e a altura em que a parte marcada fica toda de um lado, passando pela borda marcada no lugar mais estreito. Se você pintou só a frente (o lado que aparece), o app completa o lado de trás sozinho para achar o corte.
+- **Corte só no contorno:** o "Separar isto" corta **só o contorno da parte marcada**. Separar um pé não corta a outra perna, que também passa pelo plano: ela fica inteira com o corpo. A prévia mostra só esse contorno; "Só esta parte" no painel do corte liga e desliga. Depois é o corte normal: mover, girar, conectores (biscoito ou pino com a folga do perfil), deitar as partes, desfazer. A receita do corte guarda o ponto do contorno (`limite`). Se a parte encosta no resto em outro lugar (um braço com a mão na cintura), o app explica e sugere o corte inteiro ou o "Recortar seleção".
+- Testes novos em `sugestoes.test.mjs` (cabeça marcada → plano no pescoço; perna da "calça" separada só ela, fechada, volume igual; só a frente pintada; braço deitado; conector só no contorno e receita igual; parte presa dos dois lados; 3MF ida e volta) e no navegador (pincel com mouse, círculo do pincel, dois traços no histórico, sem pegar a outra perna; separar e cortar; no S23: S Pen no ar, pressão leve, dedo pintando sem girar, botões de 44 px).
+
+## v0.1.19 — Etapa 2.3a: sugestões de corte (16/12/2026)
+
+- No modo **Corte**, o botão **✦ Sugerir cortes** procura os **pontos estreitos** da peça (pescoço, cintura, tornozelo) olhando de X, Y, Z e das direções da própria peça (pega um braço ou um boneco inclinado). Leva menos de meio segundo no smile e no arco.
+- As sugestões aparecem numa lista numerada, da melhor para a pior, com a posição, o tamanho da seção e quanto é mais estreito que as partes vizinhas, e com os avisos do corte (lasca, pedacinho solto). A 1ª já vem no plano, desenhada na peça.
+- **Marque várias** para cortar todas de uma vez (com conectores automáticos e a folga do perfil), ou toque em **Ajustar** para deixar só uma no plano e mover à mão. Tudo entra no histórico como o corte normal.
+- Peça sem ponto estreito (um cilindro, uma caixa): o app avisa e sugere o plano à mão ou o "Caber na A1".
+- Testes novos em `sugestoes.test.mjs` (área da seção conferida, pescoço e cintura no boneco redondo, nada num cilindro, boneco inclinado 35°, vales rasos e lascas de fora, cortar nas marcadas, smile e arco rápidos) e no navegador (sugerir, marcar, cortar, desfazer, ajustar).
+
 ## v0.1.18 — Etapa 2.2b: placa de teste de folga (16/12/2026)
 
 - Em **Corte → Perfis…** entra a **Placa de teste**: escolha o perfil (Multifila, Voolt3D…) e toque em **Abrir a placa**. Abre um modelo novo, pronto para exportar e imprimir:

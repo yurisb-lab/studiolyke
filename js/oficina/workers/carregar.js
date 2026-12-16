@@ -464,6 +464,29 @@ async function tarefaEspessura(id, { malha }) {
   postMessage({ id, tipo: 'pronto', malha, valores, resumo }, [...transferiveis(malha), valores.buffer]);
 }
 
+/**
+ * Sugestões de corte (2.3a) e "separar isto" (2.3b): a malha vem emprestada e volta
+ * junto com o resultado. Para o "separar", vem também a máscara da região marcada.
+ */
+async function tarefaSugerir(id, { malha, tipo, objeto, mascara }) {
+  const texto = tipo === 'separar' ? 'Procurando o melhor corte…' : 'Procurando os pontos estreitos…';
+  avisar(id, texto, 0);
+  const { sugerirCortes, planoParaSeparar } = await import('../nucleo/sugestoes.js');
+  let resultado = null, erro = null;
+  try {
+    const aoProgresso = (f) => avisar(id, texto, f);
+    if (tipo === 'separar') {
+      const { vizinhanca } = await import('../nucleo/selecao.js');
+      resultado = planoParaSeparar(malha, mascara, vizinhanca(malha), { aoProgresso });
+    } else {
+      resultado = sugerirCortes(malha, objeto, { aoProgresso });
+    }
+  } catch (e) {
+    erro = e && e.message ? e.message : String(e);
+  }
+  postMessage({ id, tipo: 'pronto', malha, resultado, erro }, transferiveis(malha));
+}
+
 async function gerarTela(id, malha, limiteTela) {
   const precisaSimplificar = malha.indices.length / 3 > limiteTela;
   // sem pintura, sem cor e abaixo do limite: a tela usa a própria malha
@@ -543,6 +566,7 @@ self.onmessage = async (e) => {
     else if (tipo === 'diagnosticar') await tarefaDiagnosticar(id, dados);
     else if (tipo === 'previa-conserto') await previaConserto(id, dados);
     else if (tipo === 'espessura') await tarefaEspessura(id, dados);
+    else if (tipo === 'sugerir') await tarefaSugerir(id, dados);
     else if (tipo === 'linha-corte') await tarefaLinhaCorte(id, dados);
     else if (tipo === 'previa-operacao') await previaOperacao(id, dados);
     else throw new Error(`Tarefa desconhecida: ${tipo}`);

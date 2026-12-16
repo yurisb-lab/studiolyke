@@ -690,6 +690,16 @@ h3 {
 .chip-sel.ativo { background: var(--destaque); color: var(--destaque-texto); }
 .chip-sel:disabled { opacity: .35; }
 @media (pointer: coarse) { .chip-sel { min-width: var(--toque); min-height: var(--toque); } }
+@media (max-width: 499px) {
+  /* celular: duas linhas — ferramenta, contagem e limpar em cima; as ações embaixo */
+  #barra-selecao {
+    left: 8px; right: 8px; transform: none; width: fit-content; max-width: calc(100% - 16px);
+    margin: 0 auto; flex-wrap: wrap; justify-content: center; border-radius: 24px; row-gap: 2px;
+  }
+  #barra-selecao::after { content: ''; flex-basis: 100%; height: 0; order: 1; }
+  #barra-selecao [data-sel-combinar], #barra-selecao [data-separar-isto],
+  #barra-selecao [data-recortar], #barra-selecao [data-incrustar] { order: 2; }
+}
 .conta-sel { padding: 0 6px; color: var(--texto-2); font-variant-numeric: tabular-nums; }
 .laco {
   position: absolute;
@@ -707,6 +717,23 @@ h3 {
   stroke-dasharray: 6 4;
   stroke-linejoin: round;
 }
+
+/* pincel de seleção (etapa 2.3b): o círculo mostra o tamanho, também com a S Pen no ar */
+.pincel-cursor circle {
+  fill: color-mix(in srgb, var(--destaque) 12%, transparent);
+  stroke: var(--destaque);
+  stroke-width: 1.5;
+}
+
+/* sugestões de corte (etapa 2.3a) */
+.lista-sugestoes { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; }
+.lista-sugestoes li { display: flex; align-items: center; gap: 6px; }
+.lista-sugestoes label { flex: 1; display: flex; gap: 8px; align-items: flex-start; cursor: pointer; padding: 6px; border-radius: 8px; }
+.lista-sugestoes label:hover { background: var(--fundo-2, rgba(127,127,127,.08)); }
+.lista-sugestoes input { margin-top: 2px; }
+.lista-sugestoes .num { font-weight: 700; min-width: 1.2em; }
+.lista-sugestoes .aviso { display: block; color: var(--aviso, #b26a00); font-size: .85em; }
+@media (pointer: coarse) { .lista-sugestoes label { min-height: var(--toque); } }
 
 /* ---------- corte (etapa 1.7) ---------- */
 

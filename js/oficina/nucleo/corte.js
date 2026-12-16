@@ -93,8 +93,10 @@ export function caixaDeObjetos(malha, objetos) {
  *   acima, abaixo (quanto da peça fica de cada lado, em mm),
  *   cruzados: [objetos que o plano atravessa], abertos (linhas que não fecham)
  * }
+ * perto: [x, y, z] (opcional, "só neste contorno" da etapa 2.3b): fica só o laço
+ * mais perto deste ponto (segmentos, área e contornos dele).
  */
-export function secao(malha, plano, { objetos = null, maxSegmentos = 400000 } = {}) {
+export function secao(malha, plano, { objetos = null, maxSegmentos = 400000, perto = null } = {}) {
   const { n, off } = planoDe(plano);
   const p = malha.posicoes, idx = malha.indices;
   const nV = p.length / 3;
@@ -159,8 +161,10 @@ export function secao(malha, plano, { objetos = null, maxSegmentos = 400000 } = 
     let i = i0, area = 0, perimetro = 0, fechado = false;
     const x0 = pts.get(segIni[i0]);
     let guarda = 0;
+    const meus = [];
     for (;;) {
       usado[i] = 1;
+      meus.push(i);
       const A = pts.get(segIni[i]), B = pts.get(segFim[i]);
       const ax = A[0] * u[0] + A[1] * u[1] + A[2] * u[2] - (x0[0] * u[0] + x0[1] * u[1] + x0[2] * u[2]);
       const ay = A[0] * v[0] + A[1] * v[1] + A[2] * v[2] - (x0[0] * v[0] + x0[1] * v[1] + x0[2] * v[2]);
@@ -175,15 +179,32 @@ export function secao(malha, plano, { objetos = null, maxSegmentos = 400000 } = 
       i = j;
     }
     if (!fechado) abertos++;
-    lacos.push({ area, perimetro, fechado });
+    lacos.push({ area, perimetro, fechado, segs: meus });
   }
+  let segmentosFinais = segmentos;
+  if (perto && lacos.length) {
+    // só o laço mais perto do ponto
+    let melhor = null, dm = Infinity;
+    for (const l of lacos) {
+      for (const i of l.segs) {
+        const dd = distanciaAoSegmento(perto, segmentos, i);
+        if (dd < dm) { dm = dd; melhor = l; }
+      }
+    }
+    lacos.length = 0;
+    lacos.push(melhor);
+    if (melhor.area < 0) melhor.area = -melhor.area;
+    segmentosFinais = new Float32Array(melhor.segs.length * 6);
+    melhor.segs.forEach((i, k) => segmentosFinais.set(segmentos.subarray(i * 6, i * 6 + 6), k * 6));
+  }
+  for (const l of lacos) delete l.segs;
   let area = 0, contornos = 0, ilhas = 0;
   for (const l of lacos) {
     area += l.area;
     if (l.area > 0) { contornos++; if (l.area < AREA_ILHA) ilhas++; }
   }
   return {
-    segmentos,
+    segmentos: segmentosFinais,
     lacos,
     area: Math.max(0, area),
     contornos,
@@ -193,6 +214,16 @@ export function secao(malha, plano, { objetos = null, maxSegmentos = 400000 } = 
     cruzados,
     abertos,
   };
+}
+
+/** Distância do ponto ao segmento i (6 números por segmento). */
+function distanciaAoSegmento(q, s, i) {
+  const ax = s[i * 6], ay = s[i * 6 + 1], az = s[i * 6 + 2];
+  const bx = s[i * 6 + 3] - ax, by = s[i * 6 + 4] - ay, bz = s[i * 6 + 5] - az;
+  const l2 = bx * bx + by * by + bz * bz;
+  let t = l2 > 0 ? ((q[0] - ax) * bx + (q[1] - ay) * by + (q[2] - az) * bz) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(ax + bx * t - q[0], ay + by * t - q[1], az + bz * t - q[2]);
 }
 
 /** Avisos da prévia, em português simples. */
