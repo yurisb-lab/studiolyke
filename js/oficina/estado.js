@@ -91,6 +91,8 @@ export const estado = {
       pinoQuantos: 'auto', folga: FOLGA, anguloAlvo: 10, corteManual: null,
     },
   },
+  // painel de conectores do último corte (etapa 2.1b)
+  encaixes: { passoId: null, plano: 0, escolhido: null },
 };
 
 export let visualizador;

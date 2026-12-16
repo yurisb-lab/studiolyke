@@ -291,6 +291,7 @@ export async function executarPesada(tipo, params, texto, anexos = null) {
     if (r.diagnostico) definirDiagnostico(r.diagnostico);
     else invalidarConserto();
     const passo = estado.historico.registrarFeito(tipo, params, {});
+    passo.painel = (r.info && r.info.painel) || null; // ex.: os conectores do corte (painel 2.1b)
     // ponto de restauração (o modelo pronto, no IndexedDB): refazer/desfazer sem refazer a conta
     projetos.gravarPonto(estado.malha).then((chave) => {
       if (estado.historico.passos.includes(passo)) estado.historico.pontos.set(passo.id, chave);

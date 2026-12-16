@@ -12,6 +12,7 @@ import earcut from 'earcut';
 import { registrarBiblioteca } from '../../js/base/bibliotecas.js';
 import { cortar, cortarComPlanos, medidasDoBiscoito, CHANFRO, COLA, FOLGA } from '../../js/oficina/ops/cortar.js';
 import { baseDoPlano } from '../../js/oficina/nucleo/membrana.js';
+import * as E from '../../js/oficina/nucleo/encaixes.js';
 import { porDePe } from '../../js/oficina/ops/por-de-pe.js';
 import { operacao, aplicarReceitas } from '../../js/oficina/operacoes.js';
 import * as C from '../../js/oficina/nucleo/corte.js';
@@ -477,6 +478,107 @@ test('biscoito: receita refaz igual, rótulo, deitado e 3MF ida e volta', async 
     const x = areasDoObjeto(a, a.objetos[i]), y = areasDoObjeto(v, v.objetos[i]);
     for (const k of Object.keys(x)) assert.ok(Math.abs(x[k] - y[k]) < 1e-3 * x[k] + 1e-6, `objeto ${i}, cor ${k}`);
   }
+});
+
+// ---------- painel de conectores (etapa 2.1b): conectores postos à mão ----------
+
+test('conectores à mão: a receita leva a lista; cada um vai onde está, girado, trocado, tirado ou acrescentado', () => {
+  const plano = { origem: [0, 0, 20], normal: [0, 0, 1] };
+  let m = malhaDe(caixa(160, 20, 40, [-80, -10, 0]));
+  let r = cortarComPlanos(m, { planos: [plano], posicao: 'no-lugar', biscoito: {} });
+  assert.equal(r.painel.manual, false);
+  assert.equal(r.painel.conectores.length, 2);
+  assert.deepEqual(r.painel.conectores.map((c) => c.n), [1, 2]);
+  assert.ok(r.painel.conectores.every((c) => c.cabe && c.tipo === 'biscoito' && c.C === 40 && c.plano === 0));
+  // a seção para desenhar: um retângulo de 160 × 20
+  const reg = r.painel.planos[0].regioes;
+  assert.equal(reg.length, 1);
+  const xs = reg[0].fora.xy.filter((_, i) => i % 2 === 0), ys = reg[0].fora.xy.filter((_, i) => i % 2 === 1);
+  const larg = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)].sort((a, b) => a - b);
+  assert.ok(Math.abs(larg[0] - 20) < 1e-6 && Math.abs(larg[1] - 160) < 1e-6, `seção ${larg}`);
+  // muda: o 1 vai 10 mm para o lado e fica com 30 mm; o 2 vira pino; entra um biscoito girado no meio
+  const { u, v } = baseDoPlano([0, 0, 1]);
+  const noPlano = (x, y) => [u[0] * x + u[1] * y, v[0] * x + v[1] * y];
+  const [a, b] = r.painel.conectores;
+  const [mx, my] = noPlano(0, 0);
+  const lista = [
+    { ...a, x: a.x + 3, C: 30 },
+    { plano: 0, tipo: 'pino', x: b.x, y: b.y, D: 6, L: 14 },
+    { plano: 0, tipo: 'biscoito', x: mx, y: my, ang: a.ang + Math.PI / 2, C: 12, t: 3 },
+  ].map(({ n, cabe, motivo, parte, ...c }) => c);
+  m = malhaDe(caixa(160, 20, 40, [-80, -10, 0]));
+  r = cortarComPlanos(m, { planos: [plano], posicao: 'no-lugar', biscoito: {}, conectores: lista });
+  assert.equal(r.painel.manual, true);
+  assert.deepEqual(r.painel.conectores.map((c) => [c.n, c.tipo, c.cabe]), [[1, 'biscoito', true], [2, 'pino', true], [3, 'biscoito', true]]);
+  assert.deepEqual(r.avisos, []);
+  assert.deepEqual(m.objetos.map((o) => o.nome).slice(2), ['Biscoito 30 × 3 mm', 'Pino Ø6 × 14 mm', 'Biscoito 12 × 3 mm']);
+  conferirFechada(m);
+  // cada um ficou exatamente onde a lista diz
+  for (let i = 0; i < 3; i++) {
+    assert.ok(Math.abs(r.painel.conectores[i].x - lista[i].x) < 0.006 && Math.abs(r.painel.conectores[i].y - lista[i].y) < 0.006);
+  }
+  // o rasgo do biscoito girado: estreito em X, comprido em Y (perto do centro)
+  const p = m.posicoes, baixo = m.objetos[0];
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let t = baixo.primeiroTriangulo * 3; t < (baixo.primeiroTriangulo + baixo.numTriangulos) * 3; t++) {
+    const k = m.indices[t] * 3;
+    if (p[k + 2] > 20 + 1e-6 || p[k + 2] < 1e-6 || Math.abs(p[k]) > 5 || Math.abs(p[k + 1]) > 9.9) continue;
+    x0 = Math.min(x0, p[k]); x1 = Math.max(x1, p[k]); y0 = Math.min(y0, p[k + 1]); y1 = Math.max(y1, p[k + 1]);
+  }
+  const md = medidasDoBiscoito(12, 3, FOLGA);
+  assert.ok(Math.abs(x1 - x0 - 2 * md.b0) < 2e-3 && Math.abs(y1 - y0 - 2 * md.a0) < 2e-3, `rasgo girado ${x1 - x0} × ${y1 - y0}`);
+  // lista vazia: nenhum conector (e sem aviso)
+  m = malhaDe(caixa(160, 20, 40, [-80, -10, 0]));
+  r = cortarComPlanos(m, { planos: [plano], posicao: 'deitada', biscoito: {}, conectores: [] });
+  assert.equal(m.objetos.length, 2);
+  assert.deepEqual(r.avisos, []);
+  conferirFechada(m);
+});
+
+test('conectores à mão que não cabem ficam de fora, com o motivo: fora, parede, raso, encostado', () => {
+  const plano = { origem: [0, 0, 5], normal: [0, 0, 1] };
+  const { u, v } = baseDoPlano([0, 0, 1]);
+  const noPlano = (x, y) => [u[0] * x + u[1] * y, v[0] * x + v[1] * y];
+  const [cx, cy] = noPlano(0, 0), [bx, by] = noPlano(28.5, 0), [fx, fy] = noPlano(200, 0), [ox, oy] = noPlano(4, 0);
+  const lista = [
+    { plano: 0, tipo: 'pino', x: cx, y: cy, D: 3, L: 6 }, // cabe (peça de 10 mm)
+    { plano: 0, tipo: 'pino', x: fx, y: fy, D: 5, L: 12 }, // fora da peça
+    { plano: 0, tipo: 'pino', x: bx, y: by, D: 3, L: 6 }, // a 1,5 mm da borda: parede fina
+    { plano: 0, tipo: 'biscoito', x: noPlano(0, 15)[0], y: noPlano(0, 15)[1], ang: Math.PI / 2, C: 40, t: 3 }, // 10 mm de fundo em 5 mm de peça
+    { plano: 0, tipo: 'pino', x: ox, y: oy, D: 3, L: 6 }, // a 4 mm do primeiro: encosta
+  ];
+  const m = malhaDe(caixa(60, 60, 10, [-30, -30, 0]));
+  const r = cortarComPlanos(m, { planos: [plano], posicao: 'no-lugar', conectores: lista });
+  assert.deepEqual(r.painel.conectores.map((c) => c.motivo), [null, 'fora', 'parede', 'raso', 'encosta']);
+  assert.equal(r.pinos, 1);
+  assert.ok(r.avisos.some((a) => /Os conectores 2, 3, 4, 5 não couberam/.test(a)), r.avisos.join(' | '));
+  assert.equal(m.objetos.length, 3);
+  conferirFechada(m);
+  // as mesmas contas sem a malha (a tela usa enquanto arrasta)
+  const regs = r.painel.planos[0].regioes;
+  assert.equal(E.problemaNoPlano(regs.slice(0, 1), E.normalizarConector(lista[0])), null);
+  assert.equal(E.problemaNoPlano(regs.slice(0, 1), E.normalizarConector(lista[1])), 'fora');
+  assert.equal(E.problemaNoPlano(regs.slice(0, 1), E.normalizarConector(lista[2])), 'parede');
+  assert.ok(E.encostam(E.normalizarConector(lista[0]), E.normalizarConector(lista[4])));
+  assert.ok(!E.encostam(E.normalizarConector(lista[0]), E.normalizarConector({ ...lista[4], x: noPlano(9, 0)[0], y: noPlano(9, 0)[1] })));
+});
+
+test('conectores à mão: receita refaz igual (com dois planos) e o rótulo diz "conectores à mão"', () => {
+  const geo = () => malhaDe(caixa(60, 30, 90, [-30, -15, 0]));
+  const auto = cortarComPlanos(geo(), { planos: [{ origem: [0, 0, 30], normal: [0, 0, 1] }, { origem: [0, 0, 60], normal: [0, 0, 1] }], posicao: 'deitada', biscoito: {} });
+  assert.deepEqual(auto.painel.conectores.map((c) => c.plano), [0, 1]);
+  assert.equal(auto.painel.planos.length, 2);
+  const params = { planos: [{ origem: [0, 0, 30], normal: [0, 0, 1] }, { origem: [0, 0, 60], normal: [0, 0, 1] }], objetos: null, posicao: 'deitada', biscoito: { comprimento: 'auto' }, pino: null, nome: '3 partes', conectores: auto.painel.conectores.map(E.paraReceita) };
+  const a = geo(), b = geo();
+  operacao('cortar').aplicar(a, params);
+  const { falhas } = aplicarReceitas(b, [{ tipo: 'cortar', params }]);
+  assert.deepEqual(falhas, []);
+  assert.deepEqual([...a.indices], [...b.indices]);
+  assert.deepEqual([...a.posicoes], [...b.posicoes]);
+  assert.equal(a.objetos.length, 5);
+  conferirFechada(a);
+  assert.match(cortar.rotulo(params), /, 2 conectores à mão/);
+  assert.match(cortar.rotulo({ ...params, conectores: [] }), /, sem conectores/);
 });
 
 test('vários planos ("3 partes") pela receita: três peças fechadas, e a receita refaz igual', () => {

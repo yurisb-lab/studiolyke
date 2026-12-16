@@ -162,9 +162,12 @@ export function lerEditor(el, passo) {
     });
     // "em Z = 40 mm" acompanha o plano
     const nome = d && p.nome ? p.nome.replace(/([XYZ]) = (-?[\d.,]+) mm/, (_, e, v) => `${e} = ${(Number(v.replace(/\./g, '').replace(',', '.')) + d).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mm`) : p.nome;
+    const antes = p.biscoito ? 'biscoito' : p.pino ? 'pino' : 'nenhum';
     return {
       planos,
       nome,
+      // trocou o tipo de conector: os postos à mão (painel de conectores) saem
+      ...(conector !== antes ? { conectores: undefined } : {}),
       posicao: campo('posicao').value === 'no-lugar' ? 'no-lugar' : 'deitada',
       biscoito: conector === 'biscoito' ? { ...(p.biscoito || {}), comprimento: String(campo('biscoito').value).trim() === '' ? 'auto' : Math.min(40, Math.max(12, num('biscoito', 30))) } : null,
       pino: conector === 'pino' ? { ...(p.pino || {}), diametro: Math.min(12, Math.max(3, num('diametro', 5))), comprimento: Math.min(40, Math.max(6, num('comprimento', 12))), quantos: (p.pino && p.pino.quantos) || 'auto' } : null,

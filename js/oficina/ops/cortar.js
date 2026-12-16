@@ -15,6 +15,10 @@
 //              conectores.js); onde não cabe, pino. comprimento 'auto' = 40 a 12 mm.
 //   pino:      furos nas duas faces + pinos soltos (impressos deitados), com folga,
 //              chanfro na entrada e reservatório de cola. Só onde cabe com parede.
+//   conectores: (opcional, painel de conectores da etapa 2.1b) a lista posta à mão,
+//              [{ plano, tipo, x, y, ang, C, t | D, L, folga }] no plano de cada corte
+//              (x, y na base do plano). Com ela, nada é escolhido sozinho: cada um vai
+//              onde está, se couber (os que não cabem ficam de fora, com o motivo).
 //   descartar: '+' joga fora o lado de cima (usado pelo "pôr de pé")
 // Operação pesada: roda no worker, sem volta rápida; o histórico guarda a receita.
 //
@@ -34,7 +38,8 @@ import { planoDe, caixaDeObjetos, nomeDoPlano } from '../nucleo/corte.js';
 
 export { nomeDoPlano };
 import { ErroRecorte, novoTrabalho, coord, criarVertice, triangulosDaParte, rotacaoParaBaixo } from './recortar.js';
-import { novoLado, dentro, naRegiao, escolherConectores, aneisDoFuro, criarSolto, nomeDoConector } from './conectores.js';
+import { novoLado, dentro, naRegiao, escolherConectores, conectoresManuais, aneisDoFuro, criarSolto, nomeDoConector } from './conectores.js';
+import { normalizarConector, paraReceita } from '../nucleo/encaixes.js';
 
 import { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO, BISCOITO_PADRAO } from '../padroes.js';
 import { FICHAS } from '../fichas.js';
@@ -69,7 +74,9 @@ export const cortar = {
  * Corta a malha com os planos da receita (em sequência) e deita/arruma as partes.
  * Muda a malha só no fim (se der erro no meio, ela fica como estava).
  * Devolve { pecas: [{ nome, filamento, triangulos, deitada }], pinos, biscoitos,
- * conectores: [{ plano, tipo, x, y, ang, … }], avisos }.
+ * conectores: [{ plano, tipo, x, y, ang, … }] (os que entraram), avisos, painel }.
+ * painel = o que o painel de conectores mostra (a seção de cada plano e todos os
+ * conectores, numerados, com cabe/motivo), no formato da receita.
  */
 export function cortarComPlanos(malha, p) {
   const planos = (p.planos || []).map(planoDe);
@@ -85,25 +92,47 @@ export function cortarComPlanos(malha, p) {
   const avisos = [];
   let cortados = 0;
   const conectores = [];
+  // à mão (painel): a lista da receita, numerada
+  const folga = (biscoito && biscoito.folga) ?? (pino && pino.folga) ?? FOLGA;
+  const manuais = Array.isArray(p.conectores) && !p.descartar
+    ? p.conectores.map((c, i) => ({ n: i + 1, ...normalizarConector(c, folga) }))
+    : null;
+  const resultados = [];
+  const painel = { planos: [], conectores: [], manual: !!manuais };
   planos.forEach((plano, ip) => {
     const r = cortarMalha(m, plano, {
       alvo: (o) => !alvo || alvo.has(o._origem),
-      conector: biscoito || pino ? { biscoito, pino } : null,
+      conector: manuais ? null : biscoito || pino ? { biscoito, pino } : null,
+      manuais: manuais ? manuais.filter((c) => c.plano === ip) : null,
       descartar: p.descartar || null,
     });
     cortados += r.cortados;
-    for (const c of r.conectores) conectores.push({ plano: ip, ...c });
+    for (const c of r.conectores) conectores.push({ ...c, plano: ip });
     for (const a of r.avisos) if (!avisos.includes(a)) avisos.push(a);
+    resultados.push(r);
+    painel.planos.push({ origem: [...p.planos[ip].origem], normal: [...plano.n], regioes: r.regioes });
   });
+  if (manuais) {
+    for (const c of manuais) {
+      if (c.plano >= planos.length) c.motivo = 'fora';
+      const item = resultados[c.plano] && resultados[c.plano].lista.find((x) => x.c === c);
+      const motivo = item ? (item.feito ? null : item.motivo || 'fora') : 'fora';
+      painel.conectores.push({ ...paraReceita(c), n: c.n, cabe: !motivo, motivo });
+    }
+    const fora = painel.conectores.filter((c) => !c.cabe).map((c) => c.n);
+    if (fora.length) avisos.push(`${fora.length === 1 ? `O conector ${fora[0]} não coube e ficou de fora` : `Os conectores ${fora.join(', ')} não couberam e ficaram de fora`}: veja no painel de conectores.`);
+  } else {
+    conectores.forEach((c, i) => painel.conectores.push({ ...paraReceita(c), n: i + 1, cabe: true, motivo: null, parte: c.parte }));
+  }
   if (!cortados) throw new ErroRecorte('O plano não atravessa a peça: não há nada para cortar. Mova o plano para dentro dela.');
   const pecas = posicionar(m, posicao, caixasOrig, nomesOrig, planos, p.descartar ? null : 'nomear');
   for (const k of ['posicoes', 'indices', 'objetos', 'placas', 'pinturaCor', 'pinturaOutros', 'corSuave']) malha[k] = m[k];
   if (malha.arquivo3mf) malha.arquivo3mf.ordemPreservada = false;
   if (malha.pinturaCor) atualizarResumo(malha);
-  if (biscoito && !conectores.length) avisos.push('Não coube nenhum biscoito nem pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do encaixe).');
+  if (manuais) { /* já avisou */ } else if (biscoito && !conectores.length) avisos.push('Não coube nenhum biscoito nem pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do encaixe).');
   else if (pino && !conectores.length) avisos.push('Não coube nenhum pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do furo).');
   const pinos = conectores.filter((c) => c.tipo === 'pino').length;
-  return { pecas, pinos, biscoitos: conectores.length - pinos, conectores, avisos };
+  return { pecas, pinos, biscoitos: conectores.length - pinos, conectores, avisos, painel };
 }
 
 function copiaRasa(malha) {
@@ -130,7 +159,7 @@ function cortarMalha(m, plano, opcoes) {
 // ---------------------------------------------------------------------------
 // um plano
 
-function cortarUmaVez(m, plano, { alvo, conector, descartar }) {
+function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar }) {
   const { n, off } = plano;
   const earcut = biblioteca('earcut');
   const trab = novoTrabalho(m);
@@ -143,7 +172,8 @@ function cortarUmaVez(m, plano, { alvo, conector, descartar }) {
   const partes = todasAsPartes(m);
   const porParte = new Array(partes.length).fill(null);
   const cortado = new Uint8Array(m.objetos.length);
-  const comum = { ctx: null, earcut, conector, avisos: [], soltos: [] };
+  const lista = manuais ? manuais.map((c) => ({ c, feito: false, motivo: null })) : null;
+  const comum = { ctx: null, earcut, conector, lista, avisos: [], soltos: [], regioes: [] };
 
   partes.forEach(({ parte, objeto, indiceObjeto }, k) => {
     porParte[k] = { lado: ladoDaParte(parte, idx, dv, sg) };
@@ -155,10 +185,10 @@ function cortarUmaVez(m, plano, { alvo, conector, descartar }) {
     if (porParte[k].lado === 'ambos') porParte[k] = cortarParte(trab, geo, partes, k, comum);
   });
   for (const c of cortado) cortados += c;
-  if (!cortados) return { cortados: 0, conectores: [], avisos: [] };
+  if (!cortados) return { cortados: 0, conectores: [], avisos: [], regioes: [], lista: lista || [] };
   montarResultado(m, trab, porParte, cortado, comum.soltos, descartar);
   const conectores = comum.soltos.map(({ lado, fil, objeto, nomeParte, ...c }) => ({ ...c, parte: nomeParte }));
-  return { cortados, conectores, avisos: comum.avisos };
+  return { cortados, conectores, avisos: comum.avisos, regioes: comum.regioes, lista: lista || [] };
 }
 
 /** '+', '−' ou 'ambos' (modificadores e partes negativas vão inteiros para o lado do centro). */
@@ -278,9 +308,12 @@ function cortarParte(trab, geo, partes, k, comum) {
 
   // 4. conectores (os furos entram nas duas tampas)
   let conectores = [];
-  if (comum.conector && regMenos.length && regMais.length) {
+  if (comum.lista && regMenos.length && regMais.length) {
+    conectores = conectoresManuais(trab, geo, L, regMenos, regMais, comum.lista);
+  } else if (comum.conector && regMenos.length && regMais.length) {
     conectores = escolherConectores(trab, geo, L, regMenos, regMais, comum.conector, nome, comum.avisos);
   }
+  for (const R of regMenos) comum.regioes.push(regiaoParaODesenho(R));
 
   // 5. tampas e furos
   const areaMenos = tampar(trab, geo, menos, regMenos, conectores, -1, comum.earcut, nome);
@@ -379,6 +412,43 @@ function regioes(trab, geo, lacos, nome) {
   }
   const r = [...regs.values()];
   r.miudos = miudos;
+  return r;
+}
+
+/** Região simplificada (para o painel desenhar): pontos a cada ~0,05 mm de desvio, no máximo ~600. */
+function regiaoParaODesenho(R) {
+  const laco = (xy) => {
+    let tol = 0.05, r = simplificar(xy, tol);
+    while (r.length > 1200 && tol < 5) { tol *= 2; r = simplificar(xy, tol); }
+    return { xy: r.map((v) => Math.round(v * 100) / 100) };
+  };
+  return { fora: laco(R.fora.xy), furos: R.furos.map((f) => laco(f.xy)) };
+}
+
+/** Linha fechada simplificada (Douglas–Peucker), xy = [x0, y0, …]. */
+function simplificar(xy, tol) {
+  const n = xy.length / 2;
+  if (n <= 8) return Array.from(xy);
+  const manter = new Uint8Array(n);
+  // começa pelos dois pontos mais longe um do outro (aprox.: o primeiro e o mais longe dele)
+  let longe = 0, dmax = -1;
+  for (let i = 1; i < n; i++) { const d = (xy[i * 2] - xy[0]) ** 2 + (xy[i * 2 + 1] - xy[1]) ** 2; if (d > dmax) { dmax = d; longe = i; } }
+  manter[0] = manter[longe] = 1;
+  const pilha = [[0, longe], [longe, n]];
+  while (pilha.length) {
+    const [a, b] = pilha.pop();
+    if (b - a < 2) continue;
+    const ax = xy[a * 2], ay = xy[a * 2 + 1], bx = xy[(b % n) * 2], by = xy[(b % n) * 2 + 1];
+    const ex = bx - ax, ey = by - ay, l = Math.hypot(ex, ey) || 1;
+    let pior = -1, dp = 0;
+    for (let i = a + 1; i < b; i++) {
+      const d = Math.abs((xy[i * 2] - ax) * ey - (xy[i * 2 + 1] - ay) * ex) / l;
+      if (d > dp) { dp = d; pior = i; }
+    }
+    if (dp > tol) { manter[pior] = 1; pilha.push([a, pior], [pior, b]); }
+  }
+  const r = [];
+  for (let i = 0; i < n; i++) if (manter[i]) r.push(xy[i * 2], xy[i * 2 + 1]);
   return r;
 }
 

@@ -101,6 +101,7 @@ export async function irPara(alvo) {
           passo.voltaBytes = r.volta ? r.voltaBytes || 0 : 0;
           passo.telaAntes = antes;
           passo.erro = null;
+          if (r.info && r.info.painel !== undefined) passo.painel = r.info.painel || null;
           if (op.naTela && estado.tela) op.naTela(estado.tela, passo.params);
           if (r.movimentos) moverNaTela(r.movimentos);
           if (r.transformacoes) transformarNaTela(r.transformacoes);
@@ -178,19 +179,30 @@ export function ligarHistorico() {
 }
 
 export async function aplicarEdicao(form) {
-  const h = estado.historico;
-  const i = estado.editando;
-  const passo = h.passos[i];
+  const passo = estado.historico.passos[estado.editando];
   if (!passo || estado.ocupado) return;
-  const params = lerEditor(form, passo);
+  await editarPasso(estado.editando, lerEditor(form, passo));
+}
+
+/**
+ * Troca os parâmetros do passo i e refaz o modelo pelas receitas (o editor do
+ * histórico e o painel de conectores usam). Devolve se deu certo.
+ */
+export async function editarPasso(i, params, { avisarOk = true } = {}) {
+  const h = estado.historico;
+  const passo = h.passos[i];
+  if (!passo || estado.ocupado) return false;
   const pontos = h.editar(i, params);
   projetos.apagarPontos(pontos).catch(() => {});
   estado.editando = null;
+  let ok = true;
   if (i < h.posicao) {
     // o modelo é refeito pelas receitas, já com o passo editado
-    if (await reabrirAte(h.posicao)) avisar(`Passo ${i + 1} editado: ${passo.rotulo}.`, 'ok');
+    ok = await reabrirAte(h.posicao);
+    if (ok && avisarOk) avisar(`Passo ${i + 1} editado: ${passo.rotulo}.`, 'ok');
   }
   depoisDeMudar();
+  return ok;
 }
 
 export async function apagarPasso(i) {

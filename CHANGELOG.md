@@ -1,5 +1,19 @@
 # Mudanças
 
+## v0.1.15 — Etapa 2.1b: painel de conectores (16/12/2026)
+
+- Depois de cada corte com conector aparece o painel **Conectores do corte** (à esquerda no computador; na folha de baixo no celular):
+  - a **face cortada** desenhada vista de cima do corte, com os conectores **numerados**, e a lista deles embaixo;
+  - **toque** num conector para escolher; **arraste** com o mouse, o dedo ou a S Pen para mudar de lugar (fica **vermelho** enquanto não couber); as setas do teclado também movem;
+  - no escolhido: **tipo** (biscoito ou pino), **comprimento** (biscoito, 12 a 40 mm) ou **diâmetro** (pino, 3 a 12 mm), **girar** 15° para cada lado e 90° (biscoito) e **tirar**;
+  - **＋ Pôr conector** põe mais um num lugar livre; **Automático** volta a escolher sozinho (tamanho, quantos e onde);
+  - num corte com vários planos, escolhe-se qual corte ver.
+- Cada mudança **refaz o corte** a partir da receita: a lista de conectores fica guardada no passo do histórico (não guarda cópia do modelo). Folga, chanfro, cola e parede continuam os mesmos da 2.1a.
+- O que não couber (fora da face, parede fina perto da borda, raso, encostado em outro conector) **fica de fora com aviso** e aparece em vermelho na lista com o motivo.
+- O histórico mostra "N conectores à mão" quando foram mexidos; mudar o tipo de conector no editor do passo volta para o automático.
+- Desfazer, refazer, voltar no histórico e reabrir um projeto salvo trazem o painel de volta.
+- Testes novos em `cortar.test.mjs` (lista à mão movida, trocada, girada e com um a mais; lista vazia; motivos fora/parede/raso/encosta; dois planos) e no navegador (painel depois do corte, escolher, arrastar, girar, trocar tipo, tamanho, tirar, pôr, automático, desfazer/refazer, S23 Ultra com o dedo e botões de 44 px).
+
 ## v0.1.14 — Etapa 2.1a: biscoito em arco (16/12/2026)
 
 - No corte, o encaixe agora se escolhe em **Conector: Biscoito / Pino / Nenhum**. O **biscoito** é o padrão.

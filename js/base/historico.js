@@ -215,9 +215,10 @@ export class Historico {
   }
 
   /** Depois de reaplicar: guarda as voltas que vieram e marca as receitas que falharam. */
-  depoisDeReabrir(passos, { falhas = [], voltas = [] } = {}) {
+  depoisDeReabrir(passos, { falhas = [], voltas = [], paineis = [] } = {}) {
     passos.forEach((p, i) => {
       const v = voltas[i];
+      if (paineis[i] !== undefined) p.painel = paineis[i] || null;
       p.volta = v && v.volta ? v.volta : null;
       p.voltaBytes = p.volta ? v.voltaBytes || 0 : 0;
       p.erro = null;
@@ -284,7 +285,7 @@ export class Historico {
     const passos = [];
     this.passos.forEach((p, i) => {
       if (!ehModelo(p)) return;
-      passos.push({ id: p.id, tipo: p.tipo, params: p.params, rotulo: p.rotulo, quando: p.quando });
+      passos.push({ id: p.id, tipo: p.tipo, params: p.params, rotulo: p.rotulo, quando: p.quando, ...(p.painel ? { painel: p.painel } : {}) });
       if (i < this.posicao) posicao++;
     });
     return { passos, posicao };
@@ -296,7 +297,7 @@ export class Historico {
     this.passos = passos.map((p) => {
       let rotulo = p.rotulo;
       try { rotulo = operacao(p.tipo).rotulo(p.params); } catch { /* operação de uma versão mais nova */ }
-      return { id: p.id || novoId(), tipo: p.tipo, params: p.params, rotulo, quando: p.quando || Date.now(), erro: null, volta: null, voltaBytes: 0 };
+      return { id: p.id || novoId(), tipo: p.tipo, params: p.params, rotulo, quando: p.quando || Date.now(), erro: null, volta: null, voltaBytes: 0, painel: p.painel || null };
     });
     this.posicao = Math.max(0, Math.min(this.passos.length, posicao));
   }

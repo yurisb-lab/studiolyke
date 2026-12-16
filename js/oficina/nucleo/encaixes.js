@@ -1,0 +1,178 @@
+// Contas dos conectores no plano do corte (etapa 2.1), sem malha: as medidas do
+// biscoito em arco e do pino, a "boca" de cada um na face e se ela cabe na seção com
+// parede. Leve: a tela usa (painel de conectores, enquanto arrasta) e o corte também.
+//
+// Coordenadas no plano do corte: x, y na base (u, v) de baseDoPlano(normal); "ang" é
+// a direção do comprimento do biscoito (radianos, a partir de u).
+// Região: { fora: { xy }, furos: [{ xy }] }, xy = [x0, y0, x1, y1, …].
+//
+// Escrito do zero para o Fatiador L.Y.K.E 3D.
+
+import {
+  FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO,
+  BISCOITO_PADRAO, BISCOITO_FUNDO, BISCOITO_FUNDO_MAX, ESPESSURA_BISCOITO,
+} from '../padroes.js';
+
+export const COMPRIMENTO_BISCOITO = Object.freeze([12, 40]); // mm (mín., máx.)
+export const DIAMETRO_PINO = Object.freeze([DIAMETRO_MINIMO, 12]); // mm
+
+const fmt = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
+/**
+ * Medidas do biscoito (C = comprimento, t = espessura) e do rasgo.
+ * A lente é a interseção de dois discos de raio Rb; cada metade tem altura H.
+ * O arco do rasgo é o do biscoito com a folga (raio Rb + folga, mesmo centro): a folga
+ * é a mesma em toda a volta (o biscoito não fica jogando). O reservatório de cola é um
+ * fundo a mais no meio (COLA no centro, sumindo até 1/4 do comprimento de cada lado).
+ */
+export function medidasDoBiscoito(C, t, folga = FOLGA) {
+  const H = Math.min(BISCOITO_FUNDO_MAX, BISCOITO_FUNDO * C);
+  const Rb = (C * C / 4 + H * H) / (2 * H);
+  const Rp = Rb + folga;
+  const zc = H - Rb; // profundidade do centro dos arcos (negativa: fora da peça)
+  const b = t / 2 + folga; // meia largura do rasgo
+  // o arco do fundo vira N retas, do fim do chanfro ao meio; os pontos ficam um tiquinho
+  // fora do círculo (Rq), para as retas não comerem a folga
+  const phi = Math.acos(Math.min(1, (CHANFRO - zc) / Rp));
+  const N = Math.max(6, Math.min(40, Math.ceil((Rp * phi) / 0.7)));
+  const Rq = Rp / Math.cos(phi / N);
+  const meia = (d) => Math.sqrt(Math.max(0, Rq * Rq - (d - zc) * (d - zc))); // meio comprimento do rasgo na profundidade d
+  const ac = C / 4; // até onde vai o reservatório de cola
+  const cola = (a) => (Math.abs(a) < ac ? COLA * (1 - (a / ac) ** 2) : 0);
+  const profundidade = (a) => zc + Math.sqrt(Math.max(0, Rq * Rq - a * a)) + cola(a); // fundo do rasgo em a
+  const fundo = profundidade(0);
+  return { C, t, H, Rb, Rp, Rq, zc, b, phi, N, fundo, folga, meia, cola, profundidade, a0: meia(0) + CHANFRO, b0: b + CHANFRO };
+}
+
+/**
+ * Conector de uma receita com as medidas dentro dos limites (e as contas do furo do
+ * pino: rh = raio do furo, h = profundidade). folga: a do conector, ou esta.
+ */
+export function normalizarConector(c, folga = FOLGA) {
+  const f = Number.isFinite(c.folga) ? c.folga : folga;
+  const base = { plano: Number(c.plano) || 0, x: Number(c.x) || 0, y: Number(c.y) || 0, folga: f };
+  if (c.tipo === 'pino') {
+    const D = Math.min(DIAMETRO_PINO[1], Math.max(DIAMETRO_PINO[0], Number(c.D) || PINO_PADRAO.diametro));
+    const L = Math.min(40, Math.max(2 * D, Number(c.L) || PINO_PADRAO.comprimento));
+    return { ...base, tipo: 'pino', ang: 0, D, L, rh: D / 2 + f, h: L / 2 + COLA };
+  }
+  const C = Math.min(COMPRIMENTO_BISCOITO[1], Math.max(COMPRIMENTO_BISCOITO[0], Number(c.C) || 30));
+  const t = Math.min(ESPESSURA_BISCOITO[1], Math.max(ESPESSURA_BISCOITO[0], Number(c.t) || BISCOITO_PADRAO.espessura));
+  return { ...base, tipo: 'biscoito', ang: Number(c.ang) || 0, C, t };
+}
+
+/** Só o que vai na receita (sem as contas), com 0,01 mm. */
+export function paraReceita(c) {
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const r = { plano: c.plano || 0, tipo: c.tipo, x: r2(c.x), y: r2(c.y) };
+  if (c.tipo === 'pino') Object.assign(r, { D: c.D, L: c.L });
+  else Object.assign(r, { ang: Math.round(c.ang * 1e4) / 1e4, C: c.C, t: c.t });
+  if (Number.isFinite(c.folga)) r.folga = c.folga;
+  return r;
+}
+
+/** Nome do conector (e da peça solta). */
+export function nomeDoConector(c) {
+  return c.tipo === 'pino' ? `Pino Ø${fmt(c.D)} × ${fmt(c.L)} mm` : `Biscoito ${fmt(c.C)} × ${fmt(c.t)} mm`;
+}
+
+/** Meias medidas da boca na face (com o chanfro): { a (comprimento), b (largura) }. */
+export function boca(c) {
+  if (c.tipo === 'pino') {
+    const r = (Number.isFinite(c.rh) ? c.rh : c.D / 2 + (c.folga ?? FOLGA)) + CHANFRO;
+    return { a: r, b: r };
+  }
+  const md = medidasDoBiscoito(c.C, c.t, c.folga ?? FOLGA);
+  return { a: md.a0, b: md.b0 };
+}
+
+// ---------------------------------------------------------------------------
+// regiões
+
+export function dentro(xy, x, y) {
+  let r = false;
+  const n = xy.length / 2;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const xi = xy[i * 2], yi = xy[i * 2 + 1], xj = xy[j * 2], yj = xy[j * 2 + 1];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) r = !r;
+  }
+  return r;
+}
+
+export const naRegiao = (r, x, y) => dentro(r.fora.xy, x, y) && !r.furos.some((f) => dentro(f.xy, x, y));
+
+/** Distância do ponto às bordas da região (contorno e furos). */
+export function distanciaABorda(r, x, y) {
+  let menor = Infinity;
+  for (const l of [r.fora, ...r.furos]) {
+    const xy = l.xy, k = xy.length / 2;
+    for (let i = 0, j = k - 1; i < k; j = i++) {
+      const ax = xy[j * 2], ay = xy[j * 2 + 1], bx = xy[i * 2], by = xy[i * 2 + 1];
+      const ex = bx - ax, ey = by - ay;
+      const ll = ex * ex + ey * ey;
+      const t = ll > 0 ? Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / ll)) : 0;
+      const d = Math.hypot(x - ax - ex * t, y - ay - ey * t);
+      if (d < menor) menor = d;
+    }
+  }
+  return menor;
+}
+
+/** Pontos da linha do meio do conector (o biscoito, ao longo do comprimento; o pino, o centro). */
+export function linhaDoMeio(c, passo = 0.5) {
+  if (c.tipo === 'pino') return [[c.x, c.y]];
+  const { a } = boca(c);
+  const ex = Math.cos(c.ang), ey = Math.sin(c.ang);
+  const n = Math.max(4, Math.ceil(a / passo));
+  const pts = [];
+  // das pontas para o meio (falham antes)
+  for (let k = n; k >= 0; k--) {
+    const s = (a * k) / n;
+    pts.push([c.x + ex * s, c.y + ey * s]);
+    if (k) pts.push([c.x - ex * s, c.y - ey * s]);
+  }
+  return pts;
+}
+
+/** Folga que a linha do meio precisa ter até a borda (boca + parede). */
+export function folgaDaLinha(c) {
+  if (c.tipo === 'pino') return (Number.isFinite(c.rh) ? c.rh : c.D / 2 + (c.folga ?? FOLGA)) + PAREDE;
+  return boca(c).b + PAREDE;
+}
+
+/**
+ * A boca cabe na face com parede? regs = as regiões que precisam conter o conector
+ * (no corte: a de cada lado). Devolve null (cabe) ou o motivo ('fora' ou 'parede').
+ */
+export function problemaNoPlano(regs, c) {
+  if (!regs.length || regs.some((r) => !r || !naRegiao(r, c.x, c.y))) return 'fora';
+  const r = folgaDaLinha(c);
+  for (const [x, y] of linhaDoMeio(c)) {
+    for (const R of regs) if (!naRegiao(R, x, y) || distanciaABorda(R, x, y) < r - 1e-9) return 'parede';
+  }
+  return null;
+}
+
+/** As bocas de dois conectores ficam a menos de 1,2 mm uma da outra? (retângulos girados) */
+export function encostam(c1, c2, margem = PAREDE) {
+  const caixa = (c) => {
+    const { a, b } = boca(c);
+    const ang = c.tipo === 'pino' ? 0 : c.ang;
+    return { x: c.x, y: c.y, a: a + margem / 2, b: b + margem / 2, ex: Math.cos(ang), ey: Math.sin(ang) };
+  };
+  const A = caixa(c1), B = caixa(c2);
+  const dx = B.x - A.x, dy = B.y - A.y;
+  // separação por eixos (os dois eixos de cada retângulo)
+  for (const [ux, uy] of [[A.ex, A.ey], [-A.ey, A.ex], [B.ex, B.ey], [-B.ey, B.ex]]) {
+    const proj = (R) => R.a * Math.abs(R.ex * ux + R.ey * uy) + R.b * Math.abs(-R.ey * ux + R.ex * uy);
+    if (Math.abs(dx * ux + dy * uy) > proj(A) + proj(B)) return false;
+  }
+  return true;
+}
+
+export const MOTIVOS = Object.freeze({
+  fora: 'fora da peça',
+  parede: 'perto demais da borda (precisa de 1,2 mm de parede)',
+  raso: 'a peça é rasa ali (o furo passaria do outro lado)',
+  encosta: 'encostado em outro conector',
+});

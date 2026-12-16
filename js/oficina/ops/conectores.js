@@ -18,8 +18,14 @@ import { ArrayCrescente } from '../../base/malha.js';
 import { coord, criarVertice } from './recortar.js';
 import {
   FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO,
-  BISCOITO_PADRAO, COMPRIMENTOS_BISCOITO, BISCOITO_NORMAL, BISCOITO_FUNDO, BISCOITO_FUNDO_MAX, ESPESSURA_BISCOITO,
+  BISCOITO_PADRAO, COMPRIMENTOS_BISCOITO, BISCOITO_NORMAL, ESPESSURA_BISCOITO,
 } from '../padroes.js';
+import {
+  medidasDoBiscoito, nomeDoConector, dentro, naRegiao, distanciaABorda,
+  problemaNoPlano, encostam,
+} from '../nucleo/encaixes.js';
+
+export { medidasDoBiscoito, nomeDoConector, dentro, naRegiao, distanciaABorda };
 
 const fmt = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
@@ -37,35 +43,6 @@ export function novoLado(n) {
 
 // ---------------------------------------------------------------------------
 // regiões da seção (no plano do corte, coordenadas u, v)
-
-export function dentro(xy, x, y) {
-  let r = false;
-  const n = xy.length / 2;
-  for (let i = 0, j = n - 1; i < n; j = i++) {
-    const xi = xy[i * 2], yi = xy[i * 2 + 1], xj = xy[j * 2], yj = xy[j * 2 + 1];
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) r = !r;
-  }
-  return r;
-}
-
-export const naRegiao = (r, x, y) => dentro(r.fora.xy, x, y) && !r.furos.some((f) => dentro(f.xy, x, y));
-
-/** Distância do ponto às bordas da região (contorno e furos). */
-export function distanciaABorda(r, x, y) {
-  let menor = Infinity;
-  for (const l of [r.fora, ...r.furos]) {
-    const xy = l.xy, k = xy.length / 2;
-    for (let i = 0, j = k - 1; i < k; j = i++) {
-      const ax = xy[j * 2], ay = xy[j * 2 + 1], bx = xy[i * 2], by = xy[i * 2 + 1];
-      const ex = bx - ax, ey = by - ay;
-      const ll = ex * ex + ey * ey;
-      const t = ll > 0 ? Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / ll)) : 0;
-      const d = Math.hypot(x - ax - ex * t, y - ay - ey * t);
-      if (d < menor) menor = d;
-    }
-  }
-  return menor;
-}
 
 /**
  * Grade de pontos dentro da região R (lado de baixo) que também estão numa região do
@@ -126,6 +103,34 @@ export function escolherConectores(trab, geo, L, regMenos, regMais, opcoes, nome
     } else if (pino) {
       r.push(...escolherPinos(trab, geo, L, [R], regMais, pino, nome, avisos));
     }
+  }
+  return r;
+}
+
+/**
+ * Conectores postos à mão (painel de conectores, etapa 2.1b): cada um vai onde está,
+ * se couber nesta parte (centro numa região dos dois lados, parede, fundura e sem
+ * encostar nos outros). lista = [{ c (normalizado), feito, motivo }] do plano; os que
+ * não são desta parte ficam para as outras. Devolve os que entram nesta parte.
+ */
+export function conectoresManuais(trab, geo, L, regMenos, regMais, lista) {
+  const r = [];
+  for (const item of lista) {
+    if (item.feito) continue;
+    const c = item.c;
+    const R = regMenos.find((q) => naRegiao(q, c.x, c.y));
+    if (!R) continue; // de outra parte (ou fora: fica "fora" no fim)
+    const outro = regMais.find((q) => naRegiao(q, c.x, c.y));
+    const prob = problemaNoPlano([R, outro], c);
+    if (prob) { item.motivo = prob; continue; }
+    const fundo = c.tipo === 'pino'
+      ? cabeNaFundura(trab, geo, L, c.x, c.y, c.rh, c.h)
+      : fundoDoBiscoitoCabe(trab, geo, L, c.x, c.y, c.ang, medidasDoBiscoito(c.C, c.t, c.folga));
+    if (!fundo) { item.motivo = 'raso'; continue; }
+    if (r.some((o) => encostam(o, c))) { item.motivo = 'encosta'; continue; }
+    item.feito = true;
+    item.motivo = null;
+    r.push(c);
   }
   return r;
 }
@@ -287,32 +292,6 @@ function primeiroToque(trab, L, cand, o, d) {
 // ---------------------------------------------------------------------------
 // biscoito em arco
 
-/**
- * Medidas do biscoito (C = comprimento, t = espessura) e do rasgo.
- * A lente é a interseção de dois discos de raio Rb; cada metade tem altura H.
- * O arco do rasgo é o do biscoito com a folga (raio Rb + folga, mesmo centro): a folga
- * é a mesma em toda a volta (o biscoito não fica jogando). O reservatório de cola é um
- * fundo a mais no meio (COLA no centro, sumindo até 1/4 do comprimento de cada lado).
- */
-export function medidasDoBiscoito(C, t, folga = FOLGA) {
-  const H = Math.min(BISCOITO_FUNDO_MAX, BISCOITO_FUNDO * C);
-  const Rb = (C * C / 4 + H * H) / (2 * H);
-  const Rp = Rb + folga;
-  const zc = H - Rb; // profundidade do centro dos arcos (negativa: fora da peça)
-  const b = t / 2 + folga; // meia largura do rasgo
-  // o arco do fundo vira N retas, do fim do chanfro ao meio; os pontos ficam um tiquinho
-  // fora do círculo (Rq), para as retas não comerem a folga
-  const phi = Math.acos(Math.min(1, (CHANFRO - zc) / Rp));
-  const N = Math.max(6, Math.min(40, Math.ceil((Rp * phi) / 0.7)));
-  const Rq = Rp / Math.cos(phi / N);
-  const meia = (d) => Math.sqrt(Math.max(0, Rq * Rq - (d - zc) * (d - zc))); // meio comprimento do rasgo na profundidade d
-  const ac = C / 4; // até onde vai o reservatório de cola
-  const cola = (a) => (Math.abs(a) < ac ? COLA * (1 - (a / ac) ** 2) : 0);
-  const profundidade = (a) => zc + Math.sqrt(Math.max(0, Rq * Rq - a * a)) + cola(a); // fundo do rasgo em a
-  const fundo = profundidade(0);
-  return { C, t, H, Rb, Rp, Rq, zc, b, phi, N, fundo, folga, meia, cola, profundidade, a0: meia(0) + CHANFRO, b0: b + CHANFRO };
-}
-
 /** Tamanhos a tentar: o pedido (ou 40 mm, no automático) e menores. */
 function tamanhosDoBiscoito(bisc) {
   const pedido = Number(bisc.comprimento);
@@ -359,6 +338,24 @@ function escolherBiscoitos(trab, geo, L, R, regMais, bisc, nome, avisos) {
     if (!avisos.includes(aviso)) avisos.push(aviso);
   }
   return aceito;
+}
+
+/** O rasgo do biscoito cabe na fundura dos dois lados (com parede no fundo e dos lados)? */
+function fundoDoBiscoitoCabe(trab, geo, L, x, y, ang, md) {
+  const ex = Math.cos(ang), ey = Math.sin(ang);
+  const cand = trianguloPerto(trab, geo, L, x, y, md.a0 + md.b0 + PAREDE);
+  const testes = [];
+  const a = md.meia(0);
+  for (let k = -4; k <= 4; k++) {
+    const s = (a * k) / 4.5;
+    const d = md.profundidade(s); // fundo do rasgo ali
+    testes.push([x + ex * s, y + ey * s, d + PAREDE]);
+    for (const w of [-1, 1]) {
+      const ww = w * (md.b + PAREDE);
+      testes.push([x + ex * s - ey * ww, y + ey * s + ex * ww, d]);
+    }
+  }
+  return cabemOsRaios(trab, geo, L, cand, testes);
 }
 
 /** Um ou dois biscoitos com o comprimento na direção "ang" (ou null). */
@@ -408,21 +405,7 @@ function biscoitosNaDirecao(trab, geo, L, g, md, ang, dois, forcarDois) {
     }
     return true;
   };
-  const fundoCabe = (q) => {
-    const cand = trianguloPerto(trab, geo, L, q.x, q.y, md.a0 + md.b0 + PAREDE);
-    const testes = [];
-    const a = md.meia(0);
-    for (let k = -4; k <= 4; k++) {
-      const s = (a * k) / 4.5;
-      const d = md.profundidade(s); // fundo do rasgo ali
-      testes.push([q.x + ex * s, q.y + ey * s, d + PAREDE]);
-      for (const w of [-1, 1]) {
-        const ww = w * (md.b + PAREDE);
-        testes.push([q.x + ex * s - ey * ww, q.y + ey * s + ex * ww, d]);
-      }
-    }
-    return cabemOsRaios(trab, geo, L, cand, testes);
-  };
+  const fundoCabe = (q) => fundoDoBiscoitoCabe(trab, geo, L, q.x, q.y, ang, md);
   const passa = (q) => linhaCabe(q) && fundoCabe(q);
   const achar = (alvo, filtro) => {
     const lista = bons.filter(filtro).map((q) => ({ q, nota: Math.abs(proj(q) - alvo) + 0.5 * Math.abs(perp(q)) - 0.3 * Math.min(q.d, r + 3) }));
@@ -476,11 +459,6 @@ export function aneisDoFuro(c) {
   const S = segmentosDoFuro(c.rh);
   const anel = (r, d) => Array.from({ length: S }, (_, k) => [r * Math.cos((2 * Math.PI * k) / S), r * Math.sin((2 * Math.PI * k) / S), d]);
   return [anel(c.rh + CHANFRO, 0), anel(c.rh, CHANFRO), anel(c.rh, c.h), anel(0, c.h)];
-}
-
-/** Nome da peça solta. */
-export function nomeDoConector(c) {
-  return c.tipo === 'biscoito' ? `Biscoito ${fmt(c.C)} × ${fmt(c.t)} mm` : `Pino Ø${fmt(c.D)} × ${fmt(c.L)} mm`;
 }
 
 /** A peça solta (pino ou biscoito), deitada na mesa. Vértices novos no trab. */

@@ -24,6 +24,7 @@ import { previaOperacao, previaAlisar, previaForte, ligarConsertar } from './sec
 import { ligarModoPecas, escolherPecas, escolherTodas, objetoNoPonto, tocarNasPecas, posicaoDaEscolha, avisosDaMesa, transformarEscolha, moverEscolha, definirPosicao, centralizarEscolha, baixarEscolha } from './secoes/pecas.js';
 import { girarEscolha, espelharEscolha, escalarEscolha, definirMedida, tamanhoDoArquivo, caberNaMesa, deitarNoPonto, ligarDeitar, ligarArgolas, gramasDaEscolha, duplicarEscolha, excluirEscolha, copiarEscolha, podeColar, colarPecas, renomearEscolha, ligarPecas } from './secoes/girar-tamanho.js';
 import { juntarEscolha, separarEscolha, alternarOculto, esconderEscolha, mostrarTodas, placaDaVista, arrumarPlacas, nomearPlaca, escolherAdicionar, adicionarModelo, ligarMedida, medirNoPonto } from './secoes/organizar.js';
+import { ligarEncaixes } from './secoes/encaixes.js';
 import { ligarModoCorte, sairDoCorte, tocarNoCorte, mudarEixoCorte, girarCorte, moverPlano, mudarOpcaoCorte, cortarAgora, aplicarComandoCorte, analisarPe, aplicarPe, ligarCorte } from './secoes/corte.js';
 import { timerSalvar, salvarAgora, salvarProjetoAgora, ligarProjetos, abrirListaProjetos, baixarProjetoAtual, abrirDoEndereco } from './secoes/projetos.js';
 import { atualizarPaineis, atualizarMedidor, mostrarAvisoAparelho } from './secoes/paineis.js';
@@ -328,6 +329,7 @@ function ligarBotoes() {
   ligarProjetos();
   ligarSelecao();
   ligarCorte();
+  ligarEncaixes();
   ligarPecas();
   ligarConsertar();
   $('entrada-adicionar').addEventListener('change', async (e) => {
