@@ -1,5 +1,19 @@
 # Mudanças
 
+## v0.1.13 — Etapa 1.12d: carregar só quando usa (16/12/2026)
+
+- Arrumação por dentro, **sem mudar nada na tela**: a Oficina baixa menos código ao abrir.
+  - A página conhece só a **ficha** de cada operação (nome, se é editável, se é pesada, o texto do histórico) em `js/oficina/fichas.js`; o código de recortar, cortar, pôr de pé, incrustar, pintar, consertar, fundir e alisar só é baixado na primeira vez que a operação é usada ou que o histórico precisa refazê-la.
+  - O processamento pesado (worker) baixa só o leitor do formato aberto e só as operações que aparecem nas receitas.
+  - Os números padrão (folga, parede, resolução, limite do conserto…) ficaram juntos em `js/oficina/padroes.js`; as cores do mapa de espessura, as frases do conserto e a estimativa do conserto forte foram para arquivos pequenos, para a tela não precisar do código pesado só por causa delas.
+- Medido no perfil do PC de 4 GB (mediana de 5 vezes), antes → depois:
+  - código baixado ao abrir: 80 módulos (1.049 KB) → 68 módulos (714 KB), um terço a menos;
+  - worker depois de abrir o smile e o arco: 47 módulos (648 KB) → 34 módulos (351 KB), quase metade;
+  - memória do JS ao abrir: 7,1 → 6,7 MB; smile 28,1 → 27,7 MB; arco 55,6 → 55,2 MB;
+  - tempo para abrir o smile (≈2,0 s) e o arco (≈1,3 s): igual (a diferença ficou dentro da variação da medida).
+- O código do corte continua sendo baixado ao abrir: a tela usa partes dele fora do modo corte (deitar numa face, o plano do corte), e separar agora traria risco sem ganho grande.
+- Testes novos: a página e o worker não importam o código das operações de saída; operação não carregada avisa em vez de quebrar; o histórico carrega antes de refazer; no navegador, abrir a Oficina não baixa o código pesado. Script de medida `testes/navegador/medir.mjs`. Todos os testes passam (274 de unidade, 476 no navegador).
+
 ## v0.1.12 — Etapa 1.12c: o app.js dividido em seções (16/12/2026)
 
 - Arrumação por dentro, **sem mudar nada na tela**: o arquivo principal da Oficina (4.400 linhas) virou:

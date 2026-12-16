@@ -14,6 +14,10 @@ import { atualizarResumo } from '../../js/base/pintura.js';
 import { operacao, aplicarReceitas } from '../../js/oficina/operacoes.js';
 import { objCubos, conferenciaPintura3mf } from '../gerar-modelos.mjs';
 import { IMPRESSORA } from '../../js/config.js';
+import { carregarTodas } from '../../js/oficina/operacoes.js';
+
+// o código das operações da Oficina vem só quando é usado (etapa 1.12d): aqui, todas
+await carregarTodas();
 
 const transformar = operacao('transformar');
 const pecas = operacao('pecas');

@@ -39,21 +39,14 @@ import { multiplicar } from '../../base/io/3mf.js';
 import { biblioteca } from '../../base/bibliotecas.js';
 import { pintarMalha } from './pintar.js';
 import { alisarLinhaDaSelecao, FAIXA_PADRAO } from './linha-corte.js';
+import { FICHAS } from '../fichas.js';
 
 export const ESPESSURA_MINIMA = 0.8; // mm: abaixo disso a "peça" é só uma casquinha (incrustação)
 const FRACAO_BURACO = 0.25; // fechar buracos: manchas com menos de 25% da área da peça
 const AFASTAMENTO = 6; // mm entre o corpo e as peças deitadas
 
 export const recortar = {
-  tipo: 'recortar',
-  editavel: true,
-  pesada: true,
-  limpaSelecao: true,
-
-  rotulo(p) {
-    const onde = p.posicao === 'no-lugar' ? ', no lugar' : '';
-    return `Recortar ${p.nome || 'a seleção'}${onde}`;
-  },
+  ...FICHAS['recortar'],
 
   aplicar(malha, p) {
     const nTri = malha.indices.length / 3;

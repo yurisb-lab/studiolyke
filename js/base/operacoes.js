@@ -12,6 +12,11 @@
 //                                              restauração; refazer = reabrir pelo ponto)
 //   limpaSelecao                               (opcional: muda os triângulos; a seleção de antes não vale mais)
 // O histórico guarda só a receita { tipo, params }; refazer = aplicar as receitas de novo.
+//
+// Carregar só quando usa (etapa 1.12d): um app pode registrar só a FICHA de uma operação
+// ({ tipo, editavel, pesada, limpaSelecao, rotulo, carregar }), sem o código. operacao()
+// devolve a ficha (basta para o histórico mostrar e decidir); antes de aplicar ou desfazer,
+// carregarOperacoes([tipos]) baixa o código, que fica no lugar da ficha.
 
 import { filamento } from './mesa/filamento.js';
 import { pinturaTrocar } from './mesa/pintura-trocar.js';
@@ -26,13 +31,42 @@ import { adicionar } from './mesa/adicionar.js';
 /** tipo -> operação. Só leitura fora daqui: para incluir, use registrar(). */
 export const OPERACOES = {};
 
-/** Registra operações (um app chama ao carregar). Registrar de novo o mesmo tipo é recusado. */
+const pronta = (op) => typeof op.aplicar === 'function';
+
+/**
+ * Registra operações ou fichas (um app chama ao carregar). Registrar de novo o mesmo tipo
+ * é recusado, menos a operação pronta no lugar da própria ficha.
+ */
 export function registrar(...ops) {
   for (const op of ops) {
-    if (!op || !op.tipo || typeof op.aplicar !== 'function') throw new Error('Operação sem tipo ou sem aplicar.');
-    if (OPERACOES[op.tipo] && OPERACOES[op.tipo] !== op) throw new Error(`Operação repetida: ${op.tipo}`);
+    if (!op || !op.tipo || (!pronta(op) && typeof op.carregar !== 'function')) throw new Error('Operação sem tipo ou sem aplicar.');
+    const antes = OPERACOES[op.tipo];
+    if (antes && antes !== op && !(pronta(op) && !pronta(antes))) throw new Error(`Operação repetida: ${op.tipo}`);
     OPERACOES[op.tipo] = op;
   }
+}
+
+/** A operação já tem o código (não é só a ficha)? */
+export function carregada(tipo) {
+  const op = OPERACOES[tipo];
+  return !!op && pronta(op);
+}
+
+/** Baixa o código das operações destes tipos que ainda são só ficha (tipos repetidos ou desconhecidos são ignorados). */
+export async function carregarOperacoes(tipos) {
+  const faltam = [...new Set(tipos)].filter((t) => OPERACOES[t] && !pronta(OPERACOES[t]));
+  await Promise.all(faltam.map(async (t) => {
+    const op = await OPERACOES[t].carregar();
+    if (!op || op.tipo !== t || !pronta(op)) throw new Error(`O código da operação ${t} não veio certo.`);
+    if (!pronta(OPERACOES[t])) OPERACOES[t] = op;
+  }));
+}
+
+/** A operação com o código, para aplicar ou desfazer (erro claro se ainda é só a ficha). */
+export function operacaoPronta(tipo) {
+  const op = operacao(tipo);
+  if (!pronta(op)) throw new Error(`A operação ${tipo} ainda não foi carregada.`);
+  return op;
 }
 
 /** Operações da mesa: servem a todos os apps. */
@@ -58,7 +92,7 @@ export function aplicarReceitas(malha, receitas, { guardarVolta = false, aoProgr
   receitas.forEach((r, i) => {
     if (aoProgresso) aoProgresso(i / Math.max(1, receitas.length));
     try {
-      const res = operacao(r.tipo).aplicar(malha, r.params, { guardarVolta, anexos });
+      const res = operacaoPronta(r.tipo).aplicar(malha, r.params, { guardarVolta, anexos });
       voltas.push(guardarVolta && res.volta ? { volta: res.volta, voltaBytes: res.voltaBytes || 0 } : null);
     } catch (erro) {
       voltas.push(null);

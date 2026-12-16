@@ -777,6 +777,9 @@ async function principal() {
         busca: location.search,
       }));
       confere(continuou.passos === 2 && continuou.extrusora === 3 && !continuou.perguntou && !continuou.busca, '"Continuar na Oficina" reabre o trabalho com o passo, sem perguntar', JSON.stringify(continuou));
+      // carregar só quando usa (1.12d): abrir e mudar o filamento não baixa o código das operações da Oficina
+      const opsBaixadas = await pagina.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\/js\/oficina\/(ops|nucleo\/(reparo|diagnostico|fundir|espessura))\//.test(n)));
+      confere(opsBaixadas.length === 0, 'a página não baixou o código pesado das operações (só as fichas)', opsBaixadas.join(' '));
       // item que sumiu da caixa: aviso, sem erro
       await pagina.goto(base + 'oficina.html?abrir=naoexiste');
       await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');

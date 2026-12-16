@@ -22,6 +22,10 @@ import { fundirMalha } from '../../js/oficina/ops/fundir.js';
 import { ErroAlisar } from '../../js/oficina/nucleo/alisar.js';
 import { aplicarReceitas, operacao } from '../../js/oficina/operacoes.js';
 import * as M from '../modelos-reparo.mjs';
+import { carregarTodas } from '../../js/oficina/operacoes.js';
+
+// o código das operações da Oficina vem só quando é usado (etapa 1.12d): aqui, todas
+await carregarTodas();
 
 registrarBiblioteca('earcut', earcut);
 const wasm = await Manifold();

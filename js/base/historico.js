@@ -17,7 +17,7 @@
 //     volta, voltaBytes,                 (só na memória; nunca vai para o projeto salvo)
 //     selecao, selecaoBytes }            (só nos passos do tipo 'selecao')
 
-import { operacao } from './operacoes.js';
+import { operacao, operacaoPronta } from './operacoes.js';
 
 const MB = 1048576;
 let contador = 0;
@@ -62,7 +62,7 @@ export class Historico {
    * Se a operação falhar, nada é guardado e o erro sobe.
    */
   aplicarNovo(malha, tipo, params) {
-    const op = operacao(tipo);
+    const op = operacaoPronta(tipo);
     const r = op.aplicar(malha, params, { guardarVolta: true });
     const passo = {
       id: novoId(),

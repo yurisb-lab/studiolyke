@@ -3,7 +3,6 @@
 import * as armazenamento from '../../base/armazenamento.js';
 import * as sel from '../nucleo/selecao.js';
 import * as corte from '../nucleo/corte.js';
-import { nomeDoPlano } from '../ops/cortar.js';
 import { renderizarCorte, renderizarBarraCorte } from '../ui/painel-corte.js';
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
@@ -243,7 +242,7 @@ export async function cortarAgora() {
   }
   const o = c.opcoes;
   const cx = caixaAlvoCorte();
-  const onde = c.planos && c.planos.length ? c.textoComando : nomeDoPlano(c.plano, cx);
+  const onde = c.planos && c.planos.length ? c.textoComando : corte.nomeDoPlano(c.plano, cx);
   const params = {
     planos: planos.map((p) => ({ origem: [...p.origem], normal: [...p.normal] })),
     objetos: c.objeto == null ? null : [c.objeto],

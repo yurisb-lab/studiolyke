@@ -1,6 +1,6 @@
 // Seção: histórico (desfazer, refazer, ir para um passo, editar e apagar passos).
 
-import { operacao } from '../operacoes.js';
+import { operacao, carregarOperacoes } from '../operacoes.js';
 import * as projetos from '../../base/projetos.js';
 import { renderizarHistorico, lerEditor } from '../../base/ui/painel-historico.js';
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
@@ -75,6 +75,14 @@ export async function irPara(alvo) {
   if (plano.reabrir) {
     if (!(await reabrirAte(plano.alvo))) return;
   } else {
+    // o código das operações destes passos (desfazer um recorte, por exemplo) vem na primeira vez
+    try {
+      await carregarOperacoes(plano.passos.map((x) => x.passo.tipo));
+    } catch (erro) {
+      avisar(`Não consegui carregar a ferramenta deste passo (${erro.message}). Confira a internet e tente de novo.`, 'erro');
+      return;
+    }
+    if (estado.ocupado || h.plano(alvo).reabrir) return;
     let refazerATela = false;
     for (const { passo, acao } of plano.passos) {
       const op = operacao(passo.tipo);

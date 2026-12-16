@@ -1,12 +1,8 @@
 // Estado da Oficina, que todas as seções dividem: o modelo aberto, a seleção, o corte,
 // o conserto, as peças… e as peças da tela (visualizador, painéis, menu).
 
-import { PINO_PADRAO, FOLGA } from './ops/cortar.js';
+import { PINO_PADRAO, FOLGA, ITENS_PADRAO, ESPESSURA_FOLHA, RESOLUCAO_PADRAO, LIMITE_PADRAO as LIMITE_ALISAR, INTENSIDADE_PADRAO, QUINA_PADRAO } from './padroes.js';
 import { TOLERANCIA_PADRAO } from './nucleo/selecao-suave.js';
-import { ITENS_PADRAO } from './nucleo/reparo.js';
-import { ESPESSURA_FOLHA } from './nucleo/folhas.js';
-import { RESOLUCAO_PADRAO } from './nucleo/fundir.js';
-import { LIMITE_PADRAO as LIMITE_ALISAR, INTENSIDADE_PADRAO, QUINA_PADRAO } from './nucleo/alisar.js';
 
 export const $ = (id) => document.getElementById(id);
 

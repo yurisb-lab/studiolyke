@@ -6,19 +6,12 @@
 
 import { alisarPosicoes, ErroAlisar, LIMITE_PADRAO, INTENSIDADE_PADRAO, QUINA_PADRAO } from '../nucleo/alisar.js';
 import { expandir } from '../nucleo/selecao.js';
+import { FICHAS } from '../fichas.js';
 
 const fmt = (x, casas = 2) => String(Number(x.toFixed(casas))).replace('.', ',');
 
 export const alisar = {
-  tipo: 'alisar',
-  editavel: false,
-  pesada: true,
-  limpaSelecao: false,
-
-  rotulo(p = {}) {
-    const onde = p.selecao ? ' da seleção' : '';
-    return `Alisar a superfície${onde} (${fmt(Number(p.limite ?? LIMITE_PADRAO))} mm)`;
-  },
+  ...FICHAS['alisar'],
 
   aplicar(malha, p = {}) {
     const info = alisarMalha(malha, p);

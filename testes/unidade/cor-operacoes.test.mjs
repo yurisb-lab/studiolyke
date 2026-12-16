@@ -13,6 +13,10 @@ import { simplificarMalha } from '../../js/base/simplificar.js';
 import { comCoresSuaves, coresPorVertice, corNoPontoDoTriangulo, labDe, LevarCores } from '../../js/base/cor-suave.js';
 import { lerPng } from '../png.mjs';
 import * as M from '../modelos-cor.mjs';
+import { carregarTodas } from '../../js/oficina/operacoes.js';
+
+// o código das operações da Oficina vem só quando é usado (etapa 1.12d): aqui, todas
+await carregarTodas();
 
 registrarBiblioteca('earcut', earcut);
 const abrir = async () => lerGltf(M.glbDegrade(), { decodificarImagem: lerPng });

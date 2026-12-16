@@ -1,8 +1,8 @@
 // Painel "Consertar" (ferramentas da esquerda) e o aviso sobre a peça (etapas 1.11a e 1.11b).
 // Só monta o HTML: o app liga os cliques (data-conserto-*).
 
-import { frasesDoResumo } from '../nucleo/diagnostico.js';
-import { FINO, ALERTA, MAXIMO_MAPA, gradienteDaLegenda } from '../nucleo/espessura.js';
+import { frasesDoResumo } from '../nucleo/frases-conserto.js';
+import { FINO, ALERTA, MAXIMO_MAPA, gradienteDaLegenda } from '../nucleo/cores-espessura.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });

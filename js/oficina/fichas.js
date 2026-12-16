@@ -1,0 +1,130 @@
+// Fichas das operações da Oficina: o que a página precisa saber de cada uma (nome no
+// histórico, se dá para editar, se é pesada, se muda os triângulos) sem baixar o código
+// dela. O código (js/oficina/ops/…) é carregado na primeira vez que a operação é usada:
+// no worker, antes de refazer as receitas; na página, antes de desfazer.
+
+import { ESTADO_MAXIMO } from '../base/io/pintura-bambu.js';
+import {
+  RESOLUCAO_PADRAO, LIMITE_PADRAO, PROFUNDIDADE_PADRAO, PROFUNDIDADE_MIN, PROFUNDIDADE_MAX, BORDA_MAX,
+} from './padroes.js';
+
+const umaCasa = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const duasCasas = (x) => String(Number(x.toFixed(2))).replace('.', ',');
+export const mmTexto = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR');
+const NOMES_SUAVIZAR = ['', 'leve', 'forte'];
+
+/** Opções da receita de separar por cor, com os limites e os valores padrão. */
+export function opcoesDaReceita(p = {}) {
+  const num = (v, padrao, lo, hi) => {
+    const n = Number(v);
+    return v != null && v !== '' && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : padrao;
+  };
+  const suav = Number(p.suavizar);
+  return {
+    todas: !!p.todas,
+    profundidade: num(p.profundidade, PROFUNDIDADE_PADRAO, PROFUNDIDADE_MIN, PROFUNDIDADE_MAX),
+    direcao: ['x', 'y', 'z'].includes(p.direcao) ? p.direcao : 'normais',
+    borda: num(p.borda, 0, -BORDA_MAX, BORDA_MAX),
+    suavizar: suav === 1 || suav === 2 ? suav : 0,
+    juntar: Array.isArray(p.juntar) ? [...new Set(p.juntar.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= ESTADO_MAXIMO))] : [],
+    completar: p.completar !== false,
+    filamento: Number(p.filamento) > 0 ? Math.round(Number(p.filamento)) : 0,
+  };
+}
+
+export const FICHAS = {
+  recortar: {
+    tipo: 'recortar',
+    editavel: true,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo(p) {
+      const onde = p.posicao === 'no-lugar' ? ', no lugar' : '';
+      return `Recortar ${p.nome || 'a seleção'}${onde}`;
+    },
+    carregar: () => import('./ops/recortar.js').then((m) => m.recortar),
+  },
+  cortar: {
+    tipo: 'cortar',
+    editavel: true,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo(p) {
+      const n = (p.planos || []).length;
+      const onde = p.nome || (n > 1 ? `em ${n} planos` : 'a peça');
+      return `Cortar ${onde}${p.pino ? ', com pino' : ''}${p.posicao === 'no-lugar' ? ', no lugar' : ''}`;
+    },
+    carregar: () => import('./ops/cortar.js').then((m) => m.cortar),
+  },
+  'por-de-pe': {
+    tipo: 'por-de-pe',
+    editavel: true,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo(p) {
+      const corte = p.corte > 0.005 ? `, corte de ${umaCasa(p.corte)} mm embaixo` : '';
+      return `Pôr de pé ${p.nome || 'a peça'}${corte}`;
+    },
+    carregar: () => import('./ops/por-de-pe.js').then((m) => m.porDePe),
+  },
+  incrustar: {
+    tipo: 'incrustar',
+    editavel: true,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo(p) {
+      const o = opcoesDaReceita(p);
+      const onde = p.todas ? 'todas as cores' : p.nome || 'a seleção';
+      const extras = [];
+      if (o.borda) extras.push(`borda ${o.borda > 0 ? '+' : ''}${mmTexto(o.borda)} mm`);
+      if (o.suavizar) extras.push(`suavizada ${NOMES_SUAVIZAR[o.suavizar]}`);
+      if (o.juntar.length) extras.push(`junto com ${o.juntar.join(', ')}`);
+      return `Separar por cor: ${onde}, ${mmTexto(o.profundidade)} mm${extras.length ? ` (${extras.join(', ')})` : ''}`;
+    },
+    carregar: () => import('./ops/incrustar.js').then((m) => m.incrustar),
+  },
+  pintar: {
+    tipo: 'pintar',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo(p) {
+      const f = p.filamento > 0 ? `filamento ${p.filamento}` : `filamento novo${p.cor ? ` (${p.cor})` : ''}`;
+      return `Pintar ${p.nome || 'a seleção'} com o ${f}`;
+    },
+    carregar: () => import('./ops/pintar.js').then((m) => m.pintar),
+  },
+  consertar: {
+    tipo: 'consertar',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo(p) {
+      const r = p && p.resumo;
+      return r ? `Consertar malha (${r})` : 'Consertar malha';
+    },
+    carregar: () => import('./ops/consertar.js').then((m) => m.consertar),
+  },
+  fundir: {
+    tipo: 'fundir',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo(p = {}) {
+      if (p.modo === 'voxels') return `Refazer a malha (${String(p.resolucao || RESOLUCAO_PADRAO).replace('.', ',')} mm)`;
+      return 'Fundir num corpo só';
+    },
+    carregar: () => import('./ops/fundir.js').then((m) => m.fundir),
+  },
+  alisar: {
+    tipo: 'alisar',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: false,
+    rotulo(p = {}) {
+      const onde = p.selecao ? ' da seleção' : '';
+      return `Alisar a superfície${onde} (${duasCasas(Number(p.limite ?? LIMITE_PADRAO))} mm)`;
+    },
+    carregar: () => import('./ops/alisar.js').then((m) => m.alisar),
+  },
+};

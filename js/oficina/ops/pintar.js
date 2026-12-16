@@ -19,17 +19,10 @@ import { corNoPontoDoTriangulo, corMedia, hexDe } from '../../base/cor-suave.js'
 import { expandir, criarContexto, INTEIRO, MENOS, partePorTriangulo } from '../nucleo/selecao.js';
 import { ehSuave, regraDoValor, foraDoValor, campo, fracaoSuave } from '../nucleo/selecao-suave.js';
 import { folha, trocarCores, ESTADO_MAXIMO } from '../../base/io/pintura-bambu.js';
+import { FICHAS } from '../fichas.js';
 
 export const pintar = {
-  tipo: 'pintar',
-  editavel: false,
-  pesada: true,
-  limpaSelecao: true,
-
-  rotulo(p) {
-    const f = p.filamento > 0 ? `filamento ${p.filamento}` : `filamento novo${p.cor ? ` (${p.cor})` : ''}`;
-    return `Pintar ${p.nome || 'a seleção'} com o ${f}`;
-  },
+  ...FICHAS['pintar'],
 
   aplicar(malha, p) {
     const mascara = expandir(p.selecao, malha.indices.length / 3);

@@ -11,19 +11,11 @@
 import { normalizar } from '../nucleo/corte.js';
 import { cortarComPlanos, comporMatriz } from './cortar.js';
 import { ErroRecorte, rotacaoParaBaixo } from './recortar.js';
+import { FICHAS } from '../fichas.js';
 
-const fmt = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
 export const porDePe = {
-  tipo: 'por-de-pe',
-  editavel: true,
-  pesada: true,
-  limpaSelecao: true,
-
-  rotulo(p) {
-    const corte = p.corte > 0.005 ? `, corte de ${fmt(p.corte)} mm embaixo` : '';
-    return `Pôr de pé ${p.nome || 'a peça'}${corte}`;
-  },
+  ...FICHAS['por-de-pe'],
 
   aplicar(malha, p) {
     const info = porDePeMalha(malha, p);

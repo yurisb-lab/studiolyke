@@ -41,6 +41,18 @@ export function eixoDaNormal(n) {
   return null;
 }
 
+const umaCasa = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
+/** Nome curto de um plano ("Z = 40 mm" quando alinhado a um eixo). */
+export function nomeDoPlano(plano, caixa) {
+  const e = eixoDaNormal(plano.normal);
+  if (e && caixa) {
+    const i = 'xyz'.indexOf(e);
+    return `em ${e.toUpperCase()} = ${umaCasa(plano.origem[i] - caixa.min[i])} mm`;
+  }
+  return 'inclinado';
+}
+
 /** Índices dos objetos a olhar (null = todos). */
 export function objetosAlvo(malha, objetos) {
   if (!objetos) return malha.objetos.map((_, i) => i);

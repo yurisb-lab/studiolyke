@@ -16,6 +16,10 @@ import { gravarPacote, lerPacote, paraJson, deJson } from '../../js/base/pacote.
 import * as armazenamento from '../../js/base/armazenamento.js';
 import * as projetos from '../../js/base/projetos.js';
 import { bambu3mf, cubo, stlBinario } from '../gerar-modelos.mjs';
+import { carregarTodas } from '../../js/oficina/operacoes.js';
+
+// o código das operações da Oficina vem só quando é usado (etapa 1.12d): aqui, todas
+await carregarTodas();
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SMILE = join(RAIZ, 'testes', 'modelos', 'boneco_smile_conectores.3mf');

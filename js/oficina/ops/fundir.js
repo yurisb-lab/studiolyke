@@ -30,6 +30,7 @@ import { unirComManifold, refazerPorVoxels, MaisPerto, ErroFundir, RESOLUCAO_PAD
 import { consertarMalha } from './consertar.js';
 import { cascas, ehSujeira } from '../nucleo/reparo.js';
 import { acharCruzamentos } from '../nucleo/diagnostico.js';
+import { FICHAS } from '../fichas.js';
 
 export const MODOS_FUNDIR = ['auto', 'uniao', 'voxels'];
 
@@ -37,15 +38,7 @@ export const MODOS_FUNDIR = ['auto', 'uniao', 'voxels'];
 const PALETA_PARTES = ['#E2574C', '#3B82C4', '#F2C14E', '#4CAF7A', '#9B59B6', '#F08A4B', '#1ABC9C', '#E84393', '#8D6E63', '#7F8C8D', '#C0CA33', '#5C6BC0', '#26A69A', '#FF7043', '#AB47BC', '#78909C', '#D4E157'];
 
 export const fundir = {
-  tipo: 'fundir',
-  editavel: false,
-  pesada: true,
-  limpaSelecao: true,
-
-  rotulo(p = {}) {
-    if (p.modo === 'voxels') return `Refazer a malha (${String(p.resolucao || RESOLUCAO_PADRAO).replace('.', ',')} mm)`;
-    return 'Fundir num corpo só';
-  },
+  ...FICHAS['fundir'],
 
   aplicar(malha, p = {}) {
     const info = fundirMalha(malha, p);

@@ -15,6 +15,10 @@ import { colunas, origemPlaca, caixaDoObjeto, acharLugar, noEspacoDaPlaca } from
 import { operacao, aplicarReceitas } from '../../js/oficina/operacoes.js';
 import { objCubos, stlBinario, esfera } from '../gerar-modelos.mjs';
 import { IMPRESSORA } from '../../js/config.js';
+import { carregarTodas } from '../../js/oficina/operacoes.js';
+
+// o código das operações da Oficina vem só quando é usado (etapa 1.12d): aqui, todas
+await carregarTodas();
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MODELOS = join(RAIZ, 'testes', 'modelos');

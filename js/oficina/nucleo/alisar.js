@@ -12,11 +12,9 @@
 // Pontos repetidos na mesma posição (costuras entre partes ou entre pedaços) andam juntos,
 // para a malha não abrir.
 
-export const LIMITE_PADRAO = 0.15;
-export const LIMITE_MIN = 0.02;
-export const LIMITE_MAX = 0.5;
-export const INTENSIDADE_PADRAO = 5;
-export const QUINA_PADRAO = 40;
+import { LIMITE_PADRAO, LIMITE_MIN, LIMITE_MAX, INTENSIDADE_PADRAO, QUINA_PADRAO } from '../padroes.js';
+
+export { LIMITE_PADRAO, LIMITE_MIN, LIMITE_MAX, INTENSIDADE_PADRAO, QUINA_PADRAO };
 const LAMBDA = 0.5;
 const MU = -0.53;
 

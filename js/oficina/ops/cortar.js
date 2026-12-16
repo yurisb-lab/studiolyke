@@ -27,15 +27,15 @@ import { ArrayCrescente } from '../../base/malha.js';
 import { multiplicar } from '../../base/io/3mf.js';
 import { biblioteca } from '../../base/bibliotecas.js';
 import { IMPRESSORA } from '../../config.js';
-import { planoDe, caixaDeObjetos, eixoDaNormal } from '../nucleo/corte.js';
+import { planoDe, caixaDeObjetos, nomeDoPlano } from '../nucleo/corte.js';
+
+export { nomeDoPlano };
 import { ErroRecorte, novoTrabalho, coord, criarVertice, triangulosDaParte, rotacaoParaBaixo } from './recortar.js';
 
-export const FOLGA = 0.15; // mm por lado (perfil eSUN PLA+)
-export const PAREDE = 1.2; // mm de parede mínima em volta do furo
-export const COLA = 0.4; // mm de reservatório de cola no fundo de cada furo
-export const CHANFRO = 0.4; // mm de chanfro na entrada do furo e nas pontas do pino
-export const PINO_PADRAO = Object.freeze({ diametro: 5, comprimento: 12, quantos: 'auto', folga: FOLGA });
-export const DIAMETRO_MINIMO = 3;
+import { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO } from '../padroes.js';
+import { FICHAS } from '../fichas.js';
+
+export { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO };
 
 const TOL = 1e-4; // mm: vértice a menos disso do plano conta como em cima dele
 const TOLERANCIAS_TAMPA = [0, 0.02, 0.05, 0.1, 0.2, 0.4]; // mm
@@ -49,16 +49,7 @@ const fmt = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 class ErroTampa extends Error {}
 
 export const cortar = {
-  tipo: 'cortar',
-  editavel: true,
-  pesada: true,
-  limpaSelecao: true,
-
-  rotulo(p) {
-    const n = (p.planos || []).length;
-    const onde = p.nome || (n > 1 ? `em ${n} planos` : 'a peça');
-    return `Cortar ${onde}${p.pino ? ', com pino' : ''}${p.posicao === 'no-lugar' ? ', no lugar' : ''}`;
-  },
+  ...FICHAS['cortar'],
 
   aplicar(malha, p) {
     const info = cortarComPlanos(malha, p);
@@ -66,15 +57,6 @@ export const cortar = {
   },
 };
 
-/** Nome curto de um plano ("Z = 40 mm" quando alinhado a um eixo). */
-export function nomeDoPlano(plano, caixa) {
-  const e = eixoDaNormal(plano.normal);
-  if (e && caixa) {
-    const i = 'xyz'.indexOf(e);
-    return `em ${e.toUpperCase()} = ${fmt(plano.origem[i] - caixa.min[i])} mm`;
-  }
-  return 'inclinado';
-}
 
 // ---------------------------------------------------------------------------
 

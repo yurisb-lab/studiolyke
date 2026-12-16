@@ -25,17 +25,10 @@ import { ESPESSURA_FOLHA, LADOS_FOLHA } from '../nucleo/folhas.js';
 import { proporPartes, aplicarPartes } from '../nucleo/partes.js';
 import { acharEmendas, planejarUnidades, consertarUnidade } from '../nucleo/diagnostico.js';
 import { inverterCodigo, folha, trocarCores, ESTADO_MAXIMO, textoParaNibbles, nibblesParaTexto } from '../../base/io/pintura-bambu.js';
+import { FICHAS } from '../fichas.js';
 
 export const consertar = {
-  tipo: 'consertar',
-  editavel: false,
-  pesada: true,
-  limpaSelecao: true,
-
-  rotulo(p) {
-    const r = p && p.resumo;
-    return r ? `Consertar malha (${r})` : 'Consertar malha';
-  },
+  ...FICHAS['consertar'],
 
   aplicar(malha, p = {}) {
     const info = consertarMalha(malha, p.itens || {}, { espessura: p.espessura, lado: p.lado, fora: p.fora || [] });

@@ -8,8 +8,9 @@
 
 import { GradeDeTriangulos } from './membrana.js';
 
-export const ESPESSURA_FOLHA = 1.2; // mm
-export const LADOS_FOLHA = ['dentro', 'centro', 'fora'];
+import { ESPESSURA_FOLHA, LADOS_FOLHA } from '../padroes.js';
+
+export { ESPESSURA_FOLHA, LADOS_FOLHA };
 
 /** Normal (não normalizada: o tamanho é o dobro da área) do triângulo t. */
 function normalDe(V, T, t) {

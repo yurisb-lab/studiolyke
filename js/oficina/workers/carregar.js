@@ -3,30 +3,26 @@
 // encerrado no fim: assim a memória de trabalho (inclusive a do WASM) é devolvida.
 
 import { CDN } from '../../config.js';
-import { lerStl } from '../../base/io/stl.js';
-import { lerObjColorido } from '../../base/io/obj.js';
-import { ler3mf } from '../../base/io/3mf.js';
-import { lerGltf, carregarDraco } from '../../base/io/gltf.js';
-import { lerPly } from '../../base/io/ply.js';
-import { decodificarImagemNavegador } from '../../base/textura.js';
 import { comCoresSuaves } from '../../base/cor-suave.js';
-import { gravar3mf, precisaListaDeFilamentos } from '../../base/io/3mf-gravar.js';
 import { garantirEstrutura } from '../../base/projeto.js';
 import { caixaDaMalha, caixasDosObjetos, transferiveis } from '../../base/malha.js';
 import { simplificarMalha } from '../../base/simplificar.js';
 import { prepararTela, atualizarResumo } from '../../base/pintura.js';
-import { aplicarReceitas, transferiveisDasVoltas, operacao } from '../operacoes.js';
+import { aplicarReceitas, transferiveisDasVoltas, operacaoPronta, carregarOperacoes } from '../operacoes.js';
 import { registrarBiblioteca, temBiblioteca } from '../../base/bibliotecas.js';
-import { lerPacote } from '../../base/pacote.js';
 import * as armazenamento from '../../base/armazenamento.js';
 import { biblioteca } from '../../base/bibliotecas.js';
-import { diagnosticar, transferiveisDoDiagnostico } from '../nucleo/diagnostico.js';
-import { consertarMalha } from '../ops/consertar.js';
-import { mapaDeEspessura } from '../nucleo/espessura.js';
-import { fundirMalha } from '../ops/fundir.js';
-import { alisarMalha } from '../ops/alisar.js';
-import { alisarLinhaDaSelecao } from '../ops/linha-corte.js';
-import { completarSemEngolir, criarContexto } from '../nucleo/selecao.js';
+
+// Carregar só quando usa (etapa 1.12d): cada tarefa abre um worker novo, então o worker
+// começa pequeno e baixa só o leitor do formato aberto, as operações que estão nas
+// receitas e as ferramentas da tarefa (conferir, consertar, alisar, espessura…).
+let diagnosticoModulo = null;
+async function moduloDiagnostico() {
+  if (!diagnosticoModulo) diagnosticoModulo = await import('../nucleo/diagnostico.js');
+  return diagnosticoModulo;
+}
+/** Buffers do diagnóstico (só existe diagnóstico depois que o módulo foi carregado). */
+const transferiveisDoDiagnostico = (d) => (d && diagnosticoModulo ? diagnosticoModulo.transferiveisDoDiagnostico(d) : []);
 
 let meshopt = null;
 async function obterMeshopt() {
@@ -56,6 +52,7 @@ async function obterDraco() {
       fetch(CDN.dracoWrapper).then((r) => { if (!r.ok) throw new Error('sem internet?'); return r.text(); }),
       fetch(CDN.dracoWasm).then((r) => { if (!r.ok) throw new Error('sem internet?'); return r.arrayBuffer(); }),
     ]);
+    const { carregarDraco } = await import('../../base/io/gltf.js');
     draco = await carregarDraco(texto, wasm);
   }
   return draco;
@@ -108,6 +105,7 @@ const PRECISAM_DO_MANIFOLD = new Set(['fundir']);
  * ~0,5 MB) só é carregado quando alguma das receitas é o conserto forte.
  */
 async function carregarBibliotecasDasOperacoes(receitas = []) {
+  await carregarOperacoes(receitas.filter(Boolean).map((r) => r.tipo));
   if (!temBiblioteca('earcut')) {
     const m = await import(CDN.earcut);
     registrarBiblioteca('earcut', m.default);
@@ -141,19 +139,20 @@ async function lerModelo(id, arquivo, ext, { limiteTextura = 2_000_000, ladoText
     }
     const cores = {
       arquivos,
-      decodificarImagem: (b, tipo) => decodificarImagemNavegador(b, tipo, ladoTextura),
+      decodificarImagem: async (b, tipo) => (await import('../../base/textura.js')).decodificarImagemNavegador(b, tipo, ladoTextura),
       obterDraco,
       obterMeshopt: obterMeshoptDecodificador,
       orcamentoTextura: limiteTextura,
     };
     if (ext === '3mf') {
+      const { ler3mf } = await import('../../base/io/3mf.js');
       malha = await ler3mf(arquivo, await obterJSZip(), (f) => avisar(id, 'Lendo o 3MF…', f));
     } else {
       let buffer = await arquivo.arrayBuffer();
-      if (ext === 'stl') malha = lerStl(buffer, (f) => avisar(id, 'Lendo o STL…', f));
-      else if (ext === 'obj') malha = await lerObjColorido(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.5 ? 'Lendo o OBJ…' : 'Lendo a cor da textura…', f) });
-      else if (ext === 'glb' || ext === 'gltf') malha = await lerGltf(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.6 ? 'Lendo o modelo…' : 'Lendo a cor da textura…', f) });
-      else if (ext === 'ply') malha = await lerPly(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.6 ? 'Lendo o PLY…' : 'Lendo a cor da textura…', f) });
+      if (ext === 'stl') malha = (await import('../../base/io/stl.js')).lerStl(buffer, (f) => avisar(id, 'Lendo o STL…', f));
+      else if (ext === 'obj') malha = await (await import('../../base/io/obj.js')).lerObjColorido(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.5 ? 'Lendo o OBJ…' : 'Lendo a cor da textura…', f) });
+      else if (ext === 'glb' || ext === 'gltf') malha = await (await import('../../base/io/gltf.js')).lerGltf(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.6 ? 'Lendo o modelo…' : 'Lendo a cor da textura…', f) });
+      else if (ext === 'ply') malha = await (await import('../../base/io/ply.js')).lerPly(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.6 ? 'Lendo o PLY…' : 'Lendo a cor da textura…', f) });
       else throw new Error(`Formato .${ext || '?'} não suportado. Use STL, OBJ, 3MF, GLB, glTF, PLY, um .zip com eles ou um projeto .lyke.`);
       buffer = null;
     }
@@ -196,6 +195,7 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
   let anexosDoPacote = null;
   if (ext === 'lyke') {
     avisar(id, 'Lendo o projeto…', 0);
+    const { lerPacote } = await import('../../base/pacote.js');
     const pacote = await lerPacote(arquivo, await obterJSZip());
     projeto = pacote.projeto;
     modeloDoPacote = pacote.modelo;
@@ -261,6 +261,7 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
 async function conferirMalha(id, malha) {
   try {
     await carregarBibliotecasDasOperacoes();
+    const { diagnosticar } = await moduloDiagnostico();
     avisar(id, 'Conferindo a malha…', 0);
     return diagnosticar(malha, { earcut: biblioteca('earcut'), aoProgresso: (f) => avisar(id, 'Conferindo a malha…', f) });
   } catch (erro) {
@@ -272,6 +273,7 @@ async function conferirMalha(id, malha) {
 /** Recebe a malha emprestada, confere e devolve as duas coisas. */
 async function tarefaDiagnosticar(id, { malha, itens }) {
   await carregarBibliotecasDasOperacoes();
+  const { diagnosticar } = await moduloDiagnostico();
   avisar(id, 'Conferindo a malha…', 0);
   let diagnostico = null, erro = null;
   try {
@@ -290,6 +292,7 @@ async function tarefaDiagnosticar(id, { malha, itens }) {
  */
 async function previaConserto(id, { malha, itens, espessura, lado, fora, limiteTela }) {
   await carregarBibliotecasDasOperacoes();
+  const { consertarMalha } = await import('../ops/consertar.js');
   avisar(id, 'Consertando (prévia)…', 0.1);
   const copia = {
     ...malha,
@@ -349,6 +352,8 @@ async function previaConserto(id, { malha, itens, espessura, lado, fora, limiteT
  */
 async function previaOperacao(id, { malha, receita, limiteTela }) {
   await carregarBibliotecasDasOperacoes([receita]);
+  const { fundirMalha } = receita.tipo === 'fundir' ? await import('../ops/fundir.js') : {};
+  const { alisarMalha } = receita.tipo === 'alisar' ? await import('../ops/alisar.js') : {};
   avisar(id, receita.texto || 'Preparando a prévia…', 0.05);
   const copia = copiaParaPrevia(malha);
   let r;
@@ -421,6 +426,9 @@ async function enviarPrevia(id, malha, copia, r, limiteTela, receita = null) {
  */
 async function tarefaLinhaCorte(id, { malha, mascara, completar, modo, faixa }) {
   avisar(id, 'Alisando a linha do corte…', 0.1);
+  const [{ alisarLinhaDaSelecao }, { completarSemEngolir, criarContexto }] = await Promise.all([
+    import('../ops/linha-corte.js'), import('../nucleo/selecao.js'),
+  ]);
   let r = null, erro = null;
   try {
     const copia = { ...malha };
@@ -441,6 +449,7 @@ async function tarefaLinhaCorte(id, { malha, mascara, completar, modo, faixa }) 
 /** Mapa de espessura: recebe a malha emprestada e devolve junto a espessura de cada ponto. */
 async function tarefaEspessura(id, { malha }) {
   avisar(id, 'Medindo a espessura…', 0);
+  const { mapaDeEspessura } = await import('../nucleo/espessura.js');
   let r = null, erro = null;
   try {
     r = mapaDeEspessura(malha, { aoProgresso: (f) => avisar(id, 'Medindo a espessura…', f) });
@@ -478,6 +487,7 @@ async function exportar(id, { malha, miniatura, conferir = 0 }) {
   avisar(id, 'Gravando o 3MF…', 0);
   let r;
   try {
+    const { gravar3mf, precisaListaDeFilamentos } = await import('../../base/io/3mf-gravar.js');
     let modeloProjeto = null;
     if (precisaListaDeFilamentos(malha)) {
       // a configuração do projeto do Yuri (A1): para GLB/OBJ/STL pintados com filamentos novos
@@ -510,7 +520,7 @@ async function operar(id, { malha, receita, limiteTela, anexos = null, conferir 
   try {
     const lidos = await lerAnexos(id, [receita], anexos, {});
     avisar(id, receita.texto || 'Processando…', 0.1);
-    r = operacao(receita.tipo).aplicar(malha, receita.params, { guardarVolta: true, anexos: lidos });
+    r = operacaoPronta(receita.tipo).aplicar(malha, receita.params, { guardarVolta: true, anexos: lidos });
   } catch (erro) {
     postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));
     return;

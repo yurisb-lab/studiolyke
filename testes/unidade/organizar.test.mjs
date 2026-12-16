@@ -16,6 +16,10 @@ import { adicionar } from '../../js/base/mesa/adicionar.js';
 import { operacao } from '../../js/oficina/operacoes.js';
 import { objCubos, conferenciaPintura3mf, cubo, stlBinario } from '../gerar-modelos.mjs';
 import { IMPRESSORA } from '../../js/config.js';
+import { carregarTodas } from '../../js/oficina/operacoes.js';
+
+// o código das operações da Oficina vem só quando é usado (etapa 1.12d): aqui, todas
+await carregarTodas();
 
 async function gravarEReler(malha) {
   const r = await gravar3mf(malha);

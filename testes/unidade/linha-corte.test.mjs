@@ -19,6 +19,10 @@ import { recortarMalha } from '../../js/oficina/ops/recortar.js';
 import { alisarLinhaDaSelecao } from '../../js/oficina/ops/linha-corte.js';
 import { aplicarReceitas } from '../../js/oficina/operacoes.js';
 import { cilindro, pintada } from '../modelos-recorte.mjs';
+import { carregarTodas } from '../../js/oficina/operacoes.js';
+
+// o código das operações da Oficina vem só quando é usado (etapa 1.12d): aqui, todas
+await carregarTodas();
 
 registrarBiblioteca('earcut', earcut);
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');

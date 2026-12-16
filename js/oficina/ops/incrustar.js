@@ -45,16 +45,15 @@ import { vizinhanca, expandir, INTEIRO, MENOS, criarContexto, completarPelaCor }
 import { GradeDeTriangulos } from '../nucleo/membrana.js';
 import { ArrayCrescente } from '../../base/malha.js';
 import { novoTrabalho, coord, criarVertice, triangulosDaParte, codigoNaPeca, volumeDe, areaDe, regioes } from './recortar.js';
+import { FICHAS, opcoesDaReceita, mmTexto } from '../fichas.js';
+import { PROFUNDIDADE_PADRAO, PROFUNDIDADE_MIN, PROFUNDIDADE_MAX, BORDA_MAX } from '../padroes.js';
 
-export const PROFUNDIDADE_PADRAO = 1; // mm
-export const PROFUNDIDADE_MIN = 0.4;
-export const PROFUNDIDADE_MAX = 3;
-export const BORDA_MAX = 1; // mm, para mais ou para menos
+export { opcoesDaReceita, PROFUNDIDADE_PADRAO, PROFUNDIDADE_MIN, PROFUNDIDADE_MAX, BORDA_MAX };
+
 export const FUNDO_MINIMO = 0.8; // mm de corpo embaixo da camada (duas paredes do bico 0,4)
 const CAMADA_MINIMA = 0.2; // mm: onde a peça é fina demais, a camada fica com isso
 const ESCALA_MAXIMA = 1.8; // esquadria nas quinas (1/cos do ângulo), no máximo
 const SUAVIZAR_PASSOS = [0, 3, 10];
-const NOMES_SUAVIZAR = ['', 'leve', 'forte'];
 const TEMP = 1 << 30; // ids provisórios dos vértices do fundo
 const GRUDADA = 0.05; // mm: "espessura" menor que isso é uma casca encostada noutra, não a peça
 const MIUDO = 0.4; // mm (o bico): dobrinhas menores que isso no fundo não aparecem na impressão
@@ -62,23 +61,8 @@ const MIUDO = 0.4; // mm (o bico): dobrinhas menores que isso no fundo não apar
 /** Erro com texto para o Yuri (sem jargão). */
 export class ErroIncrustacao extends Error {}
 
-const mmTexto = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR');
-
 export const incrustar = {
-  tipo: 'incrustar',
-  editavel: true,
-  pesada: true,
-  limpaSelecao: true,
-
-  rotulo(p) {
-    const o = opcoesDaReceita(p);
-    const onde = p.todas ? 'todas as cores' : p.nome || 'a seleção';
-    const extras = [];
-    if (o.borda) extras.push(`borda ${o.borda > 0 ? '+' : ''}${mmTexto(o.borda)} mm`);
-    if (o.suavizar) extras.push(`suavizada ${NOMES_SUAVIZAR[o.suavizar]}`);
-    if (o.juntar.length) extras.push(`junto com ${o.juntar.join(', ')}`);
-    return `Separar por cor: ${onde}, ${mmTexto(o.profundidade)} mm${extras.length ? ` (${extras.join(', ')})` : ''}`;
-  },
+  ...FICHAS['incrustar'],
 
   aplicar(malha, p) {
     let mascara = null;
@@ -97,24 +81,6 @@ export const incrustar = {
   },
 };
 
-/** Opções da receita, com os limites e os valores padrão. */
-export function opcoesDaReceita(p = {}) {
-  const num = (v, padrao, lo, hi) => {
-    const n = Number(v);
-    return v != null && v !== '' && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : padrao;
-  };
-  const suav = Number(p.suavizar);
-  return {
-    todas: !!p.todas,
-    profundidade: num(p.profundidade, PROFUNDIDADE_PADRAO, PROFUNDIDADE_MIN, PROFUNDIDADE_MAX),
-    direcao: ['x', 'y', 'z'].includes(p.direcao) ? p.direcao : 'normais',
-    borda: num(p.borda, 0, -BORDA_MAX, BORDA_MAX),
-    suavizar: suav === 1 || suav === 2 ? suav : 0,
-    juntar: Array.isArray(p.juntar) ? [...new Set(p.juntar.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= ESTADO_MAXIMO))] : [],
-    completar: p.completar !== false,
-    filamento: Number(p.filamento) > 0 ? Math.round(Number(p.filamento)) : 0,
-  };
-}
 
 // ---------------------------------------------------------------------------
 

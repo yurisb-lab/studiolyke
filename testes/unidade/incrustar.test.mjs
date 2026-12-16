@@ -18,6 +18,10 @@ import { ler3mf } from '../../js/base/io/3mf.js';
 import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
 import * as S from '../../js/oficina/nucleo/selecao.js';
 import { cilindro, esferaFechada as esfera, pintada, corDoRosto } from '../modelos-recorte.mjs';
+import { carregarTodas } from '../../js/oficina/operacoes.js';
+
+// o código das operações da Oficina vem só quando é usado (etapa 1.12d): aqui, todas
+await carregarTodas();
 
 registrarBiblioteca('earcut', earcut);
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');

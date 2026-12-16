@@ -18,6 +18,10 @@ import { consertarMalha } from '../../js/oficina/ops/consertar.js';
 import { operacao, aplicarReceitas } from '../../js/oficina/operacoes.js';
 import { inverterCodigo, pedacos, pintarPorRegiao, folha } from '../../js/base/io/pintura-bambu.js';
 import * as M from '../modelos-reparo.mjs';
+import { carregarTodas } from '../../js/oficina/operacoes.js';
+
+// o código das operações da Oficina vem só quando é usado (etapa 1.12d): aqui, todas
+await carregarTodas();
 
 registrarBiblioteca('earcut', earcut);
 

@@ -64,16 +64,35 @@ test('não sobrou nada nas pastas antigas', () => {
   }
 });
 
-test('registro: a base conhece só a mesa; a Oficina registra as dela', async () => {
+test('registro: a base conhece só a mesa; a Oficina registra as fichas e carrega quando usa', async () => {
   const base = await import('../../js/base/operacoes.js');
   const mesa = Object.keys(base.OPERACOES).sort();
   assert.deepEqual(mesa, base.DA_MESA.map((o) => o.tipo).sort());
   assert.equal(mesa.length, 9);
   assert.throws(() => base.operacao('recortar'), /desconhecida/, 'sem a Oficina, recortar não existe');
   const oficina = await import('../../js/oficina/operacoes.js');
+  const { FICHAS } = await import('../../js/oficina/fichas.js');
   assert.equal(Object.keys(oficina.OPERACOES).length, 17, 'mesa + Oficina = as 17 operações de antes');
-  for (const t of ['recortar', 'cortar', 'por-de-pe', 'incrustar', 'pintar', 'consertar', 'fundir', 'alisar']) {
-    assert.equal(base.operacao(t), oficina.operacao(t), `${t} no mesmo registro`);
+  // antes de usar: só a ficha (o histórico já mostra e decide), sem o código
+  for (const f of Object.values(FICHAS)) {
+    assert.equal(base.operacao(f.tipo), f, `${f.tipo}: a ficha no registro`);
+    assert.equal(base.carregada(f.tipo), false);
+    assert.equal(typeof f.rotulo({}), 'string');
+  }
+  assert.throws(() => base.operacaoPronta('recortar'), /ainda não foi carregada/);
+  assert.deepEqual(base.aplicarReceitas({}, [{ tipo: 'cortar', params: {} }]).falhas.map((x) => x.mensagem), ['A operação cortar ainda não foi carregada.']);
+  // carregar: o código entra no lugar da ficha, com o mesmo nome, rótulo e jeito
+  await base.carregarOperacoes(['recortar', 'recortar', 'filamento', 'nao-existe']);
+  assert.ok(base.carregada('recortar') && !base.carregada('cortar'), 'só a pedida');
+  await oficina.carregarTodas();
+  const exemplos = [{}, { nome: 'Perna', posicao: 'no-lugar' }, { planos: [{}, {}], pino: true }, { corte: 2.25, nome: 'Boneco' },
+    { todas: true, profundidade: 1.2, borda: -0.3, suavizar: 2, juntar: [3, 3, 9] }, { filamento: 0, cor: '#ff0000' },
+    { resumo: '3 furos' }, { modo: 'voxels', resolucao: 0.25 }, { selecao: [1], limite: 0.1 }];
+  for (const f of Object.values(FICHAS)) {
+    const op = base.operacao(f.tipo);
+    assert.ok(base.carregada(f.tipo) && op !== f && typeof op.aplicar === 'function', `${f.tipo} carregada`);
+    for (const k of ['tipo', 'editavel', 'pesada', 'limpaSelecao']) assert.equal(op[k], f[k], `${f.tipo}.${k}`);
+    for (const p of exemplos) assert.equal(op.rotulo(p), f.rotulo(p), `${f.tipo}: mesmo rótulo`);
   }
   // cada operação da pasta ops da Oficina está registrada
   for (const arq of readdirSync(join(RAIZ, 'js/oficina/ops'))) {
@@ -86,6 +105,38 @@ test('registro: a base conhece só a mesa; a Oficina registra as dela', async ()
   }
   assert.throws(() => base.registrar({ tipo: 'recortar', aplicar() {} }), /repetida/);
   assert.throws(() => base.registrar({ tipo: 'x' }), /sem aplicar/);
+});
+
+test('carregar só quando usa: a página e o worker não importam o código pesado (etapa 1.12d)', () => {
+  // tudo o que a página da Oficina carrega ao abrir (imports fixos, a partir do app.js)
+  const fecho = (inicio) => {
+    const vistos = new Set();
+    const pilha = [inicio];
+    while (pilha.length) {
+      const f = pilha.pop();
+      if (vistos.has(f)) continue;
+      vistos.add(f);
+      const texto = readFileSync(join(RAIZ, f), 'utf8');
+      for (const m of texto.matchAll(/(?:^|\n)\s*(?:import|export)\s[^;]*?from\s+['"](\.{1,2}\/[^'"]+)['"]/g)) {
+        pilha.push(relative(RAIZ, normalize(join(RAIZ, dirname(f), m[1]))).replaceAll('\\', '/'));
+      }
+    }
+    return vistos;
+  };
+  const pagina = fecho('js/oficina/app.js');
+  const worker = fecho('js/oficina/workers/carregar.js');
+  for (const op of readdirSync(join(RAIZ, 'js/oficina/ops'))) {
+    assert.ok(!pagina.has(`js/oficina/ops/${op}`), `a página carrega ops/${op} ao abrir`);
+    assert.ok(!worker.has(`js/oficina/ops/${op}`), `o worker carrega ops/${op} sempre`);
+  }
+  for (const pesado of ['reparo', 'diagnostico', 'fundir', 'espessura', 'partes', 'folhas', 'alisar']) {
+    assert.ok(!pagina.has(`js/oficina/nucleo/${pesado}.js`), `a página carrega nucleo/${pesado}.js ao abrir`);
+    assert.ok(!worker.has(`js/oficina/nucleo/${pesado}.js`), `o worker carrega nucleo/${pesado}.js sempre`);
+  }
+  // (o leitor de 3MF fica: a pintura da base usa partes dele)
+  for (const leitor of ['stl', 'obj', 'gltf', 'ply', '3mf-gravar']) {
+    assert.ok(!worker.has(`js/base/io/${leitor}.js`), `o worker carrega io/${leitor}.js sempre`);
+  }
 });
 
 test('Oficina dividida: app.js curto e uma seção por arquivo (etapa 1.12c)', () => {

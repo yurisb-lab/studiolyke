@@ -946,19 +946,9 @@ export { triangulosCruzam };
 // ---------------------------------------------------------------------------
 // o conserto leve de uma malha local, passo a passo
 
-/** O que o conserto leve faz (cada item pode ser desligado). */
-export const ITENS_PADRAO = Object.freeze({
-  costurar: true, // pedaços cortados pelo gerador (borda com borda) viram uma pele só
-  folhas: true, // superfícies sem espessura (cabelo, capa) ganham espessura (1.11b)
-  partes: true, // peças que se encostam/atravessam viram partes de um objeto (1.11b)
-  soldar: true, // pontos repetidos na borda
-  limpar: true, // triângulos achatados e repetidos
-  sujeira: true, // cascas minúsculas soltas
-  leques: true, // arestas com 3 ou mais faces
-  virar: true, // faces viradas e peça do avesso
-  furos: true, // fechar furos (os grandes ganham tampa)
-  macica: true, // tirar as paredes de dentro de peça oca
-});
+import { ITENS_PADRAO } from '../padroes.js';
+
+export { ITENS_PADRAO };
 
 /**
  * Roda o conserto leve numa malha local. Devolve { local (o novo), relatorio, marcas }.
