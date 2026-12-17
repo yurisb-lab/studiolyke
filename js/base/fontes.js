@@ -11,7 +11,8 @@ import { biblioteca } from './bibliotecas.js';
 
 /**
  * Catálogo. estilo: 'cursiva' (letras ligadas), 'redonda' (cheia, boa para criança),
- * 'alta' (estreita, caixa alta). A primeira é a padrão.
+ * 'alta' (estreita, caixa alta), 'serifa' (gorda com serifa macia, como as árvores de
+ * palavras de MDF). A primeira é a padrão.
  */
 export const FONTES = Object.freeze([
   { id: 'pacifico', nome: 'Pacifico', arquivo: 'Pacifico-Regular.ttf', estilo: 'cursiva', licenca: 'OFL' },
@@ -26,6 +27,7 @@ export const FONTES = Object.freeze([
   { id: 'righteous', nome: 'Righteous', arquivo: 'Righteous-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'bebasneue', nome: 'Bebas Neue', arquivo: 'BebasNeue-Regular.ttf', estilo: 'alta', licenca: 'OFL' },
   { id: 'anton', nome: 'Anton', arquivo: 'Anton-Regular.ttf', estilo: 'alta', licenca: 'OFL' },
+  { id: 'caprasimo', nome: 'Caprasimo', arquivo: 'Caprasimo-Regular.ttf', estilo: 'serifa', licenca: 'OFL' },
 ]);
 
 export const FONTE_PADRAO = FONTES[0].id;

@@ -55,6 +55,12 @@ export const ARVORE_PADRAO = Object.freeze({
   densidade: 'media', // 'leve' | 'media' | 'cheia': quantos galhos e folhas
   semente: 1, // número da variação (a mesma receita com a mesma semente sai igual)
   tracoMinimo: 1.2, // mm: o galho mais fino e o traço mais fino das letras (3 linhas do bico 0,4)
+  // estilo: 'organica' (as palavras primeiro, os galhos em volta, como as árvores de
+  // palavras de MDF; o padrão) | 'natural' (a árvore cresce e cada palavra senta num galho)
+  estilo: 'natural', // o orgânico vira o padrão quando estiver pronto
+  acabamento: 'folhas', // só no orgânico: 'folhas' (cheia) | 'delicado' (ramos finos) | 'caracois' (galhos grossos em caracol)
+  titulo: '', // só no orgânico: título grande em cima (iniciais, sobrenome)
+  passarinhos: true, // só no orgânico: dois passarinhos nos galhos de cima
   // etapa 4.5b: palavras nos galhos
   modo: 'valores', // 'valores' (palavras, a primeira em destaque) | 'familia' (nomes, todos do mesmo tamanho)
   palavras: 'Gratidão\nAmor\nFé\nEsperança\nPaz\nBondade\nDeus', // uma por linha
@@ -82,4 +88,7 @@ export const MAX_PALAVRAS = 16;
 export const MAX_LETRAS_PALAVRA = 24;
 
 export const DENSIDADES = ['leve', 'media', 'cheia'];
+export const ESTILOS_ARVORE = ['organica', 'natural'];
+export const ACABAMENTOS_ARVORE = ['folhas', 'delicado', 'caracois'];
+export const MAX_LETRAS_TITULO = 16;
 export const ALTURA_MAXIMA_ARVORE = 250; // mm: a árvore deitada precisa caber na mesa da A1

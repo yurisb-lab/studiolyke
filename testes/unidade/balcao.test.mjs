@@ -105,8 +105,8 @@ test('extrusão: sólido fechado com o volume certo (com furo)', () => {
   assert.ok(v > 0, 'normais para fora');
 });
 
-test('fontes: as 12 abrem, têm letras com acento e licença livre', () => {
-  assert.equal(FONTES.length, 12);
+test('fontes: as 13 abrem, têm letras com acento e licença livre', () => {
+  assert.equal(FONTES.length, 13);
   for (const f of FONTES) {
     assert.match(f.licenca, /^(OFL|Apache)/, f.id);
     const ft = fonte(f.id);

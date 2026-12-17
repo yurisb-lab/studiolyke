@@ -13,6 +13,7 @@ body.balcao { overflow: hidden; overscroll-behavior: none; }
 @font-face { font-family: "L GrandHotel"; src: url("../assets/fontes/GrandHotel-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L TitanOne"; src: url("../assets/fontes/TitanOne-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L LilitaOne"; src: url("../assets/fontes/LilitaOne-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L Caprasimo"; src: url("../assets/fontes/Caprasimo-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L Sniglet"; src: url("../assets/fontes/Sniglet-ExtraBold.ttf"); font-display: swap; }
 @font-face { font-family: "L Chewy"; src: url("../assets/fontes/Chewy-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L LuckiestGuy"; src: url("../assets/fontes/LuckiestGuy-Regular.ttf"); font-display: swap; }

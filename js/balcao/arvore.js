@@ -4,7 +4,8 @@
 // Receita (só números e textos; a mesma receita com a mesma semente sai igual):
 //   { largura, densidade: 'leve'|'media'|'cheia', semente, tracoMinimo,
 //     modo: 'valores'|'familia', palavras (uma por linha), fonte, tamanhoPalavras (%),
-//     inclinacao (graus), engrossar }
+//     inclinacao (graus), engrossar, estilo: 'organica'|'natural',
+//     acabamento: 'folhas'|'delicado'|'caracois', titulo, passarinhos }
 //
 // Como a árvore cresce (tudo em mm, y para cima, o pé do tronco em (0, 0)):
 //   1. a copa é redonda, com ondas leves na borda; dentro dela caem "pontos de luz"
@@ -37,7 +38,7 @@ import {
 } from '../base/formas2d.js';
 import { fichaDaFonte } from '../base/fontes.js';
 import {
-  ARVORE_PADRAO, LIMITES_ARVORE, DENSIDADES, ALTURA_MAXIMA_ARVORE, MAX_PALAVRAS, MAX_LETRAS_PALAVRA,
+  ARVORE_PADRAO, LIMITES_ARVORE, DENSIDADES, ESTILOS_ARVORE, ACABAMENTOS_ARVORE, ALTURA_MAXIMA_ARVORE, MAX_PALAVRAS, MAX_LETRAS_PALAVRA, MAX_LETRAS_TITULO,
 } from './padroes.js';
 
 /** Erro com texto para o Yuri. */
@@ -73,6 +74,10 @@ export function normalizarArvore(p = {}) {
   if (typeof p.palavras === 'string') r.palavras = p.palavras.replace(/\r/g, '').split('\n').slice(0, MAX_PALAVRAS + 4).map((l) => l.replace(/\t/g, ' ').slice(0, MAX_LETRAS_PALAVRA + 8)).join('\n');
   if (p.fonte) r.fonte = fichaDaFonte(p.fonte).id;
   if (p.engrossar != null) r.engrossar = p.engrossar === true || p.engrossar === 'sim';
+  if (ESTILOS_ARVORE.includes(p.estilo)) r.estilo = p.estilo;
+  if (ACABAMENTOS_ARVORE.includes(p.acabamento)) r.acabamento = p.acabamento;
+  if (typeof p.titulo === 'string') r.titulo = p.titulo.replace(/[\r\n\t]/g, ' ').trim().replace(/\s+/g, ' ').slice(0, MAX_LETRAS_TITULO);
+  if (p.passarinhos != null) r.passarinhos = p.passarinhos === true || p.passarinhos === 'sim';
   return r;
 }
 
@@ -464,7 +469,7 @@ function caixasSeTocam(a, b) {
  * Devolve { letras, desce, nos: [[u, v, r]] (de dentro para fora), noLetras: [i0, i1],
  * caixa, inicio: { u, v, du, dv } (o começo do galho e a direção para fora), engrossadas }.
  */
-function palavraCurva(fonte, texto, altura, p, lado, curva, rb, rMin, passo, margem) {
+function palavraCurva(fonte, texto, altura, p, lado, curva, rb, rMin, passo, margem, afinar = true) {
   const traco = p.tracoMinimo;
   const inteira = textoEmForma(fonte, texto, { altura });
   if (!inteira.forma.length) return null;
@@ -474,7 +479,7 @@ function palavraCurva(fonte, texto, altura, p, lado, curva, rb, rMin, passo, mar
   const um0 = Lw / 2;
   const k = curva / Math.max(1, Lw); // curvatura (1/mm)
   const C = (s) => (Math.abs(k) < 1e-6 ? [s, 0] : [Math.sin(k * s) / k, (1 - Math.cos(k * s)) / k]);
-  const rFim = Math.max(rMin * 1.1, rb * 0.45); // afina bem até a ponta (galho, não varal)
+  const rFim = afinar ? Math.max(rMin * 1.1, rb * 0.45) : rb; // afina bem até a ponta (galho, não varal)
   const tDentro = (s) => limitar(lado > 0 ? (s + Lw / 2) / Lw : (Lw / 2 - s) / Lw, 0, 1);
   const raio = (s) => rb + (rFim - rb) * tDentro(s);
   const abre = 1 + Math.max(0, k) * altura * 0.35; // numa curva para cima, as letras se afastam um pouco
@@ -792,6 +797,533 @@ function mascaraLivre(formas, margem) {
   return livre;
 }
 
+// ---------------------------------------------------------------------------
+// estilo orgânico (o padrão desde a 4.5b): as palavras primeiro, os galhos em volta
+
+/**
+ * Acabamentos do estilo orgânico (frações da largura ou da altura das letras).
+ * folha: tamanho da folha; luz: distância entre os pontos de luz do preenchimento;
+ * berco: grossura do galho embaixo da palavra (× altura das letras); caracol: voltas do
+ * caracol na ponta de cada berço (0 = termina em folhas); galho: multiplica o galho mais fino.
+ */
+const ACABAMENTOS = {
+  folhas: { folha: 0.085, gorda: 0.6, aoLongo: 0.6, ponta: 3, raminho: 0.3, luz: 0.05, berco: 0.12, caracol: 0, galho: 1.3 },
+  delicado: { folha: 0.055, gorda: 0.55, aoLongo: 0.8, ponta: 3, raminho: 0.4, luz: 0.058, berco: 0.08, caracol: 1, galho: 1.1 },
+  caracois: { folha: 0.085, gorda: 0.6, aoLongo: 0.15, ponta: 2, raminho: 0.06, luz: 0.075, berco: 0.16, caracol: 1.35, galho: 1.7 },
+};
+const AJUSTE_DENSIDADE = { leve: { luz: 1.3, folhas: 0.65 }, media: { luz: 1, folhas: 1 }, cheia: { luz: 0.82, folhas: 1.25 } };
+
+/** A copa do estilo orgânico: redonda (oval só nas árvores largas, para caber na mesa). */
+function copaRedonda(W) {
+  const rx = W / 2;
+  const tronco = W * 0.2;
+  const ry = Math.min(rx, (ALTURA_MAXIMA_ARVORE * 0.93 - tronco) / 1.9);
+  const cy = tronco + ry * 0.88;
+  return { rx, ry, cx: 0, cy, tronco, raio: () => 1, dentro: (x, y) => Math.hypot(x / rx, (y - cy) / ry) };
+}
+
+/**
+ * Arruma as palavras em fileiras dentro da copa redonda, do maior tamanho que cabe (na
+ * ordem digitada; o app escolhe quantas fileiras e quem vai em cada uma). As fileiras de
+ * cima e de baixo inclinam as palavras das pontas, acompanhando o círculo. O título, se
+ * houver, fica em cima, maior, encostado na borda da copa.
+ * Devolve [{ texto, altura, m, ang, ox, oy, rb, linha, titulo, caixa }].
+ */
+function arrumarPalavras(palavras, titulo, fonte, p, copa, W, rMin, acab, passo, margem) {
+  const larguraDe = (t) => {
+    const c = caixa(textoEmForma(fonte, t, { altura: 10 }).forma);
+    return c ? c.largura / 10 : 0.6 * t.length;
+  };
+  const f = 0.92;
+  const corda = (yy) => {
+    const v = (yy - copa.cy) / (copa.ry * f);
+    return v * v >= 1 ? 0 : 2 * copa.rx * f * Math.sqrt(1 - v * v);
+  };
+  const ALTO = 1.62, VAO = 0.42, VAO_X = 0.95, PONTA = 0.45; // em alturas de letra
+  const fundo = copa.cy - copa.ry * 0.6;
+  let topo = copa.cy + copa.ry * 0.86;
+  const itens = [];
+  const tam = p.tamanhoPalavras / 100;
+  const rbDe = (h) => Math.max(rMin * acab.galho * 1.3, h * acab.berco);
+  const modelo = (texto, h) => palavraCurva(fonte, texto, h, p, 1, 0, rbDe(h), rMin, passo, margem, false);
+
+  if (titulo) {
+    const lt = larguraDe(titulo);
+    const hT = Math.min(W * 0.17, (copa.rx * 1.15) / lt) * Math.min(1.15, tam);
+    const m = modelo(titulo, hT);
+    if (m) {
+      const c = caixa(m.letras);
+      const oy = copa.cy + copa.ry * 1.02 - c.y1; // o topo do título encosta na borda de cima
+      itens.push({ texto: titulo, altura: hT, m, ang: 0, ox: 0, oy, rb: rbDe(hT), linha: -1, titulo: true });
+      topo = oy - rbDe(hT) - VAO * hT * 0.9;
+    }
+  }
+  const n = palavras.length;
+  if (n) {
+    const props = palavras.map(larguraDe);
+    // o bloco de fileiras cabe na copa com a fileira de cima em y1?
+    const cabeEm = (h, cortes, y1) => {
+      for (let k = 0; k + 1 < cortes.length; k++) {
+        const y0 = y1 - ALTO * h;
+        if (y0 < fundo - 1e-6) return false;
+        let w = 0;
+        for (let i = cortes[k]; i < cortes[k + 1]; i++) w += props[i] * h;
+        w += (cortes[k + 1] - cortes[k] - 1) * VAO_X * h + 2 * PONTA * h;
+        if (w > Math.min(corda(y1), corda(y0))) return false;
+        y1 = y0 - VAO * h;
+      }
+      return true;
+    };
+    const alturaDoBloco = (h, nL) => nL * ALTO * h + (nL - 1) * VAO * h;
+    // devolve a posição (y da fileira de cima) em que cabe, ou null
+    const cabe = (h, cortes) => {
+      const folga = topo - fundo - alturaDoBloco(h, cortes.length - 1);
+      if (folga < 0) return null;
+      // do meio da folga para os lados: prefere o bloco centrado
+      for (const t of [0.5, 0.38, 0.62, 0.25, 0.75, 0.12, 0.88, 0, 1]) {
+        const y1 = topo - folga * t;
+        if (cabeEm(h, cortes, y1)) return y1;
+      }
+      return null;
+    };
+    const maior = (cortes) => {
+      let lo = 0, hi = W * 0.22;
+      for (let k = 0; k < 22; k++) { const mid = (lo + hi) / 2; if (cabe(mid, cortes) != null) lo = mid; else hi = mid; }
+      return lo;
+    };
+    // todas as divisões em fileiras (na ordem), até 7 fileiras
+    let melhor = { h: -1, cortes: null };
+    const tentar = (cortes) => {
+      const h = maior(cortes);
+      // empate: prefere fileiras de tamanho parecido
+      if (h > melhor.h * 1.002) melhor = { h, cortes: cortes.slice() };
+    };
+    const gerar = (cortes, de) => {
+      if (de === n) { tentar([...cortes, n]); return; }
+      if (cortes.length > 7) return;
+      for (let fim = de + 1; fim <= n; fim++) {
+        cortes.push(de);
+        if (fim === n) tentar([...cortes, n]);
+        else gerar2(cortes, fim);
+        cortes.pop();
+      }
+    };
+    const gerar2 = (cortes, de) => {
+      for (let fim = de + 1; fim <= n; fim++) {
+        if (cortes.length >= 7) break;
+        cortes.push(de);
+        if (fim === n) tentar([...cortes, n]);
+        else gerar2(cortes, fim);
+        cortes.pop();
+      }
+    };
+    gerar([], 0);
+    const cortes = melhor.cortes;
+    const hCabe = melhor.h;
+    let h = Math.max(Math.min(hCabe, W * 0.11 * tam), 1);
+    const nLinhas = cortes.length - 1;
+    const altura = alturaDoBloco(h, nLinhas);
+    let y1 = cabe(h, cortes) ?? topo - Math.max(0, topo - fundo - altura) * 0.5;
+    const meio = y1 - altura / 2;
+    const maxRad = (p.inclinacao * Math.PI) / 180;
+    for (let k = 0; k < nLinhas; k++) {
+      const y0 = y1 - ALTO * h;
+      const idx = [];
+      for (let i = cortes[k]; i < cortes[k + 1]; i++) idx.push(i);
+      const larg = idx.map((i) => props[i] * h);
+      const usado = larg.reduce((s, v) => s + v, 0) + (idx.length - 1) * VAO_X * h;
+      const disp = Math.min(corda(y1), corda(y0)) - 2 * PONTA * h;
+      const sobra = Math.max(0, disp - usado);
+      const vaoExtra = (sobra * 0.55) / (idx.length + 1);
+      let x = -(usado + vaoExtra * (idx.length - 1)) / 2;
+      const rb = rbDe(h);
+      const yLinha = y0 + rb; // o centro do galho embaixo da fileira
+      const t = nLinhas > 1 ? limitar(((y0 + y1) / 2 - meio) / (altura / 2), -1, 1) : 0;
+      idx.forEach((i, j) => {
+        const m = modelo(palavras[i], h);
+        const xc = x + larg[j] / 2;
+        x += larg[j] + VAO_X * h + vaoExtra;
+        if (!m) return;
+        const ang = limitar(-(xc / copa.rx) * 0.55 * t, -maxRad, maxRad);
+        itens.push({ texto: palavras[i], altura: h, m, ang, ox: xc, oy: yLinha, rb, linha: k, titulo: false });
+      });
+      y1 = y0 - VAO * h;
+    }
+  }
+  for (const w of itens) {
+    const c = caixa(w.m.letras);
+    const cu = (c.x0 + c.x1) / 2, cv = (c.y0 + c.y1) / 2 - w.rb / 2;
+    const co = Math.cos(w.ang), si = Math.sin(w.ang);
+    w.caixa = { cx: w.ox + cu * co - cv * si, cy: w.oy + cu * si + cv * co, hx: c.largura / 2, hy: (c.altura + w.rb * 1.6) / 2, ang: w.ang };
+  }
+  return itens;
+}
+
+/**
+ * Os dois braços do berço de uma palavra (coordenadas da palavra: o galho embaixo das
+ * letras em y = 0, o meio da palavra em x = 0): de cada lado, o galho corre por baixo das
+ * letras, faz a curva para cima passando da última letra e sobe pelo lado; termina num
+ * caracol para fora (acabamentos delicado e caracóis) ou numa pontinha com folhas.
+ * Devolve [[u, v, r, semFolha]] por lado (do meio para a ponta).
+ */
+function bracosDoBerco(w, acab, rMin, passo) {
+  const c = caixa(w.m.letras);
+  const h = w.altura, rb = w.rb;
+  const lados = [];
+  for (const s of [-1, 1]) {
+    const pts = [];
+    const xa = (s > 0 ? c.x1 : c.x0) + s * h * 0.12;
+    for (let u = passo; u < Math.abs(xa); u += passo) pts.push([s * u, 0, rb, false]);
+    const rho = h * 0.36;
+    const nArco = Math.max(3, Math.ceil((rho * Math.PI) / 2 / passo));
+    for (let k = 1; k <= nArco; k++) {
+      const a = -Math.PI / 2 + (s * (k / nArco) * Math.PI) / 2;
+      pts.push([xa + rho * Math.cos(a) * (s > 0 ? 1 : 1), rho + rho * Math.sin(a), rb * (1 - 0.1 * (k / nArco)), false]);
+    }
+    // sobe pelo lado da palavra
+    let [px, py] = pts[pts.length - 1];
+    const sobe = rb * 0.55 + h * (acab.caracol ? 0.62 : 0.78);
+    while (py < sobe) { py += passo; pts.push([px, py, rb * 0.88, false]); }
+    // a ponta: caracol para fora, ou uma curvinha para fora (com folhas)
+    let dir = Math.PI / 2;
+    const voltas = acab.caracol ? acab.caracol * Math.PI * 1.25 : 0.6;
+    const r0 = acab.caracol ? h * 0.2 : h * 0.5;
+    let virado = 0;
+    while (virado < voltas) {
+      const t = virado / voltas;
+      const raioCurva = r0 * (1 - 0.75 * t);
+      const dTh = passo / raioCurva;
+      dir -= s * dTh;
+      virado += dTh;
+      px += Math.cos(dir) * passo;
+      py += Math.sin(dir) * passo;
+      const rr = acab.caracol ? Math.max(rMin * acab.galho, rb * 0.88 * (1 - 0.6 * t)) : Math.max(rMin, rb * 0.8 * (1 - 0.5 * t));
+      pts.push([px, py, rr, !!acab.caracol]);
+    }
+    lados.push(pts);
+  }
+  return lados;
+}
+
+/** Um passarinho de perfil, olhando para a direita (vira = -1: para a esquerda), com os pés em (x, y). */
+function passarinho(x, y, s, vira) {
+  const P = (pts) => contorno(pts.map(([u, v]) => [x + vira * u, y + v]));
+  const elipse = (cx, cy, a, b, giro) => {
+    const pts = [];
+    for (let k = 0; k < 28; k++) {
+      const t = (k / 28) * 2 * Math.PI;
+      const u = a * Math.cos(t), v = b * Math.sin(t);
+      pts.push([cx + u * Math.cos(giro) - v * Math.sin(giro), cy + u * Math.sin(giro) + v * Math.cos(giro)]);
+    }
+    return P(pts);
+  };
+  const perna = Math.max(0.9, s * 0.07);
+  return unir(
+    elipse(0, s * 0.42, s * 0.4, s * 0.25, 0.25), // corpo
+    elipse(s * 0.33, s * 0.74, s * 0.17, s * 0.16, 0), // cabeça
+    P([[s * 0.46, s * 0.8], [s * 0.66, s * 0.74], [s * 0.46, s * 0.68]]), // bico
+    P([[-s * 0.25, s * 0.42], [-s * 0.72, s * 0.22], [-s * 0.7, s * 0.08], [-s * 0.2, s * 0.26]]), // rabo
+    P([[-perna / 2, -s * 0.05], [perna / 2, -s * 0.05], [perna / 2 + s * 0.02, s * 0.24], [-perna / 2 + s * 0.02, s * 0.24]]), // pernas
+    P([[s * 0.12 - perna / 2, -s * 0.05], [s * 0.12 + perna / 2, -s * 0.05], [s * 0.12 + perna / 2, s * 0.24], [s * 0.12 - perna / 2, s * 0.24]]),
+  );
+}
+
+/** Fila de prioridade simples (menor custo primeiro). */
+function filaMinima() {
+  const c = [], k = [];
+  return {
+    get tamanho() { return c.length; },
+    por(custo, chave) {
+      c.push(custo); k.push(chave);
+      let i = c.length - 1;
+      while (i > 0) {
+        const pa = (i - 1) >> 1;
+        if (c[pa] <= c[i]) break;
+        [c[pa], c[i]] = [c[i], c[pa]]; [k[pa], k[i]] = [k[i], k[pa]];
+        i = pa;
+      }
+    },
+    tirar() {
+      const topoC = c[0], topoK = k[0];
+      const ultC = c.pop(), ultK = k.pop();
+      if (c.length) {
+        c[0] = ultC; k[0] = ultK;
+        let i = 0;
+        for (;;) {
+          const a = 2 * i + 1, b = a + 1;
+          let m = i;
+          if (a < c.length && c[a] < c[m]) m = a;
+          if (b < c.length && c[b] < c[m]) m = b;
+          if (m === i) break;
+          [c[m], c[i]] = [c[i], c[m]]; [k[m], k[i]] = [k[i], k[m]];
+          i = m;
+        }
+      }
+      return [topoC, topoK];
+    },
+  };
+}
+
+/**
+ * A rede para os caminhos dos galhos: uma grade sobre a copa. Passar perto das letras
+ * custa mais (os galhos correm pelo meio dos vãos), dentro delas não passa.
+ */
+function criarRede(copa, livre, W, hRef) {
+  const c = Math.max(1, W / 150);
+  const x0 = -copa.rx * 1.05, y0 = copa.tronco * 0.6;
+  const nx = Math.ceil((copa.rx * 2.1) / c), ny = Math.ceil((copa.cy + copa.ry * 1.06 - y0) / c);
+  const custo = new Float32Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const px = x0 + (i + 0.5) * c, py = y0 + (j + 0.5) * c;
+    const den = copa.dentro(px, py);
+    if (!livre(px, py) || den > 0.97) { custo[j * nx + i] = Infinity; continue; }
+    const dd = livre.distancia(px, py);
+    custo[j * nx + i] = 1 + 4 * Math.exp(-(Number.isFinite(dd) ? dd : 1e3) / (hRef * 0.35)) + Math.max(0, den - 0.72) * 10;
+  }
+  const dono = new Int32Array(nx * ny).fill(-1); // o nó da árvore naquela célula
+  const celula = (px, py) => {
+    const i = Math.floor((px - x0) / c), j = Math.floor((py - y0) / c);
+    return i < 0 || j < 0 || i >= nx || j >= ny ? -1 : j * nx + i;
+  };
+  const marcar = (no, px, py) => {
+    const k = celula(px, py);
+    if (k < 0) return;
+    const i0 = k % nx, j0 = (k - i0) / nx;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      const i = i0 + di, j = j0 + dj;
+      if (i >= 0 && j >= 0 && i < nx && j < ny && dono[j * nx + i] < 0) dono[j * nx + i] = no;
+    }
+  };
+  /** Do ponto (px, py) até a árvore pelo caminho mais barato: [nó onde chega, [[x, y]…] da árvore até o ponto]. */
+  const caminho = (px, py) => {
+    const ini = celula(px, py);
+    if (ini < 0) return null;
+    const dist = new Float32Array(nx * ny).fill(Infinity);
+    const veio = new Int32Array(nx * ny).fill(-1);
+    const fila = filaMinima();
+    dist[ini] = 0;
+    fila.por(0, ini);
+    const viz = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+    while (fila.tamanho) {
+      const [dk, k] = fila.tirar();
+      if (dk > dist[k]) continue;
+      if (dono[k] >= 0) {
+        const pts = [];
+        for (let q = k; q >= 0; q = veio[q]) { const i = q % nx; pts.push([x0 + (i + 0.5) * c, y0 + ((q - i) / nx + 0.5) * c]); }
+        return [dono[k], pts];
+      }
+      const i0 = k % nx, j0 = (k - i0) / nx;
+      for (const [di, dj, l] of viz) {
+        const i = i0 + di, j = j0 + dj;
+        if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
+        const k2 = j * nx + i;
+        const cc = custo[k2];
+        if (cc === Infinity && dono[k2] < 0) continue;
+        const nd = dk + (Number.isFinite(cc) ? cc : 1) * l * c;
+        if (nd < dist[k2]) { dist[k2] = nd; veio[k2] = k; fila.por(nd, k2); }
+      }
+    }
+    return null;
+  };
+  return { marcar, caminho, celula, c };
+}
+
+/** Alisa uma linha (Chaikin), sem mexer nas pontas, e refaz os pontos a cada "passo" mm. */
+function alisarLinha(pts, passo, voltas = 3) {
+  let q = pts;
+  for (let v = 0; v < voltas && q.length > 2; v++) {
+    const novo = [q[0]];
+    for (let i = 0; i + 1 < q.length; i++) {
+      const [ax, ay] = q[i], [bx, by] = q[i + 1];
+      if (i > 0) novo.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25]);
+      if (i + 1 < q.length - 1) novo.push([ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]);
+    }
+    novo.push(q[q.length - 1]);
+    q = novo;
+  }
+  const saida = [q[0]];
+  let sobra = 0;
+  for (let i = 0; i + 1 < q.length; i++) {
+    const [ax, ay] = q[i], [bx, by] = q[i + 1];
+    const l = Math.hypot(bx - ax, by - ay);
+    let t = passo - sobra;
+    while (t <= l) { saida.push([ax + ((bx - ax) * t) / l, ay + ((by - ay) * t) / l]); t += passo; }
+    sobra = l - (t - passo);
+  }
+  const fim = q[q.length - 1], ult = saida[saida.length - 1];
+  if (Math.hypot(fim[0] - ult[0], fim[1] - ult[1]) > passo * 0.3) saida.push(fim);
+  else saida[saida.length - 1] = fim;
+  return saida;
+}
+
+/**
+ * O esqueleto do estilo orgânico: o tronco, as palavras arrumadas na copa, o berço de
+ * cada uma, os galhos do tronco até cada berço (pelos vãos, emendando nos que já
+ * existem) e o preenchimento dos espaços vazios até a borda redonda.
+ */
+function esqueletoOrganico(p, fonte, W, rnd, rMin, rMax, rTronco, margem, palavras) {
+  const acab = ACABAMENTOS[p.acabamento];
+  const dens = AJUSTE_DENSIDADE[p.densidade];
+  const copa = copaRedonda(W);
+  const passo = W * 0.012;
+  const titulo = String(p.titulo || '').trim();
+  const itens = arrumarPalavras(palavras, titulo, fonte, p, copa, W, rMin, acab, passo, margem);
+  const hRef = itens.length ? Math.min(...itens.map((w) => w.altura)) : W * 0.08;
+
+  // o tronco
+  const x = [], y = [], pai = [];
+  const novo = (nx, ny, pa) => { x.push(nx); y.push(ny); pai.push(pa); return x.length - 1; };
+  const lado0 = rnd() < 0.5 ? -1 : 1;
+  const topo = copa.tronco + copa.ry * 0.08;
+  const nTronco = Math.max(2, Math.ceil(topo / passo));
+  let ult = novo(0, 0, -1);
+  for (let k = 1; k <= nTronco; k++) ult = novo(W * 0.012 * lado0 * Math.sin(Math.PI * (k / nTronco) * 0.9), (k / nTronco) * topo, ult);
+  const fimTronco = x.length;
+  const raioFixo = [];
+  const semFolha = new Set();
+
+  // a máscara das letras (e dos passarinhos, depois)
+  const mundo = (w, u, v) => {
+    const co = Math.cos(w.ang), si = Math.sin(w.ang);
+    return [w.ox + u * co - v * si, w.oy + u * si + v * co];
+  };
+  const soLetras = itens.map((w) => girarMover(w.m.letras, w.ang, w.ox, w.oy));
+  let livre = soLetras.length ? mascaraLivre(soLetras, margem) : () => true;
+  if (!livre.distancia) livre.distancia = () => Infinity;
+
+  // os braços de cada berço (em coordenadas do mundo, cortados onde encostariam em outra palavra)
+  const bracos = itens.map((w) => bracosDoBerco(w, acab, rMin, passo).map((lado) => {
+    const out = [];
+    for (const [u, v, rr, sem] of lado) {
+      const [px, py] = mundo(w, u, v);
+      if (copa.dentro(px, py) > 1.02) break;
+      if (itens.some((o) => o !== w && dentroDaCaixa({ ...o.caixa, hx: o.caixa.hx + margem + rr, hy: o.caixa.hy + margem + rr }, px, py))) break;
+      out.push([px, py, rr, sem]);
+    }
+    return out;
+  }));
+
+  // passarinhos pousados no alto da copa, um de cada lado, olhando para fora
+  const formasExtras = [];
+  const poleiros = [];
+  if (p.passarinhos) {
+    const sAve = Math.max(W * 0.08, 10);
+    for (const lado of [-1, 1]) {
+      for (const giro of [0.6, 0.5, 0.72, 0.42, 0.85]) {
+        const a = Math.PI / 2 + lado * giro;
+        const fx = Math.cos(a) * copa.rx * 0.86, fy = copa.cy + Math.sin(a) * copa.ry * 0.86;
+        const ave = passarinho(fx, fy, sAve, -lado);
+        const cb = caixa(ave);
+        const pontos = [[cb.x0, cb.y0], [cb.x1, cb.y0], [cb.x0, cb.y1], [cb.x1, cb.y1], [(cb.x0 + cb.x1) / 2, (cb.y0 + cb.y1) / 2]];
+        if (itens.some((o) => pontos.some(([qx, qy]) => dentroDaCaixa({ ...o.caixa, hx: o.caixa.hx + margem * 2, hy: o.caixa.hy + margem * 2 }, qx, qy)))) continue;
+        formasExtras.push(ave);
+        poleiros.push([fx, fy, sAve]);
+        break;
+      }
+    }
+  }
+  if (formasExtras.length) {
+    livre = mascaraLivre([...soLetras, ...formasExtras], margem);
+  }
+
+  // a rede dos caminhos (pelos vãos entre as palavras)
+  const rede = criarRede(copa, livre, W, hRef);
+  for (let i = Math.max(0, fimTronco - 3); i < fimTronco; i++) rede.marcar(i, x[i], y[i]);
+  const rCaminho = Math.max(rMin * acab.galho * 1.5, hRef * acab.berco * 1.1);
+  // de baixo para cima, do meio para fora; o título por último
+  const ordem = itens.map((w, i) => i).sort((a, b) => {
+    const A = itens[a], B = itens[b];
+    if (A.titulo !== B.titulo) return A.titulo ? 1 : -1;
+    return A.oy - B.oy || Math.abs(A.ox) - Math.abs(B.ox);
+  });
+  for (const iw of ordem) {
+    const w = itens[iw];
+    const [ax, ay] = mundo(w, 0, 0); // o meio do berço
+    const nxv = -Math.sin(w.ang), nyv = Math.cos(w.ang);
+    let achou = null;
+    for (let desce = w.rb + margem + rede.c * 1.5; desce < w.altura * 2 && !achou; desce += rede.c) {
+      const sx = ax - nxv * desce, sy = ay - nyv * desce;
+      if (!livre(sx, sy)) continue;
+      achou = rede.caminho(sx, sy);
+      if (achou) achou.push([sx, sy]);
+    }
+    let noA;
+    if (achou) {
+      const [noPai, pts] = achou;
+      const linha = alisarLinha([[x[noPai], y[noPai]], ...pts.slice(1), [ax, ay]], passo);
+      let ant = noPai;
+      for (let k = 1; k < linha.length; k++) {
+        ant = novo(linha[k][0], linha[k][1], ant);
+        raioFixo.push([ant, rCaminho, 'min']);
+        semFolha.add(ant); // os galhos de dentro ficam limpos (as folhas vão por fora)
+        rede.marcar(ant, linha[k][0], linha[k][1]);
+      }
+      noA = ant;
+    } else {
+      // sem caminho (raro): liga direto ao topo do tronco
+      noA = novo(ax, ay, fimTronco - 1);
+    }
+    raioFixo.push([noA, w.rb]);
+    w.no = noA;
+    // os braços do berço saem do meio dele
+    for (const lado of bracos[iw]) {
+      let ant = noA;
+      for (const [px, py, rr, sem] of lado) {
+        ant = novo(px, py, ant);
+        raioFixo.push([ant, rr]);
+        if (sem) semFolha.add(ant);
+        rede.marcar(ant, px, py);
+      }
+    }
+  }
+
+  // o galho de cada passarinho: chega por baixo dos pés e passa um pouco dos dois lados
+  for (const [fx, fy, sAve] of poleiros) {
+    const sx = fx, sy = fy - rCaminho - margem;
+    const achou = livre(sx, sy) ? rede.caminho(sx, sy) : null;
+    if (!achou) continue;
+    const [noPai, pts] = achou;
+    const linha = alisarLinha([[x[noPai], y[noPai]], ...pts.slice(1), [sx, sy]], passo);
+    let ant = noPai;
+    for (let k = 1; k < linha.length; k++) {
+      ant = novo(linha[k][0], linha[k][1], ant);
+      raioFixo.push([ant, rMin * acab.galho * 1.6, 'min']);
+      rede.marcar(ant, linha[k][0], linha[k][1]);
+    }
+    const rPoleiro = Math.max(rMin * acab.galho * 1.3, sAve * 0.06);
+    for (const l of [-1, 1]) {
+      let q = ant;
+      for (let u = passo; u <= sAve * 0.45; u += passo) {
+        q = novo(sx + l * u, sy + rPoleiro * 0.2 * (u / sAve), q);
+        raioFixo.push([q, rPoleiro]);
+        semFolha.add(q);
+      }
+    }
+  }
+
+  // o preenchimento: galhinhos nos espaços vazios até a borda redonda
+  let esq = { x, y, pai, fimTronco, passo, raioFixo };
+  const antes = x.length;
+  // o miolo (as fileiras de palavras e os vãos entre elas) fica só com os galhos dos
+  // berços: o preenchimento cresce em volta, até a borda redonda
+  const miolo = soLetras.length ? mascaraLivre([...soLetras, ...formasExtras], margem + hRef * 0.55) : livre;
+  const luz = pontosDeLuz(copa, W * acab.luz * dens.luz, rnd, miolo);
+  esq = crescer(copa, luz, W, rnd, miolo, esq);
+  const ondas = fazerOndas(W, copa, rnd);
+  ondular(esq, ondas, antes);
+  const { filhos } = alisar(esq, 3, antes);
+  const r = raios(esq, filhos, rMin * acab.galho, rMax, rTronco);
+  for (const [q, rr, tipo] of esq.raioFixo) r[q] = tipo === 'min' ? Math.max(r[q], rr) : Math.max(rr, Math.min(r[q], rr * 1.25));
+  esq.semFolha = semFolha;
+
+  const postas = itens.map((w) => ({ ...w }));
+  const d = {
+    folha: acab.folha, gorda: acab.gorda, aoLongo: Math.min(1, acab.aoLongo * dens.folhas), ponta: acab.ponta,
+    raminho: Math.min(1, acab.raminho * dens.folhas), folhaNoGalho: rTronco * 0.5,
+  };
+  return { copa, esq, filhos, r, postas, livre, d, formasExtras };
+}
+
 /**
  * O desenho plano da árvore (mm): { forma, medidas, avisos, info, palavras }.
  * forma: a peça única (contornos do Clipper, em µm), com o pé do tronco em y = 0.
@@ -800,100 +1332,107 @@ function mascaraLivre(formas, margem) {
 export function desenharArvore(p, fonte = null) {
   p = normalizarArvore(p);
   const W = p.largura;
-  const d = TABELA[p.densidade];
+  let d = TABELA[p.densidade];
   const rnd = sorteio(p.semente * 7919 + 17);
   const avisos = [];
   const rMin = Math.max(p.tracoMinimo * 0.75, W * 0.0042); // o galho mais fino (diâmetro >= 1,5 × traço mínimo)
   const rMax = W * 0.05;
-  const rTronco = W * 0.048; // o tronco: ~10 % da largura da árvore
+  const rTronco = W * (p.estilo === 'organica' ? 0.058 : 0.048); // o tronco: ~10 % da largura da árvore
   const margem = Math.max(1.8, p.tracoMinimo * 1.5); // vão entre as letras e as folhas e raminhos
 
-  // 1. a árvore cresce livre (as palavras ainda não entram)
-  const copa = fazerCopa(W, rnd);
   const palavras = listaDePalavras(p);
-  if (palavras.length && !fonte) throw new ErroArvore('A fonte das palavras ainda não chegou.');
-  const luz = pontosDeLuz(copa, W * d.luz, rnd, null);
-  let esq = crescer(copa, luz, W, rnd, null);
-  const ondas = fazerOndas(W, copa, rnd);
-  ondular(esq, ondas);
-  let { filhos } = alisar(esq);
-  let r = raios(esq, filhos, rMin, rMax, rTronco);
-
-  // 2. cada palavra senta num galho de verdade
-  const rndPalavras = sorteio(p.semente * 104729 + 3); // as palavras não mudam a árvore à toa
-  const lugares = palavras.length ? sentarPalavras(palavras, fonte, p, copa, W, rndPalavras, esq, r, rMin, rTronco, margem) : { postas: [], naoCouberam: [] };
-  const { postas } = lugares;
-  if (lugares.naoCouberam.length) {
-    avisos.push(`${lugares.naoCouberam.length === 1 ? 'Não coube' : 'Não couberam'}: ${lugares.naoCouberam.map((t) => `"${t}"`).join(', ')}. Diminua o tamanho das palavras, use menos palavras, aumente a árvore ou troque a variação.`);
-  }
-
-  let livre = null;
-  let formasPalavras = [];
-  if (postas.length) {
+  const titulo = p.estilo === 'organica' ? p.titulo : '';
+  if ((palavras.length || titulo) && !fonte) throw new ErroArvore('A fonte das palavras ainda não chegou.');
+  let copa, esq, filhos, r, postas = [], livre = null, formasPalavras = [], formasExtras = [], naoCouberam = [];
+  if (p.estilo === 'organica') {
+    // as palavras primeiro, os galhos em volta delas (como as árvores de palavras de MDF)
+    ({ copa, esq, filhos, r, postas, livre, d, formasExtras } = esqueletoOrganico(p, fonte, W, rnd, rMin, rMax, rTronco, margem, palavras));
     formasPalavras = postas.map((w) => girarMover(palavraNoGalho(w.m, p.tracoMinimo), w.ang, w.ox, w.oy));
-    const soLetras = postas.map((w) => girarMover(w.m.letras, w.ang, w.ox, w.oy));
-    livre = mascaraLivre(soLetras, margem);
-    // poda: galho que passaria por cima das letras sai (com o que vem depois dele)
-    const protegido = new Uint8Array(esq.x.length);
-    for (const w of postas) for (let q = w.no; q >= 0; q = esq.pai[q]) protegido[q] = 1;
-    const sai = new Uint8Array(esq.x.length);
-    for (let i = esq.fimTronco; i < esq.x.length; i++) {
-      sai[i] = sai[esq.pai[i]] || (!protegido[i] && !livre(esq.x[i], esq.y[i])) ? 1 : 0;
-    }
-    esq = podar(esq, sai);
-    // o galho de cada palavra entra no esqueleto (com o raio dele) e solta galhinhos por
-    // baixo das letras, alternando a abertura, como um galho de verdade
-    for (const w of postas) {
-      let ant = esq.novoIndice[w.no];
-      const indices = [];
-      for (const [qx, qy, rr] of w.nos) {
-        esq.x.push(qx); esq.y.push(qy); esq.pai.push(ant);
-        ant = esq.x.length - 1;
-        indices.push(ant);
-        esq.raioFixo.push([ant, rr]);
-      }
-      const passoRaminho = Math.max(esq.passo * 2, w.altura * (0.55 + rnd() * 0.2));
-      let andado = passoRaminho * 0.6, vez = 0;
-      for (let j = Math.max(1, w.iLetras[0]); j <= w.iLetras[1] && j < w.nos.length; j++) {
-        andado += Math.hypot(w.nos[j][0] - w.nos[j - 1][0], w.nos[j][1] - w.nos[j - 1][1]);
-        if (andado < passoRaminho) continue;
-        andado = 0;
-        vez++;
-        const dx0 = w.nos[j][0] - w.nos[j - 1][0], dy0 = w.nos[j][1] - w.nos[j - 1][1];
-        const l0 = Math.hypot(dx0, dy0) || 1;
-        const dx = dx0 / l0, dy = dy0 / l0;
-        const bx = w.lado > 0 ? dy : -dy, by = w.lado > 0 ? -dx : dx; // para baixo do galho
-        const a = vez % 2 ? 0.55 + rnd() * 0.25 : 1.0 + rnd() * 0.3;
-        let ux = dx * Math.cos(a) + bx * Math.sin(a), uy = dy * Math.cos(a) + by * Math.sin(a);
-        const comp = w.altura * (0.45 + rnd() * 0.3);
-        const nPassos = Math.max(2, Math.round(comp / esq.passo));
-        const pts = [];
-        let px = w.nos[j][0], py = w.nos[j][1], ok = true;
-        for (let q = 0; q < nPassos; q++) {
-          // vira um pouco para fora, como o galho de onde sai
-          ux += dx * 0.08; uy += dy * 0.08;
-          const lu = Math.hypot(ux, uy); ux /= lu; uy /= lu;
-          px += ux * esq.passo; py += uy * esq.passo;
-          if (!livre(px, py) || copa.dentro(px, py) > 1 || py < copa.tronco * 0.7) { ok = false; break; }
-          pts.push([px, py]);
-        }
-        if (!ok || pts.length < 2) continue;
-        let p2 = indices[j];
-        pts.forEach(([qx, qy], q) => {
-          esq.x.push(qx); esq.y.push(qy); esq.pai.push(p2);
-          p2 = esq.x.length - 1;
-          esq.raioFixo.push([p2, rMin * (1.15 - 0.15 * (q / pts.length))]);
-        });
-      }
-    }
-    // os vãos que a poda deixou voltam a crescer (fora das palavras)
-    const antes = esq.x.length;
-    const luz2 = pontosDeLuz(copa, W * d.luz, rnd, livre);
-    esq = crescer(copa, luz2, W, rnd, livre, esq);
-    ondular(esq, ondas, antes);
-    filhos = alisar(esq, 3, antes).filhos;
+  } else {
+    // 1. a árvore cresce livre (as palavras ainda não entram)
+    copa = fazerCopa(W, rnd);
+    const luz = pontosDeLuz(copa, W * d.luz, rnd, null);
+    esq = crescer(copa, luz, W, rnd, null);
+    const ondas = fazerOndas(W, copa, rnd);
+    ondular(esq, ondas);
+    ({ filhos } = alisar(esq));
     r = raios(esq, filhos, rMin, rMax, rTronco);
-    for (const [q, rb] of esq.raioFixo) r[q] = Math.max(rb, Math.min(r[q], rb * 1.4));
+
+    // 2. cada palavra senta num galho de verdade
+    const rndPalavras = sorteio(p.semente * 104729 + 3); // as palavras não mudam a árvore à toa
+    const lugares = palavras.length ? sentarPalavras(palavras, fonte, p, copa, W, rndPalavras, esq, r, rMin, rTronco, margem) : { postas: [], naoCouberam: [] };
+    postas = lugares.postas;
+    naoCouberam = lugares.naoCouberam;
+    if (lugares.naoCouberam.length) {
+      avisos.push(`${lugares.naoCouberam.length === 1 ? 'Não coube' : 'Não couberam'}: ${lugares.naoCouberam.map((t) => `"${t}"`).join(', ')}. Diminua o tamanho das palavras, use menos palavras, aumente a árvore ou troque a variação.`);
+    }
+
+    if (postas.length) {
+      formasPalavras = postas.map((w) => girarMover(palavraNoGalho(w.m, p.tracoMinimo), w.ang, w.ox, w.oy));
+      const soLetras = postas.map((w) => girarMover(w.m.letras, w.ang, w.ox, w.oy));
+      livre = mascaraLivre(soLetras, margem);
+      // poda: galho que passaria por cima das letras sai (com o que vem depois dele)
+      const protegido = new Uint8Array(esq.x.length);
+      for (const w of postas) for (let q = w.no; q >= 0; q = esq.pai[q]) protegido[q] = 1;
+      const sai = new Uint8Array(esq.x.length);
+      for (let i = esq.fimTronco; i < esq.x.length; i++) {
+        sai[i] = sai[esq.pai[i]] || (!protegido[i] && !livre(esq.x[i], esq.y[i])) ? 1 : 0;
+      }
+      esq = podar(esq, sai);
+      // o galho de cada palavra entra no esqueleto (com o raio dele) e solta galhinhos por
+      // baixo das letras, alternando a abertura, como um galho de verdade
+      for (const w of postas) {
+        let ant = esq.novoIndice[w.no];
+        const indices = [];
+        for (const [qx, qy, rr] of w.nos) {
+          esq.x.push(qx); esq.y.push(qy); esq.pai.push(ant);
+          ant = esq.x.length - 1;
+          indices.push(ant);
+          esq.raioFixo.push([ant, rr]);
+        }
+        const passoRaminho = Math.max(esq.passo * 2, w.altura * (0.55 + rnd() * 0.2));
+        let andado = passoRaminho * 0.6, vez = 0;
+        for (let j = Math.max(1, w.iLetras[0]); j <= w.iLetras[1] && j < w.nos.length; j++) {
+          andado += Math.hypot(w.nos[j][0] - w.nos[j - 1][0], w.nos[j][1] - w.nos[j - 1][1]);
+          if (andado < passoRaminho) continue;
+          andado = 0;
+          vez++;
+          const dx0 = w.nos[j][0] - w.nos[j - 1][0], dy0 = w.nos[j][1] - w.nos[j - 1][1];
+          const l0 = Math.hypot(dx0, dy0) || 1;
+          const dx = dx0 / l0, dy = dy0 / l0;
+          const bx = w.lado > 0 ? dy : -dy, by = w.lado > 0 ? -dx : dx; // para baixo do galho
+          const a = vez % 2 ? 0.55 + rnd() * 0.25 : 1.0 + rnd() * 0.3;
+          let ux = dx * Math.cos(a) + bx * Math.sin(a), uy = dy * Math.cos(a) + by * Math.sin(a);
+          const comp = w.altura * (0.45 + rnd() * 0.3);
+          const nPassos = Math.max(2, Math.round(comp / esq.passo));
+          const pts = [];
+          let px = w.nos[j][0], py = w.nos[j][1], ok = true;
+          for (let q = 0; q < nPassos; q++) {
+            // vira um pouco para fora, como o galho de onde sai
+            ux += dx * 0.08; uy += dy * 0.08;
+            const lu = Math.hypot(ux, uy); ux /= lu; uy /= lu;
+            px += ux * esq.passo; py += uy * esq.passo;
+            if (!livre(px, py) || copa.dentro(px, py) > 1 || py < copa.tronco * 0.7) { ok = false; break; }
+            pts.push([px, py]);
+          }
+          if (!ok || pts.length < 2) continue;
+          let p2 = indices[j];
+          pts.forEach(([qx, qy], q) => {
+            esq.x.push(qx); esq.y.push(qy); esq.pai.push(p2);
+            p2 = esq.x.length - 1;
+            esq.raioFixo.push([p2, rMin * (1.15 - 0.15 * (q / pts.length))]);
+          });
+        }
+      }
+      // os vãos que a poda deixou voltam a crescer (fora das palavras)
+      const antes = esq.x.length;
+      const luz2 = pontosDeLuz(copa, W * d.luz, rnd, livre);
+      esq = crescer(copa, luz2, W, rnd, livre, esq);
+      ondular(esq, ondas, antes);
+      filhos = alisar(esq, 3, antes).filhos;
+      r = raios(esq, filhos, rMin, rMax, rTronco);
+      for (const [q, rb] of esq.raioFixo) r[q] = Math.max(rb, Math.min(r[q], rb * 1.4));
+    }
   }
   const { x, y, pai } = esq;
   const n = x.length;
@@ -966,7 +1505,7 @@ export function desenharArvore(p, fonte = null) {
     const k = `${Math.floor(cx / celula)},${Math.floor(cy / celula)}`;
     if (!grade.has(k)) grade.set(k, []);
     grade.get(k).push([cx, cy]);
-    folhas.push(folha(px, py, ang, tam, tam * 0.44));
+    folhas.push(folha(px, py, ang, tam, tam * (d.gorda || 0.44)));
     return true;
   };
   let ladoFolha = 1;
@@ -974,6 +1513,7 @@ export function desenharArvore(p, fonte = null) {
     const a = pai[i];
     const ang = Math.atan2(y[i] - y[a], x[i] - x[a]);
     const tam = L * (0.8 + 0.4 * rnd());
+    if (esq.semFolha && esq.semFolha.has(i)) continue; // berço das palavras e caracóis: limpos
     if (!filhos[i]) {
       // cacho na ponta: uma para a frente e as outras abertas dos dois lados
       porFolha(x[i], y[i], ang + (rnd() - 0.5) * 0.5, tam);
@@ -983,7 +1523,7 @@ export function desenharArvore(p, fonte = null) {
       }
       continue;
     }
-    if (r[i] > rMin * 3.2) continue; // galho grosso: sem folha colada
+    if (r[i] > (d.folhaNoGalho || rMin * 3.2)) continue; // galho grosso: sem folha colada
     if (rnd() < d.raminho) {
       // raminho curto com folhas (o que deixa a copa cheia de detalhe, como no MDF)
       ladoFolha = -ladoFolha;
@@ -1006,7 +1546,7 @@ export function desenharArvore(p, fonte = null) {
     }
   }
 
-  let forma = unir(...pecas, ...folhas, ...ligacoes);
+  let forma = unir(...pecas, ...folhas, ...ligacoes, ...formasExtras);
   forma = intersecao(forma, retangulo(-W, 0, W, W * 2)); // o chão é reto (a árvore fica de pé)
   // cantinhos arredondados entre galhos e vãos estreitos demais fechados (o bico não faz);
   // as letras entram depois, para não perderem o miolo
@@ -1045,7 +1585,7 @@ export function desenharArvore(p, fonte = null) {
     medidas: { largura: c.largura, altura: c.altura, x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, area: area(forma) },
     info: {
       nos: n, galhos: n - 1, folhas: folhas.length, pecas: pecasFinais, galhoMaisFino: 2 * rMin * k,
-      palavras: postas.length, naoCouberam: lugares.naoCouberam, alturaPalavras: postas.length ? Math.min(...infoPalavras.map((q) => q.altura)) : 0,
+      palavras: postas.length, naoCouberam, alturaPalavras: postas.length ? Math.min(...infoPalavras.map((q) => q.altura)) : 0,
     },
     palavras: infoPalavras,
   };

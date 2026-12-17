@@ -154,6 +154,7 @@ const ARQUIVOS_APP = [
   'assets/icones/icone.svg',
   'assets/fontes/app/Archivo.woff2',
   'assets/fontes/Anton-Regular.ttf',
+  'assets/fontes/Caprasimo-Regular.ttf',
   'assets/fontes/BebasNeue-Regular.ttf',
   'assets/fontes/Chewy-Regular.ttf',
   'assets/fontes/GrandHotel-Regular.ttf',

@@ -22,7 +22,7 @@ Todas vêm do repositório [google/fonts](https://github.com/google/fonts); a li
 
 | Fonte | Licença |
 | --- | --- |
-| Pacifico, Lobster, Kaushan Script, Grand Hotel, Titan One, Lilita One, Sniglet, Righteous, Bebas Neue, Anton | SIL Open Font License 1.1 (OFL) |
+| Pacifico, Lobster, Kaushan Script, Grand Hotel, Titan One, Lilita One, Sniglet, Righteous, Bebas Neue, Anton, Caprasimo | SIL Open Font License 1.1 (OFL) |
 | Chewy, Luckiest Guy | Apache 2.0 |
 
 ## Letra da interface (guardada no app, em `assets/fontes/app/`)
