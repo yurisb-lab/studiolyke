@@ -1,5 +1,6 @@
 // Balcão (L.Y.K.E 3D): pedidos rápidos sem mexer em malha. Etapa 4.1a: chaveiro com nome;
-// 4.1b: traços finos, letras embutidas, nome de mesa e chaveiros guardados pelo nome.
+// 4.1b: traços finos, letras embutidas, nome de mesa e chaveiros guardados pelo nome;
+// bloco 4.5: árvore de palavras (js/balcao/arvore-tela.js), escolhida no alto do formulário.
 // Digita o nome, escolhe a fonte, o tamanho, o furo e as cores, e sai o 3MF pronto para
 // o Bambu Studio (ou vai direto para a Oficina pela caixa de entrada).
 // O chaveiro é pequeno (alguns milhares de triângulos): tudo roda na própria página.
@@ -18,6 +19,7 @@ import { aparenciaDasPartes, faixasDasPartes } from '../base/projeto.js';
 import { FONTES, carregarFonte, fichaDaFonte } from '../base/fontes.js';
 import { gerarChaveiro, normalizar, ErroChaveiro } from './chaveiro.js';
 import { CHAVEIRO_PADRAO, SLOTS } from './padroes.js';
+import { criarTelaArvore } from './arvore-tela.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
@@ -32,6 +34,8 @@ const DICAS_ESTILO = {
   mesa: 'As letras ficam em pé, sobre um trilho, numa base deitada: para mesa, estante ou bolo.',
 };
 const ESPERA_MS = 120; // espera o dedo parar de digitar antes de refazer
+const CHAVE_PRODUTO = 'balcao-produto'; // em 'preferencias': o último produto aberto
+const PRODUTOS = ['chaveiro', 'arvore'];
 
 const estado = {
   visualizador: null,
@@ -42,7 +46,9 @@ const estado = {
   larguraMostrada: 0,
   estiloMostrado: null,
   guardados: [], // [{ chave, nome, receita, alterado }]
+  produto: 'chaveiro', // 'chaveiro' | 'arvore'
 };
+let telaArvore = null;
 
 // para os testes no navegador
 window.__balcao = estado;
@@ -160,7 +166,7 @@ function atualizarCampos() {
   $('rotulo-relevo').textContent = estilo === 'embutido' ? 'Fundo das letras embutidas' : 'Letras acima da base';
   $('dica-estilo').textContent = DICAS_ESTILO[estilo];
   const texto = f.elements.texto.value.trim();
-  document.querySelectorAll('.fonte').forEach((l) => {
+  $('fontes').querySelectorAll('.fonte').forEach((l) => {
     const ficha = fichaDaFonte(l.querySelector('input').value);
     l.querySelector('.amostra').textContent = texto || ficha.nome;
   });
@@ -254,7 +260,29 @@ function mostrarErro(texto) {
 }
 
 function ligarBotoes(sim) {
+  if (estado.produto === 'arvore') sim = !!(telaArvore && telaArvore.prontaParaExportar());
   document.querySelectorAll('[data-acao="exportar"], [data-acao="oficina"]').forEach((b) => { b.disabled = !sim || estado.ocupado; });
+}
+
+// --- produto (chaveiro ou árvore de palavras) -------------------------------------
+
+function trocarProduto(produto, { gravar = true } = {}) {
+  if (!PRODUTOS.includes(produto)) produto = 'chaveiro';
+  estado.produto = produto;
+  const arvore = produto === 'arvore';
+  $('form-chaveiro').hidden = arvore;
+  $('form-arvore').hidden = !arvore;
+  $('area-3d').hidden = arvore;
+  $('previa-arvore').hidden = !arvore;
+  const r = document.querySelector(`input[name="produto"][value="${produto}"]`);
+  if (r) r.checked = true;
+  document.title = arvore ? 'Árvore de palavras — Balcão' : 'Balcão — L.Y.K.E 3D';
+  if (gravar) armazenamento.gravar('preferencias', CHAVE_PRODUTO, produto).catch(() => {});
+  const hash = arvore ? '#arvore' : '';
+  if (location.hash !== hash) history.replaceState(null, '', `${location.pathname}${location.search}${hash}`);
+  if (arvore) telaArvore.ativar();
+  else telaArvore.desativar();
+  ligarBotoes(arvore || !!estado.resultado);
 }
 
 // --- exportar -------------------------------------------------------------------
@@ -287,6 +315,7 @@ async function gerar3mf() {
 
 async function exportar() {
   if (estado.ocupado) return;
+  if (estado.produto === 'arvore') return;
   estado.ocupado = true;
   ligarBotoes(false);
   try {
@@ -305,6 +334,7 @@ async function exportar() {
 
 async function abrirNaOficina() {
   if (estado.ocupado) return;
+  if (estado.produto === 'arvore') return;
   estado.ocupado = true;
   ligarBotoes(false);
   try {
@@ -404,6 +434,9 @@ async function iniciar() {
 
   const perfil = perfilEmUso(medirCapacidade(), 'auto');
   estado.visualizador = new Visualizador($('area-3d'), perfil);
+  telaArvore = criarTelaArvore();
+  await telaArvore.iniciar();
+  document.querySelectorAll('input[name="produto"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) trocarProduto(r.value); }));
 
   const form = $('form-chaveiro');
   form.addEventListener('input', () => { atualizarCampos(); pedirPrevia(); });
@@ -436,7 +469,9 @@ async function iniciar() {
 
   carregarGuardados().catch((e) => console.warn('Guardados não lidos:', e));
   await carregarBibliotecas();
+  const pedido = location.hash === '#arvore' ? 'arvore' : await armazenamento.ler('preferencias', CHAVE_PRODUTO, 'chaveiro').catch(() => 'chaveiro');
   await pedirPrevia(true);
+  trocarProduto(pedido, { gravar: false });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker não registrado:', e));
   }

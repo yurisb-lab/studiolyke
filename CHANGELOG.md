@@ -1,5 +1,30 @@
 # Mudanças
 
+## Balcão v0.0.6 — Etapa 4.5b: palavras nos galhos (17/12/2026)
+
+- **Palavras na árvore.** Uma por linha (até 16), em dois tipos: **Valores** (a primeira palavra sai um pouco maior) e **Família** (os nomes, todos do mesmo tamanho). Trocar o tipo troca o texto de exemplo, se ele ainda não foi mexido.
+- **Cada palavra senta num galho próprio**: o galho nasce de um galho da árvore, sobe em arco, passa por baixo das letras e afina até a ponta, soltando galhinhos com folhas por baixo. As letras acompanham a curva do galho. Os galhos que passariam pelas letras são podados e a árvore volta a crescer em volta delas.
+- **Fonte** (as 12 fontes livres do chaveiro, com a primeira palavra de amostra), **tamanho das palavras** (50 a 170 %) e, nos ajustes finos, **inclinação** (0 a 45°; 0 = todas retas) e **Engrossar traços finos das letras**.
+- Cedilha e pernas de g, j, p, q, y aparecem (o galho ganha um vão em volta delas); acentos e pingos ficam presos por uma perninha.
+- **Avisos:** palavra que não coube (com o que fazer) e letra com traço mais fino que o mínimo para o bico de 0,4 mm (com o tamanho em % que resolve, ou a largura, ou outra fonte).
+- **A árvore ficou mais natural** (pedidos do Yuri ao ver as prévias):
+  - copa redonda;
+  - tronco firme, e os galhos que sobem dele começam grossos e vão afinando com a altura;
+  - galhos com curvas, sem trechos retos;
+  - folhas menos amontoadas.
+- A prévia mostra quantas palavras entraram e a altura da menor. Em 240 mm de largura a copa fica um pouco achatada para caber na mesa da A1 (até 250 mm de altura).
+- Testes novos: palavras nas três folhagens, família, fonte fina com e sem engrossar, largura pequena, sem inclinação, acentos e cedilha, aviso do que não coube; no navegador, tipo Família, nomes digitados, trocar a fonte e reabrir com as mesmas palavras (PC de 4 GB e S23 Ultra).
+
+## Balcão v0.0.5 — Etapa 4.5a: árvore de palavras, a árvore natural (17/12/2026)
+
+- **Novo no Balcão: Árvore de palavras.** No alto do formulário, escolha **Chaveiro** ou **Árvore de palavras** (o Balcão lembra qual foi a última; `balcao.html#arvore` abre direto na árvore).
+- A árvore **cresce como uma de verdade**: o tronco sobe do chão e os galhos vão crescendo na direção da luz, se dividindo e afinando até as pontas. Folhas nas pontas, ao longo dos galhos finos e em raminhos curtos, pela copa toda (como as árvores da vida de MDF).
+- **Folhagem leve, média ou cheia** e o botão **Outra variação**: cada variação é uma árvore diferente com os mesmos ajustes; o número dela fica guardado e a mesma variação sai sempre igual.
+- **Largura** de 80 a 240 mm (a largura da peça pronta). Nos ajustes finos, o **traço mínimo** (padrão 1,2 mm = 3 linhas do bico 0,4): o galho mais fino tem 1,5 vez isso.
+- **Sempre uma peça só**, com o pé do tronco alargado e o chão reto para ficar de pé. A prévia mostra as medidas e "✓ peça única".
+- A última árvore volta igual ao reabrir o Balcão. As palavras (4.5b) e o 3MF com a base (4.5c) vêm nas próximas etapas.
+- Testes novos em `arvore.test.mjs` (peça única, largura, chão reto, traço mínimo, mesma variação igual, nas três folhagens) e no navegador ("árvore de palavras", no PC de 4 GB e no S23 Ultra).
+
 ## v0.1.32 — Etapa 2.7: Fatia de teste da emenda (17/12/2026)
 
 - **Novo botão "Fatia de teste"** em cada emenda do mapa de montagem (depois do "Caber na A1" ou do "Dividir automático"). Em vez de imprimir a peça inteira para testar o encaixe, o app monta **duas pecinhas**, uma de cada lado da emenda, com:

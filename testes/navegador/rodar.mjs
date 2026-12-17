@@ -838,7 +838,7 @@ async function principal() {
       confere(/× 4 mm/.test(b.rotulo) && b.medidas.largura > 30, `digitar o nome refaz a prévia (${b.rotulo})`);
       // comprimento total: 70 mm
       await pagina.click('label:has(input[name="medida"][value="largura"])');
-      await pagina.fill('input[name="largura"]', '70');
+      await pagina.fill('#form-chaveiro input[name="largura"]', '70');
       await pagina.waitForFunction(() => window.__balcao.resultado && Math.abs(window.__balcao.resultado.medidas.largura - 70) < 1 && !window.__balcao.calculando, null, { timeout: 30000 });
       b = await lerB();
       confere(Math.abs(b.medidas.largura - 70) < 1, `medida pelo comprimento: ${b.medidas.largura.toFixed(1)} mm (pedido 70)`);
@@ -904,11 +904,11 @@ async function principal() {
         await pagina.click('label:has(input[name="estilo"][value="relevo"])');
         await pagina.fill('#campo-texto', 'João Lúcia Ágata');
         await pagina.click('#fontes .fonte:nth-child(3)'); // Kaushan Script
-        await pagina.fill('input[name="altura"]', '8');
+        await pagina.fill('#form-chaveiro input[name="altura"]', '8');
         await esperarR('r.receita.fonte === "kaushan" && r.receita.altura === 8 && r.receita.estilo === "relevo" && r.receita.texto === "João Lúcia Ágata"');
         const avisoFino = await pagina.textContent('#avisos-chaveiro');
         confere(await pagina.isVisible('#avisos-chaveiro') && /falhadas/.test(avisoFino), 'letra cursiva pequena: avisa do traço fino para o bico de 0,4');
-        await pagina.click('label.caixa-marcar');
+        await pagina.click('#form-chaveiro label.caixa-marcar');
         await esperarR('r.receita.engrossar === true');
         t = await pagina.textContent('#medidas');
         confere(!(/falhadas/.test(await pagina.textContent('#avisos-chaveiro'))) && /engrossado/.test(t), `"Engrossar traços finos" tira o aviso (${t.split(' · ').pop()})`);
@@ -951,9 +951,9 @@ async function principal() {
       confere(await visivelNaTela(cel.pagina, '#area-3d') && await visivelNaTela(cel.pagina, '.barra-inferior [data-acao="exportar"]'), 'S23 Ultra: prévia em cima e o botão Exportar embaixo');
       await cel.pagina.locator('[data-acao="guardar"]').tap();
       await cel.pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
-      await cel.pagina.locator('details.finos summary').tap();
+      await cel.pagina.locator('#form-chaveiro details.finos summary').tap();
       const pequenosB = [];
-      for (const sel of ['#fontes', 'label.caixa-marcar', '#secao-furo', 'details.finos', '.guardados']) {
+      for (const sel of ['#fontes', '#form-chaveiro label.caixa-marcar', '#secao-furo', '#form-chaveiro details.finos', '.guardados']) {
         await cel.pagina.locator(sel).scrollIntoViewIfNeeded();
         pequenosB.push(...await alvosPequenos(cel.pagina));
       }
@@ -966,6 +966,90 @@ async function principal() {
       await cel.pagina.locator('#botao-apps').tap();
       await cel.pagina.waitForFunction(() => document.querySelector('.cartoes'), null, { timeout: 30000 });
       confere(true, 'S23 Ultra: botão Apps volta à tela inicial');
+      confere(cel.erros.length === 0, 'sem erros no console (S23)', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
+    // ---------------- Balcão: árvore de palavras (bloco 4.5) ----------------
+    console.log('\n[árvore de palavras]');
+    if (rodar('árvore')) {
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, 'balcao.html');
+      const esperarA = (cond = 'true', arg = null) => pagina.waitForFunction(([c, a]) => {
+        const e = window.__arvore;
+        return e && !e.calculando && e.resultado && new Function('r', 'a', `return ${c}`)(e.resultado, a);
+      }, [cond, arg], { timeout: 60000 });
+      const lerA = () => pagina.evaluate(() => {
+        const e = window.__arvore, r = e.resultado;
+        return { receita: r.receita, info: r.info, medidas: r.medidas, avisos: r.avisos, ms: e.ms, d: document.getElementById('caminho-arvore').getAttribute('d').length, rotulo: document.getElementById('medidas-arvore').textContent };
+      });
+      await pagina.click('label:has(input[name="produto"][value="arvore"])');
+      await esperarA();
+      let a = await lerA();
+      confere(await pagina.isVisible('#previa-arvore') && await pagina.isHidden('#area-3d') && await pagina.isHidden('#form-chaveiro'), 'escolher "Árvore de palavras" troca o formulário e a prévia');
+      confere(a.info.pecas === 1 && a.d > 1000 && /peça única/.test(a.rotulo), `a árvore aparece numa peça única (${a.rotulo}, ${Math.round(a.ms)} ms)`);
+      confere(a.info.folhas > 60 && a.info.galhos > 200, `galhos e folhas (${a.info.galhos} galhos, ${a.info.folhas} folhas)`);
+      const s0 = a.receita.semente, d0 = a.d;
+      await pagina.click('[data-arvore="variacao"]');
+      await esperarA('r.receita.semente === a', s0 + 1);
+      a = await lerA();
+      confere(a.d !== d0 && a.info.pecas === 1 && /Variação 2/.test(await pagina.textContent('#numero-variacao')), 'outra variação: outra árvore, também numa peça só');
+      await pagina.click('label:has(input[name="densidade"][value="cheia"])');
+      await esperarA('r.receita.densidade === "cheia"');
+      const cheia = await lerA();
+      await pagina.click('label:has(input[name="densidade"][value="leve"])');
+      await esperarA('r.receita.densidade === "leve"');
+      const leve = await lerA();
+      confere(cheia.info.folhas > leve.info.folhas * 1.15, `folhagem cheia tem mais folhas que a leve (${cheia.info.folhas} e ${leve.info.folhas})`);
+      // palavras (4.5b)
+      confere(leve.info.palavras === 7 && leve.info.naoCouberam.length === 0 && /7 palavras/.test(leve.rotulo), `as 7 palavras do exemplo sentam nos galhos (${leve.rotulo})`);
+      await pagina.click('label:has(input[name="modo"][value="familia"])');
+      await esperarA('r.receita.modo === "familia"');
+      a = await lerA();
+      confere(/^Ana\nJoão/.test(await pagina.inputValue('#campo-palavras')) && a.info.palavras === 6 && a.info.pecas === 1, `"Família" troca o exemplo pelos nomes (${a.info.palavras} nomes)`);
+      await pagina.fill('#campo-palavras', 'Yuri\nLYKE\nConceição');
+      await esperarA('r.receita.palavras === a', 'Yuri\nLYKE\nConceição');
+      a = await lerA();
+      confere(a.info.palavras === 3 && a.info.pecas === 1 && a.avisos.length === 0, `nomes digitados entram na árvore (${a.rotulo})`);
+      confere(await pagina.textContent('#fontes-arvore .fonte:first-child .amostra') === 'Yuri', 'as fontes mostram o primeiro nome');
+      await pagina.click('#fontes-arvore label:has(input[value="titanone"])');
+      await esperarA('r.receita.fonte === "titanone"');
+      a = await lerA();
+      confere(a.info.palavras === 3 && a.info.pecas === 1, 'trocar a fonte refaz as palavras');
+      confere(await pagina.inputValue('#form-chaveiro input[name="texto"]') !== 'Yuri', 'o nome do chaveiro não muda com a árvore');
+      await pagina.fill('#form-arvore input[name="largura"]', '150');
+      await esperarA('r.receita.largura === 150');
+      a = await lerA();
+      confere(Math.abs(a.medidas.largura - 150) < 15, `largura de 150 mm (${a.medidas.largura.toFixed(1)} mm)`);
+      await pagina.screenshot({ path: join(RESULTADOS, 'arvore-pc.png') });
+      // reabrir: volta na árvore, na mesma variação
+      await pagina.waitForTimeout(500);
+      await pagina.reload();
+      await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
+      await esperarA();
+      const b = await lerA();
+      confere(b.receita.semente === a.receita.semente && b.receita.largura === 150 && b.receita.fonte === 'titanone' && b.d === a.d && await pagina.inputValue('#campo-palavras') === 'Yuri\nLYKE\nConceição' && await pagina.isVisible('#form-arvore'), 'reabrir o Balcão volta na mesma árvore, com as mesmas palavras');
+      // o chaveiro continua lá
+      await pagina.click('label:has(input[name="produto"][value="chaveiro"])');
+      await pagina.waitForFunction(() => window.__balcao.resultado && !window.__balcao.calculando);
+      confere(await pagina.isVisible('#area-3d') && await pagina.isHidden('#form-arvore'), 'voltar para o chaveiro');
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+
+      const cel = await abrirApp(navegador, base, APARELHOS.s23, 'balcao.html#arvore');
+      await cel.pagina.waitForFunction(() => window.__arvore && window.__arvore.resultado && !window.__arvore.calculando, null, { timeout: 60000 });
+      const larg = await cel.pagina.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+      confere(larg[0] <= larg[1], 'S23 Ultra: sem rolar para o lado', JSON.stringify(larg));
+      confere(await visivelNaTela(cel.pagina, '#previa-arvore'), 'S23 Ultra: a árvore aparece em cima');
+      await cel.pagina.locator('#form-arvore details summary').tap();
+      const pequenos = [];
+      for (const sel of ['.seletor-produto', '#form-arvore .segmentos >> nth=0', '#campo-palavras', '#fontes-arvore', '#form-arvore .linha-variacao', '#form-arvore details']) {
+        await cel.pagina.locator(sel).scrollIntoViewIfNeeded();
+        pequenos.push(...await alvosPequenos(cel.pagina));
+      }
+      confere(pequenos.length === 0, 'S23 Ultra: alvos de toque com 44 px ou mais', [...new Set(pequenos)].join(', '));
+      await cel.pagina.locator('[data-arvore="variacao"]').tap();
+      await cel.pagina.waitForFunction(() => window.__arvore.resultado && window.__arvore.resultado.receita.semente === 2 && !window.__arvore.calculando, null, { timeout: 60000 });
+      await cel.pagina.screenshot({ path: join(RESULTADOS, 'arvore-s23.png') });
       confere(cel.erros.length === 0, 'sem erros no console (S23)', cel.erros.join(' | '));
       await cel.contexto.close();
     }

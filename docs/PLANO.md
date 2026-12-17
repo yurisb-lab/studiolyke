@@ -190,6 +190,7 @@ Treze módulos, ligados pelo histórico e pelo sistema de seleção, repartidos 
 - Organizadores de gaveta, caixas com tampa deslizante ou de encaixe, divisórias, etiqueta em relevo, expositores para a feira.
 - **Caixa de coração "eu te amo"** (porta-bombom) com tampa de letras em relevo, versão própria com frase ou nome (ideia de 26/11/2026).
 - **Casa térrea e sobrado com medidas ajustáveis** (como o prédio paramétrico da skill fachadas-lyke): corpo em pé numa cor, telhado e janelas encaixados em outra, sem troca de cor camada a camada.
+- **Árvore de palavras** (arte vazada, pedida pelo Yuri em 17/12/2026; bloco 4.5): árvore da vida com galhos e folhas naturais, palavras e nomes da família pendurados nos galhos, copa solta ou com aro, coração no tronco, nome na base; peça única, impressa deitada, com base de encaixe justo.
 
 ### 8. Personagens — Oficina
 
@@ -280,7 +281,8 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 ### Onde estamos e próximo passo *(atualizado em 17/12/2026)*
 
-- **Última versão:** Oficina v0.1.32 e **Balcão v0.0.4**. **Etapa 2.7 (fatia de teste da emenda) feita** (17/12/2026, v0.1.32): é a última etapa programada da fase 2. **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra: dividir o arco ou o smile aumentado, tocar em "Fatia de teste" numa emenda do mapa de montagem, abrir, exportar, **imprimir e colar** as duas fatias. Se encaixar e ficar alinhado, a fase 2 fecha e o app passa para **v0.2**. Antes: **Correção v0.1.28** (17/12/2026, achada na conferência do Yuri): o 3MF de modelos que não vieram do Bambu (placa de teste, STL, OBJ, GLB) sai com a configuração da A1 (antes o Bambu abria "só a geometria", com as peças fora da placa); e separar uma região da cor da própria peça pergunta o filamento da camada (antes ia sozinha para o 1, o preto). **Falta o Yuri conferir:** exportar a placa de teste e abrir no Bambu Studio sem o aviso laranja e com as peças na placa 1; separar o sorriso branco do smile azul e branco e escolher a cor.
+- **Árvore de palavras (bloco 4.5), em andamento:** 4.5a (Balcão v0.0.5) e **4.5b (Balcão v0.0.6, palavras nos galhos)** feitas em 17/12/2026. **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra: Balcão → Árvore de palavras, digitar nomes, trocar Valores/Família, fonte, tamanho, folhagem e variação, ver os avisos. **Próximo: 4.5c** (aro, coração, nome na base, base de encaixe e 3MF), só quando ele pedir.
+- **Última versão:** Oficina v0.1.32 e **Balcão v0.0.6**. **Etapa 2.7 (fatia de teste da emenda) feita** (17/12/2026, v0.1.32): é a última etapa programada da fase 2. **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra: dividir o arco ou o smile aumentado, tocar em "Fatia de teste" numa emenda do mapa de montagem, abrir, exportar, **imprimir e colar** as duas fatias. Se encaixar e ficar alinhado, a fase 2 fecha e o app passa para **v0.2**. Antes: **Correção v0.1.28** (17/12/2026, achada na conferência do Yuri): o 3MF de modelos que não vieram do Bambu (placa de teste, STL, OBJ, GLB) sai com a configuração da A1 (antes o Bambu abria "só a geometria", com as peças fora da placa); e separar uma região da cor da própria peça pergunta o filamento da camada (antes ia sozinha para o 1, o preto). **Falta o Yuri conferir:** exportar a placa de teste e abrir no Bambu Studio sem o aviso laranja e com as peças na placa 1; separar o sorriso branco do smile azul e branco e escolher a cor.
 - **Conferência do Yuri em 17/12/2026 (roteiro de testes):** parte 1 toda ok (tela inicial e 4 cartões, tema claro/escuro guardado, smile e arco abrindo, gestos, Apps e "Continuar de onde parou", app instalado abrindo sem internet); parte 2 ok (varinha no olho, pincel, desfazer/refazer; falta a S Pen); "Sugerir cortes" no smile azul e branco ok (as duas pernas acima dos tênis e um pulso). Faltam as partes 3 a 7 do roteiro (corte e conectores, Caber na A1, Bambu Studio, Balcão e impressões). **Bloco 2.4 completo** (2.4a dividir para caber na A1 e 2.4b numeração das partes, 17/12/2026); esperando a conferência do Yuri e o PR. **Bloco 1.13 (visual novo e modo claro) completo** (1.13a modo claro e 1.13b visual novo, 16/12/2026), pedido pelo Yuri antes da etapa 2.4; esperando a conferência dele e o PR. **Blocos 2.1, 2.2 e 2.3 completos** (o 2.3 juntado no PR #22). Feitos: fase 1, blocos 1.10 (arrumar a mesa), 1.11 (consertar malha) e 1.12 (arrumação em apps, PR #17 juntado em 16/12/2026). **Bloco 4.1 (chaveiro com nome no Balcão) adiantado a pedido do Yuri e feito** (4.1a e 4.1b).
 - **Falta o Yuri conferir o bloco 1.13** no PC de 4 GB e no S23 Ultra: tudo abre claro, o sol troca para o escuro e volta igual ao reabrir, a letra nova aparece (também sem internet, com o app instalado), o carimbo da peça no canto, e cortar, selecionar, pintar e exportar funcionando como antes.
 - **Falta o Yuri conferir o bloco 2.3** no PC de 4 GB e no S23 Ultra (com a S Pen): sugerir cortes no smile e no arco, marcar várias e cortar, pincel (B, tamanho, pressão, círculo), "Separar isto" numa perna ou braço, só esse contorno cortado, desfazer.
@@ -483,6 +485,33 @@ Pronto quando: um modelo GLB texturizado sai pintado em 4 cores e o otimizador m
 6. Estúdio básico: PNG transparente, luz, cores do 3MF, marca d'água, formatos do Instagram, prova digital.
 
 Pronto quando: 10 nomes saem numa placa com preço e prova, uma placa de versículo nova sai do modelo da casa sem usar IA, e um animal low poly sai em 3 cores.
+
+### Bloco 4.5 — Árvore de palavras (Balcão; pedido pelo Yuri em 17/12/2026)
+
+Gerador de **arte vazada** como as árvores da vida de MDF: a árvore com galhos ramificados e folhas em todos os ramos, as palavras e os nomes espalhados pela copa, pendurados ou apoiados nos galhos, tudo numa **peça única**, personalizada por cliente. Fica **dentro do Balcão**, com um seletor no alto do formulário ("Chaveiro | Árvore de palavras"). Uma primeira versão feita no chat (`arvore-de-palavras.html`, um arquivo só) desenhava num quadro de pixels, juntava as palavras no centro e ligava as peças soltas com pontes; serviu só de ponto de partida. Na nova, tudo é desenhado em contornos exatos (Clipper2) e a árvore cresce por **colonização de espaço** (código próprio).
+
+Decisões do Yuri (17/12/2026): árvore no **filamento 1 (preto)** e base no **filamento 4 (branco)**; **traço mínimo de 1,2 mm** (3 linhas do bico 0,4), com opção de mudar no app; **preenchimento em grade** (nunca lightning) e **sem suporte**; espessura padrão de 4 mm na impressão. **Laser fica para depois:** o Yuri não corta a laser hoje. Se um dia entrar, é só exportar o mesmo contorno em SVG (o desenho já é vetorial) e usar traço mínimo de ~1,5 mm e espessura de 3 mm (MDF fino quebra).
+
+1. **Etapas:**
+   - [x] **4.5a Árvore natural** (Balcão v0.0.5). *Feito em 17/12/2026:* `js/balcao/arvore.js` (o desenho) e `js/balcao/arvore-tela.js` (a tela). A copa é uma oval de borda ondulada com "pontos de luz" espalhados por igual; o tronco sobe do chão e os galhos crescem passo a passo na direção da luz mais perto, dividindo-se sozinhos; a grossura de cada galho vem de quantas pontas ele segura (a ponta tem 1,5 × o traço mínimo); folhas em amêndoa nas pontas, ao longo dos galhos finos e em raminhos curtos, sem se amontoar; pé do tronco alargado com o chão reto. Tudo vira uma forma só, com os cantinhos entre galhos arredondados e os vãos estreitos demais fechados; pedaço solto é ligado por um galhinho ou sai. Folhagem **leve, média ou cheia**, **Outra variação** (o número da variação fica na receita: a mesma receita sai igual), largura exata da peça (80 a 240 mm), traço mínimo nos ajustes finos. Prévia plana no palco, refeita a cada mudança; a última árvore volta ao reabrir.
+   - [x] **4.5b Palavras nos galhos** (Balcão v0.0.6). *Feito em 17/12/2026:*
+     - **Palavras:** modos **Valores** (a primeira maior) e **Família** (mesmo tamanho), uma por linha (até 16); fonte (as 12 livres), tamanho (%), inclinação máxima e "Engrossar traços finos".
+     - **Palavra num galho próprio:** a árvore cresce livre primeiro; cada palavra ganha um lugar espalhado pela copa, sem galho grosso por trás, e um galho que nasce de um galho da árvore, sobe em arco (nunca em barriga, que parece varal), passa por baixo das letras e afina até a ponta, com galhinhos e folhas por baixo. Cada letra senta no galho, girada pela curva.
+     - **Poda e rebrota:** os galhos que passariam pelas letras são podados e os vãos voltam a crescer em volta delas. Cedilha e descendentes ganham um vão no galho; acentos, uma perninha.
+     - **Avisos:** palavra que não coube; letra fina para o bico de 0,4 mm.
+     - **Forma da árvore**, ajustada com o Yuri vendo as prévias:
+       - copa redonda (com uma volta de pontos de luz perto da borda);
+       - ondulação suave na árvore toda;
+       - grossura pela regra das áreas (expoente 2), com galhos grossos que afinam com a altura;
+       - folhas mais espaçadas.
+     - **Ficou de fora:** o estilo "pendurada" (palavra pendurada por raminhos) não foi feito. Todas as palavras ficam apoiadas no galho.
+     - **Tentativas descartadas:**
+       - um crescimento "ramificado" (galhos-mestres em leque, como as fotos de referência de MDF e do aro): o Yuri achou horrível e pediu para voltar;
+       - a opção **folhas ao vento** (folhas curvadas, pendendo para um lado): em duas versões não ficou bonita, e o Yuri pediu para voltar às folhas normais. Se ele quiser de novo, pedir uma foto de referência antes.
+   - [ ] **4.5c Aro, coração e 3MF** (Balcão v0.0.7). Copa solta ou com **aro redondo**, **coração vazado no tronco**, passarinhos opcionais, **nome na base**; base com **encaixe justo** pela folga do perfil; prévia 3D; 3MF com árvore e base para a A1 (PLA, sem suporte, preenchimento em grade).
+   - *4.5d Pedidos guardados (cliente, palavras, layout): fica para quando o Google Drive entrar (decidido com o Yuri em 17/12/2026).*
+
+Pronto quando: uma árvore com os nomes de uma família sai numa peça só, com nenhum nome pequeno demais, e imprime deitada na A1 sem suporte, encaixando justa na base.
 
 ### Fases 5 a 8
 
