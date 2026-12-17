@@ -29,6 +29,17 @@
 //              refeito com estes objetos já no tamanho novo (em volta do centro de baixo
 //              deles juntos; os planos vão junto). Assim os conectores saem no tamanho
 //              certo e a folga não muda. A lista "conectores" já está no tamanho novo.
+//   caber:     (opcional, "Caber na A1" da etapa 2.4a) { deitadas }: divisão para caber na
+//              mesa. Cada plano pode ter "ponto" ([x, y, z], de dentro do pedaço que ele
+//              corta): o plano corta só o pedaço (dos objetos da receita) que tem o ponto,
+//              assim um corte pode valer só para uma das metades do corte anterior. Depois
+//              de cada plano, as cascas soltas de cada parte viram partes separadas (as
+//              duas pernas de um arco). No fim, cada parte deita do jeito mais firme e baixo
+//              que cabe na mesa (pela face cortada, pela face de baixo, girada na diagonal se
+//              precisar), ganha o número da ordem de montagem ("Arco · 1", de baixo para
+//              cima e da esquerda para a direita) e a placa é arrumada (o que não couber vai
+//              para placa nova). caber.jeitos: [{ ponto, baixo }] (do planejador): o lado
+//              que vai para a mesa de cada parte (a que tem o ponto) entra nas opções.
 // Operação pesada: roda no worker, sem volta rápida; o histórico guarda a receita.
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
@@ -44,6 +55,10 @@ import { multiplicar } from '../../base/io/3mf.js';
 import { biblioteca } from '../../base/bibliotecas.js';
 import { IMPRESSORA } from '../../config.js';
 import { planoDe, caixaDeObjetos, nomeDoPlano } from '../nucleo/corte.js';
+import { jeitoDeCaber, casco2d, cabeNoQuadrado, ladoUtil, ordemDeMontagem } from '../nucleo/divisao.js';
+import { cascas, reordenarTriangulos } from '../../base/mesa/organizar.js';
+import { cabeLivre, novaPlaca, colocarNaPlaca } from '../../base/mesa/placas.js';
+import { levarParaPlaca, deslocarObjeto } from '../../base/placas.js';
 
 export { nomeDoPlano };
 import { ErroRecorte, novoTrabalho, coord, criarVertice, triangulosDaParte, rotacaoParaBaixo } from './recortar.js';
@@ -52,6 +67,7 @@ import { normalizarConector, paraReceita } from '../nucleo/encaixes.js';
 
 import { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO, BISCOITO_PADRAO } from '../padroes.js';
 import { FICHAS } from '../fichas.js';
+import { gravarEmendas } from './numeros-emenda.js';
 
 export { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO, BISCOITO_PADRAO };
 export { medidasDoBiscoito } from './conectores.js';
@@ -126,10 +142,22 @@ export function cortarComPlanos(malha, p) {
     const q = p.limite.ponto.map(Number);
     limite = { ponto: escala ? q.map((x, e) => centro[e] + escala.fator * (x - centro[e])) : q, lado: p.limite.lado || 1 };
   }
+  const caber = p.caber && !p.descartar ? p.caber : null;
+  let semPedaco = 0;
   planos.forEach((plano, ip) => {
+    // "Caber na A1" (2.4a): o plano corta só o pedaço que tem o ponto
+    let alvoDoPlano = (o) => !alvo || alvo.has(o._origem);
+    const ponto = p.planos[ip].ponto;
+    if (ponto) {
+      const q = escala ? ponto.map((x, e) => centro[e] + escala.fator * (x - centro[e])) : ponto.map(Number);
+      const k = objetoDoPonto(m, q, alvo);
+      const escolhido = k >= 0 ? m.objetos[k] : null;
+      if (!escolhido) semPedaco++;
+      alvoDoPlano = (o) => o === escolhido;
+    }
     const r = cortarMalha(m, plano, {
       limite,
-      alvo: (o) => !alvo || alvo.has(o._origem),
+      alvo: alvoDoPlano,
       conector: manuais ? null : biscoito || pino ? { biscoito, pino } : null,
       manuais: manuais ? manuais.filter((c) => c.plano === ip) : null,
       descartar: p.descartar || null,
@@ -139,7 +167,9 @@ export function cortarComPlanos(malha, p) {
     for (const a of r.avisos) if (!avisos.includes(a)) avisos.push(a);
     resultados.push(r);
     painel.planos.push({ origem: [...plano.origem], normal: [...plano.n], regioes: r.regioes });
+    if (caber && r.cortados) separarCascas(m);
   });
+  if (semPedaco) avisos.push(`${semPedaco === 1 ? 'Um corte não achou' : `${semPedaco} cortes não acharam`} o pedaço dele e ficou de fora. Confira as partes.`);
   if (manuais) {
     for (const c of manuais) {
       if (c.plano >= planos.length) c.motivo = 'fora';
@@ -154,7 +184,13 @@ export function cortarComPlanos(malha, p) {
   }
   if (!cortados) throw new ErroRecorte('O plano não atravessa a peça: não há nada para cortar. Mova o plano para dentro dela.');
   const saida = { grupos: [], objetos: [] };
-  const pecas = posicionar(m, posicao, caixasOrig, nomesOrig, planos, p.descartar ? null : 'nomear', saida);
+  const dicas = caber && Array.isArray(caber.jeitos) ? caber.jeitos.filter((j) => j && j.ponto && j.baixo).map((j) => ({
+    ponto: escala ? j.ponto.map((x, e) => centro[e] + escala.fator * (x - centro[e])) : j.ponto.map(Number),
+    baixo: j.baixo.map(Number),
+  })) : [];
+  const pecas = caber
+    ? posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avisos, dicas, conectores)
+    : posicionar(m, posicao, caixasOrig, nomesOrig, planos, p.descartar ? null : 'nomear', saida);
   // o que o app precisa para mudar o tamanho depois (2.1c): quais objetos foram cortados
   // (antes do corte), em volta de que ponto, e quais objetos saíram do corte
   painel.objetos = escala ? [...escala.objetos] : saida.grupos;
@@ -167,7 +203,9 @@ export function cortarComPlanos(malha, p) {
   if (manuais) { /* já avisou */ } else if (biscoito && !conectores.length) avisos.push('Não coube nenhum biscoito nem pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do encaixe).');
   else if (pino && !conectores.length) avisos.push('Não coube nenhum pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do furo).');
   const pinos = conectores.filter((c) => c.tipo === 'pino').length;
-  return { pecas, pinos, biscoitos: conectores.length - pinos, conectores, avisos, painel };
+  const r = { pecas, pinos, biscoitos: conectores.length - pinos, conectores, avisos, painel };
+  if (saida.emendas) r.emendas = saida.emendas;
+  return r;
 }
 
 // ---------------------------------------------------------------------------
@@ -1036,5 +1074,395 @@ function posicionar(m, posicao, caixasOrig, nomesOrig, planos, nomear, saida = n
     saida.objetos = [...grupos.values()].flat().sort((a, b) => a - b);
   }
   for (const o of m.objetos) { delete o._origem; delete o._cortado; delete o._solto; delete o._v0; delete o._v1; }
+  return info;
+}
+
+// ---------------------------------------------------------------------------
+// "Caber na A1" (etapa 2.4a): pedaço de cada plano, cascas soltas, deitar e numerar
+
+/** Caixa dos vértices dos triângulos do objeto. */
+function caixaDosTriangulos(m, o) {
+  const p = m.posicoes, idx = m.indices;
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let k = o.primeiroTriangulo * 3, fim = (o.primeiroTriangulo + o.numTriangulos) * 3; k < fim; k++) {
+    const v = idx[k] * 3;
+    for (let e = 0; e < 3; e++) { const x = p[v + e]; if (x < lo[e]) lo[e] = x; if (x > hi[e]) hi[e] = x; }
+  }
+  return { min: lo, max: hi };
+}
+
+/** Volume (mm³) da malha fechada do objeto. */
+function volumeDoObjeto(m, o) {
+  const p = m.posicoes, idx = m.indices;
+  let v = 0;
+  for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+    const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
+    v += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1])
+      - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c])
+      + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]);
+  }
+  return Math.abs(v) / 6;
+}
+
+/** O ponto está dentro da malha fechada do objeto? (raio para +X, conta as travessias) */
+function pontoNoObjeto(m, o, q) {
+  const p = m.posicoes, idx = m.indices;
+  // um tiquinho fora da grade, para o raio não passar bem por uma aresta
+  const y = q[1] + 1.3e-4, z = q[2] + 2.7e-4;
+  let n = 0;
+  for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+    const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
+    const ya = p[a + 1] - y, za = p[a + 2] - z, yb = p[b + 1] - y, zb = p[b + 2] - z, yc = p[c + 1] - y, zc = p[c + 2] - z;
+    const s1 = ya * zb - za * yb, s2 = yb * zc - zb * yc, s3 = yc * za - zc * ya;
+    if (!((s1 > 0 && s2 > 0 && s3 > 0) || (s1 < 0 && s2 < 0 && s3 < 0))) continue;
+    const w = s1 + s2 + s3;
+    const x = (p[c] * s1 + p[a] * s2 + p[b] * s3) / w;
+    if (x > q[0]) n++;
+  }
+  return n % 2 === 1;
+}
+
+/**
+ * Objeto (que saiu dos objetos da receita) que tem o ponto q: o único cuja caixa tem o
+ * ponto, ou, se houver mais de um, o que tem o ponto dentro da malha; senão o mais perto.
+ * −1 se nenhum estiver perto (5 mm).
+ */
+function objetoDoPonto(m, q, alvo) {
+  const cand = [];
+  m.objetos.forEach((o, k) => {
+    if (o._solto || (alvo && !alvo.has(o._origem)) || !o.numTriangulos) return;
+    const c = caixaDosTriangulos(m, o);
+    let fora = 0;
+    for (let e = 0; e < 3; e++) fora = Math.max(fora, c.min[e] - q[e], q[e] - c.max[e]);
+    cand.push({ k, o, fora });
+  });
+  const dentro = cand.filter((c) => c.fora <= 0.5);
+  if (dentro.length === 1) return dentro[0].k;
+  for (const c of dentro) if (pontoNoObjeto(m, c.o, q)) return c.k;
+  // o mais perto de um vértice
+  let melhor = -1, dm = Infinity;
+  const p = m.posicoes, idx = m.indices;
+  for (const c of (dentro.length ? dentro : cand.filter((x) => x.fora < 5))) {
+    const o = c.o;
+    for (let k = o.primeiroTriangulo * 3, fim = (o.primeiroTriangulo + o.numTriangulos) * 3; k < fim; k++) {
+      const v = idx[k] * 3;
+      const d = (p[v] - q[0]) ** 2 + (p[v + 1] - q[1]) ** 2 + (p[v + 2] - q[2]) ** 2;
+      if (d < dm) { dm = d; melhor = c.k; }
+    }
+  }
+  return melhor;
+}
+
+/**
+ * Cada parte cortada com cascas soltas (as duas pernas de um arco depois de um corte
+ * deitado) vira uma parte para cada casca. Uma casca dentro da caixa de outra fica com
+ * ela (o olho dentro da cabeça). Triângulos e vértices de cada casca ficam juntos.
+ */
+function separarCascas(m) {
+  const nT = m.indices.length / 3;
+  const divisoes = [];
+  m.objetos.forEach((o, io) => {
+    if (!o._cortado || o._solto || o.partes.length !== 1) return;
+    const pt = o.partes[0];
+    if (pt.subtipo && pt.subtipo !== 'normal_part') return;
+    const grupos = cascas(m, o);
+    // muitas "cascas" = malha com pontos soltos (não costurada): não separa
+    if (grupos.length >= 2 && grupos.length <= 16) divisoes.push({ io, grupos });
+  });
+  if (!divisoes.length) return 0;
+  const ordem = new Uint32Array(nT);
+  for (let t = 0; t < nT; t++) ordem[t] = t;
+  for (const { io, grupos } of divisoes) {
+    let k = m.objetos[io].primeiroTriangulo;
+    for (const g of grupos) for (const t of g) ordem[k++] = t;
+  }
+  reordenarTriangulos(m, ordem);
+  const idx = m.indices, P = m.posicoes;
+  const porObjeto = new Map();
+  for (const { io, grupos } of divisoes) {
+    const o = m.objetos[io];
+    const v0 = o._v0, v1 = o._v1;
+    // vértices na ordem das cascas (cada casca com a própria faixa)
+    const mapa = new Int32Array(v1 - v0).fill(-1);
+    let prox = 0, t = o.primeiroTriangulo;
+    const faixas = [];
+    for (const g of grupos) {
+      const t0 = t, vIni = prox;
+      for (let i = 0; i < g.length; i++, t++) {
+        for (let e = 0; e < 3; e++) {
+          const v = idx[t * 3 + e];
+          if (v < v0 || v >= v1) throw new ErroRecorte('Não consegui separar as partes soltas do corte.');
+          if (mapa[v - v0] < 0) mapa[v - v0] = prox++;
+        }
+      }
+      faixas.push({ t0, n: g.length, v0: v0 + vIni, v1: v0 + prox });
+    }
+    for (let v = 0; v < v1 - v0; v++) if (mapa[v] < 0) mapa[v] = prox++; // sobras (sem triângulo)
+    const bloco = P.slice(v0 * 3, v1 * 3);
+    for (let v = 0; v < v1 - v0; v++) {
+      const nv = (v0 + mapa[v]) * 3;
+      P[nv] = bloco[v * 3]; P[nv + 1] = bloco[v * 3 + 1]; P[nv + 2] = bloco[v * 3 + 2];
+    }
+    for (let k = o.primeiroTriangulo * 3, fim = (o.primeiroTriangulo + o.numTriangulos) * 3; k < fim; k++) idx[k] = v0 + mapa[idx[k] - v0];
+    const pt = o.partes[0];
+    porObjeto.set(io, faixas.map((f) => ({
+      ...o,
+      primeiroTriangulo: f.t0,
+      numTriangulos: f.n,
+      matriz: o.matriz ? [...o.matriz] : null,
+      montagem: null,
+      config: (o.config || []).map((x) => [...x]),
+      partes: [{ ...pt, primeiroTriangulo: f.t0, numTriangulos: f.n, primeiroVertice: 0, numVertices: 0, config: (pt.config || []).map((x) => [...x]) }],
+      _v0: f.v0,
+      _v1: f.v1,
+    })));
+  }
+  const mapaObj = [];
+  const objetos = [];
+  m.objetos.forEach((o, io) => {
+    mapaObj[io] = [];
+    for (const x of porObjeto.get(io) || [o]) { mapaObj[io].push(objetos.length); objetos.push(x); }
+  });
+  m.objetos = objetos;
+  m.placas = m.placas.map((pl) => ({ ...pl, objetos: pl.objetos.flatMap((io) => mapaObj[io] || []).sort((a, b) => a - b) }));
+  return divisoes.length;
+}
+
+/** Produto de matrizes 3 × 3 (A · B). */
+const mult3 = (A, B) => A.map((l) => [0, 1, 2].map((j) => l[0] * B[0][j] + l[1] * B[1][j] + l[2] * B[2][j]));
+
+/**
+ * O jeito mais firme de a parte caber na mesa de lado L: as direções "para baixo"
+ * candidatas são as faces cortadas, a face de baixo e de cima, X, Y e as direções da
+ * parte. Fica a que deita a parte no lado largo, com mais apoio plano e mais baixa.
+ * Devolve null ou { R (giro, matriz de coluna), medidas: [x, y, z], diagonal, deitada, apoio }.
+ */
+const DIRECOES_EXTRA = (() => {
+  // as 13 direções do cubo (faces, arestas e cantos), com os dois sentidos
+  const r = [];
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) if (x || y || z) r.push([x, y, z]);
+  return r;
+})();
+
+function melhorJeito(m, o, planos, L, dica = null) {
+  const p = m.posicoes, idx = m.indices;
+  const nv = o._v1 - o._v0;
+  if (nv <= 0) return null;
+  const pts = p.subarray ? Float64Array.from(p.subarray(o._v0 * 3, o._v1 * 3)) : Float64Array.from(p.slice(o._v0 * 3, o._v1 * 3));
+  const lista = [];
+  for (const pl of planos) {
+    for (const s of [1, -1]) {
+      const nn = [pl.n[0] * s, pl.n[1] * s, pl.n[2] * s];
+      if (areaNoPlano(m, o, pl, nn) > 0.5) lista.push(nn);
+    }
+  }
+  if (dica) lista.push(dica, dica.map((x) => -x));
+  lista.push([0, 0, -1], [0, 0, 1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]);
+  const j0 = jeitoDeCaber(pts, L); // traz as direções da própria parte, se ela couber
+  if (j0) lista.push(j0.baixo, j0.baixo.map((x) => -x));
+  lista.push(...DIRECOES_EXTRA);
+  const dirs = [];
+  for (const d of lista) {
+    const l = Math.hypot(d[0], d[1], d[2]);
+    const n = [d[0] / l, d[1] / l, d[2] / l];
+    if (!dirs.some((x) => x[0] * n[0] + x[1] * n[1] + x[2] * n[2] > 0.996)) dirs.push(n);
+  }
+  const xs = new Float64Array(nv), ys = new Float64Array(nv);
+  const opcoes = [];
+  let espessura = Infinity, maior = 0;
+  for (const d of dirs) {
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < nv; i++) { const t = pts[i * 3] * d[0] + pts[i * 3 + 1] * d[1] + pts[i * 3 + 2] * d[2]; if (t < lo) lo = t; if (t > hi) hi = t; }
+    const altura = hi - lo;
+    espessura = Math.min(espessura, altura);
+    maior = Math.max(maior, altura);
+    if (altura > L + 1e-6) continue;
+    const R1 = rotacaoParaBaixo(d);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let i = 0; i < nv; i++) {
+      const x = pts[i * 3], y = pts[i * 3 + 1], z = pts[i * 3 + 2];
+      xs[i] = R1[0][0] * x + R1[0][1] * y + R1[0][2] * z;
+      ys[i] = R1[1][0] * x + R1[1][1] * y + R1[1][2] * z;
+      if (xs[i] < x0) x0 = xs[i]; if (xs[i] > x1) x1 = xs[i];
+      if (ys[i] < y0) y0 = ys[i]; if (ys[i] > y1) y1 = ys[i];
+    }
+    let ang = 0, medidas = [x1 - x0, y1 - y0, altura], diagonal = false;
+    if (!(medidas[0] <= L + 1e-6 && medidas[1] <= L + 1e-6)) {
+      const r = cabeNoQuadrado(casco2d(xs, ys, nv), L);
+      if (!r) continue;
+      ang = r.angulo;
+      medidas = [...r.medidas, altura];
+      diagonal = true;
+    }
+    // apoio: área das faces viradas para baixo, encostadas na mesa
+    let apoio = 0;
+    for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+      const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
+      const da = p[a] * d[0] + p[a + 1] * d[1] + p[a + 2] * d[2];
+      if (da < hi - 0.3) continue;
+      if (p[b] * d[0] + p[b + 1] * d[1] + p[b + 2] * d[2] < hi - 0.3 || p[c] * d[0] + p[c + 1] * d[1] + p[c + 2] * d[2] < hi - 0.3) continue;
+      const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2];
+      const vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const l = Math.hypot(nx, ny, nz);
+      if (l > 0 && (nx * d[0] + ny * d[1] + nz * d[2]) / l > 0.996) apoio += l / 2;
+    }
+    const c = Math.cos(ang), s = Math.sin(ang);
+    const R = mult3([[c, s, 0], [-s, c, 0], [0, 0, 1]], R1);
+    opcoes.push({ R, medidas, diagonal, altura, apoio: apoio < 50 ? 0 : apoio });
+  }
+  if (!opcoes.length) return null;
+  for (const x of opcoes) x.deitada = x.altura <= espessura * 1.5 + 5 || espessura >= 0.35 * maior;
+  opcoes.sort((a, b) => (b.deitada - a.deitada)
+    || (Math.max(a.apoio, b.apoio) > 1.25 * Math.min(a.apoio, b.apoio) ? b.apoio - a.apoio : 0)
+    || a.altura - b.altura);
+  return opcoes[0];
+}
+
+/**
+ * Depois do "Caber na A1": cada parte ganha o número da ordem de montagem (posição
+ * antes de deitar), deita do jeito mais firme que cabe e a placa é arrumada.
+ */
+/**
+ * Quatro vértices bem separados do objeto (o primeiro, o mais longe dele, o mais longe
+ * da reta dos dois e o mais longe do plano dos três), pelo triângulo e o canto:
+ * { t (desde o primeiro triângulo), k, p }.
+ * Com eles a tela acha o giro e o deslocamento que levam a parte de volta à montagem.
+ */
+function pontosDeReferencia(m, o) {
+  const p = m.posicoes, idx = m.indices, t0 = o.primeiroTriangulo, nT = o.numTriangulos;
+  const pt = (i) => { const v = idx[(t0 * 3) + i] * 3; return [p[v], p[v + 1], p[v + 2]]; };
+  const A = pt(0);
+  let ib = 0, db = -1;
+  for (let i = 0; i < nT * 3; i++) {
+    const q = pt(i);
+    const d = (q[0] - A[0]) ** 2 + (q[1] - A[1]) ** 2 + (q[2] - A[2]) ** 2;
+    if (d > db) { db = d; ib = i; }
+  }
+  const B = pt(ib);
+  const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
+  const lu = Math.hypot(...u) || 1;
+  let ic = 0, dc = -1;
+  for (let i = 0; i < nT * 3; i++) {
+    const q = pt(i);
+    const w = [q[0] - A[0], q[1] - A[1], q[2] - A[2]];
+    const x = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const d = Math.hypot(...x) / lu;
+    if (d > dc) { dc = d; ic = i; }
+  }
+  // e o mais longe do plano dos três (diz se a parte foi espelhada)
+  const C = pt(ic), w = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+  const nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+  const ln = Math.hypot(...nn) || 1;
+  let id = 0, dd = -1;
+  for (let i = 0; i < nT * 3; i++) {
+    const q = pt(i);
+    const d = Math.abs((q[0] - A[0]) * nn[0] + (q[1] - A[1]) * nn[1] + (q[2] - A[2]) * nn[2]) / ln;
+    if (d > dd) { dd = d; id = i; }
+  }
+  return [0, ib, ic, id].map((i) => ({ t: Math.floor(i / 3), k: i % 3, p: pt(i) }));
+}
+
+/** Parte menor que isto (mm³) numa divisão é um pedacinho solto: vale avisar. */
+const PEDACINHO = 2000;
+
+function posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avisos, dicas = [], conectores = []) {
+  const L = ladoUtil();
+  const grupos = new Map();
+  m.objetos.forEach((o, io) => {
+    if (!o._cortado && !o._solto) return;
+    if (!grupos.has(o._origem)) grupos.set(o._origem, []);
+    grupos.get(o._origem).push(io);
+  });
+  // a ordem de montagem de cada peça (de baixo para cima, da esquerda para a direita)
+  const ordens = new Map();
+  for (const [g, lista] of grupos) {
+    const itens = lista.filter((io) => !m.objetos[io]._solto).map((io) => {
+      const c = caixaGirada(m, m.objetos[io], null);
+      return { io, min: c.min, max: c.max };
+    });
+    ordens.set(g, ordemDeMontagem(itens).map((it) => it.io));
+  }
+  // o número nas emendas (2.4b): grava "2-3" nas duas faces e mede o mapa de montagem.
+  // A malha é refeita, mas os objetos ficam nos mesmos índices.
+  const chaves = [...grupos.keys()];
+  const gravacao = gravarEmendas(m, chaves.map((g) => ordens.get(g)), planos, conectores, { gravar: caber.numeros !== false, montar: montarResultado });
+  if (gravacao.semLugar) avisos.push(`${gravacao.semLugar === 1 ? 'Uma emenda ficou' : `${gravacao.semLugar} emendas ficaram`} sem o número gravado: a face é pequena demais (o número precisa de pelo menos 4 mm de altura e 1,2 mm de parede em volta). Confira pelo mapa de montagem.`);
+  const emendasDe = new Map(chaves.map((g, k) => [g, gravacao.emendas[k]]));
+  if (saida) saida.emendas = chaves.map((g) => ({ peca: nomesOrig[g], partes: ordens.get(g).length, emendas: emendasDe.get(g) })).filter((x) => x.partes > 1);
+  let idMontagem = 0;
+  for (const o of m.objetos) if (o.montada && o.montada.id > idMontagem) idMontagem = o.montada.id;
+  const info = [];
+  const naoCabem = [];
+  const miudas = []; // pedacinhos que o corte soltou de uma ponta do modelo
+  const deInfo = new Map(); // objeto → posição em info (para pôr a placa no fim)
+  const filas = []; // por grupo: os objetos na ordem (partes pelo número, depois os conectores)
+  for (const [g, lista] of grupos) {
+    const ordem = ordens.get(g).map((io) => ({ io, o: m.objetos[io] }));
+    const id = ++idMontagem;
+    // o lado de baixo que o planejador achou para cada parte (a parte que tem o ponto)
+    const alvoGrupo = new Set([g]);
+    const dicaDe = new Map();
+    for (const dc of dicas) {
+      const k = objetoDoPonto(m, dc.ponto, alvoGrupo);
+      if (k >= 0 && !dicaDe.has(m.objetos[k])) dicaDe.set(m.objetos[k], dc.baixo);
+    }
+    filas.push([...ordem.map((it) => it.o), ...lista.filter((io) => m.objetos[io]._solto).map((io) => m.objetos[io])]);
+    ordem.forEach((it, k) => {
+      const o = it.o;
+      if (ordem.length > 1) {
+        o.nome = `${nomesOrig[g]} · ${k + 1}`;
+        o.partes[0].nome = o.nome;
+        // onde a parte fica montada (só para a tela: "Ver montada")
+        o.montada = { id, peca: nomesOrig[g], numero: k + 1, total: ordem.length, refs: pontosDeReferencia(m, o), emendas: emendasDe.get(g), gravou: caber.numeros !== false };
+      }
+      const j = melhorJeito(m, o, planos, L, dicaDe.get(o));
+      if (j) moverObjeto(m, o, j.R, [0, 0, 0]);
+      else naoCabem.push(o.nome);
+      if (j && caber.deitadas && !j.deitada) avisos.push(`"${o.nome}" só cabe em pé.`);
+      const cx = caixaGirada(m, o, null);
+      const vol = volumeDoObjeto(m, o);
+      if (ordem.length > 1 && vol < PEDACINHO) miudas.push(o.nome);
+      deInfo.set(o, info.length);
+      info.push({
+        nome: o.nome, numero: k + 1, filamento: o.extrusora, triangulos: o.numTriangulos,
+        deitada: !!(j && j.deitada), diagonal: !!(j && j.diagonal), cabe: !!j,
+        medidas: cx.tamanho.map((x) => Math.round(x * 10) / 10),
+        volume: Math.round(vol / 100) / 10, // cm³
+        miuda: ordem.length > 1 && vol < PEDACINHO,
+      });
+    });
+  }
+  if (miudas.length) avisos.push(`${miudas.length === 1 ? `"${miudas[0]}" é um pedacinho solto` : `${miudas.join(', ')} são pedacinhos soltos`} (menos de 2 cm³): o corte passou rente a uma ponta do modelo. Tente "Emendas menores" ou mova o corte.`);
+  if (naoCabem.length) avisos.push(`${naoCabem.length === 1 ? `"${naoCabem[0]}" ainda não cabe` : `${naoCabem.length} partes ainda não cabem`} na mesa: corte de novo.`);
+  if (saida) {
+    saida.grupos = [...grupos.keys()].sort((a, b) => a - b);
+    saida.objetos = [...grupos.values()].flat().sort((a, b) => a - b);
+  }
+  // as partes vão para as placas na ordem dos números (a primeira na placa da peça; o que
+  // não couber vai para placa nova; o que é pequeno preenche o lugar que sobrou)
+  const mover = (io, d) => deslocarObjeto(m, io, d);
+  for (const o of m.objetos) { delete o._origem; delete o._cortado; delete o._solto; delete o._v0; delete o._v1; }
+  levarParaPlaca(m, mover);
+  for (const fila of filas) {
+    const lista = fila.map((o) => m.objetos.indexOf(o)).filter((io) => io >= 0);
+    if (!lista.length) continue;
+    const ip0 = Math.max(0, m.placas.findIndex((pl) => pl.objetos.includes(lista[0])));
+    const dentro = new Set(lista);
+    for (const pl of m.placas) pl.objetos = pl.objetos.filter((io) => !dentro.has(io));
+    const destinos = [ip0];
+    for (const io of lista) {
+      if (destinos.some((ip) => cabeLivre(m, io, ip, mover))) continue;
+      novaPlaca(m, mover);
+      const nova = m.placas.length - 1;
+      destinos.push(nova);
+      if (!cabeLivre(m, io, nova, mover)) colocarNaPlaca(m, io, nova, mover); // maior que a mesa: fica no centro
+    }
+  }
+  for (const [o, k] of deInfo) {
+    const io = m.objetos.indexOf(o);
+    const ip = m.placas.findIndex((pl) => pl.objetos.includes(io));
+    if (ip >= 0) info[k].placa = ip + 1;
+  }
   return info;
 }

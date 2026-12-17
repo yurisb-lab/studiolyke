@@ -18,6 +18,8 @@ import { mostrarProgresso, esconderProgresso } from './abrir.js';
 import { mostrarModelo, telaParaMostrar, aparencia, atualizarBotoes } from './exportar.js';
 import { mostrarDestaque } from './selecao.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
+import { dividirParaCaber, divisaoAtiva, mostrarPreviaDivisao, limparPreviaDivisao, paramsDaDivisao, girarParaCaber, replanejarSeAtiva } from './dividir.js';
+import { gruposDeMontagem, atualizarMontagem, verMontada, montagemDepoisDeMudarModelo } from './montagem.js';
 
 // --- corte (etapa 1.7) ------------------------------------------------------------
 
@@ -31,6 +33,8 @@ export function renderizarPainelCorte() {
     objetos: estado.malha ? estado.malha.objetos.map((o) => o.nome) : [],
     temModelo: !!estado.malha,
     folga: estado.folgas ? dadosDaFolga() : null,
+    montagem: gruposDeMontagem(estado.malha),
+    verMontada: estado.montagem.ver,
   };
   const el = $('conteudo-corte');
   // não redesenha enquanto a pessoa digita o comando
@@ -75,8 +79,10 @@ export function ligarModoCorte(modo = 'plano') {
 
 export function sairDoCorte() {
   const c = estado.corte;
-  Object.assign(c, { ativo: false, plano: null, planos: null, apoio: null, secao: null, avisos: [], faixa: null, textoComando: '', sugestoes: null, marcadas: [], limite: null, separar: null });
+  Object.assign(c, { ativo: false, plano: null, planos: null, apoio: null, secao: null, avisos: [], faixa: null, textoComando: '', sugestoes: null, marcadas: [], limite: null, separar: null, divisao: null });
   visualizador.limparCorte();
+  limparPreviaDivisao();
+  atualizarMontagem();
   visualizador.modoLaco((estado.sel.opcoes.ferramenta === 'laco' || estado.sel.opcoes.ferramenta === 'pincel'));
   renderizarPainelCorte();
   renderizarPainelSelecao();
@@ -85,9 +91,12 @@ export function sairDoCorte() {
 /** O modelo mudou (corte, desfazer, abrir): o plano e o objeto não valem mais. */
 export function corteDepoisDeMudarModelo(novo) {
   const c = estado.corte;
-  Object.assign(c, { plano: null, planos: null, apoio: null, secao: null, avisos: [], objeto: null, faixa: null, textoComando: '', sugestoes: null, marcadas: [], limite: null, separar: null });
+  Object.assign(c, { plano: null, planos: null, apoio: null, secao: null, avisos: [], objeto: null, faixa: null, textoComando: '', sugestoes: null, marcadas: [], limite: null, separar: null, divisao: null });
   if (novo) c.ativo = false;
   visualizador.limparCorte();
+  limparPreviaDivisao();
+  montagemDepoisDeMudarModelo();
+  atualizarMontagem();
   if (!c.ativo) visualizador.modoLaco((estado.sel.opcoes.ferramenta === 'laco' || estado.sel.opcoes.ferramenta === 'pincel'));
 }
 
@@ -187,7 +196,23 @@ export function atualizarPreviaCorte({ painel = true } = {}) {
   const c = estado.corte, m = estado.malha;
   if (!c.ativo || !m) {
     visualizador.limparCorte();
+    limparPreviaDivisao();
+    atualizarMontagem();
     if (painel) renderizarPainelCorte();
+    return;
+  }
+  // caber na A1 (2.4a): a prévia da divisão, enquanto os planos na tela forem os dela
+  const d = c.modo === 'plano' ? divisaoAtiva() : null;
+  if (!d) {
+    c.divisao = null;
+    limparPreviaDivisao();
+  } else if (!d.cabe) {
+    c.secao = null;
+    c.avisos = d.avisos;
+    mostrarPreviaDivisao(d);
+    atualizarMontagem();
+    if (painel) renderizarPainelCorte();
+    else renderizarBarraCorte($('barra-corte'), { corte: c, objetos: [], temModelo: true, montagem: gruposDeMontagem(estado.malha), verMontada: estado.montagem.ver });
     return;
   }
   const cx = caixaAlvoCorte() || corte.caixaDeObjetos(m, null);
@@ -228,9 +253,10 @@ export function atualizarPreviaCorte({ painel = true } = {}) {
     c.avisos = [];
     visualizador.limparCorte();
   }
+  atualizarMontagem();
   if (painel) renderizarPainelCorte();
   else {
-    renderizarBarraCorte($('barra-corte'), { corte: c, objetos: [], temModelo: true });
+    renderizarBarraCorte($('barra-corte'), { corte: c, objetos: [], temModelo: true, montagem: gruposDeMontagem(estado.malha), verMontada: estado.montagem.ver });
     const campo = $('corte-valor');
     if (campo && document.activeElement !== campo) campo.value = String(Math.round(c.valor * 100) / 100);
     const info = $('info-corte');
@@ -261,7 +287,8 @@ export async function cortarAgora() {
   const pf = estado.folgas ? perfilDoCorte() : null;
   const folga = pf ? pf.perfil.folga : BISCOITO_PADRAO.folga;
   const onde = c.planos && c.planos.length ? c.textoComando : corte.nomeDoPlano(c.plano, cx);
-  const params = {
+  const divisao = divisaoAtiva();
+  let params = {
     planos: planos.map((p) => ({ origem: [...p.origem], normal: [...p.normal] })),
     objetos: c.objeto == null ? null : [c.objeto],
     posicao: o.posicao === 'no-lugar' ? 'no-lugar' : 'deitada',
@@ -272,7 +299,8 @@ export async function cortarAgora() {
     ...(c.limite && c.soContorno && planos.length === 1 && c.objeto != null ? { limite: { ponto: [...c.limite.ponto], lado: c.limite.lado || 1 } } : {}),
     nome: c.objeto == null ? onde : `${m.objetos[c.objeto].nome} ${onde}`,
   };
-  const r = await executarPesada('cortar', params, planos.length > 1 ? `Cortando em ${planos.length} planos…` : 'Cortando…');
+  if (divisao && !divisao.cabe) params = paramsDaDivisao(divisao, params);
+  const r = await executarPesada('cortar', params, divisao ? `Dividindo em ${divisao.partes.length} partes…` : planos.length > 1 ? `Cortando em ${planos.length} planos…` : 'Cortando…');
   if (!r) return null;
   if (r.erro) {
     avisar(`Não consegui cortar: ${r.erro}`, 'erro', 0);
@@ -283,7 +311,10 @@ export async function cortarAgora() {
   if (info.biscoitos) soltos.push(`${info.biscoitos} biscoito${info.biscoitos === 1 ? '' : 's'}`);
   if (info.pinos) soltos.push(`${info.pinos} pino${info.pinos === 1 ? '' : 's'}`);
   const pinos = soltos.length ? ` e ${soltos.join(' e ')}` : '';
-  avisar(`Cortado em ${segundos(r.segundos)} s: ${info.pecas.length} parte${info.pecas.length === 1 ? '' : 's'}${pinos}${params.posicao === 'deitada' ? ', deitadas pela face cortada' : ''}. Ctrl+Z desfaz.`, 'ok', 9000);
+  if (params.caber) {
+    const placas = new Set(info.pecas.map((x) => x.placa).filter((x) => x != null)).size;
+    avisar(`Dividido em ${segundos(r.segundos)} s: ${info.pecas.length} partes numeradas${pinos}, cada uma deitada no melhor jeito${placas > 1 ? `, em ${placas} placas` : ''}. Ctrl+Z desfaz.`, 'ok', 9000);
+  } else avisar(`Cortado em ${segundos(r.segundos)} s: ${info.pecas.length} parte${info.pecas.length === 1 ? '' : 's'}${pinos}${params.posicao === 'deitada' ? ', deitadas pela face cortada' : ''}. Ctrl+Z desfaz.`, 'ok', 9000);
   for (const a of info.avisos || []) avisar(a, 'aviso', 9000);
   renderizarPainelCorte();
   return info;
@@ -294,6 +325,11 @@ export function aplicarComandoCorte(texto) {
   if (!m) return null;
   const c = estado.corte;
   c.comando = String(texto || '');
+  // "caber na A1" (2.4a): a divisão planejada, não mais a grade de cortes iguais
+  if (corte.ehComandoCaber(c.comando)) {
+    dividirParaCaber();
+    return { texto: 'caber na A1' };
+  }
   if (c.objeto == null && m.objetos.length > 1) {
     if (!c.ativo) ligarModoCorte('plano');
     avisar('Escolha a peça (toque nela, ou em "Peça") e use o comando de novo.', 'aviso', 6000);
@@ -389,10 +425,19 @@ export function ligarCorte() {
   const el = $('conteudo-corte');
   const barra = $('barra-corte');
   const clique = (e) => {
-    const b = e.target.closest('[data-corte-modo], [data-corte-eixo], [data-corte-mover], [data-corte-girar], [data-corte-aplicar], [data-corte-sair], [data-corte-posicao], [data-corte-pinos], [data-corte-conector], [data-corte-biscoitos], [data-corte-comando], [data-pe-aplicar], [data-corte-sugerir], [data-sugestao-ajustar]');
+    const b = e.target.closest('[data-ver-montada], [data-corte-prioridade], [data-girar-caber], [data-corte-modo], [data-corte-eixo], [data-corte-mover], [data-corte-girar], [data-corte-aplicar], [data-corte-sair], [data-corte-posicao], [data-corte-pinos], [data-corte-conector], [data-corte-biscoitos], [data-corte-comando], [data-pe-aplicar], [data-corte-sugerir], [data-sugestao-ajustar]');
     if (!b || b.disabled) return;
     const d = b.dataset;
-    if (d.corteSugerir !== undefined) sugerirCortesAgora();
+    if (d.verMontada !== undefined) {
+      const ligar = !estado.montagem.ver;
+      if (ligar && modoGaveta()) paineis.fechar();
+      const r = verMontada(ligar);
+      if (ligar && !r.ligado) avisar('As partes mudaram de tamanho ou foram espelhadas depois da divisão: não dá para mostrar montada.', 'aviso', 6000);
+      else if (r.ligado && r.semVolta) avisar(`${r.semVolta === 1 ? 'Uma parte mudou' : `${r.semVolta} partes mudaram`} de tamanho depois da divisão e ficou de fora da montagem.`, 'aviso', 6000);
+      renderizarPainelCorte();
+    } else if (d.cortePrioridade) { mudarOpcaoCorte({ prioridade: d.cortePrioridade }); replanejarSeAtiva(); }
+    else if (d.girarCaber !== undefined) girarParaCaber();
+    else if (d.corteSugerir !== undefined) sugerirCortesAgora();
     else if (d.sugestaoAjustar !== undefined) ajustarSugestao(Number(d.sugestaoAjustar));
     else if (d.corteModo) {
       if (estado.corte.ativo && estado.corte.modo === d.corteModo) sairDoCorte();
@@ -427,9 +472,11 @@ export function ligarCorte() {
     const c = estado.corte;
     if (e.target.dataset.sugestaoMarcar !== undefined) marcarSugestao(Number(e.target.dataset.sugestaoMarcar), e.target.checked);
     else if (id === 'corte-so-contorno') mudarSoContorno(e.target.checked);
+    else if (id === 'corte-so-deitadas') { mudarOpcaoCorte({ soDeitadas: e.target.checked }); replanejarSeAtiva(); }
+    else if (id === 'corte-gravar-numeros') mudarOpcaoCorte({ gravarNumeros: e.target.checked });
     else if (id === 'corte-objeto') {
       c.objeto = v === '' ? null : Number(v);
-      c.sugestoes = null; c.marcadas = []; c.limite = null; c.separar = null;
+      c.sugestoes = null; c.marcadas = []; c.limite = null; c.separar = null; c.divisao = null;
       if (c.modo === 'pe') analisarPe(); else atualizarPreviaCorte();
     } else if (id === 'corte-valor') definirValorCorte(numero(v));
     else if (id === 'corte-faixa') definirValorCorte(Number(v));
@@ -514,7 +561,7 @@ function limiteNoPlano() {
 }
 
 /** Manda a malha (emprestada) ao worker para uma análise e devolve o resultado (ou null). */
-async function analisarNoWorker(dados, texto) {
+export async function analisarNoWorker(dados, texto) {
   const m = estado.malha;
   if (!m || estado.ocupado) return null;
   estado.ocupado = true;

@@ -279,6 +279,12 @@ const numero = (s) => Number(String(s).replace(',', '.'));
  *   "caber na A1"                        → o mínimo de cortes retos para caber na mesa
  *   "frente e trás", "esquerda e direita", "cima e baixo"
  */
+/** O texto é o comando "caber na A1"? */
+export function ehComandoCaber(texto) {
+  const t = String(texto || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  return /caber|^a1$|na mesa/.test(t);
+}
+
 export function interpretarComando(texto, caixa) {
   if (!caixa) return { erro: 'Abra uma peça primeiro.' };
   const t = String(texto || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');

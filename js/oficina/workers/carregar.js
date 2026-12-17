@@ -468,14 +468,18 @@ async function tarefaEspessura(id, { malha }) {
  * Sugestões de corte (2.3a) e "separar isto" (2.3b): a malha vem emprestada e volta
  * junto com o resultado. Para o "separar", vem também a máscara da região marcada.
  */
-async function tarefaSugerir(id, { malha, tipo, objeto, mascara }) {
-  const texto = tipo === 'separar' ? 'Procurando o melhor corte…' : 'Procurando os pontos estreitos…';
+async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, deitadas }) {
+  const texto = tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : 'Procurando os pontos estreitos…';
   avisar(id, texto, 0);
   const { sugerirCortes, planoParaSeparar } = await import('../nucleo/sugestoes.js');
   let resultado = null, erro = null;
   try {
     const aoProgresso = (f) => avisar(id, texto, f);
-    if (tipo === 'separar') {
+    if (tipo === 'dividir') {
+      // caber na A1 (2.4a): a divisão planejada na grade da peça
+      const { planejarDivisao } = await import('../nucleo/divisao.js');
+      resultado = planejarDivisao(malha, objeto, { prioridade, deitadas, aoProgresso });
+    } else if (tipo === 'separar') {
       const { vizinhanca } = await import('../nucleo/selecao.js');
       resultado = planoParaSeparar(malha, mascara, vizinhanca(malha), { aoProgresso });
     } else {

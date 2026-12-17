@@ -21,6 +21,8 @@ import { ler3mf } from '../../js/base/io/3mf.js';
 import { TEMPO_DUPLO } from '../../js/base/ui/gestos.js';
 import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
 import { todasAsPartes } from '../../js/base/projeto.js';
+import { cubinhos } from '../modelos-recorte.mjs';
+import { criarMalha } from '../../js/base/malha.js';
 import { cuboPintadoEstragado, bolaEmPedacos, bonecoPicado, capa, cuboGrade, peca, juntarObjetos, bola } from '../modelos-reparo.mjs';
 
 const require = createRequire(import.meta.url);
@@ -2405,6 +2407,148 @@ async function principal() {
       });
       confere(pequenos.length === 0, 'S23: botões das barrinhas com 44 px', pequenos.join(', '));
       await pg.screenshot({ path: join(RESULTADOS, 'separar-isto-celular.png') });
+      confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
+    // ---------------- caber na A1: dividir (etapa 2.4a) ----------------
+    console.log('\n[caber na A1]');
+    if (rodar('caber')) {
+      const malhaDe = (geo, nome) => criarMalha({ ...geo, objetos: [{ nome, primeiroTriangulo: 0, numTriangulos: geo.indices.length / 3, extrusora: 1 }] });
+      const arcoU = await gravarModeloDeTeste(malhaDe(cubinhos((i, j, k) => i < 4 || i >= 26 || k >= 26, [30, 4, 30], 10), 'Arco U'), 'caber_arco_u.3mf');
+      const barra = await gravarModeloDeTeste(malhaDe(cubinhos(() => true, [22, 1, 1], 15), 'Barra'), 'caber_barra.3mf');
+      const estadoDiv = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, c = f.estado.corte, d = c.divisao;
+        const objetos = m.objetos.map((o, io) => {
+          const lados = new Map();
+          let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+          for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+            for (let e = 0; e < 3; e++) {
+              const a = m.indices[t * 3 + e], b = m.indices[t * 3 + (e + 1) % 3];
+              lados.set(a * 4194304 + b, (lados.get(a * 4194304 + b) || 0) + 1);
+              for (let q = 0; q < 3; q++) { const x = m.posicoes[a * 3 + q]; lo[q] = Math.min(lo[q], x); hi[q] = Math.max(hi[q], x); }
+            }
+          }
+          let fechado = true;
+          for (const [k, n] of lados) { const a = Math.floor(k / 4194304), b = k % 4194304; if (n !== 1 || lados.get(b * 4194304 + a) !== 1) { fechado = false; break; } }
+          return { nome: o.nome, fechado, medidas: hi.map((x, q) => x - lo[q]), placa: m.placas.findIndex((p) => p.objetos.includes(io)) };
+        });
+        return {
+          objetos, placas: m.placas.length,
+          divisao: d ? { cabe: d.cabe, jaCabe: d.jaCabe, partes: d.partes ? d.partes.map((p) => ({ numero: p.numero, deitada: p.deitada, cabe: p.cabe })) : null } : null,
+          lista: document.querySelectorAll('#lista-partes li').length,
+          numeros: f.visualizador.contarDivisao(), planosTela: f.visualizador.planosNaTela(),
+          botao: (document.querySelector('#conteudo-corte [data-corte-aplicar]') || {}).textContent || '',
+          passos: f.estado.historico.passos.map((p) => p.tipo + ':' + p.rotulo),
+        };
+      });
+      const esperarLivreC = (pg) => pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 90000 });
+      const cabemTodas = (r) => r.objetos.every((o) => o.medidas[0] <= 252 + 0.01 && o.medidas[1] <= 252 + 0.01 && o.medidas[2] <= 256 + 0.01);
+      // --- PC de 4 GB ---
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, arcoU);
+      await pagina.keyboard.press('c');
+      await pagina.click('#conteudo-corte [data-corte-comando="caber na A1"]');
+      await pagina.waitForTimeout(100);
+      await esperarLivreC(pagina);
+      let r = await estadoDiv(pagina);
+      const n = r.divisao && r.divisao.partes ? r.divisao.partes.length : 0;
+      confere(r.divisao && !r.divisao.cabe && n === 2, `arco U de 300 × 300 mm: "Caber na A1" planeja ${n} partes (o mínimo)`, JSON.stringify(r.divisao));
+      confere(r.lista === n && r.numeros === n && r.planosTela === n - 1, `prévia: ${r.planosTela} plano, ${r.numeros} números na peça e ${r.lista} partes na lista`);
+      confere(/Dividir em 2 partes/.test(r.botao), `o botão diz o que vai fazer ("${r.botao.trim()}")`);
+      await pagina.screenshot({ path: join(RESULTADOS, 'caber-a1-pc.png') });
+      confere(await pagina.locator('#corte-gravar-numeros:checked').count() === 1, '"Gravar o número nas emendas" vem ligado');
+      await pagina.check('#corte-so-deitadas');
+      await pagina.waitForTimeout(100);
+      await esperarLivreC(pagina);
+      r = await estadoDiv(pagina);
+      confere(r.divisao && r.divisao.partes && r.divisao.partes.every((p) => p.deitada), `"Só partes deitadas": ${r.divisao && r.divisao.partes ? r.divisao.partes.length : 0} partes, todas deitadas`);
+      await pagina.uncheck('#corte-so-deitadas');
+      await pagina.waitForTimeout(100);
+      await esperarLivreC(pagina);
+      await pagina.click('#conteudo-corte [data-corte-aplicar]');
+      await pagina.waitForTimeout(100);
+      await esperarLivreC(pagina);
+      r = await estadoDiv(pagina);
+      const partes = r.objetos.filter((o) => /^Arco U · \d$/.test(o.nome));
+      confere(partes.length === 2 && partes.every((o) => o.fechado), `dividido: ${partes.map((o) => o.nome).join(', ')}, fechadas`, JSON.stringify(r.objetos.map((o) => o.nome)));
+      confere(cabemTodas(r), 'todas as partes e conectores cabem na mesa da A1', JSON.stringify(r.objetos.map((o) => o.medidas.map(Math.round))));
+      confere(r.objetos.every((o) => o.placa >= 0) && r.numeros === 0, `cada objeto numa placa (${r.placas} placas) e a prévia sai da tela`);
+      confere(/cortar:.*2 partes para caber na A1/.test(r.passos[r.passos.length - 1]), 'a divisão entra no histórico (receita)', r.passos[r.passos.length - 1]);
+      await pagina.screenshot({ path: join(RESULTADOS, 'caber-a1-dividido-pc.png') });
+      // --- 2.4b: mapa de montagem, números sobre as partes e "Ver montada" ---
+      const estadoMont = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha;
+        let soma = 0;
+        for (let i = 0; i < m.posicoes.length; i += 7) soma += m.posicoes[i] * ((i % 13) + 1);
+        return {
+          caixa: !!document.querySelector('#caixa-montagem'),
+          emendas: [...document.querySelectorAll('.lista-emendas li')].map((li) => `${li.dataset.emenda}:${li.dataset.gravado}:${li.textContent.trim()}`),
+          botao: (document.querySelector('#caixa-montagem [data-ver-montada]') || {}).textContent || '',
+          tela: f.visualizador.contarMontagem(), pecaVisivel: !!(f.visualizador.peca && f.visualizador.peca.visible),
+          montadas: m.objetos.filter((o) => o.montada).map((o) => o.montada.numero), soma,
+        };
+      });
+      let mo = await estadoMont(pagina);
+      confere(mo.caixa && mo.emendas.length === 1 && /^1-2:1:.*biscoito.*gravado/.test(mo.emendas[0]), `mapa de montagem: ${mo.emendas.join(' · ')}`, JSON.stringify(mo));
+      confere(mo.tela.numeros === 2 && mo.tela.partes === 0 && mo.pecaVisivel, 'os números 1 e 2 por cima das partes, nas placas', JSON.stringify(mo.tela));
+      const soma0 = mo.soma;
+      await pagina.click('#caixa-montagem [data-ver-montada]');
+      await pagina.waitForTimeout(400);
+      mo = await estadoMont(pagina);
+      confere(mo.tela.partes === 2 && mo.tela.numeros === 2 && !mo.pecaVisivel && /Voltar às placas/.test(mo.botao), '"Ver montada": as 2 partes juntas, no lugar (só na tela)', JSON.stringify(mo));
+      confere(mo.soma === soma0, 'a malha e as placas não mudam ao ver montada');
+      await pagina.screenshot({ path: join(RESULTADOS, 'montagem-ver-montada-pc.png') });
+      await pagina.click('#caixa-montagem [data-ver-montada]');
+      await pagina.waitForTimeout(400);
+      mo = await estadoMont(pagina);
+      confere(mo.tela.partes === 0 && mo.tela.numeros === 2 && mo.pecaVisivel && /Ver montada/.test(mo.botao), '"Voltar às placas": a peça de verdade volta', JSON.stringify(mo));
+      await pagina.click('#conteudo-corte [data-corte-sair]');
+      await pagina.waitForTimeout(100);
+      mo = await estadoMont(pagina);
+      confere(mo.tela.numeros === 0 && mo.caixa, 'fora do corte, os números saem da tela (o mapa fica no painel)', JSON.stringify(mo.tela));
+      await pagina.keyboard.press('Control+z');
+      await esperarLivreC(pagina);
+      r = await estadoDiv(pagina);
+      confere(r.objetos.length === 1, 'Ctrl+Z volta o arco inteiro');
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+      // peça que cabe se girar: oferece só girar
+      const pc2 = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pc2.pagina, barra);
+      await pc2.pagina.evaluate(() => window.__fatiador.corte.comando('caber na A1'));
+      await pc2.pagina.waitForTimeout(100);
+      await esperarLivreC(pc2.pagina);
+      r = await estadoDiv(pc2.pagina);
+      confere(r.divisao && r.divisao.cabe && !r.divisao.jaCabe && await pc2.pagina.locator('[data-girar-caber]').count() === 1, 'barra de 330 mm: cabe se girar, e o painel oferece "Girar para caber"', JSON.stringify(r.divisao) + ' ' + JSON.stringify(r.objetos) + ' ' + pc2.erros.join(' | '));
+      await pc2.pagina.click('[data-girar-caber]');
+      await pc2.pagina.waitForTimeout(100);
+      r = await estadoDiv(pc2.pagina);
+      confere(r.objetos.length === 1 && cabemTodas(r) && /para caber na A1/.test(r.passos[r.passos.length - 1]), `girada: ${r.objetos[0].medidas.map((x) => Math.round(x)).join(' × ')} mm, cabe`, r.passos.join(' | '));
+      confere(pc2.erros.length === 0, 'sem erros no console', pc2.erros.join(' | '));
+      await pc2.contexto.close();
+
+      // --- S23 Ultra: pelo toque ---
+      const cel = await abrirApp(navegador, base, APARELHOS.s23);
+      await abrirModelo(cel.pagina, arcoU);
+      await cel.pagina.evaluate(() => window.__fatiador.corte.comando('caber na A1'));
+      await cel.pagina.waitForTimeout(100);
+      await esperarLivreC(cel.pagina);
+      await cel.pagina.tap('#barra-corte [data-corte-aplicar]');
+      await cel.pagina.waitForTimeout(100);
+      await esperarLivreC(cel.pagina);
+      r = await estadoDiv(cel.pagina);
+      confere(r.objetos.filter((o) => /^Arco U · \d$/.test(o.nome)).length === 2 && cabemTodas(r), 'S23: dividir pela barrinha do corte');
+      await cel.pagina.screenshot({ path: join(RESULTADOS, 'caber-a1-celular.png') });
+      await cel.pagina.tap('#barra-corte [data-ver-montada]');
+      await cel.pagina.waitForTimeout(400);
+      let mc = await cel.pagina.evaluate(() => window.__fatiador.visualizador.contarMontagem());
+      confere(mc.partes === 2, 'S23: "Ver montada" pela barrinha do corte', JSON.stringify(mc));
+      await cel.pagina.screenshot({ path: join(RESULTADOS, 'montagem-ver-montada-celular.png') });
+      await cel.pagina.tap('#barra-corte [data-ver-montada]');
+      await cel.pagina.waitForTimeout(400);
+      mc = await cel.pagina.evaluate(() => window.__fatiador.visualizador.contarMontagem());
+      confere(mc.partes === 0 && mc.numeros === 2, 'S23: e volta às placas', JSON.stringify(mc));
       confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
       await cel.contexto.close();
     }

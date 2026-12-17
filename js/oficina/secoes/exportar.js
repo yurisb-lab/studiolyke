@@ -16,6 +16,7 @@ import { mostrarDestaque } from './selecao.js';
 import { limiteConferir, definirDiagnostico, mapaLigado, coresDoMapaNaTela, abrirSecaoConsertar, previaConserto } from './consertar.js';
 import { mostrarPecasNaTela } from './girar-tamanho.js';
 import { corteDepoisDeMudarModelo } from './corte.js';
+import { atualizarMontagem } from './montagem.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
 import { nomeSeguro, baixar } from '../../base/ui/baixar.js';
 
@@ -70,6 +71,7 @@ export function mostrarModelo(tela, caixa, ap) {
   visualizador.definirLayout({ placas: m && m.placas ? m.placas.length : 1, espacoDaPlaca: !!m && noEspacoDaPlaca(m) });
   visualizador.mostrar(tela, caixa, ap);
   mostrarPecasNaTela();
+  atualizarMontagem(); // os números das partes (2.4b) acompanham a peça
 }
 
 /**

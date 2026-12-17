@@ -5,7 +5,8 @@
 //   acao  'mover' | 'centralizar' | 'baixar' | 'posicao' | 'girar' | 'tamanho' | 'espelhar' |
 //         'deitar' | 'caber', só para o rótulo
 //   nome  nome da peça (ou "3 peças"), só para o rótulo
-//   eixo, graus (girar, espelhar), fatores [fx, fy, fz] (tamanho): também só para o rótulo
+//   eixo, graus (girar, espelhar), fatores [fx, fy, fz] (tamanho), caber (girar para caber
+//         na A1, etapa 2.4a): também só para o rótulo
 //   matrizes  (opcional) uma T por objeto, no lugar de "matriz" (ex.: baixar cada um até a mesa)
 // A peça que cai no meio de outra placa passa a ser dessa placa.
 //
@@ -45,6 +46,7 @@ export const transformar = {
       const partes = ['X', 'Y', 'Z'].map((e, i) => (Math.abs(d[i]) >= 0.005 ? `${e} ${d[i] > 0 ? '+' : '−'}${fmt(Math.abs(d[i]))}` : '')).filter(Boolean);
       return `${base}${quem}${partes.length ? ` (${partes.join(', ')} mm)` : ''}`;
     }
+    if (p.acao === 'girar' && p.caber) return `Girar${quem} para caber na A1`;
     if (p.acao === 'girar' && p.eixo) return `${base}${quem} ${fmt(p.graus)}° em ${p.eixo.toUpperCase()}`;
     if (p.acao === 'espelhar' && p.eixo) return `${base}${quem} em ${p.eixo.toUpperCase()}`;
     if (p.acao === 'tamanho' && p.arquivo) return `Tamanho do arquivo${quem}`;
