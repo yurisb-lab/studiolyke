@@ -1,5 +1,17 @@
 # Mudanças
 
+## v0.1.23 — Etapa 2.4a: dividir para caber na A1 (17/12/2026)
+
+- **Caber na A1** (no painel do Corte) agora procura o **menor número de partes** que cabem na mesa da A1, de pé, deitadas ou **na diagonal** (a mesa útil é de 252 × 252 mm, com 2 mm de margem). Antes eram cortes iguais numa grade; agora a barra de 600 mm dá 2 partes em vez de 3.
+- Os cortes vão nos **pontos estreitos** da peça, evitam lascas e pedacinhos e podem ser **em sequência**: um corte pode valer só para uma das metades do corte anterior.
+- Se a peça **já cabe girando**, o app não corta: oferece **↻ Girar para caber** (gira do jeito que cabe e centraliza na placa).
+- **Prévia antes de cortar**: os planos de corte, **cada parte pintada de uma cor com o número por cima** e a lista das partes com as medidas como vão na mesa e se vão **deitadas**, **em pé** ou **na diagonal**.
+- Opções **Menos partes** (padrão) ou **Emendas menores**, e **Só partes deitadas** (nada de placa fina em pé; pode dar mais partes). Mudar uma opção planeja de novo.
+- **✂ Dividir em N partes** corta com os conectores de sempre (biscoito, folga do perfil). Cada parte sai **numerada na ordem de montagem** ("Arco · 1", "Arco · 2"…, de baixo para cima), **deitada no jeito mais firme e baixo** e numa **placa**, na ordem dos números (placa nova quando precisa). Tudo é um passo só no histórico (Ctrl+Z desfaz).
+- Avisos: parte que ainda não cabe e **pedacinho solto** (quando o corte passa rente a uma ponta do modelo).
+- Roda em segundo plano com a barra de progresso: o arco A2 aumentado 2× leva cerca de 3 s; o smile 4×, cerca de 5 s.
+- Testes novos `divisao.test.mjs` (mesa de 252 mm, diagonal, já cabe e girar, barra de 600 mm, arco em U, placa com furos, ordem de montagem, cores da prévia, receita igual, corte só na metade certa, arco A2 2× e smile 4× fechados, cabendo e com as cores, 3MF ida e volta) e no navegador (prévia, só deitadas, dividir, placas, desfazer, girar para caber, dividir no S23).
+
 ## v0.1.22 e Balcão v0.0.4 — Etapa 1.13b: visual novo (16/12/2026)
 
 - **Letra nova, a Archivo** (licença livre OFL), guardada dentro do app: aparece igual no PC e no celular, também sem internet. Os títulos das seções usam a versão estreita dela, **sem letras maiúsculas**.

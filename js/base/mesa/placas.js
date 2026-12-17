@@ -184,7 +184,7 @@ function darNome(malha, ip, nome) {
  * livre mais perto do centro (3 mm entre elas). O que não couber vai para a próxima placa
  * arrumada; no fim, para placas novas.
  */
-function arrumar(malha, ip, mover) {
+export function arrumar(malha, ip, mover) {
   const alvo = ip == null ? malha.placas.map((_, i) => i) : [ip];
   for (const i of alvo) if (!malha.placas[i]) throw new Error('Essa placa não existe.');
   const fila = [];
@@ -213,7 +213,7 @@ function arrumar(malha, ip, mover) {
 }
 
 /** Põe a peça num lugar livre da placa ip, se houver. */
-function cabeLivre(malha, io, ip, mover) {
+export function cabeLivre(malha, io, ip, mover) {
   const pl = malha.placas[ip];
   const origem = origemPlaca(ip, malha.placas.length);
   const c = caixaDoObjeto(malha, io);

@@ -78,6 +78,7 @@ export const estado = {
     modo: 'plano', // 'plano' ou 'pe' (pôr de pé)
     plano: null, // { origem, normal } (mm, coordenadas da placa)
     planos: null, // vários planos (comando "3 partes", "caber na A1")
+    divisao: null, // caber na A1 (2.4a): a divisão planejada na tela (secoes/dividir.js)
     eixo: 'z', // 'x', 'y', 'z', 'face' ou 'livre'
     normalFace: null, // normal da face tocada por último
     objeto: null, // índice do objeto a cortar (null = todos que o plano cruza)
@@ -91,6 +92,8 @@ export const estado = {
       biscoitoComprimento: BISCOITO_PADRAO.comprimento, biscoitoQuantos: 'auto',
       pinoDiametro: PINO_PADRAO.diametro, pinoComprimento: PINO_PADRAO.comprimento,
       pinoQuantos: 'auto', anguloAlvo: 10, corteManual: null,
+      prioridade: 'partes', // caber na A1 (2.4a): 'partes' (menos partes) ou 'emendas' (emendas menores)
+      soDeitadas: false, // caber na A1: só aceita partes que deitam (nada de placa fina em pé)
       perfilFolga: 'filamento', // perfil de folga (2.2a): 'filamento' = pelo filamento das peças, ou o id
     },
     verPerfis: false, // painel dos perfis de folga aberto

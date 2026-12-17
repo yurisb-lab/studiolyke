@@ -235,28 +235,37 @@ export class Visualizador {
 
   /** Número da placa (desenhado num canto dela, sempre virado para a câmera). */
   _rotuloPlaca(n) {
+    return this._rotulo(String(n), {});
+  }
+
+  /**
+   * Rótulo redondo com um texto curto, sempre virado para a câmera.
+   * fundo/borda: cores (padrão: as do número da placa); porCima: aparece através da peça.
+   */
+  _rotulo(texto, { fundo, borda, cor, porCima = false, tamanho = 18 } = {}) {
     const c = document.createElement('canvas');
     c.width = c.height = 64;
     const ctx = c.getContext('2d');
     const cores = this.cores;
     ctx.globalAlpha = 0.9;
-    ctx.fillStyle = cores.rotuloFundo;
+    ctx.fillStyle = fundo || cores.rotuloFundo;
     ctx.beginPath();
     ctx.arc(32, 32, 30, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
     ctx.lineWidth = 3;
-    ctx.strokeStyle = cores.rotuloBorda;
+    ctx.strokeStyle = borda || cores.rotuloBorda;
     ctx.stroke();
-    ctx.fillStyle = cores.rotuloTexto;
-    ctx.font = 'bold 34px system-ui, sans-serif';
+    ctx.fillStyle = cor || cores.rotuloTexto;
+    ctx.font = `bold ${texto.length > 2 ? 22 : 34}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(n), 32, 34);
+    ctx.fillText(texto, 32, 34);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false }));
-    s.scale.set(18, 18, 1);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, depthTest: !porCima }));
+    if (porCima) s.renderOrder = 12;
+    s.scale.set(tamanho, tamanho, 1);
     s.userData.descartar = () => { tex.dispose(); s.material.dispose(); };
     return s;
   }
@@ -574,6 +583,7 @@ export class Visualizador {
     this.limparArgolas();
     this.limparMedida();
     this.limparMarcas();
+    this.limparDivisao();
     if (this.peca) {
       this.grupoModelo.remove(this.peca);
       this.peca.geometry.dispose();
@@ -1098,9 +1108,10 @@ export class Visualizador {
   /**
    * Mostra os planos de corte ({ origem, normal }, em mm) e o contorno da seção
    * (segmentos: Float32Array, 6 por segmento). centro/tamanho: da peça, para o
-   * tamanho do quadro. O primeiro plano ganha a alça (para arrastar).
+   * tamanho do quadro. O primeiro plano ganha a alça (para arrastar), se alca.
+   * Um plano pode ter o próprio quadro: { centro, lado } (só a parte que ele corta).
    */
-  mostrarCorte({ planos, centro, tamanho, segmentos = null, cor = this.cores.corte }) {
+  mostrarCorte({ planos, centro, tamanho, segmentos = null, cor = this.cores.corte, alca = true }) {
     this.limparCorte();
     if (!planos || !planos.length) return;
     if (!this._geoPlano) {
@@ -1123,15 +1134,16 @@ export class Visualizador {
     planos.forEach((pl, i) => {
       const n = new THREE.Vector3(...pl.normal).normalize();
       const o = new THREE.Vector3(...pl.origem);
-      const c = new THREE.Vector3(...centro);
+      const c = new THREE.Vector3(...(pl.centro || centro));
       c.addScaledVector(n, -n.dot(c.clone().sub(o)));
       const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
       const quad = new THREE.Mesh(this._geoPlano, m.plano);
       const borda = new THREE.LineSegments(this._geoBordaPlano, m.borda);
-      for (const x of [quad, borda]) { x.scale.set(lado, lado, 1); x.quaternion.copy(q); x.position.copy(c); x.renderOrder = 3; }
+      const ladoPl = pl.lado ? Math.max(pl.lado, 1) : lado;
+      for (const x of [quad, borda]) { x.scale.set(ladoPl, ladoPl, 1); x.quaternion.copy(q); x.position.copy(c); x.renderOrder = 3; }
       quad.userData.plano = i;
       g.add(quad, borda);
-      if (i === 0) {
+      if (i === 0 && alca) {
         // alça: seta da normal com uma bolinha na ponta (arrastar move o plano)
         const ponta = c.clone().addScaledVector(n, lado * 0.16);
         const geoSeta = new THREE.BufferGeometry().setFromPoints([c, ponta]);
@@ -1442,10 +1454,45 @@ export class Visualizador {
    *   pontos:     [{ pos: Float32Array (3 por ponto), cor }]          (partes se atravessando)
    * As posições são as da malha (mm, espaço da placa): vão no grupo do modelo.
    */
-  mostrarMarcas({ linhas = [], triangulos = [], pontos = [] } = {}) {
+  mostrarMarcas(dados = {}) {
     this.limparMarcas();
+    const g = this._montarMarcas(dados, 'marcas');
+    if (!g) { this.desenhar(); return; }
+    this.marcas = g;
+    this.bytesMarcas = g.userData.bytes;
+    this.grupoModelo.add(g);
+    this.desenhar();
+  }
+
+  /**
+   * Prévia da divisão (2.4): cada parte pintada de uma cor, com o número por cima.
+   * Mesmo formato das marcas (triangulos, linhas, rotulos), num grupo à parte.
+   */
+  mostrarDivisao(dados = {}) {
+    this.limparDivisao();
+    const g = this._montarMarcas(dados, 'divisao');
+    if (!g) { this.desenhar(); return; }
+    this.divisao = g;
+    this.grupoModelo.add(g);
+    this.desenhar();
+  }
+
+  limparDivisao() {
+    if (!this.divisao) return;
+    this.grupoModelo.remove(this.divisao);
+    for (const x of this.divisao.userData.descartar || []) x.dispose();
+    this.divisao = null;
+    this.desenhar();
+  }
+
+  /** Quantos números de parte estão na tela (para os testes). */
+  contarDivisao() {
+    return this.divisao ? this.divisao.children.filter((x) => x.isSprite).length : 0;
+  }
+
+  _montarMarcas({ linhas = [], triangulos = [], pontos = [], rotulos = [] } = {}, nome = 'marcas') {
     const g = new THREE.Group();
-    g.name = 'marcas';
+    g.name = nome;
     const descartar = [];
     let bytes = 0;
     const geoDe = (pos) => {
@@ -1489,12 +1536,20 @@ export class Visualizador {
         g.add(b);
       }
     }
-    if (!g.children.length) { this.desenhar(); return; }
+    // rótulos: [{ pos: [x, y, z], texto, fundo, tamanho }] (os números das partes), por cima de tudo
+    for (const r of rotulos) {
+      const s = this._rotulo(String(r.texto), { fundo: r.fundo, borda: r.borda, cor: r.cor, porCima: true, tamanho: r.tamanho || 18 });
+      s.position.set(r.pos[0], r.pos[1], r.pos[2]);
+      descartar.push({ dispose: s.userData.descartar });
+      g.add(s);
+    }
+    if (!g.children.length) {
+      for (const x of descartar) x.dispose();
+      return null;
+    }
     g.userData.descartar = descartar;
-    this.marcas = g;
-    this.bytesMarcas = bytes;
-    this.grupoModelo.add(g);
-    this.desenhar();
+    g.userData.bytes = bytes;
+    return g;
   }
 
   limparMarcas() {

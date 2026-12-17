@@ -1243,3 +1243,10 @@ h3 {
 @media (max-width: 699px) { .carimbo { display: none !important; } }
 /* com as barrinhas no alto e pouco espaço, o carimbo dá lugar a elas */
 @media (max-width: 1099px) { .area-3d:has(.barra-selecao:not([hidden])) .carimbo { display: none; } }
+
+/* caber na A1: a divisão planejada (etapa 2.4a) */
+.caixa-divisao { display: grid; gap: 6px; }
+.lista-partes { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 40vh; overflow: auto; }
+.lista-partes li { display: flex; align-items: center; gap: 8px; padding: 4px 2px; font-variant-numeric: tabular-nums; }
+.lista-partes .bola { flex: none; width: 24px; height: 24px; border-radius: 50%; color: #fff; font-weight: 700; display: grid; place-items: center; font-size: .85em; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--borda); }
+.lista-partes .em-pe, .lista-partes .nao-cabe { color: var(--atencao-texto); }
