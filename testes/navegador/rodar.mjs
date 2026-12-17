@@ -999,7 +999,23 @@ async function principal() {
       await pagina.click('label:has(input[name="densidade"][value="leve"])');
       await esperarA('r.receita.densidade === "leve"');
       const leve = await lerA();
-      confere(cheia.info.folhas > leve.info.folhas * 1.4, `folhagem cheia tem mais folhas que a leve (${cheia.info.folhas} e ${leve.info.folhas})`);
+      confere(cheia.info.folhas > leve.info.folhas * 1.15, `folhagem cheia tem mais folhas que a leve (${cheia.info.folhas} e ${leve.info.folhas})`);
+      // palavras (4.5b)
+      confere(leve.info.palavras === 7 && leve.info.naoCouberam.length === 0 && /7 palavras/.test(leve.rotulo), `as 7 palavras do exemplo sentam nos galhos (${leve.rotulo})`);
+      await pagina.click('label:has(input[name="modo"][value="familia"])');
+      await esperarA('r.receita.modo === "familia"');
+      a = await lerA();
+      confere(/^Ana\nJoão/.test(await pagina.inputValue('#campo-palavras')) && a.info.palavras === 6 && a.info.pecas === 1, `"Família" troca o exemplo pelos nomes (${a.info.palavras} nomes)`);
+      await pagina.fill('#campo-palavras', 'Yuri\nLYKE\nConceição');
+      await esperarA('r.receita.palavras === a', 'Yuri\nLYKE\nConceição');
+      a = await lerA();
+      confere(a.info.palavras === 3 && a.info.pecas === 1 && a.avisos.length === 0, `nomes digitados entram na árvore (${a.rotulo})`);
+      confere(await pagina.textContent('#fontes-arvore .fonte:first-child .amostra') === 'Yuri', 'as fontes mostram o primeiro nome');
+      await pagina.click('#fontes-arvore label:has(input[value="titanone"])');
+      await esperarA('r.receita.fonte === "titanone"');
+      a = await lerA();
+      confere(a.info.palavras === 3 && a.info.pecas === 1, 'trocar a fonte refaz as palavras');
+      confere(await pagina.inputValue('#form-chaveiro input[name="texto"]') !== 'Yuri', 'o nome do chaveiro não muda com a árvore');
       await pagina.fill('#form-arvore input[name="largura"]', '150');
       await esperarA('r.receita.largura === 150');
       a = await lerA();
@@ -1011,7 +1027,7 @@ async function principal() {
       await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
       await esperarA();
       const b = await lerA();
-      confere(b.receita.semente === a.receita.semente && b.receita.largura === 150 && b.d === a.d && await pagina.isVisible('#form-arvore'), 'reabrir o Balcão volta na mesma árvore');
+      confere(b.receita.semente === a.receita.semente && b.receita.largura === 150 && b.receita.fonte === 'titanone' && b.d === a.d && await pagina.inputValue('#campo-palavras') === 'Yuri\nLYKE\nConceição' && await pagina.isVisible('#form-arvore'), 'reabrir o Balcão volta na mesma árvore, com as mesmas palavras');
       // o chaveiro continua lá
       await pagina.click('label:has(input[name="produto"][value="chaveiro"])');
       await pagina.waitForFunction(() => window.__balcao.resultado && !window.__balcao.calculando);
@@ -1026,7 +1042,7 @@ async function principal() {
       confere(await visivelNaTela(cel.pagina, '#previa-arvore'), 'S23 Ultra: a árvore aparece em cima');
       await cel.pagina.locator('#form-arvore details summary').tap();
       const pequenos = [];
-      for (const sel of ['.seletor-produto', '#form-arvore .linha-variacao', '#form-arvore details']) {
+      for (const sel of ['.seletor-produto', '#form-arvore .segmentos >> nth=0', '#campo-palavras', '#fontes-arvore', '#form-arvore .linha-variacao', '#form-arvore details']) {
         await cel.pagina.locator(sel).scrollIntoViewIfNeeded();
         pequenos.push(...await alvosPequenos(cel.pagina));
       }

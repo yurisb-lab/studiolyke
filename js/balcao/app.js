@@ -166,7 +166,7 @@ function atualizarCampos() {
   $('rotulo-relevo').textContent = estilo === 'embutido' ? 'Fundo das letras embutidas' : 'Letras acima da base';
   $('dica-estilo').textContent = DICAS_ESTILO[estilo];
   const texto = f.elements.texto.value.trim();
-  document.querySelectorAll('.fonte').forEach((l) => {
+  $('fontes').querySelectorAll('.fonte').forEach((l) => {
     const ficha = fichaDaFonte(l.querySelector('input').value);
     l.querySelector('.amostra').textContent = texto || ficha.nome;
   });

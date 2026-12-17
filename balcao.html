@@ -45,7 +45,7 @@
           <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path class="faixa" d="M5 17.5l22-6" stroke-width="2.4" stroke-linecap="round"/></svg>
         </span>
         <span class="nome-app"><strong>Balcão</strong> <span class="sub">L.Y.K.E 3D</span></span>
-        <span class="versao" data-versao id="versao">v0.0.5</span>
+        <span class="versao" data-versao id="versao">v0.0.6</span>
       </div>
       <div class="topo-direita fora-celular">
         <button type="button" class="botao" data-acao="oficina" disabled><svg aria-hidden="true"><use href="#i-oficina"/></svg>Abrir na Oficina</button>
@@ -144,10 +144,25 @@
           <ul class="lista-guardados" id="lista-guardados"></ul>
           <p class="dica" id="sem-guardados">Guarde os pedidos que se repetem: depois é só tocar no nome para abrir igual.</p>
         </section>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.5</span> · fontes livres (OFL e Apache 2.0)</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.6</span> · fontes livres (OFL e Apache 2.0)</p>
       </form>
 
       <form id="form-arvore" autocomplete="off" novalidate hidden>
+        <section>
+          <h2><label for="campo-palavras">Palavras</label></h2>
+          <div class="segmentos" role="radiogroup" aria-label="Tipo de árvore">
+            <label class="segmento"><input type="radio" name="modo" value="valores" checked><span>Valores</span></label>
+            <label class="segmento"><input type="radio" name="modo" value="familia"><span>Família</span></label>
+          </div>
+          <textarea id="campo-palavras" name="palavras" class="campo-palavras" rows="7" spellcheck="false" autocapitalize="words"></textarea>
+          <p class="dica" id="dica-palavras">Uma por linha (até 16). A primeira sai um pouco maior.</p>
+        </section>
+
+        <section>
+          <h2>Fonte</h2>
+          <div class="fontes" id="fontes-arvore" role="radiogroup" aria-label="Fonte das palavras"></div>
+        </section>
+
         <section>
           <h2>Folhagem</h2>
           <div class="segmentos" role="radiogroup" aria-label="Folhagem">
@@ -165,17 +180,22 @@
         <section>
           <h2>Tamanho</h2>
           <label class="campo-mm"><span>Largura da árvore</span><input type="number" name="largura" min="80" max="240" step="5" value="200" inputmode="decimal"><span class="un">mm</span></label>
+          <label class="campo-mm"><span>Tamanho das palavras</span><input type="number" name="tamanhoPalavras" min="50" max="170" step="5" value="100" inputmode="numeric"><span class="un">%</span></label>
         </section>
 
         <details class="finos">
           <summary>Ajustes finos</summary>
           <label class="campo-mm"><span>Traço mínimo</span><input type="number" name="tracoMinimo" min="0.8" max="3" step="0.1" value="1.2" inputmode="decimal"><span class="un">mm</span></label>
           <p class="dica">O galho mais fino e o traço mais fino das letras. 1,2 mm são 3 linhas do bico de 0,4 mm.</p>
+          <label class="campo-mm"><span>Inclinação das palavras</span><input type="number" name="inclinacao" min="0" max="45" step="5" value="25" inputmode="numeric"><span class="un">°</span></label>
+          <p class="dica">O máximo que uma palavra se inclina acompanhando o galho. 0 = todas retas.</p>
+          <label class="caixa-marcar"><input type="checkbox" name="engrossar"><span>Engrossar traços finos das letras</span></label>
+          <p class="dica">Para fontes finas: engrossa só a parte da letra que ficaria fina demais para o bico.</p>
           <button type="button" class="botao discreto" data-arvore="padrao">Voltar ao padrão</button>
         </details>
 
         <ul class="avisos-chaveiro" id="avisos-arvore" hidden></ul>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.5</span> · árvore de palavras</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.6</span> · árvore de palavras</p>
       </form>
     </aside>
 

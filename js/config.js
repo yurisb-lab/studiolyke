@@ -4,7 +4,7 @@
 export const VERSAO = 'v0.1.32'; // a Oficina
 
 // Cada app tem a própria versão (a Oficina segue a numeração de antes, em VERSAO).
-export const VERSAO_BALCAO = 'v0.0.5';
+export const VERSAO_BALCAO = 'v0.0.6';
 
 // Bibliotecas pelo CDN, sempre com versão fixa.
 // O importmap do index.html usa os mesmos endereços; os Web Workers não enxergam

@@ -55,13 +55,31 @@ export const ARVORE_PADRAO = Object.freeze({
   densidade: 'media', // 'leve' | 'media' | 'cheia': quantos galhos e folhas
   semente: 1, // número da variação (a mesma receita com a mesma semente sai igual)
   tracoMinimo: 1.2, // mm: o galho mais fino e o traço mais fino das letras (3 linhas do bico 0,4)
+  // etapa 4.5b: palavras nos galhos
+  modo: 'valores', // 'valores' (palavras, a primeira em destaque) | 'familia' (nomes, todos do mesmo tamanho)
+  palavras: 'Gratidão\nAmor\nFé\nEsperança\nPaz\nBondade\nDeus', // uma por linha
+  fonte: 'lilitaone',
+  tamanhoPalavras: 100, // % do tamanho que o app calcula para a copa
+  inclinacao: 25, // graus: o máximo que uma palavra se inclina acompanhando o galho
+  engrossar: false, // engrossar os traços das letras mais finos que o traço mínimo
 });
 
-/** Limites da árvore [mínimo, máximo] (mm). */
+/** Exemplos de cada modo (entram quando o Yuri troca o modo sem ter mexido no texto). */
+export const EXEMPLOS_ARVORE = Object.freeze({
+  valores: ARVORE_PADRAO.palavras,
+  familia: 'Ana\nJoão\nMaria\nPedro\nLuísa\nRafael',
+});
+
+/** Limites da árvore [mínimo, máximo] (mm, %, graus). */
 export const LIMITES_ARVORE = Object.freeze({
   largura: [80, 240],
   tracoMinimo: [0.8, 3],
+  tamanhoPalavras: [50, 170],
+  inclinacao: [0, 45],
 });
+
+export const MAX_PALAVRAS = 16;
+export const MAX_LETRAS_PALAVRA = 24;
 
 export const DENSIDADES = ['leve', 'media', 'cheia'];
 export const ALTURA_MAXIMA_ARVORE = 250; // mm: a árvore deitada precisa caber na mesa da A1

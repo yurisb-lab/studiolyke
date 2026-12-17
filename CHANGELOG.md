@@ -1,5 +1,20 @@
 # Mudanças
 
+## Balcão v0.0.6 — Etapa 4.5b: palavras nos galhos (17/12/2026)
+
+- **Palavras na árvore.** Uma por linha (até 16), em dois tipos: **Valores** (a primeira palavra sai um pouco maior) e **Família** (os nomes, todos do mesmo tamanho). Trocar o tipo troca o texto de exemplo, se ele ainda não foi mexido.
+- **Cada palavra senta num galho próprio**: o galho nasce de um galho da árvore, sobe em arco, passa por baixo das letras e afina até a ponta, soltando galhinhos com folhas por baixo. As letras acompanham a curva do galho. Os galhos que passariam pelas letras são podados e a árvore volta a crescer em volta delas.
+- **Fonte** (as 12 fontes livres do chaveiro, com a primeira palavra de amostra), **tamanho das palavras** (50 a 170 %) e, nos ajustes finos, **inclinação** (0 a 45°; 0 = todas retas) e **Engrossar traços finos das letras**.
+- Cedilha e pernas de g, j, p, q, y aparecem (o galho ganha um vão em volta delas); acentos e pingos ficam presos por uma perninha.
+- **Avisos:** palavra que não coube (com o que fazer) e letra com traço mais fino que o mínimo para o bico de 0,4 mm (com o tamanho em % que resolve, ou a largura, ou outra fonte).
+- **A árvore ficou mais natural** (pedidos do Yuri ao ver as prévias):
+  - copa redonda;
+  - tronco firme, e os galhos que sobem dele começam grossos e vão afinando com a altura;
+  - galhos com curvas, sem trechos retos;
+  - folhas menos amontoadas.
+- A prévia mostra quantas palavras entraram e a altura da menor. Em 240 mm de largura a copa fica um pouco achatada para caber na mesa da A1 (até 250 mm de altura).
+- Testes novos: palavras nas três folhagens, família, fonte fina com e sem engrossar, largura pequena, sem inclinação, acentos e cedilha, aviso do que não coube; no navegador, tipo Família, nomes digitados, trocar a fonte e reabrir com as mesmas palavras (PC de 4 GB e S23 Ultra).
+
 ## Balcão v0.0.5 — Etapa 4.5a: árvore de palavras, a árvore natural (17/12/2026)
 
 - **Novo no Balcão: Árvore de palavras.** No alto do formulário, escolha **Chaveiro** ou **Árvore de palavras** (o Balcão lembra qual foi a última; `balcao.html#arvore` abre direto na árvore).
