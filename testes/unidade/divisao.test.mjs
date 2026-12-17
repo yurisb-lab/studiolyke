@@ -303,6 +303,11 @@ test('smile: cabeça e braços aumentados 4× (309 × 357 × 265 mm): partes que
   const partes = m.objetos.filter((o) => o.nome.startsWith(`${nome} · `));
   assert.equal(partes.length, plano.partes.length);
   conferirFechada(m, partes);
+  // 2.4b: o mapa de montagem tem todos os encaixes, e cada emenda ganhou o número
+  const emendas = r.emendas.flatMap((g) => g.emendas);
+  assert.ok(emendas.length >= plano.partes.length - 1);
+  assert.equal(emendas.reduce((s, e) => s + e.biscoitos + e.pinos, 0), r.biscoitos + r.pinos);
+  assert.ok(emendas.every((e) => e.gravado), emendas.filter((e) => !e.gravado).map((e) => `${e.a}-${e.b}`).join(', '));
   conferirNaMesa(m, partes);
   assert.ok(r.pecas.every((p) => p.cabe));
   // a pintura: cada cor pintada tem a mesma área (as tampas dos cortes entram só na cor da peça)

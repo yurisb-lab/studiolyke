@@ -584,6 +584,7 @@ export class Visualizador {
     this.limparMedida();
     this.limparMarcas();
     this.limparDivisao();
+    this.limparMontagem();
     if (this.peca) {
       this.grupoModelo.remove(this.peca);
       this.peca.geometry.dispose();
@@ -1488,6 +1489,55 @@ export class Visualizador {
   /** Quantos números de parte estão na tela (para os testes). */
   contarDivisao() {
     return this.divisao ? this.divisao.children.filter((x) => x.isSprite).length : 0;
+  }
+
+  /**
+   * Montagem (2.4b): os números das partes e, com "solidos", a peça montada só na tela
+   * (cada parte numa cópia dos triângulos da tela, já no lugar dela na montagem, da cor
+   * dela). Com sólidos, a peça de verdade some até limpar.
+   * dados: { rotulos: [{ pos, texto, fundo, … }], solidos: [{ pos: Float32Array (9 por triângulo), cor }] }
+   */
+  mostrarMontagem({ rotulos = [], solidos = [] } = {}) {
+    this.limparMontagem();
+    const g = this._montarMarcas({ rotulos }, 'montagem') || Object.assign(new THREE.Group(), { name: 'montagem' });
+    if (!g.userData.descartar) g.userData.descartar = [];
+    let n = 0;
+    for (const s of solidos) {
+      if (!s.pos || !s.pos.length) continue;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(s.pos, 3));
+      geo.computeBoundingSphere();
+      g.userData.descartar.push(geo);
+      const malha = new THREE.Mesh(geo, this._material(s.cor)); // material guardado: não descarta
+      malha.name = 'parte-montada';
+      g.add(malha);
+      n++;
+    }
+    if (!g.children.length) { this.desenhar(); return; }
+    if (n) {
+      const esconder = [this.peca, this.detalhe, this.caixasPecas, this.argolas].filter((x) => x && x.visible);
+      for (const x of esconder) x.visible = false;
+      g.userData.escondidos = esconder;
+    }
+    this.montagem = g;
+    this.grupoModelo.add(g);
+    this.desenhar();
+  }
+
+  limparMontagem() {
+    if (!this.montagem) return;
+    this.grupoModelo.remove(this.montagem);
+    for (const x of this.montagem.userData.descartar || []) x.dispose();
+    for (const x of this.montagem.userData.escondidos || []) x.visible = true;
+    this.montagem = null;
+    this.desenhar();
+  }
+
+  /** Quantos números e partes montadas estão na tela (para os testes). */
+  contarMontagem() {
+    if (!this.montagem) return { numeros: 0, partes: 0 };
+    const c = this.montagem.children;
+    return { numeros: c.filter((x) => x.isSprite).length, partes: c.filter((x) => x.name === 'parte-montada').length };
   }
 
   _montarMarcas({ linhas = [], triangulos = [], pontos = [], rotulos = [] } = {}, nome = 'marcas') {

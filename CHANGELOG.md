@@ -1,5 +1,16 @@
 # Mudanças
 
+## v0.1.24 — Etapa 2.4b: número das partes e montagem (17/12/2026)
+
+- Ao **dividir para caber na A1**, cada emenda ganha o **par dos números das partes** ("1-2", "2-3"…) **gravado 0,4 mm** nas duas faces do corte. Assim, na hora de montar, a face com "2-3" da parte 2 encaixa na face com "2-3" da parte 3.
+- Os algarismos são de **traço reto** (como num relógio digital), sem pedacinhos soltos, de 8 mm de altura; se a face for pequena, diminuem até 4 mm. O número fica longe da borda e dos rasgos dos biscoitos (parede de 1,2 mm) e segue o lado comprido da face.
+- Face pequena demais para o número: a emenda fica sem número e o app avisa.
+- Opção **Gravar o número nas emendas** (ligada) no painel do Caber na A1; desligada, nada é gravado.
+- **Mapa de montagem** no painel do Corte: cada emenda com as partes, os conectores e se o número foi gravado (ex.: "1 ↔ 2 · 1 biscoito · nº "1-2" gravado").
+- **Números sobre as partes** na tela, nas placas, e o botão **Ver montada**: mostra as partes coloridas montadas no lugar, só na tela (o modelo e a exportação não mudam). "Voltar às placas" volta ao normal. No celular, o botão fica também na barra do corte.
+- Os algarismos da placa de teste de folga e os do número das emendas agora são os mesmos.
+- Teste novo `numeros-emenda.test.mjs` e mais conferências no `divisao.test.mjs` e no navegador (PC e S23).
+
 ## v0.1.23 — Etapa 2.4a: dividir para caber na A1 (17/12/2026)
 
 - **Caber na A1** (no painel do Corte) agora procura o **menor número de partes** que cabem na mesa da A1, de pé, deitadas ou **na diagonal** (a mesa útil é de 252 × 252 mm, com 2 mm de margem). Antes eram cortes iguais numa grade; agora a barra de 600 mm dá 2 partes em vez de 3.

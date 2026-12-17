@@ -78,7 +78,7 @@ export function divisaoAtiva() {
 }
 
 /** Faixas de triângulos da peça na malha da tela. */
-function faixasNaTela(objeto) {
+export function faixasNaTela(objeto) {
   const m = estado.malha, t = estado.tela;
   if (!t) {
     return todasAsPartes(m).filter((x) => x.indiceObjeto === objeto)
@@ -125,7 +125,7 @@ export function paramsDaDivisao(d, base) {
     planos: d.planos.map((p) => ({ origem: [...p.origem], normal: [...p.normal], ponto: [...p.ponto] })),
     objetos: [d.objeto],
     posicao: 'deitada',
-    caber: { deitadas: !!estado.corte.opcoes.soDeitadas, jeitos: d.partes.filter((p) => p.ponto && p.baixo).map((p) => ({ ponto: [...p.ponto], baixo: [...p.baixo] })) },
+    caber: { deitadas: !!estado.corte.opcoes.soDeitadas, numeros: estado.corte.opcoes.gravarNumeros !== false, jeitos: d.partes.filter((p) => p.ponto && p.baixo).map((p) => ({ ponto: [...p.ponto], baixo: [...p.baixo] })) },
     nome: `${m.objetos[d.objeto].nome} em ${d.partes.length} partes para caber na A1`,
   };
 }

@@ -60,6 +60,7 @@ export const estado = {
     estimativa: null, // { chave, segundos } do refazer por voxels
   },
   medida: { ativo: false, pontos: [] }, // régua de medir (1.10c)
+  montagem: { ver: false }, // "Ver montada" (2.4b): as partes da divisão de volta no lugar, só na tela
   pecas: {
     ativo: false, // modo Peças: o toque escolhe a peça inteira e arrastar move
     somar: false, // cada toque soma (ou tira) uma peça (celular)
@@ -94,6 +95,7 @@ export const estado = {
       pinoQuantos: 'auto', anguloAlvo: 10, corteManual: null,
       prioridade: 'partes', // caber na A1 (2.4a): 'partes' (menos partes) ou 'emendas' (emendas menores)
       soDeitadas: false, // caber na A1: só aceita partes que deitam (nada de placa fina em pé)
+      gravarNumeros: true, // caber na A1 (2.4b): grava o par "2-3" nas faces de cada emenda
       perfilFolga: 'filamento', // perfil de folga (2.2a): 'filamento' = pelo filamento das peças, ou o id
     },
     verPerfis: false, // painel dos perfis de folga aberto

@@ -2457,6 +2457,7 @@ async function principal() {
       confere(r.lista === n && r.numeros === n && r.planosTela === n - 1, `prévia: ${r.planosTela} plano, ${r.numeros} números na peça e ${r.lista} partes na lista`);
       confere(/Dividir em 2 partes/.test(r.botao), `o botão diz o que vai fazer ("${r.botao.trim()}")`);
       await pagina.screenshot({ path: join(RESULTADOS, 'caber-a1-pc.png') });
+      confere(await pagina.locator('#corte-gravar-numeros:checked').count() === 1, '"Gravar o número nas emendas" vem ligado');
       await pagina.check('#corte-so-deitadas');
       await pagina.waitForTimeout(100);
       await esperarLivreC(pagina);
@@ -2475,6 +2476,37 @@ async function principal() {
       confere(r.objetos.every((o) => o.placa >= 0) && r.numeros === 0, `cada objeto numa placa (${r.placas} placas) e a prévia sai da tela`);
       confere(/cortar:.*2 partes para caber na A1/.test(r.passos[r.passos.length - 1]), 'a divisão entra no histórico (receita)', r.passos[r.passos.length - 1]);
       await pagina.screenshot({ path: join(RESULTADOS, 'caber-a1-dividido-pc.png') });
+      // --- 2.4b: mapa de montagem, números sobre as partes e "Ver montada" ---
+      const estadoMont = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha;
+        let soma = 0;
+        for (let i = 0; i < m.posicoes.length; i += 7) soma += m.posicoes[i] * ((i % 13) + 1);
+        return {
+          caixa: !!document.querySelector('#caixa-montagem'),
+          emendas: [...document.querySelectorAll('.lista-emendas li')].map((li) => `${li.dataset.emenda}:${li.dataset.gravado}:${li.textContent.trim()}`),
+          botao: (document.querySelector('#caixa-montagem [data-ver-montada]') || {}).textContent || '',
+          tela: f.visualizador.contarMontagem(), pecaVisivel: !!(f.visualizador.peca && f.visualizador.peca.visible),
+          montadas: m.objetos.filter((o) => o.montada).map((o) => o.montada.numero), soma,
+        };
+      });
+      let mo = await estadoMont(pagina);
+      confere(mo.caixa && mo.emendas.length === 1 && /^1-2:1:.*biscoito.*gravado/.test(mo.emendas[0]), `mapa de montagem: ${mo.emendas.join(' · ')}`, JSON.stringify(mo));
+      confere(mo.tela.numeros === 2 && mo.tela.partes === 0 && mo.pecaVisivel, 'os números 1 e 2 por cima das partes, nas placas', JSON.stringify(mo.tela));
+      const soma0 = mo.soma;
+      await pagina.click('#caixa-montagem [data-ver-montada]');
+      await pagina.waitForTimeout(400);
+      mo = await estadoMont(pagina);
+      confere(mo.tela.partes === 2 && mo.tela.numeros === 2 && !mo.pecaVisivel && /Voltar às placas/.test(mo.botao), '"Ver montada": as 2 partes juntas, no lugar (só na tela)', JSON.stringify(mo));
+      confere(mo.soma === soma0, 'a malha e as placas não mudam ao ver montada');
+      await pagina.screenshot({ path: join(RESULTADOS, 'montagem-ver-montada-pc.png') });
+      await pagina.click('#caixa-montagem [data-ver-montada]');
+      await pagina.waitForTimeout(400);
+      mo = await estadoMont(pagina);
+      confere(mo.tela.partes === 0 && mo.tela.numeros === 2 && mo.pecaVisivel && /Ver montada/.test(mo.botao), '"Voltar às placas": a peça de verdade volta', JSON.stringify(mo));
+      await pagina.click('#conteudo-corte [data-corte-sair]');
+      await pagina.waitForTimeout(100);
+      mo = await estadoMont(pagina);
+      confere(mo.tela.numeros === 0 && mo.caixa, 'fora do corte, os números saem da tela (o mapa fica no painel)', JSON.stringify(mo.tela));
       await pagina.keyboard.press('Control+z');
       await esperarLivreC(pagina);
       r = await estadoDiv(pagina);
@@ -2508,6 +2540,15 @@ async function principal() {
       r = await estadoDiv(cel.pagina);
       confere(r.objetos.filter((o) => /^Arco U · \d$/.test(o.nome)).length === 2 && cabemTodas(r), 'S23: dividir pela barrinha do corte');
       await cel.pagina.screenshot({ path: join(RESULTADOS, 'caber-a1-celular.png') });
+      await cel.pagina.tap('#barra-corte [data-ver-montada]');
+      await cel.pagina.waitForTimeout(400);
+      let mc = await cel.pagina.evaluate(() => window.__fatiador.visualizador.contarMontagem());
+      confere(mc.partes === 2, 'S23: "Ver montada" pela barrinha do corte', JSON.stringify(mc));
+      await cel.pagina.screenshot({ path: join(RESULTADOS, 'montagem-ver-montada-celular.png') });
+      await cel.pagina.tap('#barra-corte [data-ver-montada]');
+      await cel.pagina.waitForTimeout(400);
+      mc = await cel.pagina.evaluate(() => window.__fatiador.visualizador.contarMontagem());
+      confere(mc.partes === 0 && mc.numeros === 2, 'S23: e volta às placas', JSON.stringify(mc));
       confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
       await cel.contexto.close();
     }

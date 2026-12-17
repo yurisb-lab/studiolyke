@@ -1250,3 +1250,12 @@ h3 {
 .lista-partes li { display: flex; align-items: center; gap: 8px; padding: 4px 2px; font-variant-numeric: tabular-nums; }
 .lista-partes .bola { flex: none; width: 24px; height: 24px; border-radius: 50%; color: #fff; font-weight: 700; display: grid; place-items: center; font-size: .85em; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--borda); }
 .lista-partes .em-pe, .lista-partes .nao-cabe { color: var(--atencao-texto); }
+
+/* mapa de montagem (etapa 2.4b) */
+.caixa-montagem { display: grid; gap: 6px; padding-bottom: 10px; margin-bottom: 6px; border-bottom: 1px solid var(--borda); }
+.caixa-montagem h3 { margin: 0; }
+.lista-emendas { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 40vh; overflow: auto; }
+.lista-emendas li { display: flex; align-items: center; gap: 6px; padding: 4px 2px; font-variant-numeric: tabular-nums; }
+.lista-emendas .bola { flex: none; width: 24px; height: 24px; border-radius: 50%; color: #fff; font-weight: 700; display: grid; place-items: center; font-size: .85em; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--borda); }
+.lista-emendas .liga { color: var(--texto-3); }
+.lista-emendas .aviso-num { color: var(--atencao-texto); }

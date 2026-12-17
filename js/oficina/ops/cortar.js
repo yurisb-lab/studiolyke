@@ -67,6 +67,7 @@ import { normalizarConector, paraReceita } from '../nucleo/encaixes.js';
 
 import { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO, BISCOITO_PADRAO } from '../padroes.js';
 import { FICHAS } from '../fichas.js';
+import { gravarEmendas } from './numeros-emenda.js';
 
 export { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO, BISCOITO_PADRAO };
 export { medidasDoBiscoito } from './conectores.js';
@@ -188,7 +189,7 @@ export function cortarComPlanos(malha, p) {
     baixo: j.baixo.map(Number),
   })) : [];
   const pecas = caber
-    ? posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avisos, dicas)
+    ? posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avisos, dicas, conectores)
     : posicionar(m, posicao, caixasOrig, nomesOrig, planos, p.descartar ? null : 'nomear', saida);
   // o que o app precisa para mudar o tamanho depois (2.1c): quais objetos foram cortados
   // (antes do corte), em volta de que ponto, e quais objetos saíram do corte
@@ -202,7 +203,9 @@ export function cortarComPlanos(malha, p) {
   if (manuais) { /* já avisou */ } else if (biscoito && !conectores.length) avisos.push('Não coube nenhum biscoito nem pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do encaixe).');
   else if (pino && !conectores.length) avisos.push('Não coube nenhum pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do furo).');
   const pinos = conectores.filter((c) => c.tipo === 'pino').length;
-  return { pecas, pinos, biscoitos: conectores.length - pinos, conectores, avisos, painel };
+  const r = { pecas, pinos, biscoitos: conectores.length - pinos, conectores, avisos, painel };
+  if (saida.emendas) r.emendas = saida.emendas;
+  return r;
 }
 
 // ---------------------------------------------------------------------------
@@ -1320,10 +1323,50 @@ function melhorJeito(m, o, planos, L, dica = null) {
  * Depois do "Caber na A1": cada parte ganha o número da ordem de montagem (posição
  * antes de deitar), deita do jeito mais firme que cabe e a placa é arrumada.
  */
+/**
+ * Quatro vértices bem separados do objeto (o primeiro, o mais longe dele, o mais longe
+ * da reta dos dois e o mais longe do plano dos três), pelo triângulo e o canto:
+ * { t (desde o primeiro triângulo), k, p }.
+ * Com eles a tela acha o giro e o deslocamento que levam a parte de volta à montagem.
+ */
+function pontosDeReferencia(m, o) {
+  const p = m.posicoes, idx = m.indices, t0 = o.primeiroTriangulo, nT = o.numTriangulos;
+  const pt = (i) => { const v = idx[(t0 * 3) + i] * 3; return [p[v], p[v + 1], p[v + 2]]; };
+  const A = pt(0);
+  let ib = 0, db = -1;
+  for (let i = 0; i < nT * 3; i++) {
+    const q = pt(i);
+    const d = (q[0] - A[0]) ** 2 + (q[1] - A[1]) ** 2 + (q[2] - A[2]) ** 2;
+    if (d > db) { db = d; ib = i; }
+  }
+  const B = pt(ib);
+  const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
+  const lu = Math.hypot(...u) || 1;
+  let ic = 0, dc = -1;
+  for (let i = 0; i < nT * 3; i++) {
+    const q = pt(i);
+    const w = [q[0] - A[0], q[1] - A[1], q[2] - A[2]];
+    const x = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const d = Math.hypot(...x) / lu;
+    if (d > dc) { dc = d; ic = i; }
+  }
+  // e o mais longe do plano dos três (diz se a parte foi espelhada)
+  const C = pt(ic), w = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+  const nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+  const ln = Math.hypot(...nn) || 1;
+  let id = 0, dd = -1;
+  for (let i = 0; i < nT * 3; i++) {
+    const q = pt(i);
+    const d = Math.abs((q[0] - A[0]) * nn[0] + (q[1] - A[1]) * nn[1] + (q[2] - A[2]) * nn[2]) / ln;
+    if (d > dd) { dd = d; id = i; }
+  }
+  return [0, ib, ic, id].map((i) => ({ t: Math.floor(i / 3), k: i % 3, p: pt(i) }));
+}
+
 /** Parte menor que isto (mm³) numa divisão é um pedacinho solto: vale avisar. */
 const PEDACINHO = 2000;
 
-function posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avisos, dicas = []) {
+function posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avisos, dicas = [], conectores = []) {
   const L = ladoUtil();
   const grupos = new Map();
   m.objetos.forEach((o, io) => {
@@ -1331,18 +1374,32 @@ function posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avi
     if (!grupos.has(o._origem)) grupos.set(o._origem, []);
     grupos.get(o._origem).push(io);
   });
+  // a ordem de montagem de cada peça (de baixo para cima, da esquerda para a direita)
+  const ordens = new Map();
+  for (const [g, lista] of grupos) {
+    const itens = lista.filter((io) => !m.objetos[io]._solto).map((io) => {
+      const c = caixaGirada(m, m.objetos[io], null);
+      return { io, min: c.min, max: c.max };
+    });
+    ordens.set(g, ordemDeMontagem(itens).map((it) => it.io));
+  }
+  // o número nas emendas (2.4b): grava "2-3" nas duas faces e mede o mapa de montagem.
+  // A malha é refeita, mas os objetos ficam nos mesmos índices.
+  const chaves = [...grupos.keys()];
+  const gravacao = gravarEmendas(m, chaves.map((g) => ordens.get(g)), planos, conectores, { gravar: caber.numeros !== false, montar: montarResultado });
+  if (gravacao.semLugar) avisos.push(`${gravacao.semLugar === 1 ? 'Uma emenda ficou' : `${gravacao.semLugar} emendas ficaram`} sem o número gravado: a face é pequena demais (o número precisa de pelo menos 4 mm de altura e 1,2 mm de parede em volta). Confira pelo mapa de montagem.`);
+  const emendasDe = new Map(chaves.map((g, k) => [g, gravacao.emendas[k]]));
+  if (saida) saida.emendas = chaves.map((g) => ({ peca: nomesOrig[g], partes: ordens.get(g).length, emendas: emendasDe.get(g) })).filter((x) => x.partes > 1);
+  let idMontagem = 0;
+  for (const o of m.objetos) if (o.montada && o.montada.id > idMontagem) idMontagem = o.montada.id;
   const info = [];
   const naoCabem = [];
   const miudas = []; // pedacinhos que o corte soltou de uma ponta do modelo
   const deInfo = new Map(); // objeto → posição em info (para pôr a placa no fim)
   const filas = []; // por grupo: os objetos na ordem (partes pelo número, depois os conectores)
   for (const [g, lista] of grupos) {
-    const itens = lista.filter((io) => !m.objetos[io]._solto).map((io) => {
-      const o = m.objetos[io];
-      const c = caixaGirada(m, o, null);
-      return { io, o, min: c.min, max: c.max };
-    });
-    const ordem = ordemDeMontagem(itens);
+    const ordem = ordens.get(g).map((io) => ({ io, o: m.objetos[io] }));
+    const id = ++idMontagem;
     // o lado de baixo que o planejador achou para cada parte (a parte que tem o ponto)
     const alvoGrupo = new Set([g]);
     const dicaDe = new Map();
@@ -1356,6 +1413,8 @@ function posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avi
       if (ordem.length > 1) {
         o.nome = `${nomesOrig[g]} · ${k + 1}`;
         o.partes[0].nome = o.nome;
+        // onde a parte fica montada (só para a tela: "Ver montada")
+        o.montada = { id, peca: nomesOrig[g], numero: k + 1, total: ordem.length, refs: pontosDeReferencia(m, o), emendas: emendasDe.get(g), gravou: caber.numeros !== false };
       }
       const j = melhorJeito(m, o, planos, L, dicaDe.get(o));
       if (j) moverObjeto(m, o, j.R, [0, 0, 0]);

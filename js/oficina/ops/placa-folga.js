@@ -14,6 +14,7 @@ import { criarMalha, ArrayCrescente } from '../../base/malha.js';
 import { IDENTIDADE } from '../../base/projeto.js';
 import { novaMontagem } from '../../base/extrudar.js';
 import { cortarComPlanos } from './cortar.js';
+import { celulasDoAlgarismo, gradeDoAlgarismo } from '../nucleo/algarismos.js';
 
 export const FOLGAS_TESTE = Object.freeze([0.1, 0.15, 0.2, 0.25, 0.3]);
 export const BISCOITO_TESTE = Object.freeze({ C: 16, t: 3 });
@@ -143,33 +144,7 @@ function colar(pos, tri, montagem) {
   return { t0, n: tri.tamanho / 3 - t0 };
 }
 
-// --- números de sete traços (sem fonte: só retângulos que se encostam) -------------
-
-// traços acesos de cada algarismo: a (cima), b (direita alto), c (direita baixo),
-// d (baixo), e (esquerda baixo), f (esquerda alto), g (meio)
-const TRACOS = {
-  0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg',
-};
-
-/**
- * Um algarismo numa grade de 3 colunas (traço, vão, traço) por 5 linhas (traço, vão,
- * traço, vão, traço): quais células acendem. Os cantos acendem se a linha ou o traço de
- * pé que chega neles está aceso. Devolve cheia(linha, coluna).
- */
-function celulasDoAlgarismo(d) {
-  const on = new Set(TRACOS[d] || '');
-  // vãos: linha 1 (baixo: e, c) e 3 (alto: f, b)
-  const vert = { 1: [on.has('e'), on.has('c')], 3: [on.has('f'), on.has('b')] };
-  const linhas = [];
-  for (let r = 0; r < 5; r++) {
-    if (r % 2 === 1) { linhas.push([vert[r][0], false, vert[r][1]]); continue; }
-    const h = on.has(r === 0 ? 'd' : r === 2 ? 'g' : 'a');
-    const acima = r < 4 ? vert[r + 1] : [false, false];
-    const abaixo = r > 0 ? vert[r - 1] : [false, false];
-    linhas.push([h || acima[0] || abaixo[0], h, h || acima[1] || abaixo[1]]);
-  }
-  return (r, c) => r >= 0 && r < 5 && c >= 0 && c < 3 && linhas[r][c];
-}
+// --- números de sete traços (sem fonte: só retângulos que se encostam; ver nucleo/algarismos.js)
 
 /**
  * Extruda as células cheias de uma grade (xs: 4 bordas, ys: 6 bordas) de z0 a z1 como
@@ -212,10 +187,9 @@ function desenharNumero(montagem, texto, cx, cy, z0, z1) {
   if (!/^\d+$/.test(texto)) throw new Error(`A placa só escreve folgas inteiras em centésimos (${texto}).`);
   const total = texto.length * LARGURA_DIGITO + ESPACO_DIGITOS * (texto.length - 1);
   let x = cx - total / 2;
-  const L = LARGURA_DIGITO, H = ALTURA_NUMERO, s = TRACO, meio = (H - s) / 2;
+  const L = LARGURA_DIGITO, H = ALTURA_NUMERO, s = TRACO;
   for (const ch of texto) {
-    const xs = [x, x + s, x + L - s, x + L];
-    const ys = [cy, cy + s, cy + meio, cy + meio + s, cy + H - s, cy + H];
+    const { xs, ys } = gradeDoAlgarismo(x, cy, L, H, s);
     extrudarGrade(montagem, xs, ys, celulasDoAlgarismo(Number(ch)), z0, z1);
     x += L + ESPACO_DIGITOS;
   }

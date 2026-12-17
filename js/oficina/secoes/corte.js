@@ -19,6 +19,7 @@ import { mostrarModelo, telaParaMostrar, aparencia, atualizarBotoes } from './ex
 import { mostrarDestaque } from './selecao.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
 import { dividirParaCaber, divisaoAtiva, mostrarPreviaDivisao, limparPreviaDivisao, paramsDaDivisao, girarParaCaber, replanejarSeAtiva } from './dividir.js';
+import { gruposDeMontagem, atualizarMontagem, verMontada, montagemDepoisDeMudarModelo } from './montagem.js';
 
 // --- corte (etapa 1.7) ------------------------------------------------------------
 
@@ -32,6 +33,8 @@ export function renderizarPainelCorte() {
     objetos: estado.malha ? estado.malha.objetos.map((o) => o.nome) : [],
     temModelo: !!estado.malha,
     folga: estado.folgas ? dadosDaFolga() : null,
+    montagem: gruposDeMontagem(estado.malha),
+    verMontada: estado.montagem.ver,
   };
   const el = $('conteudo-corte');
   // não redesenha enquanto a pessoa digita o comando
@@ -79,6 +82,7 @@ export function sairDoCorte() {
   Object.assign(c, { ativo: false, plano: null, planos: null, apoio: null, secao: null, avisos: [], faixa: null, textoComando: '', sugestoes: null, marcadas: [], limite: null, separar: null, divisao: null });
   visualizador.limparCorte();
   limparPreviaDivisao();
+  atualizarMontagem();
   visualizador.modoLaco((estado.sel.opcoes.ferramenta === 'laco' || estado.sel.opcoes.ferramenta === 'pincel'));
   renderizarPainelCorte();
   renderizarPainelSelecao();
@@ -91,6 +95,8 @@ export function corteDepoisDeMudarModelo(novo) {
   if (novo) c.ativo = false;
   visualizador.limparCorte();
   limparPreviaDivisao();
+  montagemDepoisDeMudarModelo();
+  atualizarMontagem();
   if (!c.ativo) visualizador.modoLaco((estado.sel.opcoes.ferramenta === 'laco' || estado.sel.opcoes.ferramenta === 'pincel'));
 }
 
@@ -191,6 +197,7 @@ export function atualizarPreviaCorte({ painel = true } = {}) {
   if (!c.ativo || !m) {
     visualizador.limparCorte();
     limparPreviaDivisao();
+    atualizarMontagem();
     if (painel) renderizarPainelCorte();
     return;
   }
@@ -203,8 +210,9 @@ export function atualizarPreviaCorte({ painel = true } = {}) {
     c.secao = null;
     c.avisos = d.avisos;
     mostrarPreviaDivisao(d);
+    atualizarMontagem();
     if (painel) renderizarPainelCorte();
-    else renderizarBarraCorte($('barra-corte'), { corte: c, objetos: [], temModelo: true });
+    else renderizarBarraCorte($('barra-corte'), { corte: c, objetos: [], temModelo: true, montagem: gruposDeMontagem(estado.malha), verMontada: estado.montagem.ver });
     return;
   }
   const cx = caixaAlvoCorte() || corte.caixaDeObjetos(m, null);
@@ -245,9 +253,10 @@ export function atualizarPreviaCorte({ painel = true } = {}) {
     c.avisos = [];
     visualizador.limparCorte();
   }
+  atualizarMontagem();
   if (painel) renderizarPainelCorte();
   else {
-    renderizarBarraCorte($('barra-corte'), { corte: c, objetos: [], temModelo: true });
+    renderizarBarraCorte($('barra-corte'), { corte: c, objetos: [], temModelo: true, montagem: gruposDeMontagem(estado.malha), verMontada: estado.montagem.ver });
     const campo = $('corte-valor');
     if (campo && document.activeElement !== campo) campo.value = String(Math.round(c.valor * 100) / 100);
     const info = $('info-corte');
@@ -416,10 +425,17 @@ export function ligarCorte() {
   const el = $('conteudo-corte');
   const barra = $('barra-corte');
   const clique = (e) => {
-    const b = e.target.closest('[data-corte-prioridade], [data-girar-caber], [data-corte-modo], [data-corte-eixo], [data-corte-mover], [data-corte-girar], [data-corte-aplicar], [data-corte-sair], [data-corte-posicao], [data-corte-pinos], [data-corte-conector], [data-corte-biscoitos], [data-corte-comando], [data-pe-aplicar], [data-corte-sugerir], [data-sugestao-ajustar]');
+    const b = e.target.closest('[data-ver-montada], [data-corte-prioridade], [data-girar-caber], [data-corte-modo], [data-corte-eixo], [data-corte-mover], [data-corte-girar], [data-corte-aplicar], [data-corte-sair], [data-corte-posicao], [data-corte-pinos], [data-corte-conector], [data-corte-biscoitos], [data-corte-comando], [data-pe-aplicar], [data-corte-sugerir], [data-sugestao-ajustar]');
     if (!b || b.disabled) return;
     const d = b.dataset;
-    if (d.cortePrioridade) { mudarOpcaoCorte({ prioridade: d.cortePrioridade }); replanejarSeAtiva(); }
+    if (d.verMontada !== undefined) {
+      const ligar = !estado.montagem.ver;
+      if (ligar && modoGaveta()) paineis.fechar();
+      const r = verMontada(ligar);
+      if (ligar && !r.ligado) avisar('As partes mudaram de tamanho ou foram espelhadas depois da divisão: não dá para mostrar montada.', 'aviso', 6000);
+      else if (r.ligado && r.semVolta) avisar(`${r.semVolta === 1 ? 'Uma parte mudou' : `${r.semVolta} partes mudaram`} de tamanho depois da divisão e ficou de fora da montagem.`, 'aviso', 6000);
+      renderizarPainelCorte();
+    } else if (d.cortePrioridade) { mudarOpcaoCorte({ prioridade: d.cortePrioridade }); replanejarSeAtiva(); }
     else if (d.girarCaber !== undefined) girarParaCaber();
     else if (d.corteSugerir !== undefined) sugerirCortesAgora();
     else if (d.sugestaoAjustar !== undefined) ajustarSugestao(Number(d.sugestaoAjustar));
@@ -457,6 +473,7 @@ export function ligarCorte() {
     if (e.target.dataset.sugestaoMarcar !== undefined) marcarSugestao(Number(e.target.dataset.sugestaoMarcar), e.target.checked);
     else if (id === 'corte-so-contorno') mudarSoContorno(e.target.checked);
     else if (id === 'corte-so-deitadas') { mudarOpcaoCorte({ soDeitadas: e.target.checked }); replanejarSeAtiva(); }
+    else if (id === 'corte-gravar-numeros') mudarOpcaoCorte({ gravarNumeros: e.target.checked });
     else if (id === 'corte-objeto') {
       c.objeto = v === '' ? null : Number(v);
       c.sugestoes = null; c.marcadas = []; c.limite = null; c.separar = null; c.divisao = null;
