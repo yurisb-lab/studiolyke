@@ -3,6 +3,7 @@
 import { htmlDaFolga } from './painel-folga.js';
 import { corDaParte } from '../nucleo/divisao.js';
 import { icone } from '../../base/ui/icones.js';
+import { TAMANHOS_IMA } from '../padroes.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
@@ -55,6 +56,7 @@ function conectoresDaEmenda(e) {
   const p = [];
   if (e.biscoitos) p.push(`${e.biscoitos} biscoito${e.biscoitos === 1 ? '' : 's'}`);
   if (e.pinos) p.push(`${e.pinos} pino${e.pinos === 1 ? '' : 's'}`);
+  if (e.imas) p.push(`${e.imas} par${e.imas === 1 ? '' : 'es'} de ímãs`);
   return p.length ? p.join(' e ') : 'sem encaixe (só cola)';
 }
 
@@ -161,13 +163,28 @@ export function renderizarCorte(el, s) {
     ${c.faixa ? `<input type="range" id="corte-faixa" class="faixa-corte" min="${c.faixa[0].toFixed(1)}" max="${c.faixa[1].toFixed(1)}" step="0.1" value="${Math.min(c.faixa[1], Math.max(c.faixa[0], c.valor)).toFixed(1)}" aria-label="Posição do plano">` : ''}` : ''}
     ${c.divisao ? htmlDivisao(c) : `${infoSecao(c)}
     ${htmlSugestoes(c)}`}` : '';
-  const conector = o.conector === 'pino' || o.conector === 'nenhum' ? o.conector : 'biscoito';
+  const conector = ['pino', 'ima', 'nenhum'].includes(o.conector) ? o.conector : 'biscoito';
   const folgaAtual = s.folga ? (s.folga.escolha === 'filamento' ? s.folga.atual.perfil.folga : (s.folga.dados.perfis.find((p) => p.id === s.folga.escolha) || s.folga.atual.perfil).folga) : 0.15;
-  const pino = `
+  const emenda = ['degrau', 'andorinha'].includes(o.emenda) ? o.emenda : 'reta';
+  const htmlEmenda = `
+    <div class="campo-rotulo" id="rotulo-emenda">Emenda</div>
+    <div class="segmentos" role="group" aria-labelledby="rotulo-emenda">
+      ${segmento('corte-emenda', 'reta', emenda, 'Reta', 'Corte reto, com conector (biscoito, pino ou ímã)')}
+      ${segmento('corte-emenda', 'degrau', emenda, 'Degrau', 'O corte vira um degrau: metade da face no plano, metade mais alta. As partes não escorregam de lado e a cola ganha área.')}
+      ${segmento('corte-emenda', 'andorinha', emenda, 'Andorinha', 'Rabo de andorinha: um dente que se alarga para a ponta. As partes entram deslizando e não se soltam puxando.')}
+    </div>
+    ${emenda !== 'reta' ? `<div class="ajustes-pino ajustes-emenda">
+      <label class="campo-mm" title="Altura do ${emenda === 'degrau' ? 'degrau' : 'dente'} (vazio = automático, pelo tamanho da face)"><span class="pre">↕</span><input type="number" id="corte-emenda-altura" min="2" max="12" step="0.5" placeholder="auto" value="${o.emendaAltura === 'auto' ? '' : o.emendaAltura}" inputmode="decimal"><span>mm</span></label>
+      <button type="button" class="botao" data-corte-emenda-girar aria-pressed="${o.emendaGiro === 90}" title="O ${emenda === 'degrau' ? 'degrau' : 'dente'} corre na direção comprida da face; aqui ele gira 90°">↻ Girar 90°</button>
+      <p class="dica">${emenda === 'degrau' ? 'O degrau corre pela face inteira, no meio dela.' : 'O dente fica na parte de baixo; as partes entram deslizando.'} Sem conector: o formato trava. Face estreita ou peça fina: corta reto e avisa.</p>
+    </div>` : ''}`;
+  const pino = emenda !== 'reta' ? `${htmlEmenda}
+    ${s.folga ? htmlDaFolga(s.folga) : ''}` : `${htmlEmenda}
     <div class="campo-rotulo" id="rotulo-conector">Conector</div>
     <div class="segmentos" role="group" aria-labelledby="rotulo-conector">
       ${segmento('corte-conector', 'biscoito', conector, 'Biscoito', `Biscoito em arco solto (impresso deitado), metade em cada peça: rasgo nas duas faces com folga de ${fmt(folgaAtual, 3)} mm por lado, chanfro e espaço para a cola`)}
       ${segmento('corte-conector', 'pino', conector, 'Pino', `Furos nas duas faces e pinos soltos, com folga de ${fmt(folgaAtual, 3)} mm por lado, chanfro e espaço para a cola`)}
+      ${segmento('corte-conector', 'ima', conector, 'Ímã', `Furo para ímã de disco nas duas faces (diâmetro + ${fmt(folgaAtual, 3)} mm de folga, altura + 0,2 mm de cola): as partes encaixam e soltam`)}
       ${segmento('corte-conector', 'nenhum', conector, 'Nenhum', 'Só corta (sem encaixe)')}
     </div>
     ${conector === 'biscoito' ? `<div class="ajustes-pino">
@@ -188,7 +205,22 @@ export function renderizarCorte(el, s) {
         ${segmento('corte-pinos', '2', String(o.pinoQuantos), '2')}
       </div>
     </div>` : ''}
-    ${conector !== 'nenhum' && s.folga ? htmlDaFolga(s.folga) : ''}`;
+    ${conector === 'ima' ? `<div class="ajustes-pino ajustes-ima">
+      <div class="segmentos pequenos" role="group" aria-label="Tamanho do ímã">
+        ${TAMANHOS_IMA.map((t) => segmento('corte-ima-tamanho', `${t.D}x${t.H}`, `${o.imaDiametro}x${o.imaAltura}`, `${fmt(t.D)} × ${fmt(t.H)}`, `Ímã de ${fmt(t.D)} mm de diâmetro e ${fmt(t.H)} mm de altura`)).join('')}
+      </div>
+      <label class="campo-mm" title="Diâmetro do ímã (outro tamanho: digite aqui)"><span class="pre">Ø</span><input type="number" id="corte-ima-diametro" min="3" max="20" step="0.5" value="${o.imaDiametro}" inputmode="decimal"><span>mm</span></label>
+      <label class="campo-mm" title="Altura do ímã"><span class="pre">↕</span><input type="number" id="corte-ima-altura" min="1" max="10" step="0.5" value="${o.imaAltura}" inputmode="decimal"><span>mm</span></label>
+      <div class="segmentos pequenos" role="group" aria-label="Quantos ímãs">
+        ${segmento('corte-imas', 'auto', String(o.imaQuantos), 'Auto', 'Um ou dois pares, pelo tamanho da seção')}
+        ${segmento('corte-imas', '1', String(o.imaQuantos), '1')}
+        ${segmento('corte-imas', '2', String(o.imaQuantos), '2')}
+      </div>
+      <p class="dica">Um ímã em cada face. Para não errar o polo: junte os dois ímãs, marque as faces de fora e cole com a marca para dentro do furo.</p>
+    </div>` : ''}
+    <label class="interruptor campo-tala" title="Plaquinha solta colada por fora, num rebaixo nas duas partes (rente à peça). Para peças finas, onde o conector não cabe."><input type="checkbox" id="corte-tala"${o.tala ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Tala por fora</span></label>
+    ${o.tala ? '<p class="dica">A tala vai num lado reto (de preferência o de trás), metade em cada parte, num rebaixo. Se a peça for fina para o rebaixo, ela fica por cima e o app avisa.</p>' : ''}
+    ${(conector !== 'nenhum' || o.tala) && s.folga ? htmlDaFolga(s.folga) : ''}`;
   const pe = c.ativo && c.modo === 'pe' ? `
     ${medidorPe(c.apoio, o)}
     <label class="campo-faixa"><span>Firmeza pedida: <strong id="corte-firmeza-valor">${o.anguloAlvo}°</strong></span>

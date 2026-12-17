@@ -577,7 +577,7 @@ function devolverAlinhados(tris, lacos) {
  * grupos: [[índices dos objetos na ordem dos números]] (cada peça dividida).
  * planos: [{ n, off }] (os do corte). conectores: [{ tipo, x, y, plano }] (na base do plano).
  * gravar: false só mede o mapa. montar: a função que remonta a malha (a do corte).
- * Devolve { emendas: [[{ a, b, biscoitos, pinos, gravado, altura }]] (por grupo), semLugar }.
+ * Devolve { emendas: [[{ a, b, biscoitos, pinos, imas, gravado, altura }]] (por grupo), semLugar }.
  */
 export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, montar } = {}) {
   const earcut = biblioteca('earcut');
@@ -620,7 +620,7 @@ export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, mo
       for (const { A, B } of pares) {
         const a = Math.min(A.numero, B.numero), b = Math.max(A.numero, B.numero);
         const chave = `${a}-${b}`;
-        const e = emendas[ig].get(chave) || { a, b, biscoitos: 0, pinos: 0, gravado: false, altura: 0, pares: [] };
+        const e = emendas[ig].get(chave) || { a, b, biscoitos: 0, pinos: 0, imas: 0, gravado: false, altura: 0, pares: [] };
         e.pares.push({ A, B, n, base });
         todos.push({ ip, A, B, e });
         emendas[ig].set(chave, e);
@@ -637,7 +637,7 @@ export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, mo
       const d = Math.max(longe(par.A, c.x, c.y), longe(par.B, c.x, c.y));
       if (d < dm) { dm = d; melhor = par; }
     }
-    if (melhor) { if (c.tipo === 'pino') melhor.e.pinos++; else melhor.e.biscoitos++; }
+    if (melhor) { if (c.tipo === 'pino') melhor.e.pinos++; else if (c.tipo === 'ima') melhor.e.imas++; else melhor.e.biscoitos++; }
   }
   // o número de cada emenda, no par de faces onde cabe maior
   if (gravar) {

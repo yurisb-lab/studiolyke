@@ -1,5 +1,40 @@
 # Mudanças
 
+## v0.1.27 — Etapa 2.5c: tala (17/12/2026)
+
+- No corte, novo interruptor **Tala por fora**: uma **plaquinha solta colada por fora, atravessando a emenda**, metade em cada parte. É para **peças finas ou estreitas**, onde o biscoito, o pino ou o ímã não cabem. Pode ir junto com o conector.
+- A tala vai num **lado reto e plano** da peça, **de preferência o de trás**. Mede até 30 mm de largura e até 15 mm de cada lado do corte, e para a 1,5 mm do fim da parte plana. Tem 2 mm de espessura.
+- **Rebaixada:** as duas partes ganham um **rebaixo** do tamanho da tala, com a folga do perfil em volta e 0,1 mm de cola no fundo. Colada, a tala fica **rente à peça**. O rebaixo fica longe dos conectores.
+- **Por cima:** se a parede atrás do rebaixo ficaria com menos de 1,2 mm, a tala vai por cima, sem rebaixo, e o app avisa. Se não houver lado reto e plano, corta sem tala e avisa.
+- Quando nenhum conector cabe, o aviso agora **sugere a tala**; com a tala marcada, diz que a emenda fica com ela.
+- A tala sai como **peça solta, deitada**, na cor da parte ("Tala 30 × 30 × 2 mm"). A pintura das partes continua. O histórico diz "com tala" e o painel do passo desenha onde ela fica.
+- Funciona no tamanho depois do corte (a tala é medida de novo; a espessura não muda) e no Caber na A1.
+- Testes novos no `encaixes-novos.test.mjs` (rebaixo atrás, volumes, peça deitada, por cima, sem lado reto, longe do biscoito, pintura, receita, rótulo, 3MF, escala) e no navegador (placa fina no PC e o interruptor no S23).
+
+## v0.1.26 — Etapa 2.5b: degrau e rabo de andorinha (17/12/2026)
+
+- No corte, nova escolha **Emenda: Reta / Degrau / Andorinha**. Com Degrau ou Andorinha, o corte deixa de ser reto: **o próprio formato trava as partes**, sem conector.
+- **Rabo de andorinha:** a parte de baixo ganha um dente que se alarga para a ponta (15° de cada lado), a de cima, o encaixe. As partes entram deslizando pela ponta e não se soltam puxando.
+- **Degrau:** metade da face fica no plano e a outra metade mais alta. As partes não escorregam de lado e a cola ganha área.
+- O perfil corre pela face inteira, no meio dela, na **direção comprida**; **↻ Girar 90°** troca a direção. Altura **automática** (pelo tamanho da face) ou em mm (2 a 12).
+- A **folga do perfil** fica só nas faces que encaixam (lados e topo do dente, parede do degrau). As faces planas encostam: a emenda fica **rente por fora**.
+- Confere a parede de 1,2 mm: se não couber, o dente fica mais baixo; face estreita ou peça fina demais, **corta reto e avisa**.
+- **Deitadas:** as partes deitam no jeito mais firme **sem deixar o encaixe pendurado**. O teto do encaixe pode ser ponte de até 20 mm. Se não tiver jeito, o app avisa para ligar o suporte só naquela parte.
+- A **pintura continua** nas faces cortadas; as faces novas da emenda ficam na cor da peça.
+- Funciona no **Caber na A1** (o número da emenda é gravado na face plana) e no tamanho depois do corte. O histórico diz "com rabo de andorinha"/"com degrau", e o painel do passo desenha a emenda na face.
+- Usa o manifold-3d (já usado no conserto forte), carregado só quando precisa.
+- Testes novos no `encaixes-novos.test.mjs` (volumes do dente e do encaixe com a folga, degrau, peça estreita, pintura, deitar sem pendurar, esfera com ponte, receita, rótulo, 3MF ida e volta, caber na A1, escala) e no navegador (PC e S23).
+
+## v0.1.25 — Etapa 2.5a: ímã (17/12/2026)
+
+- Novo conector no corte: **Biscoito / Pino / Ímã / Nenhum**. Com **Ímã**, cada face cortada ganha um **furo para ímã de disco**, no mesmo lugar nas duas partes. Não sai peça solta (o ímã é comprado): as partes encaixam e **soltam** (tampas, cabeças que trocam).
+- Tamanhos prontos **8 × 3** (padrão) e **8 × 2 mm**, e os campos Ø e altura para outro tamanho. O furo tem o diâmetro do ímã **mais a folga do perfil** de cada lado, a altura do ímã **mais 0,2 mm para a cola**, chanfro na entrada e **parede de 1,2 mm** em volta e no fundo.
+- Um ou dois pares de ímãs por face (Auto / 1 / 2), como o pino. Se o 8 × 3 não couber na fundura, o furo fica para o 8 × 2, com aviso; se nada couber, corta sem ímã e avisa. O ímã nunca é trocado por pino.
+- Depois de cortar, o app explica **como colar sem errar o polo**: junte os dois ímãs, marque as faces de fora com caneta e cole cada um com a marca para dentro do furo.
+- No **painel de conectores**, cada conector pode virar Ímã (e voltar), com Ø e altura; "＋ Pôr conector" põe ímã num corte com ímã. O ímã aparece no desenho como um disco escuro dentro do furo.
+- O **mapa de montagem** do Caber na A1 conta os pares de ímãs de cada emenda; o histórico diz "com ímã". Mudar o tamanho depois do corte refaz o furo no tamanho do ímã (não escala).
+- Teste novo `encaixes-novos.test.mjs` (furo, fundo, parede, volume, 8 × 2 quando o 8 × 3 não cabe, peça fina, à mão, receita, rótulo, folga, escala, caber na A1, 3MF ida e volta) e no navegador (escolher Ímã e o tamanho, cortar, trocar no painel).
+
 ## v0.1.24 — Etapa 2.4b: número das partes e montagem (17/12/2026)
 
 - Ao **dividir para caber na A1**, cada emenda ganha o **par dos números das partes** ("1-2", "2-3"…) **gravado 0,4 mm** nas duas faces do corte. Assim, na hora de montar, a face com "2-3" da parte 2 encaixa na face com "2-3" da parte 3.

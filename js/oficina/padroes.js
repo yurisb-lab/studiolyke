@@ -18,6 +18,14 @@ export const BISCOITO_FUNDO = 0.25; // altura de cada metade da lente = 1/4 do c
 export const BISCOITO_FUNDO_MAX = 10; // …até 10 mm
 export const ESPESSURA_BISCOITO = Object.freeze([2, 5]); // mm (mín., máx.)
 
+// ímã (etapa 2.5a): furo igual nas duas faces, um ímã de disco colado em cada lado.
+// Não sai peça solta (o ímã é comprado). Os tamanhos que o Yuri usa: 8 × 3 e 8 × 2 mm.
+export const IMA_PADRAO = Object.freeze({ diametro: 8, altura: 3, quantos: 'auto', folga: FOLGA });
+export const TAMANHOS_IMA = Object.freeze([Object.freeze({ D: 8, H: 3 }), Object.freeze({ D: 8, H: 2 })]);
+export const COLA_IMA = 0.2; // mm a mais no fundo do furo do ímã (a cola)
+export const DIAMETRO_IMA = Object.freeze([3, 20]); // mm (mín., máx.)
+export const ALTURA_IMA = Object.freeze([1, 10]); // mm (mín., máx.)
+
 /** O que o conserto leve faz (cada item pode ser desligado). */
 export const ITENS_PADRAO = Object.freeze({
   costurar: true, // pedaços cortados pelo gerador (borda com borda) viram uma pele só
@@ -53,3 +61,4 @@ export const PROFUNDIDADE_PADRAO = 1; // mm
 export const PROFUNDIDADE_MIN = 0.4;
 export const PROFUNDIDADE_MAX = 3;
 export const BORDA_MAX = 1; // mm, para mais ou para menos
+export const TALA_PADRAO = Object.freeze({ espessura: 2, folga: FOLGA }); // tala por fora (2.5c), mm

@@ -2096,6 +2096,166 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- ímã (2.5a) ----------------
+    console.log('\n[ímã]');
+    if (rodar('ímã')) {
+      const estadoIma = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, h = f.estado.historico, m = f.estado.malha;
+        const passo = [...h.passos.slice(0, h.posicao)].reverse().find((p) => p.tipo === 'cortar');
+        return {
+          objetos: m.objetos.map((o) => o.nome), rotulo: passo && passo.rotulo, ima: passo && passo.params.ima,
+          lista: passo && passo.params.conectores, painel: passo && passo.painel && passo.painel.conectores,
+          imasNaTela: document.querySelectorAll('#desenho-encaixes .forma .ima').length,
+        };
+      });
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, arq.esferaStl);
+      await pagina.keyboard.press('c');
+      await pagina.click('#conteudo-corte [data-corte-comando="metade"]');
+      await pagina.waitForTimeout(150);
+      await pagina.click('#conteudo-corte [data-corte-conector="ima"]');
+      confere(await pagina.getAttribute('#conteudo-corte [data-corte-ima-tamanho="8x3"]', 'aria-pressed') === 'true' && await pagina.locator('#corte-ima-altura').count() === 1,
+        'escolher "Ímã" mostra os tamanhos (8 × 3 já marcado) e os campos Ø e altura');
+      await pagina.click('#conteudo-corte [data-corte-ima-tamanho="8x2"]');
+      confere(await pagina.inputValue('#corte-ima-altura') === '2', 'tocar em "8 × 2" muda a altura para 2 mm');
+      await pagina.click('#conteudo-corte [data-corte-aplicar]');
+      await esperarLivre(pagina);
+      let r = await estadoIma(pagina);
+      confere(r.objetos.length === 2 && r.ima && r.ima.altura === 2 && r.painel.length >= 1 && r.painel.every((c) => c.tipo === 'ima' && c.H === 2) && /com ímã/.test(r.rotulo) && r.imasNaTela === r.painel.length,
+        'cortar com ímã: só as duas partes (o ímã não é impresso), o painel mostra os ímãs e o histórico diz "com ímã"', JSON.stringify(r));
+      confere(/marque com caneta/.test(await pagina.textContent('#avisos')), 'avisa como colar sem errar o polo');
+      // no painel: o 1 vira biscoito e volta a ímã
+      await pagina.click('#conteudo-encaixes [data-encaixe-escolher="1"]');
+      await pagina.click('#ajustes-encaixe [data-encaixe-tipo="biscoito"]');
+      await esperarLivre(pagina);
+      r = await estadoIma(pagina);
+      confere(r.lista[0].tipo === 'biscoito' && r.objetos.some((o) => /Biscoito/.test(o)), 'no painel, o ímã 1 vira biscoito', JSON.stringify(r.objetos));
+      await pagina.click('#ajustes-encaixe [data-encaixe-tipo="ima"]');
+      await esperarLivre(pagina);
+      r = await estadoIma(pagina);
+      confere(r.lista[0].tipo === 'ima' && r.lista[0].D === 8 && r.lista[0].H === 3 && await pagina.locator('#encaixe-altura').count() === 1 && r.objetos.length === 2, 'e volta a ímã (8 × 3), com o campo da altura', JSON.stringify(r.lista));
+      await pagina.screenshot({ path: join(RESULTADOS, 'ima-painel-pc.png') });
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+    }
+
+    // ---------------- emenda com perfil (2.5b) ----------------
+    console.log('\n[emenda]');
+    if (rodar('emenda')) {
+      const estadoEmenda = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, h = f.estado.historico, m = f.estado.malha;
+        const passo = [...h.passos.slice(0, h.posicao)].reverse().find((p) => p.tipo === 'cortar');
+        return {
+          objetos: m.objetos.map((o) => o.nome), rotulo: passo && passo.rotulo, emenda: passo && passo.params.emenda,
+          biscoito: passo && passo.params.biscoito, perfis: passo && passo.painel && passo.painel.perfis,
+          perfisNaTela: document.querySelectorAll('#desenho-encaixes .perfil').length,
+        };
+      });
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, arq.esferaStl);
+      await pagina.keyboard.press('c');
+      await pagina.click('#conteudo-corte [data-corte-comando="metade"]');
+      await pagina.waitForTimeout(150);
+      confere(await pagina.getAttribute('#conteudo-corte [data-corte-emenda="reta"]', 'aria-pressed') === 'true' && await pagina.locator('#rotulo-conector').count() === 1,
+        'a emenda começa "Reta", com a escolha do conector');
+      await pagina.click('#conteudo-corte [data-corte-emenda="andorinha"]');
+      confere(await pagina.locator('#rotulo-conector').count() === 0 && await pagina.locator('#corte-emenda-altura').count() === 1 && await pagina.locator('#conteudo-corte [data-corte-emenda-girar]').count() === 1,
+        '"Andorinha" esconde o conector e mostra a altura (auto) e o "Girar 90°"');
+      await pagina.click('#conteudo-corte [data-corte-aplicar]');
+      await esperarLivre(pagina);
+      let r = await estadoEmenda(pagina);
+      confere(r.objetos.length === 2 && r.emenda && r.emenda.tipo === 'andorinha' && !r.biscoito && r.perfis && r.perfis.length === 1 && /com rabo de andorinha/.test(r.rotulo) && r.perfisNaTela === 1,
+        'cortar com rabo de andorinha: duas partes, sem conector, o histórico diz "com rabo de andorinha" e o painel desenha o dente', JSON.stringify(r));
+      await pagina.screenshot({ path: join(RESULTADOS, 'emenda-painel-pc.png') });
+      // desfaz e corta com degrau girado, altura 4 mm
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
+      await pagina.keyboard.press('c');
+      await pagina.click('#conteudo-corte [data-corte-comando="metade"]');
+      await pagina.waitForTimeout(150);
+      await pagina.click('#conteudo-corte [data-corte-emenda="degrau"]');
+      await pagina.fill('#corte-emenda-altura', '4');
+      await pagina.press('#corte-emenda-altura', 'Enter');
+      await pagina.click('#conteudo-corte [data-corte-emenda-girar]');
+      confere(await pagina.getAttribute('#conteudo-corte [data-corte-emenda-girar]', 'aria-pressed') === 'true', '"Girar 90°" fica marcado');
+      await pagina.click('#conteudo-corte [data-corte-aplicar]');
+      await esperarLivre(pagina);
+      r = await estadoEmenda(pagina);
+      confere(r.objetos.length === 2 && r.emenda && r.emenda.tipo === 'degrau' && r.emenda.altura === 4 && r.emenda.giro === 90 && r.perfis.length === 1 && r.perfis[0].h === 4 && /com degrau/.test(r.rotulo),
+        'cortar com degrau de 4 mm girado 90°', JSON.stringify(r));
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+      // S23: a escolha da emenda cabe na folha, com alvos de 44 px, e o corte sai
+      const cel = await abrirApp(navegador, base, APARELHOS.s23);
+      const pg = cel.pagina;
+      await abrirModelo(pg, arq.esferaStl);
+      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await pg.waitForTimeout(400);
+      await pg.evaluate(() => document.querySelector('#conteudo-corte [data-corte-comando="metade"]').click());
+      await pg.waitForTimeout(300);
+      if (!(await visivelNaTela(pg, '#painel-ferramentas'))) { await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap(); await pg.waitForTimeout(400); }
+      await pg.locator('#conteudo-corte [data-corte-emenda="andorinha"]').tap();
+      await pg.waitForTimeout(200);
+      const caixas = await pg.evaluate(() => [...document.querySelectorAll('#conteudo-corte [data-corte-emenda], #conteudo-corte [data-corte-emenda-girar]')].map((el) => { const b = el.getBoundingClientRect(); return { l: b.left, r: b.right, h: b.height, w: innerWidth }; }));
+      confere(caixas.length === 4 && caixas.every((b) => b.l >= 0 && b.r <= b.w && b.h >= 44), 'S23: Reta / Degrau / Andorinha e "Girar 90°" cabem na folha, com 44 px', JSON.stringify(caixas));
+      await pg.locator('#conteudo-corte [data-corte-emenda="andorinha"]').scrollIntoViewIfNeeded();
+      await pg.screenshot({ path: join(RESULTADOS, 'emenda-celular.png') });
+      await pg.evaluate(() => document.querySelector('#conteudo-corte [data-corte-aplicar]').click());
+      await esperarLivre(pg);
+      r = await estadoEmenda(pg);
+      confere(r.objetos.length === 2 && r.perfis && r.perfis.length === 1, 'S23: corta com rabo de andorinha', JSON.stringify(r));
+      confere(cel.erros.length === 0, 'S23: sem erros no console', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
+    // ---------------- tala (2.5c) ----------------
+    console.log('\n[tala]');
+    if (rodar('tala')) {
+      const estadoTala = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, h = f.estado.historico, m = f.estado.malha;
+        const passo = [...h.passos.slice(0, h.posicao)].reverse().find((p) => p.tipo === 'cortar');
+        return {
+          objetos: m.objetos.map((o) => o.nome), rotulo: passo && passo.rotulo, tala: passo && passo.params.tala,
+          talas: passo && passo.painel && passo.painel.talas, talasNaTela: document.querySelectorAll('#desenho-encaixes .tala').length,
+        };
+      });
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, arq.placaFina);
+      await pagina.keyboard.press('c');
+      await pagina.click('#conteudo-corte [data-corte-comando="metade"]');
+      await pagina.waitForTimeout(150);
+      // a metade da placa (80 × 4 × 40) é em X: muda para Z (a altura)
+      await pagina.click('#conteudo-corte [data-corte-eixo="z"]');
+      await pagina.waitForTimeout(150);
+      await pagina.check('#corte-tala');
+      confere(await pagina.isChecked('#corte-tala') && /lado reto/.test(await pagina.textContent('#conteudo-corte')), 'marcar "Tala por fora" explica onde ela vai');
+      await pagina.click('#conteudo-corte [data-corte-aplicar]');
+      await esperarLivre(pagina);
+      const r = await estadoTala(pagina);
+      confere(r.tala && r.talas && r.talas.length === 1 && r.talas[0].rebaixada && r.objetos.some((o) => /^Tala \d/.test(o)) && /com biscoito e tala/.test(r.rotulo) && r.talasNaTela === 1,
+        'cortar a placa fina: a tala sai rebaixada, como peça solta, o histórico diz "e tala" e o painel desenha a tala', JSON.stringify(r));
+      confere(/A emenda fica com a tala/.test(await pagina.textContent('#avisos')), 'o aviso diz que o biscoito não coube e a emenda fica com a tala');
+      await pagina.screenshot({ path: join(RESULTADOS, 'tala-pc.png') });
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+      // S23: o "Tala por fora" com alvo de 44 px na folha
+      const cel = await abrirApp(navegador, base, APARELHOS.s23);
+      const pg = cel.pagina;
+      await abrirModelo(pg, arq.placaFina);
+      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await pg.waitForTimeout(400);
+      await pg.evaluate(() => document.querySelector('#conteudo-corte [data-corte-comando="metade"]').click());
+      await pg.waitForTimeout(300);
+      if (!(await visivelNaTela(pg, '#painel-ferramentas'))) { await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap(); await pg.waitForTimeout(400); }
+      await pg.locator('.campo-tala').scrollIntoViewIfNeeded();
+      await pg.locator('.campo-tala').tap();
+      await pg.waitForTimeout(200);
+      const caixa = await pg.evaluate(() => { const b = document.querySelector('.campo-tala').getBoundingClientRect(); return { h: b.height, l: b.left, r: b.right, w: innerWidth }; });
+      confere(await pg.isChecked('#corte-tala') && caixa.h >= 44 && caixa.l >= 0 && caixa.r <= caixa.w, 'S23: tocar em "Tala por fora" marca (alvo de 44 px)', JSON.stringify(caixa));
+      confere(cel.erros.length === 0, 'S23: sem erros no console', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
     // ---------------- perfis de folga (2.2a) ----------------
     console.log('\n[perfis de folga]');
     if (rodar('folga')) {

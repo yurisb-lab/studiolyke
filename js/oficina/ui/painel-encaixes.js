@@ -2,7 +2,7 @@
 // conectores numerados (arrastar com o mouse, o dedo ou a S Pen), a lista e os
 // ajustes do conector escolhido.
 
-import { boca, nomeDoConector, MOTIVOS, COMPRIMENTO_BISCOITO, DIAMETRO_PINO } from '../nucleo/encaixes.js';
+import { boca, nomeDoConector, MOTIVOS, COMPRIMENTO_BISCOITO, DIAMETRO_PINO, DIAMETRO_IMA, ALTURA_IMA, redondo } from '../nucleo/encaixes.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
@@ -63,8 +63,10 @@ function caminho(regioes, vista) {
 export function desenhoDoConector(c, vista, { escolhido = false, problema = null } = {}) {
   const [X, Y] = vista.paraTela(c.x, c.y);
   const { a, b } = boca(c);
-  const giro = c.tipo === 'pino' ? 0 : vista.anguloNaTela(c.ang);
-  const forma = c.tipo === 'pino'
+  const giro = redondo(c) ? 0 : vista.anguloNaTela(c.ang);
+  const forma = c.tipo === 'ima'
+    ? `<circle r="${a.toFixed(2)}"></circle><circle class="ima" r="${(a * 0.55).toFixed(2)}"></circle>`
+    : c.tipo === 'pino'
     ? `<circle r="${a.toFixed(2)}"></circle>`
     : `<rect x="${(-a).toFixed(2)}" y="${(-b).toFixed(2)}" width="${(2 * a).toFixed(2)}" height="${(2 * b).toFixed(2)}" rx="${Math.min(b, 1).toFixed(2)}"></rect>`;
   const texto = Math.max(2.2, Math.min(5, a * 0.5));
@@ -78,6 +80,51 @@ export function desenhoDoConector(c, vista, { escolhido = false, problema = null
  * @param {HTMLElement} el
  * @param {{ painel, plano, escolhido, base, ocupado }} s — painel do passo do corte (ou null)
  */
+/** Tala (2.5c) vista na face: a faixa da largura dela na borda, para dentro (o rebaixo). */
+function desenhoDaTala(t, vista) {
+  const d = [Math.cos(t.ang), Math.sin(t.ang)];
+  const fundo = Math.max(1.5, (t.T || 2) + 0.1);
+  // para dentro: o lado da normal da borda que cai na face (a faixa vai dos dois lados; a face recorta)
+  const s = [-d[1], d[0]];
+  const P = (a, b) => vista.paraTela(t.x + d[0] * a + s[0] * b, t.y + d[1] * a + s[1] * b).map((v) => v.toFixed(2)).join(' ');
+  const w = t.W / 2;
+  return `<polygon class="perfil tala" points="${P(-w, -fundo)} ${P(w, -fundo)} ${P(w, fundo)} ${P(-w, fundo)}"></polygon>`;
+}
+
+/**
+ * Emenda com perfil (2.5b): a face com a faixa do dente (rabo de andorinha) ou a metade
+ * mais alta (degrau) e as medidas. Para mudar, edita-se o corte no histórico.
+ */
+function htmlDosPerfis(p, ip, pl, vista, vb) {
+  const meus = p.perfis.filter((q) => q.plano === ip);
+  const L = 2 * Math.hypot(vb[2], vb[3]);
+  const pts = (lista) => lista.map(([x, y]) => vista.paraTela(x, y).map((v) => v.toFixed(2)).join(' ')).join(' ');
+  const desenhos = meus.map((q) => {
+    const t = [Math.cos(q.ang), Math.sin(q.ang)], e = [-t[1], t[0]];
+    const P = (a, b) => [q.x + t[0] * a + e[0] * b, q.y + t[1] * a + e[1] * b];
+    // degrau: a metade alta é a de e < 0; andorinha: a faixa da raiz do dente
+    const faixa = q.tipo === 'degrau' ? [P(-L, 0), P(L, 0), P(L, -L), P(-L, -L)] : [P(-L, -q.w / 2), P(L, -q.w / 2), P(L, q.w / 2), P(-L, q.w / 2)];
+    return `<polygon class="perfil" points="${pts(faixa)}" clip-path="url(#recorte-face-${ip})"></polygon>`;
+  }).join('');
+  const lista = p.perfis.map((q) => `<li>${q.tipo === 'degrau'
+    ? `Degrau de ${fmt(q.h)} mm`
+    : `Rabo de andorinha: dente de ${fmt(q.w)} mm na raiz, ${fmt(q.ponta)} mm na ponta, ${fmt(q.h)} mm de altura`}${p.planos.length > 1 ? ` · corte ${q.plano + 1}` : ''}${q.parte ? ` · ${esc(q.parte)}` : ''}</li>`).join('');
+  const planos = p.planos.length > 1 ? `<div class="segmentos pequenos" role="group" aria-label="Qual corte">
+      ${p.planos.map((_, i) => segmento('encaixe-plano', String(i), String(ip), `Corte ${i + 1}`)).join('')}
+    </div>` : '';
+  const face = caminho(pl.regioes, vista);
+  return `
+    <h3>Emenda do corte</h3>
+    <p class="dica">Sem conectores: o formato da emenda trava as partes. A faixa escura é ${meus.some((q) => q.tipo === 'degrau') ? 'a metade mais alta do degrau' : 'o dente (na parte de baixo)'}. Para mudar a altura ou girar, desfaça o corte e corte de novo.</p>
+    ${planos}
+    <svg class="desenho-encaixes" id="desenho-encaixes" data-plano="${ip}" viewBox="${vb.map((x) => x.toFixed(2)).join(' ')}" role="img" aria-label="Face do corte ${ip + 1} com a emenda">
+      <defs><clipPath id="recorte-face-${ip}"><path d="${face}" clip-rule="evenodd"></path></clipPath></defs>
+      <path class="face" d="${face}" fill-rule="evenodd"></path>
+      ${desenhos}
+    </svg>
+    <ul class="lista-perfis">${lista}</ul>`;
+}
+
 export function renderizarEncaixes(el, s) {
   const p = s.painel;
   if (!p || !p.planos || !p.planos.length) {
@@ -101,7 +148,12 @@ export function renderizarEncaixes(el, s) {
   if (!Number.isFinite(x0)) { x0 = -10; y0 = -10; x1 = 10; y1 = 10; }
   const m = Math.max(3, 0.06 * Math.max(x1 - x0, y1 - y0));
   const vb = [x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m];
+  if (p.perfis && p.perfis.length) {
+    el.innerHTML = htmlDosPerfis(p, ip, pl, vista, vb);
+    return;
+  }
   const meus = p.conectores.filter((c) => c.plano === ip);
+  const talas = (p.talas || []).filter((t) => t.plano === ip);
   const sel = p.conectores.find((c) => c.n === s.escolhido) || null;
   const planos = p.planos.length > 1 ? `<div class="segmentos pequenos" role="group" aria-label="Qual corte">
       ${p.planos.map((_, i) => segmento('encaixe-plano', String(i), String(ip), `Corte ${i + 1}`)).join('')}
@@ -115,8 +167,12 @@ export function renderizarEncaixes(el, s) {
       <div class="segmentos pequenos" role="group" aria-label="Tipo do conector ${sel.n}">
         ${segmento('encaixe-tipo', 'biscoito', sel.tipo, 'Biscoito')}
         ${segmento('encaixe-tipo', 'pino', sel.tipo, 'Pino')}
+        ${segmento('encaixe-tipo', 'ima', sel.tipo, 'Ímã')}
       </div>
-      ${sel.tipo === 'pino'
+      ${sel.tipo === 'ima'
+        ? `<label class="campo-mm" title="Diâmetro do ímã"><span class="pre">Ø</span><input type="number" id="encaixe-tamanho" min="${DIAMETRO_IMA[0]}" max="${DIAMETRO_IMA[1]}" step="0.5" value="${sel.D}" inputmode="decimal"><span>mm</span></label>
+        <label class="campo-mm" title="Altura do ímã"><span class="pre">↕</span><input type="number" id="encaixe-altura" min="${ALTURA_IMA[0]}" max="${ALTURA_IMA[1]}" step="0.5" value="${sel.H}" inputmode="decimal"><span>mm</span></label>`
+        : sel.tipo === 'pino'
         ? `<label class="campo-mm" title="Diâmetro do pino"><span class="pre">Ø</span><input type="number" id="encaixe-tamanho" min="${DIAMETRO_PINO[0]}" max="${DIAMETRO_PINO[1]}" step="0.5" value="${sel.D}" inputmode="decimal"><span>mm</span></label>`
         : `<label class="campo-mm" title="Comprimento do biscoito"><span class="pre">↔</span><input type="number" id="encaixe-tamanho" min="${COMPRIMENTO_BISCOITO[0]}" max="${COMPRIMENTO_BISCOITO[1]}" step="1" value="${sel.C}" inputmode="decimal"><span>mm</span></label>
         <button type="button" class="botao" data-encaixe-girar="-15" title="Girar 15° para a esquerda" aria-label="Girar 15° para a esquerda">↺ 15°</button>
@@ -131,8 +187,10 @@ export function renderizarEncaixes(el, s) {
     <svg class="desenho-encaixes" id="desenho-encaixes" data-plano="${ip}" viewBox="${vb.map((x) => x.toFixed(2)).join(' ')}" role="group" aria-label="Face do corte ${ip + 1} com ${meus.length} conector${meus.length === 1 ? '' : 'es'}">
       <path class="face" d="${caminho(pl.regioes, vista)}" fill-rule="evenodd"></path>
       ${meus.map((c) => desenhoDoConector(c, vista, { escolhido: c.n === s.escolhido, problema: c.cabe ? null : c.motivo })).join('')}
+      ${talas.map((t) => desenhoDaTala(t, vista)).join('')}
     </svg>
     ${lista}
+    ${talas.length ? `<ul class="lista-perfis">${talas.map((t) => `<li>${esc(t.nome || 'Tala')} · ${t.rebaixada ? 'rebaixada (rente à peça)' : 'por cima (sem rebaixo)'}</li>`).join('')}</ul>` : ''}
     ${ajustes}
     <div class="botoes-encaixe">
       <button type="button" class="botao" data-encaixe-por${s.ocupado ? ' disabled' : ''}>＋ Pôr conector</button>

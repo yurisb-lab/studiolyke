@@ -402,6 +402,8 @@ export async function gerarTodos({ pesado = true } = {}) {
     // etapa 2.3: boneco redondo com pescoço (z = 76) e cintura (z = 45); calça de duas pernas
     bonecoRedondo: gravar('boneco-redondo.stl', stlBinario(revolucao(perfilLiso([[0, 14], [35, 15], [45, 8], [55, 14], [70, 13], [76, 5], [80, 6], [90, 12], [100, 10], [104, 3]], 1)))),
     calca: gravar('calca.stl', stlBinario(cubinhos((i, j, k) => k >= 4 || i <= 1 || i >= 3, [5, 2, 7], 5))),
+    // etapa 2.5c: placa fina (80 × 4 × 40 mm), onde o biscoito não cabe: a tala
+    placaFina: gravar('placa-fina.stl', stlBinario(cubinhos(() => true, [20, 1, 10], 4))),
   };
   if (pesado) {
     // ~1 milhão de triângulos, ~50 MB: o "modelo pesado" do modo leve

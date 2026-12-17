@@ -1180,6 +1180,10 @@ h3 {
 .desenho-encaixes .conector.escolhido .forma > *,
 .desenho-encaixes .conector:focus-visible .forma > * { fill: color-mix(in srgb, var(--marca) 75%, transparent); stroke: var(--texto); }
 .desenho-encaixes .conector.ruim .forma > * { fill: color-mix(in srgb, var(--perigo) 45%, transparent); stroke: var(--perigo); }
+/* ímã (2.5a): um disco mais escuro dentro do furo */
+.desenho-encaixes .perfil { fill: color-mix(in srgb, var(--texto) 35%, transparent); stroke: none; }
+.lista-perfis { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: 0.85rem; }
+.desenho-encaixes .forma > .ima { fill: color-mix(in srgb, var(--texto) 55%, transparent); stroke: none; }
 .desenho-encaixes text { fill: #fff; text-anchor: middle; font-weight: 700; pointer-events: none; paint-order: stroke; stroke: rgba(0, 0, 0, 0.6); stroke-width: 0.4px; }
 .lista-encaixes { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .item-encaixe { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; min-height: 36px; }

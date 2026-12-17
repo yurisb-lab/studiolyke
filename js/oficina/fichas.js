@@ -53,13 +53,15 @@ export const FICHAS = {
       const n = (p.planos || []).length;
       const onde = p.nome || (n > 1 ? `em ${n} planos` : 'a peça');
       const nc = Array.isArray(p.conectores) ? p.conectores.length : -1;
-      const com = nc === 0 ? ', sem conectores' : nc > 0 ? `, ${nc === 1 ? '1 conector' : `${nc} conectores`} à mão` : p.biscoito ? ', com biscoito' : p.pino ? ', com pino' : '';
+      const em = p.emenda && p.emenda.tipo && p.emenda.tipo !== 'reta' ? p.emenda.tipo : null;
+      const com = em ? `, com ${em === 'andorinha' ? 'rabo de andorinha' : 'degrau'}` : nc === 0 ? ', sem conectores' : nc > 0 ? `, ${nc === 1 ? '1 conector' : `${nc} conectores`} à mão` : p.ima ? ', com ímã' : p.biscoito ? ', com biscoito' : p.pino ? ', com pino' : '';
+      const comTala = p.tala && !em ? (com && com !== ', sem conectores' ? ' e tala' : ', com tala') : '';
       const f = p.escala && Number(p.escala.fator);
       const tam = f && Math.abs(f - 1) > 1e-9 ? `, tamanho ${(f * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} %` : '';
       // folga fora do comum (perfil de folga, 2.2a) aparece no rótulo
-      const fg = (p.biscoito && p.biscoito.folga) ?? (p.pino && p.pino.folga);
-      const folga = nc !== 0 && fg != null && Math.abs(fg - 0.15) > 1e-9 ? `, folga ${fg.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 })} mm` : '';
-      return `Cortar ${onde}${com}${folga}${p.posicao === 'no-lugar' ? ', no lugar' : ''}${tam}`;
+      const fg = (em && p.emenda.folga) ?? (p.biscoito && p.biscoito.folga) ?? (p.pino && p.pino.folga) ?? (p.ima && p.ima.folga) ?? (p.tala && p.tala.folga);
+      const folga = (em || p.tala || nc !== 0) && fg != null && Math.abs(fg - 0.15) > 1e-9 ? `, folga ${fg.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 })} mm` : '';
+      return `Cortar ${onde}${comTala && com === ', sem conectores' ? '' : com}${comTala}${folga}${p.posicao === 'no-lugar' ? ', no lugar' : ''}${tam}`;
     },
     carregar: () => import('./ops/cortar.js').then((m) => m.cortar),
   },

@@ -15,14 +15,19 @@
 //              conectores.js); onde não cabe, pino. comprimento 'auto' = 40 a 12 mm.
 //   pino:      furos nas duas faces + pinos soltos (impressos deitados), com folga,
 //              chanfro na entrada e reservatório de cola. Só onde cabe com parede.
+//   ima:       (etapa 2.5a) { diametro, altura, quantos, folga }: furo do ímã de disco
+//              nas duas faces (diâmetro + folga, altura + 0,2 mm de cola), sem peça solta.
 //   conectores: (opcional, painel de conectores da etapa 2.1b) a lista posta à mão,
-//              [{ plano, tipo, x, y, ang, C, t | D, L, folga }] no plano de cada corte
+//              [{ plano, tipo, x, y, ang, C, t | D, L | D, H, folga }] no plano de cada corte
 //              (x, y na base do plano). Com ela, nada é escolhido sozinho: cada um vai
 //              onde está, se couber (os que não cabem ficam de fora, com o motivo).
 //   limite:    (opcional, "separar isto" da etapa 2.3b) { ponto: [x, y, z], lado: 1 | −1 }:
 //              corta só o contorno da seção que passa pelo ponto (a outra perna, que
 //              também cruza o plano, fica inteira com o corpo). lado = onde fica a parte
 //              que se solta. Só com um plano.
+//   emenda:    (opcional, etapa 2.5b) { tipo: 'degrau' | 'andorinha', altura, giro, folga }:
+//              a emenda deixa de ser reta (ver emenda-perfil.js); sem conectores. Precisa
+//              do manifold-3d; sem ele (ou se a malha não for fechada), corta reto e avisa.
 //   descartar: '+' joga fora o lado de cima (usado pelo "pôr de pé")
 //   escala:    (opcional, etapa 2.1c) { fator, objetos: [índices] }: o tamanho das peças
 //              cortadas mudou DEPOIS do corte. O app guarda a mudança aqui, e o corte é
@@ -52,7 +57,7 @@ import { criarContexto, vizinhanca } from '../nucleo/selecao.js';
 import { membranaPlanaComFuros, baseDoPlano, poligonoSimples } from '../nucleo/membrana.js';
 import { ArrayCrescente } from '../../base/malha.js';
 import { multiplicar } from '../../base/io/3mf.js';
-import { biblioteca } from '../../base/bibliotecas.js';
+import { biblioteca, temBiblioteca } from '../../base/bibliotecas.js';
 import { IMPRESSORA } from '../../config.js';
 import { planoDe, caixaDeObjetos, nomeDoPlano } from '../nucleo/corte.js';
 import { jeitoDeCaber, casco2d, cabeNoQuadrado, ladoUtil, ordemDeMontagem } from '../nucleo/divisao.js';
@@ -65,9 +70,12 @@ import { ErroRecorte, novoTrabalho, coord, criarVertice, triangulosDaParte, rota
 import { novoLado, dentro, naRegiao, escolherConectores, conectoresManuais, aneisDoFuro, criarSolto, nomeDoConector } from './conectores.js';
 import { normalizarConector, paraReceita } from '../nucleo/encaixes.js';
 
-import { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO, BISCOITO_PADRAO } from '../padroes.js';
+import { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO, BISCOITO_PADRAO, IMA_PADRAO } from '../padroes.js';
 import { FICHAS } from '../fichas.js';
 import { gravarEmendas } from './numeros-emenda.js';
+import { emendaDaReceita, escolherPerfil, cortarComPerfil, nomeDaEmenda, FAIXA_EMENDA } from './emenda-perfil.js';
+import { talaDaReceita, escolherTala, rebaixar, criarTala, nomeDaTala } from './tala.js';
+import { ErroBooleana } from './booleana.js';
 
 export { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO, BISCOITO_PADRAO };
 export { medidasDoBiscoito } from './conectores.js';
@@ -79,6 +87,9 @@ const AFASTAMENTO = 6; // mm entre as peças deitadas
 const K = 2 ** 26; // chave de um lado (a, b) = a * K + b
 const AJUSTES = [0, 0.013, -0.017, 0.031]; // se a tampa não fechar, o plano anda um tiquinho
 const fmt = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
+/** Como colar os ímãs sem errar o polo (aparece depois de todo corte com ímã). */
+export const AVISO_POLOS = 'Ímãs: antes de colar, junte os dois (eles grudam) e, sem desgrudar, marque com caneta as duas faces de fora. Cole cada um com a face marcada para dentro do furo: assim as partes se atraem.';
 
 /** Erro que pode sumir com o plano um tiquinho deslocado (tampa que não fechou). */
 class ErroTampa extends Error {}
@@ -109,6 +120,14 @@ export function cortarComPlanos(malha, p) {
   const posicao = p.posicao === 'no-lugar' ? 'no-lugar' : 'deitada';
   const biscoito = p.biscoito ? { ...BISCOITO_PADRAO, ...p.biscoito } : null;
   const pino = p.pino ? { ...PINO_PADRAO, ...p.pino } : null;
+  const ima = p.ima ? { ...IMA_PADRAO, ...p.ima } : null;
+  const avisos = [];
+  // emenda com perfil (2.5b): degrau ou rabo de andorinha
+  let emenda = p.descartar || p.limite ? null : emendaDaReceita(p);
+  if (emenda && !temBiblioteca('manifold')) {
+    avisos.push(`O ${nomeDaEmenda(emenda.tipo)} precisa de uma parte do app que não carregou (sem internet na primeira vez?): cortei reto. Tente de novo com internet.`);
+    emenda = null;
+  }
   const m = copiaRasa(malha);
   const alvo = p.objetos ? new Set(p.objetos) : null;
   m.objetos.forEach((o, i) => { o._origem = i; });
@@ -124,18 +143,22 @@ export function cortarComPlanos(malha, p) {
       planos[ip] = planoDe({ origem: o, normal: pl.n });
     });
   }
+  // tala (2.5c): plaquinha por fora, atravessando a emenda (com a emenda reta)
+  let tala = p.descartar || p.limite || emenda ? null : talaDaReceita(p);
   const caixasOrig = m.objetos.map((_, i) => caixaDeObjetos(m, [i]));
   const nomesOrig = m.objetos.map((o) => o.nome);
-  const avisos = [];
   let cortados = 0;
   const conectores = [];
   // à mão (painel): a lista da receita, numerada
-  const folga = (biscoito && biscoito.folga) ?? (pino && pino.folga) ?? FOLGA;
-  const manuais = Array.isArray(p.conectores) && !p.descartar
+  const folga = (biscoito && biscoito.folga) ?? (pino && pino.folga) ?? (ima && ima.folga) ?? (emenda && emenda.folga) ?? (tala && tala.folga) ?? FOLGA;
+  if (emenda) emenda = { ...emenda, folga };
+  if (tala) tala = { ...tala, folga, rebaixo: temBiblioteca('manifold') };
+  if (tala && !tala.rebaixo) avisos.push('O rebaixo da tala precisa de uma parte do app que não carregou (sem internet na primeira vez?): a tala ficou por cima. Tente de novo com internet.');
+  const manuais = Array.isArray(p.conectores) && !p.descartar && !emenda
     ? p.conectores.map((c, i) => ({ n: i + 1, ...normalizarConector(c, folga) }))
     : null;
   const resultados = [];
-  const painel = { planos: [], conectores: [], manual: !!manuais };
+  const painel = { planos: [], conectores: [], manual: !!manuais, perfis: [], talas: [] };
   let limite = null;
   if (p.limite) {
     if (planos.length !== 1) throw new ErroRecorte('O corte "só neste contorno" é com um plano só.');
@@ -158,12 +181,16 @@ export function cortarComPlanos(malha, p) {
     const r = cortarMalha(m, plano, {
       limite,
       alvo: alvoDoPlano,
-      conector: manuais ? null : biscoito || pino ? { biscoito, pino } : null,
+      conector: manuais || emenda ? null : biscoito || pino || ima ? { biscoito, pino, ima } : null,
+      emenda,
+      tala,
       manuais: manuais ? manuais.filter((c) => c.plano === ip) : null,
       descartar: p.descartar || null,
     });
     cortados += r.cortados;
     for (const c of r.conectores) conectores.push({ ...c, plano: ip });
+    for (const pf of r.perfis || []) painel.perfis.push({ ...pf, plano: ip });
+    for (const t of r.talas || []) painel.talas.push({ ...t, plano: ip });
     for (const a of r.avisos) if (!avisos.includes(a)) avisos.push(a);
     resultados.push(r);
     painel.planos.push({ origem: [...plano.origem], normal: [...plano.n], regioes: r.regioes });
@@ -190,7 +217,7 @@ export function cortarComPlanos(malha, p) {
   })) : [];
   const pecas = caber
     ? posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avisos, dicas, conectores)
-    : posicionar(m, posicao, caixasOrig, nomesOrig, planos, p.descartar ? null : 'nomear', saida);
+    : posicionar(m, posicao, caixasOrig, nomesOrig, planos, p.descartar ? null : 'nomear', saida, avisos);
   // o que o app precisa para mudar o tamanho depois (2.1c): quais objetos foram cortados
   // (antes do corte), em volta de que ponto, e quais objetos saíram do corte
   painel.objetos = escala ? [...escala.objetos] : saida.grupos;
@@ -200,10 +227,14 @@ export function cortarComPlanos(malha, p) {
   for (const k of ['posicoes', 'indices', 'objetos', 'placas', 'pinturaCor', 'pinturaOutros', 'corSuave']) malha[k] = m[k];
   if (malha.arquivo3mf) malha.arquivo3mf.ordemPreservada = false;
   if (malha.pinturaCor) atualizarResumo(malha);
-  if (manuais) { /* já avisou */ } else if (biscoito && !conectores.length) avisos.push('Não coube nenhum biscoito nem pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do encaixe).');
-  else if (pino && !conectores.length) avisos.push('Não coube nenhum pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do furo).');
+  const dicaTala = painel.talas.length ? ' A emenda fica com a tala.' : ' Experimente a tala (marque "Tala por fora" no corte): uma plaquinha colada por fora, atravessando a emenda.';
+  if (manuais) { /* já avisou */ } else if (biscoito && !conectores.length) avisos.push(`Não coube nenhum biscoito nem pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do encaixe).${dicaTala}`);
+  else if (pino && !conectores.length) avisos.push(`Não coube nenhum pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do furo).${dicaTala}`);
+  else if (ima && !conectores.length) avisos.push(`Não coube nenhum ímã: a seção é pequena ou rasa demais (o furo precisa de 1,2 mm de parede em volta e no fundo).${dicaTala}`);
   const pinos = conectores.filter((c) => c.tipo === 'pino').length;
-  const r = { pecas, pinos, biscoitos: conectores.length - pinos, conectores, avisos, painel };
+  const imas = conectores.filter((c) => c.tipo === 'ima').length;
+  if (imas) avisos.push(AVISO_POLOS);
+  const r = { pecas, pinos, imas, biscoitos: conectores.length - pinos - imas, conectores, avisos, painel, perfis: painel.perfis.length, talas: painel.talas.length };
   if (saida.emendas) r.emendas = saida.emendas;
   return r;
 }
@@ -280,7 +311,7 @@ function cortarMalha(m, plano, opcoes) {
 // ---------------------------------------------------------------------------
 // um plano
 
-function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar, limite = null }) {
+function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar, limite = null, emenda = null, tala = null }) {
   const { n, off } = plano;
   const earcut = biblioteca('earcut');
   const trab = novoTrabalho(m);
@@ -298,7 +329,7 @@ function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar, limite = n
   const porParte = new Array(partes.length).fill(null);
   const cortado = new Uint8Array(m.objetos.length);
   const lista = manuais ? manuais.map((c) => ({ c, feito: false, motivo: null })) : null;
-  const comum = { ctx: null, earcut, conector, lista, avisos: [], soltos: [], regioes: [] };
+  const comum = { ctx: null, earcut, conector, lista, avisos: [], soltos: [], regioes: [], emenda, perfis: [], tala, talas: [] };
 
   partes.forEach(({ parte, objeto, indiceObjeto }, k) => {
     porParte[k] = { lado: ladoDaParte(parte, idx, dv, sg) };
@@ -322,10 +353,11 @@ function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar, limite = n
     });
   }
   for (const c of cortado) cortados += c;
-  if (!cortados) return { cortados: 0, conectores: [], avisos: [], regioes: [], lista: lista || [] };
-  montarResultado(m, trab, porParte, cortado, comum.soltos, descartar);
+  if (!cortados) return { cortados: 0, conectores: [], avisos: [], regioes: [], lista: lista || [], perfis: [], talas: [] };
+  montarResultado(m, trab, porParte, cortado, [...comum.soltos, ...comum.talas], descartar);
   const conectores = comum.soltos.map(({ lado, fil, objeto, nomeParte, ...c }) => ({ ...c, parte: nomeParte }));
-  return { cortados, conectores, avisos: comum.avisos, regioes: comum.regioes, lista: lista || [] };
+  const talas = comum.talas.map(({ lado, fil, objeto, nomeParte, ...t }) => ({ ...t, parte: nomeParte }));
+  return { cortados, conectores, avisos: comum.avisos, regioes: comum.regioes, lista: lista || [], perfis: comum.perfis, talas };
 }
 
 /** '+', '−' ou 'ambos' (modificadores e partes negativas vão inteiros para o lado do centro). */
@@ -357,7 +389,13 @@ function cortarParte(trab, geo, partes, k, comum) {
   const idx = m.indices;
   const { dv, sg, n } = geo;
   const t0 = parte.primeiroTriangulo, t1 = t0 + parte.numTriangulos;
-  const cruza = (t) => {
+  const faixa = comum.emenda ? FAIXA_EMENDA : 0;
+  const cruza = faixa ? (t) => {
+    // emenda com perfil: tudo o que encosta na faixa em volta do plano pode ser cortado
+    let lo = Infinity, hi = -Infinity;
+    for (let e = 0; e < 3; e++) { const d = dv(idx[t * 3 + e]); if (d < lo) lo = d; if (d > hi) hi = d; }
+    return lo <= faixa && hi >= -faixa;
+  } : (t) => {
     let p = false, q = false;
     for (let e = 0; e < 3; e++) { const s = sg(idx[t * 3 + e]); if (s > 0) p = true; else if (s < 0) q = true; }
     return p && q;
@@ -464,6 +502,25 @@ function cortarParte(trab, geo, partes, k, comum) {
   let regMenos = regioes(trab, geo, lacosDoLado(menos, dv, nome), nome);
   let regMais = regioes(trab, geo, lacosDoLado(mais, dv, nome), nome);
 
+  // 3a. emenda com perfil (etapa 2.5b): degrau ou rabo de andorinha, pelo manifold
+  if (comum.emenda && !geo.limite && regMenos.length && regMais.length) {
+    const pf = escolherPerfil(trab, geo, L, regMenos, regMais, comum.emenda, comum.emenda.folga, nome, comum.avisos);
+    if (pf) {
+      const Oa = new Int32Array(nL), Ea = new Uint8Array(nL);
+      for (let i = 0; i < nL; i++) { Oa[i] = origDe(i); Ea[i] = estDe(i); }
+      try {
+        const r = cortarComPerfil(biblioteca('manifold'), trab, geo, L, nL, { O: Oa, E: Ea, corDe, sinal }, pf, comum.emenda.folga);
+        for (const R of regMenos) comum.regioes.push(regiaoParaODesenho(R));
+        const r2 = (x) => Math.round(x * 100) / 100;
+        comum.perfis.push({ tipo: pf.tipo, ang: Math.round(pf.ang * 1e4) / 1e4, x: r2(pf.cx), y: r2(pf.cy), h: pf.h, ...(pf.w ? { w: r2(pf.w), ponta: r2(pf.ponta) } : {}), largura: r2(pf.largura), parte: nome });
+        return { lado: 'ambos', menos: r.menos, mais: r.mais, facetas: r.facetas };
+      } catch (e) {
+        if (!(e instanceof ErroBooleana)) throw e;
+        comum.avisos.push(`Não deu para fazer o ${nomeDaEmenda(comum.emenda.tipo)} em "${nome}" (${e.message}): cortei reto. Use "Consertar" na peça e corte de novo.`);
+      }
+    }
+  }
+
   // 3b. só neste contorno (etapa 2.3b): fica só a região do ponto escolhido
   if (geo.limite) {
     const rm = regiaoPerto(regMenos, geo.limite), rM = regiaoPerto(regMais, geo.limite);
@@ -496,7 +553,39 @@ function cortarParte(trab, geo, partes, k, comum) {
   const areaMenos = tampar(trab, geo, menos, regMenos, conectores, -1, comum.earcut, nome);
   const areaMais = tampar(trab, geo, mais, regMais, conectores, 1, comum.earcut, nome);
   const fil = filamentoDaParte(parte, objeto);
-  for (const c of conectores) comum.soltos.push({ ...c, lado: criarSolto(trab, c), fil, objeto, nomeParte: nome });
+  for (const c of conectores) comum.soltos.push({ ...c, lado: criarSolto(trab, c), fil, objeto, nomeParte: nome }); // ímã: lado null (sem peça)
+
+  // 6. tala (etapa 2.5c): por fora, atravessando a emenda; rebaixo nas duas partes
+  if (comum.tala && !geo.limite && regMenos.length && regMais.length) {
+    const tl = comum.tala;
+    const lugar = escolherTala(trab, geo, L, nL, regMenos, regMais, conectores, tl, tl.folga, nome, comum.avisos);
+    if (lugar) {
+      if (!tl.rebaixo) lugar.rebaixada = false;
+      if (lugar.rebaixada) {
+        const corDaOrigem = (o) => {
+          if (!cor) return 0;
+          const s = corSimples(cor, o);
+          if (s >= 0) return s;
+          if (s === -1) return analisar(cor.codigos, cor.inicio[o], cor.inicio[o + 1]).dominante;
+          return 0;
+        };
+        const corDoLado = (ld) => (i) => (ld.O.dados[i] >= 0 ? corDaOrigem(ld.O.dados[i]) : ld.E.dados[i]);
+        try {
+          const wasm = biblioteca('manifold');
+          const m2 = rebaixar(wasm, trab, menos, lugar, tl.folga, n, { corDe: corDoLado(menos), inverter: sinal < 0 });
+          const M2 = rebaixar(wasm, trab, mais, lugar, tl.folga, n, { corDe: corDoLado(mais), inverter: sinal < 0 });
+          menos = m2; mais = M2;
+        } catch (e) {
+          if (!(e instanceof ErroBooleana)) throw e;
+          lugar.rebaixada = false;
+          comum.avisos.push(`Não deu para fazer o rebaixo da tala em "${nome}" (${e.message}): a tala ficou por cima. Use "Consertar" na peça e corte de novo.`);
+        }
+      }
+      const r2 = (x) => Math.round(x * 100) / 100;
+      const t = { tipo: 'tala', W: lugar.W, C: lugar.C, T: lugar.T, rebaixada: lugar.rebaixada, x: r2(lugar.M[0]), y: r2(lugar.M[1]), ang: Math.round(Math.atan2(lugar.d[1], lugar.d[0]) * 1e4) / 1e4 };
+      comum.talas.push({ ...t, nome: nomeDaTala(t), lado: criarTala(trab, lugar), fil, objeto, nomeParte: nome });
+    }
+  }
   return { lado: 'ambos', menos, mais, areaMenos, areaMais };
 }
 
@@ -814,24 +903,28 @@ function montarResultado(m, trab, porParte, cortado, pinos, descartar) {
       return;
     }
     const menos = [], mais = [];
+    // faces da emenda com perfil (2.5b), para deitar sem deixar o encaixe pendurado
+    const fMenos = [...(o._facetas || [])], fMais = [...(o._facetas || [])];
     for (const p of o.partes) {
       const r = porParte[kDe.get(p)];
       const fil = filamentoDaParte(p, o);
       const rec = () => ({ ...p, primeiroVertice: 0, numVertices: 0 });
       if (r.lado === 'ambos') {
+        if (r.facetas) { fMenos.push(...r.facetas.menos); fMais.push(...r.facetas.mais); }
         menos.push({ rec: rec(), fonte: 'lado', lado: r.menos, fil });
         mais.push({ rec: rec(), fonte: 'lado', lado: r.mais, fil });
       } else {
         (r.lado === '+' ? mais : menos).push({ rec: rec(), fonte: 'original', t0: p.primeiroTriangulo, t1: p.primeiroTriangulo + p.numTriangulos });
       }
     }
-    saida.push({ rec: { ...o, _cortado: true }, partes: menos });
-    if (descartar !== '+' && mais.length) extras.push({ rec: { ...o, montagem: null, _cortado: true }, partes: mais, origem: io });
+    saida.push({ rec: { ...o, _cortado: true, _facetas: fMenos.length ? fMenos : undefined }, partes: menos });
+    if (descartar !== '+' && mais.length) extras.push({ rec: { ...o, montagem: null, _cortado: true, _facetas: fMais.length ? fMais : undefined }, partes: mais, origem: io });
   });
   for (const pn of pinos) {
+    if (!pn.lado) continue; // ímã: só o furo
     const o = pn.objeto;
     const io = m.objetos.indexOf(o);
-    const nome = nomeDoConector(pn);
+    const nome = pn.nome || nomeDoConector(pn);
     extras.push({
       rec: { ...o, nome, montagem: null, extrusora: pn.fil, _solto: true, _cortado: false, config: (o.config || []).map((x) => [...x]) },
       partes: [{
@@ -1008,7 +1101,7 @@ export function comporMatriz(matriz, R, t) {
  * as partes e os conectores soltos lado a lado, onde estava a peça. "no-lugar": as
  * partes ficam onde estavam e os conectores vão ao lado. Dá nome às partes.
  */
-function posicionar(m, posicao, caixasOrig, nomesOrig, planos, nomear, saida = null) {
+function posicionar(m, posicao, caixasOrig, nomesOrig, planos, nomear, saida = null, avisos = null) {
   const grupos = new Map();
   m.objetos.forEach((o, io) => {
     if (!o._cortado && !o._solto) return;
@@ -1016,12 +1109,17 @@ function posicionar(m, posicao, caixasOrig, nomesOrig, planos, nomear, saida = n
     grupos.get(o._origem).push(io);
   });
   const info = [];
+  const penduradas = [];
   for (const [g, lista] of grupos) {
     const base = caixasOrig[g];
     const itens = lista.map((io) => {
       const o = m.objetos[io];
       let R = null;
-      if (!o._solto && posicao === 'deitada') {
+      if (!o._solto && posicao === 'deitada' && o._facetas && o._facetas.length) {
+        // emenda com perfil (2.5b): o jeito mais firme sem deixar o encaixe pendurado
+        const j = melhorJeito(m, o, planos, ladoUtil(), null, o._facetas);
+        if (j) { R = j.R; if (j.pendurado) penduradas.push(o); }
+      } else if (!o._solto && posicao === 'deitada') {
         let melhor = null, areaM = 0;
         for (const pl of planos) {
           for (const s of [1, -1]) {
@@ -1069,11 +1167,16 @@ function posicionar(m, posicao, caixasOrig, nomesOrig, planos, nomear, saida = n
       info.push({ nome: it.o.nome, filamento: it.o.extrusora, triangulos: it.o.numTriangulos, deitada: !!it.R });
     });
   }
+  if (penduradas.length && avisos) {
+    const nomes = penduradas.map((o) => `"${o.nome}"`);
+    const lista = nomes.length === 1 ? nomes[0] : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`;
+    avisos.push(`Em ${lista} o encaixe fica pendurado em qualquer jeito de deitar: no Bambu Studio, ligue o suporte só ${nomes.length === 1 ? 'nessa parte' : 'nessas partes'}.`);
+  }
   if (saida) {
     saida.grupos = [...grupos.keys()].sort((a, b) => a - b);
     saida.objetos = [...grupos.values()].flat().sort((a, b) => a - b);
   }
-  for (const o of m.objetos) { delete o._origem; delete o._cortado; delete o._solto; delete o._v0; delete o._v1; }
+  for (const o of m.objetos) { delete o._origem; delete o._cortado; delete o._solto; delete o._v0; delete o._v1; delete o._facetas; }
   return info;
 }
 
@@ -1244,7 +1347,7 @@ const DIRECOES_EXTRA = (() => {
   return r;
 })();
 
-function melhorJeito(m, o, planos, L, dica = null) {
+function melhorJeito(m, o, planos, L, dica = null, facetas = null) {
   const p = m.posicoes, idx = m.indices;
   const nv = o._v1 - o._v0;
   if (nv <= 0) return null;
@@ -1257,6 +1360,17 @@ function melhorJeito(m, o, planos, L, dica = null) {
     }
   }
   if (dica) lista.push(dica, dica.map((x) => -x));
+  if (facetas) {
+    // deitar numa face da emenda, ou de lado (ao longo do encaixe: as faces dele ficam em pé)
+    for (const f of facetas) lista.push(f.n);
+    for (let i = 0; i < facetas.length; i++) {
+      for (let k = i + 1; k < facetas.length; k++) {
+        const a = facetas[i].n, b = facetas[k].n;
+        const c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+        if (Math.hypot(...c) > 0.1) lista.push(c, c.map((x) => -x));
+      }
+    }
+  }
   lista.push([0, 0, -1], [0, 0, 1], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0]);
   const j0 = jeitoDeCaber(pts, L); // traz as direções da própria parte, se ela couber
   if (j0) lista.push(j0.baixo, j0.baixo.map((x) => -x));
@@ -1307,13 +1421,30 @@ function melhorJeito(m, o, planos, L, dica = null) {
       const l = Math.hypot(nx, ny, nz);
       if (l > 0 && (nx * d[0] + ny * d[1] + nz * d[2]) / l > 0.996) apoio += l / 2;
     }
+    // faces da emenda viradas para baixo (mais de 45°) sem encostar na mesa: penduradas
+    let pendurado = 0;
+    if (facetas) {
+      const naMesa = (f, cd) => cd > 0.999 && Math.abs(f.off - hi) < 0.05;
+      const dot = (f) => f.n[0] * d[0] + f.n[1] * d[1] + f.n[2] * d[2];
+      // a face no plano encosta na mesa: o teto do encaixe vira ponte entre os lados dele
+      const facePlanaNaMesa = facetas.some((f) => !f.ponte && naMesa(f, dot(f)));
+      for (const f of facetas) {
+        const cd = dot(f);
+        if (cd < 0.7072) continue;
+        if (naMesa(f, cd)) continue;
+        if (f.ponte && cd > 0.999 && facePlanaNaMesa) continue;
+        pendurado++;
+      }
+    }
     const c = Math.cos(ang), s = Math.sin(ang);
     const R = mult3([[c, s, 0], [-s, c, 0], [0, 0, 1]], R1);
-    opcoes.push({ R, medidas, diagonal, altura, apoio: apoio < 50 ? 0 : apoio });
+    opcoes.push({ R, medidas, diagonal, altura, apoio: apoio < 50 ? 0 : apoio, pendurado });
   }
   if (!opcoes.length) return null;
   for (const x of opcoes) x.deitada = x.altura <= espessura * 1.5 + 5 || espessura >= 0.35 * maior;
-  opcoes.sort((a, b) => (b.deitada - a.deitada)
+  // com emenda de perfil: primeiro com apoio plano, depois sem o encaixe pendurado
+  if (facetas) opcoes.sort((a, b) => ((b.apoio > 0) - (a.apoio > 0)) || ((a.pendurado > 0) - (b.pendurado > 0)) || (b.deitada - a.deitada) || b.apoio - a.apoio || a.altura - b.altura);
+  else opcoes.sort((a, b) => (b.deitada - a.deitada)
     || (Math.max(a.apoio, b.apoio) > 1.25 * Math.min(a.apoio, b.apoio) ? b.apoio - a.apoio : 0)
     || a.altura - b.altura);
   return opcoes[0];
@@ -1416,7 +1547,7 @@ function posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avi
         // onde a parte fica montada (só para a tela: "Ver montada")
         o.montada = { id, peca: nomesOrig[g], numero: k + 1, total: ordem.length, refs: pontosDeReferencia(m, o), emendas: emendasDe.get(g), gravou: caber.numeros !== false };
       }
-      const j = melhorJeito(m, o, planos, L, dicaDe.get(o));
+      const j = melhorJeito(m, o, planos, L, dicaDe.get(o), o._facetas || null);
       if (j) moverObjeto(m, o, j.R, [0, 0, 0]);
       else naoCabem.push(o.nome);
       if (j && caber.deitadas && !j.deitada) avisos.push(`"${o.nome}" só cabe em pé.`);
@@ -1442,7 +1573,7 @@ function posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avi
   // as partes vão para as placas na ordem dos números (a primeira na placa da peça; o que
   // não couber vai para placa nova; o que é pequeno preenche o lugar que sobrou)
   const mover = (io, d) => deslocarObjeto(m, io, d);
-  for (const o of m.objetos) { delete o._origem; delete o._cortado; delete o._solto; delete o._v0; delete o._v1; }
+  for (const o of m.objetos) { delete o._origem; delete o._cortado; delete o._solto; delete o._v0; delete o._v1; delete o._facetas; }
   levarParaPlaca(m, mover);
   for (const fila of filas) {
     const lista = fila.map((o) => m.objetos.indexOf(o)).filter((io) => io >= 0);
