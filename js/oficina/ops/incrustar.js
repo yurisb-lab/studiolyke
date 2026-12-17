@@ -41,7 +41,7 @@ import { pintarMalha } from './pintar.js';
 import { todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
 import { corSimples, atualizarResumo } from '../../base/pintura.js';
 import { analisar, ESTADO_MAXIMO } from '../../base/io/pintura-bambu.js';
-import { vizinhanca, expandir, INTEIRO, MENOS, criarContexto, completarPelaCor } from '../nucleo/selecao.js';
+import { vizinhanca, expandir, INTEIRO, MENOS, criarContexto, completarPelaCor, mascaraDasRegioes } from '../nucleo/selecao.js';
 import { GradeDeTriangulos } from '../nucleo/membrana.js';
 import { ArrayCrescente } from '../../base/malha.js';
 import { novoTrabalho, coord, criarVertice, triangulosDaParte, codigoNaPeca, volumeDe, areaDe, regioes } from './recortar.js';
@@ -67,8 +67,9 @@ export const incrustar = {
   aplicar(malha, p) {
     let mascara = null;
     if (!p.todas) {
-      mascara = expandir(p.selecao, malha.indices.length / 3);
-      if (!mascara) throw new Error('A seleção deste passo é de outra versão do modelo.');
+      // regiões guardadas pela cor e um ponto (dividir automático, 2.6a) ou a seleção pronta
+      mascara = Array.isArray(p.regioes) ? mascaraDasRegioes(malha, criarContexto(malha), p.regioes) : expandir(p.selecao, malha.indices.length / 3);
+      if (!mascara) throw new Error(Array.isArray(p.regioes) ? 'As cores deste passo não estão mais na peça.' : 'A seleção deste passo é de outra versão do modelo.');
       // cor suave (modelo colorido): antes divide na linha da cor e pinta a região
       if (p.pintar) {
       // (completar pela cor suave antes: depois de pintar, a cor de trás já não conta)

@@ -1,5 +1,15 @@
 # Mudanças
 
+## v0.1.29 — Etapa 2.6a: análise das cores para o dividir automático (17/12/2026)
+
+- **O app sabe sozinho o que fazer com cada cor.** Cada mancha de outra cor (numa parte normal, na cor diferente da do filamento da parte) é medida: área, quantas bordas tem e o que há **do outro lado** (24 raios para dentro da peça).
+  - **Casquinha pintada** (olho, sorriso, a estampa do tênis): a cor só cobre a superfície → vai **incrustada** (camada de 1 mm).
+  - **Parte maciça** (o sapato inteiro, a luva): uma borda só, os raios saem na mesma cor e a parte tem 2 mm ou mais → vai **separada com conector** quando um corte reto solta bem a parte (o mesmo cálculo do "Separar isto"); senão, **recortada pela cor** (só cola).
+  - **Mancha minúscula** (menos de 3 mm²) fica só pintada.
+- Raios rápidos na malha (`js/oficina/nucleo/raios.js`, escrito do zero): grade de triângulos e caminhada célula a célula. No smile (553 mil triângulos) a análise leva menos de 1 s.
+- **Passos que não se perdem:** o incrustar e o recortar aceitam a região guardada **pela cor e um ponto** (`regioes: [{ cor, ponto }]`), em vez da seleção pronta. Se um passo anterior mudar, a região é achada de novo (a mesma cor, perto do ponto). Se a cor sumiu, o passo avisa "a cor deste passo não está mais na peça".
+- Testes novos em `automatico.test.mjs` (raios, perna com tênis maciço, rosto com casquinhas, sem pintura, smile, regiões pela cor, incrustar e recortar com regiões).
+
 ## v0.1.28 — Correção: 3MF com a configuração da A1 e filamento da camada (17/12/2026)
 
 - **3MF que abre inteiro no Bambu Studio.** A placa de teste de folga (e qualquer modelo que não veio de um 3MF do Bambu: STL, OBJ, GLB, peças feitas no app) era exportada **sem a configuração do projeto**. O Bambu Studio dizia que o arquivo era "de uma versão antiga", carregava só a geometria e deixava as peças **fora da placa**. Agora o 3MF sai com a configuração da A1 (a mesma do Balcão: impressora, bico 0,4, filamentos). Um 3MF que veio do Bambu continua com a configuração dele.

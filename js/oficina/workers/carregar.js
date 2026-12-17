@@ -473,17 +473,21 @@ async function tarefaEspessura(id, { malha }) {
  * Sugestões de corte (2.3a) e "separar isto" (2.3b): a malha vem emprestada e volta
  * junto com o resultado. Para o "separar", vem também a máscara da região marcada.
  */
-async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, deitadas }) {
-  const texto = tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : 'Procurando os pontos estreitos…';
+async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, deitadas, esconder, tamanho }) {
+  const texto = tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : tipo === 'automatico' ? 'Analisando cores e tamanho…' : 'Procurando os pontos estreitos…';
   avisar(id, texto, 0);
   const { sugerirCortes, planoParaSeparar } = await import('../nucleo/sugestoes.js');
   let resultado = null, erro = null;
   try {
     const aoProgresso = (f) => avisar(id, texto, f);
     if (tipo === 'dividir') {
-      // caber na A1 (2.4a): a divisão planejada na grade da peça
+      // caber na A1 (2.4a): a divisão planejada na grade da peça (esconder: 2.6b)
       const { planejarDivisao } = await import('../nucleo/divisao.js');
-      resultado = planejarDivisao(malha, objeto, { prioridade, deitadas, aoProgresso });
+      resultado = planejarDivisao(malha, objeto, { prioridade, deitadas, esconder, aoProgresso });
+    } else if (tipo === 'automatico') {
+      // dividir automático (2.6): cores e tamanho
+      const { analisarAutomatico } = await import('../nucleo/automatico.js');
+      resultado = analisarAutomatico(malha, { tamanho: tamanho || {}, aoProgresso });
     } else if (tipo === 'separar') {
       const { vizinhanca } = await import('../nucleo/selecao.js');
       resultado = planoParaSeparar(malha, mascara, vizinhanca(malha), { aoProgresso });

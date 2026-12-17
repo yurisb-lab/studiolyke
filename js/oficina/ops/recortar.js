@@ -32,7 +32,7 @@ import { LevarCores } from '../../base/cor-suave.js';
 import { todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
 import { corSimples, parteEspelhada, atualizarResumo } from '../../base/pintura.js';
 import { pedacos, analisar, folha, trocarCores, ESTADO_MAXIMO } from '../../base/io/pintura-bambu.js';
-import { vizinhanca, expandir, INTEIRO, MENOS, completarSemEngolir, criarContexto } from '../nucleo/selecao.js';
+import { vizinhanca, expandir, INTEIRO, MENOS, completarSemEngolir, criarContexto, mascaraDasRegioes } from '../nucleo/selecao.js';
 import { membranaPlana, membranaPlanaComFuros, membranaHarmonica, GradeDeTriangulos, direcoesParaTentar, vetorDeArea } from '../nucleo/membrana.js';
 import { ArrayCrescente } from '../../base/malha.js';
 import { multiplicar } from '../../base/io/3mf.js';
@@ -50,8 +50,9 @@ export const recortar = {
 
   aplicar(malha, p) {
     const nTri = malha.indices.length / 3;
-    let mascara = expandir(p.selecao, nTri);
-    if (!mascara) throw new Error('A seleção deste passo é de outra versão do modelo.');
+    // regiões guardadas pela cor e um ponto (dividir automático, 2.6a) ou a seleção pronta
+    let mascara = Array.isArray(p.regioes) ? mascaraDasRegioes(malha, criarContexto(malha), p.regioes) : expandir(p.selecao, nTri);
+    if (!mascara) throw new Error(Array.isArray(p.regioes) ? 'A cor deste passo não está mais na peça.' : 'A seleção deste passo é de outra versão do modelo.');
     // cor suave (modelo colorido): antes divide na linha da cor e pinta a região
     let mantidas = [];
     if (p.pintar) {
