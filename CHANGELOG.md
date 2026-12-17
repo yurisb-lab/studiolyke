@@ -1,5 +1,16 @@
 # Mudanças
 
+## v0.1.32 — Etapa 2.7: Fatia de teste da emenda (17/12/2026)
+
+- **Novo botão "Fatia de teste"** em cada emenda do mapa de montagem (depois do "Caber na A1" ou do "Dividir automático"). Em vez de imprimir a peça inteira para testar o encaixe, o app monta **duas pecinhas**, uma de cada lado da emenda, com:
+  - o mesmo rasgo do conector (com a folga do perfil), o número gravado ("1-2") e as cores da peça;
+  - a **emenda para cima** (o rasgo aberto, sem suporte) e a outra face reta na mesa;
+  - o conector solto junto (biscoito ou pino; o ímã é o de verdade).
+- Opções: **espessura** de cada lado (padrão 15 mm; o app aumenta sozinho se o furo for mais fundo) e **Emenda inteira** ou **Só em volta do conector** (já vem marcado quando a emenda é grande, como no smile aumentado ou no arco).
+- **Abrir a fatia** abre como modelo novo (`Fatia_de_teste_1-2_….3mf`), na placa 1, pronto para exportar. O trabalho atual fica guardado.
+- Nas peças rendilhadas, ficam só os pedaços que tocam a emenda (nada de pedacinho solto na impressão).
+- A condição da **v0.2** mudou: basta a fatia de teste encaixar e colar alinhada.
+
 ## v0.1.31 — Etapa 2.6c: Dividir automático com receitas (17/12/2026)
 
 - **Novo botão "✦ Dividir automático"** no Corte (e nos atalhos do comando). Ele analisa a peça (cores e tamanho) e mostra a **prévia**:

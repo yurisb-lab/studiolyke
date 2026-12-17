@@ -4,6 +4,7 @@ import { htmlDaFolga } from './painel-folga.js';
 import { corDaParte } from '../nucleo/divisao.js';
 import { icone } from '../../base/ui/icones.js';
 import { TAMANHOS_IMA } from '../padroes.js';
+import { espessuraDaFatia, fundoDaEmenda, tamanhoDaEmenda, sugerirSoConector, temFatia, ESPESSURA_MIN, ESPESSURA_MAX } from '../nucleo/fatia.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
@@ -60,13 +61,42 @@ function conectoresDaEmenda(e) {
   return p.length ? p.join(' e ') : 'sem encaixe (só cola)';
 }
 
+/** As opções da fatia de teste (2.7), debaixo da emenda escolhida. */
+function htmlFatia(e, f) {
+  const esp = espessuraDaFatia(e, f.espessura);
+  const fundo = fundoDaEmenda(e);
+  const t = tamanhoDaEmenda(e);
+  const temConector = !!(e.conectores && e.conectores.length);
+  const tamanho = f.tamanho === 'conector' && temConector ? 'conector' : 'emenda';
+  const medidas = t ? `${fmt(t[0], 0)} × ${fmt(t[1], 0)} mm` : '';
+  const conector = segmento('fatia-tamanho', 'conector', tamanho, 'Só em volta do conector', 'Um retângulo em volta do conector (e do número, se estiver perto): gasta pouco filamento');
+  return `<li class="opcoes-fatia" id="opcoes-fatia" data-tamanho="${tamanho}" data-espessura="${esp}">
+    <p class="nota">Duas pecinhas, uma de cada lado da emenda, com o mesmo encaixe e o número: imprime rápido e mostra se encaixa e se a cola deixa alinhado.</p>
+    <label class="campo-linha" title="Quanto da peça vai em cada fatia, a partir da emenda"><span>Espessura</span>
+      <span class="campo-mm"><input type="number" id="fatia-espessura" min="${ESPESSURA_MIN}" max="${ESPESSURA_MAX}" step="1" value="${fmt(esp)}" inputmode="decimal"><span>mm de cada lado</span></span></label>
+    ${fundo > Number(f.espessura) && fundo > ESPESSURA_MIN ? `<p class="nota">O furo do conector é fundo: a fatia precisa de pelo menos ${fmt(fundo)} mm.</p>` : ''}
+    <div class="segmentos" role="group" aria-label="Tamanho da fatia">
+      ${segmento('fatia-tamanho', 'emenda', tamanho, 'Emenda inteira', `A face toda da emenda${medidas ? ` (${medidas})` : ''}`)}
+      ${temConector ? conector : conector.replace('<button ', '<button disabled ')}
+    </div>
+    ${sugerirSoConector(e) && tamanho === 'emenda' ? `<p class="dica">A emenda tem ${medidas}: "Só em volta do conector" gasta bem menos filamento e cabe numa placa.</p>` : ''}
+    ${!temConector ? '<p class="nota">Esta emenda não tem conector (só cola): a fatia pega a emenda inteira.</p>' : ''}
+    ${e.imas ? '<p class="nota">Os ímãs não saem na fatia: teste com dois ímãs de verdade.</p>' : ''}
+    <button type="button" class="botao principal" data-fatia-abrir title="Abre a fatia como um modelo novo (o trabalho atual fica guardado)">Abrir a fatia</button>
+    <button type="button" class="botao discreto" data-fatia-fechar>Cancelar</button>
+    <p class="dica">Abre como modelo novo; o trabalho atual fica guardado. Exporte, imprima e cole as duas fatias.</p>
+  </li>`;
+}
+
 /** Mapa de montagem (2.4b): que partes se colam, com quantos encaixes, e o "Ver montada". */
-function htmlMontagem(grupos, ver) {
+function htmlMontagem(grupos, ver, fatia = null) {
   if (!grupos || !grupos.length) return '';
   const blocos = grupos.map((g) => {
     const itens = g.emendas.map((e) => {
       const numero = e.gravado ? `nº "${e.a}-${e.b}" gravado` : g.gravou ? '<span class="aviso-num">sem número (face pequena)</span>' : 'sem número';
-      return `<li data-emenda="${e.a}-${e.b}" data-gravado="${e.gravado ? 1 : 0}">${bola(e.a)}<span class="liga" aria-label="cola com">↔</span>${bola(e.b)}<span>${conectoresDaEmenda(e)} · ${numero}</span></li>`;
+      const aberta = !!fatia && fatia.grupo === g.id && fatia.a === e.a && fatia.b === e.b && temFatia(e);
+      const botao = temFatia(e) ? `<button type="button" class="botao pequeno-largo${aberta ? ' ativo' : ''}" data-fatia-emenda="${g.id}:${e.a}-${e.b}" aria-expanded="${aberta}" title="Duas pecinhas desta emenda, para imprimir e testar o encaixe antes da peça inteira">Fatia de teste</button>` : '';
+      return `<li data-emenda="${e.a}-${e.b}" data-gravado="${e.gravado ? 1 : 0}">${bola(e.a)}<span class="liga" aria-label="cola com">↔</span>${bola(e.b)}<span>${conectoresDaEmenda(e)} · ${numero}</span>${botao}</li>${aberta ? htmlFatia(e, fatia) : ''}`;
     }).join('');
     return `<p class="info-corte">${esc(g.peca)}: ${g.total} partes, ${g.emendas.length} emenda${g.emendas.length === 1 ? '' : 's'}</p>
       ${itens ? `<ul class="lista-emendas" data-grupo="${g.id}">${itens}</ul>` : '<p class="nota">As partes não se tocam (nenhuma emenda).</p>'}`;
@@ -234,7 +264,7 @@ export function renderizarCorte(el, s) {
       ${segmento('corte-modo', 'plano', c.ativo ? c.modo : '', '✂ Plano', 'Cortar com um plano (C): toque na peça')}
       ${segmento('corte-modo', 'pe', c.ativo ? c.modo : '', 'Pôr de pé', 'Nivela pelas solas e corta o mínimo para ficar firme')}
     </div>
-    ${htmlMontagem(s.montagem, s.verMontada)}
+    ${htmlMontagem(s.montagem, s.verMontada, s.fatia)}
     ${c.ativo ? pecas : `<p class="dica">"✂ Plano": toque na peça e o plano aparece ali. "Pôr de pé": nivela a peça pelas solas.</p>
     <button type="button" class="botao principal" data-auto-abrir title="Separa as cores (incrustar, separar com conector) e divide o que não cabe na A1, seguindo uma receita. Mostra a prévia antes.">✦ Dividir automático</button>
     <button type="button" class="botao" data-corte-sugerir title="Procura os pontos estreitos (pescoço, cintura, tornozelo) e sugere onde cortar">✦ Sugerir cortes</button>

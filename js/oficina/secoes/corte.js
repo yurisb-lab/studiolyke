@@ -21,6 +21,8 @@ import { atualizarPaineis, atualizarMedidor } from './paineis.js';
 import { dividirParaCaber, divisaoAtiva, mostrarPreviaDivisao, limparPreviaDivisao, paramsDaDivisao, girarParaCaber, replanejarSeAtiva } from './dividir.js';
 import { automaticoValido, renderizarAutomatico, fecharAutomatico } from './automatico.js';
 import { gruposDeMontagem, atualizarMontagem, verMontada, montagemDepoisDeMudarModelo } from './montagem.js';
+import { escolherFatia, mudarFatia, abrirFatiaDeTeste } from './fatia.js';
+import { ESPESSURA_MIN, ESPESSURA_MAX } from '../nucleo/fatia.js';
 
 // --- corte (etapa 1.7) ------------------------------------------------------------
 
@@ -36,6 +38,7 @@ export function renderizarPainelCorte() {
     folga: estado.folgas ? dadosDaFolga() : null,
     montagem: gruposDeMontagem(estado.malha),
     verMontada: estado.montagem.ver,
+    fatia: estado.montagem.fatia,
   };
   const el = $('conteudo-corte');
   // não redesenha enquanto a pessoa digita o comando
@@ -444,10 +447,16 @@ export function ligarCorte() {
   const el = $('conteudo-corte');
   const barra = $('barra-corte');
   const clique = (e) => {
-    const b = e.target.closest('[data-ver-montada], [data-corte-prioridade], [data-girar-caber], [data-corte-modo], [data-corte-eixo], [data-corte-mover], [data-corte-girar], [data-corte-aplicar], [data-corte-sair], [data-corte-posicao], [data-corte-pinos], [data-corte-conector], [data-corte-biscoitos], [data-corte-imas], [data-corte-ima-tamanho], [data-corte-emenda], [data-corte-emenda-girar], [data-corte-comando], [data-pe-aplicar], [data-corte-sugerir], [data-sugestao-ajustar]');
+    const b = e.target.closest('[data-fatia-emenda], [data-fatia-tamanho], [data-fatia-abrir], [data-fatia-fechar], [data-ver-montada], [data-corte-prioridade], [data-girar-caber], [data-corte-modo], [data-corte-eixo], [data-corte-mover], [data-corte-girar], [data-corte-aplicar], [data-corte-sair], [data-corte-posicao], [data-corte-pinos], [data-corte-conector], [data-corte-biscoitos], [data-corte-imas], [data-corte-ima-tamanho], [data-corte-emenda], [data-corte-emenda-girar], [data-corte-comando], [data-pe-aplicar], [data-corte-sugerir], [data-sugestao-ajustar]');
     if (!b || b.disabled) return;
     const d = b.dataset;
-    if (d.verMontada !== undefined) {
+    if (d.fatiaEmenda) { escolherFatia(d.fatiaEmenda); renderizarPainelCorte(); }
+    else if (d.fatiaTamanho) { mudarFatia({ tamanho: d.fatiaTamanho }); renderizarPainelCorte(); }
+    else if (d.fatiaFechar !== undefined) { estado.montagem.fatia = null; renderizarPainelCorte(); }
+    else if (d.fatiaAbrir !== undefined) {
+      if (modoGaveta()) paineis.fechar();
+      abrirFatiaDeTeste();
+    } else if (d.verMontada !== undefined) {
       const ligar = !estado.montagem.ver;
       if (ligar && modoGaveta()) paineis.fechar();
       const r = verMontada(ligar);
@@ -493,7 +502,8 @@ export function ligarCorte() {
   el.addEventListener('change', (e) => {
     const id = e.target.id, v = e.target.value;
     const c = estado.corte;
-    if (e.target.dataset.sugestaoMarcar !== undefined) marcarSugestao(Number(e.target.dataset.sugestaoMarcar), e.target.checked);
+    if (id === 'fatia-espessura') { mudarFatia({ espessura: limitar(numero(v), ESPESSURA_MIN, ESPESSURA_MAX) }); renderizarPainelCorte(); }
+    else if (e.target.dataset.sugestaoMarcar !== undefined) marcarSugestao(Number(e.target.dataset.sugestaoMarcar), e.target.checked);
     else if (id === 'corte-so-contorno') mudarSoContorno(e.target.checked);
     else if (id === 'corte-so-deitadas') { mudarOpcaoCorte({ soDeitadas: e.target.checked }); replanejarSeAtiva(); }
     else if (id === 'corte-gravar-numeros') mudarOpcaoCorte({ gravarNumeros: e.target.checked });
@@ -589,7 +599,7 @@ function limiteNoPlano() {
 }
 
 /** Manda a malha (emprestada) ao worker para uma análise e devolve o resultado (ou null). */
-export async function analisarNoWorker(dados, texto) {
+export async function analisarNoWorker(dados, texto, textoErro = 'Não consegui analisar a peça') {
   const m = estado.malha;
   if (!m || estado.ocupado) return null;
   estado.ocupado = true;
@@ -605,7 +615,7 @@ export async function analisarNoWorker(dados, texto) {
       mostrarDestaque();
     }
     if (r.erro) {
-      avisar(`Não consegui analisar a peça: ${r.erro}`, 'erro', 8000);
+      avisar(`${textoErro}: ${r.erro}`, 'erro', 8000);
       return null;
     }
     return r.resultado;

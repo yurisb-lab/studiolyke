@@ -3,7 +3,7 @@
 // a cópia guardada quando estiver sem internet.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.31'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.1.32'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.4'; // idem
 const CACHE_APP = `fatiador-app-${VERSAO}-balcao-${VERSAO_BALCAO}`;
 const CACHE_CDN = 'fatiador-cdn';
@@ -36,6 +36,7 @@ const ARQUIVOS_APP = [
   'js/oficina/secoes/automatico.js',
   'js/oficina/secoes/dividir.js',
   'js/oficina/secoes/montagem.js',
+  'js/oficina/secoes/fatia.js',
   'js/oficina/secoes/encaixes.js',
   'js/oficina/secoes/folga.js',
   'js/oficina/ui/painel-folga.js',
@@ -67,6 +68,7 @@ const ARQUIVOS_APP = [
   'js/oficina/nucleo/receitas-divisao.js',
   'js/oficina/nucleo/algarismos.js',
   'js/oficina/nucleo/montagem.js',
+  'js/oficina/nucleo/fatia.js',
   'js/oficina/nucleo/encaixes.js',
   'js/base/historico.js',
   'js/base/malha.js',
@@ -105,6 +107,7 @@ const ARQUIVOS_APP = [
   'js/oficina/ops/consertar.js',
   'js/oficina/ops/cortar.js',
   'js/oficina/ops/numeros-emenda.js',
+  'js/oficina/ops/fatia-teste.js',
   'js/oficina/ops/conectores.js',
   'js/oficina/ops/booleana.js',
   'js/oficina/ops/emenda-perfil.js',

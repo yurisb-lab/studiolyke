@@ -23,7 +23,7 @@ import { biblioteca } from '../../base/bibliotecas.js';
 import { membranaPlanaComFuros, baseDoPlano } from '../nucleo/membrana.js';
 import { celulasDoAlgarismo, gradeDoAlgarismo } from '../nucleo/algarismos.js';
 import { novoTrabalho, coord, criarVertice } from './recortar.js';
-import { novoLado } from './conectores.js';
+import { novoLado, medidasDoBiscoito } from './conectores.js';
 import { PAREDE } from '../padroes.js';
 
 export const PROFUNDIDADE_NUMERO = 0.4; // mm para dentro
@@ -620,8 +620,8 @@ export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, mo
       for (const { A, B } of pares) {
         const a = Math.min(A.numero, B.numero), b = Math.max(A.numero, B.numero);
         const chave = `${a}-${b}`;
-        const e = emendas[ig].get(chave) || { a, b, biscoitos: 0, pinos: 0, imas: 0, gravado: false, altura: 0, pares: [] };
-        e.pares.push({ A, B, n, base });
+        const e = emendas[ig].get(chave) || { a, b, biscoitos: 0, pinos: 0, imas: 0, gravado: false, altura: 0, pares: [], conectores: [] };
+        e.pares.push({ A, B, n, base, ip });
         todos.push({ ip, A, B, e });
         emendas[ig].set(chave, e);
       }
@@ -637,7 +637,10 @@ export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, mo
       const d = Math.max(longe(par.A, c.x, c.y), longe(par.B, c.x, c.y));
       if (d < dm) { dm = d; melhor = par; }
     }
-    if (melhor) { if (c.tipo === 'pino') melhor.e.pinos++; else if (c.tipo === 'ima') melhor.e.imas++; else melhor.e.biscoitos++; }
+    if (melhor) {
+      if (c.tipo === 'pino') melhor.e.pinos++; else if (c.tipo === 'ima') melhor.e.imas++; else melhor.e.biscoitos++;
+      melhor.e.conectores.push({ ...encaixeDaEmenda(c), plano: c.plano });
+    }
   }
   // o número de cada emenda, no par de faces onde cabe maior
   if (gravar) {
@@ -651,6 +654,7 @@ export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, mo
         if (!melhor) { semLugar++; continue; }
         e.gravado = true;
         e.altura = melhor.l.H;
+        e.lugar = { ip: melhor.par.ip, x: melhor.l.x, y: melhor.l.y, ang: melhor.l.ang, H: melhor.l.H, L: larguraDoTexto(texto, melhor.l.H) };
         // a face pode ter mais de uma emenda (toca duas partes): junta os números dela
         for (const F of [melhor.par.A, melhor.par.B]) {
           if (!porFace.has(F)) porFace.set(F, { n: melhor.par.n, base: melhor.par.base, textos: [], emendas: [] });
@@ -691,9 +695,46 @@ export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, mo
   }
   if (trocas.size) refazerObjetos(m, trab, trocas, montar);
   return {
-    emendas: emendas.map((mapa) => [...mapa.values()].map(({ pares, ...e }) => e).sort((x, y) => x.a - y.a || x.b - y.b)),
+    emendas: emendas.map((mapa) => [...mapa.values()].map((e) => resumoDaEmenda(e, planos)).sort((x, y) => x.a - y.a || x.b - y.b)),
     semLugar,
   };
+}
+
+/** O que fica de um conector na emenda (2.7): tipo, lugar no plano, medidas e o fundo do furo. */
+function encaixeDaEmenda(c) {
+  const r = { tipo: c.tipo, x: c.x, y: c.y, ang: c.ang || 0, folga: c.folga };
+  if (c.tipo === 'biscoito') { r.C = c.C; r.t = c.t; r.fundo = medidasDoBiscoito(c.C, c.t, c.folga).fundo; } else if (c.tipo === 'ima') { r.D = c.D; r.H = c.H; r.fundo = c.h; } else { r.D = c.D; r.L = c.L; r.fundo = c.h; }
+  return r;
+}
+
+/**
+ * A emenda como vai para o objeto.montada (sem as faces): o plano onde as duas partes se
+ * colam ({ n, off }, na posição de montagem), o retângulo comum das faces nesse plano
+ * (na base do plano), os conectores dela e o lugar do número. A fatia de teste (2.7) usa.
+ */
+function resumoDaEmenda({ pares, conectores, ...e }, planos) {
+  // o plano da emenda: o do par de faces com mais área junta
+  let melhor = null;
+  for (const par of pares) {
+    const x0 = Math.max(par.A.caixa[0], par.B.caixa[0]), y0 = Math.max(par.A.caixa[1], par.B.caixa[1]);
+    const x1 = Math.min(par.A.caixa[2], par.B.caixa[2]), y1 = Math.min(par.A.caixa[3], par.B.caixa[3]);
+    const area = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+    if (!melhor || area > melhor.area) melhor = { par, area };
+  }
+  if (!melhor) return e;
+  const { ip, n, A } = melhor.par;
+  const caixa = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const par of pares) {
+    if (par.ip !== ip) continue;
+    for (const F of [par.A, par.B]) {
+      caixa[0] = Math.min(caixa[0], F.caixa[0]); caixa[1] = Math.min(caixa[1], F.caixa[1]);
+      caixa[2] = Math.max(caixa[2], F.caixa[2]); caixa[3] = Math.max(caixa[3], F.caixa[3]);
+    }
+  }
+  const r = { ...e, plano: { n: [...n], off: Number.isFinite(A.off) ? A.off : planos[ip].off }, caixa, conectores: conectores.filter((c) => c.plano === ip).map(({ plano, ...c }) => c) };
+  if (r.lugar && r.lugar.ip !== ip) delete r.lugar;
+  else if (r.lugar) { const { ip: _, ...l } = r.lugar; r.lugar = l; }
+  return r;
 }
 
 /** Remonta a malha: nos objetos trocados, sai a tampa antiga e entra a gravada. */

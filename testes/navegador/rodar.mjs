@@ -2740,6 +2740,109 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- fatia de teste da emenda (etapa 2.7) ----------------
+    console.log('\n[fatia de teste]');
+    if (rodar('fatia')) {
+      const malhaDe = (geo, nome) => criarMalha({ ...geo, objetos: [{ nome, primeiroTriangulo: 0, numTriangulos: geo.indices.length / 3, extrusora: 1 }] });
+      const arcoU = await gravarModeloDeTeste(malhaDe(cubinhos((i, j, k) => i < 4 || i >= 26 || k >= 26, [30, 4, 30], 10), 'Arco U'), 'fatia_arco_u.3mf');
+      const esperarLivreF = (pg) => pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 90000 });
+      const estadoFatia = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha;
+        const objetos = m.objetos.map((o, io) => {
+          const lados = new Map();
+          const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+          for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+            for (let e = 0; e < 3; e++) {
+              const a = m.indices[t * 3 + e], b = m.indices[t * 3 + (e + 1) % 3];
+              lados.set(a * 4194304 + b, (lados.get(a * 4194304 + b) || 0) + 1);
+              for (let q = 0; q < 3; q++) { const x = m.posicoes[a * 3 + q]; lo[q] = Math.min(lo[q], x); hi[q] = Math.max(hi[q], x); }
+            }
+          }
+          let fechado = true;
+          for (const [k, n] of lados) { const a = Math.floor(k / 4194304), b = k % 4194304; if (n !== 1 || lados.get(b * 4194304 + a) !== 1) { fechado = false; break; } }
+          return { nome: o.nome, fechado, medidas: hi.map((x, q) => Math.round((x - lo[q]) * 10) / 10), placa: m.placas.findIndex((p) => p.objetos.includes(io)) };
+        });
+        const op = document.querySelector('#opcoes-fatia');
+        return {
+          objetos, placas: m.placas.length, nome: f.estado.projeto && f.estado.projeto.nome,
+          botoes: document.querySelectorAll('#caixa-montagem [data-fatia-emenda]').length,
+          opcoes: op ? { tamanho: op.dataset.tamanho, espessura: Number(op.dataset.espessura), abrir: !!op.querySelector('[data-fatia-abrir]') } : null,
+          fatia: f.estado.montagem.fatia,
+          avisos: [...document.querySelectorAll('.aviso-rapido')].map((a) => a.textContent),
+        };
+      });
+      // --- PC de 4 GB ---
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, arcoU);
+      await pagina.keyboard.press('c');
+      await pagina.click('#conteudo-corte [data-corte-comando="caber na A1"]');
+      await pagina.waitForTimeout(100);
+      await esperarLivreF(pagina);
+      await pagina.click('#conteudo-corte [data-corte-aplicar]');
+      await pagina.waitForTimeout(100);
+      await esperarLivreF(pagina);
+      let r = await estadoFatia(pagina);
+      confere(r.botoes === 1 && !r.opcoes, `mapa de montagem: "Fatia de teste" em ${r.botoes} emenda`, JSON.stringify(r));
+      await pagina.click('#caixa-montagem [data-fatia-emenda]');
+      await pagina.waitForTimeout(100);
+      r = await estadoFatia(pagina);
+      confere(r.opcoes && r.opcoes.tamanho === 'emenda' && r.opcoes.espessura === 15 && r.opcoes.abrir, `opções da fatia: ${JSON.stringify(r.opcoes)} (emenda de 40 mm: inteira, 15 mm)`);
+      await pagina.fill('#fatia-espessura', '10');
+      await pagina.locator('#fatia-espessura').dispatchEvent('change');
+      await pagina.waitForTimeout(100);
+      r = await estadoFatia(pagina);
+      confere(r.fatia && r.fatia.espessura === 10 && r.opcoes.espessura === 13 && await pagina.locator('#opcoes-fatia .nota', { hasText: 'furo do conector é fundo' }).count() === 1, 'pediu 10 mm: fica 13 (o rasgo do biscoito de 40 mm precisa), com o aviso', JSON.stringify(r));
+      await pagina.screenshot({ path: join(RESULTADOS, 'fatia-opcoes-pc.png') });
+      await pagina.click('#opcoes-fatia [data-fatia-abrir]');
+      await pagina.waitForTimeout(200);
+      await esperarLivreF(pagina);
+      await pagina.waitForFunction(() => window.__fatiador.estado.malha && window.__fatiador.estado.malha.objetos.some((o) => /\(fatia\)/.test(o.nome)), null, { timeout: 60000 });
+      await esperarLivreF(pagina);
+      r = await estadoFatia(pagina);
+      const fatias = r.objetos.filter((o) => /^Arco U · [12] \(fatia\)$/.test(o.nome));
+      confere(fatias.length === 2 && fatias.every((o) => o.fechado && Math.abs(o.medidas[2] - 13) < 0.1 && o.medidas[0] <= 40.7 && o.medidas[1] <= 40.7), `abriu a fatia como modelo novo: ${fatias.map((o) => `${o.nome} ${o.medidas.join(' × ')}`).join(', ')}`, JSON.stringify(r.objetos));
+      confere(r.objetos.some((o) => /^Biscoito/.test(o.nome)) && r.placas === 1 && r.objetos.every((o) => o.placa === 0), `com o biscoito solto, tudo na placa 1 (${r.objetos.length} objetos)`);
+      confere(/Fatia_de_teste_1-2/.test(r.nome || ''), `nome do projeto: ${r.nome}`);
+      confere(r.avisos.some((a) => /Fatia de teste da emenda 1-2 aberta/.test(a)), 'aviso do que fazer com a fatia', JSON.stringify(r.avisos));
+      await pagina.screenshot({ path: join(RESULTADOS, 'fatia-aberta-pc.png') });
+      const baixado = await exportar(pagina, () => pagina.evaluate(() => { window.__fatiador.exportar3mf(); }));
+      const volta = baixado && baixado.buffer ? await ler3mf(baixado.buffer, JSZip) : { objetos: [] };
+      confere(volta.objetos.length === r.objetos.length, `3MF da fatia exportado: ${volta.objetos.length} objetos`);
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+
+      // --- S23 Ultra: pelo toque, na folha de baixo ---
+      const cel = await abrirApp(navegador, base, APARELHOS.s23);
+      await abrirModelo(cel.pagina, arcoU);
+      await cel.pagina.evaluate(() => window.__fatiador.corte.comando('caber na A1'));
+      await cel.pagina.waitForTimeout(100);
+      await esperarLivreF(cel.pagina);
+      await cel.pagina.tap('#barra-corte [data-corte-aplicar]');
+      await cel.pagina.waitForTimeout(100);
+      await esperarLivreF(cel.pagina);
+      await cel.pagina.evaluate(() => {
+        const f = window.__fatiador;
+        const [g] = f.estado.malha.objetos.filter((o) => o.montada).map((o) => o.montada.id);
+        f.fatia.escolher(`${g}:1-2`);
+        f.corte.ligar('plano');
+      });
+      await cel.pagina.waitForTimeout(900);
+      r = await estadoFatia(cel.pagina);
+      confere(r.opcoes && r.opcoes.tamanho === 'emenda', 'S23: opções da fatia no painel', JSON.stringify(r.opcoes));
+      const alvo = cel.pagina.locator('#opcoes-fatia [data-fatia-abrir]');
+      const caixa = await alvo.boundingBox().catch(() => null);
+      confere(!caixa || caixa.height >= 44, `S23: "Abrir a fatia" com ${caixa ? Math.round(caixa.height) : '?'} px de altura (alvo de toque)`);
+      await cel.pagina.evaluate(() => window.__fatiador.fatia.abrir());
+      await esperarLivreF(cel.pagina);
+      await cel.pagina.waitForFunction(() => window.__fatiador.estado.malha && window.__fatiador.estado.malha.objetos.some((o) => /\(fatia\)/.test(o.nome)), null, { timeout: 60000 });
+      await esperarLivreF(cel.pagina);
+      r = await estadoFatia(cel.pagina);
+      confere(r.objetos.filter((o) => /\(fatia\)$/.test(o.nome) && o.fechado).length === 2, 'S23: a fatia abre, duas fatias fechadas', JSON.stringify(r.objetos));
+      await cel.pagina.screenshot({ path: join(RESULTADOS, 'fatia-aberta-celular.png') });
+      confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
     // ---------------- dividir automático (etapa 2.6) ----------------
     console.log('\n[dividir automático]');
     if (rodar('automático')) {
