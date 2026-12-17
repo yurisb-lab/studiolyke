@@ -1,5 +1,14 @@
 # Mudanças
 
+## v0.1.30 — Etapa 2.6b: emendas escondidas na divisão do tamanho (17/12/2026)
+
+- O "Caber na A1" ganhou a opção **esconder as emendas**: na hora de escolher onde cortar, cada corte paga um custo pelo que ele atravessa na superfície:
+  - **detalhe** (pintura ou parte de outra cor: olho, boca, a camada incrustada) custa mais;
+  - **a frente da peça** (o lado que o Bambu Studio mostra, de frente para −Y) custa um pouco.
+- Com isso, entre dois cortes com o mesmo número de partes, o app prefere o que passa longe do rosto e pelas costas. Sem detalhe por perto, nada muda.
+- O dividir automático usa isso sempre (dá para desligar na receita).
+- Teste novo em `emendas-escondidas.test.mjs`: numa peça de 420 mm com uma faixa pintada onde o corte normal cairia, o corte foge da faixa e o número de partes não muda.
+
 ## v0.1.29 — Etapa 2.6a: análise das cores para o dividir automático (17/12/2026)
 
 - **O app sabe sozinho o que fazer com cada cor.** Cada mancha de outra cor (numa parte normal, na cor diferente da do filamento da parte) é medida: área, quantas bordas tem e o que há **do outro lado** (24 raios para dentro da peça).
