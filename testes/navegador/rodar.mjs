@@ -4060,7 +4060,7 @@ async function principal() {
             && JSON.stringify(volta.placas.map((p) => p.objetos)) === JSON.stringify(original.placas.map((p) => p.objetos))
             && JSON.stringify(volta.objetos.map((o) => o.partes.map((p) => p.extrusora))) === JSON.stringify(original.objetos.map((o) => o.partes.map((p) => p.extrusora))),
           `${nome}: exportado e relido igual (${seg.toFixed(1)} s, ${(baixado.buffer.length / 1048576).toFixed(1)} MB, pintura ${volta.trianguloPintados} triângulos, ${depois.totalMB.toFixed(0)} MB em uso depois)`);
-          if (/smile/i.test(nome)) {
+          if (/^boneco_smile_conectores/i.test(nome)) { // (o smile azul e branco, sem pintura e com 1,9 milhão de triângulos, só faz a ida e volta)
             await conferirXml(pagina, baixado.buffer, nome);
             confere(e.pintura && e.pintura.pintados === 147643 && e.pintura.estados.join() === '2', `${nome}: pintura azul dos tênis lida (${e.pintura ? e.pintura.pintados : 0} triângulos)`);
             // histórico no modelo grande: trocar a cor e desfazer (rápido e pela receita)
