@@ -1,5 +1,40 @@
 # Mudanças
 
+## v0.1.31 — Etapa 2.6c: Dividir automático com receitas (17/12/2026)
+
+- **Novo botão "✦ Dividir automático"** no Corte (e nos atalhos do comando). Ele analisa a peça (cores e tamanho) e mostra a **prévia**:
+  - cada cor com a área, o tipo (casquinha ou parte maciça) e **o que vai ser feito**, num seletor para trocar (Incrustar, Separar com conector, Recortar pela cor, Deixar pintada);
+  - **Ver** marca a região na peça;
+  - os cortes desenhados na peça (o de cada parte separada e os da divisão no tamanho);
+  - as peças grandes demais, com quantas partes vão dar.
+- **Aplicar tudo** faz os passos **um por um**, cada um como um passo normal do histórico ("… (automático)"), com a barra de progresso dizendo "Passo 2 de 5":
+  1. incrusta todas as casquinhas (um passo);
+  2. recorta e separa as partes maciças (um passo por parte; as partes ficam no lugar);
+  3. divide o que não cabe na A1, **planejando de novo depois das cores**, com as emendas escondidas, números gravados e conectores na folga do perfil (ou só gira, se a peça couber inteira girando);
+  4. arruma todas as placas.
+- **Cancelar** na barra de progresso para no fim do passo que está rodando. Ctrl+Z desfaz um passo de cada vez, e cada passo pode ser editado depois.
+- **Receitas com nome:** "Boneco padrão" (casquinhas incrustadas a 1 mm, partes maciças separadas com pino, o resto dividido com biscoito, arrumar), "Só cores" e "Só caber na A1". Em **Ajustes da receita** dá para mudar a profundidade, o que fazer com as partes maciças, os conectores, uma regra por filamento (ex.: "filamento 3 sempre pintado"), menos partes ou emendas menores, só partes deitadas, esconder as emendas, números e arrumar. **Salvar receita** guarda com um nome (até 30), pela camada de armazenamento (vai para o Google Drive quando ele entrar). A receita usada vai junto no projeto e é a primeira oferecida quando o projeto é aberto de novo.
+- Testes novos em `receitas-divisao.test.mjs` e no navegador ("dividir automático"): perna grande com tênis pintado (separa com pino, divide em partes que cabem, arruma as placas, desfaz, cancela, salva a receita) no PC de 4 GB e o smile no S23 Ultra (tênis incrustados sem nenhum ajuste à mão, 3MF de ida e volta).
+
+## v0.1.30 — Etapa 2.6b: emendas escondidas na divisão do tamanho (17/12/2026)
+
+- O "Caber na A1" ganhou a opção **esconder as emendas**: na hora de escolher onde cortar, cada corte paga um custo pelo que ele atravessa na superfície:
+  - **detalhe** (pintura ou parte de outra cor: olho, boca, a camada incrustada) custa mais;
+  - **a frente da peça** (o lado que o Bambu Studio mostra, de frente para −Y) custa um pouco.
+- Com isso, entre dois cortes com o mesmo número de partes, o app prefere o que passa longe do rosto e pelas costas. Sem detalhe por perto, nada muda.
+- O dividir automático usa isso sempre (dá para desligar na receita).
+- Teste novo em `emendas-escondidas.test.mjs`: numa peça de 420 mm com uma faixa pintada onde o corte normal cairia, o corte foge da faixa e o número de partes não muda.
+
+## v0.1.29 — Etapa 2.6a: análise das cores para o dividir automático (17/12/2026)
+
+- **O app sabe sozinho o que fazer com cada cor.** Cada mancha de outra cor (numa parte normal, na cor diferente da do filamento da parte) é medida: área, quantas bordas tem e o que há **do outro lado** (24 raios para dentro da peça).
+  - **Casquinha pintada** (olho, sorriso, a estampa do tênis): a cor só cobre a superfície → vai **incrustada** (camada de 1 mm).
+  - **Parte maciça** (o sapato inteiro, a luva): uma borda só, os raios saem na mesma cor e a parte tem 2 mm ou mais → vai **separada com conector** quando um corte reto solta bem a parte (o mesmo cálculo do "Separar isto"); senão, **recortada pela cor** (só cola).
+  - **Mancha minúscula** (menos de 3 mm²) fica só pintada.
+- Raios rápidos na malha (`js/oficina/nucleo/raios.js`, escrito do zero): grade de triângulos e caminhada célula a célula. No smile (553 mil triângulos) a análise leva menos de 1 s.
+- **Passos que não se perdem:** o incrustar e o recortar aceitam a região guardada **pela cor e um ponto** (`regioes: [{ cor, ponto }]`), em vez da seleção pronta. Se um passo anterior mudar, a região é achada de novo (a mesma cor, perto do ponto). Se a cor sumiu, o passo avisa "a cor deste passo não está mais na peça".
+- Testes novos em `automatico.test.mjs` (raios, perna com tênis maciço, rosto com casquinhas, sem pintura, smile, regiões pela cor, incrustar e recortar com regiões).
+
 ## v0.1.28 — Correção: 3MF com a configuração da A1 e filamento da camada (17/12/2026)
 
 - **3MF que abre inteiro no Bambu Studio.** A placa de teste de folga (e qualquer modelo que não veio de um 3MF do Bambu: STL, OBJ, GLB, peças feitas no app) era exportada **sem a configuração do projeto**. O Bambu Studio dizia que o arquivo era "de uma versão antiga", carregava só a geometria e deixava as peças **fora da placa**. Agora o 3MF sai com a configuração da A1 (a mesma do Balcão: impressora, bico 0,4, filamentos). Um 3MF que veio do Bambu continua com a configuração dele.

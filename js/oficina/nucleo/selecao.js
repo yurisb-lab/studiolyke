@@ -256,6 +256,63 @@ function quantoDaCor(cor, t, fil, F) {
   return outra ? F : INTEIRO;
 }
 
+/**
+ * Cor que "manda" no triângulo (a de maior área nele): para a análise automática (2.6a).
+ * Pintura quebrada conta como o filamento da parte.
+ */
+export function corPrincipal(cor, t, fil) {
+  if (!cor) return fil;
+  const e = corSimples(cor, t);
+  if (e > 0) return e;
+  if (e !== -1) return fil;
+  const a = analisar(cor.codigos, cor.inicio[t], cor.inicio[t + 1]);
+  if (!a.valido) return fil;
+  let melhor = 0, area = -1;
+  for (let s = 0; s <= ESTADO_MAXIMO; s++) if (a.areas[s] > area) { area = a.areas[s]; melhor = s; }
+  return melhor > 0 ? melhor : fil;
+}
+
+/**
+ * Seleção feita pela receita, não pelos números dos triângulos (2.6a): cada região é
+ * { cor, ponto } e vira a varinha por cor a partir do triângulo dessa cor mais perto do
+ * ponto. Assim o passo continua valendo se um passo de antes mudar a malha.
+ * Devolve a máscara (Uint8Array) ou null se nenhuma região foi achada.
+ */
+export function mascaraDasRegioes(malha, ctx, regioes) {
+  const n = ctx.nTri;
+  const p = malha.posicoes, idx = malha.indices;
+  const fils = filamentosDasPartes(malha);
+  const cor = malha.pinturaCor;
+  let mascara = null;
+  for (const r of regioes || []) {
+    const F = Number(r.cor);
+    const q = r.ponto;
+    if (!(F > 0) || !Array.isArray(q)) continue;
+    let semente = -1, dm = Infinity;
+    for (let t = 0; t < n; t++) {
+      const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
+      const dx = (p[a] + p[b] + p[c]) / 3 - q[0], dy = (p[a + 1] + p[b + 1] + p[c + 1]) / 3 - q[1], dz = (p[a + 2] + p[b + 2] + p[c + 2]) / 3 - q[2];
+      const d = dx * dx + dy * dy + dz * dz;
+      if (d >= dm) continue;
+      if (!quantoDaCor(cor, t, fils[ctx.parteDe[t]], F)) continue;
+      dm = d;
+      semente = t;
+    }
+    // a região tem de estar ali (até 3 mm do ponto guardado)
+    if (semente < 0 || dm > 9) continue;
+    const sel = varinha(malha, ctx, semente, { modo: 'cor', cor: F });
+    if (!mascara) mascara = sel;
+    else {
+      for (let t = 0; t < n; t++) {
+        if (!sel[t]) continue;
+        // duas cores no mesmo triângulo (pintura fina): o triângulo entra inteiro
+        mascara[t] = !mascara[t] || mascara[t] === sel[t] ? sel[t] : INTEIRO;
+      }
+    }
+  }
+  return mascara;
+}
+
 /** Fração da área do triângulo que está selecionada (para a área em cm²). */
 function fracaoSelecionada(cor, t, fil, v) {
   if (v === INTEIRO) return 1;

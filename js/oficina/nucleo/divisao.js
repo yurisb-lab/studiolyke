@@ -27,7 +27,8 @@
 //
 // Tudo em typed arrays; roda no worker.
 
-import { todasAsPartes } from '../../base/projeto.js';
+import { todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
+import { corSimples } from '../../base/pintura.js';
 import { IMPRESSORA } from '../../config.js';
 import { eixosPrincipais, valesDoPerfil } from './sugestoes.js';
 import { normalizar, MARGEM_MESA, LASCA } from './corte.js';
@@ -43,6 +44,10 @@ const PASSO_GIRO = 3; // graus entre os giros testados na mesa
 const PESO_PARTE = { partes: 10, emendas: 0.6 }; // quanto uma parte a mais "custa" em emenda
 const INCLINADO = 0.25; // custo de um corte fora de X, Y e Z
 const EM_PE = 1.5; // custo de uma parte que só cabe em pé (placa fina de pé balança e demora)
+// emendas escondidas (2.6b): custo de a emenda passar por detalhe (pintura, outra cor) ou pela frente
+export const PESO_DETALHE = 2;
+export const PESO_FRENTE = 0.6;
+export const FRENTE = -0.5; // normal com Y abaixo disso olha para a frente (o Bambu vê a peça de −Y)
 
 /** Medida útil da mesa (mm): o lado do cubo onde a parte tem de caber. */
 export function ladoUtil(mesa = IMPRESSORA, margem = MARGEM_MESA) {
@@ -248,7 +253,7 @@ function volumeDe(p, idx, faixas) {
  * Devolve { h, o: [x, y, z] (canto da célula 0), nx, ny, nz, grade: Uint8Array, cel: Int32Array
  * (as células cheias), viz: Int32Array (deslocamento dos 26 vizinhos) } ou null.
  */
-export function gradeDoObjeto(malha, objeto, { celulas = CELULAS } = {}) {
+export function gradeDoObjeto(malha, objeto, { celulas = CELULAS, esconder = false } = {}) {
   const faixas = faixasDoObjeto(malha, objeto);
   const p = malha.posicoes, idx = malha.indices;
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
@@ -269,15 +274,28 @@ export function gradeDoObjeto(malha, objeto, { celulas = CELULAS } = {}) {
   const [nx, ny, nz] = N;
   const o = [lo[0] - h, lo[1] - h, lo[2] - h];
   const grade = new Uint8Array(nx * ny * nz);
+  // esconder (2.6b): marca nas células da pele o que é detalhe (2) e o que é frente (4)
+  const marcas = esconder ? new Uint8Array(nx * ny * nz) : null;
+  let marca = 0;
   const marcar = (x, y, z) => {
     const i = Math.floor((x - o[0]) / h), j = Math.floor((y - o[1]) / h), k = Math.floor((z - o[2]) / h);
-    grade[i + nx * (j + ny * k)] = 1;
+    const c = i + nx * (j + ny * k);
+    grade[c] = 1;
+    if (marcas) marcas[c] |= marca;
   };
+  const detalhe = esconder ? marcadorDeDetalhe(malha, objeto) : null;
   // superfície: pontos em cada triângulo, a cada meia célula
   const passo = h * 0.5;
   for (const f of faixas) {
     for (let t = f.t0; t < f.t1; t++) {
       const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
+      if (detalhe) {
+        const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2];
+        const vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
+        const nX = uy * vz - uz * vy, nY = uz * vx - ux * vz, nZ = ux * vy - uy * vx;
+        const l = Math.hypot(nX, nY, nZ);
+        marca = (detalhe(t) ? 2 : 0) | (l > 0 && nY / l < FRENTE ? 4 : 0);
+      }
       const ab = Math.hypot(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]);
       const ac = Math.hypot(p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]);
       const bc = Math.hypot(p[c] - p[b], p[c + 1] - p[b + 1], p[c + 2] - p[b + 2]);
@@ -323,7 +341,48 @@ export function gradeDoObjeto(malha, objeto, { celulas = CELULAS } = {}) {
   for (let dz = -1; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     if (dx || dy || dz) viz.push(dx + nx * (dy + ny * dz));
   }
-  return { h, o, nx, ny, nz, grade, cel, viz: Int32Array.from(viz), objeto };
+  // pele marcada (esconder): índice e centro de cada célula, e as marcas
+  let pele = null;
+  if (marcas) {
+    let np = 0;
+    for (let c = 0; c < total; c++) if (grade[c] === 1) np++;
+    pele = { cel: new Int32Array(np), x: new Float32Array(np), y: new Float32Array(np), z: new Float32Array(np), marca: new Uint8Array(np) };
+    let q2 = 0;
+    for (let c = 0; c < total; c++) {
+      if (grade[c] !== 1) continue;
+      const i = c % nx, j = ((c - i) / nx) % ny, k = (c - i - j * nx) / nxy;
+      pele.cel[q2] = c;
+      pele.x[q2] = o[0] + (i + 0.5) * h; pele.y[q2] = o[1] + (j + 0.5) * h; pele.z[q2] = o[2] + (k + 0.5) * h;
+      pele.marca[q2] = marcas[c];
+      q2++;
+    }
+  }
+  return { h, o, nx, ny, nz, grade, cel, viz: Int32Array.from(viz), objeto, pele };
+}
+
+/**
+ * Detalhe de um triângulo (2.6b): pintura de outra cor ou parte de outro filamento que o
+ * corpo (a parte com mais triângulos do objeto). Devolve (t) => boolean.
+ */
+function marcadorDeDetalhe(malha, objeto) {
+  const lista = todasAsPartes(malha).filter(({ indiceObjeto, parte }) => indiceObjeto === objeto && (!parte.subtipo || parte.subtipo === 'normal_part'));
+  if (!lista.length) return () => false;
+  let corpo = lista[0];
+  for (const x of lista) if (x.parte.numTriangulos > corpo.parte.numTriangulos) corpo = x;
+  const filCorpo = filamentoDaParte(corpo.parte, corpo.objeto);
+  const filDe = new Map();
+  for (const { parte, objeto: o } of lista) filDe.set(parte.primeiroTriangulo, { t1: parte.primeiroTriangulo + parte.numTriangulos, fil: filamentoDaParte(parte, o) });
+  const faixas = [...filDe.entries()].sort((a, b) => a[0] - b[0]);
+  const cor = malha.pinturaCor;
+  let atual = null;
+  return (t) => {
+    if (!atual || t < atual[0] || t >= atual[1].t1) atual = faixas.find(([t0, f]) => t >= t0 && t < f.t1) || null;
+    const fil = atual ? atual[1].fil : filCorpo;
+    if (fil !== filCorpo) return true;
+    if (!cor) return false;
+    const e = corSimples(cor, t);
+    return e === -1 || (e > 0 && e !== filCorpo);
+  };
 }
 
 /** Centro da célula c: escreve em r. */
@@ -546,6 +605,7 @@ class Busca {
 
   /** Mede um candidato: os pedaços (como regiões ainda não gravadas), a estimativa de partes e o custo. */
   medir(r, cand) {
+    const escondido = this.G.pele ? this.custoAparente(r, cand) : 0;
     const pedacos = this.dividir(r, cand.n, cand.off);
     if (pedacos.length < 2) return null;
     const total = r.cel.length;
@@ -562,8 +622,26 @@ class Busca {
     }
     this.devolver(r);
     // emenda pequena; corte inclinado (fora de X, Y, Z) é um pouco pior de colar e imprimir
-    const custo = cand.area / this.areaRef + miudos * 0.5 + (cand.eixo ? 0 : INCLINADO);
+    const custo = cand.area / this.areaRef + miudos * 0.5 + (cand.eixo ? 0 : INCLINADO) + escondido;
     return { ...cand, pedacos, est, custo };
+  }
+
+  /**
+   * Emendas escondidas (2.6b): quanto da linha do corte (a pele da região na fatia do
+   * plano) passa por detalhe (pintura, outra cor) ou pela frente da peça.
+   */
+  custoAparente(r, cand) {
+    const P = this.G.pele, n = cand.n, off = cand.off, meia = this.G.h * 0.87;
+    let pele = 0, det = 0, frente = 0;
+    for (let q = 0; q < P.cel.length; q++) {
+      if (this.dono[P.cel[q]] !== r.id) continue;
+      const d = P.x[q] * n[0] + P.y[q] * n[1] + P.z[q] * n[2] - off;
+      if (d > meia || d < -meia) continue;
+      pele++;
+      if (P.marca[q] & 2) det++;
+      if (P.marca[q] & 4) frente++;
+    }
+    return pele ? (PESO_DETALHE * det + PESO_FRENTE * frente) / pele : 0;
   }
 
   /**
@@ -690,7 +768,7 @@ export function planejarDivisao(malha, objeto, opcoes = {}) {
   const inteira = j0 && (!opcoes.deitadas || j0.deitada) ? j0 : null;
   if (inteira) return { objeto, cabe: true, jeito: inteira, planos: [], partes: [], avisos };
 
-  const G = gradeDoObjeto(malha, objeto, { celulas: opcoes.celulas || CELULAS });
+  const G = gradeDoObjeto(malha, objeto, { celulas: opcoes.celulas || CELULAS, esconder: !!opcoes.esconder });
   const B = new Busca(G, { lado, prioridade: opcoes.prioridade || 'partes', deitadas: opcoes.deitadas, aoProgresso: opcoes.aoProgresso });
   const raiz = B.regiao(G.cel, []);
   const r = B.resolver(raiz);

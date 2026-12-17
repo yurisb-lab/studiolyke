@@ -9,7 +9,7 @@
 //   projetos            projetos salvos e o rascunho automático (js/base/projetos.js)
 //   arquivos            arquivos originais dos projetos (Blob), por chave
 //   pontos-restauracao  modelo pronto depois de uma operação pesada (histórico)
-//   perfis              perfis de folga, filamentos e preços
+//   perfis              perfis de folga, filamentos, preços e receitas de divisão
 //
 // Funciona também dentro dos Web Workers (o IndexedDB existe lá).
 

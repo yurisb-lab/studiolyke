@@ -448,6 +448,25 @@ h3 {
 .progresso[hidden] { display: none; }
 .progresso p { margin: 0 0 10px; }
 .progresso-trilho { height: 6px; border-radius: 3px; background: var(--borda); overflow: hidden; }
+.progresso-cancelar { margin-top: 12px; width: 100%; }
+.progresso-cancelar[hidden] { display: none; }
+
+/* dividir automático (2.6) */
+.auto-lista { display: grid; gap: 6px; margin: 6px 0 10px; }
+.auto-item { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--borda); border-radius: var(--raio-p, 6px); }
+.auto-item.vendo { border-color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); }
+.auto-item .auto-nome { font-weight: 600; overflow-wrap: anywhere; }
+.auto-item .auto-info { grid-column: 2 / 4; color: var(--texto-2); font-size: 12px; }
+.auto-item select { grid-column: 1 / 3; min-width: 0; }
+.auto-item .bolinha { width: 14px; height: 14px; }
+.auto-ajustes { margin: 8px 0; }
+.auto-ajustes summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; gap: 6px; list-style: none; }
+.auto-ajustes summary::-webkit-details-marker { display: none; }
+.auto-ajustes summary::before { content: '▸'; color: var(--texto-2); }
+.auto-ajustes[open] summary::before { content: '▾'; }
+.auto-ajustes .campo-linha, .auto-ajustes .caixa-linha { margin: 6px 0; }
+.auto-regras { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; align-items: center; }
+@media (pointer: coarse) { .auto-item select, .auto-item button, .auto-ajustes select, .auto-ajustes summary { min-height: var(--toque); } }
 #progresso-barra { height: 100%; width: 0; background: var(--destaque); transition: width .3s var(--mov); }
 
 .soltar {
