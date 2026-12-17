@@ -1282,3 +1282,10 @@ h3 {
 .lista-emendas .bola { flex: none; width: 24px; height: 24px; border-radius: 50%; color: #fff; font-weight: 700; display: grid; place-items: center; font-size: .85em; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--borda); }
 .lista-emendas .liga { color: var(--texto-3); }
 .lista-emendas .aviso-num { color: var(--atencao-texto); }
+/* fatia de teste da emenda (2.7) */
+.lista-emendas li { flex-wrap: wrap; }
+.lista-emendas:has(.opcoes-fatia) { max-height: none; }
+.lista-emendas li > .pequeno-largo { margin-left: auto; }
+.lista-emendas li.opcoes-fatia { display: grid; gap: 8px; margin: 0 0 6px; padding: 10px; background: var(--painel-2); border-radius: 10px; }
+.opcoes-fatia .nota, .opcoes-fatia .dica { margin: 0; }
+.opcoes-fatia .campo-mm input { width: 64px; }

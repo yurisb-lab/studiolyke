@@ -473,14 +473,17 @@ async function tarefaEspessura(id, { malha }) {
  * Sugestões de corte (2.3a) e "separar isto" (2.3b): a malha vem emprestada e volta
  * junto com o resultado. Para o "separar", vem também a máscara da região marcada.
  */
-async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, deitadas, esconder, tamanho }) {
-  const texto = tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : tipo === 'automatico' ? 'Analisando cores e tamanho…' : 'Procurando os pontos estreitos…';
+async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, deitadas, esconder, tamanho, fatia }) {
+  const texto = tipo === 'fatia' ? 'Montando a fatia de teste…' : tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : tipo === 'automatico' ? 'Analisando cores e tamanho…' : 'Procurando os pontos estreitos…';
   avisar(id, texto, 0);
   const { sugerirCortes, planoParaSeparar } = await import('../nucleo/sugestoes.js');
   let resultado = null, erro = null;
   try {
     const aoProgresso = (f) => avisar(id, texto, f);
-    if (tipo === 'dividir') {
+    if (tipo === 'fatia') {
+      // fatia de teste da emenda (2.7)
+      resultado = await montarFatia(id, malha, fatia);
+    } else if (tipo === 'dividir') {
       // caber na A1 (2.4a): a divisão planejada na grade da peça (esconder: 2.6b)
       const { planejarDivisao } = await import('../nucleo/divisao.js');
       resultado = planejarDivisao(malha, objeto, { prioridade, deitadas, esconder, aoProgresso });
@@ -519,19 +522,39 @@ async function refazerTela(id, { malha, limiteTela }) {
  * Recebe a malha emprestada (transferida), grava o 3MF aos pedaços e devolve
  * o arquivo pronto (Blob) junto com a malha.
  */
+/** Grava o 3MF da malha (com a configuração da A1 quando precisa). Devolve o de gravar3mf. */
+async function gravarArquivo(id, malha, miniatura = null) {
+  const { gravar3mf, precisaConfiguracaoDaA1 } = await import('../../base/io/3mf-gravar.js');
+  let modeloProjeto = null;
+  if (precisaConfiguracaoDaA1(malha)) {
+    // a configuração do projeto do Yuri (A1): para modelos que não vieram de um 3MF do
+    // Bambu (STL, OBJ, GLB, placa de teste…) e para os pintados com filamentos novos
+    const resp = await fetch(new URL('../../../assets/presets/projeto-a1.json', import.meta.url));
+    if (resp.ok) modeloProjeto = await resp.json();
+  }
+  return gravar3mf(malha, { miniatura, modeloProjeto, aoProgresso: (fase, f) => avisar(id, fase, f) });
+}
+
+/**
+ * Fatia de teste da emenda (2.7): a malha vem emprestada e volta igual; a fatia sai
+ * como um 3MF pronto (Blob), que a página abre como modelo novo.
+ */
+async function montarFatia(id, malha, fatia) {
+  avisar(id, 'Montando a fatia de teste…', 0.1);
+  await carregarBibliotecasDasOperacoes([{ tipo: 'cortar' }]);
+  const { criarFatiaDeTeste } = await import('../ops/fatia-teste.js');
+  const r = criarFatiaDeTeste(malha, fatia);
+  avisar(id, 'Gravando a fatia…', 0.6);
+  const g = await gravarArquivo(id, r.malha);
+  const arquivo = new Blob(g.pedacos, { type: 'model/3mf' });
+  return { arquivo, info: r.info, avisos: r.avisos };
+}
+
 async function exportar(id, { malha, miniatura, conferir = 0 }) {
   avisar(id, 'Gravando o 3MF…', 0);
   let r;
   try {
-    const { gravar3mf, precisaConfiguracaoDaA1 } = await import('../../base/io/3mf-gravar.js');
-    let modeloProjeto = null;
-    if (precisaConfiguracaoDaA1(malha)) {
-      // a configuração do projeto do Yuri (A1): para modelos que não vieram de um 3MF do
-      // Bambu (STL, OBJ, GLB, placa de teste…) e para os pintados com filamentos novos
-      const resp = await fetch(new URL('../../../assets/presets/projeto-a1.json', import.meta.url));
-      if (resp.ok) modeloProjeto = await resp.json();
-    }
-    r = await gravar3mf(malha, { miniatura, modeloProjeto, aoProgresso: (fase, f) => avisar(id, fase, f) });
+    r = await gravarArquivo(id, malha, miniatura);
   } catch (erro) {
     // devolve a malha mesmo com erro, para o app não perder o modelo
     postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));

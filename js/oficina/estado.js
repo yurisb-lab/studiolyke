@@ -60,7 +60,10 @@ export const estado = {
     estimativa: null, // { chave, segundos } do refazer por voxels
   },
   medida: { ativo: false, pontos: [] }, // régua de medir (1.10c)
-  montagem: { ver: false }, // "Ver montada" (2.4b): as partes da divisão de volta no lugar, só na tela
+  montagem: {
+    ver: false, // "Ver montada" (2.4b): as partes da divisão de volta no lugar, só na tela
+    fatia: null, // fatia de teste aberta no mapa (2.7): { grupo, a, b, espessura, tamanho }
+  },
   // dividir automático (2.6): a análise, a ação de cada região, a receita e o andamento
   auto: { ativo: false, analise: null, acoes: [], receita: null, receitas: null, aplicando: false, cancelar: false, ver: null, nTri: 0 },
   pecas: {

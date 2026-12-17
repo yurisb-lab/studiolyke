@@ -28,6 +28,7 @@ import { juntarEscolha, separarEscolha, alternarOculto, esconderEscolha, mostrar
 import { ligarEncaixes } from './secoes/encaixes.js';
 import { carregarPerfisDeFolga } from './secoes/folga.js';
 import { ligarModoCorte, sairDoCorte, tocarNoCorte, mudarEixoCorte, girarCorte, moverPlano, mudarOpcaoCorte, cortarAgora, aplicarComandoCorte, analisarPe, aplicarPe, ligarCorte } from './secoes/corte.js';
+import { escolherFatia, mudarFatia, abrirFatiaDeTeste } from './secoes/fatia.js';
 import { abrirAutomatico, aplicarAutomatico, fecharAutomatico, verRegiao, mudarReceita, escolherReceita, salvarReceita, apagarReceitaAtual, cancelarAutomatico, ligarAutomatico } from './secoes/automatico.js';
 import { timerSalvar, salvarAgora, salvarProjetoAgora, ligarProjetos, abrirListaProjetos, baixarProjetoAtual, abrirDoEndereco } from './secoes/projetos.js';
 import { atualizarPaineis, atualizarMedidor, mostrarAvisoAparelho } from './secoes/paineis.js';
@@ -240,6 +241,7 @@ async function iniciar() {
       receita: mudarReceita, escolher: escolherReceita, salvar: salvarReceita, apagar: apagarReceitaAtual,
       cancelar: cancelarAutomatico,
     },
+    fatia: { escolher: escolherFatia, mudar: mudarFatia, abrir: abrirFatiaDeTeste },
   };
   document.documentElement.dataset.pronto = 'sim';
 
