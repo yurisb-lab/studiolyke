@@ -2096,6 +2096,49 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- ímã (2.5a) ----------------
+    console.log('\n[ímã]');
+    if (rodar('ímã')) {
+      const estadoIma = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, h = f.estado.historico, m = f.estado.malha;
+        const passo = [...h.passos.slice(0, h.posicao)].reverse().find((p) => p.tipo === 'cortar');
+        return {
+          objetos: m.objetos.map((o) => o.nome), rotulo: passo && passo.rotulo, ima: passo && passo.params.ima,
+          lista: passo && passo.params.conectores, painel: passo && passo.painel && passo.painel.conectores,
+          imasNaTela: document.querySelectorAll('#desenho-encaixes .forma .ima').length,
+        };
+      });
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, arq.esferaStl);
+      await pagina.keyboard.press('c');
+      await pagina.click('#conteudo-corte [data-corte-comando="metade"]');
+      await pagina.waitForTimeout(150);
+      await pagina.click('#conteudo-corte [data-corte-conector="ima"]');
+      confere(await pagina.getAttribute('#conteudo-corte [data-corte-ima-tamanho="8x3"]', 'aria-pressed') === 'true' && await pagina.locator('#corte-ima-altura').count() === 1,
+        'escolher "Ímã" mostra os tamanhos (8 × 3 já marcado) e os campos Ø e altura');
+      await pagina.click('#conteudo-corte [data-corte-ima-tamanho="8x2"]');
+      confere(await pagina.inputValue('#corte-ima-altura') === '2', 'tocar em "8 × 2" muda a altura para 2 mm');
+      await pagina.click('#conteudo-corte [data-corte-aplicar]');
+      await esperarLivre(pagina);
+      let r = await estadoIma(pagina);
+      confere(r.objetos.length === 2 && r.ima && r.ima.altura === 2 && r.painel.length >= 1 && r.painel.every((c) => c.tipo === 'ima' && c.H === 2) && /com ímã/.test(r.rotulo) && r.imasNaTela === r.painel.length,
+        'cortar com ímã: só as duas partes (o ímã não é impresso), o painel mostra os ímãs e o histórico diz "com ímã"', JSON.stringify(r));
+      confere(/marque com caneta/.test(await pagina.textContent('#avisos')), 'avisa como colar sem errar o polo');
+      // no painel: o 1 vira biscoito e volta a ímã
+      await pagina.click('#conteudo-encaixes [data-encaixe-escolher="1"]');
+      await pagina.click('#ajustes-encaixe [data-encaixe-tipo="biscoito"]');
+      await esperarLivre(pagina);
+      r = await estadoIma(pagina);
+      confere(r.lista[0].tipo === 'biscoito' && r.objetos.some((o) => /Biscoito/.test(o)), 'no painel, o ímã 1 vira biscoito', JSON.stringify(r.objetos));
+      await pagina.click('#ajustes-encaixe [data-encaixe-tipo="ima"]');
+      await esperarLivre(pagina);
+      r = await estadoIma(pagina);
+      confere(r.lista[0].tipo === 'ima' && r.lista[0].D === 8 && r.lista[0].H === 3 && await pagina.locator('#encaixe-altura').count() === 1 && r.objetos.length === 2, 'e volta a ímã (8 × 3), com o campo da altura', JSON.stringify(r.lista));
+      await pagina.screenshot({ path: join(RESULTADOS, 'ima-painel-pc.png') });
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+    }
+
     // ---------------- perfis de folga (2.2a) ----------------
     console.log('\n[perfis de folga]');
     if (rodar('folga')) {

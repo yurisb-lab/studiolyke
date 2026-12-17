@@ -1,4 +1,4 @@
-// Conectores do corte: pino (etapa 1.7) e biscoito em arco (etapa 2.1).
+// Conectores do corte: pino (etapa 1.7), biscoito em arco (etapa 2.1) e ímã (etapa 2.5a).
 //
 // Os dois entram do mesmo jeito: um furo igual nas duas faces cortadas (com folga,
 // chanfro na entrada e reservatório de cola no fundo) e uma peça solta, impressa
@@ -8,6 +8,10 @@
 // atravessando o corte. O rasgo de cada lado é a meia-lente com folga: a boca é um
 // retângulo (comprimento × espessura) e o fundo é um arco. Vai na direção comprida da
 // face; nas faces compridas vão dois. Se não couber, tenta menor; se nem assim, pino.
+//
+// Ímã: o furo do pino no tamanho do ímã de disco (diâmetro + folga, altura + 0,2 mm de
+// cola), igual nas duas faces; não sai peça solta. Se o tamanho pedido não couber,
+// tenta os outros tamanhos (mais baixos); não troca por pino (o ímã é para soltar).
 //
 // Tudo aqui é feito com triângulos diretos (sem operações booleanas): o furo é uma
 // pilha de "anéis" (polígonos em profundidades crescentes) ligados entre si.
@@ -19,10 +23,11 @@ import { coord, criarVertice } from './recortar.js';
 import {
   FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO,
   BISCOITO_PADRAO, COMPRIMENTOS_BISCOITO, BISCOITO_NORMAL, ESPESSURA_BISCOITO,
+  IMA_PADRAO, TAMANHOS_IMA, COLA_IMA,
 } from '../padroes.js';
 import {
   medidasDoBiscoito, nomeDoConector, dentro, naRegiao, distanciaABorda,
-  problemaNoPlano, encostam,
+  problemaNoPlano, encostam, redondo, normalizarConector,
 } from '../nucleo/encaixes.js';
 
 export { medidasDoBiscoito, nomeDoConector, dentro, naRegiao, distanciaABorda };
@@ -87,9 +92,11 @@ function grade(R, regMais, minimo) {
  */
 export function escolherConectores(trab, geo, L, regMenos, regMais, opcoes, nome, avisos) {
   const r = [];
-  const { biscoito, pino } = opcoes;
+  const { biscoito, pino, ima } = opcoes;
   for (const R of regMenos) {
-    if (biscoito) {
+    if (ima) {
+      r.push(...escolherImas(trab, geo, L, [R], regMais, ima, nome, avisos));
+    } else if (biscoito) {
       const b = escolherBiscoitos(trab, geo, L, R, regMais, biscoito, nome, avisos);
       if (b.length) { r.push(...b); continue; }
       const folga = Number.isFinite(biscoito.folga) ? biscoito.folga : FOLGA;
@@ -123,7 +130,7 @@ export function conectoresManuais(trab, geo, L, regMenos, regMais, lista) {
     const outro = regMais.find((q) => naRegiao(q, c.x, c.y));
     const prob = problemaNoPlano([R, outro], c);
     if (prob) { item.motivo = prob; continue; }
-    const fundo = c.tipo === 'pino'
+    const fundo = redondo(c)
       ? cabeNaFundura(trab, geo, L, c.x, c.y, c.rh, c.h)
       : fundoDoBiscoitoCabe(trab, geo, L, c.x, c.y, c.ang, medidasDoBiscoito(c.C, c.t, c.folga));
     if (!fundo) { item.motivo = 'raso'; continue; }
@@ -181,6 +188,51 @@ function escolherPinos(trab, geo, L, regMenos, regMais, pino, nome, avisos) {
       avisos.push(`Em "${nome}" o pino pedido não cabia: ficou Ø${fmt(aceito[0].D)} × ${fmt(aceito[0].L)} mm.`);
     }
     r.push(...aceito.map((q) => ({ tipo: 'pino', ang: 0, folga, ...q })));
+  }
+  return r;
+}
+
+// ---------------------------------------------------------------------------
+// ímãs (etapa 2.5a)
+
+/** Tamanhos a tentar: o pedido e, se não couber, os da lista com diâmetro e altura iguais ou menores. */
+function tamanhosDoIma(ima) {
+  const c = normalizarConector({ tipo: 'ima', D: ima.diametro, H: ima.altura });
+  const r = [{ D: c.D, H: c.H }];
+  for (const t of TAMANHOS_IMA) {
+    if (t.D <= c.D + 1e-9 && t.H <= c.H + 1e-9 && !r.some((x) => Math.abs(x.D - t.D) < 1e-9 && Math.abs(x.H - t.H) < 1e-9)) r.push({ D: t.D, H: t.H });
+  }
+  return r;
+}
+
+/** Escolhe onde vão os ímãs (um ou dois por região, como os pinos), com parede e fundura. */
+function escolherImas(trab, geo, L, regMenos, regMais, ima, nome, avisos) {
+  const folga = Number.isFinite(ima.folga) ? ima.folga : FOLGA;
+  const tamanhos = tamanhosDoIma({ ...IMA_PADRAO, ...ima });
+  const r = [];
+  for (const R of regMenos) {
+    const menor = Math.min(...tamanhos.map((t) => t.D));
+    const g = grade(R, regMais, menor / 2 + folga + PAREDE);
+    if (!g || !g.pts.length) continue;
+    let aceito = null;
+    for (const { D, H } of tamanhos) {
+      const rh = D / 2 + folga, prof = H + COLA_IMA;
+      const bons = g.pts.filter((q) => q.d >= rh + PAREDE);
+      if (!bons.length) continue;
+      const escolha = posicoesDosPinos(bons, ima.quantos, D, rh);
+      const tenta = escolha.length > 1 ? [escolha, posicoesDosPinos(bons, 1, D, rh)] : [escolha];
+      for (const lista of tenta) {
+        if (lista.every((q) => cabeNaFundura(trab, geo, L, q.x, q.y, rh, prof))) { aceito = lista.map((q) => ({ x: q.x, y: q.y, D, H, rh, h: prof })); break; }
+      }
+      if (aceito) break;
+    }
+    if (!aceito) continue;
+    const pedido = tamanhos[0];
+    if (aceito[0].D < pedido.D - 1e-9 || aceito[0].H < pedido.H - 1e-9) {
+      const aviso = `Em "${nome}" o ímã de ${fmt(pedido.D)} × ${fmt(pedido.H)} mm não cabia: o furo ficou para ímã de ${fmt(aceito[0].D)} × ${fmt(aceito[0].H)} mm.`;
+      if (!avisos.includes(aviso)) avisos.push(aviso);
+    }
+    r.push(...aceito.map((q) => ({ tipo: 'ima', ang: 0, folga, ...q })));
   }
   return r;
 }
@@ -461,8 +513,9 @@ export function aneisDoFuro(c) {
   return [anel(c.rh + CHANFRO, 0), anel(c.rh, CHANFRO), anel(c.rh, c.h), anel(0, c.h)];
 }
 
-/** A peça solta (pino ou biscoito), deitada na mesa. Vértices novos no trab. */
+/** A peça solta (pino ou biscoito), deitada na mesa. Vértices novos no trab. O ímã não tem (null). */
 export function criarSolto(trab, c) {
+  if (c.tipo === 'ima') return null;
   return c.tipo === 'biscoito' ? criarBiscoito(trab, c.C, c.t) : criarPino(trab, c.D, c.L);
 }
 

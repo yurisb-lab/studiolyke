@@ -2,7 +2,7 @@
 // conectores numerados (arrastar com o mouse, o dedo ou a S Pen), a lista e os
 // ajustes do conector escolhido.
 
-import { boca, nomeDoConector, MOTIVOS, COMPRIMENTO_BISCOITO, DIAMETRO_PINO } from '../nucleo/encaixes.js';
+import { boca, nomeDoConector, MOTIVOS, COMPRIMENTO_BISCOITO, DIAMETRO_PINO, DIAMETRO_IMA, ALTURA_IMA, redondo } from '../nucleo/encaixes.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
@@ -63,8 +63,10 @@ function caminho(regioes, vista) {
 export function desenhoDoConector(c, vista, { escolhido = false, problema = null } = {}) {
   const [X, Y] = vista.paraTela(c.x, c.y);
   const { a, b } = boca(c);
-  const giro = c.tipo === 'pino' ? 0 : vista.anguloNaTela(c.ang);
-  const forma = c.tipo === 'pino'
+  const giro = redondo(c) ? 0 : vista.anguloNaTela(c.ang);
+  const forma = c.tipo === 'ima'
+    ? `<circle r="${a.toFixed(2)}"></circle><circle class="ima" r="${(a * 0.55).toFixed(2)}"></circle>`
+    : c.tipo === 'pino'
     ? `<circle r="${a.toFixed(2)}"></circle>`
     : `<rect x="${(-a).toFixed(2)}" y="${(-b).toFixed(2)}" width="${(2 * a).toFixed(2)}" height="${(2 * b).toFixed(2)}" rx="${Math.min(b, 1).toFixed(2)}"></rect>`;
   const texto = Math.max(2.2, Math.min(5, a * 0.5));
@@ -115,8 +117,12 @@ export function renderizarEncaixes(el, s) {
       <div class="segmentos pequenos" role="group" aria-label="Tipo do conector ${sel.n}">
         ${segmento('encaixe-tipo', 'biscoito', sel.tipo, 'Biscoito')}
         ${segmento('encaixe-tipo', 'pino', sel.tipo, 'Pino')}
+        ${segmento('encaixe-tipo', 'ima', sel.tipo, 'Ímã')}
       </div>
-      ${sel.tipo === 'pino'
+      ${sel.tipo === 'ima'
+        ? `<label class="campo-mm" title="Diâmetro do ímã"><span class="pre">Ø</span><input type="number" id="encaixe-tamanho" min="${DIAMETRO_IMA[0]}" max="${DIAMETRO_IMA[1]}" step="0.5" value="${sel.D}" inputmode="decimal"><span>mm</span></label>
+        <label class="campo-mm" title="Altura do ímã"><span class="pre">↕</span><input type="number" id="encaixe-altura" min="${ALTURA_IMA[0]}" max="${ALTURA_IMA[1]}" step="0.5" value="${sel.H}" inputmode="decimal"><span>mm</span></label>`
+        : sel.tipo === 'pino'
         ? `<label class="campo-mm" title="Diâmetro do pino"><span class="pre">Ø</span><input type="number" id="encaixe-tamanho" min="${DIAMETRO_PINO[0]}" max="${DIAMETRO_PINO[1]}" step="0.5" value="${sel.D}" inputmode="decimal"><span>mm</span></label>`
         : `<label class="campo-mm" title="Comprimento do biscoito"><span class="pre">↔</span><input type="number" id="encaixe-tamanho" min="${COMPRIMENTO_BISCOITO[0]}" max="${COMPRIMENTO_BISCOITO[1]}" step="1" value="${sel.C}" inputmode="decimal"><span>mm</span></label>
         <button type="button" class="botao" data-encaixe-girar="-15" title="Girar 15° para a esquerda" aria-label="Girar 15° para a esquerda">↺ 15°</button>

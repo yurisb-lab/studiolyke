@@ -11,10 +11,15 @@
 import {
   FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO,
   BISCOITO_PADRAO, BISCOITO_FUNDO, BISCOITO_FUNDO_MAX, ESPESSURA_BISCOITO,
+  IMA_PADRAO, COLA_IMA, DIAMETRO_IMA, ALTURA_IMA,
 } from '../padroes.js';
 
 export const COMPRIMENTO_BISCOITO = Object.freeze([12, 40]); // mm (mín., máx.)
 export const DIAMETRO_PINO = Object.freeze([DIAMETRO_MINIMO, 12]); // mm
+export { DIAMETRO_IMA, ALTURA_IMA };
+
+/** Conector de furo redondo (pino ou ímã): boca e contas iguais. */
+export const redondo = (c) => c.tipo === 'pino' || c.tipo === 'ima';
 
 const fmt = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
@@ -56,6 +61,11 @@ export function normalizarConector(c, folga = FOLGA) {
     const L = Math.min(40, Math.max(2 * D, Number(c.L) || PINO_PADRAO.comprimento));
     return { ...base, tipo: 'pino', ang: 0, D, L, rh: D / 2 + f, h: L / 2 + COLA };
   }
+  if (c.tipo === 'ima') {
+    const D = Math.min(DIAMETRO_IMA[1], Math.max(DIAMETRO_IMA[0], Number(c.D) || IMA_PADRAO.diametro));
+    const H = Math.min(ALTURA_IMA[1], Math.max(ALTURA_IMA[0], Number(c.H) || IMA_PADRAO.altura));
+    return { ...base, tipo: 'ima', ang: 0, D, H, rh: D / 2 + f, h: H + COLA_IMA };
+  }
   const C = Math.min(COMPRIMENTO_BISCOITO[1], Math.max(COMPRIMENTO_BISCOITO[0], Number(c.C) || 30));
   const t = Math.min(ESPESSURA_BISCOITO[1], Math.max(ESPESSURA_BISCOITO[0], Number(c.t) || BISCOITO_PADRAO.espessura));
   return { ...base, tipo: 'biscoito', ang: Number(c.ang) || 0, C, t };
@@ -66,19 +76,21 @@ export function paraReceita(c) {
   const r2 = (v) => Math.round(v * 100) / 100;
   const r = { plano: c.plano || 0, tipo: c.tipo, x: r2(c.x), y: r2(c.y) };
   if (c.tipo === 'pino') Object.assign(r, { D: c.D, L: c.L });
+  else if (c.tipo === 'ima') Object.assign(r, { D: c.D, H: c.H });
   else Object.assign(r, { ang: Math.round(c.ang * 1e4) / 1e4, C: c.C, t: c.t });
   if (Number.isFinite(c.folga)) r.folga = c.folga;
   return r;
 }
 
-/** Nome do conector (e da peça solta). */
+/** Nome do conector (e da peça solta; o ímã não tem peça solta). */
 export function nomeDoConector(c) {
+  if (c.tipo === 'ima') return `Ímã Ø${fmt(c.D)} × ${fmt(c.H)} mm`;
   return c.tipo === 'pino' ? `Pino Ø${fmt(c.D)} × ${fmt(c.L)} mm` : `Biscoito ${fmt(c.C)} × ${fmt(c.t)} mm`;
 }
 
 /** Meias medidas da boca na face (com o chanfro): { a (comprimento), b (largura) }. */
 export function boca(c) {
-  if (c.tipo === 'pino') {
+  if (redondo(c)) {
     const r = (Number.isFinite(c.rh) ? c.rh : c.D / 2 + (c.folga ?? FOLGA)) + CHANFRO;
     return { a: r, b: r };
   }
@@ -120,7 +132,7 @@ export function distanciaABorda(r, x, y) {
 
 /** Pontos da linha do meio do conector (o biscoito, ao longo do comprimento; o pino, o centro). */
 export function linhaDoMeio(c, passo = 0.5) {
-  if (c.tipo === 'pino') return [[c.x, c.y]];
+  if (redondo(c)) return [[c.x, c.y]];
   const { a } = boca(c);
   const ex = Math.cos(c.ang), ey = Math.sin(c.ang);
   const n = Math.max(4, Math.ceil(a / passo));
@@ -136,7 +148,7 @@ export function linhaDoMeio(c, passo = 0.5) {
 
 /** Folga que a linha do meio precisa ter até a borda (boca + parede). */
 export function folgaDaLinha(c) {
-  if (c.tipo === 'pino') return (Number.isFinite(c.rh) ? c.rh : c.D / 2 + (c.folga ?? FOLGA)) + PAREDE;
+  if (redondo(c)) return (Number.isFinite(c.rh) ? c.rh : c.D / 2 + (c.folga ?? FOLGA)) + PAREDE;
   return boca(c).b + PAREDE;
 }
 
@@ -157,7 +169,7 @@ export function problemaNoPlano(regs, c) {
 export function encostam(c1, c2, margem = PAREDE) {
   const caixa = (c) => {
     const { a, b } = boca(c);
-    const ang = c.tipo === 'pino' ? 0 : c.ang;
+    const ang = redondo(c) ? 0 : c.ang;
     return { x: c.x, y: c.y, a: a + margem / 2, b: b + margem / 2, ex: Math.cos(ang), ey: Math.sin(ang) };
   };
   const A = caixa(c1), B = caixa(c2);
@@ -184,7 +196,7 @@ export const MOTIVOS = Object.freeze({
 export function corteTemConector(params) {
   if (!params || params.descartar) return false;
   if (Array.isArray(params.conectores)) return params.conectores.length > 0;
-  return !!(params.biscoito || params.pino);
+  return !!(params.biscoito || params.pino || params.ima);
 }
 
 /**
@@ -218,7 +230,7 @@ export function receitaNoTamanho(params, painel, f, base) {
 
 /** A folga (mm por lado) com que o corte foi feito. */
 export function folgaDaReceita(params) {
-  return (params.biscoito && params.biscoito.folga) ?? (params.pino && params.pino.folga) ?? FOLGA;
+  return (params.biscoito && params.biscoito.folga) ?? (params.pino && params.pino.folga) ?? (params.ima && params.ima.folga) ?? FOLGA;
 }
 
 /** O que muda na receita do corte para usar outra folga (biscoito, pino e os postos à mão). */
@@ -226,6 +238,7 @@ export function receitaComFolga(params, folga, perfil = undefined) {
   const novo = {};
   if (params.biscoito) novo.biscoito = { ...params.biscoito, folga };
   if (params.pino) novo.pino = { ...params.pino, folga };
+  if (params.ima) novo.ima = { ...params.ima, folga };
   if (Array.isArray(params.conectores)) novo.conectores = params.conectores.map((c) => ({ ...c, folga }));
   if (perfil !== undefined) novo.perfil = perfil;
   return novo;

@@ -294,6 +294,7 @@ export async function cortarAgora() {
     posicao: o.posicao === 'no-lugar' ? 'no-lugar' : 'deitada',
     biscoito: o.conector === 'biscoito' ? { comprimento: o.biscoitoComprimento === 'auto' ? 'auto' : Number(o.biscoitoComprimento), espessura: BISCOITO_PADRAO.espessura, quantos: o.biscoitoQuantos === 'auto' ? 'auto' : Number(o.biscoitoQuantos), folga } : null,
     pino: o.conector === 'pino' ? { diametro: o.pinoDiametro, comprimento: o.pinoComprimento, quantos: o.pinoQuantos === 'auto' ? 'auto' : Number(o.pinoQuantos), folga } : null,
+    ...(o.conector === 'ima' ? { ima: { diametro: o.imaDiametro, altura: o.imaAltura, quantos: o.imaQuantos === 'auto' ? 'auto' : Number(o.imaQuantos), folga } } : {}),
     ...(pf && o.conector !== 'nenhum' ? { perfil: pf.perfil.id } : {}),
     // "separar isto" (2.3b): só o contorno da parte marcada
     ...(c.limite && c.soContorno && planos.length === 1 && c.objeto != null ? { limite: { ponto: [...c.limite.ponto], lado: c.limite.lado || 1 } } : {}),
@@ -310,6 +311,7 @@ export async function cortarAgora() {
   const soltos = [];
   if (info.biscoitos) soltos.push(`${info.biscoitos} biscoito${info.biscoitos === 1 ? '' : 's'}`);
   if (info.pinos) soltos.push(`${info.pinos} pino${info.pinos === 1 ? '' : 's'}`);
+  if (info.imas) soltos.push(`${info.imas} par${info.imas === 1 ? '' : 'es'} de furos de ímã`);
   const pinos = soltos.length ? ` e ${soltos.join(' e ')}` : '';
   if (params.caber) {
     const placas = new Set(info.pecas.map((x) => x.placa).filter((x) => x != null)).size;
@@ -425,7 +427,7 @@ export function ligarCorte() {
   const el = $('conteudo-corte');
   const barra = $('barra-corte');
   const clique = (e) => {
-    const b = e.target.closest('[data-ver-montada], [data-corte-prioridade], [data-girar-caber], [data-corte-modo], [data-corte-eixo], [data-corte-mover], [data-corte-girar], [data-corte-aplicar], [data-corte-sair], [data-corte-posicao], [data-corte-pinos], [data-corte-conector], [data-corte-biscoitos], [data-corte-comando], [data-pe-aplicar], [data-corte-sugerir], [data-sugestao-ajustar]');
+    const b = e.target.closest('[data-ver-montada], [data-corte-prioridade], [data-girar-caber], [data-corte-modo], [data-corte-eixo], [data-corte-mover], [data-corte-girar], [data-corte-aplicar], [data-corte-sair], [data-corte-posicao], [data-corte-pinos], [data-corte-conector], [data-corte-biscoitos], [data-corte-imas], [data-corte-ima-tamanho], [data-corte-comando], [data-pe-aplicar], [data-corte-sugerir], [data-sugestao-ajustar]');
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.verMontada !== undefined) {
@@ -456,6 +458,8 @@ export function ligarCorte() {
     else if (d.cortePinos) mudarOpcaoCorte({ pinoQuantos: d.cortePinos });
     else if (d.corteConector) mudarOpcaoCorte({ conector: d.corteConector });
     else if (d.corteBiscoitos) mudarOpcaoCorte({ biscoitoQuantos: d.corteBiscoitos });
+    else if (d.corteImas) mudarOpcaoCorte({ imaQuantos: d.corteImas });
+    else if (d.corteImaTamanho) { const [D, H] = d.corteImaTamanho.split('x').map(Number); mudarOpcaoCorte({ imaDiametro: D, imaAltura: H }); }
     else if (d.corteComando) {
       if (modoGaveta()) paineis.fechar();
       aplicarComandoCorte(d.corteComando);
@@ -483,6 +487,8 @@ export function ligarCorte() {
     else if (id === 'corte-biscoito-comprimento') mudarOpcaoCorte({ biscoitoComprimento: v.trim() === '' ? 'auto' : limitar(numero(v), 12, 40) });
     else if (id === 'corte-pino-diametro') mudarOpcaoCorte({ pinoDiametro: limitar(numero(v), 3, 12) });
     else if (id === 'corte-pino-comprimento') mudarOpcaoCorte({ pinoComprimento: limitar(numero(v), 6, 40) });
+    else if (id === 'corte-ima-diametro') mudarOpcaoCorte({ imaDiametro: limitar(numero(v), 3, 20) });
+    else if (id === 'corte-ima-altura') mudarOpcaoCorte({ imaAltura: limitar(numero(v), 1, 10) });
     else if (id === 'corte-firmeza') { c.opcoes.anguloAlvo = limitar(Number(v), 3, 30); mudarOpcaoCorte({}); analisarPe(); }
     else if (id === 'corte-pe-mm') { c.opcoes.corteManual = v === '' ? null : limitar(numero(v), 0, 30); analisarPe(); }
   });

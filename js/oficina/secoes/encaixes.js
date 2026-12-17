@@ -6,9 +6,10 @@
 import { baseDoPlano } from '../nucleo/membrana.js';
 import {
   normalizarConector, paraReceita, problemaNoPlano, encostam, naRegiao, distanciaABorda,
-  COMPRIMENTO_BISCOITO, DIAMETRO_PINO, corteTemConector, receitaNoTamanho,
+  COMPRIMENTO_BISCOITO, DIAMETRO_PINO, DIAMETRO_IMA, ALTURA_IMA, corteTemConector, receitaNoTamanho,
+  folgaDaReceita,
 } from '../nucleo/encaixes.js';
-import { FOLGA, PINO_PADRAO, BISCOITO_PADRAO, COMPRIMENTOS_BISCOITO } from '../padroes.js';
+import { PINO_PADRAO, BISCOITO_PADRAO, COMPRIMENTOS_BISCOITO, IMA_PADRAO, TAMANHOS_IMA } from '../padroes.js';
 import { renderizarEncaixes, vistaDaFace } from '../ui/painel-encaixes.js';
 import { avisar } from '../../base/ui/paineis.js';
 import { $, estado } from '../estado.js';
@@ -44,9 +45,7 @@ function listaAtual(u) {
   return u.passo.painel.conectores.map((c) => paraReceita(c));
 }
 
-function folgaDoCorte(params) {
-  return (params.biscoito && params.biscoito.folga) ?? (params.pino && params.pino.folga) ?? FOLGA;
-}
+const folgaDoCorte = folgaDaReceita;
 
 /** Refaz o corte com a lista nova (ou automático, com lista = null). */
 async function aplicarLista(u, lista, escolhido = estado.encaixes.escolhido) {
@@ -140,7 +139,7 @@ function eixoDasRegioes(regioes) {
  * Lugar livre para um conector novo no plano ip: o ponto mais longe das bordas e dos
  * outros conectores; o biscoito na direção comprida, do maior tamanho que couber ali.
  */
-export function lugarParaNovo(painel, ip, tipo, folga = FOLGA) {
+export function lugarParaNovo(painel, ip, tipo, folga = BISCOITO_PADRAO.folga) {
   const pl = painel.planos[ip];
   const outros = painel.conectores.filter((c) => c.plano === ip).map((c) => normalizarConector(c, folga));
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -161,12 +160,14 @@ export function lugarParaNovo(painel, ip, tipo, folga = FOLGA) {
   }
   pontos.sort((a, b) => b.d - a.d);
   const eixo = eixoDasRegioes(pl.regioes);
-  const tamanhos = tipo === 'pino'
+  const tamanhos = tipo === 'ima'
+    ? TAMANHOS_IMA.map((t) => ({ D: t.D, H: t.H }))
+    : tipo === 'pino'
     ? [{ D: PINO_PADRAO.diametro, L: PINO_PADRAO.comprimento }, { D: 4, L: 10 }, { D: 3, L: 8 }]
     : COMPRIMENTOS_BISCOITO.map((C) => ({ C, t: BISCOITO_PADRAO.espessura }));
   for (const t of tamanhos) {
     for (const q of pontos.slice(0, 200)) {
-      for (const ang of tipo === 'pino' ? [0] : [eixo, eixo + Math.PI / 2]) {
+      for (const ang of tipo !== 'biscoito' ? [0] : [eixo, eixo + Math.PI / 2]) {
         const c = normalizarConector({ plano: ip, tipo, x: q.x, y: q.y, ang, ...t }, folga);
         if (!problemaNoPlano([q.R], c) && !outros.some((o) => encostam(o, c))) return c;
       }
@@ -301,6 +302,8 @@ export function ligarEncaixes() {
       const eixo = eixoDasRegioes(u.passo.painel.planos[estado.encaixes.plano]?.regioes || []);
       mudarConector(n, (c) => (d.encaixeTipo === c.tipo ? c : d.encaixeTipo === 'pino'
         ? { plano: c.plano, tipo: 'pino', x: c.x, y: c.y, D: PINO_PADRAO.diametro, L: PINO_PADRAO.comprimento }
+        : d.encaixeTipo === 'ima'
+        ? { plano: c.plano, tipo: 'ima', x: c.x, y: c.y, D: IMA_PADRAO.diametro, H: IMA_PADRAO.altura }
         : { plano: c.plano, tipo: 'biscoito', x: c.x, y: c.y, ang: eixo, C: 20, t: BISCOITO_PADRAO.espessura }));
     } else if (d.encaixeGirar && n) {
       mudarConector(n, (c) => ({ ...c, ang: (c.ang || 0) + Number(d.encaixeGirar) * GRAU }));
@@ -308,7 +311,8 @@ export function ligarEncaixes() {
       mudarConector(n, () => null);
     } else if (d.encaixePor !== undefined) {
       const ip = Math.min(estado.encaixes.plano, u.passo.painel.planos.length - 1);
-      const tipo = u.passo.params.pino && !u.passo.params.biscoito ? 'pino' : 'biscoito';
+      const pr = u.passo.params;
+      const tipo = pr.ima ? 'ima' : pr.pino && !pr.biscoito ? 'pino' : 'biscoito';
       const folga = folgaDoCorte(u.passo.params);
       const novo = lugarParaNovo(u.passo.painel, ip, tipo, folga) || (tipo === 'biscoito' ? lugarParaNovo(u.passo.painel, ip, 'pino', folga) : null);
       if (!novo) {
@@ -323,11 +327,17 @@ export function ligarEncaixes() {
     }
   });
   el.addEventListener('change', (e) => {
-    if (e.target.id !== 'encaixe-tamanho') return;
+    if (e.target.id !== 'encaixe-tamanho' && e.target.id !== 'encaixe-altura') return;
     const n = estado.encaixes.escolhido;
     const v = Number(String(e.target.value).replace(',', '.'));
     if (!n || !Number.isFinite(v)) return;
-    mudarConector(n, (c) => (c.tipo === 'pino'
+    if (e.target.id === 'encaixe-altura') {
+      mudarConector(n, (c) => ({ ...c, H: Math.min(ALTURA_IMA[1], Math.max(ALTURA_IMA[0], v)) }));
+      return;
+    }
+    mudarConector(n, (c) => (c.tipo === 'ima'
+      ? { ...c, D: Math.min(DIAMETRO_IMA[1], Math.max(DIAMETRO_IMA[0], v)) }
+      : c.tipo === 'pino'
       ? { ...c, D: Math.min(DIAMETRO_PINO[1], Math.max(DIAMETRO_PINO[0], v)), L: Math.max(c.L || 0, 2 * v) }
       : { ...c, C: Math.min(COMPRIMENTO_BISCOITO[1], Math.max(COMPRIMENTO_BISCOITO[0], v)) }));
   });

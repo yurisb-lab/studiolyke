@@ -3,6 +3,7 @@
 import { htmlDaFolga } from './painel-folga.js';
 import { corDaParte } from '../nucleo/divisao.js';
 import { icone } from '../../base/ui/icones.js';
+import { TAMANHOS_IMA } from '../padroes.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
@@ -55,6 +56,7 @@ function conectoresDaEmenda(e) {
   const p = [];
   if (e.biscoitos) p.push(`${e.biscoitos} biscoito${e.biscoitos === 1 ? '' : 's'}`);
   if (e.pinos) p.push(`${e.pinos} pino${e.pinos === 1 ? '' : 's'}`);
+  if (e.imas) p.push(`${e.imas} par${e.imas === 1 ? '' : 'es'} de ímãs`);
   return p.length ? p.join(' e ') : 'sem encaixe (só cola)';
 }
 
@@ -161,13 +163,14 @@ export function renderizarCorte(el, s) {
     ${c.faixa ? `<input type="range" id="corte-faixa" class="faixa-corte" min="${c.faixa[0].toFixed(1)}" max="${c.faixa[1].toFixed(1)}" step="0.1" value="${Math.min(c.faixa[1], Math.max(c.faixa[0], c.valor)).toFixed(1)}" aria-label="Posição do plano">` : ''}` : ''}
     ${c.divisao ? htmlDivisao(c) : `${infoSecao(c)}
     ${htmlSugestoes(c)}`}` : '';
-  const conector = o.conector === 'pino' || o.conector === 'nenhum' ? o.conector : 'biscoito';
+  const conector = ['pino', 'ima', 'nenhum'].includes(o.conector) ? o.conector : 'biscoito';
   const folgaAtual = s.folga ? (s.folga.escolha === 'filamento' ? s.folga.atual.perfil.folga : (s.folga.dados.perfis.find((p) => p.id === s.folga.escolha) || s.folga.atual.perfil).folga) : 0.15;
   const pino = `
     <div class="campo-rotulo" id="rotulo-conector">Conector</div>
     <div class="segmentos" role="group" aria-labelledby="rotulo-conector">
       ${segmento('corte-conector', 'biscoito', conector, 'Biscoito', `Biscoito em arco solto (impresso deitado), metade em cada peça: rasgo nas duas faces com folga de ${fmt(folgaAtual, 3)} mm por lado, chanfro e espaço para a cola`)}
       ${segmento('corte-conector', 'pino', conector, 'Pino', `Furos nas duas faces e pinos soltos, com folga de ${fmt(folgaAtual, 3)} mm por lado, chanfro e espaço para a cola`)}
+      ${segmento('corte-conector', 'ima', conector, 'Ímã', `Furo para ímã de disco nas duas faces (diâmetro + ${fmt(folgaAtual, 3)} mm de folga, altura + 0,2 mm de cola): as partes encaixam e soltam`)}
       ${segmento('corte-conector', 'nenhum', conector, 'Nenhum', 'Só corta (sem encaixe)')}
     </div>
     ${conector === 'biscoito' ? `<div class="ajustes-pino">
@@ -187,6 +190,19 @@ export function renderizarCorte(el, s) {
         ${segmento('corte-pinos', '1', String(o.pinoQuantos), '1')}
         ${segmento('corte-pinos', '2', String(o.pinoQuantos), '2')}
       </div>
+    </div>` : ''}
+    ${conector === 'ima' ? `<div class="ajustes-pino ajustes-ima">
+      <div class="segmentos pequenos" role="group" aria-label="Tamanho do ímã">
+        ${TAMANHOS_IMA.map((t) => segmento('corte-ima-tamanho', `${t.D}x${t.H}`, `${o.imaDiametro}x${o.imaAltura}`, `${fmt(t.D)} × ${fmt(t.H)}`, `Ímã de ${fmt(t.D)} mm de diâmetro e ${fmt(t.H)} mm de altura`)).join('')}
+      </div>
+      <label class="campo-mm" title="Diâmetro do ímã (outro tamanho: digite aqui)"><span class="pre">Ø</span><input type="number" id="corte-ima-diametro" min="3" max="20" step="0.5" value="${o.imaDiametro}" inputmode="decimal"><span>mm</span></label>
+      <label class="campo-mm" title="Altura do ímã"><span class="pre">↕</span><input type="number" id="corte-ima-altura" min="1" max="10" step="0.5" value="${o.imaAltura}" inputmode="decimal"><span>mm</span></label>
+      <div class="segmentos pequenos" role="group" aria-label="Quantos ímãs">
+        ${segmento('corte-imas', 'auto', String(o.imaQuantos), 'Auto', 'Um ou dois pares, pelo tamanho da seção')}
+        ${segmento('corte-imas', '1', String(o.imaQuantos), '1')}
+        ${segmento('corte-imas', '2', String(o.imaQuantos), '2')}
+      </div>
+      <p class="dica">Um ímã em cada face. Para não errar o polo: junte os dois ímãs, marque as faces de fora e cole com a marca para dentro do furo.</p>
     </div>` : ''}
     ${conector !== 'nenhum' && s.folga ? htmlDaFolga(s.folga) : ''}`;
   const pe = c.ativo && c.modo === 'pe' ? `

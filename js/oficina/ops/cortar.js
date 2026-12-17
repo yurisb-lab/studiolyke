@@ -15,8 +15,10 @@
 //              conectores.js); onde não cabe, pino. comprimento 'auto' = 40 a 12 mm.
 //   pino:      furos nas duas faces + pinos soltos (impressos deitados), com folga,
 //              chanfro na entrada e reservatório de cola. Só onde cabe com parede.
+//   ima:       (etapa 2.5a) { diametro, altura, quantos, folga }: furo do ímã de disco
+//              nas duas faces (diâmetro + folga, altura + 0,2 mm de cola), sem peça solta.
 //   conectores: (opcional, painel de conectores da etapa 2.1b) a lista posta à mão,
-//              [{ plano, tipo, x, y, ang, C, t | D, L, folga }] no plano de cada corte
+//              [{ plano, tipo, x, y, ang, C, t | D, L | D, H, folga }] no plano de cada corte
 //              (x, y na base do plano). Com ela, nada é escolhido sozinho: cada um vai
 //              onde está, se couber (os que não cabem ficam de fora, com o motivo).
 //   limite:    (opcional, "separar isto" da etapa 2.3b) { ponto: [x, y, z], lado: 1 | −1 }:
@@ -65,7 +67,7 @@ import { ErroRecorte, novoTrabalho, coord, criarVertice, triangulosDaParte, rota
 import { novoLado, dentro, naRegiao, escolherConectores, conectoresManuais, aneisDoFuro, criarSolto, nomeDoConector } from './conectores.js';
 import { normalizarConector, paraReceita } from '../nucleo/encaixes.js';
 
-import { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO, BISCOITO_PADRAO } from '../padroes.js';
+import { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO, BISCOITO_PADRAO, IMA_PADRAO } from '../padroes.js';
 import { FICHAS } from '../fichas.js';
 import { gravarEmendas } from './numeros-emenda.js';
 
@@ -79,6 +81,9 @@ const AFASTAMENTO = 6; // mm entre as peças deitadas
 const K = 2 ** 26; // chave de um lado (a, b) = a * K + b
 const AJUSTES = [0, 0.013, -0.017, 0.031]; // se a tampa não fechar, o plano anda um tiquinho
 const fmt = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
+/** Como colar os ímãs sem errar o polo (aparece depois de todo corte com ímã). */
+export const AVISO_POLOS = 'Ímãs: antes de colar, junte os dois (eles grudam) e, sem desgrudar, marque com caneta as duas faces de fora. Cole cada um com a face marcada para dentro do furo: assim as partes se atraem.';
 
 /** Erro que pode sumir com o plano um tiquinho deslocado (tampa que não fechou). */
 class ErroTampa extends Error {}
@@ -109,6 +114,7 @@ export function cortarComPlanos(malha, p) {
   const posicao = p.posicao === 'no-lugar' ? 'no-lugar' : 'deitada';
   const biscoito = p.biscoito ? { ...BISCOITO_PADRAO, ...p.biscoito } : null;
   const pino = p.pino ? { ...PINO_PADRAO, ...p.pino } : null;
+  const ima = p.ima ? { ...IMA_PADRAO, ...p.ima } : null;
   const m = copiaRasa(malha);
   const alvo = p.objetos ? new Set(p.objetos) : null;
   m.objetos.forEach((o, i) => { o._origem = i; });
@@ -130,7 +136,7 @@ export function cortarComPlanos(malha, p) {
   let cortados = 0;
   const conectores = [];
   // à mão (painel): a lista da receita, numerada
-  const folga = (biscoito && biscoito.folga) ?? (pino && pino.folga) ?? FOLGA;
+  const folga = (biscoito && biscoito.folga) ?? (pino && pino.folga) ?? (ima && ima.folga) ?? FOLGA;
   const manuais = Array.isArray(p.conectores) && !p.descartar
     ? p.conectores.map((c, i) => ({ n: i + 1, ...normalizarConector(c, folga) }))
     : null;
@@ -158,7 +164,7 @@ export function cortarComPlanos(malha, p) {
     const r = cortarMalha(m, plano, {
       limite,
       alvo: alvoDoPlano,
-      conector: manuais ? null : biscoito || pino ? { biscoito, pino } : null,
+      conector: manuais ? null : biscoito || pino || ima ? { biscoito, pino, ima } : null,
       manuais: manuais ? manuais.filter((c) => c.plano === ip) : null,
       descartar: p.descartar || null,
     });
@@ -202,8 +208,11 @@ export function cortarComPlanos(malha, p) {
   if (malha.pinturaCor) atualizarResumo(malha);
   if (manuais) { /* já avisou */ } else if (biscoito && !conectores.length) avisos.push('Não coube nenhum biscoito nem pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do encaixe).');
   else if (pino && !conectores.length) avisos.push('Não coube nenhum pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do furo).');
+  else if (ima && !conectores.length) avisos.push('Não coube nenhum ímã: a seção é pequena ou rasa demais (o furo precisa de 1,2 mm de parede em volta e no fundo).');
   const pinos = conectores.filter((c) => c.tipo === 'pino').length;
-  const r = { pecas, pinos, biscoitos: conectores.length - pinos, conectores, avisos, painel };
+  const imas = conectores.filter((c) => c.tipo === 'ima').length;
+  if (imas) avisos.push(AVISO_POLOS);
+  const r = { pecas, pinos, imas, biscoitos: conectores.length - pinos - imas, conectores, avisos, painel };
   if (saida.emendas) r.emendas = saida.emendas;
   return r;
 }
@@ -496,7 +505,7 @@ function cortarParte(trab, geo, partes, k, comum) {
   const areaMenos = tampar(trab, geo, menos, regMenos, conectores, -1, comum.earcut, nome);
   const areaMais = tampar(trab, geo, mais, regMais, conectores, 1, comum.earcut, nome);
   const fil = filamentoDaParte(parte, objeto);
-  for (const c of conectores) comum.soltos.push({ ...c, lado: criarSolto(trab, c), fil, objeto, nomeParte: nome });
+  for (const c of conectores) comum.soltos.push({ ...c, lado: criarSolto(trab, c), fil, objeto, nomeParte: nome }); // ímã: lado null (sem peça)
   return { lado: 'ambos', menos, mais, areaMenos, areaMais };
 }
 
@@ -829,6 +838,7 @@ function montarResultado(m, trab, porParte, cortado, pinos, descartar) {
     if (descartar !== '+' && mais.length) extras.push({ rec: { ...o, montagem: null, _cortado: true }, partes: mais, origem: io });
   });
   for (const pn of pinos) {
+    if (!pn.lado) continue; // ímã: só o furo
     const o = pn.objeto;
     const io = m.objetos.indexOf(o);
     const nome = nomeDoConector(pn);

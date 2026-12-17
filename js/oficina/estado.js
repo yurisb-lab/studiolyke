@@ -1,7 +1,7 @@
 // Estado da Oficina, que todas as seções dividem: o modelo aberto, a seleção, o corte,
 // o conserto, as peças… e as peças da tela (visualizador, painéis, menu).
 
-import { PINO_PADRAO, BISCOITO_PADRAO, ITENS_PADRAO, ESPESSURA_FOLHA, RESOLUCAO_PADRAO, LIMITE_PADRAO as LIMITE_ALISAR, INTENSIDADE_PADRAO, QUINA_PADRAO } from './padroes.js';
+import { PINO_PADRAO, BISCOITO_PADRAO, IMA_PADRAO, ITENS_PADRAO, ESPESSURA_FOLHA, RESOLUCAO_PADRAO, LIMITE_PADRAO as LIMITE_ALISAR, INTENSIDADE_PADRAO, QUINA_PADRAO } from './padroes.js';
 import { TOLERANCIA_PADRAO } from './nucleo/selecao-suave.js';
 import { perfisIniciais } from '../base/perfis-folga.js';
 
@@ -89,7 +89,8 @@ export const estado = {
     comando: '', textoComando: '', arrastou: 0,
     opcoes: {
       posicao: 'deitada',
-      conector: 'biscoito', // 'biscoito' (padrão, etapa 2.1), 'pino' ou 'nenhum'
+      conector: 'biscoito', // 'biscoito' (padrão, etapa 2.1), 'pino', 'ima' (2.5a) ou 'nenhum'
+      imaDiametro: IMA_PADRAO.diametro, imaAltura: IMA_PADRAO.altura, imaQuantos: 'auto', // ímã (2.5a)
       biscoitoComprimento: BISCOITO_PADRAO.comprimento, biscoitoQuantos: 'auto',
       pinoDiametro: PINO_PADRAO.diametro, pinoComprimento: PINO_PADRAO.comprimento,
       pinoQuantos: 'auto', anguloAlvo: 10, corteManual: null,

@@ -1,5 +1,15 @@
 # Mudanças
 
+## v0.1.25 — Etapa 2.5a: ímã (17/12/2026)
+
+- Novo conector no corte: **Biscoito / Pino / Ímã / Nenhum**. Com **Ímã**, cada face cortada ganha um **furo para ímã de disco**, no mesmo lugar nas duas partes. Não sai peça solta (o ímã é comprado): as partes encaixam e **soltam** (tampas, cabeças que trocam).
+- Tamanhos prontos **8 × 3** (padrão) e **8 × 2 mm**, e os campos Ø e altura para outro tamanho. O furo tem o diâmetro do ímã **mais a folga do perfil** de cada lado, a altura do ímã **mais 0,2 mm para a cola**, chanfro na entrada e **parede de 1,2 mm** em volta e no fundo.
+- Um ou dois pares de ímãs por face (Auto / 1 / 2), como o pino. Se o 8 × 3 não couber na fundura, o furo fica para o 8 × 2, com aviso; se nada couber, corta sem ímã e avisa. O ímã nunca é trocado por pino.
+- Depois de cortar, o app explica **como colar sem errar o polo**: junte os dois ímãs, marque as faces de fora com caneta e cole cada um com a marca para dentro do furo.
+- No **painel de conectores**, cada conector pode virar Ímã (e voltar), com Ø e altura; "＋ Pôr conector" põe ímã num corte com ímã. O ímã aparece no desenho como um disco escuro dentro do furo.
+- O **mapa de montagem** do Caber na A1 conta os pares de ímãs de cada emenda; o histórico diz "com ímã". Mudar o tamanho depois do corte refaz o furo no tamanho do ímã (não escala).
+- Teste novo `encaixes-novos.test.mjs` (furo, fundo, parede, volume, 8 × 2 quando o 8 × 3 não cabe, peça fina, à mão, receita, rótulo, folga, escala, caber na A1, 3MF ida e volta) e no navegador (escolher Ímã e o tamanho, cortar, trocar no painel).
+
 ## v0.1.24 — Etapa 2.4b: número das partes e montagem (17/12/2026)
 
 - Ao **dividir para caber na A1**, cada emenda ganha o **par dos números das partes** ("1-2", "2-3"…) **gravado 0,4 mm** nas duas faces do corte. Assim, na hora de montar, a face com "2-3" da parte 2 encaixa na face com "2-3" da parte 3.
