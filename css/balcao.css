@@ -259,6 +259,25 @@ details.finos .botao { margin-top: 10px; }
 
 button:disabled { opacity: .45; cursor: default; }
 
+/* ---------- escolha do produto e árvore de palavras ---------- */
+
+.seletor-produto { margin-bottom: 16px; }
+.previa-arvore { position: absolute; inset: 0; overflow: hidden; display: grid; place-items: center; background: var(--fundo); }
+.previa-arvore[hidden] { display: none; }
+.svg-arvore { width: calc(100% - 32px); height: calc(100% - 72px); margin-top: 40px; }
+.svg-arvore path { fill: var(--texto); }
+.previa-arvore .medidas .ok { color: var(--ok); font-weight: 650; }
+.previa-arvore .medidas .ruim { color: var(--perigo); font-weight: 650; }
+.gerando-aviso {
+  position: absolute; right: 12px; top: 12px; margin: 0; padding: 6px 12px; border-radius: var(--raio);
+  background: var(--painel); border: 1px solid var(--borda); font-size: 13px; color: var(--texto-2);
+  opacity: 0; transition: opacity .15s; pointer-events: none;
+}
+.previa-arvore.gerando .gerando-aviso { opacity: 1; }
+.previa-arvore.gerando .svg-arvore { opacity: .55; }
+.linha-variacao { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.numero-variacao { font-size: 13px; color: var(--texto-3); font-variant-numeric: tabular-nums; }
+
 /* ---------- celular e tablet em pé ---------- */
 
 @media (max-width: 899px) {

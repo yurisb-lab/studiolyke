@@ -190,6 +190,7 @@ Treze módulos, ligados pelo histórico e pelo sistema de seleção, repartidos 
 - Organizadores de gaveta, caixas com tampa deslizante ou de encaixe, divisórias, etiqueta em relevo, expositores para a feira.
 - **Caixa de coração "eu te amo"** (porta-bombom) com tampa de letras em relevo, versão própria com frase ou nome (ideia de 26/11/2026).
 - **Casa térrea e sobrado com medidas ajustáveis** (como o prédio paramétrico da skill fachadas-lyke): corpo em pé numa cor, telhado e janelas encaixados em outra, sem troca de cor camada a camada.
+- **Árvore de palavras** (arte vazada, pedida pelo Yuri em 17/12/2026; bloco 4.5): árvore da vida com galhos e folhas naturais, palavras e nomes da família pendurados nos galhos, copa solta ou com aro, coração no tronco, nome na base; peça única, impressa deitada, com base de encaixe justo.
 
 ### 8. Personagens — Oficina
 
@@ -483,6 +484,20 @@ Pronto quando: um modelo GLB texturizado sai pintado em 4 cores e o otimizador m
 6. Estúdio básico: PNG transparente, luz, cores do 3MF, marca d'água, formatos do Instagram, prova digital.
 
 Pronto quando: 10 nomes saem numa placa com preço e prova, uma placa de versículo nova sai do modelo da casa sem usar IA, e um animal low poly sai em 3 cores.
+
+### Bloco 4.5 — Árvore de palavras (Balcão; pedido pelo Yuri em 17/12/2026)
+
+Gerador de **arte vazada** como as árvores da vida de MDF: a árvore com galhos ramificados e folhas em todos os ramos, as palavras e os nomes espalhados pela copa, pendurados ou apoiados nos galhos, tudo numa **peça única**, personalizada por cliente. Fica **dentro do Balcão**, com um seletor no alto do formulário ("Chaveiro | Árvore de palavras"). Uma primeira versão feita no chat (`arvore-de-palavras.html`, um arquivo só) desenhava num quadro de pixels, juntava as palavras no centro e ligava as peças soltas com pontes; serviu só de ponto de partida. Na nova, tudo é desenhado em contornos exatos (Clipper2) e a árvore cresce por **colonização de espaço** (código próprio).
+
+Decisões do Yuri (17/12/2026): árvore no **filamento 1 (preto)** e base no **filamento 4 (branco)**; **traço mínimo de 1,2 mm** (3 linhas do bico 0,4), com opção de mudar no app; **preenchimento em grade** (nunca lightning) e **sem suporte**; espessura padrão de 4 mm na impressão. **Laser fica para depois:** o Yuri não corta a laser hoje. Se um dia entrar, é só exportar o mesmo contorno em SVG (o desenho já é vetorial) e usar traço mínimo de ~1,5 mm e espessura de 3 mm (MDF fino quebra).
+
+1. **Etapas:**
+   - [x] **4.5a Árvore natural** (Balcão v0.0.5). *Feito em 17/12/2026:* `js/balcao/arvore.js` (o desenho) e `js/balcao/arvore-tela.js` (a tela). A copa é uma oval de borda ondulada com "pontos de luz" espalhados por igual; o tronco sobe do chão e os galhos crescem passo a passo na direção da luz mais perto, dividindo-se sozinhos; a grossura de cada galho vem de quantas pontas ele segura (a ponta tem 1,5 × o traço mínimo); folhas em amêndoa nas pontas, ao longo dos galhos finos e em raminhos curtos, sem se amontoar; pé do tronco alargado com o chão reto. Tudo vira uma forma só, com os cantinhos entre galhos arredondados e os vãos estreitos demais fechados; pedaço solto é ligado por um galhinho ou sai. Folhagem **leve, média ou cheia**, **Outra variação** (o número da variação fica na receita: a mesma receita sai igual), largura exata da peça (80 a 240 mm), traço mínimo nos ajustes finos. Prévia plana no palco, refeita a cada mudança; a última árvore volta ao reabrir.
+   - [ ] **4.5b Palavras nos galhos** (Balcão v0.0.6). Palavras e nomes espalhados pela copa, cada um apoiado num galho ou pendurado por um raminho; modos **palavras de valores** e **nomes da família**; fonte, tamanho e inclinação; aviso de nome pequeno demais para o bico 0,4 (com o que fazer).
+   - [ ] **4.5c Aro, coração e 3MF** (Balcão v0.0.7). Copa solta ou com **aro redondo**, **coração vazado no tronco**, passarinhos opcionais, **nome na base**; base com **encaixe justo** pela folga do perfil; prévia 3D; 3MF com árvore e base para a A1 (PLA, sem suporte, preenchimento em grade).
+   - *4.5d Pedidos guardados (cliente, palavras, layout): fica para quando o Google Drive entrar (decidido com o Yuri em 17/12/2026).*
+
+Pronto quando: uma árvore com os nomes de uma família sai numa peça só, com nenhum nome pequeno demais, e imprime deitada na A1 sem suporte, encaixando justa na base.
 
 ### Fases 5 a 8
 

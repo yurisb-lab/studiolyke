@@ -1,5 +1,15 @@
 # Mudanças
 
+## Balcão v0.0.5 — Etapa 4.5a: árvore de palavras, a árvore natural (17/12/2026)
+
+- **Novo no Balcão: Árvore de palavras.** No alto do formulário, escolha **Chaveiro** ou **Árvore de palavras** (o Balcão lembra qual foi a última; `balcao.html#arvore` abre direto na árvore).
+- A árvore **cresce como uma de verdade**: o tronco sobe do chão e os galhos vão crescendo na direção da luz, se dividindo e afinando até as pontas. Folhas nas pontas, ao longo dos galhos finos e em raminhos curtos, pela copa toda (como as árvores da vida de MDF).
+- **Folhagem leve, média ou cheia** e o botão **Outra variação**: cada variação é uma árvore diferente com os mesmos ajustes; o número dela fica guardado e a mesma variação sai sempre igual.
+- **Largura** de 80 a 240 mm (a largura da peça pronta). Nos ajustes finos, o **traço mínimo** (padrão 1,2 mm = 3 linhas do bico 0,4): o galho mais fino tem 1,5 vez isso.
+- **Sempre uma peça só**, com o pé do tronco alargado e o chão reto para ficar de pé. A prévia mostra as medidas e "✓ peça única".
+- A última árvore volta igual ao reabrir o Balcão. As palavras (4.5b) e o 3MF com a base (4.5c) vêm nas próximas etapas.
+- Testes novos em `arvore.test.mjs` (peça única, largura, chão reto, traço mínimo, mesma variação igual, nas três folhagens) e no navegador ("árvore de palavras", no PC de 4 GB e no S23 Ultra).
+
 ## v0.1.32 — Etapa 2.7: Fatia de teste da emenda (17/12/2026)
 
 - **Novo botão "Fatia de teste"** em cada emenda do mapa de montagem (depois do "Caber na A1" ou do "Dividir automático"). Em vez de imprimir a peça inteira para testar o encaixe, o app monta **duas pecinhas**, uma de cada lado da emenda, com:

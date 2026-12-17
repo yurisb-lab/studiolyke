@@ -48,3 +48,20 @@ export const SLOTS = Object.freeze([
   { n: 3, nome: 'Bege', cor: '#D9C49A' },
   { n: 4, nome: 'Branco', cor: '#FFFFFF' },
 ]);
+
+// árvore de palavras (bloco 4.5): arte vazada numa peça única
+export const ARVORE_PADRAO = Object.freeze({
+  largura: 200, // mm, largura da árvore (a altura vem junto)
+  densidade: 'media', // 'leve' | 'media' | 'cheia': quantos galhos e folhas
+  semente: 1, // número da variação (a mesma receita com a mesma semente sai igual)
+  tracoMinimo: 1.2, // mm: o galho mais fino e o traço mais fino das letras (3 linhas do bico 0,4)
+});
+
+/** Limites da árvore [mínimo, máximo] (mm). */
+export const LIMITES_ARVORE = Object.freeze({
+  largura: [80, 240],
+  tracoMinimo: [0.8, 3],
+});
+
+export const DENSIDADES = ['leve', 'media', 'cheia'];
+export const ALTURA_MAXIMA_ARVORE = 250; // mm: a árvore deitada precisa caber na mesa da A1

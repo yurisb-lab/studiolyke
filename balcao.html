@@ -30,6 +30,7 @@
       <symbol id="i-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
       <symbol id="i-exportar" viewBox="0 0 24 24"><path d="M12 4v10.5M7.5 10L12 14.5 16.5 10M5 15.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-oficina" viewBox="0 0 24 24"><path d="M12 3.5l7.5 4.2v8.6L12 20.5l-7.5-4.2V7.7z M4.5 7.7L12 12l7.5-4.3M12 12v8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+      <symbol id="i-dado" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.6" cy="8.6" r="1.35" fill="currentColor"/><circle cx="12" cy="12" r="1.35" fill="currentColor"/><circle cx="15.4" cy="15.4" r="1.35" fill="currentColor"/></symbol>
       <symbol id="i-enquadrar" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 8.2l3.5 2v3.6L12 15.8l-3.5-2v-3.6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
     </defs>
   </svg>
@@ -44,7 +45,7 @@
           <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path class="faixa" d="M5 17.5l22-6" stroke-width="2.4" stroke-linecap="round"/></svg>
         </span>
         <span class="nome-app"><strong>Balcão</strong> <span class="sub">L.Y.K.E 3D</span></span>
-        <span class="versao" data-versao id="versao">v0.0.4</span>
+        <span class="versao" data-versao id="versao">v0.0.5</span>
       </div>
       <div class="topo-direita fora-celular">
         <button type="button" class="botao" data-acao="oficina" disabled><svg aria-hidden="true"><use href="#i-oficina"/></svg>Abrir na Oficina</button>
@@ -62,9 +63,18 @@
         <button type="button" class="botao-icone enquadrar" data-acao="enquadrar" title="Ver o chaveiro inteiro" aria-label="Ver o chaveiro inteiro"><svg aria-hidden="true"><use href="#i-enquadrar"/></svg></button>
         <p id="erro-inicio" class="erro-inicio" hidden></p>
       </div>
+      <div id="previa-arvore" class="previa-arvore" aria-label="Prévia da árvore" hidden>
+        <p class="medidas" id="medidas-arvore" role="status" aria-live="polite">Preparando…</p>
+        <svg id="svg-arvore" class="svg-arvore" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Desenho da árvore"><path id="caminho-arvore" d="" fill-rule="nonzero"/></svg>
+        <p class="gerando-aviso" aria-hidden="true">Gerando…</p>
+      </div>
     </main>
 
-    <aside class="formulario" aria-label="Chaveiro">
+    <aside class="formulario" aria-label="Pedido">
+      <div class="segmentos seletor-produto" role="radiogroup" aria-label="O que fazer">
+        <label class="segmento"><input type="radio" name="produto" value="chaveiro" checked><span>Chaveiro</span></label>
+        <label class="segmento"><input type="radio" name="produto" value="arvore"><span>Árvore de palavras</span></label>
+      </div>
       <form id="form-chaveiro" autocomplete="off" novalidate>
         <section>
           <h2><label for="campo-texto">Nome</label></h2>
@@ -134,7 +144,38 @@
           <ul class="lista-guardados" id="lista-guardados"></ul>
           <p class="dica" id="sem-guardados">Guarde os pedidos que se repetem: depois é só tocar no nome para abrir igual.</p>
         </section>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.4</span> · fontes livres (OFL e Apache 2.0)</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.5</span> · fontes livres (OFL e Apache 2.0)</p>
+      </form>
+
+      <form id="form-arvore" autocomplete="off" novalidate hidden>
+        <section>
+          <h2>Folhagem</h2>
+          <div class="segmentos" role="radiogroup" aria-label="Folhagem">
+            <label class="segmento"><input type="radio" name="densidade" value="leve"><span>Leve</span></label>
+            <label class="segmento"><input type="radio" name="densidade" value="media" checked><span>Média</span></label>
+            <label class="segmento"><input type="radio" name="densidade" value="cheia"><span>Cheia</span></label>
+          </div>
+          <div class="linha-variacao">
+            <button type="button" class="botao" data-arvore="variacao"><svg aria-hidden="true"><use href="#i-dado"/></svg><span>Outra variação</span></button>
+            <span class="numero-variacao" id="numero-variacao">Variação 1</span>
+          </div>
+          <p class="dica">Cada variação é uma árvore diferente, com os mesmos ajustes. Gostou de uma? O número dela fica guardado.</p>
+        </section>
+
+        <section>
+          <h2>Tamanho</h2>
+          <label class="campo-mm"><span>Largura da árvore</span><input type="number" name="largura" min="80" max="240" step="5" value="200" inputmode="decimal"><span class="un">mm</span></label>
+        </section>
+
+        <details class="finos">
+          <summary>Ajustes finos</summary>
+          <label class="campo-mm"><span>Traço mínimo</span><input type="number" name="tracoMinimo" min="0.8" max="3" step="0.1" value="1.2" inputmode="decimal"><span class="un">mm</span></label>
+          <p class="dica">O galho mais fino e o traço mais fino das letras. 1,2 mm são 3 linhas do bico de 0,4 mm.</p>
+          <button type="button" class="botao discreto" data-arvore="padrao">Voltar ao padrão</button>
+        </details>
+
+        <ul class="avisos-chaveiro" id="avisos-arvore" hidden></ul>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.5</span> · árvore de palavras</p>
       </form>
     </aside>
 
