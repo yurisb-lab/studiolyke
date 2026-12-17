@@ -236,6 +236,7 @@ export function renderizarCorte(el, s) {
     </div>
     ${htmlMontagem(s.montagem, s.verMontada)}
     ${c.ativo ? pecas : `<p class="dica">"✂ Plano": toque na peça e o plano aparece ali. "Pôr de pé": nivela a peça pelas solas.</p>
+    <button type="button" class="botao principal" data-auto-abrir title="Separa as cores (incrustar, separar com conector) e divide o que não cabe na A1, seguindo uma receita. Mostra a prévia antes.">✦ Dividir automático</button>
     <button type="button" class="botao" data-corte-sugerir title="Procura os pontos estreitos (pescoço, cintura, tornozelo) e sugere onde cortar">✦ Sugerir cortes</button>
     ${s.folga ? htmlDaFolga(s.folga) : ''}`}
     ${plano}
@@ -254,6 +255,7 @@ export function renderizarCorte(el, s) {
       <button type="submit" class="botao">Ver</button>
     </form>
     <div class="atalhos-comando">
+      <button type="button" class="botao pequeno-largo" data-auto-abrir>✦ Automático</button>
       <button type="button" class="botao pequeno-largo" data-corte-comando="caber na A1">Caber na A1</button>
       <button type="button" class="botao pequeno-largo" data-corte-comando="metade">Metade</button>
       <button type="button" class="botao pequeno-largo" data-corte-comando="frente e trás">Frente e trás</button>

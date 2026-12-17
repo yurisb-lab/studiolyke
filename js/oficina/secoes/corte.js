@@ -19,6 +19,7 @@ import { mostrarModelo, telaParaMostrar, aparencia, atualizarBotoes } from './ex
 import { mostrarDestaque } from './selecao.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
 import { dividirParaCaber, divisaoAtiva, mostrarPreviaDivisao, limparPreviaDivisao, paramsDaDivisao, girarParaCaber, replanejarSeAtiva } from './dividir.js';
+import { automaticoValido, renderizarAutomatico, fecharAutomatico } from './automatico.js';
 import { gruposDeMontagem, atualizarMontagem, verMontada, montagemDepoisDeMudarModelo } from './montagem.js';
 
 // --- corte (etapa 1.7) ------------------------------------------------------------
@@ -39,7 +40,14 @@ export function renderizarPainelCorte() {
   const el = $('conteudo-corte');
   // não redesenha enquanto a pessoa digita o comando
   const foco = document.activeElement;
-  if (!(el.contains(foco) && foco.type === 'text')) renderizarCorte(el, dados);
+  const digitando = el.contains(foco) && foco.type === 'text';
+  // dividir automático (2.6): o painel dele no lugar do corte
+  if (automaticoValido()) {
+    if (!digitando) renderizarAutomatico(el);
+    renderizarBarraCorte($('barra-corte'), dados);
+    return;
+  }
+  if (!digitando) renderizarCorte(el, dados);
   renderizarBarraCorte($('barra-corte'), dados);
   if (estado.corte.ativo) $('barra-selecao').hidden = true;
 }
@@ -68,6 +76,7 @@ export function ligarModoCorte(modo = 'plano') {
   if (!estado.malha) return;
   if (estado.pecas.ativo) ligarModoPecas(false);
   if (estado.medida.ativo) ligarMedida(false);
+  if (estado.auto.ativo && !estado.auto.aplicando) fecharAutomatico({ redesenhar: false });
   c.ativo = true;
   c.modo = modo;
   visualizador.modoLaco(false);
@@ -509,6 +518,7 @@ export function ligarCorte() {
     else if (e.target.id === 'corte-firmeza') $('corte-firmeza-valor').textContent = `${e.target.value}°`;
   });
   el.addEventListener('submit', (e) => {
+    if (e.target.id !== 'form-comando-corte') return; // o do automático é dele (secoes/automatico.js)
     e.preventDefault();
     const campo = $('corte-comando');
     campo.blur();

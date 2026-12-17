@@ -131,8 +131,7 @@ export function paramsDaDivisao(d, base) {
 }
 
 /** A peça já cabe se girar: gira (e centraliza na placa dela) do jeito achado. */
-export function girarParaCaber() {
-  const d = divisaoAtiva();
+export function girarParaCaber(d = divisaoAtiva()) {
   const m = estado.malha;
   if (!d || !d.cabe || !m) return false;
   const R = rotacaoDoJeito(d.jeito);

@@ -36,10 +36,10 @@ function objetosDoCorte() {
 }
 
 /** O perfil pelo filamento das peças do corte: { perfil, misturado }. */
-function perfilPeloFilamento() {
+function perfilPeloFilamento(lista = objetosDoCorte()) {
   const m = estado.malha, d = estado.folgas;
   if (!m) return { perfil: P.perfilPadrao(d), misturado: false };
-  const ns = [...new Set(objetosDoCorte().map((io) => filamentoDoObjeto(m, io)))];
+  const ns = [...new Set(lista.map((io) => filamentoDoObjeto(m, io)))];
   return P.perfilDosFilamentos(d, ns.map((n) => ({ n, info: m.filamentos && m.filamentos[n - 1] })));
 }
 
@@ -50,6 +50,15 @@ export function perfilDoCorte() {
   const escolhido = escolha && escolha !== 'filamento' ? P.perfilPorId(d, escolha) : null;
   if (escolhido) return { perfil: escolhido, misturado: false, escolhido: true };
   return { ...perfilPeloFilamento(), escolhido: false };
+}
+
+/** O perfil para cortar estes objetos (dividir automático, 2.6): o escolhido no corte, ou o do filamento deles. */
+export function perfilDosObjetos(lista) {
+  const d = estado.folgas;
+  const escolha = estado.corte.opcoes.perfilFolga;
+  const escolhido = escolha && escolha !== 'filamento' ? P.perfilPorId(d, escolha) : null;
+  if (escolhido) return { perfil: escolhido, misturado: false, escolhido: true };
+  return { ...perfilPeloFilamento(lista), escolhido: false };
 }
 
 /** Cortes do histórico (até a posição) cuja folga não é a do perfil com que foram feitos. */

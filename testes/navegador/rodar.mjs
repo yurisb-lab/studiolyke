@@ -2740,6 +2740,139 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- dividir automático (etapa 2.6) ----------------
+    console.log('\n[dividir automático]');
+    if (rodar('automático')) {
+      const esperarLivreA = (pg) => pg.waitForFunction(() => !window.__fatiador.estado.ocupado && !window.__fatiador.estado.auto.aplicando, null, { timeout: 240000 });
+      const estadoAuto = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, a = f.estado.auto;
+        const objetos = m.objetos.map((o, io) => {
+          const lados = new Map();
+          const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+          for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+            for (let e = 0; e < 3; e++) {
+              const p = m.indices[t * 3 + e], q = m.indices[t * 3 + (e + 1) % 3];
+              lados.set(p * 4194304 + q, (lados.get(p * 4194304 + q) || 0) + 1);
+              for (let k = 0; k < 3; k++) { const x = m.posicoes[p * 3 + k]; lo[k] = Math.min(lo[k], x); hi[k] = Math.max(hi[k], x); }
+            }
+          }
+          let fechado = true;
+          for (const [k, n] of lados) { const p = Math.floor(k / 4194304), q = k % 4194304; if (n !== 1 || lados.get(q * 4194304 + p) !== 1) { fechado = false; break; } }
+          return { nome: o.nome, partes: o.partes.length, fechado, medidas: hi.map((x, k) => x - lo[k]), placa: m.placas.findIndex((pl) => pl.objetos.includes(io)) };
+        });
+        return {
+          ativo: a.ativo, objetos, placas: m.placas.length,
+          itens: [...document.querySelectorAll('#conteudo-corte .auto-item [data-auto-acao]')].map((s) => s.value),
+          tipos: a.analise ? a.analise.regioes.map((g) => g.tipo) : [],
+          tamanho: a.analise ? a.analise.tamanho.map((t) => t.cabe) : [],
+          aplicar: (document.querySelector('#conteudo-corte [data-auto-aplicar]') || {}).textContent || '',
+          receitas: [...document.querySelectorAll('#auto-receita option')].map((o) => o.value),
+          planosTela: f.visualizador.planosNaTela(),
+          passos: f.estado.historico.passos.filter((p) => p.tipo !== 'selecao').map((p) => p.rotulo),
+          receitaDoProjeto: f.estado.projeto && f.estado.projeto.receitaDivisao ? f.estado.projeto.receitaDivisao.nome : null,
+        };
+      });
+      const cabemTodasA = (r) => r.objetos.every((o) => o.medidas[0] <= 252 + 0.01 && o.medidas[1] <= 252 + 0.01 && o.medidas[2] <= 256 + 0.01);
+
+      // perna grande com o "tênis" pintado embaixo: separa o tênis e divide o resto
+      const { cilindro, pintada } = await import('../modelos-recorte.mjs');
+      const pernaGrande = await gravarModeloDeTeste(pintada(cilindro(30, 420, 48, 140), (x, y, z) => (z < 40 ? 2 : 0), 0, 1), 'auto_perna_grande.3mf');
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, pernaGrande);
+      await pagina.click('#conteudo-corte [data-auto-abrir]');
+      await pagina.waitForTimeout(100);
+      await esperarLivreA(pagina);
+      let r = await estadoAuto(pagina);
+      confere(r.ativo && r.tipos.join() === 'macica' && r.itens.join() === 'separar', `análise: o tênis é parte maciça e vai "separar com conector" (${r.tipos.join()} → ${r.itens.join()})`, JSON.stringify(r));
+      confere(r.tamanho.length === 1 && r.tamanho[0] === false, 'análise: a perna não cabe na A1 e vai ser dividida');
+      confere(r.planosTela >= 2, `prévia: ${r.planosTela} planos na peça (o do tênis e os do tamanho)`);
+      confere(/Aplicar tudo \(3 passos\)/.test(r.aplicar), `o botão diz quantos passos ("${r.aplicar.trim()}")`);
+      confere(r.receitas.join('|') === 'Boneco padrão|Só cores|Só caber na A1', 'as 3 receitas prontas na lista', r.receitas.join('|'));
+      await pagina.screenshot({ path: join(RESULTADOS, 'automatico-previa-pc.png') });
+      // "Ver": marca o tênis na peça
+      await pagina.click('#conteudo-corte [data-auto-ver="0"]');
+      await pagina.waitForTimeout(200);
+      const vendo = await pagina.evaluate(() => { const s = window.__fatiador.estado.sel; return s.mascara ? s.mascara.reduce((n, x) => n + (x ? 1 : 0), 0) : 0; });
+      confere(vendo > 50 && await pagina.locator('.auto-item.vendo').count() === 1, `"Ver" marca o tênis na peça (${vendo} triângulos)`);
+      await pagina.click('#conteudo-corte [data-auto-aplicar]');
+      await pagina.waitForTimeout(100);
+      await esperarLivreA(pagina);
+      r = await estadoAuto(pagina);
+      const auto = r.passos.filter((p) => /automático/.test(p));
+      confere(!r.ativo && auto.length === 2 && /arrumar/i.test(r.passos[r.passos.length - 1]), `3 passos no histórico: ${r.passos.slice(-3).join(' · ')}`, JSON.stringify(r.passos));
+      confere(r.objetos.length >= 4 && r.objetos.every((o) => o.fechado), `${r.objetos.length} objetos (tênis, partes e conectores), todos fechados`, JSON.stringify(r.objetos.map((o) => [o.nome, o.fechado])));
+      confere(cabemTodasA(r), 'tudo cabe na mesa da A1', JSON.stringify(r.objetos.map((o) => o.medidas.map(Math.round))));
+      confere(r.objetos.every((o) => o.placa >= 0), `cada objeto numa placa (${r.placas} placas)`);
+      confere(r.receitaDoProjeto === 'Boneco padrão', 'a receita usada vai junto no projeto', String(r.receitaDoProjeto));
+      await pagina.screenshot({ path: join(RESULTADOS, 'automatico-aplicado-pc.png') });
+      // desfazer passo a passo
+      for (let i = 0; i < 3; i++) { await pagina.keyboard.press('Control+z'); await esperarLivreA(pagina); }
+      r = await estadoAuto(pagina);
+      confere(r.objetos.length === 1, 'Ctrl+Z três vezes volta a perna inteira');
+      // Cancelar no meio: para depois do passo que está rodando
+      await pagina.click('#conteudo-corte [data-auto-abrir]');
+      await pagina.waitForTimeout(100);
+      await esperarLivreA(pagina);
+      await pagina.click('#conteudo-corte [data-auto-aplicar]');
+      await pagina.waitForSelector('#progresso-cancelar:not([hidden])', { timeout: 20000 });
+      await pagina.click('#progresso-cancelar');
+      await esperarLivreA(pagina);
+      r = await estadoAuto(pagina);
+      confere(r.passos.filter((p) => /automático/.test(p)).length === 1 && await pagina.locator('#progresso-cancelar:not([hidden])').count() === 0, `"Cancelar" para no fim do passo (${r.passos.length} passos)`, JSON.stringify(r.passos));
+      // receita com nome: muda um ajuste, salva e aparece na lista
+      await pagina.keyboard.press('Control+z');
+      await esperarLivreA(pagina);
+      await pagina.click('#conteudo-corte [data-auto-abrir]');
+      await pagina.waitForTimeout(100);
+      await esperarLivreA(pagina);
+      await pagina.click('#conteudo-corte .auto-ajustes summary');
+      await pagina.selectOption('#auto-conector-macicas', 'ima');
+      await pagina.waitForTimeout(100);
+      await pagina.fill('#auto-nome-receita', 'Boneco com ímã');
+      await pagina.press('#auto-nome-receita', 'Enter');
+      await pagina.waitForTimeout(300);
+      r = await estadoAuto(pagina);
+      const guardada = await pagina.evaluate(async () => (await import('./js/oficina/nucleo/receitas-divisao.js')).lerReceitas());
+      confere(r.receitas.includes('Boneco com ímã') && guardada.lista.some((x) => x.nome === 'Boneco com ímã' && x.conectorMacicas === 'ima') && guardada.escolhida === 'Boneco com ímã', 'receita "Boneco com ímã" salva (armazenamento) e escolhida', JSON.stringify(guardada));
+      await pagina.selectOption('#auto-receita', 'Só caber na A1');
+      await pagina.waitForTimeout(100);
+      r = await estadoAuto(pagina);
+      confere(r.itens.join() === 'pintada' && /2 passos/.test(r.aplicar), `"Só caber na A1": a cor fica pintada (${r.aplicar.trim()})`);
+      await pagina.click('#conteudo-corte [data-auto-sair]');
+      await pagina.waitForTimeout(100);
+      confere(!(await estadoAuto(pagina)).ativo && await pagina.locator('#conteudo-corte [data-auto-abrir]').count() >= 1, '"Cancelar" fecha a prévia');
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+
+      // o smile (3MF do Bambu): os tênis pintados por fora viram camadas incrustadas
+      const smile = join(RAIZ, 'testes', 'modelos', 'boneco_smile_conectores.3mf');
+      if (existsSync(smile)) {
+        const cel = await abrirApp(navegador, base, APARELHOS.s23);
+        await abrirModelo(cel.pagina, smile);
+        const antes = await estadoAuto(cel.pagina);
+        await cel.pagina.evaluate(() => window.__fatiador.automatico.abrir());
+        await esperarLivreA(cel.pagina);
+        r = await estadoAuto(cel.pagina);
+        confere(r.ativo && r.itens.length >= 1 && r.itens.every((x) => x === 'incrustar'), `S23 · smile: ${r.itens.length} cores, todas casquinhas para incrustar`, JSON.stringify(r.tipos));
+        await cel.pagina.waitForTimeout(900); // a folha rola até o painel
+        await cel.pagina.screenshot({ path: join(RESULTADOS, 'automatico-smile-celular.png') });
+        await cel.pagina.tap('#conteudo-corte [data-auto-aplicar]');
+        await cel.pagina.waitForTimeout(100);
+        await esperarLivreA(cel.pagina);
+        r = await estadoAuto(cel.pagina);
+        const partesAntes = antes.objetos.reduce((n, o) => n + o.partes, 0), partesDepois = r.objetos.reduce((n, o) => n + o.partes, 0);
+        confere(partesDepois > partesAntes && /Separar por cor:.*automático/.test(r.passos.find((p) => /automático/.test(p)) || ''), `S23 · smile separado sem ajuste à mão: ${partesAntes} → ${partesDepois} partes`, JSON.stringify(r.passos));
+        confere(cabemTodasA(r) && r.objetos.every((o) => o.placa >= 0), 'S23 · smile: tudo nas placas, cabendo na A1');
+        // 3MF de ida e volta: as camadas continuam partes com o filamento delas
+        const baixadoA = await exportar(cel.pagina, () => cel.pagina.evaluate(() => { window.__fatiador.exportar3mf(); }));
+        const volta = baixadoA && baixadoA.buffer ? await ler3mf(baixadoA.buffer, JSZip) : { objetos: [] };
+        volta.partes = volta.objetos.reduce((n, o) => n + o.partes.length, 0);
+        confere(volta.partes === partesDepois, `3MF ida e volta: ${volta.partes} partes`, String(volta.partes));
+        confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
+        await cel.contexto.close();
+      }
+    }
+
     // ---------------- navegação da câmera (v0.0.9) ----------------
     console.log('\n[navegação da câmera]');
     if (rodar('navegação')) {
