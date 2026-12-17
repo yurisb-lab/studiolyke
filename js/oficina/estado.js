@@ -37,7 +37,7 @@ export const estado = {
       recCompletar: true, recBuracos: true, recPosicao: 'deitada', // recortar pela cor
       recLinha: 'alisar', recFaixa: 1.5, // linha do corte (1.11c3)
       // separar por cor (incrustação)
-      incProfundidade: 1, incDirecao: 'normais', incBorda: 0, incSuavizar: 0, incJuntar: [], incCompletar: true,
+      incProfundidade: 1, incDirecao: 'normais', incBorda: 0, incSuavizar: 0, incJuntar: [], incCompletar: true, incFilamento: 0,
     },
   },
   ocultos: new Set(), // peças escondidas (só na tela; continuam no 3MF)

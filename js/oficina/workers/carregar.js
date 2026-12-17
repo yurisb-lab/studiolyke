@@ -519,10 +519,11 @@ async function exportar(id, { malha, miniatura, conferir = 0 }) {
   avisar(id, 'Gravando o 3MF…', 0);
   let r;
   try {
-    const { gravar3mf, precisaListaDeFilamentos } = await import('../../base/io/3mf-gravar.js');
+    const { gravar3mf, precisaConfiguracaoDaA1 } = await import('../../base/io/3mf-gravar.js');
     let modeloProjeto = null;
-    if (precisaListaDeFilamentos(malha)) {
-      // a configuração do projeto do Yuri (A1): para GLB/OBJ/STL pintados com filamentos novos
+    if (precisaConfiguracaoDaA1(malha)) {
+      // a configuração do projeto do Yuri (A1): para modelos que não vieram de um 3MF do
+      // Bambu (STL, OBJ, GLB, placa de teste…) e para os pintados com filamentos novos
       const resp = await fetch(new URL('../../../assets/presets/projeto-a1.json', import.meta.url));
       if (resp.ok) modeloProjeto = await resp.json();
     }

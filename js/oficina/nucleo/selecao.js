@@ -16,7 +16,7 @@
 // Tudo cresce por vizinhança na superfície (triângulos que dividem uma aresta);
 // nunca atravessa o modelo. "Só faces visíveis" usa a profundidade da tela.
 
-import { todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
+import { todasAsPartes, filamentoDaParte, rotuloFilamento, corDoFilamento } from '../../base/projeto.js';
 import { corSimples, parteEspelhada } from '../../base/pintura.js';
 import { analisar, pedacos, ESTADO_MAXIMO } from '../../base/io/pintura-bambu.js';
 import { ArrayCrescente } from '../../base/malha.js';
@@ -432,6 +432,34 @@ export function areasPorCor(malha, ctx, sel) {
     }
   }
   return areas;
+}
+
+/**
+ * A seleção é só da cor da própria peça? (até 2% de outra cor na borda não conta,
+ * como no separar.) Devolve os filamentos das peças tocadas, ou null.
+ */
+export function soCorDoCorpo(m, ctx, mascara, areas = areasPorCor(m, ctx, mascara)) {
+  const partes = todasAsPartes(m);
+  const tocadas = new Set();
+  for (let t = 0; t < mascara.length; t++) if (mascara[t]) tocadas.add(ctx.parteDe[t]);
+  const corpo = new Set();
+  for (const k of tocadas) if (partes[k]) corpo.add(filamentoDaParte(partes[k].parte, partes[k].objeto));
+  let total = 0, outras = 0;
+  for (let e = 1; e < areas.length; e++) {
+    total += areas[e];
+    if (!corpo.has(e)) outras += areas[e];
+  }
+  return total > 0 && outras <= total * 0.02 ? corpo : null;
+}
+
+/** Filamentos que a camada pode usar: os do projeto (ou os 4 da A1), menos os da peça. */
+export function filamentosParaCamada(m, corpo) {
+  const n = m.filamentos && m.filamentos.length ? m.filamentos.length : 4;
+  const r = [];
+  for (let f = 1; f <= Math.max(n, 2); f++) {
+    if (!corpo.has(f)) r.push({ n: f, rotulo: rotuloFilamento(m, f), cor: corDoFilamento(m, f) });
+  }
+  return r;
 }
 
 /**

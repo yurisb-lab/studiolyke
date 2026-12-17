@@ -226,3 +226,39 @@ test('placa de teste: 5 rasgos e 5 furos de 0,10 a 0,30 mm, números, biscoito e
   assert.equal(m2.indices.length, m.indices.length);
   assert.throws(() => criarPlacaDeFolga({ folgas: [0.175] }), /centésimos/);
 });
+
+test('placa de teste exportada leva a configuração da A1 (o Bambu não abre "só a geometria"); 3MF do Bambu fica com a dele', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { criarPlacaDeFolga } = await import('../../js/oficina/ops/placa-folga.js');
+  const { gravar3mf, precisaConfiguracaoDaA1, temConfiguracaoDoProjeto } = await import('../../js/base/io/3mf-gravar.js');
+  const { ler3mf } = await import('../../js/base/io/3mf.js');
+  const JSZip = (await import('jszip')).default;
+  const modeloProjeto = JSON.parse(readFileSync(new URL('../../assets/presets/projeto-a1.json', import.meta.url), 'utf8'));
+  // como no app: a placa é montada, gravada, aberta e depois exportada (com o worker pedindo a A1)
+  const { malha } = criarPlacaDeFolga({ nome: 'Multifila' });
+  const aberta = await ler3mf(new Uint8Array(await new Blob((await gravar3mf(malha)).pedacos).arrayBuffer()), JSZip);
+  assert.equal(temConfiguracaoDoProjeto(aberta), false);
+  assert.equal(precisaConfiguracaoDaA1(aberta), true);
+  const bytes = new Uint8Array(await new Blob((await gravar3mf(aberta, { modeloProjeto })).pedacos).arrayBuffer());
+  const zip = await JSZip.loadAsync(bytes);
+  const arq = zip.file('Metadata/project_settings.config');
+  assert.ok(arq, 'a configuração do projeto vai no 3MF');
+  const cfg = JSON.parse(await arq.async('string'));
+  assert.equal(cfg.printer_model, 'Bambu Lab A1');
+  assert.deepEqual(cfg.printable_area, ['0x0', '256x0', '256x256', '0x256']);
+  assert.match(await zip.file('[Content_Types].xml').async('string'), /Extension="config"/);
+  // as peças continuam na placa 1, dentro da mesa
+  const volta = await ler3mf(bytes, JSZip);
+  assert.equal(volta.placas.length, 1);
+  assert.deepEqual(volta.placas[0].objetos, [0, 1, 2]);
+  assert.equal(temConfiguracaoDoProjeto(volta), true);
+  assert.equal(precisaConfiguracaoDaA1(volta), false, 'reaberto, já tem a dele');
+  // 3MF que veio do Bambu: fica com a configuração original (a da A1 não entra no lugar)
+  const smile = new URL('../modelos/boneco_smile_conectores.3mf', import.meta.url);
+  const original = readFileSync(smile);
+  const m = await ler3mf(original, JSZip);
+  assert.equal(precisaConfiguracaoDaA1(m), false);
+  const z2 = await JSZip.loadAsync(new Uint8Array(await new Blob((await gravar3mf(m, { modeloProjeto })).pedacos).arrayBuffer()));
+  const z0 = await JSZip.loadAsync(original);
+  assert.equal(await z2.file('Metadata/project_settings.config').async('string'), await z0.file('Metadata/project_settings.config').async('string'));
+});

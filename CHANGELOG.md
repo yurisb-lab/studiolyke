@@ -1,5 +1,11 @@
 # Mudanças
 
+## v0.1.28 — Correção: 3MF com a configuração da A1 e filamento da camada (17/12/2026)
+
+- **3MF que abre inteiro no Bambu Studio.** A placa de teste de folga (e qualquer modelo que não veio de um 3MF do Bambu: STL, OBJ, GLB, peças feitas no app) era exportada **sem a configuração do projeto**. O Bambu Studio dizia que o arquivo era "de uma versão antiga", carregava só a geometria e deixava as peças **fora da placa**. Agora o 3MF sai com a configuração da A1 (a mesma do Balcão: impressora, bico 0,4, filamentos). Um 3MF que veio do Bambu continua com a configuração dele.
+- **Separar uma região da cor da própria peça** (o sorriso branco no corpo branco): antes a camada ia sozinha para o filamento 1 (o preto). Agora o app **pergunta em qual filamento a camada vai**, com a bolinha de cada cor; o histórico mostra "camada no filamento N" e dá para trocar editando o passo.
+- Novos modelos de referência enviados pelo Yuri: chaveiro de 2 cores (`Name_Keychain_Font_Basic(2).3mf`), figura com peças separadas (`Minecraft_Bee_All_Parts_Bambu_Studio.3mf`) e o smile azul e branco (`boneco_smile_azul_branco.3mf`).
+
 ## v0.1.27 — Etapa 2.5c: tala (17/12/2026)
 
 - No corte, novo interruptor **Tala por fora**: uma **plaquinha solta colada por fora, atravessando a emenda**, metade em cada parte. É para **peças finas ou estreitas**, onde o biscoito, o pino ou o ímã não cabem. Pode ir junto com o conector.

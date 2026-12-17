@@ -10,7 +10,7 @@ import { executar } from '../tarefas.js';
 import { avisar } from '../../base/ui/paineis.js';
 import { estado, visualizador } from '../estado.js';
 import { mostrarProgresso, esconderProgresso } from './abrir.js';
-import { aparencia, mostrarModelo, telaParaMostrar, temPintura, nomeDaParte, atualizarBotoes } from './exportar.js';
+import { aparencia, mostrarModelo, telaParaMostrar, temPintura, nomeDaParte, atualizarBotoes, escolherFilamento } from './exportar.js';
 import { depoisDeMudar } from './historico.js';
 import { contextoSelecao, mostrarDestaque } from './selecao.js';
 import { OPS_DE_CONSERTO, limiteConferir, definirDiagnostico, invalidarConserto, mostrarMarcasDoConserto, sairDaPrevia } from './consertar.js';
@@ -222,6 +222,17 @@ export async function incrustarSelecao(todas = false) {
     const pintarAntes = precisaPintarAntes(m, mascara);
     params.nome = `${pintarAntes ? nomeDaCorSuave(mascara) : `a cor ${F || '?'}`} de ${nomeDaParte(ctx.parteDe[primeiro])}`;
     if (pintarAntes) params.pintar = { filamento: Number(o.pintFilamento) || 0 };
+    else {
+      // a cor marcada é a da própria peça (o sorriso branco no corpo branco): a camada
+      // precisa de outro filamento, e quem escolhe é o Yuri (antes ia sozinha para o 1)
+      const corpo = sel.soCorDoCorpo(m, ctx, mascara, areas);
+      if (corpo) {
+        const n = await perguntarFilamentoDaCamada(m, corpo, F);
+        if (!n) return null;
+        params.filamento = n;
+        o.incFilamento = n;
+      }
+    }
   }
   const r = await executarPesada('incrustar', params, todas ? 'Separando todas as cores…' : 'Separando por cor…');
   if (!r) return null;
@@ -236,6 +247,17 @@ export async function incrustarSelecao(todas = false) {
   avisar(`Separado em ${segundos(r.segundos)} s: ${n === 1 ? 'camada' : `${n} camadas`} ${lista}, com ${profundidadeTexto(params.profundidade)} de profundidade. Ctrl+Z desfaz.`, 'ok', 9000);
   for (const a of info.avisos || []) avisar(a, 'aviso', 12000);
   return info;
+}
+
+async function perguntarFilamentoDaCamada(m, corpo, F) {
+  const opcoes = sel.filamentosParaCamada(m, corpo);
+  if (opcoes.length === 1) return opcoes[0].n;
+  const anterior = Number(estado.sel.opcoes.incFilamento) || 0;
+  return escolherFilamento(
+    `A região marcada é da mesma cor da peça (filamento ${rotuloFilamento(m, F || [...corpo][0])}). Para virar camada, ela precisa de outra cor: em qual filamento a camada vai?`,
+    opcoes,
+    { titulo: 'Filamento da camada', marcado: opcoes.some((x) => x.n === anterior) ? anterior : 0 },
+  );
 }
 
 export const segundos = (s) => s.toLocaleString('pt-BR', { maximumFractionDigits: 1 });

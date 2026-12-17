@@ -263,6 +263,38 @@ export function confirmar(texto, botao, { titulo = 'Confirmar', nao = 'Cancelar'
   });
 }
 
+/**
+ * Pergunta um filamento numa lista de botões com a bolinha da cor.
+ * opcoes: [{ n, rotulo, cor }]. Devolve o n escolhido ou null (cancelou).
+ */
+export function escolherFilamento(texto, opcoes, { titulo = 'Escolha o filamento', marcado = 0 } = {}) {
+  const dialogo = $('dialogo-filamento');
+  $('filamento-titulo').textContent = titulo;
+  $('filamento-texto').textContent = texto;
+  const lista = $('filamento-opcoes');
+  lista.replaceChildren();
+  return new Promise((resolver) => {
+    const responder = (v) => { dialogo.close(); resolver(v); };
+    for (const o of opcoes) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `chip-cor${o.n === marcado ? ' ativo' : ''}`;
+      b.dataset.filamento = String(o.n);
+      const bolinha = document.createElement('span');
+      bolinha.className = 'bolinha';
+      bolinha.style.background = o.cor;
+      b.append(bolinha, document.createTextNode(o.rotulo));
+      b.onclick = () => responder(o.n);
+      lista.append(b);
+    }
+    $('filamento-cancelar').onclick = () => responder(null);
+    dialogo.oncancel = (e) => { e.preventDefault(); responder(null); };
+    dialogo.showModal();
+    const foco = lista.querySelector('.ativo') || lista.firstElementChild;
+    if (foco) foco.focus();
+  });
+}
+
 export function mudarFilamento(io, ip, n) {
   const m = estado.malha;
   if (!m || estado.ocupado) return;

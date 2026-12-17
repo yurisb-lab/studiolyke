@@ -1651,6 +1651,29 @@ async function principal() {
       await conferirXml(pagina, baixado.buffer, 'incrustacao');
       const volta = await ler3mf(baixado.buffer, JSZip);
       confere(volta.objetos.length === 1 && volta.objetos[0].partes.map((p) => p.extrusora).join() === '4,2,3,2', `3MF exportado com as partes de cada cor (${baixado.nome})`);
+      // região da cor da própria peça (branca no corpo branco): pergunta o filamento da camada (v0.1.28)
+      await pagina.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, P = m.posicoes, I = m.indices;
+        const corpo = m.objetos[0].partes[0];
+        const centro = (t) => [0, 1, 2].map((e) => (P[I[t * 3] * 3 + e] + P[I[t * 3 + 1] * 3 + e] + P[I[t * 3 + 2] * 3 + e]) / 3);
+        let topo = corpo.primeiroTriangulo;
+        for (let t = corpo.primeiroTriangulo; t < corpo.primeiroTriangulo + corpo.numTriangulos; t++) if (centro(t)[2] > centro(topo)[2]) topo = t;
+        const c0 = centro(topo);
+        const mask = new Uint8Array(I.length / 3);
+        for (let t = corpo.primeiroTriangulo; t < corpo.primeiroTriangulo + corpo.numTriangulos; t++) {
+          const c = centro(t);
+          if (Math.hypot(c[0] - c0[0], c[1] - c0[1], c[2] - c0[2]) < 3) mask[t] = 255;
+        }
+        f.estado.sel.mascara = mask;
+        f.incrustarSelecao();
+      });
+      await pagina.waitForSelector('#dialogo-filamento[open]', { timeout: 10000 });
+      const opcoesFil = await pagina.$$eval('#filamento-opcoes [data-filamento]', (bs) => bs.map((b) => b.dataset.filamento).join());
+      confere(!opcoesFil.split(',').includes('4') && opcoesFil.includes('3'), `cor da própria peça: pergunta o filamento da camada (opções ${opcoesFil}, sem o 4 da peça)`);
+      await pagina.click('#filamento-opcoes [data-filamento="3"]');
+      await esperarLivre(pagina);
+      r = await resumo(pagina);
+      confere(r.partes === '4,3,2,3,2' && r.fechadas.every(Boolean) && /camada no filamento 3/.test(r.rotulos.at(-1)), 'a camada vai para o filamento escolhido (3) e o histórico diz qual', JSON.stringify([r.partes, r.rotulos.at(-1)]));
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
       await contexto.close();
 
@@ -2373,6 +2396,10 @@ async function principal() {
       // a placa exporta como um 3MF normal
       const arqPlaca = await exportar(pagina, () => pagina.keyboard.press('Control+e'));
       confere(/Placa_de_teste_de_folga_Voolt3D.*\.3mf$/.test(arqPlaca.nome) && arqPlaca.buffer.length > 1000, `exporta a placa (${arqPlaca.nome})`);
+      // com a configuração da A1: sem ela o Bambu abre "só a geometria" e deixa as peças fora da placa (v0.1.28)
+      const zipPlaca = await JSZip.loadAsync(arqPlaca.buffer);
+      const cfgPlaca = zipPlaca.file('Metadata/project_settings.config') ? JSON.parse(await zipPlaca.file('Metadata/project_settings.config').async('string')) : null;
+      confere(cfgPlaca && cfgPlaca.printer_model === 'Bambu Lab A1', 'a placa exportada leva a configuração da A1 (o Bambu abre o projeto inteiro, com as peças na placa)', cfgPlaca ? cfgPlaca.printer_model : 'sem configuração');
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
       await contexto.close();
 

@@ -88,6 +88,7 @@ export const FICHAS = {
       if (o.borda) extras.push(`borda ${o.borda > 0 ? '+' : ''}${mmTexto(o.borda)} mm`);
       if (o.suavizar) extras.push(`suavizada ${NOMES_SUAVIZAR[o.suavizar]}`);
       if (o.juntar.length) extras.push(`junto com ${o.juntar.join(', ')}`);
+      if (o.filamento && !p.todas) extras.push(`camada no filamento ${o.filamento}`);
       return `Separar por cor: ${onde}, ${mmTexto(o.profundidade)} mm${extras.length ? ` (${extras.join(', ')})` : ''}`;
     },
     carregar: () => import('./ops/incrustar.js').then((m) => m.incrustar),
