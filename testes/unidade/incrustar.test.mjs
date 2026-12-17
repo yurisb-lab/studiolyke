@@ -271,6 +271,32 @@ test('seleção na cor do próprio corpo (peça sem pintura): a camada vai para 
   assert.ok(Math.abs(r.camadas[0].volume - 0.5 * 48 * 100 * Math.sin((2 * Math.PI) / 48)) < 1e-6, "disco de 1 mm");
 });
 
+test('seleção na cor da peça (o sorriso branco no corpo branco): o app sabe que precisa perguntar o filamento, e o rótulo diz qual foi', () => {
+  // peça branca (filamento 1), sem pintura, num projeto de 3 filamentos
+  const m = pintada(cilindro(10, 4, 48, 4), (x, y, z) => (z > 3.99 && x > 0 ? 2 : 0), 0, 1);
+  const ctx = S.criarContexto(m);
+  const nTri = m.indices.length / 3;
+  const zMedio = (t) => [0, 1, 2].reduce((z, q) => z + m.posicoes[m.indices[t * 3 + q] * 3 + 2], 0) / 3;
+  const xMedio = (t) => [0, 1, 2].reduce((x, q) => x + m.posicoes[m.indices[t * 3 + q] * 3], 0) / 3;
+  // só o lado de baixo (branco, como a peça): precisa de outro filamento
+  const branca = new Uint8Array(nTri);
+  for (let t = 0; t < nTri; t++) if (zMedio(t) < 0.01) branca[t] = 255;
+  const corpo = S.soCorDoCorpo(m, ctx, branca);
+  assert.deepEqual([...corpo], [1]);
+  assert.deepEqual(S.filamentosParaCamada(m, corpo).map((f) => [f.n, f.cor]), [[2, '#1B2A6B'], [3, '#1A1A1A']]);
+  // a parte pintada de azul (cor 2) por cima: já tem a cor dela, não pergunta
+  const azul = new Uint8Array(nTri);
+  for (let t = 0; t < nTri; t++) if (zMedio(t) > 3.99 && xMedio(t) > 1) azul[t] = 255;
+  assert.equal(S.soCorDoCorpo(m, ctx, azul), null);
+  // modelo sem lista de filamentos (STL): os 4 da A1, menos o da peça
+  const stl = pintada(cilindro(10, 4, 48, 4), () => 0, 0, 1);
+  stl.filamentos = null;
+  assert.deepEqual(S.filamentosParaCamada(stl, new Set([1])).map((f) => f.n), [2, 3, 4]);
+  // a receita guarda o filamento escolhido e o histórico mostra
+  assert.match(incrustar.rotulo({ nome: 'a cor 4 de Boneco Smile › BRANCO', filamento: 2 }), /a cor 4 de Boneco Smile › BRANCO, 1 mm \(camada no filamento 2\)/);
+  assert.doesNotMatch(incrustar.rotulo({ nome: 'o olho' }), /camada no filamento/);
+});
+
 test('mensagens claras: sem cor para separar, peça toda da cor', () => {
   const lisa = pintada(cilindro(), () => 0);
   assert.throws(() => incrustarMalha(lisa, null, {}), /não tem pintura/);

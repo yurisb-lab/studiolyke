@@ -31,3 +31,9 @@ Modelo do Tripo que passou pelo Fatiador e foi salvo no Bambu Studio 02.09.02.62
 - cada objeto guardado num arquivo próprio em `3D/Objects/` (jeito do Bambu 02.09).
 
 Serve para conferir abrir e exportar um modelo bem pesado no perfil do PC de 4 GB (abre em ~4,5 s com ~300 MB) e a ida e volta com 6 filamentos e 7 placas. Na volta, 2 dos 1,08 milhão de pontos mudam na última casa do número que o Bambu lê (menos de 0,00001 mm), por causa de uma matriz de rotação de ~1e-18 numa das peças; o teste aceita só isso.
+
+## Enviados pelo Yuri em 17/12/2026
+
+- `boneco_smile_azul_branco.3mf`: o smile em 2 partes (AZUL no filamento 2, BRANCO no 4), sem pintura, 1,9 milhão de triângulos. O sorriso e os olhos são da parte branca: separar o sorriso pede um filamento para a camada (v0.1.28).
+- `Name_Keychain_Font_Basic(2).3mf`: chaveiro de 2 cores (vermelho e branco) com pintura fina do Bambu.
+- `Minecraft_Bee_All_Parts_Bambu_Studio.3mf`: figura com peças separadas (corpo, cabeça, olhos, antenas, asas…) em 5 filamentos, perfil da X1C.

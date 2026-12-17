@@ -25,6 +25,22 @@ export function precisaListaDeFilamentos(malha) {
   return !!(malha.filamentos && malha.filamentos.some((f) => f && f.novo));
 }
 
+/** O modelo trouxe a configuração do projeto do Bambu (veio de um 3MF do Bambu)? */
+export function temConfiguracaoDoProjeto(malha) {
+  const extras = (malha.arquivo3mf && malha.arquivo3mf.extras) || [];
+  return extras.some((e) => e.caminho === CONFIG_PROJETO);
+}
+
+/**
+ * A exportação precisa da configuração da A1 (assets/presets/projeto-a1.json)?
+ * Sim quando a pintura ganhou filamento novo e quando o modelo não trouxe a dele
+ * (STL, OBJ, GLB, placa de teste, modelo feito no app): sem ela, o Bambu Studio diz
+ * que o 3MF é "de uma versão antiga", carrega só a geometria e deixa as peças fora da placa.
+ */
+export function precisaConfiguracaoDaA1(malha) {
+  return precisaListaDeFilamentos(malha) || !temConfiguracaoDoProjeto(malha);
+}
+
 const NS_3MF = 'http://schemas.microsoft.com/3dmanufacturing/core/2015/02';
 const NS_BAMBU = 'http://schemas.bambulab.com/package/2021';
 const TIPO_MODELO = 'http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel';
@@ -60,13 +76,14 @@ export async function gravar3mf(malha, { miniatura = null, aoProgresso = null, m
     guardados.set(e.caminho, e.bytes);
   }
   if (miniatura && !guardados.has('Metadata/plate_1.png')) guardados.set('Metadata/plate_1.png', miniatura);
-  // filamentos novos (cor de modelo colorido virou pintura): a lista do projeto acompanha
-  if (precisaListaDeFilamentos(malha)) {
+  // filamentos novos (cor de modelo colorido virou pintura): a lista do projeto acompanha.
+  // Modelo sem configuração do Bambu: vai a da A1 (senão o Bambu abre só a geometria).
+  if (precisaListaDeFilamentos(malha) || (!guardados.has(CONFIG_PROJETO) && modeloProjeto)) {
     let cfg = null;
     try {
       cfg = guardados.has(CONFIG_PROJETO) ? JSON.parse(new TextDecoder().decode(guardados.get(CONFIG_PROJETO))) : modeloProjeto;
     } catch { cfg = modeloProjeto; }
-    if (cfg) guardados.set(CONFIG_PROJETO, new TextEncoder().encode(JSON.stringify(ajustarFilamentos(cfg, malha.filamentos), null, 4)));
+    if (cfg) guardados.set(CONFIG_PROJETO, new TextEncoder().encode(JSON.stringify(ajustarFilamentos(cfg, malha.filamentos || []), null, 4)));
   }
 
   const zip = new GravadorZip();
