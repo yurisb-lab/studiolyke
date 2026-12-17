@@ -10,7 +10,7 @@ import { contextoSelecao, renderizarPainelSelecao } from './selecao.js';
 import { segundos, executarPesada } from './recortar.js';
 import { ligarModoPecas } from './pecas.js';
 import { ocultosNaMalha, ligarMedida } from './organizar.js';
-import { BISCOITO_PADRAO } from '../padroes.js';
+import { BISCOITO_PADRAO, TALA_PADRAO } from '../padroes.js';
 import { dadosDaFolga, perfilDoCorte, ligarFolga } from './folga.js';
 import { transferiveis } from '../../base/malha.js';
 import { executar } from '../tarefas.js';
@@ -299,7 +299,9 @@ export async function cortarAgora() {
     ...(conector === 'ima' ? { ima: { diametro: o.imaDiametro, altura: o.imaAltura, quantos: o.imaQuantos === 'auto' ? 'auto' : Number(o.imaQuantos), folga } } : {}),
     // emenda com perfil (2.5b): degrau ou rabo de andorinha, sem conector
     ...(emenda ? { emenda: { tipo: emenda, altura: o.emendaAltura === 'auto' ? 'auto' : Number(o.emendaAltura), giro: o.emendaGiro === 90 ? 90 : 0, folga } } : {}),
-    ...(pf && (emenda || conector !== 'nenhum') ? { perfil: pf.perfil.id } : {}),
+    // tala por fora (2.5c), com a emenda reta
+    ...(!emenda && o.tala ? { tala: { espessura: TALA_PADRAO.espessura, folga } } : {}),
+    ...(pf && (emenda || conector !== 'nenhum' || o.tala) ? { perfil: pf.perfil.id } : {}),
     // "separar isto" (2.3b): só o contorno da parte marcada
     ...(c.limite && c.soContorno && planos.length === 1 && c.objeto != null ? { limite: { ponto: [...c.limite.ponto], lado: c.limite.lado || 1 } } : {}),
     nome: c.objeto == null ? onde : `${m.objetos[c.objeto].nome} ${onde}`,
@@ -316,6 +318,7 @@ export async function cortarAgora() {
   if (info.biscoitos) soltos.push(`${info.biscoitos} biscoito${info.biscoitos === 1 ? '' : 's'}`);
   if (info.pinos) soltos.push(`${info.pinos} pino${info.pinos === 1 ? '' : 's'}`);
   if (info.imas) soltos.push(`${info.imas} par${info.imas === 1 ? '' : 'es'} de furos de ímã`);
+  if (info.talas) soltos.push(`${info.talas} tala${info.talas === 1 ? '' : 's'}`);
   let pinos = soltos.length ? ` e ${soltos.join(' e ')}` : '';
   if (info.perfis) pinos = ` com ${params.emenda.tipo === 'andorinha' ? 'rabo de andorinha' : 'degrau'}${pinos}`;
   if (params.caber) {
@@ -485,6 +488,7 @@ export function ligarCorte() {
     else if (id === 'corte-so-contorno') mudarSoContorno(e.target.checked);
     else if (id === 'corte-so-deitadas') { mudarOpcaoCorte({ soDeitadas: e.target.checked }); replanejarSeAtiva(); }
     else if (id === 'corte-gravar-numeros') mudarOpcaoCorte({ gravarNumeros: e.target.checked });
+    else if (id === 'corte-tala') mudarOpcaoCorte({ tala: e.target.checked });
     else if (id === 'corte-objeto') {
       c.objeto = v === '' ? null : Number(v);
       c.sugestoes = null; c.marcadas = []; c.limite = null; c.separar = null; c.divisao = null;

@@ -5,6 +5,9 @@
 // 2.5b degrau e rabo de andorinha: o corte com perfil (manifold-3d) fecha, os volumes
 // batem com o perfil e a folga, a pintura continua, as partes deitam sem o encaixe
 // pendurado, peça estreita corta reto (avisa), receita, rótulo e 3MF ida e volta.
+// 2.5c tala: rebaixo nas duas partes (lado de trás, folga, cola), peça solta deitada,
+// por cima quando a parede é fina (avisa), longe dos conectores, sem lado reto (avisa),
+// pintura, receita, rótulo, tamanho depois do corte e 3MF ida e volta.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
@@ -405,4 +408,113 @@ test('rabo de andorinha numa esfera: a parte do encaixe deita pela face cortada 
     if ([0, 1, 2].every((q) => Math.abs(p[idx[t * 3 + q] * 3 + 2]) < 1e-6)) naMesa++;
   }
   assert.ok(naMesa > 2, 'face cortada na mesa');
+});
+
+// ---------- 2.5c tala ----------
+
+const TALA = { espessura: 2, folga: FOLGA };
+const caixaDe = (m, o) => {
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let t = o.primeiroTriangulo * 3; t < (o.primeiroTriangulo + o.numTriangulos) * 3; t++) {
+    const v = m.indices[t] * 3;
+    for (let e = 0; e < 3; e++) { lo[e] = Math.min(lo[e], m.posicoes[v + e]); hi[e] = Math.max(hi[e], m.posicoes[v + e]); }
+  }
+  return { lo, hi, tam: [0, 1, 2].map((e) => hi[e] - lo[e]) };
+};
+
+test('tala: placa fina sem lugar para biscoito ganha tala rebaixada no lado de trás; volumes; peça solta deitada', () => {
+  const m = malhaDe(caixa(80, 4, 40, [-40, -2, 0]), 'Placa');
+  const r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 20], normal: [0, 0, 1] }], posicao: 'no-lugar', biscoito: {}, tala: TALA });
+  assert.equal(r.biscoitos, 0);
+  assert.equal(r.talas, 1);
+  assert.ok(r.avisos.some((a) => /Não coube nenhum biscoito.*A emenda fica com a tala/.test(a)), r.avisos.join(' | '));
+  assert.deepEqual(m.objetos.map((o) => o.nome), ['Placa · parte 1', 'Placa · parte 2', 'Tala 30 × 30 × 2 mm']);
+  const [t] = r.painel.talas;
+  assert.ok(t.rebaixada);
+  conferirFechada(m);
+  // rebaixo: (30 + 2 folgas) × (15 + folga) × (2 + 0,1 de cola) em cada parte, no lado +Y
+  const rebaixo = (30 + 2 * FOLGA) * (15 + FOLGA) * 2.1;
+  for (const o of m.objetos.slice(0, 2)) {
+    const v = volumeObjeto(m, o);
+    assert.ok(Math.abs(v - (80 * 4 * 20 - rebaixo)) < 1e-3, `${o.nome}: ${v} = metade − rebaixo`);
+    const c = caixaDe(m, o);
+    assert.ok(Math.abs(c.lo[1] + 2) < 1e-9 && Math.abs(c.hi[1] - 2) < 1e-9, 'a frente (−Y) fica inteira');
+  }
+  // fundo do rebaixo a 2,1 mm da face de trás
+  let fundo = 0;
+  for (let i = 0; i < m.posicoes.length; i += 3) if (Math.abs(m.posicoes[i + 1] - (2 - 2.1)) < 1e-6) fundo++;
+  assert.ok(fundo >= 8, 'fundo do rebaixo em y = −0,1');
+  const tala = m.objetos[2];
+  assert.ok(Math.abs(volumeObjeto(m, tala) - 30 * 30 * 2) < 1e-6);
+  assert.deepEqual(caixaDe(m, tala).tam.map((x) => +x.toFixed(6)), [30, 30, 2], 'deitada (2 mm de altura)');
+});
+
+test('tala: por cima (sem rebaixo) quando a parede ficaria fina; nada quando não há lado reto; longe dos conectores', () => {
+  let m = malhaDe(caixa(80, 2.5, 40, [-40, -1.25, 0]), 'Fina');
+  let r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 20], normal: [0, 0, 1] }], posicao: 'deitada', tala: TALA });
+  assert.equal(r.talas, 1);
+  assert.equal(r.painel.talas[0].rebaixada, false);
+  assert.ok(r.avisos.some((a) => /"Fina" a tala fica por cima \(sem rebaixo\)/.test(a)), r.avisos.join(' | '));
+  for (const o of m.objetos.slice(0, 2)) assert.ok(Math.abs(volumeObjeto(m, o) - 80 * 2.5 * 20) < 1e-6, 'sem rebaixo');
+  conferirFechada(m);
+  // cilindro fino: sem lado reto
+  m = malhaDe(cilindro(6, 40));
+  r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 20.2], normal: [0, 0, 1] }], posicao: 'deitada', tala: TALA });
+  assert.equal(r.talas, 0);
+  assert.ok(r.avisos.some((a) => /não achei um lado reto e plano para a tala/.test(a)), r.avisos.join(' | '));
+  conferirFechada(m);
+  // bloco com biscoito: a tala não encosta no rasgo (o volume tirado a mais é só o rebaixo)
+  const a = malhaDe(caixa(60, 24, 30, [-30, -12, 0])), b = malhaDe(caixa(60, 24, 30, [-30, -12, 0]));
+  const p = { planos: [{ origem: [0, 0, 15], normal: [0, 0, 1] }], posicao: 'no-lugar', biscoito: {} };
+  cortarComPlanos(a, p);
+  r = cortarComPlanos(b, { ...p, tala: TALA });
+  assert.equal(r.biscoitos, 1);
+  assert.ok(r.painel.talas[0].rebaixada);
+  conferirFechada(b);
+  assert.equal(r.painel.talas[0].C, 24, 'cada parte tem 15 mm: a tala vai até 1,5 mm da ponta (12 de cada lado)');
+  const rebaixo = (30 + 2 * FOLGA) * (12 + FOLGA) * 2.1;
+  for (let i = 0; i < 2; i++) assert.ok(Math.abs(volumeObjeto(a, a.objetos[i]) - volumeObjeto(b, b.objetos[i]) - rebaixo) < 1e-3, `parte ${i + 1}: só o rebaixo a mais (${volumeObjeto(a, a.objetos[i])} − ${volumeObjeto(b, b.objetos[i])} = ${volumeObjeto(a, a.objetos[i]) - volumeObjeto(b, b.objetos[i])}, rebaixo ${rebaixo}) ${JSON.stringify(r.painel.talas)}`);
+});
+
+test('tala: a pintura continua (o rebaixo tira só a faixa da boca; o fundo fica na cor da peça)', () => {
+  // atrás (+Y) pintado de azul acima de z = 22 (pintura fina)
+  const corDe = (x, y, z) => (y > 1.9 && z > 22 + Math.sin(x / 3) ? 2 : 0);
+  const m = pintada(caixa(80, 4, 40, [-40, -2, 0]), corDe, 4);
+  const a0 = areasDoObjeto(m, m.objetos[0]);
+  const r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 20], normal: [0, 0, 1] }], posicao: 'no-lugar', tala: TALA });
+  assert.ok(r.painel.talas[0].rebaixada);
+  conferirFechada(m);
+  const a1 = {};
+  for (const o of m.objetos.slice(0, 2)) for (const [k, a] of Object.entries(areasDoObjeto(m, o))) a1[k] = (a1[k] || 0) + a;
+  const boca = (30 + 2 * FOLGA) * (15 + FOLGA);
+  assert.ok(a1[2] < a0[2] && a0[2] - a1[2] <= boca + 1e-6, `azul ${a1[2]} de ${a0[2]} (some no máximo a boca de cima, ${boca})`);
+  assert.ok(a1[2] > a0[2] - boca - 1e-6 && a1[2] > 1, 'o resto do azul continua');
+});
+
+test('tala: receita refaz igual, rótulo, folga, "tem conector", tamanho depois do corte, 3MF ida e volta', async () => {
+  const params = { planos: [{ origem: [0, 0, 20], normal: [0, 0, 1] }], objetos: null, posicao: 'deitada', biscoito: { folga: 0.2 }, pino: null, tala: { espessura: 2, folga: 0.2 }, nome: 'Z = 20 mm' };
+  const nova = () => malhaDe(caixa(80, 4, 40, [-40, -2, 0]), 'Placa');
+  const a = nova(), b = nova();
+  const ra = operacao('cortar').aplicar(a, params);
+  const { falhas } = aplicarReceitas(b, [{ tipo: 'cortar', params }]);
+  assert.deepEqual(falhas, []);
+  assert.equal(ra.info.talas, 1);
+  assert.deepEqual([...a.indices], [...b.indices]);
+  assert.deepEqual([...a.posicoes], [...b.posicoes]);
+  assert.match(cortar.rotulo(params), /, com biscoito e tala, folga 0,20 mm/);
+  assert.match(cortar.rotulo({ planos: params.planos, nome: 'x', tala: TALA }), /^Cortar x, com tala$/);
+  assert.equal(E.folgaDaReceita({ tala: { folga: 0.25 } }), 0.25);
+  assert.equal(E.receitaComFolga(params, 0.1).tala.folga, 0.1);
+  assert.equal(E.corteTemConector({ planos: params.planos, tala: TALA }), true);
+  conferirFechada(a);
+  const v = await idaEVolta(a);
+  assert.deepEqual(v.objetos.map((o) => o.nome), a.objetos.map((o) => o.nome));
+  conferirFechada(v);
+  // tamanho depois do corte: a tala é medida de novo (espessura igual)
+  const c = nova();
+  const rc = cortarComPlanos(c, { ...params, escala: { fator: 0.5, objetos: [0] } });
+  assert.equal(rc.talas, 1);
+  const tc = rc.painel.talas[0];
+  assert.ok(tc.C === 16 && tc.T === 2 && !tc.rebaixada, `10 mm de cada lado: 8 mm de tala (1,5 de margem); 2 mm de espessura; parede de 2 mm, por cima: ${JSON.stringify(tc)}`);
+  conferirFechada(c);
 });

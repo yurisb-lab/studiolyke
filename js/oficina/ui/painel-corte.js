@@ -218,7 +218,9 @@ export function renderizarCorte(el, s) {
       </div>
       <p class="dica">Um ímã em cada face. Para não errar o polo: junte os dois ímãs, marque as faces de fora e cole com a marca para dentro do furo.</p>
     </div>` : ''}
-    ${conector !== 'nenhum' && s.folga ? htmlDaFolga(s.folga) : ''}`;
+    <label class="interruptor campo-tala" title="Plaquinha solta colada por fora, num rebaixo nas duas partes (rente à peça). Para peças finas, onde o conector não cabe."><input type="checkbox" id="corte-tala"${o.tala ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Tala por fora</span></label>
+    ${o.tala ? '<p class="dica">A tala vai num lado reto (de preferência o de trás), metade em cada parte, num rebaixo. Se a peça for fina para o rebaixo, ela fica por cima e o app avisa.</p>' : ''}
+    ${(conector !== 'nenhum' || o.tala) && s.folga ? htmlDaFolga(s.folga) : ''}`;
   const pe = c.ativo && c.modo === 'pe' ? `
     ${medidorPe(c.apoio, o)}
     <label class="campo-faixa"><span>Firmeza pedida: <strong id="corte-firmeza-valor">${o.anguloAlvo}°</strong></span>

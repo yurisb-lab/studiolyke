@@ -80,6 +80,17 @@ export function desenhoDoConector(c, vista, { escolhido = false, problema = null
  * @param {HTMLElement} el
  * @param {{ painel, plano, escolhido, base, ocupado }} s — painel do passo do corte (ou null)
  */
+/** Tala (2.5c) vista na face: a faixa da largura dela na borda, para dentro (o rebaixo). */
+function desenhoDaTala(t, vista) {
+  const d = [Math.cos(t.ang), Math.sin(t.ang)];
+  const fundo = Math.max(1.5, (t.T || 2) + 0.1);
+  // para dentro: o lado da normal da borda que cai na face (a faixa vai dos dois lados; a face recorta)
+  const s = [-d[1], d[0]];
+  const P = (a, b) => vista.paraTela(t.x + d[0] * a + s[0] * b, t.y + d[1] * a + s[1] * b).map((v) => v.toFixed(2)).join(' ');
+  const w = t.W / 2;
+  return `<polygon class="perfil tala" points="${P(-w, -fundo)} ${P(w, -fundo)} ${P(w, fundo)} ${P(-w, fundo)}"></polygon>`;
+}
+
 /**
  * Emenda com perfil (2.5b): a face com a faixa do dente (rabo de andorinha) ou a metade
  * mais alta (degrau) e as medidas. Para mudar, edita-se o corte no histórico.
@@ -142,6 +153,7 @@ export function renderizarEncaixes(el, s) {
     return;
   }
   const meus = p.conectores.filter((c) => c.plano === ip);
+  const talas = (p.talas || []).filter((t) => t.plano === ip);
   const sel = p.conectores.find((c) => c.n === s.escolhido) || null;
   const planos = p.planos.length > 1 ? `<div class="segmentos pequenos" role="group" aria-label="Qual corte">
       ${p.planos.map((_, i) => segmento('encaixe-plano', String(i), String(ip), `Corte ${i + 1}`)).join('')}
@@ -175,8 +187,10 @@ export function renderizarEncaixes(el, s) {
     <svg class="desenho-encaixes" id="desenho-encaixes" data-plano="${ip}" viewBox="${vb.map((x) => x.toFixed(2)).join(' ')}" role="group" aria-label="Face do corte ${ip + 1} com ${meus.length} conector${meus.length === 1 ? '' : 'es'}">
       <path class="face" d="${caminho(pl.regioes, vista)}" fill-rule="evenodd"></path>
       ${meus.map((c) => desenhoDoConector(c, vista, { escolhido: c.n === s.escolhido, problema: c.cabe ? null : c.motivo })).join('')}
+      ${talas.map((t) => desenhoDaTala(t, vista)).join('')}
     </svg>
     ${lista}
+    ${talas.length ? `<ul class="lista-perfis">${talas.map((t) => `<li>${esc(t.nome || 'Tala')} · ${t.rebaixada ? 'rebaixada (rente à peça)' : 'por cima (sem rebaixo)'}</li>`).join('')}</ul>` : ''}
     ${ajustes}
     <div class="botoes-encaixe">
       <button type="button" class="botao" data-encaixe-por${s.ocupado ? ' disabled' : ''}>＋ Pôr conector</button>

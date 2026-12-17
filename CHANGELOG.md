@@ -1,5 +1,16 @@
 # Mudanças
 
+## v0.1.27 — Etapa 2.5c: tala (17/12/2026)
+
+- No corte, novo interruptor **Tala por fora**: uma **plaquinha solta colada por fora, atravessando a emenda**, metade em cada parte. É para **peças finas ou estreitas**, onde o biscoito, o pino ou o ímã não cabem. Pode ir junto com o conector.
+- A tala vai num **lado reto e plano** da peça, **de preferência o de trás**. Mede até 30 mm de largura e até 15 mm de cada lado do corte, e para a 1,5 mm do fim da parte plana. Tem 2 mm de espessura.
+- **Rebaixada:** as duas partes ganham um **rebaixo** do tamanho da tala, com a folga do perfil em volta e 0,1 mm de cola no fundo. Colada, a tala fica **rente à peça**. O rebaixo fica longe dos conectores.
+- **Por cima:** se a parede atrás do rebaixo ficaria com menos de 1,2 mm, a tala vai por cima, sem rebaixo, e o app avisa. Se não houver lado reto e plano, corta sem tala e avisa.
+- Quando nenhum conector cabe, o aviso agora **sugere a tala**; com a tala marcada, diz que a emenda fica com ela.
+- A tala sai como **peça solta, deitada**, na cor da parte ("Tala 30 × 30 × 2 mm"). A pintura das partes continua. O histórico diz "com tala" e o painel do passo desenha onde ela fica.
+- Funciona no tamanho depois do corte (a tala é medida de novo; a espessura não muda) e no Caber na A1.
+- Testes novos no `encaixes-novos.test.mjs` (rebaixo atrás, volumes, peça deitada, por cima, sem lado reto, longe do biscoito, pintura, receita, rótulo, 3MF, escala) e no navegador (placa fina no PC e o interruptor no S23).
+
 ## v0.1.26 — Etapa 2.5b: degrau e rabo de andorinha (17/12/2026)
 
 - No corte, nova escolha **Emenda: Reta / Degrau / Andorinha**. Com Degrau ou Andorinha, o corte deixa de ser reto: **o próprio formato trava as partes**, sem conector.

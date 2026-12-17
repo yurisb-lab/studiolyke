@@ -61,3 +61,4 @@ export const PROFUNDIDADE_PADRAO = 1; // mm
 export const PROFUNDIDADE_MIN = 0.4;
 export const PROFUNDIDADE_MAX = 3;
 export const BORDA_MAX = 1; // mm, para mais ou para menos
+export const TALA_PADRAO = Object.freeze({ espessura: 2, folga: FOLGA }); // tala por fora (2.5c), mm

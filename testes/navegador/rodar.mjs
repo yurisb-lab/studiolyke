@@ -2208,6 +2208,54 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- tala (2.5c) ----------------
+    console.log('\n[tala]');
+    if (rodar('tala')) {
+      const estadoTala = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, h = f.estado.historico, m = f.estado.malha;
+        const passo = [...h.passos.slice(0, h.posicao)].reverse().find((p) => p.tipo === 'cortar');
+        return {
+          objetos: m.objetos.map((o) => o.nome), rotulo: passo && passo.rotulo, tala: passo && passo.params.tala,
+          talas: passo && passo.painel && passo.painel.talas, talasNaTela: document.querySelectorAll('#desenho-encaixes .tala').length,
+        };
+      });
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, arq.placaFina);
+      await pagina.keyboard.press('c');
+      await pagina.click('#conteudo-corte [data-corte-comando="metade"]');
+      await pagina.waitForTimeout(150);
+      // a metade da placa (80 × 4 × 40) é em X: muda para Z (a altura)
+      await pagina.click('#conteudo-corte [data-corte-eixo="z"]');
+      await pagina.waitForTimeout(150);
+      await pagina.check('#corte-tala');
+      confere(await pagina.isChecked('#corte-tala') && /lado reto/.test(await pagina.textContent('#conteudo-corte')), 'marcar "Tala por fora" explica onde ela vai');
+      await pagina.click('#conteudo-corte [data-corte-aplicar]');
+      await esperarLivre(pagina);
+      const r = await estadoTala(pagina);
+      confere(r.tala && r.talas && r.talas.length === 1 && r.talas[0].rebaixada && r.objetos.some((o) => /^Tala \d/.test(o)) && /com biscoito e tala/.test(r.rotulo) && r.talasNaTela === 1,
+        'cortar a placa fina: a tala sai rebaixada, como peça solta, o histórico diz "e tala" e o painel desenha a tala', JSON.stringify(r));
+      confere(/A emenda fica com a tala/.test(await pagina.textContent('#avisos')), 'o aviso diz que o biscoito não coube e a emenda fica com a tala');
+      await pagina.screenshot({ path: join(RESULTADOS, 'tala-pc.png') });
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+      // S23: o "Tala por fora" com alvo de 44 px na folha
+      const cel = await abrirApp(navegador, base, APARELHOS.s23);
+      const pg = cel.pagina;
+      await abrirModelo(pg, arq.placaFina);
+      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await pg.waitForTimeout(400);
+      await pg.evaluate(() => document.querySelector('#conteudo-corte [data-corte-comando="metade"]').click());
+      await pg.waitForTimeout(300);
+      if (!(await visivelNaTela(pg, '#painel-ferramentas'))) { await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap(); await pg.waitForTimeout(400); }
+      await pg.locator('.campo-tala').scrollIntoViewIfNeeded();
+      await pg.locator('.campo-tala').tap();
+      await pg.waitForTimeout(200);
+      const caixa = await pg.evaluate(() => { const b = document.querySelector('.campo-tala').getBoundingClientRect(); return { h: b.height, l: b.left, r: b.right, w: innerWidth }; });
+      confere(await pg.isChecked('#corte-tala') && caixa.h >= 44 && caixa.l >= 0 && caixa.r <= caixa.w, 'S23: tocar em "Tala por fora" marca (alvo de 44 px)', JSON.stringify(caixa));
+      confere(cel.erros.length === 0, 'S23: sem erros no console', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
     // ---------------- perfis de folga (2.2a) ----------------
     console.log('\n[perfis de folga]');
     if (rodar('folga')) {
