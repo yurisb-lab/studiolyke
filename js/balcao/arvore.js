@@ -807,9 +807,9 @@ function mascaraLivre(formas, margem) {
  * caracol na ponta de cada berço (0 = termina em folhas); galho: multiplica o galho mais fino.
  */
 const ACABAMENTOS = {
-  folhas: { folha: 0.085, gorda: 0.6, aoLongo: 0.6, ponta: 3, raminho: 0.3, luz: 0.05, berco: 0.12, caracol: 0, galho: 1.3 },
-  delicado: { folha: 0.055, gorda: 0.55, aoLongo: 0.8, ponta: 3, raminho: 0.4, luz: 0.058, berco: 0.08, caracol: 1, galho: 1.1 },
-  caracois: { folha: 0.085, gorda: 0.6, aoLongo: 0.15, ponta: 2, raminho: 0.06, luz: 0.075, berco: 0.16, caracol: 1.35, galho: 1.7 },
+  folhas: { folha: 0.07, gorda: 0.55, entre: 0.7, ate: 1, luz: 0.032, miolo: 0.8, berco: 0.12, caracol: 0, galho: 1.3 },
+  delicado: { folha: 0.05, gorda: 0.5, entre: 0.8, ate: 1, luz: 0.04, miolo: 0.82, berco: 0.08, caracol: 1, galho: 1.0 },
+  caracois: { folha: 0.07, gorda: 0.55, entre: 1.3, ate: 0.4, luz: 0.075, miolo: 0.88, berco: 0.16, caracol: 1.35, galho: 1.6 },
 };
 const AJUSTE_DENSIDADE = { leve: { luz: 1.3, folhas: 0.65 }, media: { luz: 1, folhas: 1 }, cheia: { luz: 0.82, folhas: 1.25 } };
 
@@ -834,7 +834,7 @@ function arrumarPalavras(palavras, titulo, fonte, p, copa, W, rMin, acab, passo,
     const c = caixa(textoEmForma(fonte, t, { altura: 10 }).forma);
     return c ? c.largura / 10 : 0.6 * t.length;
   };
-  const f = 0.92;
+  const f = acab.miolo; // o miolo das palavras; o resto, até a borda, é das folhas
   const corda = (yy) => {
     const v = (yy - copa.cy) / (copa.ry * f);
     return v * v >= 1 ? 0 : 2 * copa.rx * f * Math.sqrt(1 - v * v);
@@ -1174,7 +1174,7 @@ function esqueletoOrganico(p, fonte, W, rnd, rMin, rMax, rTronco, margem, palavr
   const x = [], y = [], pai = [];
   const novo = (nx, ny, pa) => { x.push(nx); y.push(ny); pai.push(pa); return x.length - 1; };
   const lado0 = rnd() < 0.5 ? -1 : 1;
-  const topo = copa.tronco + copa.ry * 0.08;
+  const topo = copa.tronco * 0.8;
   const nTronco = Math.max(2, Math.ceil(topo / passo));
   let ult = novo(0, 0, -1);
   for (let k = 1; k <= nTronco; k++) ult = novo(W * 0.012 * lado0 * Math.sin(Math.PI * (k / nTronco) * 0.9), (k / nTronco) * topo, ult);
@@ -1229,7 +1229,34 @@ function esqueletoOrganico(p, fonte, W, rnd, rMin, rMax, rTronco, margem, palavr
   // a rede dos caminhos (pelos vãos entre as palavras)
   const rede = criarRede(copa, livre, W, hRef);
   for (let i = Math.max(0, fimTronco - 3); i < fimTronco; i++) rede.marcar(i, x[i], y[i]);
-  const rCaminho = Math.max(rMin * acab.galho * 1.5, hRef * acab.berco * 1.1);
+  // dois braços grossos saem do alto do tronco, abrindo para os lados por baixo da
+  // fileira de baixo (o tronco se divide, como nas árvores de MDF)
+  const comuns = itens.filter((w) => !w.titulo);
+  if (comuns.length) {
+    const yBaixo = Math.min(...comuns.map((w) => w.oy));
+    const deBaixo = comuns.filter((w) => w.oy < yBaixo + 1);
+    const hB = deBaixo[0].altura;
+    const xe = Math.min(...deBaixo.map((w) => w.caixa.cx - w.caixa.hx)), xd = Math.max(...deBaixo.map((w) => w.caixa.cx + w.caixa.hx));
+    const x0 = x[fimTronco - 1], y0 = y[fimTronco - 1];
+    for (const [tx, lado] of [[xe - hB * 0.5, -1], [xd + hB * 0.5, 1]]) {
+      const ty = yBaixo + hB * 0.9;
+      const c1 = [x0 + lado * W * 0.02, y0 + (ty - y0) * 0.35], c2 = [tx - lado * hB * 0.6, ty - (ty - y0) * 0.55];
+      const comp = Math.hypot(tx - x0, ty - y0) * 1.3;
+      const nP = Math.max(4, Math.ceil(comp / passo));
+      let ant = fimTronco - 1;
+      for (let k = 1; k <= nP; k++) {
+        const t = k / nP, u = 1 - t;
+        const px = u * u * u * x0 + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * tx;
+        const py = u * u * u * y0 + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * ty;
+        if (!livre(px, py) || copa.dentro(px, py) > 0.95) break;
+        ant = novo(px, py, ant);
+        raioFixo.push([ant, rTronco * (0.62 - 0.36 * t), 'min']);
+        semFolha.add(ant);
+        rede.marcar(ant, px, py);
+      }
+    }
+  }
+  const rCaminho = Math.max(rMin * acab.galho * 1.5, hRef * acab.berco * 0.85);
   // de baixo para cima, do meio para fora; o título por último
   const ordem = itens.map((w, i) => i).sort((a, b) => {
     const A = itens[a], B = itens[b];
@@ -1250,11 +1277,11 @@ function esqueletoOrganico(p, fonte, W, rnd, rMin, rMax, rTronco, margem, palavr
     let noA;
     if (achou) {
       const [noPai, pts] = achou;
-      const linha = alisarLinha([[x[noPai], y[noPai]], ...pts.slice(1), [ax, ay]], passo);
+      const linha = alisarLinha([[x[noPai], y[noPai]], ...pts.slice(1), [ax, ay]], passo, 6);
       let ant = noPai;
       for (let k = 1; k < linha.length; k++) {
         ant = novo(linha[k][0], linha[k][1], ant);
-        raioFixo.push([ant, rCaminho, 'min']);
+        raioFixo.push([ant, rCaminho, 'faixa']);
         semFolha.add(ant); // os galhos de dentro ficam limpos (as folhas vão por fora)
         rede.marcar(ant, linha[k][0], linha[k][1]);
       }
@@ -1301,26 +1328,124 @@ function esqueletoOrganico(p, fonte, W, rnd, rMin, rMax, rTronco, margem, palavr
     }
   }
 
-  // o preenchimento: galhinhos nos espaços vazios até a borda redonda
-  let esq = { x, y, pai, fimTronco, passo, raioFixo };
-  const antes = x.length;
-  // o miolo (as fileiras de palavras e os vãos entre elas) fica só com os galhos dos
-  // berços: o preenchimento cresce em volta, até a borda redonda
+  // os raminhos (no lugar do crescimento ao acaso, que deixava a árvore com cara de
+  // assombrada): cada um sai de perto da borda redonda e chega à árvore pelo caminho mais
+  // barato, emendando nos que já existem; as folhas vão em pares, arrumadas como num ramo
+  // de louro, maiores perto do galho e menores na ponta, com uma folha na ponta
+  const L = W * acab.folha;
+  const folhas = [];
+  const gradeF = new Map();
+  const celF = L;
+  const pertoDeFolha = (cx, cy, dMin) => {
+    const gx = Math.floor(cx / celF), gy = Math.floor(cy / celF);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      for (const [qx, qy] of gradeF.get(`${gx + i},${gy + j}`) || []) if (Math.hypot(qx - cx, qy - cy) < dMin) return true;
+    }
+    return false;
+  };
+  const cabeFolha = (px, py, ang, tam) => {
+    const ex = Math.cos(ang), ey = Math.sin(ang), nx = -ey, ny = ex;
+    const meia = tam * acab.gorda * 0.5;
+    for (const [u, v] of [[0.2, 0], [0.5, 1], [0.5, -1], [0.8, 0.5], [0.8, -0.5], [1.0, 0]]) {
+      const qx = px + ex * tam * u + nx * meia * v, qy = py + ey * tam * u + ny * meia * v;
+      if (!livre(qx, qy) || copa.dentro(qx, qy) > 1.07) return false;
+    }
+    return true;
+  };
+  const porFolha = (px, py, ang, tam) => {
+    const cx = px + Math.cos(ang) * tam * 0.55, cy = py + Math.sin(ang) * tam * 0.55;
+    if (pertoDeFolha(cx, cy, tam * 0.62)) return false;
+    if (!cabeFolha(px, py, ang, tam)) return false;
+    const k = `${Math.floor(cx / celF)},${Math.floor(cy / celF)}`;
+    if (!gradeF.has(k)) gradeF.set(k, []);
+    gradeF.get(k).push([cx, cy]);
+    folhas.push(folha(px, py, ang, tam, tam * acab.gorda));
+    return true;
+  };
+  const rRamo = rMin * acab.galho;
+  const ramo = (tx, ty) => {
+    if (!livre(tx, ty)) return;
+    const achou = rede.caminho(tx, ty);
+    if (!achou) return;
+    const [noPai, pts] = achou;
+    let linha = alisarLinha([[x[noPai], y[noPai]], ...pts.slice(1), [tx, ty]], passo, 4);
+    if (linha.length < 3) return;
+    const comp = (linha.length - 1) * passo;
+    // a ponta: caracol (no acabamento de caracóis) ou reta
+    if (acab.caracol >= 1.3) {
+      const [ax, ay] = linha[linha.length - 2], [bx, by] = linha[linha.length - 1];
+      let dir = Math.atan2(by - ay, bx - ax), px = bx, py = by;
+      const giro = Math.sign(Math.sin(dir - Math.atan2(by - copa.cy, bx))) || 1;
+      const r0 = L * 0.55;
+      for (let virado = 0; virado < Math.PI * 1.6;) {
+        const rc = r0 * (1 - 0.55 * (virado / (Math.PI * 1.6)));
+        const dTh = passo / rc;
+        dir += giro * dTh; virado += dTh;
+        px += Math.cos(dir) * passo; py += Math.sin(dir) * passo;
+        if (!livre(px, py)) break;
+        linha.push([px, py]);
+      }
+    }
+    let ant = noPai;
+    const nos = [];
+    for (let k = 1; k < linha.length; k++) {
+      ant = novo(linha[k][0], linha[k][1], ant);
+      const t = k / (linha.length - 1);
+      raioFixo.push([ant, Math.max(rRamo, rRamo * (1.9 - 0.9 * t))]);
+      semFolha.add(ant);
+      rede.marcar(ant, linha[k][0], linha[k][1]);
+      nos.push(linha[k]);
+    }
+    // as folhas: da ponta para trás, em pares
+    const n = linha.length;
+    const tangente = (k) => {
+      const a = linha[Math.max(0, k - 1)], b = linha[Math.min(n - 1, k + 1)];
+      return Math.atan2(b[1] - a[1], b[0] - a[0]);
+    };
+    const fimFolhas = acab.caracol >= 1.3 ? n - 1 - Math.round((Math.PI * L * 0.8) / passo) : n - 1;
+    if (acab.caracol < 1.3) porFolha(linha[n - 1][0], linha[n - 1][1], tangente(n - 1), L * 0.8);
+    const entre = Math.max(1, Math.round((L * acab.entre) / passo));
+    const ate = Math.min(comp * acab.ate, L * 9) / passo;
+    for (let k = fimFolhas - Math.round(entre * 0.6), c = 0; k > 0 && fimFolhas - k <= ate; k -= entre, c++) {
+      const ang = tangente(k);
+      const dTip = (fimFolhas - k) * passo;
+      const tam = L * (0.7 + 0.35 * Math.min(1, dTip / (L * 5)));
+      const abre = 0.8 + 0.15 * Math.sin(c * 1.7);
+      porFolha(linha[k][0], linha[k][1], ang + abre, tam);
+      porFolha(linha[k][0], linha[k][1], ang - abre, tam);
+    }
+  };
+  // o miolo (as fileiras de palavras e os vãos entre elas) fica só com os galhos dos berços
   const miolo = soLetras.length ? mascaraLivre([...soLetras, ...formasExtras], margem + hRef * 0.55) : livre;
-  const luz = pontosDeLuz(copa, W * acab.luz * dens.luz, rnd, miolo);
-  esq = crescer(copa, luz, W, rnd, miolo, esq);
-  const ondas = fazerOndas(W, copa, rnd);
-  ondular(esq, ondas, antes);
-  const { filhos } = alisar(esq, 3, antes);
-  const r = raios(esq, filhos, rMin * acab.galho, rMax, rTronco);
-  for (const [q, rr, tipo] of esq.raioFixo) r[q] = tipo === 'min' ? Math.max(r[q], rr) : Math.max(rr, Math.min(r[q], rr * 1.25));
+  // a volta de fora (de cima para baixo, alternando os lados) e uma volta de dentro
+  const espaco = W * acab.luz * dens.luz * 1.5;
+  for (const [fr, desloca] of [[0.93, 0], [0.8, 0.5], [0.66, 0.25]]) {
+    const nVolta = Math.max(8, Math.round((2 * Math.PI * copa.rx * fr) / espaco));
+    const angulos = [];
+    for (let k = 0; k < nVolta; k++) {
+      const a = Math.PI / 2 + ((k + desloca) / nVolta) * 2 * Math.PI;
+      const desdeBaixo = Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2)));
+      if (desdeBaixo < 0.55) continue; // o vão em cima do tronco
+      angulos.push(a);
+    }
+    angulos.sort((a, b) => Math.sin(b) - Math.sin(a));
+    for (const a of angulos) {
+      const tx = Math.cos(a) * copa.rx * fr, ty = copa.cy + Math.sin(a) * copa.ry * fr;
+      if (fr < 0.9 && (!miolo(tx, ty) || pertoDeFolha(tx, ty, L * 1.2))) continue;
+      ramo(tx, ty);
+    }
+  }
+  const esq = { x, y, pai, fimTronco, passo, raioFixo };
+  const { filhos } = alisar(esq, 0, x.length);
+  const r = raios(esq, filhos, rRamo, rMax, rTronco);
+  for (const [q, rr, tipo] of esq.raioFixo) {
+    r[q] = tipo === 'min' ? Math.max(r[q], rr) : tipo === 'faixa' ? limitar(r[q], rr, Math.max(rr * 1.5, rTronco * limitar(1.05 - (y[q] - topo) / (copa.ry * 0.7), 0, 1))) : Math.max(rr, Math.min(r[q], rr * 1.25));
+  }
   esq.semFolha = semFolha;
+  formasExtras.push(...folhas);
 
   const postas = itens.map((w) => ({ ...w }));
-  const d = {
-    folha: acab.folha, gorda: acab.gorda, aoLongo: Math.min(1, acab.aoLongo * dens.folhas), ponta: acab.ponta,
-    raminho: Math.min(1, acab.raminho * dens.folhas), folhaNoGalho: rTronco * 0.5,
-  };
+  const d = { folha: acab.folha, gorda: acab.gorda, aoLongo: 0, ponta: 0, raminho: 0, folhaNoGalho: 0 };
   return { copa, esq, filhos, r, postas, livre, d, formasExtras };
 }
 
