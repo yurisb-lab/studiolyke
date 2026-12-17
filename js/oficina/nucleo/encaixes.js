@@ -195,6 +195,7 @@ export const MOTIVOS = Object.freeze({
 /** O corte põe conectores? (automático com biscoito/pino, ou lista à mão com algum) */
 export function corteTemConector(params) {
   if (!params || params.descartar) return false;
+  if (temEmenda(params)) return true; // degrau / rabo de andorinha: o perfil é refeito no tamanho
   if (Array.isArray(params.conectores)) return params.conectores.length > 0;
   return !!(params.biscoito || params.pino || params.ima);
 }
@@ -230,15 +231,20 @@ export function receitaNoTamanho(params, painel, f, base) {
 
 /** A folga (mm por lado) com que o corte foi feito. */
 export function folgaDaReceita(params) {
-  return (params.biscoito && params.biscoito.folga) ?? (params.pino && params.pino.folga) ?? (params.ima && params.ima.folga) ?? FOLGA;
+  const em = temEmenda(params) ? params.emenda.folga : undefined;
+  return em ?? (params.biscoito && params.biscoito.folga) ?? (params.pino && params.pino.folga) ?? (params.ima && params.ima.folga) ?? FOLGA;
 }
 
-/** O que muda na receita do corte para usar outra folga (biscoito, pino e os postos à mão). */
+/** O corte tem emenda com perfil (degrau ou rabo de andorinha, etapa 2.5b)? */
+export const temEmenda = (params) => !!(params && params.emenda && params.emenda.tipo && params.emenda.tipo !== 'reta');
+
+/** O que muda na receita do corte para usar outra folga (biscoito, pino, ímã, emenda e os postos à mão). */
 export function receitaComFolga(params, folga, perfil = undefined) {
   const novo = {};
   if (params.biscoito) novo.biscoito = { ...params.biscoito, folga };
   if (params.pino) novo.pino = { ...params.pino, folga };
   if (params.ima) novo.ima = { ...params.ima, folga };
+  if (temEmenda(params)) novo.emenda = { ...params.emenda, folga };
   if (Array.isArray(params.conectores)) novo.conectores = params.conectores.map((c) => ({ ...c, folga }));
   if (perfil !== undefined) novo.perfil = perfil;
   return novo;

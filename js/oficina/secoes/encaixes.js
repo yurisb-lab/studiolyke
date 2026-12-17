@@ -51,7 +51,9 @@ const folgaDoCorte = folgaDaReceita;
 async function aplicarLista(u, lista, escolhido = estado.encaixes.escolhido) {
   if (estado.ocupado) return false;
   estado.encaixes.escolhido = escolhido;
-  const ok = await editarPasso(u.i, { conectores: lista ? lista.map((c) => paraReceita(normalizarConector(c, folgaDoCorte(u.passo.params)))) : undefined }, { avisarOk: false });
+  // conector posto à mão num corte que pediu emenda com perfil (e cortou reto): vale o conector
+  const semEmenda = lista && u.passo.params.emenda ? { emenda: undefined } : {};
+  const ok = await editarPasso(u.i, { conectores: lista ? lista.map((c) => paraReceita(normalizarConector(c, folgaDoCorte(u.passo.params)))) : undefined, ...semEmenda }, { avisarOk: false });
   if (ok) {
     const p = u.passo.painel;
     const ruins = p ? p.conectores.filter((c) => !c.cabe) : [];

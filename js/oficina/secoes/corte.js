@@ -288,14 +288,18 @@ export async function cortarAgora() {
   const folga = pf ? pf.perfil.folga : BISCOITO_PADRAO.folga;
   const onde = c.planos && c.planos.length ? c.textoComando : corte.nomeDoPlano(c.plano, cx);
   const divisao = divisaoAtiva();
+  const emenda = ['degrau', 'andorinha'].includes(o.emenda) ? o.emenda : null;
+  const conector = emenda ? 'nenhum' : o.conector;
   let params = {
     planos: planos.map((p) => ({ origem: [...p.origem], normal: [...p.normal] })),
     objetos: c.objeto == null ? null : [c.objeto],
     posicao: o.posicao === 'no-lugar' ? 'no-lugar' : 'deitada',
-    biscoito: o.conector === 'biscoito' ? { comprimento: o.biscoitoComprimento === 'auto' ? 'auto' : Number(o.biscoitoComprimento), espessura: BISCOITO_PADRAO.espessura, quantos: o.biscoitoQuantos === 'auto' ? 'auto' : Number(o.biscoitoQuantos), folga } : null,
-    pino: o.conector === 'pino' ? { diametro: o.pinoDiametro, comprimento: o.pinoComprimento, quantos: o.pinoQuantos === 'auto' ? 'auto' : Number(o.pinoQuantos), folga } : null,
-    ...(o.conector === 'ima' ? { ima: { diametro: o.imaDiametro, altura: o.imaAltura, quantos: o.imaQuantos === 'auto' ? 'auto' : Number(o.imaQuantos), folga } } : {}),
-    ...(pf && o.conector !== 'nenhum' ? { perfil: pf.perfil.id } : {}),
+    biscoito: conector === 'biscoito' ? { comprimento: o.biscoitoComprimento === 'auto' ? 'auto' : Number(o.biscoitoComprimento), espessura: BISCOITO_PADRAO.espessura, quantos: o.biscoitoQuantos === 'auto' ? 'auto' : Number(o.biscoitoQuantos), folga } : null,
+    pino: conector === 'pino' ? { diametro: o.pinoDiametro, comprimento: o.pinoComprimento, quantos: o.pinoQuantos === 'auto' ? 'auto' : Number(o.pinoQuantos), folga } : null,
+    ...(conector === 'ima' ? { ima: { diametro: o.imaDiametro, altura: o.imaAltura, quantos: o.imaQuantos === 'auto' ? 'auto' : Number(o.imaQuantos), folga } } : {}),
+    // emenda com perfil (2.5b): degrau ou rabo de andorinha, sem conector
+    ...(emenda ? { emenda: { tipo: emenda, altura: o.emendaAltura === 'auto' ? 'auto' : Number(o.emendaAltura), giro: o.emendaGiro === 90 ? 90 : 0, folga } } : {}),
+    ...(pf && (emenda || conector !== 'nenhum') ? { perfil: pf.perfil.id } : {}),
     // "separar isto" (2.3b): só o contorno da parte marcada
     ...(c.limite && c.soContorno && planos.length === 1 && c.objeto != null ? { limite: { ponto: [...c.limite.ponto], lado: c.limite.lado || 1 } } : {}),
     nome: c.objeto == null ? onde : `${m.objetos[c.objeto].nome} ${onde}`,
@@ -312,11 +316,12 @@ export async function cortarAgora() {
   if (info.biscoitos) soltos.push(`${info.biscoitos} biscoito${info.biscoitos === 1 ? '' : 's'}`);
   if (info.pinos) soltos.push(`${info.pinos} pino${info.pinos === 1 ? '' : 's'}`);
   if (info.imas) soltos.push(`${info.imas} par${info.imas === 1 ? '' : 'es'} de furos de ímã`);
-  const pinos = soltos.length ? ` e ${soltos.join(' e ')}` : '';
+  let pinos = soltos.length ? ` e ${soltos.join(' e ')}` : '';
+  if (info.perfis) pinos = ` com ${params.emenda.tipo === 'andorinha' ? 'rabo de andorinha' : 'degrau'}${pinos}`;
   if (params.caber) {
     const placas = new Set(info.pecas.map((x) => x.placa).filter((x) => x != null)).size;
     avisar(`Dividido em ${segundos(r.segundos)} s: ${info.pecas.length} partes numeradas${pinos}, cada uma deitada no melhor jeito${placas > 1 ? `, em ${placas} placas` : ''}. Ctrl+Z desfaz.`, 'ok', 9000);
-  } else avisar(`Cortado em ${segundos(r.segundos)} s: ${info.pecas.length} parte${info.pecas.length === 1 ? '' : 's'}${pinos}${params.posicao === 'deitada' ? ', deitadas pela face cortada' : ''}. Ctrl+Z desfaz.`, 'ok', 9000);
+  } else avisar(`Cortado em ${segundos(r.segundos)} s: ${info.pecas.length} parte${info.pecas.length === 1 ? '' : 's'}${pinos}${params.posicao === 'deitada' ? (info.perfis ? ', deitadas no jeito mais firme' : ', deitadas pela face cortada') : ''}. Ctrl+Z desfaz.`, 'ok', 9000);
   for (const a of info.avisos || []) avisar(a, 'aviso', 9000);
   renderizarPainelCorte();
   return info;
@@ -427,7 +432,7 @@ export function ligarCorte() {
   const el = $('conteudo-corte');
   const barra = $('barra-corte');
   const clique = (e) => {
-    const b = e.target.closest('[data-ver-montada], [data-corte-prioridade], [data-girar-caber], [data-corte-modo], [data-corte-eixo], [data-corte-mover], [data-corte-girar], [data-corte-aplicar], [data-corte-sair], [data-corte-posicao], [data-corte-pinos], [data-corte-conector], [data-corte-biscoitos], [data-corte-imas], [data-corte-ima-tamanho], [data-corte-comando], [data-pe-aplicar], [data-corte-sugerir], [data-sugestao-ajustar]');
+    const b = e.target.closest('[data-ver-montada], [data-corte-prioridade], [data-girar-caber], [data-corte-modo], [data-corte-eixo], [data-corte-mover], [data-corte-girar], [data-corte-aplicar], [data-corte-sair], [data-corte-posicao], [data-corte-pinos], [data-corte-conector], [data-corte-biscoitos], [data-corte-imas], [data-corte-ima-tamanho], [data-corte-emenda], [data-corte-emenda-girar], [data-corte-comando], [data-pe-aplicar], [data-corte-sugerir], [data-sugestao-ajustar]');
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.verMontada !== undefined) {
@@ -459,6 +464,8 @@ export function ligarCorte() {
     else if (d.corteConector) mudarOpcaoCorte({ conector: d.corteConector });
     else if (d.corteBiscoitos) mudarOpcaoCorte({ biscoitoQuantos: d.corteBiscoitos });
     else if (d.corteImas) mudarOpcaoCorte({ imaQuantos: d.corteImas });
+    else if (d.corteEmenda) mudarOpcaoCorte({ emenda: d.corteEmenda });
+    else if (b.hasAttribute('data-corte-emenda-girar')) mudarOpcaoCorte({ emendaGiro: estado.corte.opcoes.emendaGiro === 90 ? 0 : 90 });
     else if (d.corteImaTamanho) { const [D, H] = d.corteImaTamanho.split('x').map(Number); mudarOpcaoCorte({ imaDiametro: D, imaAltura: H }); }
     else if (d.corteComando) {
       if (modoGaveta()) paineis.fechar();
@@ -489,6 +496,7 @@ export function ligarCorte() {
     else if (id === 'corte-pino-comprimento') mudarOpcaoCorte({ pinoComprimento: limitar(numero(v), 6, 40) });
     else if (id === 'corte-ima-diametro') mudarOpcaoCorte({ imaDiametro: limitar(numero(v), 3, 20) });
     else if (id === 'corte-ima-altura') mudarOpcaoCorte({ imaAltura: limitar(numero(v), 1, 10) });
+    else if (id === 'corte-emenda-altura') mudarOpcaoCorte({ emendaAltura: v.trim() === '' ? 'auto' : limitar(numero(v), 2, 12) });
     else if (id === 'corte-firmeza') { c.opcoes.anguloAlvo = limitar(Number(v), 3, 30); mudarOpcaoCorte({}); analisarPe(); }
     else if (id === 'corte-pe-mm') { c.opcoes.corteManual = v === '' ? null : limitar(numero(v), 0, 30); analisarPe(); }
   });

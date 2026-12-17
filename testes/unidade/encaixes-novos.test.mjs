@@ -2,10 +2,14 @@
 // 2.5a ímã: furo do ímã nas duas faces (diâmetro + folga, altura + cola, chanfro), sem
 // peça solta, tamanho menor quando o pedido não cabe, nada numa peça fina, à mão no
 // painel, receita, rótulo, aviso dos polos, mapa de montagem e 3MF ida e volta.
+// 2.5b degrau e rabo de andorinha: o corte com perfil (manifold-3d) fecha, os volumes
+// batem com o perfil e a folga, a pintura continua, as partes deitam sem o encaixe
+// pendurado, peça estreita corta reto (avisa), receita, rótulo e 3MF ida e volta.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import JSZip from 'jszip';
 import earcut from 'earcut';
+import Manifold from 'manifold-3d';
 import { registrarBiblioteca } from '../../js/base/bibliotecas.js';
 import { cortar, cortarComPlanos, CHANFRO, FOLGA, AVISO_POLOS } from '../../js/oficina/ops/cortar.js';
 import { operacao, aplicarReceitas, carregarTodas } from '../../js/oficina/operacoes.js';
@@ -17,10 +21,16 @@ import { criarMalha } from '../../js/base/malha.js';
 import { atualizarResumo } from '../../js/base/pintura.js';
 import { ler3mf } from '../../js/base/io/3mf.js';
 import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
-import { cilindro, cubinhos } from '../modelos-recorte.mjs';
+import { corSimples } from '../../js/base/pintura.js';
+import { analisar } from '../../js/base/io/pintura-bambu.js';
+import { ANGULO_ANDORINHA } from '../../js/oficina/ops/emenda-perfil.js';
+import { cilindro, cubinhos, pintada, esferaFechada } from '../modelos-recorte.mjs';
 
 await carregarTodas();
 registrarBiblioteca('earcut', earcut);
+const wasm = await Manifold();
+wasm.setup();
+registrarBiblioteca('manifold', wasm);
 
 // ---------- modelos e conferências ----------
 
@@ -209,4 +219,190 @@ test('ímã no "Caber na A1": o mapa de montagem conta os pares de ímãs de cad
   assert.ok(emendas.every((e) => e.imas >= 1 && e.biscoitos === 0 && e.pinos === 0), JSON.stringify(emendas));
   assert.ok(m.objetos.every((o) => !/Ímã/.test(o.nome)), 'nenhum ímã vira peça');
   conferirFechada(m);
+});
+
+// ---------- 2.5b degrau e rabo de andorinha ----------
+
+const TAN = Math.tan((ANGULO_ANDORINHA * Math.PI) / 180);
+
+/** Área de cada filamento num objeto (pintura fina incluída). */
+function areasDoObjeto(m, o) {
+  const fil = o.extrusora || 1;
+  const p = m.posicoes, idx = m.indices, cor = m.pinturaCor;
+  const areas = {};
+  for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+    const P = [0, 1, 2].map((q) => [p[idx[t * 3 + q] * 3], p[idx[t * 3 + q] * 3 + 1], p[idx[t * 3 + q] * 3 + 2]]);
+    const u = [P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]], v = [P[2][0] - P[0][0], P[2][1] - P[0][1], P[2][2] - P[0][2]];
+    const a = 0.5 * Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+    const e = cor ? corSimples(cor, t) : 0;
+    if (e === -1) {
+      const an = analisar(cor.codigos, cor.inicio[t], cor.inicio[t + 1]);
+      for (let s = 0; s < an.areas.length; s++) if (an.areas[s] > 0) { const f = s || fil; areas[f] = (areas[f] || 0) + a * an.areas[s]; }
+    } else { const f = e || fil; areas[f] = (areas[f] || 0) + a; }
+  }
+  return areas;
+}
+
+const zDe = (m, o) => {
+  let lo = Infinity, hi = -Infinity;
+  for (let t = o.primeiroTriangulo * 3; t < (o.primeiroTriangulo + o.numTriangulos) * 3; t++) { const z = m.posicoes[m.indices[t] * 3 + 2]; lo = Math.min(lo, z); hi = Math.max(hi, z); }
+  return [lo, hi];
+};
+
+test('rabo de andorinha: dente na parte de baixo, encaixe na de cima com a folga; fecha; volumes batem; sem conectores', () => {
+  const m = malhaDe(caixa(60, 24, 30, [-30, -12, 0]), 'Bloco');
+  const folga = 0.15;
+  const r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 15], normal: [0, 0, 1] }], posicao: 'no-lugar', emenda: { tipo: 'andorinha', altura: 'auto', folga } });
+  assert.deepEqual(r.avisos, []);
+  assert.equal(r.perfis, 1);
+  assert.equal(r.biscoitos + r.pinos + r.imas, 0, 'o formato já trava: sem conectores');
+  assert.equal(m.objetos.length, 2);
+  conferirFechada(m);
+  const [pf] = r.painel.perfis;
+  assert.equal(pf.tipo, 'andorinha');
+  assert.ok(Math.abs(Math.abs(pf.ang) - Math.PI / 2) < 1e-3 || Math.abs(pf.ang) < 1e-3, 'corre na direção comprida da face');
+  assert.ok(Math.abs(pf.ponta - (pf.w + 2 * pf.h * TAN)) < 0.01, '15° de cada lado');
+  assert.ok((24 - pf.ponta) / 2 - folga >= 1.2 - 1e-9, 'parede dos dois lados do encaixe');
+  const [baixo, cima] = m.objetos;
+  const dente = (pf.w + pf.h * TAN) * pf.h * 60; // trapézio: (w + ponta) / 2 × h
+  assert.ok(Math.abs(volumeObjeto(m, baixo) - (60 * 24 * 15 + dente)) < 1e-3, `baixo: ${volumeObjeto(m, baixo)} = metade + dente (${dente})`);
+  assert.ok(Math.abs(zDe(m, baixo)[1] - (15 + pf.h)) < 1e-6, 'o dente sobe "h"');
+  // a de cima perde o dente com a folga nos lados e no topo; a face no plano encosta
+  const cos = Math.cos((ANGULO_ANDORINHA * Math.PI) / 180);
+  const raiz = pf.w / 2 + folga / cos, hf = pf.h + folga;
+  const encaixe = (2 * raiz + hf * TAN) * hf * 60;
+  const vCima = volumeObjeto(m, cima);
+  assert.ok(Math.abs(vCima - (60 * 24 * 15 - encaixe)) < 1e-3, `cima: ${vCima} = metade − encaixe (${encaixe})`);
+  assert.ok(Math.abs(zDe(m, cima)[0] - 15) < 1e-6, 'a face de cima encosta no plano (rente por fora)');
+});
+
+test('degrau: metade da face no plano, metade acima; fecha; volumes batem; peça estreita corta reto e avisa', () => {
+  let m = malhaDe(caixa(60, 24, 30, [-30, -12, 0]), 'Bloco');
+  const folga = 0.15;
+  let r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 15], normal: [0, 0, 1] }], posicao: 'no-lugar', emenda: { tipo: 'degrau', altura: 4, folga } });
+  assert.deepEqual(r.avisos, []);
+  const [pf] = r.painel.perfis;
+  assert.equal(pf.tipo, 'degrau');
+  assert.equal(pf.h, 4, 'a altura pedida');
+  conferirFechada(m);
+  const [baixo, cima] = m.objetos;
+  const alta = Math.abs(volumeObjeto(m, baixo) - (60 * 24 * 15 + 60 * 12 * 4)) < 1e-3;
+  assert.ok(alta, `baixo: ${volumeObjeto(m, baixo)} = metade + meia face × 4 mm`);
+  assert.deepEqual(zDe(m, baixo).map((z) => +z.toFixed(6)), [0, 19]);
+  assert.ok(Math.abs(volumeObjeto(m, cima) - (60 * 24 * 15 - 60 * (12 + folga) * 4)) < 1e-3, 'cima: perde a metade alta e a folga na parede do degrau');
+  assert.deepEqual(zDe(m, cima).map((z) => +z.toFixed(6)), [15, 30]);
+  // peça estreita (cilindro de raio 4): não cabe com parede; corta reto
+  m = malhaDe(cilindro(4, 40));
+  r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 20.2], normal: [0, 0, 1] }], posicao: 'deitada', emenda: { tipo: 'andorinha', altura: 'auto', folga } });
+  assert.equal(r.perfis, 0);
+  assert.ok(r.avisos.some((a) => /estreita demais para o rabo de andorinha/.test(a)), r.avisos.join(' | '));
+  assert.equal(m.objetos.length, 2);
+  conferirFechada(m);
+});
+
+test('emenda com perfil: a pintura continua (cada cor fica, só sai a faixa da folga; faces novas na cor da peça)', () => {
+  // azul em cima de z = 20 (pintura fina, a linha corta os triângulos), corte em z = 15
+  const corDe = (x, y, z) => (z > 20 + 1.5 * Math.sin(x / 4) ? 2 : 0);
+  const m = pintada(cilindro(14, 40, 48, 20), corDe, 4);
+  assert.ok(m.pinturaCor.resumo.subdivididos > 0);
+  const a0 = areasDoObjeto(m, m.objetos[0]);
+  const r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 15.3], normal: [0, 0, 1] }], posicao: 'no-lugar', emenda: { tipo: 'andorinha', altura: 'auto', folga: 0.15 } });
+  assert.equal(r.perfis, 1, r.avisos.join(' | '));
+  conferirFechada(m);
+  const a1 = {};
+  for (const o of m.objetos) for (const [k, a] of Object.entries(areasDoObjeto(m, o))) a1[k] = (a1[k] || 0) + a;
+  // só some a faixa da folga (0,15 mm em volta do perfil) onde ela passa pela parede azul
+  const [pf] = r.painel.perfis;
+  const faixa = 0.15 * 2 * (pf.largura + 2 * pf.h + pf.ponta);
+  assert.ok(a1[2] <= a0[2] + 1e-6 && a0[2] - a1[2] < faixa, `azul ${a1[2]} ≈ ${a0[2]} (menos a faixa da folga, até ${faixa})`);
+  assert.ok(a1[1] > a0[1], 'as faces da emenda entram na cor da peça');
+  assert.ok(areasDoObjeto(m, m.objetos[1])[2] > 1, 'o azul fica na parte de cima');
+  // (as pontas do dente da parte de baixo aparecem na parede: ganham o azul que estava ali)
+});
+
+test('emenda com perfil: deitada, nenhuma face do encaixe fica pendurada (fora da mesa)', () => {
+  const m = malhaDe(caixa(60, 24, 30, [-30, -12, 0]), 'Bloco');
+  const r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 15], normal: [0, 0, 1] }], posicao: 'deitada', emenda: { tipo: 'andorinha', altura: 'auto', folga: 0.15 } });
+  assert.equal(r.perfis, 1);
+  conferirFechada(m);
+  for (const o of m.objetos) {
+    const [z0] = zDe(m, o);
+    assert.ok(Math.abs(z0) < 1e-6, `${o.nome} na mesa`);
+    // face virada para baixo (mais de 45°) só pode estar na mesa
+    const p = m.posicoes, idx = m.indices;
+    for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+      const P = [0, 1, 2].map((q) => [p[idx[t * 3 + q] * 3], p[idx[t * 3 + q] * 3 + 1], p[idx[t * 3 + q] * 3 + 2]]);
+      const u = [P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]], v = [P[2][0] - P[0][0], P[2][1] - P[0][1], P[2][2] - P[0][2]];
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const l = Math.hypot(...n);
+      if (l < 1e-9 || n[2] / l > -0.7072) continue;
+      assert.ok(Math.max(P[0][2], P[1][2], P[2][2]) < 1e-6, `${o.nome}: face pendurada em z = ${P[0][2].toFixed(2)}`);
+    }
+  }
+});
+
+test('emenda com perfil: receita refaz igual, rótulo, folga, tem "conector", 3MF ida e volta', async () => {
+  const params = { planos: [{ origem: [0, 0, 20.4], normal: [0, 0, 1] }], objetos: null, posicao: 'deitada', biscoito: null, pino: null, emenda: { tipo: 'degrau', altura: 'auto', giro: 90, folga: 0.2 }, nome: 'Z = 20,4 mm' };
+  const a = malhaDe(cilindro(16, 40, 48)), b = malhaDe(cilindro(16, 40, 48));
+  const ra = operacao('cortar').aplicar(a, params);
+  const { falhas } = aplicarReceitas(b, [{ tipo: 'cortar', params }]);
+  assert.deepEqual(falhas, []);
+  assert.equal(ra.info.perfis, 1);
+  assert.deepEqual([...a.indices], [...b.indices]);
+  assert.deepEqual([...a.posicoes], [...b.posicoes]);
+  assert.match(cortar.rotulo(params), /, com degrau, folga 0,20 mm/);
+  assert.match(cortar.rotulo({ ...params, emenda: { tipo: 'andorinha' } }), /, com rabo de andorinha/);
+  assert.equal(E.folgaDaReceita(params), 0.2);
+  assert.equal(E.receitaComFolga(params, 0.1).emenda.folga, 0.1);
+  assert.equal(E.corteTemConector(params), true);
+  assert.equal(E.corteTemConector({ ...params, emenda: { tipo: 'reta' } }), false);
+  conferirFechada(a);
+  const v = await idaEVolta(a);
+  assert.deepEqual(v.objetos.map((o) => o.nome), a.objetos.map((o) => o.nome));
+  conferirFechada(v);
+  for (let i = 0; i < a.objetos.length; i++) assert.ok(Math.abs(volumeObjeto(a, a.objetos[i]) - volumeObjeto(v, v.objetos[i])) < 1e-3);
+});
+
+test('emenda com perfil no "Caber na A1" e no tamanho depois do corte: perfil em cada emenda, número gravado, partes fechadas', () => {
+  const geo = cubinhos(() => true, [400 / 20, 2, 2], 20);
+  const m = criarMalha({ ...geo, objetos: [{ nome: 'Barra', primeiroTriangulo: 0, numTriangulos: geo.indices.length / 3, extrusora: 1 }] });
+  const plano = planejarDivisao(m, 0);
+  const r = cortarComPlanos(m, {
+    planos: plano.planos.map((p) => ({ origem: p.origem, normal: p.normal, ponto: p.ponto })),
+    objetos: [0], posicao: 'deitada', emenda: { tipo: 'andorinha', altura: 'auto', folga: FOLGA },
+    caber: { deitadas: false, jeitos: plano.partes.map((p) => ({ ponto: p.ponto, baixo: p.baixo })) },
+    nome: 'teste',
+  });
+  assert.equal(r.perfis, plano.planos.length, r.avisos.join(' | '));
+  const emendas = r.emendas[0].emendas;
+  assert.equal(emendas.length, plano.planos.length);
+  assert.ok(emendas.every((e) => e.gravado && e.biscoitos + e.pinos + e.imas === 0), JSON.stringify(emendas.map((e) => [e.a, e.b, e.gravado])));
+  conferirFechada(m);
+  // tamanho depois do corte (2.1c): o perfil "auto" é medido de novo no tamanho final
+  const a = malhaDe(caixa(60, 24, 30, [-30, -12, 0]));
+  const p = { planos: [{ origem: [0, 0, 15], normal: [0, 0, 1] }], posicao: 'no-lugar', emenda: { tipo: 'andorinha', altura: 'auto', folga: FOLGA } };
+  const r1 = cortarComPlanos(a, p);
+  const b = malhaDe(caixa(60, 24, 30, [-30, -12, 0]));
+  const r2 = cortarComPlanos(b, { ...p, escala: { fator: 2, objetos: [0] } });
+  assert.equal(r2.perfis, 1);
+  assert.ok(r2.painel.perfis[0].w > r1.painel.perfis[0].w, 'dente maior na peça maior');
+  conferirFechada(b);
+});
+
+test('rabo de andorinha numa esfera: a parte do encaixe deita pela face cortada (o teto do encaixe é ponte); só a do dente pede suporte', () => {
+  const m = malhaDe(esferaFechada(20, 48, 32), 'Bola');
+  const r = cortarComPlanos(m, { planos: [{ origem: [0, 0, 20.3], normal: [0, 0, 1] }], posicao: 'deitada', emenda: { tipo: 'andorinha', altura: 'auto', folga: FOLGA } });
+  assert.equal(r.perfis, 1, r.avisos.join(' | '));
+  conferirFechada(m);
+  const aviso = r.avisos.find((a) => /pendurado/.test(a)) || '';
+  assert.match(aviso, /"Bola · parte 1" o encaixe fica pendurado/, 'a do dente (parte 1) não tem jeito sem suporte');
+  assert.doesNotMatch(aviso, /parte 2/, 'a do encaixe deita pela face cortada');
+  // a parte 2 deitou pela face cortada: a face plana mais larga está na mesa
+  const o = m.objetos[1];
+  const p = m.posicoes, idx = m.indices;
+  let naMesa = 0;
+  for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+    if ([0, 1, 2].every((q) => Math.abs(p[idx[t * 3 + q] * 3 + 2]) < 1e-6)) naMesa++;
+  }
+  assert.ok(naMesa > 2, 'face cortada na mesa');
 });

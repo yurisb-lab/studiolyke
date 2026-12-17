@@ -91,6 +91,7 @@ export const estado = {
       posicao: 'deitada',
       conector: 'biscoito', // 'biscoito' (padrão, etapa 2.1), 'pino', 'ima' (2.5a) ou 'nenhum'
       imaDiametro: IMA_PADRAO.diametro, imaAltura: IMA_PADRAO.altura, imaQuantos: 'auto', // ímã (2.5a)
+      emenda: 'reta', emendaAltura: 'auto', emendaGiro: 0, // emenda com perfil (2.5b): 'reta', 'degrau' ou 'andorinha'
       biscoitoComprimento: BISCOITO_PADRAO.comprimento, biscoitoQuantos: 'auto',
       pinoDiametro: PINO_PADRAO.diametro, pinoComprimento: PINO_PADRAO.comprimento,
       pinoQuantos: 'auto', anguloAlvo: 10, corteManual: null,

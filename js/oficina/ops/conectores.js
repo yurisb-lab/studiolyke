@@ -272,7 +272,7 @@ function eixoMaior(pts) {
 }
 
 /** Triângulos da parte perto do ponto (x, y) do plano, num raio. */
-function trianguloPerto(trab, geo, L, x, y, raio) {
+export function trianguloPerto(trab, geo, L, x, y, raio) {
   const { u, v } = geo.base;
   const pos = (id, e) => coord(trab, id, e);
   const cand = [];
@@ -317,7 +317,7 @@ function cabeNaFundura(trab, geo, L, x, y, rh, prof) {
 }
 
 /** Distância até a primeira superfície no raio (Möller–Trumbore, os dois lados). */
-function primeiroToque(trab, L, cand, o, d) {
+export function primeiroToque(trab, L, cand, o, d) {
   let melhor = Infinity;
   const pos = (id, e) => coord(trab, id, e);
   for (const i of cand) {

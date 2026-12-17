@@ -1,5 +1,19 @@
 # Mudanças
 
+## v0.1.26 — Etapa 2.5b: degrau e rabo de andorinha (17/12/2026)
+
+- No corte, nova escolha **Emenda: Reta / Degrau / Andorinha**. Com Degrau ou Andorinha, o corte deixa de ser reto: **o próprio formato trava as partes**, sem conector.
+- **Rabo de andorinha:** a parte de baixo ganha um dente que se alarga para a ponta (15° de cada lado), a de cima, o encaixe. As partes entram deslizando pela ponta e não se soltam puxando.
+- **Degrau:** metade da face fica no plano e a outra metade mais alta. As partes não escorregam de lado e a cola ganha área.
+- O perfil corre pela face inteira, no meio dela, na **direção comprida**; **↻ Girar 90°** troca a direção. Altura **automática** (pelo tamanho da face) ou em mm (2 a 12).
+- A **folga do perfil** fica só nas faces que encaixam (lados e topo do dente, parede do degrau). As faces planas encostam: a emenda fica **rente por fora**.
+- Confere a parede de 1,2 mm: se não couber, o dente fica mais baixo; face estreita ou peça fina demais, **corta reto e avisa**.
+- **Deitadas:** as partes deitam no jeito mais firme **sem deixar o encaixe pendurado**. O teto do encaixe pode ser ponte de até 20 mm. Se não tiver jeito, o app avisa para ligar o suporte só naquela parte.
+- A **pintura continua** nas faces cortadas; as faces novas da emenda ficam na cor da peça.
+- Funciona no **Caber na A1** (o número da emenda é gravado na face plana) e no tamanho depois do corte. O histórico diz "com rabo de andorinha"/"com degrau", e o painel do passo desenha a emenda na face.
+- Usa o manifold-3d (já usado no conserto forte), carregado só quando precisa.
+- Testes novos no `encaixes-novos.test.mjs` (volumes do dente e do encaixe com a folga, degrau, peça estreita, pintura, deitar sem pendurar, esfera com ponte, receita, rótulo, 3MF ida e volta, caber na A1, escala) e no navegador (PC e S23).
+
 ## v0.1.25 — Etapa 2.5a: ímã (17/12/2026)
 
 - Novo conector no corte: **Biscoito / Pino / Ímã / Nenhum**. Com **Ímã**, cada face cortada ganha um **furo para ímã de disco**, no mesmo lugar nas duas partes. Não sai peça solta (o ímã é comprado): as partes encaixam e **soltam** (tampas, cabeças que trocam).

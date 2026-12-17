@@ -165,7 +165,21 @@ export function renderizarCorte(el, s) {
     ${htmlSugestoes(c)}`}` : '';
   const conector = ['pino', 'ima', 'nenhum'].includes(o.conector) ? o.conector : 'biscoito';
   const folgaAtual = s.folga ? (s.folga.escolha === 'filamento' ? s.folga.atual.perfil.folga : (s.folga.dados.perfis.find((p) => p.id === s.folga.escolha) || s.folga.atual.perfil).folga) : 0.15;
-  const pino = `
+  const emenda = ['degrau', 'andorinha'].includes(o.emenda) ? o.emenda : 'reta';
+  const htmlEmenda = `
+    <div class="campo-rotulo" id="rotulo-emenda">Emenda</div>
+    <div class="segmentos" role="group" aria-labelledby="rotulo-emenda">
+      ${segmento('corte-emenda', 'reta', emenda, 'Reta', 'Corte reto, com conector (biscoito, pino ou ímã)')}
+      ${segmento('corte-emenda', 'degrau', emenda, 'Degrau', 'O corte vira um degrau: metade da face no plano, metade mais alta. As partes não escorregam de lado e a cola ganha área.')}
+      ${segmento('corte-emenda', 'andorinha', emenda, 'Andorinha', 'Rabo de andorinha: um dente que se alarga para a ponta. As partes entram deslizando e não se soltam puxando.')}
+    </div>
+    ${emenda !== 'reta' ? `<div class="ajustes-pino ajustes-emenda">
+      <label class="campo-mm" title="Altura do ${emenda === 'degrau' ? 'degrau' : 'dente'} (vazio = automático, pelo tamanho da face)"><span class="pre">↕</span><input type="number" id="corte-emenda-altura" min="2" max="12" step="0.5" placeholder="auto" value="${o.emendaAltura === 'auto' ? '' : o.emendaAltura}" inputmode="decimal"><span>mm</span></label>
+      <button type="button" class="botao" data-corte-emenda-girar aria-pressed="${o.emendaGiro === 90}" title="O ${emenda === 'degrau' ? 'degrau' : 'dente'} corre na direção comprida da face; aqui ele gira 90°">↻ Girar 90°</button>
+      <p class="dica">${emenda === 'degrau' ? 'O degrau corre pela face inteira, no meio dela.' : 'O dente fica na parte de baixo; as partes entram deslizando.'} Sem conector: o formato trava. Face estreita ou peça fina: corta reto e avisa.</p>
+    </div>` : ''}`;
+  const pino = emenda !== 'reta' ? `${htmlEmenda}
+    ${s.folga ? htmlDaFolga(s.folga) : ''}` : `${htmlEmenda}
     <div class="campo-rotulo" id="rotulo-conector">Conector</div>
     <div class="segmentos" role="group" aria-labelledby="rotulo-conector">
       ${segmento('corte-conector', 'biscoito', conector, 'Biscoito', `Biscoito em arco solto (impresso deitado), metade em cada peça: rasgo nas duas faces com folga de ${fmt(folgaAtual, 3)} mm por lado, chanfro e espaço para a cola`)}

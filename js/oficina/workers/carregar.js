@@ -97,8 +97,12 @@ async function abrirZip(arquivo) {
   return { arquivo: new File([bytes], modelo.split('/').pop()), ext: extDe(modelo), arquivos };
 }
 
-/** Operações que precisam do manifold-3d e do simplificador (conserto forte, 1.11c). */
-const PRECISAM_DO_MANIFOLD = new Set(['fundir']);
+/**
+ * Receitas que precisam do manifold-3d e do simplificador: o conserto forte (1.11c) e o
+ * corte com degrau, rabo de andorinha (2.5b) ou tala (2.5c).
+ */
+const precisaDoManifold = (r) => !!r && (r.tipo === 'fundir'
+  || (r.tipo === 'cortar' && !!r.params && ((r.params.emenda && r.params.emenda.tipo && r.params.emenda.tipo !== 'reta') || !!r.params.tala)));
 
 /**
  * Bibliotecas que as operações usam (o recorte usa o earcut). O manifold-3d (WASM,
@@ -110,7 +114,7 @@ async function carregarBibliotecasDasOperacoes(receitas = []) {
     const m = await import(CDN.earcut);
     registrarBiblioteca('earcut', m.default);
   }
-  if (receitas.some((r) => r && PRECISAM_DO_MANIFOLD.has(r.tipo))) {
+  if (receitas.some(precisaDoManifold)) {
     if (!temBiblioteca('meshopt')) registrarBiblioteca('meshopt', await obterMeshopt());
     if (!temBiblioteca('manifold')) {
       try {
@@ -119,7 +123,8 @@ async function carregarBibliotecasDasOperacoes(receitas = []) {
         wasm.setup();
         registrarBiblioteca('manifold', wasm);
       } catch (erro) {
-        // sem a união (sem internet na primeira vez): o conserto forte usa os voxels
+        // sem a união (sem internet na primeira vez): o conserto forte usa os voxels e o
+        // corte faz a emenda reta (avisa)
         console.warn('Não consegui carregar o manifold-3d:', erro);
       }
     }
