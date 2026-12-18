@@ -1,5 +1,14 @@
 # Mudanças
 
+## v0.1.33 — Etapa 2.8a: endireitar as faixas de cor (18/12/2026)
+
+- **Novo: Dividir por cor (faixas).** Botão direito na peça (no celular, segurar o dedo) → **Dividir por cor (faixas)**, ou no painel Corte → **≡ Dividir por cor (faixas)**. O app acha as **bordas retas entre cores** da pintura (as listras de uma camisa, por exemplo) e mostra um plano em cada uma.
+- A lista mostra cada borda: as duas cores, a altura (Z 10,8 mm…), o comprimento e quanto ela **ondula**. Dá para marcar ou desmarcar e mover cada uma 0,5 mm com **−** e **＋**. **Reto no eixo** deixa a borda certinha em X, Y ou Z quando ela está quase.
+- **Endireitar a pintura**: repinta só a faixa em volta das bordas marcadas, para a cor mudar numa linha reta (a pintura de geradores de IA, como o Tripo, vem ondulada). Longe da borda e nas outras peças nada muda. Ctrl+Z desfaz.
+- Na camisa do Tripo: as 4 listras do tronco passam de 2 a 3 mm de ondulação para menos de 0,1 mm, em uns 3 segundos.
+- O corte nas faixas, com encaixes e uma cor por fatia, vem na próxima etapa (2.8b).
+- Testes novos em `faixas.test.mjs` (cano listrado com bordas onduladas e a camisa do Tripo, com 3MF de ida e volta) e no navegador ("faixas de cor", no PC de 4 GB pelo botão direito e no S23 Ultra com alvos de 44 px).
+
 ## Balcão v0.0.6 — Etapa 4.5b: palavras nos galhos (17/12/2026)
 
 - **Palavras na árvore.** Uma por linha (até 16), em dois tipos: **Valores** (a primeira palavra sai um pouco maior) e **Família** (os nomes, todos do mesmo tamanho). Trocar o tipo troca o texto de exemplo, se ele ainda não foi mexido.

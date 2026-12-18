@@ -1,0 +1,67 @@
+// Painel "Dividir por cor (faixas)" (bloco 2.8): as bordas retas entre cores da peça,
+// cada uma com as duas cores, a altura e quanto ondula; "Endireitar a pintura" (2.8a) e
+// "Fatiar nas faixas" (2.8b). Mora no lugar do painel do Corte, como o automático.
+
+import { CONECTORES, NOMES_CONECTOR } from '../nucleo/receitas-divisao.js';
+import { planoDaBorda } from '../nucleo/faixas.js';
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
+const interruptor = (id, ligado, texto, titulo = '') => `<label class="interruptor"${titulo ? ` title="${esc(titulo)}"` : ''}><input type="checkbox" id="${id}"${ligado ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>${texto}</span></label>`;
+
+/** Onde fica a borda, em palavras: "Z 21,1 mm" (no eixo) ou "inclinada". */
+export function textoDaAltura(pl, deslocar = 0) {
+  if (pl.eixo) return `${pl.eixo.toUpperCase()} ${fmt(pl.altura + deslocar)} mm`;
+  return 'inclinada';
+}
+
+/** As bordas marcadas que dá para cortar (o fatiar usa só essas). */
+export function bordasParaCortar(f) {
+  if (!f.analise) return [];
+  return f.analise.bordas.filter((b) => f.marcadas.has(b.id) && planoDaBorda(b, f.alinhar).cortavel);
+}
+
+/**
+ * @param {{ faixas, corDe: (n) => string, nomeDe: (n) => string, fatiar: boolean }} s
+ */
+export function htmlFaixas(s) {
+  const f = s.faixas, an = f.analise;
+  const marcadas = an.bordas.filter((b) => f.marcadas.has(b.id));
+  const itens = an.bordas.map((b) => {
+    const pl = planoDaBorda(b, f.alinhar);
+    const dz = Number(f.deslocar[b.id]) || 0;
+    const marcada = f.marcadas.has(b.id);
+    const [c0, c1] = b.cores;
+    const extra = [];
+    if (pl.limite) extra.push('corta só no contorno da cor');
+    if (!pl.cortavel) extra.push('o plano passa por outro lugar sem mudar de cor: só dá para endireitar');
+    return `<div class="auto-item faixa-item${f.ver === b.id ? ' vendo' : ''}" data-faixa-item="${b.id}">
+      <label class="faixa-marca"><input type="checkbox" data-faixa-marcar="${b.id}"${marcada ? ' checked' : ''} aria-label="Usar a borda ${b.id}">
+        <span class="bolinha" style="background:${esc(s.corDe(c0))}" title="${esc(s.nomeDe(c0))}"></span><span aria-hidden="true">→</span><span class="bolinha" style="background:${esc(s.corDe(c1))}" title="${esc(s.nomeDe(c1))}"></span>
+        <span class="auto-nome">${esc(textoDaAltura(pl, dz))}</span></label>
+      <span class="faixa-mover" role="group" aria-label="Mover a borda ${b.id}">
+        <button type="button" class="botao pequeno" data-faixa-mover="${b.id}" data-passo="-0.5" aria-label="Descer 0,5 mm" title="Descer 0,5 mm">−</button>
+        <button type="button" class="botao pequeno" data-faixa-mover="${b.id}" data-passo="0.5" aria-label="Subir 0,5 mm" title="Subir 0,5 mm">＋</button>
+      </span>
+      <span class="auto-info">${fmt(b.comprimento, 0)} mm de borda · ondula ${fmt(pl.ondula)} mm${dz ? ` · movida ${dz > 0 ? '+' : ''}${fmt(dz)} mm` : ''}${extra.length ? ` · ${esc(extra.join(' · '))}` : ''}</span>
+    </div>`;
+  }).join('');
+  const cortes = bordasParaCortar(f).length;
+  const fatiar = s.fatiar ? `
+    <h4>Fatiar nas faixas</h4>
+    <p class="dica">Cada faixa vira uma peça da cor dela, com encaixe nas emendas, deitada na placa.</p>
+    <label class="campo-linha"><span>Encaixe</span><select id="faixas-conector" class="seletor-filamento">${CONECTORES.map((v) => `<option value="${v}"${v === f.conector ? ' selected' : ''}>${esc(NOMES_CONECTOR[v])}</option>`).join('')}</select></label>
+    ${interruptor('faixas-numeros', f.numeros, 'Gravar o número nas emendas')}
+    <button type="button" class="botao principal botao-cortar" data-faixas-fatiar${cortes ? '' : ' disabled'}>✂ Fatiar nas faixas${cortes ? ` (${cortes} corte${cortes === 1 ? '' : 's'}, ${cortes + 1} peças)` : ''}</button>` : '';
+  return `
+    <h3>≡ Dividir por cor (faixas)</h3>
+    <p class="dica">Peça: <strong>${esc(an.nome)}</strong>. Bordas de cor que seguem uma linha reta (listras).</p>
+    ${interruptor('faixas-alinhar', f.alinhar, 'Reto no eixo (X, Y ou Z)', 'Borda quase reta no eixo fica exatamente reta: a troca de cor acontece numa altura só')}
+    <h4>Bordas${an.bordas.length ? ` (${marcadas.length} de ${an.bordas.length})` : ''}</h4>
+    ${an.bordas.length ? `<div class="auto-lista">${itens}</div>` : '<p class="dica">Nenhuma borda reta entre cores nessa peça.</p>'}
+    ${(an.avisos || []).map((x) => `<p class="aviso-corte">${esc(x)}</p>`).join('')}
+    <button type="button" class="botao${s.fatiar ? '' : ' principal'}" data-faixas-endireitar${marcadas.length ? '' : ' disabled'} title="Pinta cada cor até a linha reta: põe cor onde faltava e tira onde passava">Endireitar a pintura${marcadas.length ? ` (${marcadas.length} borda${marcadas.length === 1 ? '' : 's'})` : ''}</button>
+    ${fatiar}
+    <button type="button" class="botao discreto" data-faixas-sair>Fechar</button>
+    <p class="dica">Endireitar muda só a pintura perto de cada borda; as outras cores (gola, escudo) ficam como estão. Fica no histórico (Ctrl+Z desfaz).</p>`;
+}

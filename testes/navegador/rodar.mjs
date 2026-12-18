@@ -3060,6 +3060,86 @@ async function principal() {
       }
     }
 
+    // ---------------- dividir por cor em faixas (etapa 2.8) ----------------
+    console.log('\n[faixas de cor]');
+    if (rodar('faixas')) {
+      const esperarLivreX = (pg) => pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 });
+      const estadoFaixas = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, x = f.estado.faixas, m = f.estado.malha;
+        return {
+          ativo: x.ativo, n: x.analise ? x.analise.bordas.length : 0, marcadas: [...x.marcadas],
+          itens: document.querySelectorAll('#conteudo-corte .faixa-item').length,
+          botao: (document.querySelector('#conteudo-corte [data-faixas-endireitar]') || {}).textContent || '',
+          fatiar: (document.querySelector('#conteudo-corte [data-faixas-fatiar]') || {}).textContent || '',
+          planosTela: f.visualizador.planosNaTela(),
+          ondulas: x.analise ? x.analise.bordas.map((b) => (b.alinhada || b.livre).ondula) : [],
+          passos: f.estado.historico.passos.slice(0, f.estado.historico.posicao).map((p) => p.rotulo),
+          objetos: m ? m.objetos.map((o) => o.nome) : [],
+        };
+      });
+      const { cilindro, pintada } = await import('../modelos-recorte.mjs');
+      // cano listrado: listra pintada (filamento 2) com as bordas onduladas
+      const cano = await gravarModeloDeTeste(pintada(cilindro(15, 40, 120, 100), (x, y, z) => {
+        const a = Math.atan2(y, x);
+        return z > 12 + 1.5 * Math.sin(3 * a) && z < 26 + 1.2 * Math.sin(2 * a + 1) ? 2 : 0;
+      }), 'faixas_cano.3mf');
+
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, cano);
+      // botão direito na peça: "Dividir por cor (faixas)"
+      const c3d = await pagina.locator('#area-3d').boundingBox();
+      await pagina.mouse.click(c3d.x + c3d.width / 2, c3d.y + c3d.height / 2, { button: 'right' });
+      confere(await pagina.getByRole('menuitem', { name: 'Dividir por cor (faixas)' }).count() === 1, 'botão direito na peça: menu tem "Dividir por cor (faixas)"');
+      await pagina.getByRole('menuitem', { name: 'Dividir por cor (faixas)' }).click();
+      await pagina.waitForTimeout(100);
+      await esperarLivreX(pagina);
+      let r = await estadoFaixas(pagina);
+      confere(r.ativo && r.n === 2 && r.marcadas.length === 2 && r.itens === 2, `acha as 2 bordas da listra, as duas marcadas (${r.n} bordas)`, JSON.stringify(r));
+      confere(r.planosTela === 2, `prévia: ${r.planosTela} planos na peça`);
+      confere(r.ondulas.every((o) => o > 0.8), `antes: as bordas ondulam (${r.ondulas.join(', ')} mm)`);
+      await pagina.screenshot({ path: join(RESULTADOS, 'faixas-previa-pc.png') });
+      // desmarcar e marcar de novo muda o botão
+      await pagina.click('#conteudo-corte [data-faixa-marcar]');
+      r = await estadoFaixas(pagina);
+      confere(/1 borda/.test(r.botao) && r.planosTela === 1, `desmarcar uma: "${r.botao.trim()}"`);
+      await pagina.click('#conteudo-corte [data-faixa-marcar]');
+      // endireitar
+      await pagina.click('#conteudo-corte [data-faixas-endireitar]');
+      await pagina.waitForTimeout(100);
+      await esperarLivreX(pagina);
+      r = await estadoFaixas(pagina);
+      confere(/Endireitar 2 bordas/.test(r.passos[r.passos.length - 1] || ''), `passo no histórico: "${r.passos[r.passos.length - 1]}"`);
+      confere(r.ativo && r.n === 2 && r.ondulas.every((o) => o < 0.4), `depois: bordas retas (${r.ondulas.join(', ')} mm), painel continua aberto`);
+      await pagina.screenshot({ path: join(RESULTADOS, 'faixas-endireitada-pc.png') });
+      await pagina.keyboard.press('Escape');
+      await pagina.keyboard.press('Control+z');
+      await esperarLivreX(pagina);
+      r = await estadoFaixas(pagina);
+      confere(!r.passos.some((p) => /Endireitar/.test(p)), 'Ctrl+Z desfaz o endireitar');
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+
+      // S23: pelo botão do painel de corte, alvos de 44 px
+      const cel = await abrirApp(navegador, base, APARELHOS.s23);
+      await abrirModelo(cel.pagina, cano);
+      await cel.pagina.evaluate(() => window.__fatiador.faixas.abrir());
+      await cel.pagina.waitForTimeout(100);
+      await esperarLivreX(cel.pagina);
+      r = await estadoFaixas(cel.pagina);
+      confere(r.ativo && r.marcadas.length === 2, 'S23: acha as 2 bordas');
+      const alvos = await cel.pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte [data-faixa-mover], #conteudo-corte .faixa-marca, #conteudo-corte [data-faixas-endireitar]')].map((b) => { const q = b.getBoundingClientRect(); return Math.min(q.width, q.height); }));
+      confere(alvos.length >= 7 && alvos.every((t) => t >= 44), `S23: botões com 44 px ou mais (${alvos.map(Math.round).join(', ')})`);
+      await cel.pagina.waitForTimeout(900);
+      await cel.pagina.screenshot({ path: join(RESULTADOS, 'faixas-celular.png') });
+      await cel.pagina.tap('#conteudo-corte [data-faixas-endireitar]');
+      await cel.pagina.waitForTimeout(100);
+      await esperarLivreX(cel.pagina);
+      r = await estadoFaixas(cel.pagina);
+      confere(r.ondulas.length === 2 && r.ondulas.every((o) => o < 0.4), `S23: endireitou (${r.ondulas.join(', ')} mm)`);
+      confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
     // ---------------- navegação da câmera (v0.0.9) ----------------
     console.log('\n[navegação da câmera]');
     if (rodar('navegação')) {

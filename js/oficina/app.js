@@ -29,6 +29,7 @@ import { ligarEncaixes } from './secoes/encaixes.js';
 import { carregarPerfisDeFolga } from './secoes/folga.js';
 import { ligarModoCorte, sairDoCorte, tocarNoCorte, mudarEixoCorte, girarCorte, moverPlano, mudarOpcaoCorte, cortarAgora, aplicarComandoCorte, analisarPe, aplicarPe, ligarCorte } from './secoes/corte.js';
 import { escolherFatia, mudarFatia, abrirFatiaDeTeste } from './secoes/fatia.js';
+import { abrirFaixas, fecharFaixas, endireitarFaixas, marcarFaixa, moverFaixa, mudarOpcaoFaixas, ligarFaixas } from './secoes/faixas.js';
 import { abrirAutomatico, aplicarAutomatico, fecharAutomatico, verRegiao, mudarReceita, escolherReceita, salvarReceita, apagarReceitaAtual, cancelarAutomatico, ligarAutomatico } from './secoes/automatico.js';
 import { timerSalvar, salvarAgora, salvarProjetoAgora, ligarProjetos, abrirListaProjetos, baixarProjetoAtual, abrirDoEndereco } from './secoes/projetos.js';
 import { atualizarPaineis, atualizarMedidor, mostrarAvisoAparelho } from './secoes/paineis.js';
@@ -74,6 +75,7 @@ async function iniciar() {
     ...(temCorNaTela() ? [{ texto: estado.mostrarPintura ? (temPintura() ? 'Esconder a pintura' : 'Esconder a cor') : (temPintura() ? 'Mostrar a pintura' : 'Mostrar a cor'), acao: () => mudarMostrarPintura(!estado.mostrarPintura) }] : []),
     ...(estado.sel.mascara ? [{ texto: 'Pintar a seleção', acao: pintarSelecao }, { texto: 'Recortar a seleção', acao: recortarSelecao }, { texto: 'Separar por cor (incrustação)', acao: () => incrustarSelecao() }] : []),
     ...(temPintura() ? [{ texto: 'Separar todas as cores', acao: () => incrustarSelecao(true) }] : []),
+    ...(temPintura() ? [{ texto: 'Dividir por cor (faixas)', acao: () => abrirFaixas(estado.menuObjeto) }] : []),
     ...(estado.malha ? (estado.pecas.ativo ? [
       ...(estado.pecas.escolhidas.length ? [
         { texto: 'Centralizar na placa', acao: centralizarEscolha },
@@ -140,7 +142,16 @@ async function iniciar() {
       if (p) visualizador.centralizarEm(p);
       else enquadrarAgora();
     },
-    aoSegurar: ({ x, y }) => menu.abrir(x, y),
+    aoSegurar: ({ x, y }) => abrirMenuNaPeca(x, y),
+  });
+  // botão direito (sem arrastar) também abre o menu, com a peça que está embaixo
+  const tela3d = visualizador.renderer.domElement;
+  let direito = null;
+  tela3d.addEventListener('pointerdown', (e) => { if (e.button === 2) direito = { x: e.clientX, y: e.clientY }; });
+  tela3d.addEventListener('contextmenu', (e) => {
+    const d = direito;
+    direito = null;
+    if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= 6 && estado.malha) abrirMenuNaPeca(e.clientX, e.clientY);
   });
 
   ligarAtalhos({
@@ -242,12 +253,20 @@ async function iniciar() {
       cancelar: cancelarAutomatico,
     },
     fatia: { escolher: escolherFatia, mudar: mudarFatia, abrir: abrirFatiaDeTeste },
+    faixas: { abrir: abrirFaixas, fechar: fecharFaixas, endireitar: endireitarFaixas, marcar: marcarFaixa, mover: moverFaixa, opcoes: mudarOpcaoFaixas },
   };
   document.documentElement.dataset.pronto = 'sim';
 
   // Pontos de restauração só valem enquanto o app está aberto.
   projetos.apagarTodosOsPontos().catch(() => {});
   await abrirDoEndereco();
+}
+
+/** Abre o menu guardando a peça que está embaixo do dedo (para "Dividir por cor (faixas)"). */
+function abrirMenuNaPeca(x, y) {
+  const a = estado.malha ? objetoNoPonto(x, y) : null;
+  estado.menuObjeto = a ? a.objeto : null;
+  menu.abrir(x, y);
 }
 
 function ligarBotoes() {
@@ -345,6 +364,7 @@ function ligarBotoes() {
   ligarSelecao();
   ligarCorte();
   ligarAutomatico();
+  ligarFaixas();
   ligarEncaixes();
   ligarPecas();
   ligarConsertar();
