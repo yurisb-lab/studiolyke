@@ -10,6 +10,7 @@
 // Nada aqui muda a malha: o resultado é a lista de ações para a prévia, e cada ação vira
 // um passo comum do histórico (incrustar, cortar, recortar), guardado como receita.
 
+import { acharFaixas, bordasDoFatiar } from './faixas.js';
 import { todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
 import { ESTADO_MAXIMO } from '../../base/io/pintura-bambu.js';
 import { IMPRESSORA } from '../../config.js';
@@ -225,7 +226,24 @@ export function analisarAutomatico(malha, { tamanho = {}, aoProgresso = null } =
   const ctx = criarContexto(malha);
   const cores = analisarCores(malha, { ctx, aoProgresso: aoProgresso ? (f) => aoProgresso(f * 0.7) : null });
   const grandes = analisarTamanho(malha, tamanho, aoProgresso ? (f) => aoProgresso(0.7 + f * 0.3) : null);
-  return { ...cores, tamanho: grandes };
+  return { ...cores, tamanho: grandes, listras: listrasDasPecas(malha, cores.regioes, ctx) };
+}
+
+/**
+ * Peças com listras (2.8b): bordas retas entre cores que dá para fatiar. O painel oferece
+ * "≡ Fatiar nas faixas" para elas. Só as peças com regiões de cor (até 4).
+ */
+function listrasDasPecas(malha, regioes, ctx) {
+  const objetos = [...new Set(regioes.map((g) => g.objeto))].slice(0, 4);
+  const saida = [];
+  for (const io of objetos) {
+    if (!malha.objetos[io]) continue;
+    const r = acharFaixas(malha, io, { ctx });
+    const marcadas = new Set(r.bordas.filter((b) => b.sugerida).map((b) => b.id));
+    const { cortar } = bordasDoFatiar(r, { marcadas });
+    if (cortar.size) saida.push({ objeto: io, nome: r.nome, cortes: cortar.size });
+  }
+  return saida;
 }
 
 // ---------------------------------------------------------------------------

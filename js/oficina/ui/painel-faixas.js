@@ -3,7 +3,7 @@
 // "Fatiar nas faixas" (2.8b). Mora no lugar do painel do Corte, como o automático.
 
 import { CONECTORES, NOMES_CONECTOR } from '../nucleo/receitas-divisao.js';
-import { planoDaBorda } from '../nucleo/faixas.js';
+import { planoDaBorda, bordasDoFatiar, FATIA_MIN } from '../nucleo/faixas.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
@@ -15,10 +15,11 @@ export function textoDaAltura(pl, deslocar = 0) {
   return 'inclinada';
 }
 
-/** As bordas marcadas que dá para cortar (o fatiar usa só essas). */
+/** As bordas marcadas que viram corte no fatiar (sem as das listras estreitas). */
 export function bordasParaCortar(f) {
   if (!f.analise) return [];
-  return f.analise.bordas.filter((b) => f.marcadas.has(b.id) && planoDaBorda(b, f.alinhar).cortavel);
+  const { cortar } = bordasDoFatiar(f.analise, { marcadas: f.marcadas, alinhar: f.alinhar, deslocar: f.deslocar });
+  return f.analise.bordas.filter((b) => cortar.has(b.id));
 }
 
 /**
@@ -27,6 +28,7 @@ export function bordasParaCortar(f) {
 export function htmlFaixas(s) {
   const f = s.faixas, an = f.analise;
   const marcadas = an.bordas.filter((b) => f.marcadas.has(b.id));
+  const finas = s.fatiar ? bordasDoFatiar(an, { marcadas: f.marcadas, alinhar: f.alinhar, deslocar: f.deslocar }).finas : new Set();
   const itens = an.bordas.map((b) => {
     const pl = planoDaBorda(b, f.alinhar);
     const dz = Number(f.deslocar[b.id]) || 0;
@@ -35,6 +37,7 @@ export function htmlFaixas(s) {
     const extra = [];
     if (pl.limite) extra.push('corta só no contorno da cor');
     if (!pl.cortavel) extra.push('o plano passa por outro lugar sem mudar de cor: só dá para endireitar');
+    else if (finas.has(b.id)) extra.push(`listra com menos de ${FATIA_MIN} mm: fica pintada, sem corte`);
     return `<div class="auto-item faixa-item${f.ver === b.id ? ' vendo' : ''}" data-faixa-item="${b.id}">
       <label class="faixa-marca"><input type="checkbox" data-faixa-marcar="${b.id}"${marcada ? ' checked' : ''} aria-label="Usar a borda ${b.id}">
         <span class="bolinha" style="background:${esc(s.corDe(c0))}" title="${esc(s.nomeDe(c0))}"></span><span aria-hidden="true">→</span><span class="bolinha" style="background:${esc(s.corDe(c1))}" title="${esc(s.nomeDe(c1))}"></span>

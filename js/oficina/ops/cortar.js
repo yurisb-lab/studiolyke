@@ -45,6 +45,14 @@
 //              cima e da esquerda para a direita) e a placa é arrumada (o que não couber vai
 //              para placa nova). caber.jeitos: [{ ponto, baixo }] (do planejador): o lado
 //              que vai para a mesa de cada parte (a que tem o ponto) entra nas opções.
+//              Com caber, cada plano também pode ter o próprio "limite" ({ ponto, lado }):
+//              corta só o contorno que passa pelo ponto (etapa 2.8b).
+//   faixas:    (opcional, "Fatiar nas faixas" da etapa 2.8b) true: os objetos da receita são
+//              cortados nas bordas das cores e cada parte ganha o filamento da cor que cobre
+//              mais área dela (as tampas e os furos ficam dessa cor). Precisa da pintura.
+//              Cada plano pode ter "cores" ([a, b], as duas cores da borda) e "faixa" (mm):
+//              perto do corte, a outra cor da borda que ondulava para dentro da parte vira a
+//              cor dela (a troca de cor fica exatamente no corte, sem endireitar antes).
 // Operação pesada: roda no worker, sem volta rápida; o histórico guarda a receita.
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
@@ -76,6 +84,7 @@ import { gravarEmendas } from './numeros-emenda.js';
 import { emendaDaReceita, escolherPerfil, cortarComPerfil, nomeDaEmenda, FAIXA_EMENDA } from './emenda-perfil.js';
 import { talaDaReceita, escolherTala, rebaixar, criarTala, nomeDaTala } from './tala.js';
 import { ErroBooleana } from './booleana.js';
+import { explicitarPintura, colorirPorFaixa } from './cores-faixas.js';
 
 export { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO, BISCOITO_PADRAO };
 export { medidasDoBiscoito } from './conectores.js';
@@ -143,6 +152,12 @@ export function cortarComPlanos(malha, p) {
       planos[ip] = planoDe({ origem: o, normal: pl.n });
     });
   }
+  // fatiar nas faixas (2.8b): a cor da peça fica explícita (as tampas novas não contam)
+  const faixas = !!p.faixas && !p.descartar;
+  if (faixas) {
+    if (!m.pinturaCor) throw new ErroRecorte('Para fatiar nas faixas a peça precisa da pintura do Bambu (as cores pintadas).');
+    explicitarPintura(m, m.objetos.filter((o) => !alvo || alvo.has(o._origem)));
+  }
   // tala (2.5c): plaquinha por fora, atravessando a emenda (com a emenda reta)
   let tala = p.descartar || p.limite || emenda ? null : talaDaReceita(p);
   const caixasOrig = m.objetos.map((_, i) => caixaDeObjetos(m, [i]));
@@ -166,6 +181,7 @@ export function cortarComPlanos(malha, p) {
     limite = { ponto: escala ? q.map((x, e) => centro[e] + escala.fator * (x - centro[e])) : q, lado: p.limite.lado || 1 };
   }
   const caber = p.caber && !p.descartar ? p.caber : null;
+  const noTamanho = (q) => (escala ? q.map((x, e) => centro[e] + escala.fator * (x - centro[e])) : q.map(Number));
   let semPedaco = 0;
   planos.forEach((plano, ip) => {
     // "Caber na A1" (2.4a): o plano corta só o pedaço que tem o ponto
@@ -178,15 +194,26 @@ export function cortarComPlanos(malha, p) {
       if (!escolhido) semPedaco++;
       alvoDoPlano = (o) => o === escolhido;
     }
-    const r = cortarMalha(m, plano, {
-      limite,
+    // limite de cada plano (2.8b): só o contorno da borda de cor
+    const lp = caber && p.planos[ip].limite && p.planos[ip].limite.ponto ? { ponto: noTamanho(p.planos[ip].limite.ponto), lado: p.planos[ip].limite.lado || 1 } : null;
+    const opcoes = {
+      limite: lp || limite,
       alvo: alvoDoPlano,
       conector: manuais || emenda ? null : biscoito || pino || ima ? { biscoito, pino, ima } : null,
       emenda,
       tala,
       manuais: manuais ? manuais.filter((c) => c.plano === ip) : null,
       descartar: p.descartar || null,
-    });
+    };
+    let r;
+    if (faixas) {
+      // nas faixas, um corte que não dá certo fica de fora (os outros continuam)
+      try { r = cortarMalha(m, plano, opcoes); } catch (e) {
+        if (!(e instanceof ErroRecorte)) throw e;
+        avisos.push(`O ${ip + 1}º corte ficou de fora: ${e.message}`);
+        r = { cortados: 0, conectores: [], avisos: [], regioes: [], lista: [], perfis: [], talas: [] };
+      }
+    } else r = cortarMalha(m, plano, opcoes);
     cortados += r.cortados;
     for (const c of r.conectores) conectores.push({ ...c, plano: ip });
     for (const pf of r.perfis || []) painel.perfis.push({ ...pf, plano: ip });
@@ -210,6 +237,16 @@ export function cortarComPlanos(malha, p) {
     conectores.forEach((c, i) => painel.conectores.push({ ...paraReceita(c), n: i + 1, cabe: true, motivo: null, parte: c.parte }));
   }
   if (!cortados) throw new ErroRecorte('O plano não atravessa a peça: não há nada para cortar. Mova o plano para dentro dela.');
+  let cores = null;
+  if (faixas) {
+    // a borda de cor de cada corte (a faixa de pintura que ondulava em volta dela)
+    const bordas = planos.map((pl, ip) => {
+      const q = p.planos[ip];
+      if (!Array.isArray(q.cores) || q.cores.length !== 2) return null;
+      return { n: pl.n, off: pl.off, base: baseDoPlano(pl.n), cores: q.cores.map(Number), faixa: (Number(q.faixa) || 2) * (escala ? escala.fator : 1) + 0.5 };
+    }).filter(Boolean);
+    cores = colorirPorFaixa(m, m.objetos.filter((o) => o._cortado && !o._solto && (!alvo || alvo.has(o._origem))), bordas);
+  }
   const saida = { grupos: [], objetos: [] };
   const dicas = caber && Array.isArray(caber.jeitos) ? caber.jeitos.filter((j) => j && j.ponto && j.baixo).map((j) => ({
     ponto: escala ? j.ponto.map((x, e) => centro[e] + escala.fator * (x - centro[e])) : j.ponto.map(Number),
@@ -236,6 +273,7 @@ export function cortarComPlanos(malha, p) {
   if (imas) avisos.push(AVISO_POLOS);
   const r = { pecas, pinos, imas, biscoitos: conectores.length - pinos - imas, conectores, avisos, painel, perfis: painel.perfis.length, talas: painel.talas.length };
   if (saida.emendas) r.emendas = saida.emendas;
+  if (cores) r.cores = cores.map((c) => ({ nome: c.objeto.nome, filamento: c.filamento, parte: Math.round(c.parte * 100) / 100, limpos: c.limpos }));
   return r;
 }
 

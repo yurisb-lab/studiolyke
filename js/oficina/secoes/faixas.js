@@ -11,7 +11,7 @@ import { htmlFaixas, bordasParaCortar } from '../ui/painel-faixas.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
 import { analisarNoWorker, renderizarPainelCorte, sairDoCorte } from './corte.js';
 import { executarPesada, segundos } from './recortar.js';
-import { fecharAutomatico } from './automatico.js';
+import { fecharAutomatico, paramsDoConector } from './automatico.js';
 
 /** O último passo de modelo do histórico (as seleções não contam). */
 function ultimoPassoDoModelo() {
@@ -44,8 +44,10 @@ export function renderizarFaixas(el) {
   });
 }
 
-/** O fatiar (2.8b) entra quando o corte nas faixas existir. */
-const FATIAR_PRONTO = false;
+/** O fatiar (2.8b). */
+const FATIAR_PRONTO = true;
+/** Borda que ondula mais que isso (mm) é endireitada antes de fatiar. */
+const RETA_JA = 0.3;
 
 /** A peça para analisar: a pedida, a tocada por último, a do corte ou a maior pintada. */
 function pecaParaAnalisar(pedida) {
@@ -231,5 +233,75 @@ export function ligarFaixas() {
   });
 }
 
-/** (2.8b) */
-async function fatiarNasFaixas() { return null; }
+/**
+ * "✂ Fatiar nas faixas" (2.8b): endireita as bordas marcadas que ainda ondulam (um passo)
+ * e corta a peça nelas (outro passo), cada fatia no filamento da cor dela, com encaixe,
+ * numerada e deitada nas placas.
+ */
+export async function fatiarNasFaixas() {
+  const f = estado.faixas;
+  if (!f.ativo || !estado.malha || estado.ocupado || f.aplicando) return null;
+  const cortaveis = new Set(bordasParaCortar(f).map((b) => b.id));
+  if (!cortaveis.size) {
+    avisar('Nenhuma borda marcada dá para cortar: marque uma borda que dá a volta na peça.', 'aviso');
+    return null;
+  }
+  const io = f.objeto;
+  const nome = estado.malha.objetos[io].nome;
+  // os cortes: cada um só no contorno da borda (o plano não pega outro lugar da peça), com
+  // as duas cores e a faixa da ondulação (o corte limpa a cor em volta dele)
+  const planos = bordasParaReceita(f.analise, { marcadas: cortaveis, alinhar: f.alinhar, deslocar: f.deslocar }).map((b) => ({
+    origem: b.origem, normal: b.normal, ponto: b.ponto, cores: b.cores, faixa: b.faixa,
+    limite: { ponto: b.limite || b.ponto, lado: 1 },
+  }));
+  // as bordas marcadas que não viram corte (listra estreita, plano que pega outro lugar)
+  // e ainda ondulam: a pintura delas é endireitada antes (um passo à parte)
+  const soPintar = new Set([...f.marcadas].filter((id) => !cortaveis.has(id)));
+  const pintar = soPintar.size ? bordasParaReceita(f.analise, { marcadas: soPintar, alinhar: f.alinhar, deslocar: f.deslocar }) : [];
+  const ondulam = f.analise.bordas.some((b) => soPintar.has(b.id) && (planoDaBorda(b, f.alinhar).ondula > RETA_JA || Number(f.deslocar[b.id])));
+  const conector = f.conector, numeros = f.numeros;
+  if (modoGaveta()) paineis.fechar();
+  visualizador.limparCorte();
+  f.aplicando = true;
+  let res;
+  try {
+    // 1. a pintura reta nas bordas que ficam só pintadas
+    if (ondulam) {
+      const r1 = await executarPesada('endireitar', { objeto: io, bordas: pintar, nome }, `Endireitando ${pintar.length === 1 ? 'a borda' : `${pintar.length} bordas`} da cor…`);
+      if (!r1) return null;
+      if (r1.erro) {
+        avisar(`Não deu para endireitar: ${r1.erro}`, 'erro', 0);
+        return r1;
+      }
+    }
+    // 2. o corte, cada fatia na cor dela
+    const n = planos.length;
+    res = await executarPesada('cortar', {
+      planos, objetos: [io], posicao: 'deitada',
+      biscoito: null, pino: null,
+      ...paramsDoConector(conector, [io]),
+      caber: { deitadas: false, numeros, jeitos: [] },
+      faixas: true,
+      nome: `${nome} em ${n + 1} faixas de cor`,
+    }, `Fatiando "${nome}" em ${n + 1} faixas…`);
+  } finally {
+    f.aplicando = false;
+  }
+  if (!res) return null;
+  fecharFaixas({ redesenhar: false });
+  if (res.erro) {
+    avisar(`Não consegui fatiar: ${res.erro}`, 'erro', 0);
+    renderizarPainelCorte();
+    return res;
+  }
+  const info = res.info;
+  const soltos = [];
+  if (info.biscoitos) soltos.push(`${info.biscoitos} biscoito${info.biscoitos === 1 ? '' : 's'}`);
+  if (info.pinos) soltos.push(`${info.pinos} pino${info.pinos === 1 ? '' : 's'}`);
+  if (info.imas) soltos.push(`${info.imas} par${info.imas === 1 ? '' : 'es'} de furos de ímã`);
+  const cores = new Set((info.cores || []).map((c) => c.filamento)).size;
+  avisar(`Fatiado em ${segundos(res.segundos)} s: ${info.pecas.length} partes numeradas${cores ? `, ${cores} cor${cores === 1 ? '' : 'es'} (cada parte no filamento dela)` : ''}${soltos.length ? `, com ${soltos.join(' e ')}` : ''}. Ctrl+Z desfaz.`, 'ok', 10000);
+  for (const a of info.avisos || []) avisar(a, 'aviso', 10000);
+  renderizarPainelCorte();
+  return res;
+}

@@ -463,6 +463,35 @@ export function planoDaBorda(b, alinhar = true) {
   return alinhar && b.alinhada ? b.alinhada : b.livre;
 }
 
+/** mm: listra mais estreita que isso (entre duas bordas paralelas) não vira peça: fica pintada. */
+export const FATIA_MIN = 5;
+
+/**
+ * As bordas marcadas que viram corte no "Fatiar nas faixas": as cortáveis, menos as
+ * duas bordas de uma listra estreita (paralelas, a menos de FATIA_MIN uma da outra, no
+ * mesmo lugar da peça, como o punho da manga): essa fica só pintada.
+ * Devolve { cortar: Set de ids, finas: Set de ids }.
+ */
+export function bordasDoFatiar(faixas, { marcadas, alinhar = true, deslocar = {} } = {}) {
+  const lista = faixas.bordas.filter((b) => (!marcadas || marcadas.has(b.id)) && planoDaBorda(b, alinhar).cortavel).map((b) => {
+    const pl = planoDaBorda(b, alinhar);
+    const dz = Number(deslocar[b.id]) || 0;
+    return { id: b.id, n: pl.normal, o: pl.origem.map((x, e) => x + pl.normal[e] * dz), ponto: pl.ponto, raio: pl.raio || 0 };
+  });
+  const finas = new Set();
+  for (let i = 0; i < lista.length; i++) {
+    for (let j = i + 1; j < lista.length; j++) {
+      const a = lista[i], b = lista[j];
+      if (Math.abs(dot(a.n, b.n)) < 0.97) continue;
+      const vao = Math.abs(dot(a.n, a.o.map((x, e) => b.o[e] - x)));
+      if (vao >= FATIA_MIN) continue;
+      const perto = Math.hypot(a.ponto[0] - b.ponto[0], a.ponto[1] - b.ponto[1], a.ponto[2] - b.ponto[2]) <= a.raio + b.raio + FATIA_MIN;
+      if (perto) { finas.add(a.id); finas.add(b.id); }
+    }
+  }
+  return { cortar: new Set(lista.filter((x) => !finas.has(x.id)).map((x) => x.id)), finas };
+}
+
 /**
  * Bordas da receita (endireitar e fatiar): { origem, normal, cores: [menos, mais], faixa,
  * ponto, limite }, com o deslocamento pedido (mm ao longo da normal).
@@ -473,7 +502,7 @@ export function bordasParaReceita(faixas, { marcadas, alinhar = true, deslocar =
     const dz = Number(deslocar[b.id]) || 0;
     const mover = (q) => q.map((x, e) => arred(x + pl.normal[e] * dz));
     return {
-      origem: mover(pl.origem), normal: [...pl.normal], cores: [...b.cores], faixa: pl.faixa,
+      id: b.id, origem: mover(pl.origem), normal: [...pl.normal], cores: [...b.cores], faixa: arred(pl.faixa + Math.abs(dz)),
       ponto: mover(pl.ponto), limite: pl.limite ? mover(pl.limite) : null,
     };
   });

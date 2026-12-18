@@ -3116,6 +3116,38 @@ async function principal() {
       await esperarLivreX(pagina);
       r = await estadoFaixas(pagina);
       confere(!r.passos.some((p) => /Endireitar/.test(p)), 'Ctrl+Z desfaz o endireitar');
+      // ✦ Dividir automático avisa das listras e leva ao painel das faixas
+      await pagina.click('#conteudo-corte [data-auto-abrir]');
+      await pagina.waitForTimeout(100);
+      await esperarLivreX(pagina);
+      const atalho = pagina.locator('#conteudo-corte [data-faixas-abrir="0"]');
+      confere(await atalho.count() === 1, 'o automático mostra "≡ Fatiar nas faixas" para a peça listrada');
+      await atalho.click();
+      await pagina.waitForTimeout(100);
+      await esperarLivreX(pagina);
+      r = await estadoFaixas(pagina);
+      confere(r.ativo && /2 cortes, 3 peças/.test(r.fatiar), `painel das faixas com "${r.fatiar.trim()}"`);
+      // fatiar: 3 peças, cada uma no filamento da cor dela, com encaixe
+      await pagina.click('#conteudo-corte [data-faixas-fatiar]');
+      await pagina.waitForTimeout(100);
+      await esperarLivreX(pagina);
+      const fatias = await pagina.evaluate(() => {
+        const m = window.__fatiador.estado.malha;
+        return m.objetos.map((o) => ({ nome: o.nome, fil: o.extrusora, placa: m.placas.findIndex((pl) => pl.objetos.includes(m.objetos.indexOf(o))) }));
+      });
+      const pecasF = fatias.filter((o) => !/Biscoito|Pino/.test(o.nome));
+      r = await estadoFaixas(pagina);
+      confere(pecasF.length === 3 && pecasF.map((o) => o.fil).sort().join() === '1,1,2', `fatiado em 3 peças, filamentos ${pecasF.map((o) => o.fil).join(', ')}`, JSON.stringify(fatias));
+      confere(fatias.length > 3 && fatias.every((o) => o.placa >= 0), `${fatias.length - 3} encaixes soltos, tudo nas placas`);
+      confere(/faixas de cor/.test(r.passos[r.passos.length - 1] || '') && !r.ativo, `um passo no histórico: "${r.passos[r.passos.length - 1]}"`);
+      await pagina.screenshot({ path: join(RESULTADOS, 'faixas-fatiada-pc.png') });
+      const baixadoF = await exportar(pagina, () => pagina.evaluate(() => { window.__fatiador.exportar3mf(); }));
+      const voltaF = baixadoF && baixadoF.buffer ? await ler3mf(baixadoF.buffer, JSZip) : { objetos: [] };
+      const filsVolta = voltaF.objetos.filter((o) => !/Biscoito|Pino/.test(o.nome)).map((o) => o.partes[0].extrusora || o.extrusora).sort().join();
+      confere(filsVolta === '1,1,2', `3MF de ida e volta: filamentos ${filsVolta}`);
+      await pagina.keyboard.press('Control+z');
+      await esperarLivreX(pagina);
+      confere(await pagina.evaluate(() => window.__fatiador.estado.malha.objetos.length) === 1, 'Ctrl+Z volta a peça inteira');
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
       await contexto.close();
 
@@ -3136,6 +3168,13 @@ async function principal() {
       await esperarLivreX(cel.pagina);
       r = await estadoFaixas(cel.pagina);
       confere(r.ondulas.length === 2 && r.ondulas.every((o) => o < 0.4), `S23: endireitou (${r.ondulas.join(', ')} mm)`);
+      await cel.pagina.waitForTimeout(900);
+      await cel.pagina.tap('#conteudo-corte [data-faixas-fatiar]');
+      await cel.pagina.waitForTimeout(100);
+      await esperarLivreX(cel.pagina);
+      const filsCel = await cel.pagina.evaluate(() => window.__fatiador.estado.malha.objetos.filter((o) => !/Biscoito|Pino/.test(o.nome)).map((o) => o.extrusora).sort().join());
+      confere(filsCel === '1,1,2', `S23: fatiado em 3 peças (${filsCel})`);
+      await cel.pagina.screenshot({ path: join(RESULTADOS, 'faixas-fatiada-celular.png') });
       confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
       await cel.contexto.close();
     }

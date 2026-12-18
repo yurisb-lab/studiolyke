@@ -5,13 +5,17 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
+import earcut from 'earcut';
 import { ler3mf } from '../../js/base/io/3mf.js';
+import { registrarBiblioteca } from '../../js/base/bibliotecas.js';
 import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
-import { acharFaixas, bordasParaReceita } from '../../js/oficina/nucleo/faixas.js';
+import { acharFaixas, bordasParaReceita, bordasDoFatiar } from '../../js/oficina/nucleo/faixas.js';
 import { endireitarMalha } from '../../js/oficina/ops/endireitar.js';
 import { criarContexto, corPrincipal } from '../../js/oficina/nucleo/selecao.js';
 import { carregarOperacoes, operacaoPronta } from '../../js/oficina/operacoes.js';
 import { cilindro, pintada } from '../modelos-recorte.mjs';
+
+registrarBiblioteca('earcut', earcut);
 
 const MODELOS = join(dirname(fileURLToPath(import.meta.url)), '..', 'modelos');
 const CAMISA = join(MODELOS, 'tripo_convert_22b41b5c_fatiador.3mf');
@@ -142,4 +146,116 @@ test('camisa do Tripo: acha as 4 listras do tronco, endireita e o 3MF regrava', 
   const r3 = acharFaixas(lida, lida.objetos.findIndex((o) => o.nome === 'tripo_part_0'));
   const b = r3.bordas.find((x) => plano(x).eixo === 'z' && Math.abs(plano(x).altura - 21.1) < 0.6);
   assert.ok(b && plano(b).ondula < 0.3, 'depois de reler continua reta');
+});
+
+// ---------- 2.8b: fatiar nas faixas ----------
+
+/** Receita do fatiar como o painel monta (todas as bordas sugeridas que viram corte). */
+function receitaFatiar(m, io, r, extra = {}) {
+  const marcadas = new Set(r.bordas.filter((b) => b.sugerida).map((b) => b.id));
+  const { cortar } = bordasDoFatiar(r, { marcadas });
+  const planos = bordasParaReceita(r, { marcadas: cortar }).map((b) => ({
+    origem: b.origem, normal: b.normal, ponto: b.ponto, cores: b.cores, faixa: b.faixa,
+    limite: { ponto: b.limite || b.ponto, lado: 1 },
+  }));
+  return {
+    planos, objetos: [io], posicao: 'deitada',
+    biscoito: { comprimento: 'auto', espessura: 3, quantos: 'auto', folga: 0.15 },
+    caber: { deitadas: false, numeros: true, jeitos: [] }, faixas: true, nome: 'Perna em faixas', ...extra,
+  };
+}
+
+function fechada(m, o) {
+  const ar = new Map();
+  for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+    for (let k = 0; k < 3; k++) {
+      const a = m.indices[t * 3 + k], b = m.indices[t * 3 + (k + 1) % 3];
+      const ch = a < b ? `${a},${b}` : `${b},${a}`;
+      const x = ar.get(ch) || [0, 0];
+      x[0]++; x[1] += a < b ? 1 : -1;
+      ar.set(ch, x);
+    }
+  }
+  for (const [, x] of ar) if (x[0] !== 2 || x[1] !== 0) return false;
+  return true;
+}
+
+/** Área de cada filamento (pela pintura e pelo filamento da parte) de um objeto. */
+function areaPorFilamento(m, o) {
+  const fil = o.extrusora, P = m.posicoes, I = m.indices, r = new Map();
+  for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+    const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3;
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    const area = 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+    const k = corPrincipal(m.pinturaCor, t, fil);
+    r.set(k, (r.get(k) || 0) + area);
+  }
+  return r;
+}
+
+test('fatiar nas faixas: 3 peças fechadas, cada uma no filamento da cor dela, com biscoitos', async () => {
+  await carregarOperacoes(['cortar']);
+  const op = operacaoPronta('cortar');
+  const m = canoListrado();
+  const r = acharFaixas(m, 0);
+  const p = receitaFatiar(m, 0, r);
+  assert.equal(p.planos.length, 2);
+  const res = op.aplicar(m, p);
+  const info = res.info;
+  const pecas = m.objetos.filter((o) => !/Biscoito|Pino/.test(o.nome));
+  assert.equal(pecas.length, 3, m.objetos.map((o) => o.nome).join(', '));
+  assert.ok(pecas.every((o) => fechada(m, o)), 'todas fechadas');
+  assert.ok(m.objetos.every((o) => fechada(m, o)), 'os conectores também');
+  assert.deepEqual(info.pecas.map((x) => x.filamento).sort(), [1, 1, 2], JSON.stringify(info.pecas));
+  assert.ok(info.biscoitos + info.pinos >= 2, `encaixes nas 2 emendas (${info.biscoitos} biscoitos, ${info.pinos} pinos)`);
+  assert.equal(info.cores.length, 3);
+  // cada fatia é (quase) só da cor dela: a ondinha da outra cor foi limpa no corte
+  for (const o of pecas) {
+    const areas = areaPorFilamento(m, o);
+    let total = 0;
+    for (const [, a] of areas) total += a;
+    assert.ok((areas.get(o.extrusora) || 0) / total > 0.995, `"${o.nome}" na cor ${o.extrusora}: ${JSON.stringify([...areas])}`);
+    assert.equal(o.partes[0].extrusora || o.extrusora, o.extrusora);
+  }
+  assert.ok(info.cores.some((c) => c.limpos > 0), 'a pintura ondulada perto do corte foi limpa');
+  assert.ok(/3 faixas|faixas/.test(op.rotulo(p)), op.rotulo(p));
+});
+
+test('fatiar nas faixas: o 3MF regrava com o filamento de cada fatia', async () => {
+  await carregarOperacoes(['cortar']);
+  const op = operacaoPronta('cortar');
+  const m = canoListrado();
+  op.aplicar(m, receitaFatiar(m, 0, acharFaixas(m, 0)));
+  const g = await gravar3mf(m);
+  const lida = await ler3mf(Buffer.concat(g.pedacos.map((x) => Buffer.from(x.buffer, x.byteOffset, x.length))), JSZip);
+  const fils = (mm) => mm.objetos.filter((o) => !/Biscoito|Pino/.test(o.nome)).map((o) => `${o.nome}:${o.partes[0].extrusora || o.extrusora}`).sort();
+  assert.deepEqual(fils(lida), fils(m));
+});
+
+test('fatiar sem pintura: erro claro', async () => {
+  await carregarOperacoes(['cortar']);
+  const op = operacaoPronta('cortar');
+  const m = canoListrado();
+  const p = receitaFatiar(m, 0, acharFaixas(m, 0));
+  m.pinturaCor = null;
+  assert.throws(() => op.aplicar(m, p), /pintura/);
+});
+
+test('listra estreita (menos de 5 mm) não vira corte: fica pintada', () => {
+  const geo = cilindro(15, 40, 120, 100);
+  const m = pintada(geo, (x, y, z) => (z > 12 && z < 15 ? 2 : z > 25 ? 2 : 0));
+  const r = acharFaixas(m, 0);
+  const marcadas = new Set(r.bordas.filter((b) => b.sugerida).map((b) => b.id));
+  const { cortar, finas } = bordasDoFatiar(r, { marcadas });
+  const altura = (id) => plano(r.bordas.find((b) => b.id === id)).altura;
+  assert.equal(finas.size, 2, `as duas bordas da listra de 3 mm (${[...finas].map(altura)})`);
+  assert.equal(cortar.size, 1);
+  assert.ok(Math.abs(altura([...cortar][0]) - 25) < 1);
+});
+
+test('o automático avisa das listras e oferece fatiar', async () => {
+  const { analisarAutomatico } = await import('../../js/oficina/nucleo/automatico.js');
+  const r = analisarAutomatico(canoListrado(), {});
+  assert.equal(r.listras.length, 1);
+  assert.equal(r.listras[0].cortes, 2);
 });

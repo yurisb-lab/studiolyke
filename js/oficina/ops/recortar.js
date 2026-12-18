@@ -209,7 +209,8 @@ function meio(trab, p, q) {
 function pontosNoLado(trab, p, q, saida, prof = 0) {
   if (prof > 40) return;
   const m = meio(trab, p, q);
-  if (m === undefined) return;
+  // lado de comprimento zero (dois vértices no mesmo lugar): o "meio" é a própria ponta
+  if (m === undefined || m === p || m === q) return;
   pontosNoLado(trab, p, m, saida, prof + 1);
   saida.push(m);
   pontosNoLado(trab, m, q, saida, prof + 1);
