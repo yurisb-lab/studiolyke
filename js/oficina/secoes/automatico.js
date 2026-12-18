@@ -68,6 +68,9 @@ export function dadosDoAutomatico() {
 }
 
 export function renderizarAutomatico(el) {
+  // "Ajustes da receita" fica como está na tela (o aviso "toggle" pode chegar depois)
+  const aberto = el.querySelector('.auto-ajustes');
+  if (aberto) estado.auto.ajustesAbertos = aberto.open;
   el.innerHTML = htmlAutomatico(dadosDoAutomatico());
 }
 

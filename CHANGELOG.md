@@ -10,6 +10,7 @@
 - Na camisa do Tripo: 5 fatias (azul, vermelha, azul, vermelha e a de cima), todas fechadas, com 7 biscoitos, em uns 19 segundos.
 - **Mais rápido:** a busca do lugar dos conectores ficou muito mais rápida em peças grandes (na camisa, de 222 s para 19 s, com os mesmos encaixes). Vale também para o corte comum e o "Caber na A1".
 - **Correção:** em modelos com pontos repetidos (comum nos do Tripo), cortar por cima da pintura fina podia travar o app.
+- **Correção:** no ✦ Dividir automático, "Ajustes da receita" às vezes fechava sozinho ao mudar uma opção logo depois de abrir.
 - Testes novos em `faixas.test.mjs` (cano listrado fatiado em 3, cores e 3MF de ida e volta, listra estreita, aviso do automático) e no navegador (pelo automático e pelo painel, no PC de 4 GB e no S23 Ultra).
 
 ## v0.1.33 — Etapa 2.8a: endireitar as faixas de cor (18/12/2026)
