@@ -15,6 +15,16 @@ Regra do projeto: só MIT, Apache 2.0, BSD, ISC, Boost e OFL (fontes). Nada de G
 | [manifold-3d](https://github.com/elalish/manifold) (WASM) | 3.5.5 | Apache 2.0 | União das partes no conserto forte; corte com degrau e rabo de andorinha (v0.1.26) e rebaixo da tala (v0.1.27) (carregada só quando usada) | v0.1.7 |
 | [opentype.js](https://github.com/opentypejs/opentype.js) | 1.3.4 | MIT | Ler as fontes do chaveiro (Balcão) | Balcão v0.0.1 |
 | [clipper2-ts](https://github.com/countertype/clipper2-ts) (port do Clipper2 de Angus Johnson) | 3.0.0 | Boost (BSL-1.0) | União das letras, contorno (borda) e furos do chaveiro (Balcão) | Balcão v0.0.1 |
+| [Leaflet](https://github.com/Leaflet/Leaflet) (JS e CSS) | 1.9.4 | BSD-2-Clause | O mapa para escolher o lugar (Mapas) | Mapas v0.0.1 |
+
+## Dados e serviços de mapa (Mapas)
+
+Chamados direto do navegador, só quando o Yuri escolhe um lugar. Grátis, sem chave e sem cadastro; o crédito aparece na tela, como as licenças pedem.
+
+| Serviço | Licença dos dados | Para que serve | Desde |
+| --- | --- | --- | --- |
+| Ladrilhos do [OpenStreetMap](https://www.openstreetmap.org/copyright) (`tile.openstreetmap.org`) | ODbL (dados) e CC BY-SA (desenho), crédito "© OpenStreetMap" | O mapa de fundo | Mapas v0.0.1 |
+| [Nominatim](https://nominatim.org) (`nominatim.openstreetmap.org`) | ODbL, crédito "© OpenStreetMap"; no máximo 1 busca por segundo, só quando o Yuri aperta Buscar | Buscar o lugar pelo nome | Mapas v0.0.1 |
 
 ## Fontes do Balcão (guardadas no app, em `assets/fontes/`)
 
@@ -40,7 +50,7 @@ Para gravar o 3MF o app usa o compressor que já vem no navegador (`CompressionS
 | Ferramenta | Versão | Licença |
 | --- | --- | --- |
 | Playwright | 1.63.0 | Apache 2.0 |
-| three, meshoptimizer, jszip, earcut, manifold-3d, opentype.js, clipper2-ts (mesmas versões acima, servidas do `node_modules` nos testes) | — | ver acima |
+| three, meshoptimizer, jszip, earcut, manifold-3d, opentype.js, clipper2-ts, leaflet (mesmas versões acima, servidas do `node_modules` nos testes) | — | ver acima |
 | [draco3d](https://www.npmjs.com/package/draco3d) (codificador, para gerar o GLB comprimido dos testes) | 1.5.7 | Apache 2.0 |
 
 O pacote npm do manifold-3d traz junto, só para a linha de comando dele, o gltf-transform (MIT) e o sharp (Apache 2.0), que instala os binários do libvips (LGPL-3.0). Nenhum deles é usado pelos testes nem pelo app: ficam só no `node_modules` da máquina que roda os testes (fora do repositório). O app carrega do CDN apenas `manifold.js` e `manifold.wasm` (Apache 2.0).

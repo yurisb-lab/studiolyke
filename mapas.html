@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mapas — L.Y.K.E 3D</title>
+  <meta name="description" content="Escolha um lugar no mapa e gere o relevo em 3D, pronto para o Bambu Studio.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icones/icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icones/icone-192.png">
+  <script src="js/base/tema-cedo.js"></script>
+  <link rel="preload" href="assets/fontes/app/Archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/mapas.css">
+  <!-- Bibliotecas com versão fixa (mesmos endereços de js/config.js) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="js/mapas/app.js"></script>
+</head>
+<body class="mapas">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+      <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="app-mapas">
+    <header class="topo">
+      <a class="botao-icone botao-apps" href="./" id="botao-apps" title="Voltar aos apps" aria-label="Voltar aos apps">
+        <svg aria-hidden="true"><use href="#i-apps"/></svg>
+      </a>
+      <div class="marca">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path class="faixa" d="M5 17.5l22-6" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </span>
+        <span class="nome-app"><strong>Mapas</strong> <span class="sub">L.Y.K.E 3D</span></span>
+        <span class="versao" data-versao id="versao">v0.0.1</span>
+      </div>
+      <button type="button" class="botao-icone botao-tema" data-acao="tema" title="Usar o tema escuro" aria-label="Usar o tema escuro" aria-pressed="false">
+        <svg class="sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.8v2.2M12 19v2.2M2.8 12H5M19 12h2.2M5.5 5.5l1.6 1.6M16.9 16.9l1.6 1.6M5.5 18.5l1.6-1.6M16.9 7.1l1.6-1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <svg class="lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.6 7.6 0 0 1 9.4 4.5a7.6 7.6 0 1 0 10.1 10.1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      </button>
+    </header>
+
+    <main class="palco" id="palco">
+      <div id="area-mapa" class="area-mapa" aria-label="Mapa: arraste e dê zoom para pôr o lugar dentro da moldura">
+        <div id="mapa" class="mapa"></div>
+        <div id="moldura" class="moldura" aria-hidden="true"></div>
+        <p class="medidas" id="medidas" role="status" aria-live="polite">Preparando o mapa…</p>
+        <p id="erro-inicio" class="erro-inicio" hidden></p>
+      </div>
+    </main>
+
+    <aside class="formulario" aria-label="Lugar e peça">
+      <form id="form-relevo" autocomplete="off" novalidate>
+        <section>
+          <h2><label for="campo-busca">Lugar</label></h2>
+          <div class="linha-busca">
+            <input type="search" id="campo-busca" name="busca" placeholder="Cidade, serra, praia…" enterkeyhint="search" spellcheck="false">
+            <button type="submit" class="botao" id="botao-buscar"><svg aria-hidden="true"><use href="#i-buscar"/></svg><span>Buscar</span></button>
+          </div>
+          <ul class="resultados" id="resultados" aria-label="Lugares encontrados"></ul>
+          <p class="lugar-atual" id="lugar-atual"></p>
+          <p class="dica">Arraste o mapa e use o zoom (ou a pinça, no celular) para pôr o lugar dentro da moldura laranja. O que fica dentro vira a peça.</p>
+        </section>
+
+        <section>
+          <h2>Formato</h2>
+          <div class="segmentos" role="radiogroup" aria-label="Formato da peça">
+            <label class="segmento"><input type="radio" name="formato" value="quadrado" checked><span>Quadrado</span></label>
+            <label class="segmento"><input type="radio" name="formato" value="retangulo"><span>Retângulo</span></label>
+            <label class="segmento"><input type="radio" name="formato" value="circulo"><span>Círculo</span></label>
+          </div>
+        </section>
+
+        <section>
+          <h2>Tamanho</h2>
+          <label class="campo-mm"><span>Largura da área no mapa</span><input type="number" name="larguraAreaKm" min="0.2" max="400" step="0.1" value="12" inputmode="decimal"><span class="un">km</span></label>
+          <label class="campo-mm"><span id="rotulo-largura">Lado da peça</span><input type="number" name="largura" min="30" max="252" step="1" value="150" inputmode="decimal"><span class="un">mm</span></label>
+          <label class="campo-mm" id="linha-profundidade" hidden><span>Profundidade da peça</span><input type="number" name="profundidade" min="30" max="252" step="1" value="100" inputmode="decimal"><span class="un">mm</span></label>
+          <p class="escala" id="escala"></p>
+        </section>
+
+        <p class="rodape-form">Mapas <span data-versao>v0.0.1</span> · mapa © colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>
+      </form>
+    </aside>
+  </div>
+  <div id="avisos" class="avisos" aria-live="polite"></div>
+</body>
+</html>

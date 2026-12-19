@@ -1,7 +1,7 @@
 {
   "name": "Fatiador L.Y.K.E 3D",
   "short_name": "Fatiador",
-  "description": "Apps da L.Y.K.E 3D: Oficina (dividir, consertar, pintar e exportar 3MF para o Bambu Studio), Balcão (chaveiros e pedidos rápidos), Mapas e Estúdio.",
+  "description": "Apps da L.Y.K.E 3D: Oficina (dividir, consertar, pintar e exportar 3MF para o Bambu Studio), Balcão (chaveiros e pedidos rápidos), Mapas (relevo de um lugar) e Estúdio.",
   "lang": "pt-BR",
   "id": "./",
   "start_url": "./",
@@ -55,6 +55,19 @@
       "short_name": "Balcão",
       "description": "Chaveiro com nome e outros pedidos rápidos",
       "url": "balcao.html",
+      "icons": [
+        {
+          "src": "assets/icones/icone-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Mapas",
+      "short_name": "Mapas",
+      "description": "Escolher um lugar e gerar o relevo",
+      "url": "mapas.html",
       "icons": [
         {
           "src": "assets/icones/icone-192.png",

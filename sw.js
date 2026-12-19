@@ -5,7 +5,8 @@
 
 const VERSAO = 'v0.1.34'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.6'; // idem
-const CACHE_APP = `fatiador-app-${VERSAO}-balcao-${VERSAO_BALCAO}`;
+const VERSAO_MAPAS = 'v0.0.1'; // idem
+const CACHE_APP = `fatiador-app-${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
 const CACHE_CDN = 'fatiador-cdn';
 
 const ARQUIVOS_APP = [
@@ -13,17 +14,24 @@ const ARQUIVOS_APP = [
   'index.html',
   'oficina.html',
   'balcao.html',
+  'mapas.html',
   'manifest.webmanifest',
   'css/base.css',
   'css/inicio.css',
   'css/oficina.css',
   'css/balcao.css',
+  'css/mapas.css',
   'js/inicio.js',
   'js/balcao/app.js',
   'js/balcao/arvore.js',
   'js/balcao/arvore-tela.js',
   'js/balcao/chaveiro.js',
   'js/balcao/padroes.js',
+  'js/mapas/app.js',
+  'js/mapas/busca.js',
+  'js/mapas/geo.js',
+  'js/mapas/mapa.js',
+  'js/mapas/padroes.js',
   'js/base/fontes.js',
   'js/base/formas2d.js',
   'js/base/extrudar.js',
@@ -186,6 +194,8 @@ const ARQUIVOS_CDN = [
   'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.wasm',
   'https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.module.js',
   'https://cdn.jsdelivr.net/npm/clipper2-ts@3.0.0/dist/clipper2.min.mjs',
+  'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js',
+  'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css',
 ];
 
 self.addEventListener('install', (e) => {

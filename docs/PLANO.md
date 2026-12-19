@@ -521,6 +521,16 @@ Decisões do Yuri (17/12/2026): árvore no **filamento 1 (preto)** e base no **f
 
 Pronto quando: uma árvore com os nomes de uma família sai numa peça só, com nenhum nome pequeno demais, e imprime deitada na A1 sem suporte, encaixando justa na base.
 
+### Bloco M1 — Relevo (Mapas; adiantado a pedido do Yuri em 19/12/2026)
+
+Primeiro bloco do app **Mapas** (item "relevo" da fase 6, adiantado). Três etapas, cada uma com versão, testes e commit; um PR só. Serviços de fora, grátis e sem chave, com crédito na tela: ladrilhos e busca do OpenStreetMap (Nominatim) e alturas do AWS Terrain Tiles. Escolher um lugar novo precisa de internet; o relevo já gerado abre sem.
+
+- [x] **M1a Escolher o lugar** (Mapas v0.0.1). *Feito em 19/12/2026:* `mapas.html` com o cartão ativo na tela inicial e o atalho no ícone instalado. Mapa Leaflet 1.9.4 (BSD-2) com os ladrilhos do OpenStreetMap e **moldura parada no meio** (quadrado, retângulo com a proporção da peça, círculo): o Yuri arrasta e dá zoom no mapa por baixo dela. **Mudança do combinado:** em vez de um retângulo com alças para puxar, a moldura fica fixa e o mapa corre (no celular é bem mais fácil do que pegar alças pequenas com o dedo). Zoom contínuo (pinça e rodinha deixam a área do tamanho exato), **busca pelo nome** (Nominatim, só ao apertar Buscar; vários resultados viram lista, o escolhido é enquadrado inteiro), largura da área em km (digitar dá o zoom), tamanho da peça em mm (até 252), área, peça e escala no rótulo. A área é guardada como **centro + largura no chão** (não como zoom), igual no PC e no celular; volta ao reabrir. Código em `js/mapas/` (`geo.js` contas do Mercator, `mapa.js` mapa e moldura, `busca.js`, `padroes.js`, `app.js`).
+- [ ] **M1b Gerar o relevo** (Mapas v0.0.2). Baixar as alturas da área (AWS Terrain Tiles, formato terrarium), montar a peça fechada (relevo em cima, paredes, fundo reto) no formato escolhido; ajustes de tamanho, exagero (10 a 500 %), base e nível da água (mar plano); malha mais leve na tela no PC de 4 GB e completa na exportação; prévia 3D e crédito dos dados.
+- [ ] **M1c Exportar e contorno de município** (Mapas v0.0.3). 3MF para a A1 com a peça na placa, "Abrir na Oficina", formato **contorno do município** (busca com o contorno) e relevos guardados pelo nome.
+
+Pronto quando: a Serra de Maranguape sai do mapa para um 3MF que abre no Bambu Studio sem aviso, fechada e na placa, no PC de 4 GB e no S23 Ultra.
+
 ### Fases 5 a 8
 
 | Fase | Versão | Etapas em ordem | Pronto quando |

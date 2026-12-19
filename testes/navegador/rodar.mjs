@@ -16,7 +16,9 @@ import { createRequire } from 'node:module';
 import JSZip from 'jszip';
 import { gerarTodos, esfera } from '../gerar-modelos.mjs';
 import { gerarColoridos } from '../modelos-cor.mjs';
-import { VERSAO, VERSAO_BALCAO } from '../../js/config.js';
+import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS } from '../../js/config.js';
+import { gravarPng } from '../png.mjs';
+import { doMundo } from '../../js/mapas/geo.js';
 import { ler3mf } from '../../js/base/io/3mf.js';
 import { TEMPO_DUPLO } from '../../js/base/ui/gestos.js';
 import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
@@ -96,7 +98,68 @@ async function rotaCdn(route) {
   return route.fulfill({
     status: 200,
     body: readFileSync(arquivo),
-    headers: { 'content-type': arquivo.endsWith('.wasm') ? 'application/wasm' : 'text/javascript; charset=utf-8', 'access-control-allow-origin': '*' },
+    headers: { 'content-type': arquivo.endsWith('.wasm') ? 'application/wasm' : arquivo.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8', 'access-control-allow-origin': '*' },
+  });
+}
+
+// ---------- serviços de fora dos Mapas (falsos: os testes não usam a internet) ----------
+// Ladrilhos do mapa: um cinza liso. Busca: respostas guardadas aqui. Relevo: uma "serra"
+// de mentira (pico de 900 m no centro padrão, mar a leste), no formato terrarium.
+const servicosMapa = { ladrilhos: 0, buscas: [], relevo: 0, falharRelevo: false };
+let pngCinza = null;
+const pngsRelevo = new Map();
+function alturaFalsa(lat, lon) {
+  if (lon > -38.69) return -20; // mar
+  const dx = (lon + 38.712) * 111320 * Math.cos(lat * Math.PI / 180), dy = (lat + 3.872) * 110574;
+  return 50 + 850 * Math.exp(-(dx * dx + dy * dy) / (2 * 3000 * 3000));
+}
+function ladrilhoRelevo(z, x, y) {
+  const chave = `${z}/${x}/${y}`;
+  if (pngsRelevo.has(chave)) return pngsRelevo.get(chave);
+  const rgba = new Uint8Array(256 * 256 * 4);
+  const n = 2 ** z;
+  for (let j = 0; j < 256; j++) {
+    for (let i = 0; i < 256; i++) {
+      const [lat, lon] = doMundo((x + (i + 0.5) / 256) / n, (y + (j + 0.5) / 256) / n);
+      const v = alturaFalsa(lat, lon) + 32768;
+      const o = (j * 256 + i) * 4;
+      rgba[o] = Math.floor(v / 256); rgba[o + 1] = Math.floor(v) % 256; rgba[o + 2] = Math.floor((v - Math.floor(v)) * 256); rgba[o + 3] = 255;
+    }
+  }
+  const png = gravarPng(256, 256, rgba);
+  pngsRelevo.set(chave, png);
+  return png;
+}
+const RESPOSTAS_BUSCA = {
+  maranguape: [
+    { lat: '-3.8914', lon: '-38.6853', name: 'Maranguape', addresstype: 'municipality', display_name: 'Maranguape, Região Geográfica Imediata de Fortaleza, Ceará, Brasil',
+      boundingbox: ['-4.0432', '-3.7458', '-38.8371', '-38.5366'],
+      geojson: { type: 'Polygon', coordinates: [[[-38.80, -3.98], [-38.62, -3.99], [-38.55, -3.88], [-38.60, -3.76], [-38.74, -3.75], [-38.83, -3.85], [-38.80, -3.98]]] } },
+    { lat: '-3.8740', lon: '-38.7140', name: 'Serra de Maranguape', addresstype: 'peak', display_name: 'Serra de Maranguape, Maranguape, Ceará, Brasil',
+      boundingbox: ['-3.874', '-3.874', '-38.714', '-38.714'] },
+  ],
+  jericoacoara: [
+    { lat: '-2.7975', lon: '-40.5137', name: 'Jericoacoara', addresstype: 'village', display_name: 'Jericoacoara, Jijoca de Jericoacoara, Ceará, Brasil',
+      boundingbox: ['-2.8100', '-2.7850', '-40.5300', '-40.4950'] },
+  ],
+};
+async function rotasServicosMapa(contexto) {
+  await contexto.route('https://tile.openstreetmap.org/**', (route) => {
+    servicosMapa.ladrilhos++;
+    if (!pngCinza) pngCinza = gravarPng(256, 256, new Uint8Array(256 * 256 * 4).fill(225));
+    return route.fulfill({ status: 200, body: Buffer.from(pngCinza), headers: { 'content-type': 'image/png', 'access-control-allow-origin': '*' } });
+  });
+  await contexto.route('https://nominatim.openstreetmap.org/**', (route) => {
+    const q = (new URL(route.request().url()).searchParams.get('q') || '').toLowerCase();
+    servicosMapa.buscas.push(route.request().url());
+    const chave = Object.keys(RESPOSTAS_BUSCA).find((k) => q.includes(k));
+    return route.fulfill({ status: 200, body: JSON.stringify(chave ? RESPOSTAS_BUSCA[chave] : []), headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
+  });
+  await contexto.route('https://s3.amazonaws.com/elevation-tiles-prod/**', (route) => {
+    const m = /terrarium\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(new URL(route.request().url()).pathname);
+    if (!m || servicosMapa.falharRelevo) return route.abort();
+    servicosMapa.relevo++;
+    return route.fulfill({ status: 200, body: Buffer.from(ladrilhoRelevo(+m[1], +m[2], +m[3])), headers: { 'content-type': 'image/png', 'access-control-allow-origin': '*' } });
   });
 }
 
@@ -149,6 +212,7 @@ const APARELHOS = {
 async function abrirApp(navegador, base, aparelho, pagina0 = 'oficina.html') {
   const contexto = await navegador.newContext({ ...aparelho.contexto, serviceWorkers: 'block' });
   await contexto.route('https://cdn.jsdelivr.net/**', rotaCdn);
+  await rotasServicosMapa(contexto);
   await contexto.addInitScript(scriptAparelho(aparelho.sim));
   const pagina = await contexto.newPage();
   const erros = [];
@@ -741,8 +805,9 @@ async function principal() {
     if (rodar('tela inicial')) {
       const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, '');
       confere(await pagina.textContent('#versao') === VERSAO, `tela inicial mostra a versão ${VERSAO}`);
-      confere(await pagina.locator('.cartao').count() === 4 && await pagina.locator('a.cartao').count() === 2, 'quatro apps: a Oficina e o Balcão abertos, Mapas e Estúdio "em breve"');
+      confere(await pagina.locator('.cartao').count() === 4 && await pagina.locator('a.cartao').count() === 3, 'quatro apps: Oficina, Mapas e Balcão abertos, Estúdio "em breve"');
       confere(await pagina.textContent('[data-versao-balcao]') === VERSAO_BALCAO, `cartão do Balcão mostra ${VERSAO_BALCAO}`);
+      confere(await pagina.textContent('[data-versao-mapas]') === VERSAO_MAPAS, `cartão dos Mapas mostra ${VERSAO_MAPAS}`);
       confere(await pagina.isHidden('#continuar') && await pagina.isHidden('#caixa'), 'sem trabalho: sem "Continuar" e sem caixa de entrada');
       confere(await pagina.evaluate(() => !window.THREE && !document.querySelector('script[type="importmap"]')), 'tela inicial leve (sem o 3D)');
       // outro app deixa um modelo na caixa de entrada para a Oficina
@@ -966,6 +1031,116 @@ async function principal() {
       await cel.pagina.locator('#botao-apps').tap();
       await cel.pagina.waitForFunction(() => document.querySelector('.cartoes'), null, { timeout: 30000 });
       confere(true, 'S23 Ultra: botão Apps volta à tela inicial');
+      confere(cel.erros.length === 0, 'sem erros no console (S23)', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
+    // ---------------- Mapas: escolher o lugar (bloco M1) ----------------
+    console.log('\n[mapas]');
+    if (rodar('mapas')) {
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, 'mapas.html');
+      const lerM = () => pagina.evaluate(() => {
+        const e = window.__mapas, r = e.receita;
+        const m = document.getElementById('moldura').getBoundingClientRect();
+        return { receita: r, moldura: [m.width, m.height], circulo: document.getElementById('moldura').classList.contains('circulo'), medidas: document.getElementById('medidas').textContent, lugar: document.getElementById('lugar-atual').textContent, escala: document.getElementById('escala').textContent };
+      });
+      confere(await pagina.textContent('.versao') === VERSAO_MAPAS, `Mapas mostra a versão ${VERSAO_MAPAS}`);
+      let m = await lerM();
+      confere(m.receita.lugar === 'Serra de Maranguape' && Math.abs(m.receita.larguraArea - 12000) < 60 && m.moldura[0] > 300 && Math.abs(m.moldura[0] - m.moldura[1]) < 2,
+        `abre na Serra de Maranguape com a moldura quadrada (${m.medidas})`, JSON.stringify(m));
+      confere(/12 km × 12 km/.test(m.medidas) && /150 × 150 mm/.test(m.medidas) && /1 mm na peça = 80 m/.test(m.escala), `medidas e escala (${m.escala})`);
+      confere(servicosMapa.ladrilhos > 0, `o mapa pediu os ladrilhos do OpenStreetMap (${servicosMapa.ladrilhos})`);
+      // arrastar o mapa muda o centro (a moldura fica parada)
+      const caixaMapa = await pagina.locator('#mapa').boundingBox();
+      const cx = caixaMapa.x + caixaMapa.width / 2, cy = caixaMapa.y + caixaMapa.height / 2;
+      await pagina.mouse.move(cx, cy);
+      await pagina.mouse.down();
+      await pagina.mouse.move(cx - 120, cy + 60, { steps: 8 });
+      await pagina.mouse.up();
+      await pagina.waitForTimeout(400);
+      const m2 = await lerM();
+      confere(m2.receita.centro[1] > m.receita.centro[1] + 0.005 && m2.receita.centro[0] > m.receita.centro[0] + 0.002 && Math.abs(m2.receita.larguraArea - 12000) < 60,
+        'arrastar o mapa leva a área para o leste e o norte, do mesmo tamanho', JSON.stringify([m.receita.centro, m2.receita.centro]));
+      // largura da área digitada: o mapa dá o zoom
+      await pagina.fill('#form-relevo input[name="larguraAreaKm"]', '5');
+      await pagina.press('#form-relevo input[name="larguraAreaKm"]', 'Enter');
+      await pagina.waitForTimeout(200);
+      m = await lerM();
+      confere(Math.abs(m.receita.larguraArea - 5000) < 25 && /5 km × 5 km/.test(m.medidas), `digitar 5 km dá o zoom certo (${m.medidas})`);
+      // rodinha do mouse: zoom contínuo
+      await pagina.mouse.move(cx, cy);
+      await pagina.mouse.wheel(0, 200);
+      await pagina.waitForTimeout(700);
+      m = await lerM();
+      confere(m.receita.larguraArea > 6000, `a rodinha afasta o mapa e a área cresce (${Math.round(m.receita.larguraArea)} m)`);
+      // formato: círculo e retângulo
+      await pagina.click('label:has(input[name="formato"][value="circulo"])');
+      await pagina.waitForTimeout(100);
+      m = await lerM();
+      confere(m.circulo && /círculo de/.test(m.medidas) && /Ø 150 mm/.test(m.medidas) && (await pagina.textContent('#rotulo-largura')) === 'Diâmetro da peça', `círculo: moldura redonda (${m.medidas})`);
+      const areaAntes = m.receita.larguraArea;
+      await pagina.click('label:has(input[name="formato"][value="retangulo"])');
+      await pagina.fill('#form-relevo input[name="largura"]', '200');
+      await pagina.press('#form-relevo input[name="largura"]', 'Tab');
+      await pagina.fill('#form-relevo input[name="profundidade"]', '100');
+      await pagina.press('#form-relevo input[name="profundidade"]', 'Tab');
+      await pagina.waitForTimeout(150);
+      m = await lerM();
+      confere(!m.circulo && await pagina.isVisible('#linha-profundidade') && Math.abs(m.moldura[0] / m.moldura[1] - 2) < 0.02 && /200 × 100 mm/.test(m.medidas),
+        `retângulo de 200 × 100 mm: moldura com a mesma proporção (${m.medidas})`);
+      confere(Math.abs(m.receita.larguraArea - areaAntes) / areaAntes < 0.01, 'trocar o formato mantém a largura da área');
+      // busca
+      await pagina.fill('#campo-busca', 'Maranguape');
+      await pagina.press('#campo-busca', 'Enter');
+      await pagina.waitForSelector('#resultados li', { timeout: 10000 });
+      const nRes = await pagina.locator('#resultados li').count();
+      const urlBusca = servicosMapa.buscas.at(-1) || '';
+      confere(nRes === 2 && /accept-language=pt-BR/.test(urlBusca) && /format=jsonv2/.test(urlBusca), `buscar "Maranguape" mostra ${nRes} lugares`);
+      await pagina.click('#resultados li:first-child button');
+      await pagina.waitForTimeout(300);
+      m = await lerM();
+      confere(m.receita.lugar === 'Maranguape' && /Maranguape/.test(m.lugar) && Math.abs(m.receita.centro[0] - (-3.8945)) < 0.01 && Math.abs(m.receita.centro[1] - (-38.68685)) < 0.01 && m.receita.larguraArea > 66000 && m.receita.larguraArea < 78000,
+        `escolher o lugar enquadra a cidade inteira na moldura 2 : 1 (${m.medidas})`, JSON.stringify(m.receita));
+      // um só resultado: vai direto
+      await pagina.fill('#campo-busca', 'Jericoacoara');
+      await pagina.click('#botao-buscar');
+      await pagina.waitForFunction(() => window.__mapas.receita.lugar === 'Jericoacoara', null, { timeout: 10000 });
+      confere(await pagina.locator('#resultados li').count() === 0, 'um resultado só: vai direto, sem lista');
+      await pagina.fill('#campo-busca', 'xyzabc');
+      await pagina.press('#campo-busca', 'Enter');
+      await pagina.waitForSelector('.aviso-rapido', { timeout: 10000 });
+      confere(/Não achei/.test(await pagina.textContent('.aviso-rapido')), 'lugar que não existe: aviso');
+      await pagina.screenshot({ path: join(RESULTADOS, 'mapas-pc.png') });
+      // reabrir: a mesma área e o mesmo formato
+      const antes = (await lerM()).receita;
+      await pagina.waitForTimeout(300);
+      await pagina.reload();
+      await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
+      m = await lerM();
+      confere(m.receita.lugar === 'Jericoacoara' && m.receita.formato === 'retangulo' && Math.abs(m.receita.larguraArea - antes.larguraArea) / antes.larguraArea < 0.01
+        && Math.abs(m.receita.centro[0] - antes.centro[0]) < 1e-4 && Math.abs(m.moldura[0] / m.moldura[1] - 2) < 0.02, 'reabrir os Mapas volta no mesmo lugar e formato');
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+
+      // celular: mapa em cima, campos embaixo, alvos grandes; a área é a mesma do PC
+      const cel = await abrirApp(navegador, base, APARELHOS.s23, 'mapas.html');
+      const larg = await cel.pagina.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+      confere(larg[0] <= larg[1], 'S23 Ultra: sem rolar para o lado', JSON.stringify(larg));
+      confere(await visivelNaTela(cel.pagina, '#mapa') && await visivelNaTela(cel.pagina, '#moldura'), 'S23 Ultra: o mapa e a moldura aparecem em cima');
+      const mc = await cel.pagina.evaluate(() => ({ area: window.__mapas.receita.larguraArea, w: document.getElementById('moldura').getBoundingClientRect().width }));
+      confere(mc.w > 200 && mc.w < 384, `S23 Ultra: moldura de ${Math.round(mc.w)} px cabendo na tela`);
+      const pequenos = [];
+      for (const sel of ['#campo-busca', '.segmentos', '#form-relevo input[name="largura"]']) {
+        await cel.pagina.locator(sel).first().scrollIntoViewIfNeeded();
+        pequenos.push(...await alvosPequenos(cel.pagina));
+      }
+      confere(pequenos.length === 0, 'S23 Ultra: alvos de toque com 44 px ou mais', [...new Set(pequenos)].join(', '));
+      await cel.pagina.screenshot({ path: join(RESULTADOS, 'mapas-s23.png') });
+      await cel.pagina.locator('#botao-apps').tap();
+      await cel.pagina.waitForFunction(() => document.querySelector('.cartoes'), null, { timeout: 30000 });
+      await cel.pagina.locator('#app-mapas').tap();
+      await cel.pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim' && window.__mapas, null, { timeout: 30000 });
+      confere(true, 'S23 Ultra: a tela inicial abre os Mapas pelo cartão');
       confere(cel.erros.length === 0, 'sem erros no console (S23)', cel.erros.join(' | '));
       await cel.contexto.close();
     }

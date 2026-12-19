@@ -1,5 +1,15 @@
 # Mudanças
 
+## Mapas v0.0.1 — Etapa M1a: escolher o lugar (19/12/2026)
+
+- **App novo: Mapas.** O cartão "Mapas" da tela inicial passa a abrir o app (antes era "em breve"). O ícone instalado ganha o atalho "Mapas".
+- **Mapa do OpenStreetMap** com uma **moldura laranja parada no meio**: arraste o mapa e use o zoom (rodinha, botões + e −, ou a pinça no celular) para pôr o lugar dentro dela. O que fica dentro vira a peça.
+- **Buscar o lugar pelo nome** ("Maranguape", "Jericoacoara"…). Com vários resultados aparece a lista para escolher; o lugar escolhido é enquadrado inteiro na moldura.
+- **Formato da peça:** quadrado, retângulo (a moldura fica com a proporção da peça) ou círculo.
+- **Tamanho:** largura da área no mapa em km (digitar dá o zoom certo) e o tamanho da peça em mm (até 252 mm, a mesa útil da A1). O app mostra a área ("12 km × 12 km"), a peça e a escala ("1 mm na peça = 80 m no chão").
+- A área fica guardada como lugar + largura no chão: reabrir o app volta no mesmo lugar, e ela é a mesma no PC e no celular.
+- Testes novos: `mapas.test.mjs` (contas do mapa, receita, busca) e no navegador ("mapas": arrastar, zoom, formatos, busca, reabrir; S23 Ultra com alvos de 44 px). Os serviços de fora são imitados nos testes, sem internet.
+
 ## v0.1.34 — Etapa 2.8b: fatiar nas faixas (18/12/2026)
 
 - **Novo: ✂ Fatiar nas faixas** (no painel "Dividir por cor (faixas)"). Corta a peça nas bordas de cor marcadas e **cada fatia sai no filamento da cor dela**, já com **encaixe** (biscoito, pino, ímã ou nenhum), **numerada**, deitada e arrumada nas placas, com o mapa de montagem e a fatia de teste, como no "Caber na A1".

@@ -1,0 +1,49 @@
+// Valores padrão dos Mapas (mm e metros), num arquivo leve. Um lugar só para cada número.
+
+/** A área escolhida e a peça (bloco M1). */
+export const RELEVO_PADRAO = Object.freeze({
+  lugar: 'Serra de Maranguape',
+  centro: Object.freeze([-3.872, -38.712]), // [lat, lon] graus
+  larguraArea: 12000, // m no chão, de um lado ao outro da área
+  formato: 'quadrado', // 'quadrado' | 'retangulo' | 'circulo' | 'municipio' (M1c)
+  largura: 150, // mm da peça (lado do quadrado, diâmetro do círculo, largura do retângulo)
+  profundidade: 100, // mm (só no retângulo)
+  // M1b: o relevo
+  exagero: 200, // % da altura real (100 % = mesma escala do chão)
+  base: 3, // mm de base embaixo do ponto mais baixo
+  nivelAgua: 0, // m: abaixo disso fica plano (o mar)
+  filamento: 4, // slot 4 do AMS = branco (regra da L.Y.K.E)
+});
+
+/** Limites [mínimo, máximo]. */
+export const LIMITES = Object.freeze({
+  larguraArea: [200, 400000], // m
+  largura: [30, 252], // mm (252 = mesa útil da A1, 2 mm de margem de cada lado)
+  profundidade: [30, 252],
+  exagero: [10, 500], // %
+  base: [1.2, 20], // mm
+  nivelAgua: [-500, 3000], // m
+});
+
+export const FORMATOS = Object.freeze(['quadrado', 'retangulo', 'circulo', 'municipio']);
+
+/** Proporção largura/profundidade da peça (e da moldura no mapa). */
+export function proporcaoDe(r) {
+  return r.formato === 'retangulo' ? r.largura / r.profundidade : 1;
+}
+
+const limitar = (v, [a, b]) => Math.min(b, Math.max(a, v));
+const numero = (v, padrao) => (Number.isFinite(Number(v)) && v !== '' && v !== null ? Number(v) : padrao);
+
+/** Receita com todos os campos, dentro dos limites (campo faltando = padrão). */
+export function normalizar(r = {}) {
+  const p = RELEVO_PADRAO;
+  const n = { ...p, ...r };
+  n.lugar = String(n.lugar || '').slice(0, 120);
+  const c = Array.isArray(n.centro) && n.centro.length === 2 ? n.centro.map(Number) : p.centro;
+  n.centro = [limitar(numero(c[0], p.centro[0]), [-85, 85]), limitar(numero(c[1], p.centro[1]), [-180, 180])];
+  if (!FORMATOS.includes(n.formato)) n.formato = p.formato;
+  for (const k of Object.keys(LIMITES)) n[k] = limitar(numero(n[k], p[k]), LIMITES[k]);
+  n.filamento = [1, 2, 3, 4].includes(Number(n.filamento)) ? Number(n.filamento) : p.filamento;
+  return n;
+}

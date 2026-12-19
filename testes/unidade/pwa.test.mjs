@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VERSAO, VERSAO_BALCAO, CDN } from '../../js/config.js';
+import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS, CDN } from '../../js/config.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ler = (c) => readFileSync(join(RAIZ, c), 'utf8');
 /** As páginas do site: a tela inicial e um arquivo por app (cada app com a sua versão). */
-const VERSOES = { 'index.html': VERSAO, 'oficina.html': VERSAO, 'balcao.html': VERSAO_BALCAO };
+const VERSOES = { 'index.html': VERSAO, 'oficina.html': VERSAO, 'balcao.html': VERSAO_BALCAO, 'mapas.html': VERSAO_MAPAS };
 const PAGINAS = Object.keys(VERSOES);
 
 function arquivosJs(pasta) {
@@ -26,22 +26,26 @@ test('versão igual no config, no service worker e nas páginas', () => {
   const sw = ler('sw.js');
   assert.match(sw, new RegExp(`const VERSAO = '${VERSAO.replaceAll('.', '\\.')}'`));
   assert.match(sw, new RegExp(`const VERSAO_BALCAO = '${VERSAO_BALCAO.replaceAll('.', '\\.')}'`));
+  assert.match(sw, new RegExp(`const VERSAO_MAPAS = '${VERSAO_MAPAS.replaceAll('.', '\\.')}'`));
   for (const p of PAGINAS) assert.ok(ler(p).includes(`>${VERSOES[p]}<`), `${p} sem a versão ${VERSOES[p]}`);
   assert.ok(ler('index.html').includes(`>${VERSAO_BALCAO}<`), 'cartão do Balcão sem a versão');
+  assert.ok(ler('index.html').includes(`>${VERSAO_MAPAS}<`), 'cartão dos Mapas sem a versão');
 });
 
-test('tela inicial, Oficina e Balcão: páginas certas no service worker e no manifest', () => {
+test('tela inicial, Oficina, Balcão e Mapas: páginas certas no service worker e no manifest', () => {
   const sw = ler('sw.js');
   for (const p of PAGINAS) assert.ok(sw.includes(`'${p}'`), `${p} falta no sw.js`);
   for (const css of readdirSync(join(RAIZ, 'css'))) assert.ok(sw.includes(`'css/${css}'`), `css/${css} falta no sw.js`);
   const m = JSON.parse(ler('manifest.webmanifest'));
   assert.ok(m.shortcuts.some((a) => a.url === 'oficina.html'), 'atalho da Oficina no manifest');
   assert.ok(m.shortcuts.some((a) => a.url === 'balcao.html'), 'atalho do Balcão no manifest');
+  assert.ok(m.shortcuts.some((a) => a.url === 'mapas.html'), 'atalho dos Mapas no manifest');
   for (const a of m.shortcuts) assert.ok(existsSync(join(RAIZ, a.url)), a.url);
   // a tela inicial leva à Oficina e a Oficina volta à tela inicial
   assert.match(ler('index.html'), /href="oficina\.html"/);
   assert.match(ler('index.html'), /href="balcao\.html"/);
-  for (const p of ['oficina.html', 'balcao.html']) assert.match(ler(p), /<a [^>]*href="\.\/"[^>]*id="botao-apps"/, `${p} sem o botão Apps`);
+  assert.match(ler('index.html'), /href="mapas\.html"/);
+  for (const p of ['oficina.html', 'balcao.html', 'mapas.html']) assert.match(ler(p), /<a [^>]*href="\.\/"[^>]*id="botao-apps"/, `${p} sem o botão Apps`);
   // a tela inicial é leve: não carrega o 3D nem a Oficina
   const inicio = ler('js/inicio.js');
   assert.ok(!/three|app\.js|historico|ops\//.test(inicio.replace(/^\s*\/\/.*$/gm, '')), 'inicio.js não importa coisas da Oficina');
@@ -89,6 +93,7 @@ test('só caminhos relativos (o app pode mudar de endereço)', () => {
   for (const m of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
     const c = m[1];
     if (c.startsWith('#') || c.startsWith('https://cdn.jsdelivr.net/')) continue;
+    if (/^https:\/\/www\.openstreetmap\.org\/copyright$/.test(c)) continue; // crédito obrigatório do mapa (link para fora)
     assert.ok(!c.startsWith('/') && !/^https?:/.test(c), `caminho absoluto: ${c}`);
   }
   for (const js of arquivosJs('js')) {
