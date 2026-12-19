@@ -1,5 +1,36 @@
 # Mudanças
 
+## Mapas v0.0.3 — Etapa M1c: exportar, contorno do município e guardados (19/12/2026)
+
+- **Exportar 3MF** pronto para a A1: a peça vai com a malha completa (pontos a cada 0,5 mm, mais fino que o bico), fechada, **já na placa** e no filamento escolhido. Atalho Ctrl+E no computador.
+- **Abrir na Oficina:** manda o relevo para a Oficina (para pintar o mar de azul, cortar em partes etc.).
+- **Cor:** escolha o filamento do AMS (1 a 4; o padrão é o 4, branco).
+- **Formato "Contorno":** busque uma cidade (ex.: "Maranguape") e escolha "Contorno": o município aparece desenhado no mapa e a peça sai no formato dele, com os buracos e as ilhas que tiver. A área é o município inteiro, então o mapa fica parado; o tamanho escolhido vale para o maior lado da peça.
+- **Guardados:** "Guardar este relevo" guarda o lugar, o formato, os ajustes e as alturas. Tocar no nome abre igual, mesmo sem internet.
+- No computador, o botão azul é o próximo passo: "Gerar relevo" antes, "Exportar 3MF" depois. No celular, a barra de baixo tem Gerar, Oficina e 3MF.
+- Testes novos em `mapas.test.mjs` (contorno em mm com buraco e ilha, relevo do contorno fechado, 3MF reaberto na placa) e no navegador (cor, exportar e reler o 3MF, guardar e abrir, contorno com o mapa parado, Abrir na Oficina; S23 Ultra).
+
+## Mapas v0.0.2 — Etapa M1b: gerar o relevo (19/12/2026)
+
+- **Novo: Gerar relevo.** O botão baixa as alturas da área da moldura (Terrain Tiles, dados abertos na AWS) e monta a **peça fechada**: relevo em cima, paredes em volta e fundo reto, no formato escolhido (quadrado, retângulo ou círculo). Enquanto baixa, o botão mostra "Baixando… 12 de 36".
+- **Prévia 3D** no lugar do mapa, com o seletor **Mapa / Relevo 3D** embaixo. O rótulo mostra as medidas da peça, a altura do relevo, uns quantos gramas e a escala.
+- **Ajustes:** exagero da altura (10 a 500 %; 100 % é a altura de verdade, que quase sempre fica achatada), base embaixo do ponto mais baixo e **nível da água** (o que fica abaixo vira um mar plano). Mudar um ajuste ou o tamanho da peça refaz a prévia na hora, sem baixar de novo.
+- Se a área do mapa mudar depois de gerar, a vista 3D avisa para gerar de novo.
+- As alturas da última área ficam guardadas: reabrir o app traz o relevo de volta, mesmo sem internet.
+- **Modo leve:** no PC de 4 GB a prévia usa uma malha mais leve (passo de 1 mm numa peça de 150 mm); a malha completa (passo de 0,5 mm) fica para a exportação, na próxima etapa.
+- Sem internet ou com o serviço fora do ar: aviso claro e o botão volta.
+- Testes novos em `mapas.test.mjs` (alturas, grade, peça fechada em todos os formatos e com buraco, mar plano, exagero, peça de 252 mm) e no navegador (gerar, exagero, nível da água, reabrir sem baixar, aviso de área mudada, falha de rede; S23 Ultra).
+
+## Mapas v0.0.1 — Etapa M1a: escolher o lugar (19/12/2026)
+
+- **App novo: Mapas.** O cartão "Mapas" da tela inicial passa a abrir o app (antes era "em breve"). O ícone instalado ganha o atalho "Mapas".
+- **Mapa do OpenStreetMap** com uma **moldura laranja parada no meio**: arraste o mapa e use o zoom (rodinha, botões + e −, ou a pinça no celular) para pôr o lugar dentro dela. O que fica dentro vira a peça.
+- **Buscar o lugar pelo nome** ("Maranguape", "Jericoacoara"…). Com vários resultados aparece a lista para escolher; o lugar escolhido é enquadrado inteiro na moldura.
+- **Formato da peça:** quadrado, retângulo (a moldura fica com a proporção da peça) ou círculo.
+- **Tamanho:** largura da área no mapa em km (digitar dá o zoom certo) e o tamanho da peça em mm (até 252 mm, a mesa útil da A1). O app mostra a área ("12 km × 12 km"), a peça e a escala ("1 mm na peça = 80 m no chão").
+- A área fica guardada como lugar + largura no chão: reabrir o app volta no mesmo lugar, e ela é a mesma no PC e no celular.
+- Testes novos: `mapas.test.mjs` (contas do mapa, receita, busca) e no navegador ("mapas": arrastar, zoom, formatos, busca, reabrir; S23 Ultra com alvos de 44 px). Os serviços de fora são imitados nos testes, sem internet.
+
 ## v0.1.34 — Etapa 2.8b: fatiar nas faixas (18/12/2026)
 
 - **Novo: ✂ Fatiar nas faixas** (no painel "Dividir por cor (faixas)"). Corta a peça nas bordas de cor marcadas e **cada fatia sai no filamento da cor dela**, já com **encaixe** (biscoito, pino, ímã ou nenhum), **numerada**, deitada e arrumada nas placas, com o mapa de montagem e a fatia de teste, como no "Caber na A1".

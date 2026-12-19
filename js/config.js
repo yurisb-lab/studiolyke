@@ -5,6 +5,7 @@ export const VERSAO = 'v0.1.34'; // a Oficina
 
 // Cada app tem a própria versão (a Oficina segue a numeração de antes, em VERSAO).
 export const VERSAO_BALCAO = 'v0.0.6';
+export const VERSAO_MAPAS = 'v0.0.3';
 
 // Bibliotecas pelo CDN, sempre com versão fixa.
 // O importmap do index.html usa os mesmos endereços; os Web Workers não enxergam
@@ -25,6 +26,20 @@ export const CDN = {
   // textos em relevo (Balcão): ler as fontes (MIT) e unir/engordar contornos (Boost)
   opentype: 'https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.module.js',
   clipper: 'https://cdn.jsdelivr.net/npm/clipper2-ts@3.0.0/dist/clipper2.min.mjs',
+  // Mapas: o mapa para escolher o lugar (BSD-2); o CSS vai no <link> do mapas.html
+  leaflet: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js',
+  leafletCss: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css',
+};
+
+// Serviços de fora usados pelos Mapas (grátis, sem chave e sem cadastro; com crédito na tela).
+// Só são chamados quando o Yuri escolhe um lugar: o relevo já gerado abre sem internet.
+export const SERVICOS_MAPA = {
+  // ladrilhos do mapa (política de uso do OpenStreetMap: uso leve, com crédito)
+  ladrilhos: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  // busca de lugares (Nominatim: no máximo 1 busca por segundo, só quando o Yuri pede)
+  busca: 'https://nominatim.openstreetmap.org/search',
+  // alturas do terreno (AWS Terrain Tiles, formato "terrarium")
+  relevo: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
 };
 
 // Google Drive (para depois): ID de cliente OAuth com escopo drive.file.
