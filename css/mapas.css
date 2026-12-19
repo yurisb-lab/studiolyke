@@ -362,3 +362,22 @@ button:disabled { opacity: .45; cursor: default; }
 .estimativa .partes li { display: flex; align-items: center; gap: 8px; }
 .estimativa .partes .bolinha { width: 18px; height: 18px; font-size: 0; }
 .estimativa small { display: block; margin-top: 6px; color: var(--texto-3); font-size: 12px; }
+
+/* M2b: camadas do OpenStreetMap (colorida / no relevo / desligada) */
+.camadas { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.camada { padding: 8px 10px; border-radius: var(--raio); border: 1px solid var(--borda); background: var(--painel-2); }
+.camada .rotulo-camada { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13.5px; color: var(--texto-2); }
+.camada .rotulo-camada strong { color: var(--texto); font-weight: 650; }
+.camada .rotulo-camada small { color: var(--texto-3); font-size: 12px; text-align: right; }
+.camada .segmentos { margin-top: 6px; }
+.camada .segmento { font-size: 13px; }
+.camada .slots { margin-top: 6px; }
+.camada .slots[hidden] { display: none; }
+.linha-check { position: relative; display: flex; align-items: center; margin-top: 10px; min-height: 44px; font-size: 14px; color: var(--texto-2); cursor: pointer; }
+/* a caixinha de verdade cobre a linha toda (alvo de toque de 44 px); a que aparece é desenhada */
+.linha-check input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.linha-check span { display: flex; align-items: center; gap: 10px; }
+.linha-check span::before { content: ''; flex: none; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--borda); background: var(--campo) center / 14px no-repeat; }
+.linha-check:has(input:checked) span::before { background-color: var(--destaque); border-color: var(--destaque); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.linha-check:has(input:focus-visible) { outline: 2px solid var(--destaque); outline-offset: 2px; border-radius: var(--raio); }
+.estimativa .resumo-osm { margin: 6px 0 0; }

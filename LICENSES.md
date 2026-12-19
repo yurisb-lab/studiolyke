@@ -12,9 +12,9 @@ Regra do projeto: só MIT, Apache 2.0, BSD, ISC, Boost e OFL (fontes). Nada de G
 | [earcut](https://github.com/mapbox/earcut) | 3.0.2 | ISC | Triangular a tampa plana do recorte pela cor | v0.0.6 |
 | [Draco](https://github.com/google/draco) (decodificador em WASM, o que vem junto com o three.js 0.187.0) | 1.5.x (do three 0.187.0) | Apache 2.0 | Abrir GLB comprimido com Draco (carregado só quando o arquivo pede) | v0.0.11 |
 | meshoptimizer (decodificador `meshopt_decoder.mjs`) | 1.3.0 | MIT | Abrir GLB comprimido com meshopt (EXT_meshopt_compression) | v0.0.11 |
-| [manifold-3d](https://github.com/elalish/manifold) (WASM) | 3.5.5 | Apache 2.0 | União das partes no conserto forte; corte com degrau e rabo de andorinha (v0.1.26) e rebaixo da tala (v0.1.27); cores e degraus dos Mapas (Mapas v0.0.4) (carregada só quando usada) | v0.1.7 |
-| [opentype.js](https://github.com/opentypejs/opentype.js) | 1.3.4 | MIT | Ler as fontes do chaveiro (Balcão) | Balcão v0.0.1 |
-| [clipper2-ts](https://github.com/countertype/clipper2-ts) (port do Clipper2 de Angus Johnson) | 3.0.0 | Boost (BSL-1.0) | União das letras, contorno (borda) e furos do chaveiro (Balcão) | Balcão v0.0.1 |
+| [manifold-3d](https://github.com/elalish/manifold) (WASM) | 3.5.5 | Apache 2.0 | União das partes no conserto forte; corte com degrau e rabo de andorinha (v0.1.26) e rebaixo da tala (v0.1.27); cores e degraus dos Mapas (Mapas v0.0.4) e capas da água e do verde (Mapas v0.0.5) (carregada só quando usada) | v0.1.7 |
+| [opentype.js](https://github.com/opentypejs/opentype.js) | 1.3.4 | MIT | Ler as fontes do chaveiro (Balcão); letras do "© OpenStreetMap" no fundo do relevo (Mapas v0.0.5) | Balcão v0.0.1 |
+| [clipper2-ts](https://github.com/countertype/clipper2-ts) (port do Clipper2 de Angus Johnson) | 3.0.0 | Boost (BSL-1.0) | União das letras, contorno (borda) e furos do chaveiro (Balcão); linhas dos rios nos Mapas (Mapas v0.0.5) | Balcão v0.0.1 |
 | [Leaflet](https://github.com/Leaflet/Leaflet) (JS e CSS) | 1.9.4 | BSD-2-Clause | O mapa para escolher o lugar (Mapas) | Mapas v0.0.1 |
 
 ## Dados e serviços de mapa (Mapas)
@@ -24,6 +24,7 @@ Chamados direto do navegador, só quando o Yuri escolhe um lugar. Grátis, sem c
 | Serviço | Licença dos dados | Para que serve | Desde |
 | --- | --- | --- | --- |
 | Ladrilhos do [OpenStreetMap](https://www.openstreetmap.org/copyright) (`tile.openstreetmap.org`) | ODbL (dados) e CC BY-SA (desenho), crédito "© OpenStreetMap" | O mapa de fundo | Mapas v0.0.1 |
+| [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) (`overpass-api.de`, reserva `overpass.private.coffee`) com dados do [OpenStreetMap](https://www.openstreetmap.org/copyright) | Dados ODbL, crédito "© colaboradores do OpenStreetMap" (no rodapé e, se o Yuri quiser, gravado no fundo da peça); uma consulta por área, só ao gerar | Açudes, lagoas, rios e áreas verdes | Mapas v0.0.5 |
 | [Nominatim](https://nominatim.org) (`nominatim.openstreetmap.org`) | ODbL, crédito "© OpenStreetMap"; no máximo 1 busca por segundo, só quando o Yuri aperta Buscar | Buscar o lugar pelo nome | Mapas v0.0.1 |
 | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) da Mapzen na AWS (`s3.amazonaws.com/elevation-tiles-prod`, formato terrarium) | Dados abertos (SRTM, GMTED, ETOPO1 e outros, domínio público ou com crédito); crédito "Terrain Tiles (Mapzen e AWS)" no rodapé | As alturas do relevo, só ao apertar "Gerar relevo" | Mapas v0.0.2 |
 

@@ -19,6 +19,7 @@ import { gerarColoridos } from '../modelos-cor.mjs';
 import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS } from '../../js/config.js';
 import { gravarPng } from '../png.mjs';
 import { doMundo } from '../../js/mapas/geo.js';
+import { respostaOverpassFalsa, bboxDaConsulta } from '../osm-falso.mjs';
 import { ler3mf } from '../../js/base/io/3mf.js';
 import { TEMPO_DUPLO } from '../../js/base/ui/gestos.js';
 import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
@@ -105,7 +106,7 @@ async function rotaCdn(route) {
 // ---------- serviços de fora dos Mapas (falsos: os testes não usam a internet) ----------
 // Ladrilhos do mapa: um cinza liso. Busca: respostas guardadas aqui. Relevo: uma "serra"
 // de mentira (pico de 900 m no centro padrão, mar a leste), no formato terrarium.
-const servicosMapa = { ladrilhos: 0, buscas: [], relevo: 0, falharRelevo: false };
+const servicosMapa = { ladrilhos: 0, buscas: [], relevo: 0, falharRelevo: false, osm: 0, osmFalso: false, falharOsm: false, consultas: [] };
 let pngCinza = null;
 const pngsRelevo = new Map();
 function alturaFalsa(lat, lon) {
@@ -161,6 +162,19 @@ async function rotasServicosMapa(contexto) {
     servicosMapa.relevo++;
     return route.fulfill({ status: 200, body: Buffer.from(ladrilhoRelevo(+m[1], +m[2], +m[3])), headers: { 'content-type': 'image/png', 'access-control-allow-origin': '*' } });
   });
+  // Overpass (M2b): vazio até o teste ligar a resposta de mentira (açude, lagoa, rio, verde…)
+  const overpass = (route) => {
+    if (servicosMapa.falharOsm) return route.abort();
+    const corpo = route.request().postData() || '';
+    const q = decodeURIComponent(corpo.replace(/^data=/, '').replace(/\+/g, ' '));
+    servicosMapa.osm++;
+    servicosMapa.consultas.push(q);
+    const bbox = bboxDaConsulta(q);
+    const json = servicosMapa.osmFalso && bbox ? respostaOverpassFalsa(bbox, { ruas: /highway/.test(q) }) : { elements: [] };
+    return route.fulfill({ status: 200, body: JSON.stringify(json), headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
+  };
+  await contexto.route('https://overpass-api.de/**', overpass);
+  await contexto.route('https://overpass.private.coffee/**', overpass);
 }
 
 // ---------- simulação de aparelho ----------
@@ -1045,6 +1059,7 @@ async function principal() {
         return { receita: r, moldura: [m.width, m.height], circulo: document.getElementById('moldura').classList.contains('circulo'), medidas: document.getElementById('medidas').textContent, lugar: document.getElementById('lugar-atual').textContent, escala: document.getElementById('escala').textContent };
       });
       confere(await pagina.textContent('.versao') === VERSAO_MAPAS, `Mapas mostra a versão ${VERSAO_MAPAS}`);
+      confere(await pagina.isChecked('input[name="modoCores"][value="economico"]') && /Mar, açudes/.test(await pagina.textContent('#dica-modo')), 'cores no modo econômico por padrão');
       let m = await lerM();
       confere(m.receita.lugar === 'Serra de Maranguape' && Math.abs(m.receita.larguraArea - 12000) < 60 && m.moldura[0] > 300 && Math.abs(m.moldura[0] - m.moldura[1]) < 2,
         `abre na Serra de Maranguape com a moldura quadrada (${m.medidas})`, JSON.stringify(m));
@@ -1191,6 +1206,72 @@ async function principal() {
       await pagina.click('#faixas [data-faixa="0"] label:nth-child(4)');
       await pagina.click('#slots-mar label:nth-child(2)');
       await pagina.waitForFunction(() => { const r = window.__mapas.resultado.receita; return r.superficie === 'liso' && r.faixas.length === 1 && r.faixas[0].filamento === 4 && r.mar === 2 && !window.__mapas.calculando; }, null, { timeout: 20000 });
+      // M2b: água e verde do OpenStreetMap (Overpass de mentira): o primeiro "Gerar" já consultou (vazio)
+      const lerOsm = () => pagina.evaluate(() => {
+        const e = window.__mapas, res = e.resultado;
+        return { partes: res.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`), camadas: res.camadas, credito: res.credito, modo: res.receita.modoCores,
+          trocas: res.estimativa.trocas, contas: [...document.querySelectorAll('#camadas small')].map((x) => x.textContent), dica: document.getElementById('dica-osm').textContent,
+          resumo: (document.querySelector('#estimativa .resumo-osm') || {}).textContent || '', dicaModo: document.getElementById('dica-modo').textContent,
+          osm: e.dados.osm && { agua: e.dados.osm.agua.length, rios: e.dados.osm.rios.length, verde: e.dados.osm.verde.length } };
+      });
+      let o = await lerOsm();
+      confere(servicosMapa.osm === 1 && /"natural"="water"/.test(servicosMapa.consultas[0]) && o.osm && o.osm.agua === 0 && o.contas.every((t) => /nada nesta área/.test(t)) && await pagina.isVisible('#botao-baixar-osm'),
+        `"Gerar relevo" consultou o OpenStreetMap uma vez (área sem nada: ${o.contas.join(' · ')})`, JSON.stringify(o));
+      confere(o.modo === 'personalizado' && /Personalizado/.test(o.dicaModo), 'as faixas mudadas à mão (acima) deixaram o modo "personalizado"');
+      await pagina.click('label:has(input[name="modoCores"][value="economico"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.modoCores === 'economico' && !window.__mapas.calculando, null, { timeout: 20000 });
+      servicosMapa.osmFalso = true;
+      await pagina.click('#botao-baixar-osm');
+      await pagina.waitForFunction(() => window.__mapas.dados.osm.agua.length > 0 && !window.__mapas.baixandoOsm && !window.__mapas.calculando && window.__mapas.resultado.camadas && window.__mapas.resultado.camadas.agua, null, { timeout: 30000 });
+      o = await lerOsm();
+      rel = await lerR();
+      confere(o.osm.agua === 3 && o.osm.rios === 2 && o.osm.verde === 2 && /3 açudes e lagoas/.test(o.contas.join()) && /2 rios/.test(o.contas.join()),
+        `baixar de novo: ${o.contas.join(' · ')}`, JSON.stringify(o.osm));
+      confere(o.partes.join('|') === 'Terreno:4|Mar e lagos + Açudes e lagoas:2' && o.camadas.agua.modo === 'cor' && o.camadas.rios.modo === 'relevo' && !o.camadas.verde && rel.abertas === 0 && o.credito,
+        `econômico: açudes coloridos com o mar, rio em sulco, crédito no fundo (${o.partes.join(' | ')})`, JSON.stringify(o));
+      confere(/açudes e lagoas coloridos/.test(o.resumo) && /rios e riachos no relevo/.test(o.resumo) && /OpenStreetMap" gravado/.test(o.resumo), `resumo: ${o.resumo}`);
+      await pagina.click('label:has(input[name="vista"][value="relevo"])');
+      await pagina.waitForTimeout(300);
+      await pagina.screenshot({ path: join(RESULTADOS, 'mapas-agua-pc.png') });
+      // uma cor: nenhuma troca
+      await pagina.click('label:has(input[name="modoCores"][value="uma"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.modoCores === 'uma' && !window.__mapas.calculando, null, { timeout: 20000 });
+      o = await lerOsm();
+      confere(o.partes.length === 1 && o.trocas === 0 && o.camadas.agua.modo === 'relevo' && await pagina.isHidden('[data-camada="agua"] .slots'), `uma cor: 1 parte, 0 trocas, açudes no relevo (${o.partes.join()})`);
+      // detalhado: verde colorido também
+      await pagina.click('label:has(input[name="modoCores"][value="detalhado"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.modoCores === 'detalhado' && !window.__mapas.calculando, null, { timeout: 20000 });
+      o = await lerOsm();
+      rel = await lerR();
+      confere(o.partes.includes('Parques e matas:3') && o.camadas.rios.modo === 'cor' && rel.abertas === 0 && o.trocas > 0, `detalhado: ${o.partes.join(' | ')} (${o.trocas} trocas)`);
+      await pagina.screenshot({ path: join(RESULTADOS, 'mapas-detalhado-pc.png') });
+      // camada mudada à mão: vira "personalizado"; desligar o verde
+      await pagina.click('[data-camada="verde"] label:has(input[value="nao"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.modoCores === 'personalizado' && !window.__mapas.calculando, null, { timeout: 20000 });
+      o = await lerOsm();
+      confere(!o.partes.some((p) => /Parques/.test(p)) && /Personalizado/.test(o.dicaModo) && !(await pagina.isChecked('input[name="modoCores"][value="detalhado"]')), 'desligar o verde à mão: modo "personalizado"');
+      // exportar: partes no 3MF
+      const [dlOsm] = await Promise.all([pagina.waitForEvent('download', { timeout: 90000 }), pagina.click('.topo [data-acao="exportar"]')]);
+      const caminhoOsm = join(RESULTADOS, 'Relevo_agua.3mf');
+      await dlOsm.saveAs(caminhoOsm);
+      const lidoOsm = await ler3mf(readFileSync(caminhoOsm), JSZip);
+      confere(lidoOsm.objetos.length === 1 && lidoOsm.objetos[0].partes.length === 2 && arestasRuins(lidoOsm) === 0, `exporta o relevo com água e rios (${lidoOsm.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join(' | ')})`);
+      // sem internet para o OpenStreetMap: aviso, o relevo continua com os dados guardados
+      servicosMapa.falharOsm = true;
+      const nErrosOsm = erros.length; // os pedidos cortados de propósito aparecem como erro no console
+      await pagina.click('#botao-baixar-osm');
+      await pagina.waitForFunction(() => !window.__mapas.baixandoOsm, null, { timeout: 20000 });
+      await pagina.waitForTimeout(200);
+      confere(/Não consegui baixar a água/.test(await pagina.textContent('#avisos')) && (await lerOsm()).osm.agua === 3, 'sem internet: avisa e fica com a água já guardada');
+      servicosMapa.falharOsm = false;
+      erros.splice(nErrosOsm, erros.length, ...erros.slice(nErrosOsm).filter((t) => !/ERR_FAILED/.test(t)));
+      await pagina.evaluate(() => document.querySelectorAll('.aviso-rapido').forEach((a) => a.remove()));
+      // volta: econômico, sem nada do OpenStreetMap
+      await pagina.click('label:has(input[name="modoCores"][value="economico"])');
+      servicosMapa.osmFalso = false;
+      await pagina.click('#botao-baixar-osm');
+      await pagina.waitForFunction(() => window.__mapas.dados.osm.agua.length === 0 && !window.__mapas.baixandoOsm && !window.__mapas.calculando && window.__mapas.resultado.receita.modoCores === 'economico', null, { timeout: 30000 });
+      confere(await lerPartes() === 'Terreno:4|Mar e lagos:2', 'de volta ao econômico sem dados: terreno e mar');
       await pagina.click('label:has(input[name="vista"][value="mapa"])');
       await pagina.waitForTimeout(150);
       // arrastar o mapa muda o centro (a moldura fica parada)

@@ -20,7 +20,16 @@ export const RELEVO_PADRAO = Object.freeze({
   // o terreno em faixas de altura, de baixo para cima: a primeira não tem "desde" (m)
   faixas: Object.freeze([Object.freeze({ filamento: 4 })]), // 1 faixa no slot 4 = branco (regra da L.Y.K.E)
   mar: 2, // filamento do mar e dos lagos (o que fica abaixo do nível da água)
-  funduraCor: 0.6, // mm: espessura da capa colorida do mar (4 camadas de 0,16 mm)
+  funduraCor: 0.6, // mm: espessura da capa colorida do mar e das camadas coloridas (≈ 4 camadas de 0,16 mm)
+  // M2b: camadas do OpenStreetMap, cada uma 'cor' (colorida), 'relevo' (marcada no relevo,
+  // na cor do terreno) ou 'nao' (desligada). O modo é só um atalho que arruma as camadas.
+  modoCores: 'economico', // 'uma' | 'economico' | 'detalhado' | 'personalizado'
+  camadas: Object.freeze({
+    agua: Object.freeze({ modo: 'cor', filamento: 2 }),
+    rios: Object.freeze({ modo: 'relevo', filamento: 2 }),
+    verde: Object.freeze({ modo: 'nao', filamento: 3 }),
+  }),
+  credito: true, // gravar "© OpenStreetMap" no fundo da peça (quando ela usa dados do OSM)
   // M1c: contorno do lugar buscado ({ nome, poligonos: [[[lon, lat], …], …] }), para o formato 'municipio'
   municipio: null,
 });
@@ -52,6 +61,59 @@ export const TROCA = Object.freeze({ segundos: 60, gramas: 0.3 });
 
 /** Menor detalhe que o bico de 0,4 mm imprime (mm): mais fino que isso some das cores e dos degraus. */
 export const DETALHE_MINIMO = 0.8;
+
+// ----- M2b: camadas do OpenStreetMap ---------------------------------------------------
+
+/**
+ * As camadas, da que fica por cima para a de baixo (onde duas se cruzam, a de cima ganha:
+ * o rio passa por cima do verde). modos: o que cada uma pode ser.
+ */
+export const CAMADAS = Object.freeze({
+  rios: Object.freeze({ nome: 'Rios e riachos', modos: Object.freeze(['cor', 'relevo', 'nao']) }),
+  agua: Object.freeze({ nome: 'Açudes e lagoas', modos: Object.freeze(['cor', 'relevo', 'nao']) }),
+  verde: Object.freeze({ nome: 'Parques e matas', modos: Object.freeze(['cor', 'nao']) }),
+});
+export const ORDEM_CAMADAS = Object.freeze(Object.keys(CAMADAS));
+export const MODOS_CAMADA = Object.freeze({ cor: 'Colorida', relevo: 'No relevo', nao: 'Desligada' });
+export const MODOS_CORES = Object.freeze(['uma', 'economico', 'detalhado', 'personalizado']);
+
+/** Largura na peça (mm) das linhas: fixa, para ler bem em qualquer escala. */
+export const LARGURAS = Object.freeze({ river: 1.2, canal: 0.8, stream: 0.8 });
+/** Riachos e canais só entram com a área de perto (até tantos metros de chão por mm de peça). */
+export const RIACHOS_ATE = 25;
+/** Marcado no relevo: o rio vira um sulco e o açude um rebaixo desta fundura (mm). */
+export const SULCO = 0.6;
+/** "© OpenStreetMap" gravado no fundo: fundura (primeira camada + uma) e altura das letras (mm). */
+export const CREDITO = Object.freeze({ fundura: 0.36, altura: 3.2, minima: 2.2, texto: '© OpenStreetMap', fonte: 'righteous' });
+
+/**
+ * Aplica um atalho de modo nas cores: devolve a receita nova (normalizada).
+ *   uma: tudo na cor do terreno (nenhuma troca): mar e camadas marcados no relevo;
+ *   economico: mar, açudes e faixas de altura coloridos; rios marcados no relevo;
+ *   detalhado: tudo colorido.
+ */
+export function aplicarModo(receita, modo) {
+  const r = normalizar(receita);
+  if (!MODOS_CORES.includes(modo) || modo === 'personalizado') return normalizar({ ...r, modoCores: 'personalizado' });
+  const camadas = {};
+  const terreno = r.faixas[0].filamento;
+  let { faixas, mar } = r;
+  if (modo === 'uma') {
+    faixas = [{ filamento: terreno }];
+    mar = terreno;
+    for (const k of ORDEM_CAMADAS) camadas[k] = { ...r.camadas[k], modo: CAMADAS[k].modos.includes('relevo') ? 'relevo' : 'nao' };
+  } else {
+    if (mar === terreno) mar = terreno === 2 ? 1 : 2; // o mar volta a ter cor
+    for (const k of ORDEM_CAMADAS) {
+      const modoK = modo === 'detalhado' ? 'cor' : { agua: 'cor', rios: 'relevo', verde: 'nao' }[k];
+      let fil = r.camadas[k].filamento;
+      // colorida na cor do terreno não aparece: vai para outro filamento
+      if (modoK === 'cor' && fil === terreno) fil = [k === 'verde' ? 3 : mar, 2, 1, 3].find((f) => f !== terreno);
+      camadas[k] = { modo: modoK, filamento: fil };
+    }
+  }
+  return normalizar({ ...r, faixas, mar, camadas, modoCores: modo });
+}
 
 export const FORMATOS = Object.freeze(['quadrado', 'retangulo', 'circulo', 'municipio']);
 
@@ -94,6 +156,18 @@ export function normalizar(r = {}) {
   n.faixas = faixas;
   delete n.filamento;
   n.mar = slot(n.mar, p.mar);
+  // M2b: camadas do OpenStreetMap (receitas antigas ganham as do modo econômico)
+  const cs = n.camadas && typeof n.camadas === 'object' ? n.camadas : {};
+  n.camadas = {};
+  for (const k of ORDEM_CAMADAS) {
+    const c = cs[k] && typeof cs[k] === 'object' ? cs[k] : {};
+    n.camadas[k] = {
+      modo: CAMADAS[k].modos.includes(c.modo) ? c.modo : p.camadas[k].modo,
+      filamento: slot(c.filamento, p.camadas[k].filamento),
+    };
+  }
+  if (!MODOS_CORES.includes(n.modoCores)) n.modoCores = p.modoCores;
+  n.credito = n.credito !== false;
   if (!SUPERFICIES.includes(n.superficie)) n.superficie = p.superficie;
   n.degraus = Math.round(n.degraus);
   n.municipio = contornoValido(n.municipio) ? { nome: String(n.municipio.nome || '').slice(0, 120), poligonos: n.municipio.poligonos } : null;

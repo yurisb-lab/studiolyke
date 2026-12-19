@@ -5,7 +5,7 @@
 
 const VERSAO = 'v0.1.34'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.6'; // idem
-const VERSAO_MAPAS = 'v0.0.4'; // idem
+const VERSAO_MAPAS = 'v0.0.5'; // idem
 const CACHE_APP = `fatiador-app-${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
 const CACHE_CDN = 'fatiador-cdn';
 
@@ -29,9 +29,11 @@ const ARQUIVOS_APP = [
   'js/balcao/padroes.js',
   'js/mapas/app.js',
   'js/mapas/busca.js',
+  'js/mapas/camadas.js',
   'js/mapas/cores.js',
   'js/mapas/geo.js',
   'js/mapas/mapa.js',
+  'js/mapas/osm.js',
   'js/mapas/padroes.js',
   'js/mapas/relevo.js',
   'js/mapas/terreno.js',

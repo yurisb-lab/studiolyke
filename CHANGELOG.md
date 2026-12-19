@@ -1,5 +1,15 @@
 # Mudanças
 
+## Mapas v0.0.5 — Etapa M2b: água e áreas verdes do OpenStreetMap (19/12/2026)
+
+- **Açudes, lagoas, rios e áreas verdes** (parques, matas) vêm do **OpenStreetMap** quando você toca em "Gerar relevo" (pelo Overpass, grátis e sem chave; se o primeiro servidor não responder, tenta outro). Ficam **guardados com a área**: o relevo abre igual sem internet, e os guardados levam junto. "Baixar de novo do OpenStreetMap" atualiza.
+- **Modo das cores**, um atalho: **Uma cor** (nenhuma troca: mar, rios e açudes marcados no relevo), **Econômico** (o padrão: mar, açudes e faixas de altura coloridos, rios marcados no relevo) e **Detalhado** (tudo colorido, com as áreas verdes). Mudar qualquer camada à mão deixa o modo "personalizado".
+- **Cada camada** pode ser **colorida**, **no relevo** (na cor do terreno) ou **desligada**, com o filamento dela. Colorida = uma capa de 0,6 mm que segue o terreno, cortada do corpo (incrustação; nos degraus, só no topo de cada degrau). No relevo = o rio vira um sulco de 0,6 mm e o açude um rebaixo. A lista mostra quanto de cada coisa a área tem.
+- **Filtro do bico:** o que fica mais fino que 0,8 mm na peça some (a poça vira nada, o rio fica com largura fixa de 1,2 mm). Riachos e canais (0,8 mm) só entram com a área de perto (até 25 m de chão por mm de peça). Onde duas camadas se cruzam, a de cima ganha (rio por cima do açude, açude por cima do verde).
+- **"© OpenStreetMap" gravado no fundo** da peça (letras espelhadas de 0,36 mm, que se leem com a peça virada), ligado por padrão quando a peça usa os dados. Em peças pequenas as letras diminuem; se não couber, avisa.
+- O resumo das cores diz o que entrou na peça ("açudes e lagoas coloridos, rios e riachos no relevo") e o crédito do OpenStreetMap aparece também no rodapé.
+- Por dentro: `js/mapas/osm.js` (consulta, leitura da resposta, multipolígonos juntados pelas pontas), `js/mapas/camadas.js` (áreas e linhas em mm na peça, com o Clipper2) e as capas e sulcos em `js/mapas/cores.js` (o corpo em degraus agora também é cortado em faixas por planos). Testes novos em `mapas-osm.test.mjs` (consulta, leitura, servidor reserva, modos, açude com ilha, poça filtrada, partes fechadas, sulco com o volume certo, crédito no fundo; peça de 252 mm com água e rio em ~7 s) e no navegador (Overpass de mentira: econômico, uma cor, detalhado, personalizado, 3MF e sem internet).
+
 ## Mapas v0.0.4 — Etapa M2a: cores por altura, mar e degraus (19/12/2026)
 
 - **Terreno por altura:** escolha 1 a 4 cores. Cada faixa tem o filamento dela e a altura (em metros) em que começa; "Dividir as alturas por igual" reparte do ponto mais baixo ao mais alto. O morro continua liso: só a cor muda naquela altura.

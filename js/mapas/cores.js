@@ -19,12 +19,19 @@ import { estimarGramas } from '../base/pecas.js';
 import { filamentosDaMalha, SLOTS_AMS } from '../base/filamentos-ams.js';
 import { CDN } from '../config.js';
 import { gerarRelevo } from './relevo.js';
-import { normalizar, CAMADA, PRIMEIRA_CAMADA, TROCA, DETALHE_MINIMO, PASSO_EXPORTAR } from './padroes.js';
+import { normalizar, CAMADA, PRIMEIRA_CAMADA, TROCA, DETALHE_MINIMO, PASSO_EXPORTAR, ORDEM_CAMADAS, SULCO, CREDITO } from './padroes.js';
+import { osmValido } from './osm.js';
+import { regioesDasCamadas } from './camadas.js';
+import { textoEmForma, caixa as caixaDaForma, ESCALA } from '../base/formas2d.js';
+import { carregarFonte } from '../base/fontes.js';
 
 const ACIMA_DA_AGUA = 0.01; // mm: o que fica até aqui acima da base é água (o mar é plano na base)
 const FOLGA_BORDA = 0.001; // mm: a capa do mar passa um fio da borda (sem faces coincidentes)
 const LIMPAR = 0.03; // mm: tolerância para tirar pontos alinhados dos contornos
 const AREA_MINIMA = 0.8; // mm²: pedaço de degrau ou de mar menor que isso some
+// camadas do OpenStreetMap: a linha de 0,8 mm (a mais fina) tem de passar no filtro do bico
+const RAIO_CAMADA = DETALHE_MINIMO / 2 - 0.02;
+const AREA_CAMADA = 1.5; // mm²: pedaço de camada menor que isso some (pontinho de açude)
 
 /** Carrega o manifold-3d do CDN (uma vez), se ainda não foi registrado. */
 export async function carregarManifold() {
@@ -40,6 +47,41 @@ export async function carregarManifold() {
   wasm.setup();
   registrarBiblioteca('manifold', wasm);
   return wasm;
+}
+
+/** Carrega o Clipper2 (linhas dos rios e ruas) do CDN, se ainda não foi registrado. */
+export async function carregarClipper() {
+  if (temBiblioteca('clipper')) return biblioteca('clipper');
+  try {
+    registrarBiblioteca('clipper', await import(CDN.clipper));
+  } catch (e) {
+    console.warn('Clipper2 não carregou:', e);
+    throw new Error('Para a água e as ruas o app baixa uma ferramenta na primeira vez, e ela não veio. Confira a internet e tente de novo.');
+  }
+  return biblioteca('clipper');
+}
+
+/** A fonte do crédito "© OpenStreetMap" (opentype.js do CDN + a fonte do app), ou null sem internet. */
+export async function carregarFonteCredito() {
+  try {
+    if (!temBiblioteca('opentype')) {
+      const m = await import(CDN.opentype);
+      registrarBiblioteca('opentype', m.default || m);
+    }
+    return await carregarFonte(CREDITO.fonte);
+  } catch (e) {
+    console.warn('Fonte do crédito não carregou:', e);
+    return null;
+  }
+}
+
+/** Tudo o que a receita precisa para montar (manifold, Clipper2, fonte): { fonte }. */
+export async function prepararMontagem(receita, dados) {
+  if (!precisaDeCores(receita, dados)) return { fonte: null };
+  await carregarManifold();
+  if (!usaOsm(receita, dados)) return { fonte: null };
+  await carregarClipper();
+  return { fonte: normalizar(receita).credito ? await carregarFonteCredito() : null };
 }
 
 // ----- receita -------------------------------------------------------------------
@@ -69,6 +111,7 @@ export function precisaDeCores(receita, dados) {
   const r = normalizar(receita);
   if (r.superficie === 'degraus') return true;
   if (new Set(r.faixas.map((f) => f.filamento)).size > 1) return true;
+  if (usaOsm(r, dados)) return true;
   return temMar(r, dados) && r.mar !== r.faixas[faixaDaAltitude(r.faixas, r.nivelAgua)].filamento;
 }
 
@@ -141,14 +184,18 @@ function manifoldDaMalha(wasm, malha) {
  * Tira dos contornos o que é mais fino que o bico (abre e fecha) e os pedacinhos.
  * g: guarda cada objeto do WASM para apagar no fim (a memória do WASM não volta sozinha).
  */
-function limparContorno(wasm, g, cs, { raio = DETALHE_MINIMO / 2, fechar = true } = {}) {
+function limparContorno(wasm, g, cs, { raio = DETALHE_MINIMO / 2, abrir = true, fechar = true, area = AREA_MINIMA } = {}) {
   if (cs.isEmpty()) return cs;
-  let c = g(g(cs.offset(-raio)).offset(raio)); // abrir: some o que é mais fino que o bico
+  let c = cs;
+  if (abrir) c = g(g(c.offset(-raio)).offset(raio)); // abrir: some o que é mais fino que o bico
   if (fechar) c = g(g(c.offset(raio)).offset(-raio)); // fechar: tapa as frestas mais finas que o bico
   c = g(c.simplify(LIMPAR));
   if (c.isEmpty()) return c;
   const pedacos = c.decompose().map(g);
-  if (pedacos.some((p) => p.area() < AREA_MINIMA)) c = g(wasm.CrossSection.compose(pedacos.filter((p) => p.area() >= AREA_MINIMA)));
+  if (pedacos.some((p) => p.area() < area)) {
+    const ficam = pedacos.filter((p) => p.area() >= area);
+    c = ficam.length ? g(wasm.CrossSection.compose(ficam)) : g(wasm.CrossSection.square([0, 0]));
+  }
   return c;
 }
 
@@ -171,17 +218,15 @@ function montarDegraus(wasm, g, solido, r, base, zMax) {
   return { laje, degraus, passoZ };
 }
 
-/** A capa do mar: o prisma (fora da terra) que corta a capa do corpo, ou null. */
-function prismaDoMar(wasm, g, solido, r, base, largura) {
+/** O mar e os lagos do relevo (2D): o que fica fora da terra, na altura da água; ou null. */
+function regiaoDoMar(wasm, g, solido, base, largura) {
   const terra = g(solido.slice(base + ACIMA_DA_AGUA));
   const grande = g(wasm.CrossSection.square([largura * 3, largura * 3], true));
-  let mar = terra.isEmpty() ? grande : g(grande.subtract(g(terra.offset(FOLGA_BORDA, 'Miter'))));
-  // só abrir: o mar nunca ganha terra (dentro dele tudo está na altura da água), então o
-  // prisma pode ser alto sem pegar morro
+  const mar = terra.isEmpty() ? grande : g(grande.subtract(g(terra.offset(FOLGA_BORDA, 'Miter'))));
+  // só abrir: o mar nunca ganha terra (dentro dele tudo está na altura da água)
   // (e o "simplificar" pode empurrar a borda uns centésimos: corta de volta no mar de verdade)
-  mar = g(limparContorno(wasm, g, mar, { fechar: false }).intersect(mar));
-  if (mar.isEmpty()) return null;
-  return g(g(wasm.Manifold.extrude(mar, r.funduraCor + 50)).translate([0, 0, base - r.funduraCor]));
+  const limpo = g(limparContorno(wasm, g, mar, { fechar: false }).intersect(mar));
+  return limpo.isEmpty() ? null : limpo;
 }
 
 /** Separa o sólido nas faixas de altura (planos horizontais): [Manifold | null] por faixa. */
@@ -199,11 +244,27 @@ function cortarFaixas(g, corpo, cortes) {
   return saida;
 }
 
+const NOMES_CAMADA = { mar: 'Mar e lagos', agua: 'Açudes e lagoas', rios: 'Rios e riachos', verde: 'Parques e matas' };
+
+/** A receita usa dados do OpenStreetMap que caem nesta área? */
+export function usaOsm(receita, dados) {
+  const r = normalizar(receita);
+  const osm = dados && dados.osm;
+  if (!osmValido(osm)) return false;
+  return ORDEM_CAMADAS.some((k) => r.camadas[k].modo !== 'nao' && Array.isArray(osm[k]) && osm[k].length > 0);
+}
+
 /**
  * Pinta o relevo gerado (res de gerarRelevo): devolve um res novo com a malha em partes
  * (uma por filamento), medidas, avisos e as partes ({ nome, filamento, zMin, zMax }).
+ * Passos: (1) o sólido (liso ou em degraus); (2) as regiões planas de cada cor (mar e
+ * camadas do OpenStreetMap), a de cima ganhando onde se cruzam, sem nada mais fino que o
+ * bico; (3) cada região colorida vira uma capa que segue o terreno ("funduraCor" mm,
+ * cortada do corpo), cada uma marcada no relevo vira um sulco; (4) o corpo é cortado nas
+ * faixas de altura; (5) o crédito do OpenStreetMap é gravado no fundo.
+ * opcoes.fonte: a fonte (opentype) do crédito; sem ela, o crédito não é gravado.
  */
-export function colorirRelevo(res, dados, { wasm = biblioteca('manifold'), filamentos = SLOTS_AMS } = {}) {
+export function colorirRelevo(res, dados, { wasm = biblioteca('manifold'), filamentos = SLOTS_AMS, clipper, fonte = null } = {}) {
   const r = res.receita;
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const fmt = (x) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: 0 });
@@ -213,62 +274,128 @@ export function colorirRelevo(res, dados, { wasm = biblioteca('manifold'), filam
   const zMax = solido.boundingBox().max[2];
   const avisos = [...res.avisos];
   const faixas = r.faixas;
-  // planos de corte de cada faixa (z), null quando a faixa fica fora da peça
-  const cortes = faixas.slice(1).map((f) => {
-    const z = Math.max(base + ACIMA_DA_AGUA * 2, zDaAltitude(A, f.desde));
-    return z >= zMax - 1e-3 ? null : z;
-  });
   const lixo = [solido];
   const guardar = (m) => { if (m) lixo.push(m); return m; }; // tudo do WASM é apagado no fim
+  const { Manifold, CrossSection } = wasm;
+  const prisma = (cs) => guardar(guardar(Manifold.extrude(cs, zMax + 4)).translate([0, 0, -2]));
+  const unirCs = (lista) => { const l = lista.filter(Boolean); return !l.length ? null : l.length === 1 ? l[0] : guardar(CrossSection.union(l)); };
 
-  // faixa do mar (a da altura da água): sem cor própria se o filamento for o mesmo
-  const faixaMar = faixaDaAltitude(faixas, A.nivel);
-  const comMar = temMar(r, dados) && r.mar !== faixas[faixaMar].filamento;
-
-  let porFaixa; // Manifold de cada faixa (sem o mar)
-  let mar = null;
+  // (1) o sólido e os planos de corte das faixas (null quando a faixa fica fora da peça)
+  let corpo = solido;
+  let cortes;
   let passoZ = 0;
   if (r.superficie === 'degraus') {
     const d = montarDegraus(wasm, guardar, solido, r, base, zMax);
     passoZ = d.passoZ;
-    const grupos = faixas.map(() => []);
-    grupos[0].push(d.laje);
-    for (const dg of d.degraus) grupos[faixaDaAltitude(faixas, altitudeDoZ(A, dg.zTopo))].push(dg.m);
-    porFaixa = grupos.map((gr) => (gr.length ? (gr.length === 1 ? gr[0] : guardar(wasm.Manifold.union(gr))) : null));
-    if (comMar) {
-      const prisma = prismaDoMar(wasm, guardar, solido, r, base, res.medidas.largura + res.medidas.profundidade);
-      if (prisma) {
-        const k = 0; // o mar fica na laje (altura da base)
-        mar = guardar(porFaixa[k].intersect(prisma));
-        porFaixa[k] = guardar(porFaixa[k].subtract(prisma));
-      }
-    }
+    corpo = guardar(Manifold.union([d.laje, ...d.degraus.map((x) => x.m)]));
+    // cada degrau ganha a cor da faixa da altura do topo dele: o corte fica embaixo do
+    // primeiro degrau de cada faixa (na camada em que ele começa)
+    const grupo = d.degraus.map((x) => faixaDaAltitude(faixas, altitudeDoZ(A, x.zTopo)));
+    cortes = faixas.slice(1).map((_, j) => {
+      const k = grupo.findIndex((gr) => gr >= j + 1);
+      return k < 0 ? null : d.degraus[k].zTopo - passoZ;
+    });
   } else {
-    let corpo = solido;
-    if (comMar) {
-      const prisma = prismaDoMar(wasm, guardar, solido, r, base, res.medidas.largura + res.medidas.profundidade);
-      if (prisma) {
-        mar = guardar(solido.intersect(prisma));
-        corpo = guardar(solido.subtract(prisma));
-      }
-    }
-    porFaixa = cortarFaixas(guardar, corpo, cortes);
+    cortes = faixas.slice(1).map((f) => {
+      const z = Math.max(base + ACIMA_DA_AGUA * 2, zDaAltitude(A, f.desde));
+      return z >= zMax - 1e-3 ? null : z;
+    });
   }
 
-  // partes: as faixas de baixo para cima e o mar; mesmo filamento = uma parte só
+  // (2) regiões: camadas do OpenStreetMap (de cima para baixo) e o mar por último
+  const faixaMar = faixaDaAltitude(faixas, A.nivel);
+  const comMar = temMar(r, dados) && r.mar !== faixas[faixaMar].filamento;
+  const osm = osmValido(dados && dados.osm) ? dados.osm : null;
+  const brutas = osm ? regioesDasCamadas(wasm, guardar, osm, r, res.medidas, clipper) : {};
+  const lista = [];
+  for (const k of ORDEM_CAMADAS) if (brutas[k]) lista.push({ k, modo: r.camadas[k].modo, filamento: r.camadas[k].filamento, cs: brutas[k] });
+  if (comMar) {
+    const mar = regiaoDoMar(wasm, guardar, solido, base, res.medidas.largura + res.medidas.profundidade);
+    if (mar) lista.push({ k: 'mar', modo: 'cor', filamento: r.mar, cs: mar });
+  }
+  let ocupado = null; // o que as camadas de cima já pegaram
+  const regioes = [];
+  for (const c of lista) {
+    let cs = c.k === 'mar' ? c.cs : limparContorno(wasm, guardar, c.cs, { raio: RAIO_CAMADA, abrir: false }); // fechar: junta o que quase se toca
+    if (ocupado) cs = guardar(cs.subtract(ocupado));
+    cs = limparContorno(wasm, guardar, cs, { raio: RAIO_CAMADA, fechar: false, area: AREA_CAMADA });
+    if (c.k === 'mar') cs = guardar(cs.intersect(c.cs));
+    if (cs.isEmpty()) { if (c.k === 'mar') avisos.push('O mar ficou estreito demais para a cor e saiu na cor do terreno.'); continue; }
+    regioes.push({ ...c, cs });
+    ocupado = ocupado ? guardar(ocupado.add(cs)) : cs;
+  }
+  if (comMar && !lista.some((c) => c.k === 'mar')) avisos.push('O mar ficou estreito demais para a cor e saiu na cor do terreno.');
+  // resumo para a tela: modo e área (mm²) de cada camada que caiu na peça
+  const resumoCamadas = Object.fromEntries(regioes.filter((c) => c.k !== 'mar').map((c) => [c.k, { modo: c.modo, area: c.cs.area() }]));
+  const coloridas = regioes.filter((c) => c.modo === 'cor');
+  const sulcos = regioes.filter((c) => c.modo === 'relevo');
+  const doOsm = regioes.some((c) => c.k !== 'mar');
+
+  // (3) capas coloridas e sulcos: a coluna do sólido embaixo da região, menos ela mesma
+  // descida (sobra só o topo, seguindo o terreno)
+  const tirar = [];
+  const capas = [];
+  const topo = (cs, fundura) => {
+    // a coluna de uma região um pouco maior, descida, corta a da região: sem paredes
+    // coincidindo (que deixariam lasquinhas sem volume até o fundo)
+    const grande = guardar(corpo.intersect(prisma(guardar(cs.offset(0.5, 'Round')))));
+    if (grande.isEmpty()) return null;
+    const col = guardar(grande.intersect(prisma(cs)));
+    return col.isEmpty() ? null : semLascas(wasm, guardar, guardar(col.subtract(guardar(grande.translate([0, 0, -fundura])))));
+  };
+
+  // o mar é plano na altura da água: uma laje da fundura da cor até um fio acima da água
+  // (sem paredes coincidindo com o barranco da costa)
+  const mar = coloridas.find((c) => c.k === 'mar');
+  if (mar) {
+    const laje = guardar(guardar(Manifold.extrude(mar.cs, r.funduraCor + ACIMA_DA_AGUA * 2)).translate([0, 0, base - r.funduraCor]));
+    const m = semLascas(wasm, guardar, guardar(corpo.intersect(laje)));
+    if (m) { tirar.push(m); capas.push({ nome: NOMES_CAMADA.mar, filamento: mar.filamento, m, k: 'mar' }); }
+  }
+  const doMapa = coloridas.filter((c) => c.k !== 'mar');
+  if (doMapa.length) {
+    const capa = topo(unirCs(doMapa.map((c) => c.cs)), r.funduraCor);
+    if (capa) {
+      tirar.push(capa);
+      for (const c of doMapa) {
+        const m = doMapa.length === 1 ? capa : semLascas(wasm, guardar, guardar(capa.intersect(prisma(c.cs))));
+        if (m) capas.push({ nome: NOMES_CAMADA[c.k], filamento: c.filamento, m, k: c.k });
+      }
+    }
+  }
+  if (sulcos.length) {
+    const sulco = topo(unirCs(sulcos.map((c) => c.cs)), SULCO);
+    if (sulco) tirar.push(sulco);
+  }
+  if (tirar.length) corpo = guardar(corpo.subtract(tirar.length === 1 ? tirar[0] : guardar(Manifold.union(tirar))));
+
+  // (5) crédito do OpenStreetMap gravado no fundo (espelhado: lê-se com a peça virada)
+  let credito = null;
+  if (doOsm && r.credito && fonte) {
+    credito = gravuraDoCredito(wasm, guardar, corpo, fonte, clipper);
+    if (credito) {
+      corpo = guardar(corpo.subtract(credito));
+      for (const c of capas) if (c.m.boundingBox().min[2] < CREDITO.fundura) c.m = guardar(c.m.subtract(credito));
+    } else avisos.push('O crédito "© OpenStreetMap" não coube no fundo da peça.');
+  }
+
+  // (4) o corpo nas faixas de altura
+  const porFaixa = cortarFaixas(guardar, corpo, cortes);
+
+  // partes: as faixas de baixo para cima, depois o mar e as camadas; mesmo filamento = uma parte só
   const candidatas = [];
   porFaixa.forEach((m, i) => { if (m && !m.isEmpty()) candidatas.push({ nome: nomeDaFaixa(faixas, i, fmt), filamento: faixas[i].filamento, m }); });
-  if (mar && !mar.isEmpty()) candidatas.push({ nome: 'Mar e lagos', filamento: r.mar, m: mar });
-  if (comMar && (!mar || mar.isEmpty())) avisos.push('O mar ficou estreito demais para a cor e saiu na cor do terreno.');
+  capas.sort((a, b) => (a.k === 'mar' ? -1 : b.k === 'mar' ? 1 : 0));
+  for (const c of capas) candidatas.push(c);
   const porFilamento = new Map();
   for (const c of candidatas) {
-    const g = porFilamento.get(c.filamento);
-    if (g) { g.nomes.push(c.nome); g.ms.push(c.m); } else porFilamento.set(c.filamento, { filamento: c.filamento, nomes: [c.nome], ms: [c.m] });
+    const gr = porFilamento.get(c.filamento);
+    if (gr) { gr.nomes.push(c.nome); gr.ms.push(c.m); } else porFilamento.set(c.filamento, { filamento: c.filamento, nomes: [c.nome], ms: [c.m] });
   }
   const partes = [];
   for (const gr of porFilamento.values()) {
-    const m = gr.ms.length === 1 ? gr.ms[0] : guardar(wasm.Manifold.union(gr.ms));
-    partes.push({ nome: gr.nomes.length === 1 ? gr.nomes[0] : `${gr.nomes[0].startsWith('Terreno') ? 'Terreno' : gr.nomes[0]} (filamento ${gr.filamento})`, filamento: gr.filamento, m });
+    const m = gr.ms.length === 1 ? gr.ms[0] : guardar(Manifold.union(gr.ms));
+    partes.push({ nome: nomeDoGrupo(gr), filamento: gr.filamento, m });
   }
   if (!partes.length) throw new Error('As cores deixaram a peça vazia.');
 
@@ -302,11 +429,11 @@ export function colorirRelevo(res, dados, { wasm = biblioteca('manifold'), filam
     if (g.delete) g.delete();
   });
 
-  // gramas: a casca é a de fora (as faces entre as partes não contam). Liso: o volume e a
-  // casca são os do relevo de uma cor; degraus: a casca da peça inteira unida.
-  let gramas = res.medidas.gramas;
+  // gramas: a casca é a de fora (as faces entre as partes não contam). Liso: a do relevo
+  // de uma cor (o volume muda pouco: sulcos e o crédito); degraus: a da peça inteira unida.
+  let gramas = res.medidas.gramas * (res.medidas.volume > 0 ? volume / res.medidas.volume : 1);
   if (r.superficie === 'degraus') {
-    const tudo = partes.length > 1 ? wasm.Manifold.union(partes.map((p) => p.m)) : null;
+    const tudo = partes.length > 1 ? Manifold.union(partes.map((p) => p.m)) : null;
     gramas = estimarGramas(volume, tudo ? tudo.surfaceArea() : area);
     if (tudo) tudo.delete();
   }
@@ -334,21 +461,72 @@ export function colorirRelevo(res, dados, { wasm = biblioteca('manifold'), filam
     },
     avisos,
     partes: resumo,
+    camadas: resumoCamadas,
+    credito: !!credito,
     estimativa: estimarTrocas(resumo, alturaFinal),
     info: { ...res.info, triangulos: nt, msCores: t1 - t0 },
   };
 }
 
+/** Tira as lasquinhas sem volume (sobras de faces quase coincidentes); null se nada sobra. */
+function semLascas(wasm, g, m) {
+  if (!m || m.isEmpty()) return null;
+  const pedacos = m.decompose();
+  if (pedacos.length === 1) { pedacos[0].delete(); return m; }
+  const ficam = [];
+  for (const p of pedacos) { if (Math.abs(p.volume()) > 1e-4) ficam.push(g(p)); else p.delete(); }
+  if (!ficam.length) return null;
+  return ficam.length === pedacos.length ? m : g(wasm.Manifold.compose(ficam));
+}
+
+/** Nome da parte de um grupo de mesmo filamento. */
+function nomeDoGrupo(gr) {
+  const nomes = [...new Set(gr.nomes)];
+  if (nomes.length === 1) return nomes[0];
+  if (nomes.every((n) => n.startsWith('Terreno'))) return `Terreno (filamento ${gr.filamento})`;
+  const terreno = nomes.filter((n) => n.startsWith('Terreno'));
+  const resto = nomes.filter((n) => !n.startsWith('Terreno'));
+  return [...(terreno.length ? ['Terreno'] : []), ...resto].join(' + ');
+}
+
+/**
+ * O "© OpenStreetMap" em letras, espelhado, para gravar no fundo: Manifold (a parte a tirar)
+ * ou null se não couber. Fica no meio da peça; se não couber, as letras diminuem.
+ */
+function gravuraDoCredito(wasm, g, corpo, fonte, clipper) {
+  const contorno = g(corpo.slice(0.05));
+  if (contorno.isEmpty()) return null;
+  const dentro = g(contorno.offset(-1.5, 'Round'));
+  if (dentro.isEmpty()) return null;
+  const forma0 = textoEmForma(fonte, CREDITO.texto, { altura: 1 }).forma;
+  const cx0 = caixaDaForma(forma0);
+  if (!cx0) return null;
+  const b = dentro.bounds();
+  const largura = b.max[0] - b.min[0];
+  // o texto ocupa no máximo 60 % da largura de dentro
+  let altura = Math.min(CREDITO.altura, (largura * 0.6) / cx0.largura);
+  for (; altura >= CREDITO.minima - 1e-9; altura -= 0.3) {
+    const k = altura;
+    const polys = forma0.map((p) => p.map((q) => [-(q.x / ESCALA - (cx0.x0 + cx0.largura / 2)) * k, (q.y / ESCALA - (cx0.y0 + cx0.altura / 2)) * k]).reverse());
+    const cs = g(new wasm.CrossSection(polys, 'NonZero'));
+    if (cs.isEmpty()) return null;
+    if (g(cs.subtract(dentro)).isEmpty()) {
+      return g(g(wasm.Manifold.extrude(cs, CREDITO.fundura + 0.5)).translate([0, 0, -0.5]));
+    }
+  }
+  return null;
+}
+
 /**
  * O relevo pronto, com as cores: gerarRelevo + colorirRelevo (quando a receita pede).
- * opcoes: { passo, poligono, filamentos, wasm }. Sem cores, não carrega o manifold-3d.
+ * opcoes: { passo, poligono, filamentos, wasm, clipper, fonte }. Sem cores, não carrega o manifold-3d.
  */
-export function montarRelevo(receita, dados, { passo = PASSO_EXPORTAR, poligono = null, filamentos = SLOTS_AMS, wasm = null } = {}) {
+export function montarRelevo(receita, dados, { passo = PASSO_EXPORTAR, poligono = null, filamentos = SLOTS_AMS, wasm = null, clipper, fonte = null } = {}) {
   const res = gerarRelevo(receita, dados, { passo, poligono, filamentos });
   if (!precisaDeCores(res.receita, dados)) {
     const f = res.receita.faixas[0].filamento;
     const partes = [{ nome: 'Relevo', filamento: f, zMin: 0, zMax: res.medidas.altura, volume: res.medidas.volume }];
-    return { ...res, partes, estimativa: estimarTrocas(partes, res.medidas.altura) };
+    return { ...res, partes, camadas: {}, credito: false, estimativa: estimarTrocas(partes, res.medidas.altura) };
   }
-  return colorirRelevo(res, dados, { wasm: wasm || biblioteca('manifold'), filamentos });
+  return colorirRelevo(res, dados, { wasm: wasm || biblioteca('manifold'), filamentos, clipper, fonte });
 }

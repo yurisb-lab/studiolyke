@@ -5,7 +5,7 @@ export const VERSAO = 'v0.1.34'; // a Oficina
 
 // Cada app tem a própria versão (a Oficina segue a numeração de antes, em VERSAO).
 export const VERSAO_BALCAO = 'v0.0.6';
-export const VERSAO_MAPAS = 'v0.0.4';
+export const VERSAO_MAPAS = 'v0.0.5';
 
 // Bibliotecas pelo CDN, sempre com versão fixa.
 // O importmap do index.html usa os mesmos endereços; os Web Workers não enxergam
@@ -40,6 +40,12 @@ export const SERVICOS_MAPA = {
   busca: 'https://nominatim.openstreetmap.org/search',
   // alturas do terreno (AWS Terrain Tiles, formato "terrarium")
   relevo: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
+  // água, verde e ruas (Overpass do OpenStreetMap: grátis e sem chave). Uma consulta por
+  // área, só quando o Yuri gera o relevo; se o primeiro servidor não responder, tenta o outro.
+  overpass: Object.freeze([
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.private.coffee/api/interpreter',
+  ]),
 };
 
 // Google Drive (para depois): ID de cliente OAuth com escopo drive.file.
