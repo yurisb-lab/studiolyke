@@ -373,6 +373,11 @@ button:disabled { opacity: .45; cursor: default; }
 .camada .segmento { font-size: 13px; }
 .camada .slots { margin-top: 6px; }
 .camada .slots[hidden] { display: none; }
+.camada .extras-ruas { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--borda); }
+.camada .extras-ruas[hidden], .camada .linha-check[hidden] { display: none; }
+.camada .extras-ruas .linha-rotulo { font-size: 13px; }
+.camada .extras-ruas .linha-check { margin-top: 4px; font-size: 13.5px; }
+.camada .extras-ruas .dica { margin: 4px 0 0; }
 .linha-check { position: relative; display: flex; align-items: center; margin-top: 10px; min-height: 44px; font-size: 14px; color: var(--texto-2); cursor: pointer; }
 /* a caixinha de verdade cobre a linha toda (alvo de toque de 44 px); a que aparece é desenhada */
 .linha-check input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }

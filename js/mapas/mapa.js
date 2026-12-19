@@ -135,8 +135,40 @@ export function criarMapa(L, elemento, moldura, { aoMudar = () => {}, aoMover = 
     if (zoom) zoom.hidden = sim;
   }
 
+  // M2c: as ruas (e rios, ferrovia, trilhas) escolhidas, desenhadas na largura que terão na
+  // peça. grupos: [{ cor, mm, tracejado, linhas: [[[lat, lon], …], …] }]; metrosPorMm: a
+  // escala da peça (m de chão por mm). Num canvas só (leve mesmo com milhares de ruas).
+  const pintor = L.canvas({ padding: 0.3 });
+  let camadaLinhas = null;
+  let desenho = null;
+  const espessura = (mm) => {
+    const c = mapa.getCenter();
+    return Math.max(1, (mm * desenho.metrosPorMm) / metrosPorPixel(mapa.getZoom(), c.lat));
+  };
+  function mostrarLinhas(grupos, metrosPorMm) {
+    if (camadaLinhas) { camadaLinhas.remove(); camadaLinhas = null; }
+    desenho = grupos && grupos.length && metrosPorMm > 0 ? { grupos, metrosPorMm } : null;
+    if (!desenho) return 0;
+    camadaLinhas = L.layerGroup();
+    let n = 0;
+    for (const g of grupos) {
+      if (!g.linhas.length) continue;
+      const linha = L.polyline(g.linhas, { renderer: pintor, interactive: false, color: g.cor, opacity: 0.9, weight: espessura(g.mm), lineCap: 'round', lineJoin: 'round', dashArray: g.tracejado || null });
+      linha._mm = g.mm;
+      camadaLinhas.addLayer(linha);
+      n += g.linhas.length;
+    }
+    camadaLinhas.addTo(mapa);
+    return n;
+  }
+  mapa.on('zoomend', () => {
+    if (!camadaLinhas || !desenho) return;
+    camadaLinhas.eachLayer((l) => l.setStyle({ weight: espessura(l._mm) }));
+  });
+
   return {
     mapa,
+    mostrarLinhas,
     iniciar,
     mostrarContorno,
     travar,

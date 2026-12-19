@@ -1,5 +1,14 @@
 # Mudanças
 
+## Mapas v0.0.6 — Etapa M2c: ruas e estradas (19/12/2026)
+
+- **Ruas e estradas do OpenStreetMap** entram na peça, baixadas junto com a água e o verde. **Quantas ruas:** "Auto" (o padrão) escolhe pelo tamanho da área (longe, só as principais; mais perto, também as médias; bem perto, todas), ou escolha **Principais**, **Médias** ou **Todas**. A dica embaixo diz o que entrou e quanto 1 mm da peça vale no chão.
+- **Largura fixa na peça**, para o bico de 0,4 mm conseguir fazer: estradas principais 1,6 mm, médias 1,2 mm, ruas comuns 0,8 mm (nunca menos).
+- Cada uma pode ser **colorida** (rente ao terreno, ou **em alto-relevo** de 0,48 mm = 3 camadas), **no relevo** (alto-relevo de 0,48 mm na cor do terreno, sem troca de filamento; é o padrão do modo Econômico) ou **desligada**. **Ferrovia** e **trilhas** são opção (vêm desligadas); as trilhas só vêm com áreas de até 8 km de largura. Onde se cruzam, a rua passa por cima do rio.
+- **No mapa:** as ruas, a ferrovia, as trilhas e os rios que entraram na peça aparecem desenhados por cima do mapa, na largura que vão ter na peça e na cor do filamento (cinza quando ficam no relevo).
+- "Todas as ruas" numa área grande (mais de 8 km) fica nas médias e avisa: a área grande vem só com as médias, para o download não ficar pesado.
+- Por dentro: `js/mapas/osm.js` baixa as ruas até o nível que vale para o tamanho da área (todas até 8 km, médias até 60 km, só as principais além disso); `js/mapas/camadas.js` escolhe quantas entram e engrossa as linhas com o Clipper2; o alto-relevo sai em `js/mapas/cores.js`; `js/mapas/mapa.js` desenha as linhas sobre o mapa. Os dados guardados da v0.0.5 (sem ruas) são baixados de novo ao gerar. Testes novos em `mapas-ruas.test.mjs` (quanto baixar, leitura, automático pela escala, Maranguape no econômico com só as principais em alto-relevo, médias e "todas" com aviso, coloridas rentes e altas, ferrovia e trilhas) e no navegador (automático, Médias, Todas com aviso, alto-relevo, linhas no mapa na largura certa, ruas desligadas).
+
 ## Mapas v0.0.5 — Etapa M2b: água e áreas verdes do OpenStreetMap (19/12/2026)
 
 - **Açudes, lagoas, rios e áreas verdes** (parques, matas) vêm do **OpenStreetMap** quando você toca em "Gerar relevo" (pelo Overpass, grátis e sem chave; se o primeiro servidor não responder, tenta outro). Ficam **guardados com a área**: o relevo abre igual sem internet, e os guardados levam junto. "Baixar de novo do OpenStreetMap" atualiza.

@@ -69,7 +69,7 @@ test('consulta do Overpass: retângulo da área (sul, oeste, norte, leste), águ
 test('leitura da resposta: áreas fechadas, multipolígono juntado pelas pontas, linhas e lixo de fora', () => {
   assert.equal(osm.versao, VERSAO_OSM);
   assert.ok(osmValido(osm));
-  assert.deepEqual(contarOsm(osm), { agua: 3, verde: 2, rios: 2 });
+  assert.deepEqual(contarOsm(osm), { agua: 3, verde: 2, rios: 2, ruas: 0, ferrovia: 0, trilhas: 0 });
   const lagoa = osm.agua[1];
   assert.equal(lagoa.length, 2, 'a lagoa tem o anel de fora (juntado de 2 caminhos) e a ilha');
   assert.ok(lagoa[0] instanceof Float32Array);
@@ -83,8 +83,9 @@ test('leitura da resposta: áreas fechadas, multipolígono juntado pelas pontas,
   const p = (lat, lon) => ({ lat, lon });
   assert.equal(juntarAneis([[p(0, 0), p(0, 1)], [p(0, 1), p(1, 1)], [p(0, 0), p(1, 1)]]).length, 1);
   assert.equal(juntarAneis([[p(0, 0), p(0, 1)], [p(5, 5), p(6, 6)]]).length, 0);
-  assert.deepEqual(contarOsm(lerOverpass({ elements: [] }, AREA)), { agua: 0, verde: 0, rios: 0 });
-  assert.deepEqual(contarOsm(lerOverpass(null, AREA)), { agua: 0, verde: 0, rios: 0 });
+  const zero = { agua: 0, verde: 0, rios: 0, ruas: 0, ferrovia: 0, trilhas: 0 };
+  assert.deepEqual(contarOsm(lerOverpass({ elements: [] }, AREA)), zero);
+  assert.deepEqual(contarOsm(lerOverpass(null, AREA)), zero);
 });
 
 test('download: POST ao Overpass, servidor reserva quando o primeiro falha, erro amigável', async () => {
@@ -99,7 +100,7 @@ test('download: POST ao Overpass, servidor reserva quando o primeiro falha, erro
   assert.equal(pedidos.length, 2);
   assert.equal(pedidos[0].op.method, 'POST');
   assert.ok(pedidos[0].op.body.startsWith('data='));
-  assert.deepEqual(contarOsm(baixado), { agua: 3, verde: 2, rios: 2 });
+  assert.deepEqual(contarOsm(baixado), { agua: 3, verde: 2, rios: 2, ruas: 0, ferrovia: 0, trilhas: 0 });
   await assert.rejects(() => baixarOsm(AREA, { buscar: async () => { throw new TypeError('Failed to fetch'); }, enderecos: ['x', 'y'] }), /sem internet/);
   await assert.rejects(() => baixarOsm(AREA, { buscar: async () => ({ ok: true, json: async () => ({ remark: 'runtime error: Query timed out' }) }), enderecos: ['x'] }), /grande demais/);
 });
@@ -107,7 +108,10 @@ test('download: POST ao Overpass, servidor reserva quando o primeiro falha, erro
 test('receita M2b: camadas, modos (uma cor, econômico, detalhado) e receitas antigas', () => {
   const r = normalizar({});
   assert.equal(r.modoCores, 'economico');
-  assert.deepEqual(r.camadas, { rios: { modo: 'relevo', filamento: 2 }, agua: { modo: 'cor', filamento: 2 }, verde: { modo: 'nao', filamento: 3 } });
+  assert.deepEqual(r.camadas, {
+    ruas: { modo: 'relevo', filamento: 1 }, ferrovia: { modo: 'nao', filamento: 1 }, trilhas: { modo: 'nao', filamento: 1 },
+    rios: { modo: 'relevo', filamento: 2 }, agua: { modo: 'cor', filamento: 2 }, verde: { modo: 'nao', filamento: 3 },
+  });
   assert.equal(r.credito, true);
   const x = normalizar({ camadas: { verde: { modo: 'relevo', filamento: 9 }, agua: { modo: 'xx' } }, modoCores: 'zz', credito: false });
   assert.deepEqual(x.camadas.verde, { modo: 'nao', filamento: 3 }, 'verde não fica "no relevo"');
@@ -117,14 +121,16 @@ test('receita M2b: camadas, modos (uma cor, econômico, detalhado) e receitas an
   const uma = aplicarModo({ faixas: [{ filamento: 4 }, { filamento: 3, desde: 500 }], mar: 2 }, 'uma');
   assert.deepEqual(uma.faixas, [{ filamento: 4 }]);
   assert.equal(uma.mar, 4);
-  assert.deepEqual(Object.values(uma.camadas).map((c) => c.modo), ['relevo', 'relevo', 'nao']);
+  assert.deepEqual(Object.values(uma.camadas).map((c) => c.modo), ['relevo', 'nao', 'nao', 'relevo', 'relevo', 'nao']);
   assert.equal(uma.modoCores, 'uma');
   const eco = aplicarModo(uma, 'economico');
   assert.equal(eco.mar, 2, 'o mar volta a ter cor');
-  assert.deepEqual(Object.values(eco.camadas).map((c) => c.modo), ['relevo', 'cor', 'nao']);
+  assert.deepEqual(Object.values(eco.camadas).map((c) => c.modo), ['relevo', 'nao', 'nao', 'relevo', 'cor', 'nao']);
   const det = aplicarModo(eco, 'detalhado');
-  assert.deepEqual(Object.values(det.camadas).map((c) => c.modo), ['cor', 'cor', 'cor']);
+  assert.deepEqual(Object.values(det.camadas).map((c) => c.modo), ['cor', 'nao', 'nao', 'cor', 'cor', 'cor'], 'ferrovia e trilhas só se o Yuri ligar');
   assert.ok(Object.values(det.camadas).every((c) => c.filamento !== 4), 'colorida nunca na cor do terreno');
+  const comTrem = aplicarModo({ camadas: { ferrovia: { modo: 'cor' } } }, 'uma');
+  assert.equal(comTrem.camadas.ferrovia.modo, 'relevo', 'ferrovia ligada: no modo uma cor fica no relevo');
   assert.equal(aplicarModo(det, 'personalizado').modoCores, 'personalizado');
 });
 
@@ -133,7 +139,7 @@ test('quando usa o OpenStreetMap (e precisa do manifold-3d)', () => {
   assert.equal(usaOsm({}, d), true);
   assert.equal(precisaDeCores({ mar: 4 }, d), true, 'açude colorido');
   assert.equal(usaOsm(aplicarModo({}, 'uma'), d), true, 'uma cor: rios e açudes marcados no relevo');
-  assert.equal(usaOsm({ camadas: { agua: { modo: 'nao' }, rios: { modo: 'nao' }, verde: { modo: 'nao' } } }, d), false);
+  assert.equal(usaOsm({ camadas: { ruas: { modo: 'nao' }, agua: { modo: 'nao' }, rios: { modo: 'nao' }, verde: { modo: 'nao' } } }, d), false);
   assert.equal(usaOsm({}, dadosFalsos({ mar: false })), false, 'sem dados baixados');
   assert.equal(usaOsm({}, dadosFalsos({ mar: false, osm: { ...osm, versao: 0 } })), false, 'dados de versão velha');
 });
@@ -206,7 +212,7 @@ test('crédito "© OpenStreetMap" gravado no fundo, espelhado, só quando a peç
   for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i + 2] - 0.36) < 1e-4) { n++; xMin = Math.min(xMin, p[i]); xMax = Math.max(xMax, p[i]); }
   assert.ok(n > 50 && xMin > -60 && xMax < 60 && xMax - xMin > 30, `texto no fundo (${n} pontos, de ${xMin.toFixed(0)} a ${xMax.toFixed(0)} mm)`);
   // sem nada do OpenStreetMap na peça: sem crédito
-  const nada = montarRelevo({ ...BASE, camadas: { agua: { modo: 'nao' }, rios: { modo: 'nao' }, verde: { modo: 'nao' } } }, dados, { passo: 1, fonte });
+  const nada = montarRelevo({ ...BASE, camadas: { ruas: { modo: 'nao' }, agua: { modo: 'nao' }, rios: { modo: 'nao' }, verde: { modo: 'nao' } } }, dados, { passo: 1, fonte });
   assert.equal(nada.credito, false);
   // peça pequena: as letras diminuem; pequena demais: aviso
   const pequena = montarRelevo({ ...BASE, largura: 30 }, dados, { passo: 0.6, fonte });

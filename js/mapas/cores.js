@@ -19,7 +19,7 @@ import { estimarGramas } from '../base/pecas.js';
 import { filamentosDaMalha, SLOTS_AMS } from '../base/filamentos-ams.js';
 import { CDN } from '../config.js';
 import { gerarRelevo } from './relevo.js';
-import { normalizar, CAMADA, PRIMEIRA_CAMADA, TROCA, DETALHE_MINIMO, PASSO_EXPORTAR, ORDEM_CAMADAS, SULCO, CREDITO } from './padroes.js';
+import { normalizar, CAMADA, PRIMEIRA_CAMADA, TROCA, DETALHE_MINIMO, PASSO_EXPORTAR, ORDEM_CAMADAS, SULCO, CREDITO, ALTO } from './padroes.js';
 import { osmValido } from './osm.js';
 import { regioesDasCamadas } from './camadas.js';
 import { textoEmForma, caixa as caixaDaForma, ESCALA } from '../base/formas2d.js';
@@ -244,7 +244,9 @@ function cortarFaixas(g, corpo, cortes) {
   return saida;
 }
 
-const NOMES_CAMADA = { mar: 'Mar e lagos', agua: 'Açudes e lagoas', rios: 'Rios e riachos', verde: 'Parques e matas' };
+const NOMES_CAMADA = { mar: 'Mar e lagos', agua: 'Açudes e lagoas', rios: 'Rios e riachos', verde: 'Parques e matas', ruas: 'Ruas e estradas', ferrovia: 'Ferrovia', trilhas: 'Trilhas' };
+/** Camadas que, marcadas no relevo, sobem (alto-relevo) em vez de afundar (sulco). */
+const SOBEM = new Set(['ruas', 'ferrovia', 'trilhas']);
 
 /** A receita usa dados do OpenStreetMap que caem nesta área? */
 export function usaOsm(receita, dados) {
@@ -260,7 +262,8 @@ export function usaOsm(receita, dados) {
  * Passos: (1) o sólido (liso ou em degraus); (2) as regiões planas de cada cor (mar e
  * camadas do OpenStreetMap), a de cima ganhando onde se cruzam, sem nada mais fino que o
  * bico; (3) cada região colorida vira uma capa que segue o terreno ("funduraCor" mm,
- * cortada do corpo), cada uma marcada no relevo vira um sulco; (4) o corpo é cortado nas
+ * cortada do corpo; ruas coloridas podem subir 0,48 mm), cada uma marcada no relevo vira um
+ * sulco (rios, açudes) ou um alto-relevo (ruas, ferrovia, trilhas); (4) o corpo é cortado nas
  * faixas de altura; (5) o crédito do OpenStreetMap é gravado no fundo.
  * opcoes.fonte: a fonte (opentype) do crédito; sem ela, o crédito não é gravado.
  */
@@ -306,7 +309,10 @@ export function colorirRelevo(res, dados, { wasm = biblioteca('manifold'), filam
   const faixaMar = faixaDaAltitude(faixas, A.nivel);
   const comMar = temMar(r, dados) && r.mar !== faixas[faixaMar].filamento;
   const osm = osmValido(dados && dados.osm) ? dados.osm : null;
-  const brutas = osm ? regioesDasCamadas(wasm, guardar, osm, r, res.medidas, clipper) : {};
+  const camadasOsm = osm ? regioesDasCamadas(wasm, guardar, osm, r, res.medidas, clipper) : { regioes: {}, avisos: [], nivelRuas: null };
+  const brutas = camadasOsm.regioes;
+  avisos.push(...camadasOsm.avisos);
+  if (osm && r.camadas.trilhas.modo !== 'nao' && osm.ruasAte !== 'todas') avisos.push('As trilhas só vêm com áreas de até 8 km de largura.');
   const lista = [];
   for (const k of ORDEM_CAMADAS) if (brutas[k]) lista.push({ k, modo: r.camadas[k].modo, filamento: r.camadas[k].filamento, cs: brutas[k] });
   if (comMar) {
@@ -327,8 +333,11 @@ export function colorirRelevo(res, dados, { wasm = biblioteca('manifold'), filam
   if (comMar && !lista.some((c) => c.k === 'mar')) avisos.push('O mar ficou estreito demais para a cor e saiu na cor do terreno.');
   // resumo para a tela: modo e área (mm²) de cada camada que caiu na peça
   const resumoCamadas = Object.fromEntries(regioes.filter((c) => c.k !== 'mar').map((c) => [c.k, { modo: c.modo, area: c.cs.area() }]));
-  const coloridas = regioes.filter((c) => c.modo === 'cor');
-  const sulcos = regioes.filter((c) => c.modo === 'relevo');
+  // ruas coloridas em alto-relevo (opção) sobem na cor delas; no relevo, ruas sobem e rios afundam
+  const altasCor = regioes.filter((c) => c.modo === 'cor' && r.ruasAltas && SOBEM.has(c.k));
+  const coloridas = regioes.filter((c) => c.modo === 'cor' && !altasCor.includes(c));
+  const sulcos = regioes.filter((c) => c.modo === 'relevo' && !SOBEM.has(c.k));
+  const marcas = regioes.filter((c) => c.modo === 'relevo' && SOBEM.has(c.k));
   const doOsm = regioes.some((c) => c.k !== 'mar');
 
   // (3) capas coloridas e sulcos: a coluna do sólido embaixo da região, menos ela mesma
@@ -363,11 +372,24 @@ export function colorirRelevo(res, dados, { wasm = biblioteca('manifold'), filam
       }
     }
   }
+  // alto-relevo: a coluna da região subida, menos o corpo (sobra só a casquinha de cima)
+  const alto = (cs, altura) => {
+    const grande = guardar(corpo.intersect(prisma(guardar(cs.offset(0.5, 'Round')))));
+    if (grande.isEmpty()) return null;
+    const col = guardar(grande.intersect(prisma(cs)));
+    return col.isEmpty() ? null : semLascas(wasm, guardar, guardar(guardar(col.translate([0, 0, altura])).subtract(grande)));
+  };
+  for (const c of altasCor) {
+    const m = alto(c.cs, ALTO);
+    if (m) capas.push({ nome: NOMES_CAMADA[c.k], filamento: c.filamento, m, k: c.k });
+  }
+  const somar = marcas.length ? alto(unirCs(marcas.map((c) => c.cs)), ALTO) : null;
   if (sulcos.length) {
     const sulco = topo(unirCs(sulcos.map((c) => c.cs)), SULCO);
     if (sulco) tirar.push(sulco);
   }
   if (tirar.length) corpo = guardar(corpo.subtract(tirar.length === 1 ? tirar[0] : guardar(Manifold.union(tirar))));
+  if (somar) corpo = guardar(Manifold.union([corpo, somar]));
 
   // (5) crédito do OpenStreetMap gravado no fundo (espelhado: lê-se com a peça virada)
   let credito = null;
@@ -462,6 +484,7 @@ export function colorirRelevo(res, dados, { wasm = biblioteca('manifold'), filam
     avisos,
     partes: resumo,
     camadas: resumoCamadas,
+    nivelRuas: camadasOsm.nivelRuas,
     credito: !!credito,
     estimativa: estimarTrocas(resumo, alturaFinal),
     info: { ...res.info, triangulos: nt, msCores: t1 - t0 },
@@ -526,7 +549,7 @@ export function montarRelevo(receita, dados, { passo = PASSO_EXPORTAR, poligono 
   if (!precisaDeCores(res.receita, dados)) {
     const f = res.receita.faixas[0].filamento;
     const partes = [{ nome: 'Relevo', filamento: f, zMin: 0, zMax: res.medidas.altura, volume: res.medidas.volume }];
-    return { ...res, partes, camadas: {}, credito: false, estimativa: estimarTrocas(partes, res.medidas.altura) };
+    return { ...res, partes, camadas: {}, credito: false, nivelRuas: null, estimativa: estimarTrocas(partes, res.medidas.altura) };
   }
   return colorirRelevo(res, dados, { wasm: wasm || biblioteca('manifold'), filamentos, clipper, fonte });
 }

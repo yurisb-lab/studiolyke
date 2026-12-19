@@ -2,12 +2,14 @@
 // mm (CrossSection do manifold-3d), uma por camada, já no tamanho da peça:
 //   - áreas (açudes, lagoas, parques, matas): cada uma pela regra "par ou ímpar" (a ilha
 //     do açude fica de fora) e depois todas unidas;
-//   - linhas (rios, riachos): a linha engordada até a largura fixa da classe (rio 1,2 mm,
-//     riacho 0,8 mm), com as pontas redondas, pelo Clipper2 (licença Boost).
+//   - linhas (rios, riachos, ruas, ferrovia, trilhas): a linha engordada até a largura fixa
+//     da classe (rio 1,2 mm, riacho 0,8 mm; rua principal 1,6 mm, média 1,2 mm, comum
+//     0,8 mm), com as pontas redondas, pelo Clipper2 (licença Boost).
 // O que fica fora da peça é cortado aqui; o que é fino demais para o bico sai em cores.js.
 
 import { biblioteca } from '../base/bibliotecas.js';
-import { LARGURAS, RIACHOS_ATE } from './padroes.js';
+import { LARGURAS, RIACHOS_ATE, LARGURAS_RUAS, RUAS_AUTO } from './padroes.js';
+import { CLASSES_RUAS, NIVEIS_RUAS, BAIXAR_RUAS_ATE } from './osm.js';
 
 const MARGEM = 2; // mm em volta da peça: o resto é cortado logo (menos conta)
 const SIMPLIFICAR = 0.05; // mm: tira pontos de linhas quase retas
@@ -94,17 +96,57 @@ export function largurasDosRios(escala) {
   return escala <= RIACHOS_ATE ? { ...LARGURAS } : { river: LARGURAS.river };
 }
 
+const NOMES_NIVEL = { principais: 'as principais', medias: 'as médias', todas: 'todas as ruas' };
+
 /**
- * As regiões das camadas ligadas: { rios, agua, verde } (CrossSection ou null cada).
+ * Quantas ruas entram: { nivel, auto, aviso }. O automático escolhe pela escala (m de
+ * chão por mm de peça): longe, só as principais; perto, todas. Nunca passa do que foi
+ * baixado para a área (área grande não baixa as ruas de bairro).
+ */
+export function nivelDasRuas(receita, escala, osm) {
+  const auto = escala > RUAS_AUTO.principais ? 'principais' : escala > RUAS_AUTO.medias ? 'medias' : 'todas';
+  let nivel = receita.densidadeRuas === 'auto' ? auto : receita.densidadeRuas;
+  const baixado = (osm && osm.ruasAte) || 'principais';
+  let aviso = null;
+  if (NIVEIS_RUAS.indexOf(nivel) > NIVEIS_RUAS.indexOf(baixado)) {
+    if (receita.densidadeRuas !== 'auto') {
+      const km = (nivel === 'todas' ? BAIXAR_RUAS_ATE.todas : BAIXAR_RUAS_ATE.medias) / 1000;
+      aviso = `Para ${nivel === 'todas' ? 'todas as ruas' : 'as ruas médias'}, escolha uma área de até ${km} km de largura: esta área veio só com ${NOMES_NIVEL[baixado]}.`;
+    }
+    nivel = baixado;
+  }
+  return { nivel, auto, aviso };
+}
+
+/** Largura (mm) de cada classe de rua até o nível. */
+export function largurasDasRuas(nivel) {
+  const l = {};
+  for (const k of NIVEIS_RUAS.slice(0, NIVEIS_RUAS.indexOf(nivel) + 1)) for (const c of CLASSES_RUAS[k]) l[c] = LARGURAS_RUAS[k];
+  return l;
+}
+
+/**
+ * As regiões das camadas ligadas: { regioes: { ruas, ferrovia, trilhas, rios, agua, verde }
+ * (CrossSection ou null cada), avisos, nivelRuas }.
  * medidas: { largura, profundidade, escala } (escala = m de chão por mm de peça).
  */
 export function regioesDasCamadas(wasm, g, osm, receita, medidas, clipper) {
   const W = medidas.largura, H = medidas.profundidade;
   const saida = {};
   const c = receita.camadas;
-  if (!osm) return saida;
+  const avisos = [];
+  if (!osm) return { regioes: saida, avisos, nivelRuas: null };
   if (c.agua && c.agua.modo !== 'nao') saida.agua = regiaoDasAreas(wasm, g, osm.agua, W, H);
   if (c.verde && c.verde.modo !== 'nao') saida.verde = regiaoDasAreas(wasm, g, osm.verde, W, H);
   if (c.rios && c.rios.modo !== 'nao') saida.rios = regiaoDasLinhas(wasm, g, osm.rios, W, H, largurasDosRios(medidas.escala), clipper);
-  return saida;
+  let nivelRuas = null;
+  if (c.ruas && c.ruas.modo !== 'nao') {
+    const n = nivelDasRuas(receita, medidas.escala, osm);
+    nivelRuas = n.nivel;
+    if (n.aviso) avisos.push(n.aviso);
+    saida.ruas = regiaoDasLinhas(wasm, g, osm.ruas, W, H, largurasDasRuas(n.nivel), clipper);
+  }
+  if (c.ferrovia && c.ferrovia.modo !== 'nao') saida.ferrovia = regiaoDasLinhas(wasm, g, osm.ferrovia, W, H, { rail: LARGURAS_RUAS.ferrovia }, clipper);
+  if (c.trilhas && c.trilhas.modo !== 'nao') saida.trilhas = regiaoDasLinhas(wasm, g, osm.trilhas, W, H, { path: LARGURAS_RUAS.trilhas, track: LARGURAS_RUAS.trilhas }, clipper);
+  return { regioes: saida, avisos, nivelRuas };
 }

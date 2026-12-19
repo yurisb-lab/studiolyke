@@ -1229,7 +1229,7 @@ async function principal() {
         `baixar de novo: ${o.contas.join(' · ')}`, JSON.stringify(o.osm));
       confere(o.partes.join('|') === 'Terreno:4|Mar e lagos + Açudes e lagoas:2' && o.camadas.agua.modo === 'cor' && o.camadas.rios.modo === 'relevo' && !o.camadas.verde && rel.abertas === 0 && o.credito,
         `econômico: açudes coloridos com o mar, rio em sulco, crédito no fundo (${o.partes.join(' | ')})`, JSON.stringify(o));
-      confere(/açudes e lagoas coloridos/.test(o.resumo) && /rios e riachos no relevo/.test(o.resumo) && /OpenStreetMap" gravado/.test(o.resumo), `resumo: ${o.resumo}`);
+      confere(/açudes e lagoas coloridos/.test(o.resumo) && /rios e riachos no relevo/.test(o.resumo) && /ruas e estradas no relevo/.test(o.resumo) && /OpenStreetMap" gravado/.test(o.resumo), `resumo: ${o.resumo}`);
       await pagina.click('label:has(input[name="vista"][value="relevo"])');
       await pagina.waitForTimeout(300);
       await pagina.screenshot({ path: join(RESULTADOS, 'mapas-agua-pc.png') });
@@ -1255,7 +1255,56 @@ async function principal() {
       const caminhoOsm = join(RESULTADOS, 'Relevo_agua.3mf');
       await dlOsm.saveAs(caminhoOsm);
       const lidoOsm = await ler3mf(readFileSync(caminhoOsm), JSZip);
-      confere(lidoOsm.objetos.length === 1 && lidoOsm.objetos[0].partes.length === 2 && arestasRuins(lidoOsm) === 0, `exporta o relevo com água e rios (${lidoOsm.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join(' | ')})`);
+      confere(lidoOsm.objetos.length === 1 && lidoOsm.objetos[0].partes.length === 3 && arestasRuins(lidoOsm) === 0, `exporta o relevo com água, rios e ruas (${lidoOsm.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join(' | ')})`);
+      // M2c: ruas e estradas (as ruas coloridas no filamento 1, ainda no "personalizado")
+      const lerRuas = () => pagina.evaluate(() => {
+        const e = window.__mapas, res = e.resultado;
+        const linhas = [];
+        e.mapa.mapa.eachLayer((l) => { if (l._mm) linhas.push({ mm: l._mm, cor: l.options.color, n: l.getLatLngs().length, peso: l.options.weight }); });
+        return { nivel: res.nivelRuas, densidade: res.receita.densidadeRuas, altas: res.receita.ruasAltas, partes: res.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`),
+          avisos: document.getElementById('avisos-relevo').textContent, dica: (document.getElementById('dica-ruas') || {}).textContent || '', linhas,
+          altura: res.medidas.altura, extrasVisiveis: !document.getElementById('extras-ruas').hidden, altaVisivel: !document.getElementById('linha-ruas-altas').hidden };
+      });
+      let ru = await lerRuas();
+      const corRuas = (r) => (r.linhas.find((l) => l.mm === 1.6) || {}).cor;
+      const corDasRuas = corRuas(ru);
+      // 1 mm = 80 m: o automático fica só com as principais (a área veio com as médias também)
+      confere(ru.nivel === 'principais' && ru.densidade === 'auto' && ru.partes.includes('Ruas e estradas:1') && corRuas(ru) && corRuas(ru) !== '#5b6270'
+        && !ru.linhas.some((l) => l.cor === corRuas(ru) && l.mm !== 1.6) && /só as principais \(automático/.test(ru.dica),
+        `ruas no automático (1 mm = 80 m): só as principais, coloridas, desenhadas no mapa (${ru.linhas.map((l) => `${l.mm} mm × ${l.n}`).join(', ')})`, JSON.stringify(ru));
+      confere(ru.extrasVisiveis && ru.altaVisivel && (await pagina.locator('#linha-ruas-altas').boundingBox()).height >= 44, '"Quantas ruas" e "alto-relevo" aparecem com as ruas coloridas (alvo de 44 px)');
+      const l16 = ru.linhas.find((l) => l.mm === 1.6), rio = ru.linhas.find((l) => l.mm === 1.2);
+      confere(rio && Math.abs(l16.peso / rio.peso - 1.6 / 1.2) < 0.01, `no mapa, cada linha na largura que vai ter na peça (${l16.peso.toFixed(1)} px para 1,6 mm; rio de 1,2 mm em ${rio && rio.cor})`);
+      await pagina.click('label:has(input[name="densidadeRuas"][value="medias"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.densidadeRuas === 'medias' && !window.__mapas.calculando, null, { timeout: 20000 });
+      ru = await lerRuas();
+      rel = await lerR();
+      confere(ru.nivel === 'medias' && ru.linhas.some((l) => l.mm === 1.2 && l.cor === corRuas(ru)) && rel.abertas === 0 && /principais e médias\./.test(ru.dica),
+        'escolher "Médias": a rua média entra na peça e no mapa (1,2 mm)', JSON.stringify(ru.linhas));
+      await pagina.click('label:has(input[name="densidadeRuas"][value="todas"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.densidadeRuas === 'todas' && !window.__mapas.calculando, null, { timeout: 20000 });
+      ru = await lerRuas();
+      confere(ru.nivel === 'medias' && /até 8 km/.test(ru.avisos), '"Todas" numa área grande: fica nas médias e avisa', ru.avisos.slice(0, 200));
+      await pagina.click('label:has(input[name="densidadeRuas"][value="auto"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.densidadeRuas === 'auto' && !window.__mapas.calculando, null, { timeout: 20000 });
+      const alturaRente = (await lerRuas()).altura;
+      await pagina.click('#linha-ruas-altas');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.ruasAltas && !window.__mapas.calculando, null, { timeout: 20000 });
+      ru = await lerRuas();
+      rel = await lerR();
+      confere(ru.altas && ru.partes.includes('Ruas e estradas:1') && rel.abertas === 0, `ruas coloridas em alto-relevo: peça fechada (altura ${alturaRente} → ${ru.altura} mm)`, JSON.stringify(ru.partes));
+      await pagina.click('#linha-ruas-altas');
+      await pagina.waitForFunction(() => !window.__mapas.resultado.receita.ruasAltas && !window.__mapas.calculando, null, { timeout: 20000 });
+      await pagina.click('label:has(input[name="vista"][value="mapa"])');
+      await pagina.waitForTimeout(200);
+      await pagina.screenshot({ path: join(RESULTADOS, 'mapas-ruas-pc.png') });
+      // ruas desligadas: somem do mapa e o "Quantas ruas" se esconde
+      await pagina.click('[data-camada="ruas"] label:has(input[value="nao"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.camadas.ruas.modo === 'nao' && !window.__mapas.calculando, null, { timeout: 20000 });
+      ru = await lerRuas();
+      confere(!ru.linhas.some((l) => l.cor === corDasRuas) && !ru.extrasVisiveis && !ru.partes.some((p) => /Ruas/.test(p)), 'ruas desligadas: saem da peça, do mapa e o "Quantas ruas" some');
+      await pagina.click('label:has(input[name="vista"][value="relevo"])');
+      await pagina.waitForTimeout(150);
       // sem internet para o OpenStreetMap: aviso, o relevo continua com os dados guardados
       servicosMapa.falharOsm = true;
       const nErrosOsm = erros.length; // os pedidos cortados de propósito aparecem como erro no console

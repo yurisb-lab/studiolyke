@@ -25,11 +25,17 @@ export const RELEVO_PADRAO = Object.freeze({
   // na cor do terreno) ou 'nao' (desligada). O modo é só um atalho que arruma as camadas.
   modoCores: 'economico', // 'uma' | 'economico' | 'detalhado' | 'personalizado'
   camadas: Object.freeze({
+    ruas: Object.freeze({ modo: 'relevo', filamento: 1 }), // M2c
+    ferrovia: Object.freeze({ modo: 'nao', filamento: 1 }),
+    trilhas: Object.freeze({ modo: 'nao', filamento: 1 }),
     agua: Object.freeze({ modo: 'cor', filamento: 2 }),
     rios: Object.freeze({ modo: 'relevo', filamento: 2 }),
     verde: Object.freeze({ modo: 'nao', filamento: 3 }),
   }),
   credito: true, // gravar "© OpenStreetMap" no fundo da peça (quando ela usa dados do OSM)
+  // M2c: quantas ruas ('auto' escolhe pelo tamanho da área) e, coloridas, rentes ou em alto-relevo
+  densidadeRuas: 'auto', // 'auto' | 'principais' | 'medias' | 'todas'
+  ruasAltas: false,
   // M1c: contorno do lugar buscado ({ nome, poligonos: [[[lon, lat], …], …] }), para o formato 'municipio'
   municipio: null,
 });
@@ -69,6 +75,9 @@ export const DETALHE_MINIMO = 0.8;
  * o rio passa por cima do verde). modos: o que cada uma pode ser.
  */
 export const CAMADAS = Object.freeze({
+  ruas: Object.freeze({ nome: 'Ruas e estradas', modos: Object.freeze(['cor', 'relevo', 'nao']) }),
+  ferrovia: Object.freeze({ nome: 'Ferrovia', modos: Object.freeze(['cor', 'relevo', 'nao']), opcional: true }),
+  trilhas: Object.freeze({ nome: 'Trilhas', modos: Object.freeze(['cor', 'relevo', 'nao']), opcional: true }),
   rios: Object.freeze({ nome: 'Rios e riachos', modos: Object.freeze(['cor', 'relevo', 'nao']) }),
   agua: Object.freeze({ nome: 'Açudes e lagoas', modos: Object.freeze(['cor', 'relevo', 'nao']) }),
   verde: Object.freeze({ nome: 'Parques e matas', modos: Object.freeze(['cor', 'nao']) }),
@@ -77,8 +86,14 @@ export const ORDEM_CAMADAS = Object.freeze(Object.keys(CAMADAS));
 export const MODOS_CAMADA = Object.freeze({ cor: 'Colorida', relevo: 'No relevo', nao: 'Desligada' });
 export const MODOS_CORES = Object.freeze(['uma', 'economico', 'detalhado', 'personalizado']);
 
-/** Largura na peça (mm) das linhas: fixa, para ler bem em qualquer escala. */
+/** Largura na peça (mm) das linhas: fixa, para ler bem em qualquer escala (nunca menos de 0,8 mm). */
 export const LARGURAS = Object.freeze({ river: 1.2, canal: 0.8, stream: 0.8 });
+export const LARGURAS_RUAS = Object.freeze({ principais: 1.6, medias: 1.2, todas: 0.8, ferrovia: 0.8, trilhas: 0.8 });
+export const DENSIDADES_RUAS = Object.freeze(['auto', 'principais', 'medias', 'todas']);
+/** Automático: quantos metros de chão por mm de peça pedem só as principais, ou as médias. */
+export const RUAS_AUTO = Object.freeze({ principais: 50, medias: 15 });
+/** Ruas no relevo (e coloridas em alto-relevo): a altura da marca (3 camadas de 0,16 mm). */
+export const ALTO = 0.48;
 /** Riachos e canais só entram com a área de perto (até tantos metros de chão por mm de peça). */
 export const RIACHOS_ATE = 25;
 /** Marcado no relevo: o rio vira um sulco e o açude um rebaixo desta fundura (mm). */
@@ -89,8 +104,9 @@ export const CREDITO = Object.freeze({ fundura: 0.36, altura: 3.2, minima: 2.2, 
 /**
  * Aplica um atalho de modo nas cores: devolve a receita nova (normalizada).
  *   uma: tudo na cor do terreno (nenhuma troca): mar e camadas marcados no relevo;
- *   economico: mar, açudes e faixas de altura coloridos; rios marcados no relevo;
+ *   economico: mar, açudes e faixas de altura coloridos; rios e ruas marcados no relevo;
  *   detalhado: tudo colorido.
+ * A ferrovia e as trilhas são opcionais: os modos só mexem nelas se o Yuri as ligou.
  */
 export function aplicarModo(receita, modo) {
   const r = normalizar(receita);
@@ -101,14 +117,19 @@ export function aplicarModo(receita, modo) {
   if (modo === 'uma') {
     faixas = [{ filamento: terreno }];
     mar = terreno;
-    for (const k of ORDEM_CAMADAS) camadas[k] = { ...r.camadas[k], modo: CAMADAS[k].modos.includes('relevo') ? 'relevo' : 'nao' };
+    for (const k of ORDEM_CAMADAS) {
+      const desligada = CAMADAS[k].opcional && r.camadas[k].modo === 'nao'; // ferrovia e trilhas: só se o Yuri ligou
+      camadas[k] = { ...r.camadas[k], modo: !desligada && CAMADAS[k].modos.includes('relevo') ? 'relevo' : 'nao' };
+    }
   } else {
     if (mar === terreno) mar = terreno === 2 ? 1 : 2; // o mar volta a ter cor
     for (const k of ORDEM_CAMADAS) {
-      const modoK = modo === 'detalhado' ? 'cor' : { agua: 'cor', rios: 'relevo', verde: 'nao' }[k];
+      const desligada = CAMADAS[k].opcional && r.camadas[k].modo === 'nao';
+      const modoK = desligada ? 'nao' : modo === 'detalhado' ? 'cor' : { agua: 'cor', verde: 'nao' }[k] || 'relevo';
       let fil = r.camadas[k].filamento;
       // colorida na cor do terreno não aparece: vai para outro filamento
-      if (modoK === 'cor' && fil === terreno) fil = [k === 'verde' ? 3 : mar, 2, 1, 3].find((f) => f !== terreno);
+      const preferido = k === 'verde' ? 3 : ['ruas', 'ferrovia', 'trilhas'].includes(k) ? 1 : mar;
+      if (modoK === 'cor' && fil === terreno) fil = [preferido, 2, 1, 3].find((f) => f !== terreno);
       camadas[k] = { modo: modoK, filamento: fil };
     }
   }
@@ -168,6 +189,8 @@ export function normalizar(r = {}) {
   }
   if (!MODOS_CORES.includes(n.modoCores)) n.modoCores = p.modoCores;
   n.credito = n.credito !== false;
+  if (!DENSIDADES_RUAS.includes(n.densidadeRuas)) n.densidadeRuas = p.densidadeRuas;
+  n.ruasAltas = n.ruasAltas === true;
   if (!SUPERFICIES.includes(n.superficie)) n.superficie = p.superficie;
   n.degraus = Math.round(n.degraus);
   n.municipio = contornoValido(n.municipio) ? { nome: String(n.municipio.nome || '').slice(0, 120), poligonos: n.municipio.poligonos } : null;

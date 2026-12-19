@@ -1,5 +1,5 @@
-// Dados do OpenStreetMap para os Mapas (bloco M2): água (açudes, lagoas), rios e riachos e
-// áreas verdes (parques, matas). Vêm do Overpass (grátis, sem chave), numa consulta só
+// Dados do OpenStreetMap para os Mapas (bloco M2): água (açudes, lagoas), rios e riachos,
+// áreas verdes (parques, matas) (M2b) e ruas, estradas, ferrovia e trilhas (M2c). Vêm do Overpass (grátis, sem chave), numa consulta só
 // por área, quando o Yuri gera o relevo, e ficam guardados com as alturas (a peça abre
 // sem internet). Dados © colaboradores do OpenStreetMap (licença ODbL: crédito na tela e,
 // se o Yuri quiser, gravado no fundo da peça).
@@ -14,7 +14,32 @@ import { SERVICOS_MAPA } from '../config.js';
 import { paraMundo, limitesEmGraus } from './geo.js';
 
 /** Versão do formato guardado: dados de uma versão mais velha são baixados de novo. */
-export const VERSAO_OSM = 1;
+export const VERSAO_OSM = 2; // 2: com as ruas (M2c)
+
+/**
+ * Classes de rua do OpenStreetMap em cada nível (cada nível inclui os de cima):
+ * principais (rodovias e avenidas grandes), médias, todas (até as ruas de bairro).
+ */
+export const CLASSES_RUAS = Object.freeze({
+  principais: Object.freeze(['motorway', 'trunk', 'primary', 'motorway_link', 'trunk_link', 'primary_link']),
+  medias: Object.freeze(['secondary', 'tertiary', 'secondary_link', 'tertiary_link']),
+  todas: Object.freeze(['unclassified', 'residential', 'living_street']),
+});
+export const NIVEIS_RUAS = Object.freeze(['principais', 'medias', 'todas']);
+const TRILHAS = ['path', 'track'];
+/** Até que largura de área (m) cada nível é baixado (área maior: só os de cima). */
+export const BAIXAR_RUAS_ATE = Object.freeze({ todas: 8000, medias: 60000 });
+
+/** O nível de ruas que vale baixar para uma área desta largura (m). */
+export function nivelParaBaixar(larguraM) {
+  return larguraM <= BAIXAR_RUAS_ATE.todas ? 'todas' : larguraM <= BAIXAR_RUAS_ATE.medias ? 'medias' : 'principais';
+}
+
+/** As classes de rua até o nível (inclusive). */
+export function classesAte(nivel) {
+  const n = Math.max(0, NIVEIS_RUAS.indexOf(nivel));
+  return NIVEIS_RUAS.slice(0, n + 1).flatMap((k) => CLASSES_RUAS[k]);
+}
 
 // ----- o que é cada coisa -----------------------------------------------------------
 
@@ -22,12 +47,18 @@ const AGUA = (t) => t.natural === 'water' || t.landuse === 'reservoir' || t.wate
 const VERDE = (t) => ['park', 'garden'].includes(t.leisure) || ['forest', 'recreation_ground', 'village_green'].includes(t.landuse) || t.natural === 'wood';
 const RIOS = ['river', 'stream', 'canal'];
 
-/** A consulta do Overpass para a área (limites em graus). */
-export function consultaOverpass(lim) {
+/**
+ * A consulta do Overpass para a área (limites em graus). nivelRuas: até que nível de ruas
+ * (principais, medias, todas); as trilhas só vêm com "todas" (área pequena).
+ */
+export function consultaOverpass(lim, nivelRuas = 'principais') {
   const f = (x) => Number(x).toFixed(6);
   const bbox = `${f(lim.sul)},${f(lim.oeste)},${f(lim.norte)},${f(lim.leste)}`;
+  const ruas = [...classesAte(nivelRuas), ...(nivelRuas === 'todas' ? TRILHAS : [])];
   return `[out:json][timeout:90][bbox:${bbox}];
 (
+  way["highway"~"^(${ruas.join('|')})$"];
+  way["railway"="rail"][!"service"];
   nwr["natural"="water"];
   nwr["landuse"="reservoir"];
   nwr["waterway"="riverbank"];
@@ -86,17 +117,19 @@ export function juntarAneis(caminhos) {
 }
 
 /** Dados vazios (área sem nada, ou ainda sem baixar). */
-export function osmVazio() {
-  return { versao: VERSAO_OSM, agua: [], verde: [], rios: [] };
+export function osmVazio(nivelRuas = 'principais') {
+  return { versao: VERSAO_OSM, ruasAte: nivelRuas, agua: [], verde: [], rios: [], ruas: [], ferrovia: [], trilhas: [] };
 }
 
 /**
  * A resposta do Overpass (JSON) → dados dos Mapas:
- * { versao, agua: [[anel, …]], verde: [[anel, …]], rios: [{ c: 'river', p }] }.
- * area: a área do mundo (a mesma das alturas).
+ * { versao, ruasAte, agua: [[anel, …]], verde: [[anel, …]], rios: [{ c: 'river', p }],
+ *   ruas: [{ c: 'primary', p }], ferrovia: [{ c: 'rail', p }], trilhas: [{ c: 'path', p }] }.
+ * area: a área do mundo (a mesma das alturas); nivelRuas: o nível de ruas pedido.
  */
-export function lerOverpass(json, area) {
-  const osm = osmVazio();
+export function lerOverpass(json, area, nivelRuas = 'principais') {
+  const osm = osmVazio(nivelRuas);
+  const ruas = new Set(classesAte(nivelRuas));
   const elementos = (json && Array.isArray(json.elements)) ? json.elements : [];
   for (const el of elementos) {
     const t = el.tags || {};
@@ -106,6 +139,9 @@ export function lerOverpass(json, area) {
       if (fechado && AGUA(t)) osm.agua.push([paraArea(g, area)]);
       else if (fechado && VERDE(t)) osm.verde.push([paraArea(g, area)]);
       else if (RIOS.includes(t.waterway) && t.tunnel !== 'culvert') osm.rios.push({ c: t.waterway, p: paraArea(g, area) });
+      else if (ruas.has(t.highway) && t.tunnel !== 'yes') osm.ruas.push({ c: t.highway, p: paraArea(g, area) });
+      else if (TRILHAS.includes(t.highway)) osm.trilhas.push({ c: t.highway, p: paraArea(g, area) });
+      else if (t.railway === 'rail' && !t.service && t.tunnel !== 'yes') osm.ferrovia.push({ c: 'rail', p: paraArea(g, area) });
     } else if (el.type === 'relation' && Array.isArray(el.members)) {
       const destino = AGUA(t) ? osm.agua : VERDE(t) ? osm.verde : null;
       if (!destino) continue;
@@ -119,7 +155,8 @@ export function lerOverpass(json, area) {
 /** Quantas coisas os dados têm (para o resumo na tela). */
 export function contarOsm(osm) {
   if (!osm) return null;
-  return { agua: (osm.agua || []).length, verde: (osm.verde || []).length, rios: (osm.rios || []).length };
+  const n = (k) => (osm[k] || []).length;
+  return { agua: n('agua'), verde: n('verde'), rios: n('rios'), ruas: n('ruas'), ferrovia: n('ferrovia'), trilhas: n('trilhas') };
 }
 
 /** Os dados servem para a versão atual? */
@@ -131,8 +168,8 @@ export const osmValido = (osm) => !!(osm && osm.versao === VERSAO_OSM && Array.i
  * Baixa do Overpass o que a área tem. area: a do mundo (areaNoMundo / dados.area).
  * Tenta os servidores de SERVICOS_MAPA.overpass em ordem. Devolve os dados (lerOverpass).
  */
-export async function baixarOsm(area, { buscar = fetch, sinal = null, enderecos = SERVICOS_MAPA.overpass } = {}) {
-  const corpo = `data=${encodeURIComponent(consultaOverpass(limitesEmGraus(area)))}`;
+export async function baixarOsm(area, { buscar = fetch, sinal = null, enderecos = SERVICOS_MAPA.overpass, nivelRuas = nivelParaBaixar(area.larguraM) } = {}) {
+  const corpo = `data=${encodeURIComponent(consultaOverpass(limitesEmGraus(area), nivelRuas))}`;
   let ultimoErro = null;
   for (const url of enderecos) {
     try {
@@ -148,11 +185,11 @@ export async function baixarOsm(area, { buscar = fetch, sinal = null, enderecos 
         ultimoErro = new Error('a área é grande demais para o OpenStreetMap responder');
         continue;
       }
-      return lerOverpass(json, area);
+      return lerOverpass(json, area, nivelRuas);
     } catch (e) {
       if (sinal && sinal.aborted) throw e;
       ultimoErro = e;
     }
   }
-  throw new Error(ultimoErro && /OpenStreetMap|área/.test(ultimoErro.message) ? ultimoErro.message : 'sem internet para baixar a água e o verde');
+  throw new Error(ultimoErro && /OpenStreetMap|área/.test(ultimoErro.message) ? ultimoErro.message : 'sem internet para baixar a água, o verde e as ruas');
 }
