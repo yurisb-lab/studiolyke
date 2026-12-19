@@ -166,8 +166,48 @@ export function criarMapa(L, elemento, moldura, { aoMudar = () => {}, aoMover = 
     camadaLinhas.eachLayer((l) => l.setStyle({ weight: espessura(l._mm) }));
   });
 
+  /**
+   * A imagem do mapa que está dentro da moldura (só os ladrilhos: sem a moldura, as linhas
+   * ou o contorno por cima), reduzida para no máximo "lado" px. No círculo, o que fica fora
+   * dele sai transparente. Devolve o ImageData, ou null se o mapa está escondido, ainda sem
+   * ladrilhos ou se o navegador não deixar ler os pixels.
+   */
+  function imagemDaMoldura(lado = 240) {
+    const caixa = moldura.getBoundingClientRect();
+    if (!caixa.width || !caixa.height) return null;
+    const imgs = [...elemento.querySelectorAll('.leaflet-tile-pane img.leaflet-tile-loaded')];
+    if (!imgs.length) return null;
+    const f = Math.min(1, lado / Math.max(caixa.width, caixa.height));
+    const w = Math.max(1, Math.round(caixa.width * f)), h = Math.max(1, Math.round(caixa.height * f));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (formato === 'circulo') {
+      ctx.beginPath();
+      ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+      ctx.clip();
+    }
+    let desenhados = 0;
+    for (const img of imgs) {
+      const r = img.getBoundingClientRect();
+      if (r.right < caixa.left || r.left > caixa.right || r.bottom < caixa.top || r.top > caixa.bottom) continue;
+      if (getComputedStyle(img.parentElement).opacity === '0') continue; // nível de zoom saindo
+      ctx.drawImage(img, (r.left - caixa.left) * f, (r.top - caixa.top) * f, r.width * f, r.height * f);
+      desenhados++;
+    }
+    if (!desenhados) return null;
+    try {
+      return ctx.getImageData(0, 0, w, h);
+    } catch (e) {
+      console.warn('Não deu para ler as cores do mapa:', e);
+      return null;
+    }
+  }
+
   return {
     mapa,
+    imagemDaMoldura,
     mostrarLinhas,
     iniciar,
     mostrarContorno,

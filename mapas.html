@@ -47,7 +47,7 @@
           <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path class="faixa" d="M5 17.5l22-6" stroke-width="2.4" stroke-linecap="round"/></svg>
         </span>
         <span class="nome-app"><strong>Mapas</strong> <span class="sub">L.Y.K.E 3D</span></span>
-        <span class="versao" data-versao id="versao">v0.0.6</span>
+        <span class="versao" data-versao id="versao">v0.0.7</span>
       </div>
       <div class="topo-direita fora-celular">
         <button type="button" class="botao" data-acao="gerar"><svg aria-hidden="true"><use href="#i-montanha"/></svg><span>Gerar relevo</span></button>
@@ -130,11 +130,15 @@
         <section class="secao-cores">
           <h2>Cores</h2>
           <div class="ams" id="ams" aria-label="Filamentos do AMS"></div>
-          <button type="button" class="botao botao-leve" data-acao="editar-ams" aria-expanded="false" aria-controls="editor-ams"><span>Mudar os filamentos 2 e 3</span></button>
+          <p class="dica" id="dica-ams">As cores saem do mapa: ao gerar o relevo, as cores principais da área viram os quatro filamentos.</p>
+          <button type="button" class="botao botao-leve" data-acao="cores-do-mapa"><span>Pegar as cores do mapa</span></button>
+          <button type="button" class="botao botao-leve" data-acao="editar-ams" aria-expanded="false" aria-controls="editor-ams"><span>Mudar os filamentos</span></button>
           <div class="editor-ams" id="editor-ams" hidden>
-            <p class="dica">O slot 1 é sempre o preto e o 4 o branco. Diga o que está nos slots 2 e 3 do AMS (vale também para o Balcão):</p>
+            <p class="dica">Nos Mapas não tem preto e branco fixos: diga o que vai em cada slot do AMS (só para os Mapas; o Balcão tem a lista dele). 1 terreno, 2 água, 3 verde, 4 ruas.</p>
+            <div class="linha-ams"><span class="num">1</span><input type="color" name="cor-ams-1" aria-label="Cor do filamento 1"><input type="text" name="nome-ams-1" maxlength="30" aria-label="Nome do filamento 1" spellcheck="false"></div>
             <div class="linha-ams"><span class="num">2</span><input type="color" name="cor-ams-2" aria-label="Cor do filamento 2"><input type="text" name="nome-ams-2" maxlength="30" aria-label="Nome do filamento 2" spellcheck="false"></div>
             <div class="linha-ams"><span class="num">3</span><input type="color" name="cor-ams-3" aria-label="Cor do filamento 3"><input type="text" name="nome-ams-3" maxlength="30" aria-label="Nome do filamento 3" spellcheck="false"></div>
+            <div class="linha-ams"><span class="num">4</span><input type="color" name="cor-ams-4" aria-label="Cor do filamento 4"><input type="text" name="nome-ams-4" maxlength="30" aria-label="Nome do filamento 4" spellcheck="false"></div>
           </div>
 
           <h3>Modo</h3>
@@ -179,7 +183,7 @@
           <p class="dica" id="sem-guardados">Guarde os lugares que se repetem: o relevo volta igual, com as alturas, mesmo sem internet.</p>
         </section>
 
-        <p class="rodape-form">Mapas <span data-versao>v0.0.6</span> · mapa © colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · água, verde e ruas: dados © colaboradores do OpenStreetMap (licença ODbL, pelo Overpass) · relevo: Terrain Tiles (Mapzen e AWS; dados SRTM, GMTED, ETOPO e outros)</p>
+        <p class="rodape-form">Mapas <span data-versao>v0.0.7</span> · mapa © colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · água, verde e ruas: dados © colaboradores do OpenStreetMap (licença ODbL, pelo Overpass) · relevo: Terrain Tiles (Mapzen e AWS; dados SRTM, GMTED, ETOPO e outros)</p>
       </form>
     </aside>
 

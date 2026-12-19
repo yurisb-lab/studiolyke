@@ -144,10 +144,33 @@ const RESPOSTAS_BUSCA = {
       boundingbox: ['-2.8100', '-2.7850', '-40.5300', '-40.4950'] },
   ],
 };
+/**
+ * Ladrilho do mapa de mentira, com as cores de um mapa do OpenStreetMap: fundo creme, mata,
+ * plantação, açude, uma estrada, ruas brancas e um texto preto (Mapas v0.0.7: as cores
+ * principais dele viram os filamentos).
+ */
+const CORES_LADRILHO = { creme: [242, 239, 233], mata: [173, 209, 158], plantacao: [238, 240, 213], agua: [170, 211, 223], estrada: [249, 178, 156], branco: [255, 255, 255], preto: [0, 0, 0] };
+function ladrilhoMapa() {
+  const rgba = new Uint8Array(256 * 256 * 4);
+  for (let y = 0; y < 256; y++) {
+    for (let x = 0; x < 256; x++) {
+      let c = CORES_LADRILHO.creme;
+      if (x < 100) c = CORES_LADRILHO.mata;
+      else if (y > 180) c = CORES_LADRILHO.plantacao;
+      if (x > 150 && x < 230 && y > 30 && y < 110) c = CORES_LADRILHO.agua;
+      if (Math.abs(y - 140) < 6) c = CORES_LADRILHO.estrada;
+      if (Math.abs(x - 128) < 2) c = CORES_LADRILHO.branco;
+      if (y > 10 && y < 16 && x > 110 && x < 140) c = CORES_LADRILHO.preto;
+      const o = (y * 256 + x) * 4;
+      rgba[o] = c[0]; rgba[o + 1] = c[1]; rgba[o + 2] = c[2]; rgba[o + 3] = 255;
+    }
+  }
+  return gravarPng(256, 256, rgba);
+}
 async function rotasServicosMapa(contexto) {
   await contexto.route('https://tile.openstreetmap.org/**', (route) => {
     servicosMapa.ladrilhos++;
-    if (!pngCinza) pngCinza = gravarPng(256, 256, new Uint8Array(256 * 256 * 4).fill(225));
+    if (!pngCinza) pngCinza = ladrilhoMapa();
     return route.fulfill({ status: 200, body: Buffer.from(pngCinza), headers: { 'content-type': 'image/png', 'access-control-allow-origin': '*' } });
   });
   await contexto.route('https://nominatim.openstreetmap.org/**', (route) => {
@@ -1097,6 +1120,14 @@ async function principal() {
       await pagina.waitForTimeout(200);
       let rel = await lerR();
       const baixados = servicosMapa.relevo;
+      // v0.0.7: as cores principais do mapa viraram os filamentos (sem preto e branco fixos)
+      const pal = await pagina.evaluate(() => window.__mapas.slots.map((s) => s.cor));
+      const rgbP = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+      const pertoP = (c, alvo) => Math.hypot(...rgbP(c).map((v, i) => v - alvo[i])) < 16;
+      const neutraP = (c) => { const v = rgbP(c); return Math.max(...v) - Math.min(...v) < 20; };
+      confere(pertoP(pal[0], CORES_LADRILHO.plantacao) && pertoP(pal[1], CORES_LADRILHO.agua) && pertoP(pal[2], CORES_LADRILHO.mata) && pertoP(pal[3], CORES_LADRILHO.estrada) && !pal.some(neutraP),
+        `as cores do mapa viram os filamentos: terreno, água, verde e ruas, sem preto nem branco (${pal.join(' ')})`);
+      confere(/sem preto e branco fixos/.test(await pagina.textContent('#dica-ams')), 'a dica diz que as cores vêm do mapa');
       confere(baixados > 0 && baixados <= 64, `"Gerar relevo" baixa as alturas (${baixados} ladrilhos)`);
       confere(rel.vista === 'relevo' && rel.ve3d && !rel.veMapa && await pagina.locator('#area-3d canvas').count() === 1, 'mostra a peça em 3D no lugar do mapa');
       confere(rel.abertas === 0, `a peça é fechada (${rel.info.triangulos.toLocaleString('pt-BR')} triângulos na tela, passo ${rel.info.passo.toFixed(2)} mm)`, String(rel.abertas));
@@ -1131,14 +1162,14 @@ async function principal() {
       await pagina.click('label:has(input[name="vista"][value="mapa"])');
       await pagina.waitForTimeout(150);
       confere((await lerR()).veMapa, 'volta para o mapa');
-      // M2a: a serra de mentira tem mar (−20 m) na beira leste: sai em duas partes (terreno branco e mar azul)
+      // M2a: a serra de mentira tem mar (−20 m) na beira leste: sai em duas partes (terreno e mar)
       const lerPartes = () => pagina.evaluate(() => window.__mapas.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join('|'));
-      confere(await lerPartes() === 'Terreno:4|Mar e lagos:2', `o mar sai azul numa parte só dele (${await lerPartes()})`);
+      confere(await lerPartes() === 'Terreno:1|Mar e lagos:2', `o mar sai azul numa parte só dele (${await lerPartes()})`);
       // M1c: cor, exportar e guardar (terreno no filamento 2 = mesma cor do mar: uma parte só)
       await pagina.click('#faixas [data-faixa="0"] label:nth-child(2)');
       await pagina.waitForFunction(() => window.__mapas.resultado.receita.faixas[0].filamento === 2 && !window.__mapas.calculando, null, { timeout: 10000 });
       const partesTela = await pagina.evaluate(() => window.__mapas.resultado.malha.objetos[0].partes.map((p) => p.extrusora).join());
-      confere(partesTela === '2', 'a cor escolhida (filamento 2, azul-marinho) vai para a peça; o mar na mesma cor não vira outra parte');
+      confere(partesTela === '2', 'a cor escolhida (filamento 2, o da água) vai para a peça; o mar na mesma cor não vira outra parte');
       const [dlRel] = await Promise.all([pagina.waitForEvent('download', { timeout: 60000 }), pagina.click('.topo [data-acao="exportar"]')]);
       const caminhoRel = join(RESULTADOS, dlRel.suggestedFilename());
       await dlRel.saveAs(caminhoRel);
@@ -1159,15 +1190,18 @@ async function principal() {
         const e = window.__mapas;
         return { faixas: e.resultado.receita.faixas, partes: e.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`), estimativa: e.resultado.estimativa, texto: document.getElementById('estimativa').textContent, linhas: document.querySelectorAll('#faixas .faixa').length };
       });
-      confere(cores.linhas === 3 && cores.faixas.map((f) => f.filamento).join() === '2,3,4' && cores.faixas[1].desde > 0 && cores.faixas[2].desde > cores.faixas[1].desde,
-        `3 faixas: cores de partida 2, 3 e 4 e alturas divididas por igual (${cores.faixas.slice(1).map((f) => f.desde).join(' e ')} m)`, JSON.stringify(cores.faixas));
+      confere(cores.linhas === 3 && cores.faixas.map((f) => f.filamento).join() === '3,1,4' && cores.faixas[1].desde > 0 && cores.faixas[2].desde > cores.faixas[1].desde,
+        `3 faixas: cores de partida 3, 1 e 4 (verde embaixo, terreno no meio) e alturas divididas por igual (${cores.faixas.slice(1).map((f) => f.desde).join(' e ')} m)`, JSON.stringify(cores.faixas));
+      await pagina.click('#slots-mar label:nth-child(3)'); // mar na cor da faixa de baixo
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.mar === 3 && !window.__mapas.calculando, null, { timeout: 20000 });
+      cores = await pagina.evaluate(() => ({ partes: window.__mapas.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`) }));
       confere(cores.partes.length === 3 && cores.partes[0].startsWith('Terreno até') && cores.partes.at(-1).startsWith('Terreno acima') && cores.partes.every((p) => !p.startsWith('Mar')),
-        `faixa de baixo azul engole o mar da mesma cor: ${cores.partes.join(' | ')}`);
-      await pagina.click('#slots-mar label:nth-child(1)'); // mar preto, para ver a parte dele
-      await pagina.waitForFunction(() => window.__mapas.resultado.receita.mar === 1 && !window.__mapas.calculando, null, { timeout: 20000 });
+        `faixa de baixo engole o mar da mesma cor: ${cores.partes.join(' | ')}`);
+      await pagina.click('#slots-mar label:nth-child(2)'); // mar azul de novo, para ver a parte dele
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.mar === 2 && !window.__mapas.calculando, null, { timeout: 20000 });
       cores = await pagina.evaluate(() => ({ partes: window.__mapas.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`), estimativa: window.__mapas.resultado.estimativa, texto: document.getElementById('estimativa').textContent }));
       rel = await lerR();
-      confere(cores.partes.length === 4 && cores.partes[3] === 'Mar e lagos:1' && rel.abertas === 0, `3 faixas + mar: 4 partes fechadas (${cores.partes.join(' | ')})`);
+      confere(cores.partes.length === 4 && cores.partes[3] === 'Mar e lagos:2' && rel.abertas === 0, `3 faixas + mar: 4 partes fechadas (${cores.partes.join(' | ')})`);
       confere(cores.estimativa.trocas >= 4 && cores.estimativa.trocas <= 10 && /trocas de filamento/.test(cores.texto) && /Bambu Studio/.test(cores.texto),
         `estimativa na tela: ${cores.estimativa.trocas} trocas (${cores.texto.slice(0, 80)}…)`);
       await pagina.click('label:has(input[name="vista"][value="relevo"])');
@@ -1179,7 +1213,7 @@ async function principal() {
       const lidoCor = await ler3mf(readFileSync(caminhoCor), JSZip);
       const zipCor = await JSZip.loadAsync(readFileSync(caminhoCor));
       const projCor = JSON.parse(await zipCor.file('Metadata/project_settings.config').async('string'));
-      confere(lidoCor.objetos.length === 1 && lidoCor.objetos[0].partes.map((p) => p.extrusora).join() === '2,3,4,1' && arestasRuins(lidoCor) === 0 && projCor.flush_into_infill === '1',
+      confere(lidoCor.objetos.length === 1 && lidoCor.objetos[0].partes.map((p) => p.extrusora).join() === '3,1,4,2' && arestasRuins(lidoCor) === 0 && projCor.flush_into_infill === '1',
         `exporta 1 objeto com 4 partes fechadas (filamentos ${lidoCor.objetos[0].partes.map((p) => p.extrusora).join(', ')}) e "purgar no enchimento" ligado`);
       // degraus
       await pagina.click('label:has(input[name="superficie"][value="degraus"])');
@@ -1190,22 +1224,25 @@ async function principal() {
         `em degraus: fechada, degrau de ${deg.passo.toFixed(2)} mm (camadas inteiras), ${rel.info.triangulos.toLocaleString('pt-BR')} triângulos; ${deg.trocas} trocas`);
       await pagina.waitForTimeout(300);
       await pagina.screenshot({ path: join(RESULTADOS, 'mapas-degraus-pc.png') });
-      // filamentos do AMS: o slot 3 vira verde e aparece na peça; guardado para depois
+      // filamentos: o slot 3 vira "Musgo" e aparece na peça; guardado para depois (as cores ficam "à mão")
       await pagina.click('[data-acao="editar-ams"]');
-      await pagina.fill('input[name="nome-ams-3"]', 'Verde');
+      await pagina.fill('input[name="nome-ams-3"]', 'Musgo');
       await pagina.press('input[name="nome-ams-3"]', 'Tab');
       await pagina.$eval('input[name="cor-ams-3"]', (el) => { el.value = '#2e7d32'; el.dispatchEvent(new Event('change', { bubbles: true })); });
       await pagina.waitForFunction(() => !window.__mapas.calculando && window.__mapas.resultado.malha.filamentos[2].cor === '#2E7D32', null, { timeout: 20000 });
-      confere(/Verde/.test(await pagina.textContent('#ams')) && /verde/.test(await pagina.textContent('#estimativa')), 'o slot 3 mudado para "Verde" aparece na lista do AMS, na legenda e na cor da peça');
-      // volta: uma faixa branca, liso, mar azul, slot 3 bege
-      await pagina.fill('input[name="nome-ams-3"]', 'Bege');
+      confere(/Musgo/.test(await pagina.textContent('#ams')) && /musgo/.test(await pagina.textContent('#estimativa')) && /à mão/.test(await pagina.textContent('#dica-ams')),
+        'o slot 3 mudado para "Musgo" aparece na lista, na legenda e na cor da peça; a dica diz que as cores estão à mão');
+      // os quatro slots são editáveis (nenhum preto ou branco fixo)
+      confere(await pagina.locator('#editor-ams input[type="color"]').count() === 4, 'os quatro filamentos podem ser mudados');
+      // volta: uma faixa no slot 1 (terreno), liso, mar azul, slot 3 verde
+      await pagina.fill('input[name="nome-ams-3"]', 'Verde');
       await pagina.press('input[name="nome-ams-3"]', 'Tab');
-      await pagina.$eval('input[name="cor-ams-3"]', (el) => { el.value = '#d9c49a'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+      await pagina.$eval('input[name="cor-ams-3"]', (el) => { el.value = '#add19e'; el.dispatchEvent(new Event('change', { bubbles: true })); });
       await pagina.click('label:has(input[name="superficie"][value="liso"])');
       await pagina.click('label:has(input[name="numFaixas"][value="1"])');
-      await pagina.click('#faixas [data-faixa="0"] label:nth-child(4)');
+      await pagina.click('#faixas [data-faixa="0"] label:nth-child(1)');
       await pagina.click('#slots-mar label:nth-child(2)');
-      await pagina.waitForFunction(() => { const r = window.__mapas.resultado.receita; return r.superficie === 'liso' && r.faixas.length === 1 && r.faixas[0].filamento === 4 && r.mar === 2 && !window.__mapas.calculando; }, null, { timeout: 20000 });
+      await pagina.waitForFunction(() => { const r = window.__mapas.resultado.receita; return r.superficie === 'liso' && r.faixas.length === 1 && r.faixas[0].filamento === 1 && r.mar === 2 && !window.__mapas.calculando; }, null, { timeout: 20000 });
       // M2b: água e verde do OpenStreetMap (Overpass de mentira): o primeiro "Gerar" já consultou (vazio)
       const lerOsm = () => pagina.evaluate(() => {
         const e = window.__mapas, res = e.resultado;
@@ -1227,7 +1264,7 @@ async function principal() {
       rel = await lerR();
       confere(o.osm.agua === 3 && o.osm.rios === 2 && o.osm.verde === 2 && /3 açudes e lagoas/.test(o.contas.join()) && /2 rios/.test(o.contas.join()),
         `baixar de novo: ${o.contas.join(' · ')}`, JSON.stringify(o.osm));
-      confere(o.partes.join('|') === 'Terreno:4|Mar e lagos + Açudes e lagoas:2' && o.camadas.agua.modo === 'cor' && o.camadas.rios.modo === 'relevo' && !o.camadas.verde && rel.abertas === 0 && o.credito,
+      confere(o.partes.join('|') === 'Terreno:1|Mar e lagos + Açudes e lagoas:2' && o.camadas.agua.modo === 'cor' && o.camadas.rios.modo === 'relevo' && !o.camadas.verde && rel.abertas === 0 && o.credito,
         `econômico: açudes coloridos com o mar, rio em sulco, crédito no fundo (${o.partes.join(' | ')})`, JSON.stringify(o));
       confere(/açudes e lagoas coloridos/.test(o.resumo) && /rios e riachos no relevo/.test(o.resumo) && /ruas e estradas no relevo/.test(o.resumo) && /OpenStreetMap" gravado/.test(o.resumo), `resumo: ${o.resumo}`);
       await pagina.click('label:has(input[name="vista"][value="relevo"])');
@@ -1256,7 +1293,7 @@ async function principal() {
       await dlOsm.saveAs(caminhoOsm);
       const lidoOsm = await ler3mf(readFileSync(caminhoOsm), JSZip);
       confere(lidoOsm.objetos.length === 1 && lidoOsm.objetos[0].partes.length === 3 && arestasRuins(lidoOsm) === 0, `exporta o relevo com água, rios e ruas (${lidoOsm.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join(' | ')})`);
-      // M2c: ruas e estradas (as ruas coloridas no filamento 1, ainda no "personalizado")
+      // M2c: ruas e estradas (as ruas coloridas no filamento 4, ainda no "personalizado")
       const lerRuas = () => pagina.evaluate(() => {
         const e = window.__mapas, res = e.resultado;
         const linhas = [];
@@ -1269,7 +1306,7 @@ async function principal() {
       const corRuas = (r) => (r.linhas.find((l) => l.mm === 1.6) || {}).cor;
       const corDasRuas = corRuas(ru);
       // 1 mm = 80 m: o automático fica só com as principais (a área veio com as médias também)
-      confere(ru.nivel === 'principais' && ru.densidade === 'auto' && ru.partes.includes('Ruas e estradas:1') && corRuas(ru) && corRuas(ru) !== '#5b6270'
+      confere(ru.nivel === 'principais' && ru.densidade === 'auto' && ru.partes.includes('Ruas e estradas:4') && corRuas(ru) && corRuas(ru) !== '#5b6270'
         && !ru.linhas.some((l) => l.cor === corRuas(ru) && l.mm !== 1.6) && /só as principais \(automático/.test(ru.dica),
         `ruas no automático (1 mm = 80 m): só as principais, coloridas, desenhadas no mapa (${ru.linhas.map((l) => `${l.mm} mm × ${l.n}`).join(', ')})`, JSON.stringify(ru));
       confere(ru.extrasVisiveis && ru.altaVisivel && (await pagina.locator('#linha-ruas-altas').boundingBox()).height >= 44, '"Quantas ruas" e "alto-relevo" aparecem com as ruas coloridas (alvo de 44 px)');
@@ -1292,7 +1329,7 @@ async function principal() {
       await pagina.waitForFunction(() => window.__mapas.resultado.receita.ruasAltas && !window.__mapas.calculando, null, { timeout: 20000 });
       ru = await lerRuas();
       rel = await lerR();
-      confere(ru.altas && ru.partes.includes('Ruas e estradas:1') && rel.abertas === 0, `ruas coloridas em alto-relevo: peça fechada (altura ${alturaRente} → ${ru.altura} mm)`, JSON.stringify(ru.partes));
+      confere(ru.altas && ru.partes.includes('Ruas e estradas:4') && rel.abertas === 0, `ruas coloridas em alto-relevo: peça fechada (altura ${alturaRente} → ${ru.altura} mm)`, JSON.stringify(ru.partes));
       await pagina.click('#linha-ruas-altas');
       await pagina.waitForFunction(() => !window.__mapas.resultado.receita.ruasAltas && !window.__mapas.calculando, null, { timeout: 20000 });
       await pagina.click('label:has(input[name="vista"][value="mapa"])');
@@ -1320,7 +1357,7 @@ async function principal() {
       servicosMapa.osmFalso = false;
       await pagina.click('#botao-baixar-osm');
       await pagina.waitForFunction(() => window.__mapas.dados.osm.agua.length === 0 && !window.__mapas.baixandoOsm && !window.__mapas.calculando && window.__mapas.resultado.receita.modoCores === 'economico', null, { timeout: 30000 });
-      confere(await lerPartes() === 'Terreno:4|Mar e lagos:2', 'de volta ao econômico sem dados: terreno e mar');
+      confere(await lerPartes() === 'Terreno:1|Mar e lagos:2', 'de volta ao econômico sem dados: terreno e mar');
       await pagina.click('label:has(input[name="vista"][value="mapa"])');
       await pagina.waitForTimeout(150);
       // arrastar o mapa muda o centro (a moldura fica parada)
