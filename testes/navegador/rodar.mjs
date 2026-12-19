@@ -1116,11 +1116,14 @@ async function principal() {
       await pagina.click('label:has(input[name="vista"][value="mapa"])');
       await pagina.waitForTimeout(150);
       confere((await lerR()).veMapa, 'volta para o mapa');
-      // M1c: cor, exportar e guardar
-      await pagina.click('#slots-cor label:nth-child(2)');
-      await pagina.waitForFunction(() => window.__mapas.resultado.receita.filamento === 2 && !window.__mapas.calculando, null, { timeout: 10000 });
+      // M2a: a serra de mentira tem mar (−20 m) na beira leste: sai em duas partes (terreno branco e mar azul)
+      const lerPartes = () => pagina.evaluate(() => window.__mapas.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join('|'));
+      confere(await lerPartes() === 'Terreno:4|Mar e lagos:2', `o mar sai azul numa parte só dele (${await lerPartes()})`);
+      // M1c: cor, exportar e guardar (terreno no filamento 2 = mesma cor do mar: uma parte só)
+      await pagina.click('#faixas [data-faixa="0"] label:nth-child(2)');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.faixas[0].filamento === 2 && !window.__mapas.calculando, null, { timeout: 10000 });
       const partesTela = await pagina.evaluate(() => window.__mapas.resultado.malha.objetos[0].partes.map((p) => p.extrusora).join());
-      confere(partesTela === '2', 'a cor escolhida (filamento 2, azul-marinho) vai para a peça');
+      confere(partesTela === '2', 'a cor escolhida (filamento 2, azul-marinho) vai para a peça; o mar na mesma cor não vira outra parte');
       const [dlRel] = await Promise.all([pagina.waitForEvent('download', { timeout: 60000 }), pagina.click('.topo [data-acao="exportar"]')]);
       const caminhoRel = join(RESULTADOS, dlRel.suggestedFilename());
       await dlRel.saveAs(caminhoRel);
@@ -1134,6 +1137,62 @@ async function principal() {
       await pagina.click('[data-acao="guardar"]');
       await pagina.waitForSelector('#lista-guardados li', { timeout: 10000 });
       confere(/Serra de Maranguape/.test(await pagina.textContent('#lista-guardados')) && await pagina.isHidden('#sem-guardados'), `"Guardar este relevo" põe na lista (${(await pagina.textContent('#lista-guardados .abrir-guardado small')).trim()})`);
+      // M2a: terreno em 3 faixas de altura + mar azul, estimativa de trocas e 3MF em partes
+      await pagina.click('label:has(input[name="numFaixas"][value="3"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.faixas.length === 3 && !window.__mapas.calculando, null, { timeout: 20000 });
+      let cores = await pagina.evaluate(() => {
+        const e = window.__mapas;
+        return { faixas: e.resultado.receita.faixas, partes: e.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`), estimativa: e.resultado.estimativa, texto: document.getElementById('estimativa').textContent, linhas: document.querySelectorAll('#faixas .faixa').length };
+      });
+      confere(cores.linhas === 3 && cores.faixas.map((f) => f.filamento).join() === '2,3,4' && cores.faixas[1].desde > 0 && cores.faixas[2].desde > cores.faixas[1].desde,
+        `3 faixas: cores de partida 2, 3 e 4 e alturas divididas por igual (${cores.faixas.slice(1).map((f) => f.desde).join(' e ')} m)`, JSON.stringify(cores.faixas));
+      confere(cores.partes.length === 3 && cores.partes[0].startsWith('Terreno até') && cores.partes.at(-1).startsWith('Terreno acima') && cores.partes.every((p) => !p.startsWith('Mar')),
+        `faixa de baixo azul engole o mar da mesma cor: ${cores.partes.join(' | ')}`);
+      await pagina.click('#slots-mar label:nth-child(1)'); // mar preto, para ver a parte dele
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.mar === 1 && !window.__mapas.calculando, null, { timeout: 20000 });
+      cores = await pagina.evaluate(() => ({ partes: window.__mapas.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`), estimativa: window.__mapas.resultado.estimativa, texto: document.getElementById('estimativa').textContent }));
+      rel = await lerR();
+      confere(cores.partes.length === 4 && cores.partes[3] === 'Mar e lagos:1' && rel.abertas === 0, `3 faixas + mar: 4 partes fechadas (${cores.partes.join(' | ')})`);
+      confere(cores.estimativa.trocas >= 4 && cores.estimativa.trocas <= 10 && /trocas de filamento/.test(cores.texto) && /Bambu Studio/.test(cores.texto),
+        `estimativa na tela: ${cores.estimativa.trocas} trocas (${cores.texto.slice(0, 80)}…)`);
+      await pagina.click('label:has(input[name="vista"][value="relevo"])');
+      await pagina.waitForTimeout(300);
+      await pagina.screenshot({ path: join(RESULTADOS, 'mapas-cores-pc.png') });
+      const [dlCor] = await Promise.all([pagina.waitForEvent('download', { timeout: 90000 }), pagina.click('.topo [data-acao="exportar"]')]);
+      const caminhoCor = join(RESULTADOS, 'Relevo_cores.3mf');
+      await dlCor.saveAs(caminhoCor);
+      const lidoCor = await ler3mf(readFileSync(caminhoCor), JSZip);
+      const zipCor = await JSZip.loadAsync(readFileSync(caminhoCor));
+      const projCor = JSON.parse(await zipCor.file('Metadata/project_settings.config').async('string'));
+      confere(lidoCor.objetos.length === 1 && lidoCor.objetos[0].partes.map((p) => p.extrusora).join() === '2,3,4,1' && arestasRuins(lidoCor) === 0 && projCor.flush_into_infill === '1',
+        `exporta 1 objeto com 4 partes fechadas (filamentos ${lidoCor.objetos[0].partes.map((p) => p.extrusora).join(', ')}) e "purgar no enchimento" ligado`);
+      // degraus
+      await pagina.click('label:has(input[name="superficie"][value="degraus"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.superficie === 'degraus' && !window.__mapas.calculando, null, { timeout: 20000 });
+      rel = await lerR();
+      const deg = await pagina.evaluate(() => ({ passo: window.__mapas.resultado.medidas.passoDegrau, dica: document.getElementById('dica-superficie').textContent, ve: !document.getElementById('linha-degraus').hidden, trocas: window.__mapas.resultado.estimativa.trocas }));
+      confere(rel.abertas === 0 && deg.ve && deg.passo > 0 && Math.abs(deg.passo / 0.16 - Math.round(deg.passo / 0.16)) < 1e-6 && /Cada degrau/.test(deg.dica),
+        `em degraus: fechada, degrau de ${deg.passo.toFixed(2)} mm (camadas inteiras), ${rel.info.triangulos.toLocaleString('pt-BR')} triângulos; ${deg.trocas} trocas`);
+      await pagina.waitForTimeout(300);
+      await pagina.screenshot({ path: join(RESULTADOS, 'mapas-degraus-pc.png') });
+      // filamentos do AMS: o slot 3 vira verde e aparece na peça; guardado para depois
+      await pagina.click('[data-acao="editar-ams"]');
+      await pagina.fill('input[name="nome-ams-3"]', 'Verde');
+      await pagina.press('input[name="nome-ams-3"]', 'Tab');
+      await pagina.$eval('input[name="cor-ams-3"]', (el) => { el.value = '#2e7d32'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+      await pagina.waitForFunction(() => !window.__mapas.calculando && window.__mapas.resultado.malha.filamentos[2].cor === '#2E7D32', null, { timeout: 20000 });
+      confere(/Verde/.test(await pagina.textContent('#ams')) && /verde/.test(await pagina.textContent('#estimativa')), 'o slot 3 mudado para "Verde" aparece na lista do AMS, na legenda e na cor da peça');
+      // volta: uma faixa branca, liso, mar azul, slot 3 bege
+      await pagina.fill('input[name="nome-ams-3"]', 'Bege');
+      await pagina.press('input[name="nome-ams-3"]', 'Tab');
+      await pagina.$eval('input[name="cor-ams-3"]', (el) => { el.value = '#d9c49a'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+      await pagina.click('label:has(input[name="superficie"][value="liso"])');
+      await pagina.click('label:has(input[name="numFaixas"][value="1"])');
+      await pagina.click('#faixas [data-faixa="0"] label:nth-child(4)');
+      await pagina.click('#slots-mar label:nth-child(2)');
+      await pagina.waitForFunction(() => { const r = window.__mapas.resultado.receita; return r.superficie === 'liso' && r.faixas.length === 1 && r.faixas[0].filamento === 4 && r.mar === 2 && !window.__mapas.calculando; }, null, { timeout: 20000 });
+      await pagina.click('label:has(input[name="vista"][value="mapa"])');
+      await pagina.waitForTimeout(150);
       // arrastar o mapa muda o centro (a moldura fica parada)
       const caixaMapa = await pagina.locator('#mapa').boundingBox();
       const cx = caixaMapa.x + caixaMapa.width / 2, cy = caixaMapa.y + caixaMapa.height / 2;
@@ -1253,7 +1312,7 @@ async function principal() {
       await pagina.click('#lista-guardados .abrir-guardado');
       await pagina.waitForFunction(() => window.__mapas.vista === 'relevo' && window.__mapas.resultado && window.__mapas.resultado.receita.lugar === 'Serra de Maranguape' && !window.__mapas.calculando, null, { timeout: 30000 });
       m = await lerM();
-      confere(servicosMapa.relevo === baixadosAntes && m.receita.formato === 'quadrado' && m.receita.filamento === 2 && Math.abs(m.receita.larguraArea - 12000) < 60 && Math.abs(m.moldura[0] - m.moldura[1]) < 2,
+      confere(servicosMapa.relevo === baixadosAntes && m.receita.formato === 'quadrado' && m.receita.faixas[0].filamento === 2 && Math.abs(m.receita.larguraArea - 12000) < 60 && Math.abs(m.moldura[0] - m.moldura[1]) < 2,
         'abrir o guardado volta a serra no mapa e em 3D, sem baixar de novo', JSON.stringify(m.receita.centro));
       // abrir na Oficina (pela caixa de entrada)
       await pagina.click('.topo [data-acao="oficina"]');
@@ -1272,12 +1331,12 @@ async function principal() {
       const mc = await cel.pagina.evaluate(() => ({ area: window.__mapas.receita.larguraArea, w: document.getElementById('moldura').getBoundingClientRect().width }));
       confere(mc.w > 200 && mc.w < 384, `S23 Ultra: moldura de ${Math.round(mc.w)} px cabendo na tela`);
       const pequenos = [];
-      for (const sel of ['#campo-busca', '#form-relevo .segmentos', '#form-relevo input[name="largura"]', '#slots-cor', '[data-acao="guardar"]']) {
+      for (const sel of ['#campo-busca', '#form-relevo .segmentos', '#form-relevo input[name="largura"]', '#faixas', '#slots-mar', '[data-acao="editar-ams"]', '[data-acao="guardar"]']) {
         await cel.pagina.locator(sel).first().scrollIntoViewIfNeeded();
         pequenos.push(...await alvosPequenos(cel.pagina));
       }
       confere(pequenos.length === 0, 'S23 Ultra: alvos de toque com 44 px ou mais', [...new Set(pequenos)].join(', '));
-      await cel.pagina.locator('#form-relevo .segmentos').scrollIntoViewIfNeeded();
+      await cel.pagina.locator('#form-relevo .segmentos').first().scrollIntoViewIfNeeded();
       await cel.pagina.screenshot({ path: join(RESULTADOS, 'mapas-s23.png') });
       // gerar o relevo no celular: o botão de baixo, a peça em 3D em cima
       await cel.pagina.locator('.barra-inferior [data-acao="gerar"]').tap();

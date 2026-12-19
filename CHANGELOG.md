@@ -1,5 +1,16 @@
 # Mudanças
 
+## Mapas v0.0.4 — Etapa M2a: cores por altura, mar e degraus (19/12/2026)
+
+- **Terreno por altura:** escolha 1 a 4 cores. Cada faixa tem o filamento dela e a altura (em metros) em que começa; "Dividir as alturas por igual" reparte do ponto mais baixo ao mais alto. O morro continua liso: só a cor muda naquela altura.
+- **Mar e lagos:** o que fica abaixo do nível da água ganha uma capa colorida (padrão 0,6 mm, ajustável), o resto do corpo só fica rebaixado embaixo dela. Se o mar e a faixa de baixo tiverem o mesmo filamento, vira uma parte só.
+- **Superfície em degraus** (opção, para comparar na impressão): o relevo vira curvas de nível empilhadas, como uma maquete. A altura de cada degrau é sempre um número inteiro de camadas de 0,16 mm, os detalhes mais finos que o bico somem e cada degrau fica dentro do de baixo (nada no ar, sem suporte). Cada degrau sai de uma cor só.
+- **Estimativa de trocas de filamento**, tempo e purga, com a legenda das partes. É conta por alto (1 min e 0,3 g por troca); o número certo aparece no Bambu Studio depois de fatiar.
+- Cada cor sai como **parte separada** do mesmo objeto no 3MF, fechada e com o filamento dela. O 3MF dos Mapas sai com **"purgar no enchimento"** ligado (a purga vai para dentro da peça).
+- **Filamentos do AMS:** "Mudar os filamentos 2 e 3" deixa dar nome e cor aos slots 2 e 3 (o 1 é sempre o preto e o 4 o branco). Fica guardado no aparelho e vale também para o Balcão.
+- A peça agora é montada **em segundo plano** (Web Worker): a página não trava, nem no PC de 4 GB. As cores usam o manifold-3d (já usado pela Oficina), baixado só na primeira vez que se pede cor ou degraus.
+- Por dentro: `js/mapas/cores.js` (faixas, mar, degraus, estimativa), `js/mapas/trabalhador.js` (o worker) e `js/base/filamentos-ams.js` (os slots do AMS, comuns aos apps). Receitas guardadas da v0.0.3 (uma cor) abrem igual. Testes novos em `mapas-cores.test.mjs` (partes fechadas, volume igual com e sem cores, cortes na altura certa, degraus em camadas inteiras e sem nada no ar, estimativa; peça de 252 mm em 3 faixas e mar em ~5 s) e no navegador (3 faixas, mar, 3MF com 4 partes, degraus, slot 3 trocado para verde).
+
 ## Mapas v0.0.3 — Etapa M1c: exportar, contorno do município e guardados (19/12/2026)
 
 - **Exportar 3MF** pronto para a A1: a peça vai com a malha completa (pontos a cada 0,5 mm, mais fino que o bico), fechada, **já na placa** e no filamento escolhido. Atalho Ctrl+E no computador.

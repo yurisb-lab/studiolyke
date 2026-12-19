@@ -41,13 +41,8 @@ export const TRACO_MINIMO = 0.5; // mm: traço mais fino que isso sai falhado co
 export const FUNDO_MINIMO = 0.8; // mm de base que sobra embaixo das letras embutidas
 export const FUNDO_MESA = 10; // mm: profundidade mínima da base do nome de mesa (para ficar de pé)
 
-/** Os quatro filamentos do AMS (as cores do projeto da A1 do Yuri). */
-export const SLOTS = Object.freeze([
-  { n: 1, nome: 'Preto', cor: '#1A1A1A' },
-  { n: 2, nome: 'Azul-marinho', cor: '#1B2A6B' },
-  { n: 3, nome: 'Bege', cor: '#D9C49A' },
-  { n: 4, nome: 'Branco', cor: '#FFFFFF' },
-]);
+/** Os quatro filamentos do AMS: a lista comum da base (o Yuri edita os slots 2 e 3 nos Mapas). */
+export { SLOTS_AMS as SLOTS } from '../base/filamentos-ams.js';
 
 // árvore de palavras (bloco 4.5): arte vazada numa peça única
 export const ARVORE_PADRAO = Object.freeze({

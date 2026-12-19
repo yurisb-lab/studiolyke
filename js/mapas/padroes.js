@@ -14,7 +14,13 @@ export const RELEVO_PADRAO = Object.freeze({
   exagero: 200, // % da altura real (100 % = mesma escala do chão)
   base: 3, // mm de base embaixo do ponto mais baixo
   nivelAgua: 0, // m: abaixo disso fica plano (o mar)
-  filamento: 4, // slot 4 do AMS = branco (regra da L.Y.K.E)
+  // M2a: cores e superfície
+  superficie: 'liso', // 'liso' (natural) | 'degraus' (curvas de nível, cada degrau de uma cor só)
+  degraus: 12, // quantos degraus do ponto mais baixo ao mais alto (só em 'degraus')
+  // o terreno em faixas de altura, de baixo para cima: a primeira não tem "desde" (m)
+  faixas: Object.freeze([Object.freeze({ filamento: 4 })]), // 1 faixa no slot 4 = branco (regra da L.Y.K.E)
+  mar: 2, // filamento do mar e dos lagos (o que fica abaixo do nível da água)
+  funduraCor: 0.6, // mm: espessura da capa colorida do mar (4 camadas de 0,16 mm)
   // M1c: contorno do lugar buscado ({ nome, poligonos: [[[lon, lat], …], …] }), para o formato 'municipio'
   municipio: null,
 });
@@ -27,7 +33,25 @@ export const LIMITES = Object.freeze({
   exagero: [10, 500], // %
   base: [1.2, 20], // mm
   nivelAgua: [-500, 3000], // m
+  degraus: [3, 40],
+  funduraCor: [0.2, 3], // mm
 });
+
+export const SUPERFICIES = Object.freeze(['liso', 'degraus']);
+export const MAX_FAIXAS = 4;
+
+/** Filamentos que cada faixa ganha quando o Yuri escolhe quantas faixas (de baixo para cima). */
+export const FILAMENTOS_DAS_FAIXAS = Object.freeze({ 1: [4], 2: [3, 4], 3: [2, 3, 4], 4: [1, 2, 3, 4] });
+
+/** Impressão (A1 com o projeto padrão): para a estimativa de trocas. */
+export const CAMADA = 0.16; // mm (layer_height do projeto da A1)
+export const PRIMEIRA_CAMADA = 0.2; // mm
+// Conta por alto de cada troca de filamento na A1 com o AMS lite (cortar, trocar e purgar).
+// O número certo é o do Bambu Studio depois de fatiar; ajustar aqui depois da primeira impressão.
+export const TROCA = Object.freeze({ segundos: 60, gramas: 0.3 });
+
+/** Menor detalhe que o bico de 0,4 mm imprime (mm): mais fino que isso some das cores e dos degraus. */
+export const DETALHE_MINIMO = 0.8;
 
 export const FORMATOS = Object.freeze(['quadrado', 'retangulo', 'circulo', 'municipio']);
 
@@ -58,7 +82,20 @@ export function normalizar(r = {}) {
   n.centro = [limitar(numero(c[0], p.centro[0]), [-85, 85]), limitar(numero(c[1], p.centro[1]), [-180, 180])];
   if (!FORMATOS.includes(n.formato)) n.formato = p.formato;
   for (const k of Object.keys(LIMITES)) n[k] = limitar(numero(n[k], p[k]), LIMITES[k]);
-  n.filamento = [1, 2, 3, 4].includes(Number(n.filamento)) ? Number(n.filamento) : p.filamento;
+  const slot = (v, padrao) => ([1, 2, 3, 4].includes(Number(v)) ? Number(v) : padrao);
+  // receitas da v0.0.3 tinham uma cor só ("filamento"): vira a primeira faixa
+  let faixas = Array.isArray(r.faixas) && r.faixas.length ? r.faixas : [{ filamento: r.filamento ?? 4 }];
+  faixas = faixas.slice(0, MAX_FAIXAS).map((f, i) => ({
+    filamento: slot(f && f.filamento, FILAMENTOS_DAS_FAIXAS[Math.min(faixas.length, MAX_FAIXAS)][i] || 4),
+    ...(i > 0 ? { desde: limitar(numero(f && f.desde, 0), [-500, 9000]) } : {}),
+  }));
+  // as alturas de começo sobem de baixo para cima
+  for (let i = 2; i < faixas.length; i++) if (faixas[i].desde < faixas[i - 1].desde) faixas[i].desde = faixas[i - 1].desde;
+  n.faixas = faixas;
+  delete n.filamento;
+  n.mar = slot(n.mar, p.mar);
+  if (!SUPERFICIES.includes(n.superficie)) n.superficie = p.superficie;
+  n.degraus = Math.round(n.degraus);
   n.municipio = contornoValido(n.municipio) ? { nome: String(n.municipio.nome || '').slice(0, 120), poligonos: n.municipio.poligonos } : null;
   if (n.formato === 'municipio') {
     if (!n.municipio) n.formato = p.formato;
@@ -72,13 +109,8 @@ export function normalizar(r = {}) {
   return n;
 }
 
-/** Filamentos do AMS da L.Y.K.E (os mesmos do Balcão: slot 1 preto, slot 4 branco). */
-export const SLOTS = Object.freeze([
-  { n: 1, nome: 'Preto', cor: '#1A1A1A' },
-  { n: 2, nome: 'Azul-marinho', cor: '#1B2A6B' },
-  { n: 3, nome: 'Bege', cor: '#D9C49A' },
-  { n: 4, nome: 'Branco', cor: '#FFFFFF' },
-]);
+/** Filamentos do AMS: a lista comum da base (slot 1 preto, slot 4 branco; 2 e 3 editáveis). */
+export { SLOTS_AMS as SLOTS } from '../base/filamentos-ams.js';
 
 /** Lado da malha (mm entre pontos): na exportação e na tela (a tela é mais leve). */
 export const PASSO_EXPORTAR = 0.5; // mm: mais fino que o bico de 0,4 mm não aparece na impressão

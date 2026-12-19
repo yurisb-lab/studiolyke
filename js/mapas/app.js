@@ -3,6 +3,8 @@
 // redonda, tamanho da área e da peça); M1b gerar o relevo (baixar as alturas, montar a
 // peça fechada, exagero, base e nível da água, prévia 3D); M1c exportar o 3MF, abrir na
 // Oficina, formato "contorno do município", cor e guardados.
+// Bloco M2: M2a cores por altura, mar e lagos, superfície em degraus e a estimativa de
+// trocas de filamento; a montagem roda num Web Worker (trabalhador.js).
 // O mapa abre leve: o 3D (three.js) só carrega quando o primeiro relevo é gerado.
 
 import { VERSAO_MAPAS, CDN } from '../config.js';
@@ -12,11 +14,16 @@ import { avisar } from '../base/ui/paineis.js';
 import { criarMapa } from './mapa.js';
 import { buscarLugar } from './busca.js';
 import { textoDistancia, areaNoMundo, poligonosDe, geojsonDe } from './geo.js';
-import { RELEVO_PADRAO, normalizar, proporcaoDe, medidasDaPeca, SLOTS, CELULAS_TELA, CELULAS_TELA_LEVE, PASSO_EXPORTAR } from './padroes.js';
+import {
+  RELEVO_PADRAO, normalizar, proporcaoDe, medidasDaPeca, SLOTS, CELULAS_TELA, CELULAS_TELA_LEVE, PASSO_EXPORTAR,
+  FILAMENTOS_DAS_FAIXAS, TROCA,
+} from './padroes.js';
+import { carregarFilamentosAms, mudarFilamentoAms, corClara } from '../base/filamentos-ams.js';
+import { dividirFaixas, temMar, precisaDeCores } from './cores.js';
 import { guardarNaCaixa, endereco } from '../base/caixa-entrada.js';
 import { baixar, nomeSeguro } from '../base/ui/baixar.js';
 import { baixarRelevo } from './terreno.js';
-import { gerarRelevo, ErroRelevo } from './relevo.js';
+import { ErroRelevo } from './relevo.js';
 import { medirCapacidade, perfilEmUso } from '../base/capacidade.js';
 import { caixaDaMalha } from '../base/malha.js';
 import { aparenciaDasPartes, faixasDasPartes } from '../base/projeto.js';
@@ -73,26 +80,34 @@ function preencher(r) {
   f.elements.largura.value = String(r.largura);
   f.elements.profundidade.value = String(r.profundidade);
   f.elements.larguraAreaKm.value = String(Math.round(r.larguraArea / 100) / 10);
-  for (const k of ['exagero', 'base', 'nivelAgua']) f.elements[k].value = String(r[k]);
-  const el = f.querySelector(`input[name="formato"][value="${r.formato}"]`);
-  if (el) el.checked = true;
-  const fil = f.querySelector(`input[name="filamento"][value="${r.filamento}"]`);
-  if (fil) fil.checked = true;
+  for (const k of ['exagero', 'base', 'nivelAgua', 'degraus', 'funduraCor']) f.elements[k].value = String(r[k]);
+  marcar('formato', r.formato);
+  marcar('superficie', r.superficie);
+  marcar('numFaixas', r.faixas.length);
+  marcar('mar', r.mar);
+  montarFaixas(r.faixas);
   atualizarCampos();
 }
+
+/** Marca o botão de rádio "nome" com o valor. */
+function marcar(nome, valor) {
+  const el = $('form-relevo').querySelector(`input[name="${nome}"][value="${valor}"]`);
+  if (el) el.checked = true;
+}
+const marcado = (nome) => ($('form-relevo').querySelector(`input[name="${nome}"]:checked`) || {}).value;
 
 /** Lê os campos da peça (a área vem do mapa). */
 function lerCampos() {
   const f = $('form-relevo');
   const r = { ...estado.receita };
-  for (const k of ['largura', 'profundidade', 'exagero', 'base', 'nivelAgua']) {
+  for (const k of ['largura', 'profundidade', 'exagero', 'base', 'nivelAgua', 'degraus', 'funduraCor']) {
     const v = f.elements[k].value;
     if (v !== '' && Number.isFinite(Number(v))) r[k] = Number(v);
   }
-  const marcado = f.querySelector('input[name="formato"]:checked');
-  if (marcado) r.formato = marcado.value;
-  const fil = f.querySelector('input[name="filamento"]:checked');
-  if (fil) r.filamento = Number(fil.value);
+  r.formato = marcado('formato') || r.formato;
+  r.superficie = marcado('superficie') || r.superficie;
+  r.mar = Number(marcado('mar') || r.mar);
+  r.faixas = lerFaixas();
   return normalizar(r);
 }
 
@@ -110,11 +125,33 @@ function atualizarCampos() {
     ? `A peça tem o contorno de ${m.nome}. A área é o município inteiro (o mapa fica parado).`
     : m ? '' : 'Contorno: busque uma cidade (ex.: "Maranguape") e a peça sai no formato do município.';
   f.elements.larguraAreaKm.disabled = formato === 'municipio';
+  const degraus = marcado('superficie') === 'degraus';
+  $('linha-degraus').hidden = !degraus;
+  mostrarDicaSuperficie();
 }
 
-/** Os botões de filamento (slots do AMS). */
-function montarSlots() {
-  const caixa = $('slots-cor');
+/** Dica da superfície (com a altura de cada degrau, depois de gerar). */
+function mostrarDicaSuperficie() {
+  const res = estado.resultado;
+  if (marcado('superficie') !== 'degraus') { $('dica-superficie').textContent = 'Liso: o morro natural, como ele é.'; return; }
+  let txt = 'Curvas de nível empilhadas, como uma maquete. Cada degrau sai de uma cor só.';
+  const passo = res && res.receita.superficie === 'degraus' && res.medidas.passoDegrau;
+  if (passo && res.alturas) txt += ` Cada degrau: ${fmt(passo, 2)} mm na peça, uns ${fmt(passo / res.alturas.escalaZ, 0)} m no chão.`;
+  $('dica-superficie').textContent = txt;
+}
+
+/** Uma bolinha com a cor do filamento e o número. */
+function bolinha(slot) {
+  const b = document.createElement('span');
+  b.className = 'bolinha';
+  b.style.background = slot.cor;
+  b.style.color = corClara(slot.cor) ? '#15171a' : '#ffffff';
+  b.textContent = String(slot.n);
+  return b;
+}
+
+/** Os botões de filamento (slots do AMS) dentro da caixa, com o nome do grupo de rádio. */
+function montarSlots(caixa, nome, valor) {
   caixa.replaceChildren();
   for (const s of SLOTS) {
     const l = document.createElement('label');
@@ -122,18 +159,117 @@ function montarSlots() {
     l.title = `Filamento ${s.n}: ${s.nome}`;
     const r = document.createElement('input');
     r.type = 'radio';
-    r.name = 'filamento';
+    r.name = nome;
     r.value = String(s.n);
+    r.checked = s.n === Number(valor);
     r.setAttribute('aria-label', `Filamento ${s.n}, ${s.nome}`);
-    const b = document.createElement('span');
-    b.className = 'bolinha';
-    b.style.background = s.cor;
-    const n = parseInt(s.cor.slice(1), 16);
-    b.style.color = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150 ? '#15171a' : '#ffffff';
-    b.textContent = String(s.n);
-    l.append(r, b);
+    l.append(r, bolinha(s));
     caixa.append(l);
   }
+}
+
+/** Os quatro filamentos do AMS (lista no topo da seção Cores) e o editor dos slots 2 e 3. */
+function montarAms() {
+  const caixa = $('ams');
+  caixa.replaceChildren();
+  for (const s of SLOTS) {
+    const d = document.createElement('div');
+    d.className = 'item-ams';
+    const n = document.createElement('span');
+    n.textContent = s.nome;
+    d.append(bolinha(s), n);
+    caixa.append(d);
+  }
+  const f = $('form-relevo');
+  for (const n of [2, 3]) {
+    if (document.activeElement !== f.elements[`nome-ams-${n}`]) f.elements[`nome-ams-${n}`].value = SLOTS[n - 1].nome;
+    f.elements[`cor-ams-${n}`].value = SLOTS[n - 1].cor.toLowerCase();
+  }
+  montarSlots($('slots-mar'), 'mar', estado.receita.mar);
+}
+
+/** As faixas de altura (de cima para baixo na tela): filamento e altura em que começa. */
+function montarFaixas(faixas) {
+  const ol = $('faixas');
+  ol.replaceChildren();
+  const n = faixas.length;
+  for (let i = n - 1; i >= 0; i--) {
+    const li = document.createElement('li');
+    li.className = 'faixa';
+    li.dataset.faixa = String(i);
+    const rot = document.createElement('div');
+    rot.className = 'rotulo-faixa';
+    const t = document.createElement('strong');
+    if (n === 1) {
+      t.textContent = 'Terreno';
+      rot.append(t);
+    } else if (i === 0) {
+      t.textContent = 'Embaixo';
+      rot.append(t, ' do ponto mais baixo');
+    } else {
+      t.textContent = i === n - 1 ? 'Em cima' : 'No meio';
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.name = `desde-${i}`;
+      inp.step = '10';
+      inp.inputMode = 'numeric';
+      inp.value = String(faixas[i].desde);
+      inp.setAttribute('aria-label', `Faixa ${i + 1}: começa em metros`);
+      rot.append(t, ' a partir de ', inp, ' m');
+    }
+    const caixa = document.createElement('div');
+    caixa.className = 'slots';
+    caixa.setAttribute('role', 'radiogroup');
+    caixa.setAttribute('aria-label', `Filamento da faixa ${i + 1}`);
+    montarSlots(caixa, `faixa-${i}`, faixas[i].filamento);
+    li.append(rot, caixa);
+    ol.append(li);
+  }
+  $('botao-dividir').hidden = n === 1;
+}
+
+/** Lê as faixas da tela (de baixo para cima). */
+function lerFaixas() {
+  const f = $('form-relevo');
+  const n = Number(marcado('numFaixas') || 1);
+  const faixas = [];
+  for (let i = 0; i < n; i++) {
+    const fil = Number(marcado(`faixa-${i}`) || FILAMENTOS_DAS_FAIXAS[n][i]);
+    const campo = f.elements[`desde-${i}`];
+    const desde = campo && campo.value !== '' ? Number(campo.value) : (estado.receita.faixas[i] || {}).desde;
+    faixas.push(i ? { filamento: fil, desde: Number.isFinite(desde) ? desde : 0 } : { filamento: fil });
+  }
+  return faixas;
+}
+
+/** Alturas divididas por igual (com as alturas da área, ou de 0 a 1.000 m sem elas). */
+function faixasPorIgual(n, filamentos) {
+  const r = estado.receita;
+  const desde = dividirFaixas(n, estado.dados && dadosValem() ? estado.dados : { min: 0, max: 1000 }, r.nivelAgua);
+  return filamentos.map((filamento, i) => (i ? { filamento, desde: desde[i - 1] } : { filamento }));
+}
+
+/** O Yuri escolheu quantas faixas: cores de partida e alturas divididas por igual. */
+function numFaixasMudou() {
+  const n = Number(marcado('numFaixas') || 1);
+  montarFaixas(faixasPorIgual(n, FILAMENTOS_DAS_FAIXAS[n]));
+  ajusteMudou();
+}
+
+function dividirPorIgual() {
+  const atuais = lerFaixas();
+  montarFaixas(faixasPorIgual(atuais.length, atuais.map((f) => f.filamento)));
+  ajusteMudou();
+}
+
+/** O Yuri mudou o nome ou a cor de um filamento do AMS. */
+async function amsMudou(n) {
+  const f = $('form-relevo');
+  await mudarFilamentoAms(n, { nome: f.elements[`nome-ams-${n}`].value, cor: f.elements[`cor-ams-${n}`].value });
+  const faixas = lerFaixas();
+  montarAms();
+  montarFaixas(faixas);
+  if (dadosValem()) pedirPrevia();
 }
 
 /** Rótulo do mapa, o lugar e a escala. */
@@ -365,6 +501,64 @@ async function gerar() {
   if (estado.resultado) await trocarVista('relevo');
 }
 
+// --- montagem no worker (M2a) -------------------------------------------------------
+
+let trabalhador = null; // o Worker, ou false se este navegador não tiver
+let chaveNoTrabalhador = null; // a área cujas alturas o worker já tem
+const pedidosAbertos = new Map();
+let proximoPedido = 1;
+
+function obterTrabalhador() {
+  if (trabalhador === null) {
+    try {
+      trabalhador = new Worker(new URL('./trabalhador.js', import.meta.url), { type: 'module' });
+      trabalhador.onmessage = (e) => {
+        const m = e.data;
+        const p = pedidosAbertos.get(m.id);
+        if (!p) return;
+        pedidosAbertos.delete(m.id);
+        if (m.ok) p.resolver(m.res);
+        else p.rejeitar(m.relevo ? new ErroRelevo(m.erro) : new Error(m.erro));
+      };
+      trabalhador.onerror = (e) => {
+        console.warn('O worker dos Mapas parou:', e.message || e);
+        for (const p of pedidosAbertos.values()) p.rejeitar(new Error('A montagem parou no meio. Tente de novo.'));
+        pedidosAbertos.clear();
+        trabalhador.terminate();
+        trabalhador = null;
+        chaveNoTrabalhador = null;
+      };
+    } catch (e) {
+      console.warn('Sem Web Worker: o relevo é montado na própria página.', e);
+      trabalhador = false;
+    }
+  }
+  return trabalhador;
+}
+
+const filamentosAtuais = () => SLOTS.map(({ n, nome, cor }) => ({ n, nome, cor }));
+
+/** Monta o relevo com as cores (no worker; sem worker, aqui mesmo). */
+async function montar(receita, passo) {
+  const w = obterTrabalhador();
+  if (!w) {
+    const cores = await import('./cores.js');
+    if (precisaDeCores(receita, estado.dados)) await cores.carregarManifold();
+    return cores.montarRelevo(receita, estado.dados, { passo, filamentos: filamentosAtuais() });
+  }
+  if (chaveNoTrabalhador !== estado.dados.chave) {
+    w.postMessage({ tipo: 'dados', dados: estado.dados });
+    chaveNoTrabalhador = estado.dados.chave;
+  }
+  return new Promise((resolver, rejeitar) => {
+    const id = proximoPedido++;
+    pedidosAbertos.set(id, { resolver, rejeitar });
+    w.postMessage({ tipo: 'montar', id, receita, passo, filamentos: filamentosAtuais(), chave: estado.dados.chave });
+  });
+}
+
+// --- prévia ---------------------------------------------------------------------
+
 let espera = 0;
 function pedirPrevia(imediato = false) {
   clearTimeout(espera);
@@ -374,13 +568,24 @@ function pedirPrevia(imediato = false) {
   return null;
 }
 
-async function refazer() {
-  const pedido = ++estado.pedido;
-  try {
-    await refazerAgora(pedido);
-  } finally {
-    if (pedido === estado.pedido) estado.calculando = false;
-  }
+// Uma prévia de cada vez: o que mudar enquanto uma está sendo montada entra logo depois
+// (sem fila de pedidos velhos no worker).
+let refazendo = null;
+let refazerDeNovo = false;
+function refazer() {
+  if (refazendo) { refazerDeNovo = true; return refazendo; }
+  refazendo = (async () => {
+    try {
+      do {
+        refazerDeNovo = false;
+        await refazerAgora(++estado.pedido);
+      } while (refazerDeNovo);
+    } finally {
+      refazendo = null;
+      estado.calculando = false;
+    }
+  })();
+  return refazendo;
 }
 
 /** Passo da malha da prévia (mm): mais leve que a da exportação. */
@@ -395,13 +600,13 @@ async function refazerAgora(pedido) {
   const receita = lerCampos();
   let res;
   try {
-    res = gerarRelevo(receita, estado.dados, { passo: passoDaTela(receita) });
+    res = await montar(receita, passoDaTela(receita));
   } catch (e) {
     if (!(e instanceof ErroRelevo)) console.error(e);
     mostrarAvisos([], e instanceof ErroRelevo ? e.message : `Não consegui montar o relevo: ${e.message}`);
     return;
   }
-  if (pedido !== estado.pedido) return;
+  if (pedido !== estado.pedido || !dadosValem()) return;
   if (!estado.visualizador) {
     const { Visualizador } = await import('../base/ui/visualizador.js');
     const area3d = $('area-3d');
@@ -424,8 +629,51 @@ async function refazerAgora(pedido) {
   const tam = r.formato === 'circulo' ? `Ø ${fmt(m.largura, 0)} × ${fmt(m.altura)} mm` : `${fmt(m.largura, 0)} × ${fmt(m.profundidade, 0)} × ${fmt(m.altura)} mm`;
   $('medidas-relevo').innerHTML = `<strong>${tam}</strong> · relevo de ${fmt(m.relevo)} mm · uns ${fmt(m.gramas, 0)} g · 1 : ${fmt(Math.round(m.escala * 1000), 0)}`;
   mostrarAvisos(res.avisos);
+  mostrarEstimativa(res);
+  mostrarDicaSuperficie();
   ligarBotoes();
   mostrarAvisoArea();
+}
+
+/** As partes (cores) e a conta por alto das trocas de filamento. */
+function mostrarEstimativa(res) {
+  const caixa = $('estimativa');
+  const e = res.estimativa;
+  caixa.replaceChildren();
+  if (!e) { caixa.hidden = true; return; }
+  const p = document.createElement('p');
+  p.style.margin = '0';
+  if (!e.trocas) {
+    p.innerHTML = '<strong>Uma cor só:</strong> nenhuma troca de filamento.';
+  } else {
+    const min = Math.max(1, Math.round(e.segundos / 60));
+    p.innerHTML = `<strong>Umas ${fmt(e.trocas, 0)} trocas de filamento</strong> · uns ${min < 60 ? `${min} min` : `${fmt(min / 60, 1)} h`} a mais · até ${fmt(e.gramas, e.gramas < 10 ? 1 : 0)} g de purga`;
+  }
+  caixa.append(p);
+  if (res.partes && res.partes.length > 1) {
+    const ul = document.createElement('ul');
+    ul.className = 'partes';
+    for (const parte of res.partes) {
+      const li = document.createElement('li');
+      const slot = SLOTS[parte.filamento - 1] || SLOTS[0];
+      const nome = document.createElement('span');
+      nome.textContent = `${parte.nome} · ${slot.nome.toLowerCase()}`;
+      li.append(bolinha(slot), nome);
+      ul.append(li);
+    }
+    caixa.append(ul);
+  }
+  if (e.trocas) {
+    const s = document.createElement('small');
+    s.textContent = `Conta por alto (${TROCA.segundos} s e ${fmt(TROCA.gramas, 1)} g por troca). O número certo aparece no Bambu Studio depois de fatiar.`;
+    caixa.append(s);
+  }
+  caixa.hidden = false;
+  // o mar só aparece se algum ponto da área ficar abaixo do nível da água
+  const r = res.receita;
+  $('dica-mar').textContent = temMar(r, estado.dados)
+    ? 'O que fica abaixo do nível da água ganha uma capa desta cor.'
+    : `Nesta área nada fica abaixo do nível da água (${fmt(r.nivelAgua, 0)} m): sem mar. Suba o nível da água para fazer um lago.`;
 }
 
 function mostrarAvisos(avisos, erro = null) {
@@ -448,7 +696,8 @@ async function configuracaoDaA1() {
   if (!modeloProjeto) {
     const resp = await fetch('assets/presets/projeto-a1.json');
     if (!resp.ok) throw new Error('Não achei a configuração da A1.');
-    modeloProjeto = await resp.json();
+    // M2a: a purga da troca de cor vai para o enchimento das peças (joga menos filamento fora)
+    modeloProjeto = { ...(await resp.json()), flush_into_infill: '1' };
   }
   return modeloProjeto;
 }
@@ -457,7 +706,7 @@ async function configuracaoDaA1() {
 async function gerar3mf() {
   if (!estado.resultado || !dadosValem()) throw new Error('Gere o relevo desta área primeiro.');
   const receita = lerCampos();
-  const res = gerarRelevo(receita, estado.dados, { passo: PASSO_EXPORTAR });
+  const res = await montar(receita, PASSO_EXPORTAR);
   const { gravar3mf } = await import('../base/io/3mf-gravar.js');
   let miniatura = null;
   try {
@@ -606,7 +855,8 @@ async function iniciar() {
   document.querySelectorAll('[data-versao]').forEach((el) => { el.textContent = VERSAO_MAPAS; });
   const guardada = await armazenamento.ler('preferencias', CHAVE_ULTIMO, null).catch(() => null);
   estado.receita = normalizar(guardada || RELEVO_PADRAO);
-  montarSlots();
+  await carregarFilamentosAms(); // os slots 2 e 3 que o Yuri guardou
+  montarAms();
   preencher(estado.receita);
   mostrarLugar();
 
@@ -632,12 +882,15 @@ async function iniciar() {
     const nome = e.target.name;
     if (nome === 'larguraAreaKm') larguraAreaDigitada();
     else if (nome === 'formato' || nome === 'largura' || nome === 'profundidade') { atualizarCampos(); pecaMudou(); }
-    else if (nome === 'exagero' || nome === 'base' || nome === 'nivelAgua' || nome === 'filamento') ajusteMudou();
+    else if (nome === 'superficie') { atualizarCampos(); ajusteMudou(); }
+    else if (nome === 'numFaixas') numFaixasMudou();
+    else if (/^nome-ams-|^cor-ams-/.test(nome)) amsMudou(Number(nome.slice(-1))).catch((erro) => avisar(`Não consegui guardar o filamento: ${erro.message}`, 'erro', 0));
+    else if (['exagero', 'base', 'nivelAgua', 'degraus', 'funduraCor', 'mar'].includes(nome) || /^faixa-|^desde-/.test(nome)) ajusteMudou();
   });
   form.addEventListener('input', (e) => {
     const nome = e.target.name;
     if (nome === 'formato') atualizarCampos();
-    else if ((nome === 'exagero' || nome === 'base' || nome === 'nivelAgua') && e.target.value !== '') ajusteMudou();
+    else if ((['exagero', 'base', 'nivelAgua', 'degraus', 'funduraCor'].includes(nome) || /^desde-/.test(nome)) && e.target.value !== '') ajusteMudou();
   });
   document.querySelectorAll('input[name="vista"]').forEach((el) => el.addEventListener('change', () => { if (el.checked) trocarVista(el.value); }));
   document.addEventListener('click', (e) => {
@@ -648,6 +901,12 @@ async function iniciar() {
     else if (b.dataset.acao === 'oficina') abrirNaOficina();
     else if (b.dataset.acao === 'guardar') guardar().catch((erro) => avisar(`Não consegui guardar: ${erro.message}`, 'erro', 0));
     else if (b.dataset.acao === 'enquadrar' && estado.visualizador) estado.visualizador.enquadrar('iso', { animar: true });
+    else if (b.dataset.acao === 'dividir-faixas') dividirPorIgual();
+    else if (b.dataset.acao === 'editar-ams') {
+      const ed = $('editor-ams');
+      ed.hidden = !ed.hidden;
+      b.setAttribute('aria-expanded', String(!ed.hidden));
+    }
   });
   // as alturas da última área ficam guardadas: o relevo volta sem internet
   const dados = await armazenamento.ler('preferencias', CHAVE_DADOS, null).catch(() => null);
