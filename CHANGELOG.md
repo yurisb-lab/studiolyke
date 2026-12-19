@@ -1,5 +1,35 @@
 # Mudanças
 
+## Mapas v0.0.6 — Etapa M2c: ruas e estradas (19/12/2026)
+
+- **Ruas e estradas do OpenStreetMap** entram na peça, baixadas junto com a água e o verde. **Quantas ruas:** "Auto" (o padrão) escolhe pelo tamanho da área (longe, só as principais; mais perto, também as médias; bem perto, todas), ou escolha **Principais**, **Médias** ou **Todas**. A dica embaixo diz o que entrou e quanto 1 mm da peça vale no chão.
+- **Largura fixa na peça**, para o bico de 0,4 mm conseguir fazer: estradas principais 1,6 mm, médias 1,2 mm, ruas comuns 0,8 mm (nunca menos).
+- Cada uma pode ser **colorida** (rente ao terreno, ou **em alto-relevo** de 0,48 mm = 3 camadas), **no relevo** (alto-relevo de 0,48 mm na cor do terreno, sem troca de filamento; é o padrão do modo Econômico) ou **desligada**. **Ferrovia** e **trilhas** são opção (vêm desligadas); as trilhas só vêm com áreas de até 8 km de largura. Onde se cruzam, a rua passa por cima do rio.
+- **No mapa:** as ruas, a ferrovia, as trilhas e os rios que entraram na peça aparecem desenhados por cima do mapa, na largura que vão ter na peça e na cor do filamento (cinza quando ficam no relevo).
+- "Todas as ruas" numa área grande (mais de 8 km) fica nas médias e avisa: a área grande vem só com as médias, para o download não ficar pesado.
+- Por dentro: `js/mapas/osm.js` baixa as ruas até o nível que vale para o tamanho da área (todas até 8 km, médias até 60 km, só as principais além disso); `js/mapas/camadas.js` escolhe quantas entram e engrossa as linhas com o Clipper2; o alto-relevo sai em `js/mapas/cores.js`; `js/mapas/mapa.js` desenha as linhas sobre o mapa. Os dados guardados da v0.0.5 (sem ruas) são baixados de novo ao gerar. Testes novos em `mapas-ruas.test.mjs` (quanto baixar, leitura, automático pela escala, Maranguape no econômico com só as principais em alto-relevo, médias e "todas" com aviso, coloridas rentes e altas, ferrovia e trilhas) e no navegador (automático, Médias, Todas com aviso, alto-relevo, linhas no mapa na largura certa, ruas desligadas).
+
+## Mapas v0.0.5 — Etapa M2b: água e áreas verdes do OpenStreetMap (19/12/2026)
+
+- **Açudes, lagoas, rios e áreas verdes** (parques, matas) vêm do **OpenStreetMap** quando você toca em "Gerar relevo" (pelo Overpass, grátis e sem chave; se o primeiro servidor não responder, tenta outro). Ficam **guardados com a área**: o relevo abre igual sem internet, e os guardados levam junto. "Baixar de novo do OpenStreetMap" atualiza.
+- **Modo das cores**, um atalho: **Uma cor** (nenhuma troca: mar, rios e açudes marcados no relevo), **Econômico** (o padrão: mar, açudes e faixas de altura coloridos, rios marcados no relevo) e **Detalhado** (tudo colorido, com as áreas verdes). Mudar qualquer camada à mão deixa o modo "personalizado".
+- **Cada camada** pode ser **colorida**, **no relevo** (na cor do terreno) ou **desligada**, com o filamento dela. Colorida = uma capa de 0,6 mm que segue o terreno, cortada do corpo (incrustação; nos degraus, só no topo de cada degrau). No relevo = o rio vira um sulco de 0,6 mm e o açude um rebaixo. A lista mostra quanto de cada coisa a área tem.
+- **Filtro do bico:** o que fica mais fino que 0,8 mm na peça some (a poça vira nada, o rio fica com largura fixa de 1,2 mm). Riachos e canais (0,8 mm) só entram com a área de perto (até 25 m de chão por mm de peça). Onde duas camadas se cruzam, a de cima ganha (rio por cima do açude, açude por cima do verde).
+- **"© OpenStreetMap" gravado no fundo** da peça (letras espelhadas de 0,36 mm, que se leem com a peça virada), ligado por padrão quando a peça usa os dados. Em peças pequenas as letras diminuem; se não couber, avisa.
+- O resumo das cores diz o que entrou na peça ("açudes e lagoas coloridos, rios e riachos no relevo") e o crédito do OpenStreetMap aparece também no rodapé.
+- Por dentro: `js/mapas/osm.js` (consulta, leitura da resposta, multipolígonos juntados pelas pontas), `js/mapas/camadas.js` (áreas e linhas em mm na peça, com o Clipper2) e as capas e sulcos em `js/mapas/cores.js` (o corpo em degraus agora também é cortado em faixas por planos). Testes novos em `mapas-osm.test.mjs` (consulta, leitura, servidor reserva, modos, açude com ilha, poça filtrada, partes fechadas, sulco com o volume certo, crédito no fundo; peça de 252 mm com água e rio em ~7 s) e no navegador (Overpass de mentira: econômico, uma cor, detalhado, personalizado, 3MF e sem internet).
+
+## Mapas v0.0.4 — Etapa M2a: cores por altura, mar e degraus (19/12/2026)
+
+- **Terreno por altura:** escolha 1 a 4 cores. Cada faixa tem o filamento dela e a altura (em metros) em que começa; "Dividir as alturas por igual" reparte do ponto mais baixo ao mais alto. O morro continua liso: só a cor muda naquela altura.
+- **Mar e lagos:** o que fica abaixo do nível da água ganha uma capa colorida (padrão 0,6 mm, ajustável), o resto do corpo só fica rebaixado embaixo dela. Se o mar e a faixa de baixo tiverem o mesmo filamento, vira uma parte só.
+- **Superfície em degraus** (opção, para comparar na impressão): o relevo vira curvas de nível empilhadas, como uma maquete. A altura de cada degrau é sempre um número inteiro de camadas de 0,16 mm, os detalhes mais finos que o bico somem e cada degrau fica dentro do de baixo (nada no ar, sem suporte). Cada degrau sai de uma cor só.
+- **Estimativa de trocas de filamento**, tempo e purga, com a legenda das partes. É conta por alto (1 min e 0,3 g por troca); o número certo aparece no Bambu Studio depois de fatiar.
+- Cada cor sai como **parte separada** do mesmo objeto no 3MF, fechada e com o filamento dela. O 3MF dos Mapas sai com **"purgar no enchimento"** ligado (a purga vai para dentro da peça).
+- **Filamentos do AMS:** "Mudar os filamentos 2 e 3" deixa dar nome e cor aos slots 2 e 3 (o 1 é sempre o preto e o 4 o branco). Fica guardado no aparelho e vale também para o Balcão.
+- A peça agora é montada **em segundo plano** (Web Worker): a página não trava, nem no PC de 4 GB. As cores usam o manifold-3d (já usado pela Oficina), baixado só na primeira vez que se pede cor ou degraus.
+- Por dentro: `js/mapas/cores.js` (faixas, mar, degraus, estimativa), `js/mapas/trabalhador.js` (o worker) e `js/base/filamentos-ams.js` (os slots do AMS, comuns aos apps). Receitas guardadas da v0.0.3 (uma cor) abrem igual. Testes novos em `mapas-cores.test.mjs` (partes fechadas, volume igual com e sem cores, cortes na altura certa, degraus em camadas inteiras e sem nada no ar, estimativa; peça de 252 mm em 3 faixas e mar em ~5 s) e no navegador (3 faixas, mar, 3MF com 4 partes, degraus, slot 3 trocado para verde).
+
 ## Mapas v0.0.3 — Etapa M1c: exportar, contorno do município e guardados (19/12/2026)
 
 - **Exportar 3MF** pronto para a A1: a peça vai com a malha completa (pontos a cada 0,5 mm, mais fino que o bico), fechada, **já na placa** e no filamento escolhido. Atalho Ctrl+E no computador.

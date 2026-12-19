@@ -19,7 +19,8 @@ import { criarMalha } from '../base/malha.js';
 import { estimarGramas } from '../base/pecas.js';
 import { alturaEm } from './terreno.js';
 import { contornoEmMm } from './geo.js';
-import { normalizar, SLOTS, PASSO_EXPORTAR } from './padroes.js';
+import { normalizar, PASSO_EXPORTAR } from './padroes.js';
+import { filamentosDaMalha, SLOTS_AMS } from '../base/filamentos-ams.js';
 
 const IDENTIDADE = null;
 
@@ -104,9 +105,10 @@ function lista(tipo, inicial) {
 /**
  * Monta o relevo: { malha, medidas, avisos, info }.
  * receita: a do app (padroes.js); dados: a grade de alturas (terreno.js).
- * opcoes.passo: mm entre os pontos da malha; opcoes.poligono: contorno do município (mm).
+ * opcoes.passo: mm entre os pontos da malha; opcoes.poligono: contorno do município (mm);
+ * opcoes.filamentos: os slots do AMS ({ cor }) que vão no 3MF.
  */
-export function gerarRelevo(receita, dados, { passo = PASSO_EXPORTAR, poligono = null } = {}) {
+export function gerarRelevo(receita, dados, { passo = PASSO_EXPORTAR, poligono = null, filamentos = SLOTS_AMS } = {}) {
   let r = normalizar(receita);
   if (!dados || !dados.alturas || !dados.area) throw new ErroRelevo('Ainda não há alturas desta área.');
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -349,12 +351,12 @@ export function gerarRelevo(receita, dados, { passo = PASSO_EXPORTAR, poligono =
     posicoes,
     indices,
     objetos: [{
-      nome, primeiroTriangulo: 0, numTriangulos: indices.length / 3, extrusora: r.filamento, matriz: IDENTIDADE, imprimivel: true, config: [],
-      partes: [{ nome: 'Relevo', subtipo: 'normal_part', primeiroTriangulo: 0, numTriangulos: indices.length / 3, matriz: IDENTIDADE, extrusora: r.filamento, config: [] }],
+      nome, primeiroTriangulo: 0, numTriangulos: indices.length / 3, extrusora: r.faixas[0].filamento, matriz: IDENTIDADE, imprimivel: true, config: [],
+      partes: [{ nome: 'Relevo', subtipo: 'normal_part', primeiroTriangulo: 0, numTriangulos: indices.length / 3, matriz: IDENTIDADE, extrusora: r.faixas[0].filamento, config: [] }],
     }],
   });
   malha.nome = nome;
-  malha.filamentos = SLOTS.map((s) => ({ cor: s.cor, tipo: 'PLA', perfil: '', marca: '', novo: true, definido: true }));
+  malha.filamentos = filamentosDaMalha(filamentos);
   const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   return {
     malha,
@@ -367,6 +369,8 @@ export function gerarRelevo(receita, dados, { passo = PASSO_EXPORTAR, poligono =
       volume, gramas: estimarGramas(volume, areaSup),
     },
     avisos,
+    // para as cores (M2a): z (mm) de uma altitude a (m) = base + (max(a, nivel) − ref) × escalaZ
+    alturas: { base: r.base, ref, escalaZ: escala, nivel: r.nivelAgua, min: dados.min, max: dados.max },
     info: { triangulos: indices.length / 3, celulas, triangulosTopo: nTopo, aneis: aneisTopo.length, passo, ms: t1 - t0 },
   };
 }

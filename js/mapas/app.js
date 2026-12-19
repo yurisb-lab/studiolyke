@@ -3,6 +3,11 @@
 // redonda, tamanho da área e da peça); M1b gerar o relevo (baixar as alturas, montar a
 // peça fechada, exagero, base e nível da água, prévia 3D); M1c exportar o 3MF, abrir na
 // Oficina, formato "contorno do município", cor e guardados.
+// Bloco M2: M2a cores por altura, mar e lagos, superfície em degraus e a estimativa de
+// trocas de filamento; a montagem roda num Web Worker (trabalhador.js). M2b água e verde
+// do OpenStreetMap (osm.js, camadas.js), os modos Uma cor / Econômico / Detalhado e o
+// crédito gravado no fundo. M2c ruas e estradas, ferrovia e trilhas (quantas ruas, largura
+// fixa, rentes ou em alto-relevo) e as linhas escolhidas desenhadas sobre o mapa.
 // O mapa abre leve: o 3D (three.js) só carrega quando o primeiro relevo é gerado.
 
 import { VERSAO_MAPAS, CDN } from '../config.js';
@@ -11,12 +16,19 @@ import { iniciarTema } from '../base/tema.js';
 import { avisar } from '../base/ui/paineis.js';
 import { criarMapa } from './mapa.js';
 import { buscarLugar } from './busca.js';
-import { textoDistancia, areaNoMundo, poligonosDe, geojsonDe } from './geo.js';
-import { RELEVO_PADRAO, normalizar, proporcaoDe, medidasDaPeca, SLOTS, CELULAS_TELA, CELULAS_TELA_LEVE, PASSO_EXPORTAR } from './padroes.js';
+import { textoDistancia, areaNoMundo, poligonosDe, geojsonDe, doMundo } from './geo.js';
+import {
+  RELEVO_PADRAO, normalizar, proporcaoDe, medidasDaPeca, SLOTS, CELULAS_TELA, CELULAS_TELA_LEVE, PASSO_EXPORTAR,
+  FILAMENTOS_DAS_FAIXAS, TROCA, CAMADAS, ORDEM_CAMADAS, MODOS_CAMADA, aplicarModo, LARGURAS_RUAS,
+} from './padroes.js';
+import { largurasDasRuas, largurasDosRios } from './camadas.js';
+import { baixarOsm, osmValido, contarOsm } from './osm.js';
+import { carregarFilamentosAms, mudarFilamentoAms, corClara } from '../base/filamentos-ams.js';
+import { dividirFaixas, temMar } from './cores.js';
 import { guardarNaCaixa, endereco } from '../base/caixa-entrada.js';
 import { baixar, nomeSeguro } from '../base/ui/baixar.js';
 import { baixarRelevo } from './terreno.js';
-import { gerarRelevo, ErroRelevo } from './relevo.js';
+import { ErroRelevo } from './relevo.js';
 import { medirCapacidade, perfilEmUso } from '../base/capacidade.js';
 import { caixaDaMalha } from '../base/malha.js';
 import { aparenciaDasPartes, faixasDasPartes } from '../base/projeto.js';
@@ -50,6 +62,8 @@ const estado = {
   ocupado: false, // exportando ou mandando para a Oficina
   guardados: [],
   ultimaExportacao: null,
+  // M2b
+  baixandoOsm: false,
 };
 
 // para os testes no navegador
@@ -73,26 +87,43 @@ function preencher(r) {
   f.elements.largura.value = String(r.largura);
   f.elements.profundidade.value = String(r.profundidade);
   f.elements.larguraAreaKm.value = String(Math.round(r.larguraArea / 100) / 10);
-  for (const k of ['exagero', 'base', 'nivelAgua']) f.elements[k].value = String(r[k]);
-  const el = f.querySelector(`input[name="formato"][value="${r.formato}"]`);
-  if (el) el.checked = true;
-  const fil = f.querySelector(`input[name="filamento"][value="${r.filamento}"]`);
-  if (fil) fil.checked = true;
+  for (const k of ['exagero', 'base', 'nivelAgua', 'degraus', 'funduraCor']) f.elements[k].value = String(r[k]);
+  marcar('formato', r.formato);
+  marcarModo(r.modoCores);
+  montarCamadas(r);
+  f.elements.credito.checked = r.credito;
+  marcar('densidadeRuas', r.densidadeRuas);
+  f.elements.ruasAltas.checked = r.ruasAltas;
+  marcar('superficie', r.superficie);
+  marcar('numFaixas', r.faixas.length);
+  marcar('mar', r.mar);
+  montarFaixas(r.faixas);
   atualizarCampos();
 }
+
+/** Marca o botão de rádio "nome" com o valor. */
+function marcar(nome, valor) {
+  const el = $('form-relevo').querySelector(`input[name="${nome}"][value="${valor}"]`);
+  if (el) el.checked = true;
+}
+const marcado = (nome) => ($('form-relevo').querySelector(`input[name="${nome}"]:checked`) || {}).value;
 
 /** Lê os campos da peça (a área vem do mapa). */
 function lerCampos() {
   const f = $('form-relevo');
   const r = { ...estado.receita };
-  for (const k of ['largura', 'profundidade', 'exagero', 'base', 'nivelAgua']) {
+  for (const k of ['largura', 'profundidade', 'exagero', 'base', 'nivelAgua', 'degraus', 'funduraCor']) {
     const v = f.elements[k].value;
     if (v !== '' && Number.isFinite(Number(v))) r[k] = Number(v);
   }
-  const marcado = f.querySelector('input[name="formato"]:checked');
-  if (marcado) r.formato = marcado.value;
-  const fil = f.querySelector('input[name="filamento"]:checked');
-  if (fil) r.filamento = Number(fil.value);
+  r.formato = marcado('formato') || r.formato;
+  r.superficie = marcado('superficie') || r.superficie;
+  r.mar = Number(marcado('mar') || r.mar);
+  r.faixas = lerFaixas();
+  r.camadas = lerCamadas();
+  r.credito = f.elements.credito.checked;
+  r.densidadeRuas = marcado('densidadeRuas') || r.densidadeRuas;
+  r.ruasAltas = f.elements.ruasAltas.checked;
   return normalizar(r);
 }
 
@@ -110,11 +141,33 @@ function atualizarCampos() {
     ? `A peça tem o contorno de ${m.nome}. A área é o município inteiro (o mapa fica parado).`
     : m ? '' : 'Contorno: busque uma cidade (ex.: "Maranguape") e a peça sai no formato do município.';
   f.elements.larguraAreaKm.disabled = formato === 'municipio';
+  const degraus = marcado('superficie') === 'degraus';
+  $('linha-degraus').hidden = !degraus;
+  mostrarDicaSuperficie();
 }
 
-/** Os botões de filamento (slots do AMS). */
-function montarSlots() {
-  const caixa = $('slots-cor');
+/** Dica da superfície (com a altura de cada degrau, depois de gerar). */
+function mostrarDicaSuperficie() {
+  const res = estado.resultado;
+  if (marcado('superficie') !== 'degraus') { $('dica-superficie').textContent = 'Liso: o morro natural, como ele é.'; return; }
+  let txt = 'Curvas de nível empilhadas, como uma maquete. Cada degrau sai de uma cor só.';
+  const passo = res && res.receita.superficie === 'degraus' && res.medidas.passoDegrau;
+  if (passo && res.alturas) txt += ` Cada degrau: ${fmt(passo, 2)} mm na peça, uns ${fmt(passo / res.alturas.escalaZ, 0)} m no chão.`;
+  $('dica-superficie').textContent = txt;
+}
+
+/** Uma bolinha com a cor do filamento e o número. */
+function bolinha(slot) {
+  const b = document.createElement('span');
+  b.className = 'bolinha';
+  b.style.background = slot.cor;
+  b.style.color = corClara(slot.cor) ? '#15171a' : '#ffffff';
+  b.textContent = String(slot.n);
+  return b;
+}
+
+/** Os botões de filamento (slots do AMS) dentro da caixa, com o nome do grupo de rádio. */
+function montarSlots(caixa, nome, valor) {
   caixa.replaceChildren();
   for (const s of SLOTS) {
     const l = document.createElement('label');
@@ -122,17 +175,325 @@ function montarSlots() {
     l.title = `Filamento ${s.n}: ${s.nome}`;
     const r = document.createElement('input');
     r.type = 'radio';
-    r.name = 'filamento';
+    r.name = nome;
     r.value = String(s.n);
+    r.checked = s.n === Number(valor);
     r.setAttribute('aria-label', `Filamento ${s.n}, ${s.nome}`);
-    const b = document.createElement('span');
-    b.className = 'bolinha';
-    b.style.background = s.cor;
-    const n = parseInt(s.cor.slice(1), 16);
-    b.style.color = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150 ? '#15171a' : '#ffffff';
-    b.textContent = String(s.n);
-    l.append(r, b);
+    l.append(r, bolinha(s));
     caixa.append(l);
+  }
+}
+
+/** Os quatro filamentos do AMS (lista no topo da seção Cores) e o editor dos slots 2 e 3. */
+function montarAms() {
+  const caixa = $('ams');
+  caixa.replaceChildren();
+  for (const s of SLOTS) {
+    const d = document.createElement('div');
+    d.className = 'item-ams';
+    const n = document.createElement('span');
+    n.textContent = s.nome;
+    d.append(bolinha(s), n);
+    caixa.append(d);
+  }
+  const f = $('form-relevo');
+  for (const n of [2, 3]) {
+    if (document.activeElement !== f.elements[`nome-ams-${n}`]) f.elements[`nome-ams-${n}`].value = SLOTS[n - 1].nome;
+    f.elements[`cor-ams-${n}`].value = SLOTS[n - 1].cor.toLowerCase();
+  }
+  montarSlots($('slots-mar'), 'mar', estado.receita.mar);
+}
+
+/** As faixas de altura (de cima para baixo na tela): filamento e altura em que começa. */
+function montarFaixas(faixas) {
+  const ol = $('faixas');
+  ol.replaceChildren();
+  const n = faixas.length;
+  for (let i = n - 1; i >= 0; i--) {
+    const li = document.createElement('li');
+    li.className = 'faixa';
+    li.dataset.faixa = String(i);
+    const rot = document.createElement('div');
+    rot.className = 'rotulo-faixa';
+    const t = document.createElement('strong');
+    if (n === 1) {
+      t.textContent = 'Terreno';
+      rot.append(t);
+    } else if (i === 0) {
+      t.textContent = 'Embaixo';
+      rot.append(t, ' do ponto mais baixo');
+    } else {
+      t.textContent = i === n - 1 ? 'Em cima' : 'No meio';
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.name = `desde-${i}`;
+      inp.step = '10';
+      inp.inputMode = 'numeric';
+      inp.value = String(faixas[i].desde);
+      inp.setAttribute('aria-label', `Faixa ${i + 1}: começa em metros`);
+      rot.append(t, ' a partir de ', inp, ' m');
+    }
+    const caixa = document.createElement('div');
+    caixa.className = 'slots';
+    caixa.setAttribute('role', 'radiogroup');
+    caixa.setAttribute('aria-label', `Filamento da faixa ${i + 1}`);
+    montarSlots(caixa, `faixa-${i}`, faixas[i].filamento);
+    li.append(rot, caixa);
+    ol.append(li);
+  }
+  $('botao-dividir').hidden = n === 1;
+}
+
+/** Lê as faixas da tela (de baixo para cima). */
+function lerFaixas() {
+  const f = $('form-relevo');
+  const n = Number(marcado('numFaixas') || 1);
+  const faixas = [];
+  for (let i = 0; i < n; i++) {
+    const fil = Number(marcado(`faixa-${i}`) || FILAMENTOS_DAS_FAIXAS[n][i]);
+    const campo = f.elements[`desde-${i}`];
+    const desde = campo && campo.value !== '' ? Number(campo.value) : (estado.receita.faixas[i] || {}).desde;
+    faixas.push(i ? { filamento: fil, desde: Number.isFinite(desde) ? desde : 0 } : { filamento: fil });
+  }
+  return faixas;
+}
+
+/** Alturas divididas por igual (com as alturas da área, ou de 0 a 1.000 m sem elas). */
+function faixasPorIgual(n, filamentos) {
+  const r = estado.receita;
+  const desde = dividirFaixas(n, estado.dados && dadosValem() ? estado.dados : { min: 0, max: 1000 }, r.nivelAgua);
+  return filamentos.map((filamento, i) => (i ? { filamento, desde: desde[i - 1] } : { filamento }));
+}
+
+/** O Yuri escolheu quantas faixas: cores de partida e alturas divididas por igual. */
+function numFaixasMudou() {
+  const n = Number(marcado('numFaixas') || 1);
+  montarFaixas(faixasPorIgual(n, FILAMENTOS_DAS_FAIXAS[n]));
+  ajusteMudou();
+}
+
+function dividirPorIgual() {
+  const atuais = lerFaixas();
+  montarFaixas(faixasPorIgual(atuais.length, atuais.map((f) => f.filamento)));
+  ajusteMudou();
+}
+
+/** O Yuri mudou o nome ou a cor de um filamento do AMS. */
+async function amsMudou(n) {
+  const f = $('form-relevo');
+  await mudarFilamentoAms(n, { nome: f.elements[`nome-ams-${n}`].value, cor: f.elements[`cor-ams-${n}`].value });
+  const faixas = lerFaixas();
+  const camadas = lerCamadas();
+  montarAms();
+  montarFaixas(faixas);
+  montarCamadas({ ...estado.receita, camadas });
+  if (dadosValem()) pedirPrevia();
+}
+
+// --- modos e camadas do OpenStreetMap (M2b) ---------------------------------------
+
+const DICAS_MODO = {
+  uma: 'Tudo na cor do terreno: nenhuma troca de filamento. Mar, rios e açudes ficam marcados no relevo.',
+  economico: 'Mar, açudes e faixas de altura coloridos; rios marcados no relevo (um sulco). Poucas trocas.',
+  detalhado: 'Tudo colorido: rios, açudes e áreas verdes. Mais trocas de filamento.',
+  personalizado: 'Personalizado: você mudou as cores ou as camadas. Toque num modo para voltar a ele.',
+};
+const NOMES_CONTA = {
+  agua: ['açude ou lagoa', 'açudes e lagoas'], rios: ['rio', 'rios'], verde: ['área verde', 'áreas verdes'],
+  ruas: ['rua', 'ruas'], ferrovia: ['trecho', 'trechos'], trilhas: ['trilha', 'trilhas'],
+};
+const COLORIDO = { ruas: 'coloridas', ferrovia: 'colorida', trilhas: 'coloridas', rios: 'coloridos', agua: 'coloridos', verde: 'coloridos' };
+const NOMES_DENSIDADE = { auto: 'Auto', principais: 'Principais', medias: 'Médias', todas: 'Todas' };
+const DESCRICAO_NIVEL = { principais: 'só as principais', medias: 'principais e médias', todas: 'todas as ruas' };
+
+function marcarModo(modo) {
+  $('form-relevo').querySelectorAll('input[name="modoCores"]').forEach((el) => { el.checked = el.value === modo; });
+  $('dica-modo').textContent = DICAS_MODO[modo] || '';
+}
+
+/** As camadas do OpenStreetMap: colorida / no relevo / desligada e o filamento de cada uma. */
+function montarCamadas(r) {
+  const ul = $('camadas');
+  ul.replaceChildren();
+  for (const k of ORDEM_CAMADAS) {
+    const c = r.camadas[k];
+    const li = document.createElement('li');
+    li.className = 'camada';
+    li.dataset.camada = k;
+    const rot = document.createElement('div');
+    rot.className = 'rotulo-camada';
+    const t = document.createElement('strong');
+    t.textContent = CAMADAS[k].nome;
+    const conta = document.createElement('small');
+    conta.id = `conta-${k}`;
+    rot.append(t, conta);
+    const seg = document.createElement('div');
+    seg.className = 'segmentos';
+    seg.setAttribute('role', 'radiogroup');
+    seg.setAttribute('aria-label', CAMADAS[k].nome);
+    for (const modo of CAMADAS[k].modos) {
+      const l = document.createElement('label');
+      l.className = 'segmento';
+      const inp = document.createElement('input');
+      inp.type = 'radio';
+      inp.name = `camada-${k}`;
+      inp.value = modo;
+      inp.checked = c.modo === modo;
+      const sp = document.createElement('span');
+      sp.textContent = MODOS_CAMADA[modo];
+      l.append(inp, sp);
+      seg.append(l);
+    }
+    const slots = document.createElement('div');
+    slots.className = 'slots';
+    slots.setAttribute('role', 'radiogroup');
+    slots.setAttribute('aria-label', `Filamento de ${CAMADAS[k].nome.toLowerCase()}`);
+    montarSlots(slots, `fil-${k}`, c.filamento);
+    slots.hidden = c.modo !== 'cor';
+    li.append(rot, seg, slots);
+    if (k === 'ruas') li.append(extrasDasRuas(r));
+    ul.append(li);
+  }
+  mostrarDicaRuas(null, r);
+  mostrarContasOsm();
+}
+
+/** Na camada das ruas: quantas (automático pela escala) e "em alto-relevo" (quando coloridas). */
+function extrasDasRuas(r) {
+  const caixa = document.createElement('div');
+  caixa.className = 'extras-ruas';
+  caixa.id = 'extras-ruas';
+  caixa.hidden = r.camadas.ruas.modo === 'nao';
+  const rot = document.createElement('div');
+  rot.className = 'linha-rotulo';
+  rot.textContent = 'Quantas ruas';
+  const seg = document.createElement('div');
+  seg.className = 'segmentos';
+  seg.setAttribute('role', 'radiogroup');
+  seg.setAttribute('aria-label', 'Quantas ruas');
+  for (const d of Object.keys(NOMES_DENSIDADE)) {
+    const l = document.createElement('label');
+    l.className = 'segmento';
+    const inp = document.createElement('input');
+    inp.type = 'radio';
+    inp.name = 'densidadeRuas';
+    inp.value = d;
+    inp.checked = r.densidadeRuas === d;
+    const sp = document.createElement('span');
+    sp.textContent = NOMES_DENSIDADE[d];
+    l.append(inp, sp);
+    seg.append(l);
+  }
+  const dica = document.createElement('p');
+  dica.className = 'dica';
+  dica.id = 'dica-ruas';
+  const alta = document.createElement('label');
+  alta.className = 'linha-check';
+  alta.id = 'linha-ruas-altas';
+  alta.hidden = r.camadas.ruas.modo !== 'cor';
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.name = 'ruasAltas';
+  cb.checked = r.ruasAltas;
+  const sp = document.createElement('span');
+  sp.textContent = 'Coloridas em alto-relevo (0,48 mm acima do terreno: 3 camadas)';
+  alta.append(cb, sp);
+  caixa.append(rot, seg, alta, dica);
+  return caixa;
+}
+
+/** A dica das ruas: o que o automático escolheu e por quê. */
+function mostrarDicaRuas(res, r = estado.receita) {
+  const el = $('dica-ruas');
+  if (!el) return;
+  const [W] = medidasDaPeca(r);
+  const escala = r.larguraArea / W;
+  let txt = `Larguras fixas na peça: principais 1,6 mm, médias 1,2 mm, ruas comuns 0,8 mm (1 mm = ${textoDistancia(escala)} no chão).`;
+  if (res && res.nivelRuas) txt = `Na peça: ${DESCRICAO_NIVEL[res.nivelRuas]}${r.densidadeRuas === 'auto' ? ' (automático, pelo tamanho da área)' : ''}. ${txt}`;
+  el.textContent = txt;
+}
+
+function lerCamadas() {
+  const camadas = {};
+  for (const k of ORDEM_CAMADAS) {
+    camadas[k] = {
+      modo: marcado(`camada-${k}`) || estado.receita.camadas[k].modo,
+      filamento: Number(marcado(`fil-${k}`) || estado.receita.camadas[k].filamento),
+    };
+  }
+  return camadas;
+}
+
+/** Quantas coisas de cada camada a área tem no OpenStreetMap (e o estado do download). */
+function mostrarContasOsm() {
+  const d = estado.dados && dadosValem() ? estado.dados : null;
+  const osm = d && osmValido(d.osm) ? d.osm : null;
+  const n = contarOsm(osm);
+  for (const k of ORDEM_CAMADAS) {
+    const el = $(`conta-${k}`);
+    if (!el) continue;
+    const q = n ? n[k] : null;
+    el.textContent = q === null ? '' : q === 0 ? 'nada nesta área' : `${fmt(q, 0)} ${NOMES_CONTA[k][q === 1 ? 0 : 1]}`;
+  }
+  const dica = $('dica-osm');
+  if (estado.baixandoOsm) dica.textContent = 'Baixando a água, o verde e as ruas do OpenStreetMap…';
+  else if (osm) dica.textContent = 'Dados © colaboradores do OpenStreetMap (ODbL). Guardados com a área: abrem sem internet.';
+  else if (d) dica.innerHTML = 'Esta área ainda não tem a água, o verde e as ruas. Toque em <strong>Gerar relevo</strong> para baixar do OpenStreetMap.';
+  else dica.innerHTML = 'A água, o verde e as ruas vêm do OpenStreetMap quando você toca em <strong>Gerar relevo</strong>.';
+  $('botao-baixar-osm').hidden = !osm || estado.baixandoOsm;
+}
+
+/** Alguma camada do OpenStreetMap está ligada? (só então vale baixar) */
+const querOsm = (r) => ORDEM_CAMADAS.some((k) => r.camadas[k].modo !== 'nao');
+
+/** O Yuri tocou num modo (Uma cor, Econômico, Detalhado). */
+function modoMudou(modo) {
+  estado.receita = aplicarModo(lerCampos(), modo);
+  preencher(estado.receita);
+  gravarReceita();
+  if (dadosValem()) pedirPrevia();
+}
+
+/** Mudou uma camada, o mar ou as faixas à mão: o modo vira "personalizado". */
+function coresMudaram(nome) {
+  const r = lerCampos();
+  // em "uma cor", trocar a cor do terreno leva o mar junto (continua sem trocas)
+  if (r.modoCores === 'uma' && nome === 'faixa-0') { r.mar = r.faixas[0].filamento; marcar('mar', r.mar); }
+  else r.modoCores = 'personalizado';
+  estado.receita = normalizar(r);
+  marcarModo(estado.receita.modoCores);
+  for (const k of ORDEM_CAMADAS) {
+    const slots = document.querySelector(`[data-camada="${k}"] .slots`);
+    if (slots) slots.hidden = estado.receita.camadas[k].modo !== 'cor';
+  }
+  $('extras-ruas').hidden = estado.receita.camadas.ruas.modo === 'nao';
+  $('linha-ruas-altas').hidden = estado.receita.camadas.ruas.modo !== 'cor';
+  gravarReceita();
+  if (dadosValem()) pedirPrevia();
+}
+
+/** Baixa a água, o verde e as ruas da área das alturas (guarda junto com elas). */
+async function baixarAguaEVerde({ avisarErro = true } = {}) {
+  if (!estado.dados || estado.baixandoOsm) return false;
+  const dados = estado.dados;
+  estado.baixandoOsm = true;
+  mostrarContasOsm();
+  ligarBotoes();
+  try {
+    const osm = await baixarOsm(dados.area);
+    if (estado.dados !== dados) return false; // a área mudou enquanto baixava
+    dados.osm = osm;
+    dados.osmEm = Date.now();
+    armazenamento.gravar('preferencias', CHAVE_DADOS, dados).catch((e) => console.warn('Água e verde não guardados:', e));
+    return true;
+  } catch (e) {
+    console.warn('OpenStreetMap não baixado:', e);
+    if (avisarErro) avisar(`Não consegui baixar a água, o verde e as ruas: ${e.message}. O relevo sai sem eles; toque em Gerar relevo para tentar de novo.`, 'aviso', 9000);
+    return false;
+  } finally {
+    estado.baixandoOsm = false;
+    mostrarContasOsm();
+    ligarBotoes();
   }
 }
 
@@ -172,6 +533,8 @@ function areaMudou(area) {
   mostrarMedidas(area);
   gravarReceita();
   mostrarAvisoArea();
+  mostrarContasOsm();
+  if (!dadosValem() && estado.mapa.mostrarLinhas) estado.mapa.mostrarLinhas(null);
 }
 
 /** Mudou o formato ou o tamanho da peça. */
@@ -295,12 +658,13 @@ function escolherResultado(i) {
 
 function ligarBotoes() {
   document.querySelectorAll('[data-acao="gerar"]').forEach((b) => {
-    b.disabled = estado.baixando || estado.ocupado;
+    b.disabled = estado.baixando || estado.ocupado || estado.baixandoOsm;
     const curto = b.dataset.curto;
     const [feitos, total] = estado.progresso || [0, 0];
-    b.querySelector('span').textContent = estado.baixando ? (curto ? `${feitos} / ${total}` : `Baixando… ${feitos} de ${total}`) : (curto || 'Gerar relevo');
+    b.querySelector('span').textContent = estado.baixando ? (curto ? `${feitos} / ${total}` : `Baixando… ${feitos} de ${total}`)
+      : estado.baixandoOsm ? (curto ? 'Água…' : 'Baixando a água…') : (curto || 'Gerar relevo');
   });
-  const pronto = !!estado.resultado && dadosValem() && !estado.ocupado && !estado.baixando;
+  const pronto = !!estado.resultado && dadosValem() && !estado.ocupado && !estado.baixando && !estado.baixandoOsm;
   document.querySelectorAll('[data-acao="exportar"], [data-acao="oficina"]').forEach((b) => { b.disabled = !pronto; });
   // o botão azul é o próximo passo: gerar antes, exportar depois
   document.querySelectorAll('[data-acao="gerar"]:not(.botao-gerar)').forEach((b) => b.classList.toggle('principal', !pronto));
@@ -349,6 +713,7 @@ async function gerar() {
       dados.lugar = r.lugar;
       estado.dados = dados;
       armazenamento.gravar('preferencias', CHAVE_DADOS, dados).catch((e) => console.warn('Alturas não guardadas:', e));
+      mostrarContasOsm();
     } catch (e) {
       console.warn('Relevo não baixado:', e);
       avisar(`Não consegui baixar o relevo: ${e.message}`, 'erro', 0);
@@ -361,9 +726,70 @@ async function gerar() {
       ligarBotoes();
     }
   }
+  // M2b: a água e o verde da área (uma vez; ficam guardados com as alturas)
+  if (dadosValem() && querOsm(lerCampos()) && !osmValido(estado.dados.osm)) await baixarAguaEVerde();
   await pedirPrevia(true);
   if (estado.resultado) await trocarVista('relevo');
 }
+
+// --- montagem no worker (M2a) -------------------------------------------------------
+
+let trabalhador = null; // o Worker, ou false se este navegador não tiver
+let chaveNoTrabalhador = null; // a área cujas alturas o worker já tem
+const pedidosAbertos = new Map();
+let proximoPedido = 1;
+
+function obterTrabalhador() {
+  if (trabalhador === null) {
+    try {
+      trabalhador = new Worker(new URL('./trabalhador.js', import.meta.url), { type: 'module' });
+      trabalhador.onmessage = (e) => {
+        const m = e.data;
+        const p = pedidosAbertos.get(m.id);
+        if (!p) return;
+        pedidosAbertos.delete(m.id);
+        if (m.ok) p.resolver(m.res);
+        else p.rejeitar(m.relevo ? new ErroRelevo(m.erro) : new Error(m.erro));
+      };
+      trabalhador.onerror = (e) => {
+        console.warn('O worker dos Mapas parou:', e.message || e);
+        for (const p of pedidosAbertos.values()) p.rejeitar(new Error('A montagem parou no meio. Tente de novo.'));
+        pedidosAbertos.clear();
+        trabalhador.terminate();
+        trabalhador = null;
+        chaveNoTrabalhador = null;
+      };
+    } catch (e) {
+      console.warn('Sem Web Worker: o relevo é montado na própria página.', e);
+      trabalhador = false;
+    }
+  }
+  return trabalhador;
+}
+
+const filamentosAtuais = () => SLOTS.map(({ n, nome, cor }) => ({ n, nome, cor }));
+
+/** Monta o relevo com as cores (no worker; sem worker, aqui mesmo). */
+async function montar(receita, passo) {
+  const w = obterTrabalhador();
+  if (!w) {
+    const cores = await import('./cores.js');
+    const { fonte } = await cores.prepararMontagem(receita, estado.dados);
+    return cores.montarRelevo(receita, estado.dados, { passo, filamentos: filamentosAtuais(), fonte });
+  }
+  const chave = `${estado.dados.chave}|${estado.dados.osmEm || 0}`; // a água e o verde chegam depois das alturas
+  if (chaveNoTrabalhador !== chave) {
+    w.postMessage({ tipo: 'dados', dados: estado.dados });
+    chaveNoTrabalhador = chave;
+  }
+  return new Promise((resolver, rejeitar) => {
+    const id = proximoPedido++;
+    pedidosAbertos.set(id, { resolver, rejeitar });
+    w.postMessage({ tipo: 'montar', id, receita, passo, filamentos: filamentosAtuais(), chave: estado.dados.chave });
+  });
+}
+
+// --- prévia ---------------------------------------------------------------------
 
 let espera = 0;
 function pedirPrevia(imediato = false) {
@@ -374,13 +800,24 @@ function pedirPrevia(imediato = false) {
   return null;
 }
 
-async function refazer() {
-  const pedido = ++estado.pedido;
-  try {
-    await refazerAgora(pedido);
-  } finally {
-    if (pedido === estado.pedido) estado.calculando = false;
-  }
+// Uma prévia de cada vez: o que mudar enquanto uma está sendo montada entra logo depois
+// (sem fila de pedidos velhos no worker).
+let refazendo = null;
+let refazerDeNovo = false;
+function refazer() {
+  if (refazendo) { refazerDeNovo = true; return refazendo; }
+  refazendo = (async () => {
+    try {
+      do {
+        refazerDeNovo = false;
+        await refazerAgora(++estado.pedido);
+      } while (refazerDeNovo);
+    } finally {
+      refazendo = null;
+      estado.calculando = false;
+    }
+  })();
+  return refazendo;
 }
 
 /** Passo da malha da prévia (mm): mais leve que a da exportação. */
@@ -395,13 +832,13 @@ async function refazerAgora(pedido) {
   const receita = lerCampos();
   let res;
   try {
-    res = gerarRelevo(receita, estado.dados, { passo: passoDaTela(receita) });
+    res = await montar(receita, passoDaTela(receita));
   } catch (e) {
     if (!(e instanceof ErroRelevo)) console.error(e);
     mostrarAvisos([], e instanceof ErroRelevo ? e.message : `Não consegui montar o relevo: ${e.message}`);
     return;
   }
-  if (pedido !== estado.pedido) return;
+  if (pedido !== estado.pedido || !dadosValem()) return;
   if (!estado.visualizador) {
     const { Visualizador } = await import('../base/ui/visualizador.js');
     const area3d = $('area-3d');
@@ -424,8 +861,113 @@ async function refazerAgora(pedido) {
   const tam = r.formato === 'circulo' ? `Ø ${fmt(m.largura, 0)} × ${fmt(m.altura)} mm` : `${fmt(m.largura, 0)} × ${fmt(m.profundidade, 0)} × ${fmt(m.altura)} mm`;
   $('medidas-relevo').innerHTML = `<strong>${tam}</strong> · relevo de ${fmt(m.relevo)} mm · uns ${fmt(m.gramas, 0)} g · 1 : ${fmt(Math.round(m.escala * 1000), 0)}`;
   mostrarAvisos(res.avisos);
+  mostrarEstimativa(res);
+  mostrarDicaRuas(res);
+  mostrarLinhasNoMapa(res);
+  mostrarDicaSuperficie();
   ligarBotoes();
   mostrarAvisoArea();
+}
+
+// --- ruas e rios desenhados sobre o mapa --------------------------------------------
+
+const CINZA_RELEVO = '#5b6270';
+let cacheLinhas = { osm: null, latlon: new Map() };
+
+/** Um caminho do OSM (u, v na área) → [[lat, lon]…] (guardado por osm). */
+function latlonDe(item, area) {
+  if (cacheLinhas.osm !== estado.dados.osm) cacheLinhas = { osm: estado.dados.osm, latlon: new Map() };
+  let ll = cacheLinhas.latlon.get(item);
+  if (!ll) {
+    const p = item.p, w = area.x1 - area.x0, h = area.y1 - area.y0;
+    ll = [];
+    for (let i = 0; i < p.length; i += 2) ll.push(doMundo(area.x0 + p[i] * w, area.y0 + p[i + 1] * h));
+    cacheLinhas.latlon.set(item, ll);
+  }
+  return ll;
+}
+
+/**
+ * Desenha sobre o mapa as ruas, a ferrovia, as trilhas e os rios que entraram na peça,
+ * na largura que vão ter (mm × escala), na cor do filamento (coloridas) ou em cinza (no relevo).
+ */
+function mostrarLinhasNoMapa(res) {
+  const mapa = estado.mapa;
+  if (!mapa || !mapa.mostrarLinhas) return 0;
+  const osm = res && dadosValem() && osmValido(estado.dados.osm) ? estado.dados.osm : null;
+  if (!osm) return mapa.mostrarLinhas(null);
+  const r = res.receita;
+  const area = estado.dados.area;
+  const grupos = [];
+  const cor = (k) => (r.camadas[k].modo === 'cor' ? (SLOTS[r.camadas[k].filamento - 1] || SLOTS[0]).cor : CINZA_RELEVO);
+  const juntar = (k, lista, larguras, tracejado = null) => {
+    if (r.camadas[k].modo === 'nao') return;
+    const porMm = new Map();
+    for (const item of lista) {
+      const mm = larguras[item.c];
+      if (!mm) continue;
+      if (!porMm.has(mm)) porMm.set(mm, []);
+      porMm.get(mm).push(latlonDe(item, area));
+    }
+    // as finas primeiro: as largas passam por cima
+    for (const mm of [...porMm.keys()].sort((a, b) => a - b)) grupos.push({ cor: cor(k), mm, tracejado, linhas: porMm.get(mm) });
+  };
+  juntar('rios', osm.rios, largurasDosRios(res.medidas.escala));
+  juntar('trilhas', osm.trilhas, { path: LARGURAS_RUAS.trilhas, track: LARGURAS_RUAS.trilhas }, '4 6');
+  juntar('ferrovia', osm.ferrovia, { rail: LARGURAS_RUAS.ferrovia }, '8 6');
+  if (res.nivelRuas) juntar('ruas', osm.ruas, largurasDasRuas(res.nivelRuas));
+  return mapa.mostrarLinhas(grupos, res.medidas.escala);
+}
+
+/** As partes (cores) e a conta por alto das trocas de filamento. */
+function mostrarEstimativa(res) {
+  const caixa = $('estimativa');
+  const e = res.estimativa;
+  caixa.replaceChildren();
+  if (!e) { caixa.hidden = true; return; }
+  const p = document.createElement('p');
+  p.style.margin = '0';
+  if (!e.trocas) {
+    p.innerHTML = '<strong>Uma cor só:</strong> nenhuma troca de filamento.';
+  } else {
+    const min = Math.max(1, Math.round(e.segundos / 60));
+    p.innerHTML = `<strong>Umas ${fmt(e.trocas, 0)} trocas de filamento</strong> · uns ${min < 60 ? `${min} min` : `${fmt(min / 60, 1)} h`} a mais · até ${fmt(e.gramas, e.gramas < 10 ? 1 : 0)} g de purga`;
+  }
+  caixa.append(p);
+  if (res.partes && res.partes.length > 1) {
+    const ul = document.createElement('ul');
+    ul.className = 'partes';
+    for (const parte of res.partes) {
+      const li = document.createElement('li');
+      const slot = SLOTS[parte.filamento - 1] || SLOTS[0];
+      const nome = document.createElement('span');
+      nome.textContent = `${parte.nome} · ${slot.nome.toLowerCase()}`;
+      li.append(bolinha(slot), nome);
+      ul.append(li);
+    }
+    caixa.append(ul);
+  }
+  // o que do OpenStreetMap entrou na peça
+  const cam = res.camadas || {};
+  const ks = ORDEM_CAMADAS.filter((k) => cam[k]);
+  if (ks.length || res.credito) {
+    const p2 = document.createElement('p');
+    p2.className = 'resumo-osm';
+    const txt = ks.map((k) => `${CAMADAS[k].nome.toLowerCase()} ${cam[k].modo === 'cor' ? COLORIDO[k] : 'no relevo'}`);
+    p2.textContent = `Na peça: ${txt.length ? txt.join(', ') : 'nada do OpenStreetMap'}${res.credito ? ' · "© OpenStreetMap" gravado no fundo' : ''}.`;
+    caixa.append(p2);
+  }
+  if (e.trocas) {
+    const s = document.createElement('small');
+    s.textContent = `Conta por alto (${TROCA.segundos} s e ${fmt(TROCA.gramas, 1)} g por troca). O número certo aparece no Bambu Studio depois de fatiar.`;
+    caixa.append(s);
+  }
+  caixa.hidden = false;
+  // o mar só aparece se algum ponto da área ficar abaixo do nível da água
+  const r = res.receita;
+  $('dica-mar').textContent = temMar(r, estado.dados)
+    ? 'O que fica abaixo do nível da água ganha uma capa desta cor.'
+    : `Nesta área nada fica abaixo do nível da água (${fmt(r.nivelAgua, 0)} m): sem mar. Suba o nível da água para fazer um lago.`;
 }
 
 function mostrarAvisos(avisos, erro = null) {
@@ -448,7 +990,8 @@ async function configuracaoDaA1() {
   if (!modeloProjeto) {
     const resp = await fetch('assets/presets/projeto-a1.json');
     if (!resp.ok) throw new Error('Não achei a configuração da A1.');
-    modeloProjeto = await resp.json();
+    // M2a: a purga da troca de cor vai para o enchimento das peças (joga menos filamento fora)
+    modeloProjeto = { ...(await resp.json()), flush_into_infill: '1' };
   }
   return modeloProjeto;
 }
@@ -457,7 +1000,7 @@ async function configuracaoDaA1() {
 async function gerar3mf() {
   if (!estado.resultado || !dadosValem()) throw new Error('Gere o relevo desta área primeiro.');
   const receita = lerCampos();
-  const res = gerarRelevo(receita, estado.dados, { passo: PASSO_EXPORTAR });
+  const res = await montar(receita, PASSO_EXPORTAR);
   const { gravar3mf } = await import('../base/io/3mf-gravar.js');
   let miniatura = null;
   try {
@@ -581,6 +1124,7 @@ async function abrirGuardado(chave) {
   if (dados && dados.alturas && dados.chave === chaveArea(estado.receita)) {
     estado.dados = dados;
     armazenamento.gravar('preferencias', CHAVE_DADOS, dados).catch(() => {});
+    mostrarContasOsm();
     await pedirPrevia(true);
     await trocarVista('relevo');
   } else {
@@ -606,7 +1150,8 @@ async function iniciar() {
   document.querySelectorAll('[data-versao]').forEach((el) => { el.textContent = VERSAO_MAPAS; });
   const guardada = await armazenamento.ler('preferencias', CHAVE_ULTIMO, null).catch(() => null);
   estado.receita = normalizar(guardada || RELEVO_PADRAO);
-  montarSlots();
+  await carregarFilamentosAms(); // os slots 2 e 3 que o Yuri guardou
+  montarAms();
   preencher(estado.receita);
   mostrarLugar();
 
@@ -632,12 +1177,20 @@ async function iniciar() {
     const nome = e.target.name;
     if (nome === 'larguraAreaKm') larguraAreaDigitada();
     else if (nome === 'formato' || nome === 'largura' || nome === 'profundidade') { atualizarCampos(); pecaMudou(); }
-    else if (nome === 'exagero' || nome === 'base' || nome === 'nivelAgua' || nome === 'filamento') ajusteMudou();
+    else if (nome === 'superficie') { atualizarCampos(); ajusteMudou(); }
+    else if (nome === 'modoCores') modoMudou(e.target.value);
+    else if (nome === 'numFaixas') {
+      estado.receita = { ...estado.receita, modoCores: 'personalizado' };
+      marcarModo('personalizado');
+      numFaixasMudou();
+    } else if (nome === 'mar' || /^faixa-|^camada-|^fil-/.test(nome)) coresMudaram(nome);
+    else if (/^nome-ams-|^cor-ams-/.test(nome)) amsMudou(Number(nome.slice(-1))).catch((erro) => avisar(`Não consegui guardar o filamento: ${erro.message}`, 'erro', 0));
+    else if (['exagero', 'base', 'nivelAgua', 'degraus', 'funduraCor', 'credito', 'densidadeRuas', 'ruasAltas'].includes(nome) || /^desde-/.test(nome)) ajusteMudou();
   });
   form.addEventListener('input', (e) => {
     const nome = e.target.name;
     if (nome === 'formato') atualizarCampos();
-    else if ((nome === 'exagero' || nome === 'base' || nome === 'nivelAgua') && e.target.value !== '') ajusteMudou();
+    else if ((['exagero', 'base', 'nivelAgua', 'degraus', 'funduraCor'].includes(nome) || /^desde-/.test(nome)) && e.target.value !== '') ajusteMudou();
   });
   document.querySelectorAll('input[name="vista"]').forEach((el) => el.addEventListener('change', () => { if (el.checked) trocarVista(el.value); }));
   document.addEventListener('click', (e) => {
@@ -648,10 +1201,18 @@ async function iniciar() {
     else if (b.dataset.acao === 'oficina') abrirNaOficina();
     else if (b.dataset.acao === 'guardar') guardar().catch((erro) => avisar(`Não consegui guardar: ${erro.message}`, 'erro', 0));
     else if (b.dataset.acao === 'enquadrar' && estado.visualizador) estado.visualizador.enquadrar('iso', { animar: true });
+    else if (b.dataset.acao === 'dividir-faixas') dividirPorIgual();
+    else if (b.dataset.acao === 'baixar-osm') baixarAguaEVerde().then((ok) => { if (ok) { avisar('Água, verde e ruas baixados de novo do OpenStreetMap.', 'ok', 3000); pedirPrevia(true); } });
+    else if (b.dataset.acao === 'editar-ams') {
+      const ed = $('editor-ams');
+      ed.hidden = !ed.hidden;
+      b.setAttribute('aria-expanded', String(!ed.hidden));
+    }
   });
   // as alturas da última área ficam guardadas: o relevo volta sem internet
   const dados = await armazenamento.ler('preferencias', CHAVE_DADOS, null).catch(() => null);
   if (dados && dados.alturas && dados.chave) estado.dados = dados;
+  mostrarContasOsm();
   if (dadosValem()) await pedirPrevia(true);
   ligarBotoes();
   form.elements.larguraAreaKm.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } });

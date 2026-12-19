@@ -327,3 +327,62 @@ button:disabled { opacity: .45; cursor: default; }
 @media (pointer: coarse) {
   .campo-mm input { min-height: var(--toque); }
 }
+
+/* ---------- cores (M2a) ---------- */
+.formulario h3 { margin: 16px 0 0; font-size: 14px; font-weight: 700; color: var(--texto); }
+.linha-rotulo { margin-top: 12px; font-size: 14px; color: var(--texto-2); }
+.linha-rotulo + .segmentos { margin-top: 6px; }
+.botao-leve { margin-top: 8px; width: 100%; justify-content: center; }
+.botao-leve[hidden] { display: none; }
+
+.ams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.ams .item-ams { display: flex; align-items: center; gap: 8px; min-height: var(--toque); padding: 4px 8px; border-radius: var(--raio); border: 1px solid var(--borda); background: var(--campo); font-size: 13.5px; color: var(--texto-2); min-width: 0; }
+.ams .item-ams span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bolinha { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--contorno-cor); display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+
+.editor-ams { margin-top: 8px; padding: 10px; border-radius: var(--raio); border: 1px solid var(--borda); background: var(--painel-2); }
+.editor-ams[hidden] { display: none; }
+.editor-ams .dica { margin-top: 0; }
+.linha-ams { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.linha-ams .num { width: 18px; font-weight: 700; color: var(--texto-2); text-align: center; }
+.linha-ams input[type="color"] { flex: none; width: var(--toque); height: var(--toque); padding: 3px; border-radius: var(--raio); border: 1px solid var(--borda); background: var(--campo); cursor: pointer; }
+.linha-ams input[type="text"] { flex: 1; min-width: 0; min-height: var(--toque); padding: 0 10px; border-radius: var(--raio); border: 1px solid var(--borda); background: var(--campo); color: var(--texto); font: inherit; }
+
+.faixas { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.faixa { padding: 8px 10px; border-radius: var(--raio); border: 1px solid var(--borda); background: var(--painel-2); }
+.faixa .rotulo-faixa { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--texto-2); }
+.faixa .rotulo-faixa strong { color: var(--texto); font-weight: 650; }
+.faixa .rotulo-faixa input { width: 86px; min-height: 40px; padding: 0 8px; border-radius: var(--raio); border: 1px solid var(--borda); background: var(--campo); color: var(--texto); font: inherit; text-align: right; }
+.faixa .slots { margin-top: 6px; }
+
+.estimativa { margin-top: 14px; padding: 10px 12px; border-radius: var(--raio); border: 1px solid var(--borda); background: var(--painel-2); font-size: 13.5px; color: var(--texto-2); line-height: 1.45; }
+.estimativa[hidden] { display: none; }
+.estimativa strong { color: var(--texto); }
+.estimativa .partes { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.estimativa .partes li { display: flex; align-items: center; gap: 8px; }
+.estimativa .partes .bolinha { width: 18px; height: 18px; font-size: 0; }
+.estimativa small { display: block; margin-top: 6px; color: var(--texto-3); font-size: 12px; }
+
+/* M2b: camadas do OpenStreetMap (colorida / no relevo / desligada) */
+.camadas { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.camada { padding: 8px 10px; border-radius: var(--raio); border: 1px solid var(--borda); background: var(--painel-2); }
+.camada .rotulo-camada { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13.5px; color: var(--texto-2); }
+.camada .rotulo-camada strong { color: var(--texto); font-weight: 650; }
+.camada .rotulo-camada small { color: var(--texto-3); font-size: 12px; text-align: right; }
+.camada .segmentos { margin-top: 6px; }
+.camada .segmento { font-size: 13px; }
+.camada .slots { margin-top: 6px; }
+.camada .slots[hidden] { display: none; }
+.camada .extras-ruas { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--borda); }
+.camada .extras-ruas[hidden], .camada .linha-check[hidden] { display: none; }
+.camada .extras-ruas .linha-rotulo { font-size: 13px; }
+.camada .extras-ruas .linha-check { margin-top: 4px; font-size: 13.5px; }
+.camada .extras-ruas .dica { margin: 4px 0 0; }
+.linha-check { position: relative; display: flex; align-items: center; margin-top: 10px; min-height: 44px; font-size: 14px; color: var(--texto-2); cursor: pointer; }
+/* a caixinha de verdade cobre a linha toda (alvo de toque de 44 px); a que aparece é desenhada */
+.linha-check input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.linha-check span { display: flex; align-items: center; gap: 10px; }
+.linha-check span::before { content: ''; flex: none; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--borda); background: var(--campo) center / 14px no-repeat; }
+.linha-check:has(input:checked) span::before { background-color: var(--destaque); border-color: var(--destaque); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.linha-check:has(input:focus-visible) { outline: 2px solid var(--destaque); outline-offset: 2px; border-radius: var(--raio); }
+.estimativa .resumo-osm { margin: 6px 0 0; }

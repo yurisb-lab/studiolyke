@@ -19,6 +19,7 @@ import { gerarColoridos } from '../modelos-cor.mjs';
 import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS } from '../../js/config.js';
 import { gravarPng } from '../png.mjs';
 import { doMundo } from '../../js/mapas/geo.js';
+import { respostaOverpassFalsa, bboxDaConsulta } from '../osm-falso.mjs';
 import { ler3mf } from '../../js/base/io/3mf.js';
 import { TEMPO_DUPLO } from '../../js/base/ui/gestos.js';
 import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
@@ -105,7 +106,7 @@ async function rotaCdn(route) {
 // ---------- serviços de fora dos Mapas (falsos: os testes não usam a internet) ----------
 // Ladrilhos do mapa: um cinza liso. Busca: respostas guardadas aqui. Relevo: uma "serra"
 // de mentira (pico de 900 m no centro padrão, mar a leste), no formato terrarium.
-const servicosMapa = { ladrilhos: 0, buscas: [], relevo: 0, falharRelevo: false };
+const servicosMapa = { ladrilhos: 0, buscas: [], relevo: 0, falharRelevo: false, osm: 0, osmFalso: false, falharOsm: false, consultas: [] };
 let pngCinza = null;
 const pngsRelevo = new Map();
 function alturaFalsa(lat, lon) {
@@ -161,6 +162,19 @@ async function rotasServicosMapa(contexto) {
     servicosMapa.relevo++;
     return route.fulfill({ status: 200, body: Buffer.from(ladrilhoRelevo(+m[1], +m[2], +m[3])), headers: { 'content-type': 'image/png', 'access-control-allow-origin': '*' } });
   });
+  // Overpass (M2b): vazio até o teste ligar a resposta de mentira (açude, lagoa, rio, verde…)
+  const overpass = (route) => {
+    if (servicosMapa.falharOsm) return route.abort();
+    const corpo = route.request().postData() || '';
+    const q = decodeURIComponent(corpo.replace(/^data=/, '').replace(/\+/g, ' '));
+    servicosMapa.osm++;
+    servicosMapa.consultas.push(q);
+    const bbox = bboxDaConsulta(q);
+    const json = servicosMapa.osmFalso && bbox ? respostaOverpassFalsa(bbox, { ruas: /highway/.test(q) }) : { elements: [] };
+    return route.fulfill({ status: 200, body: JSON.stringify(json), headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
+  };
+  await contexto.route('https://overpass-api.de/**', overpass);
+  await contexto.route('https://overpass.private.coffee/**', overpass);
 }
 
 // ---------- simulação de aparelho ----------
@@ -1045,6 +1059,7 @@ async function principal() {
         return { receita: r, moldura: [m.width, m.height], circulo: document.getElementById('moldura').classList.contains('circulo'), medidas: document.getElementById('medidas').textContent, lugar: document.getElementById('lugar-atual').textContent, escala: document.getElementById('escala').textContent };
       });
       confere(await pagina.textContent('.versao') === VERSAO_MAPAS, `Mapas mostra a versão ${VERSAO_MAPAS}`);
+      confere(await pagina.isChecked('input[name="modoCores"][value="economico"]') && /Mar, açudes/.test(await pagina.textContent('#dica-modo')), 'cores no modo econômico por padrão');
       let m = await lerM();
       confere(m.receita.lugar === 'Serra de Maranguape' && Math.abs(m.receita.larguraArea - 12000) < 60 && m.moldura[0] > 300 && Math.abs(m.moldura[0] - m.moldura[1]) < 2,
         `abre na Serra de Maranguape com a moldura quadrada (${m.medidas})`, JSON.stringify(m));
@@ -1116,11 +1131,14 @@ async function principal() {
       await pagina.click('label:has(input[name="vista"][value="mapa"])');
       await pagina.waitForTimeout(150);
       confere((await lerR()).veMapa, 'volta para o mapa');
-      // M1c: cor, exportar e guardar
-      await pagina.click('#slots-cor label:nth-child(2)');
-      await pagina.waitForFunction(() => window.__mapas.resultado.receita.filamento === 2 && !window.__mapas.calculando, null, { timeout: 10000 });
+      // M2a: a serra de mentira tem mar (−20 m) na beira leste: sai em duas partes (terreno branco e mar azul)
+      const lerPartes = () => pagina.evaluate(() => window.__mapas.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join('|'));
+      confere(await lerPartes() === 'Terreno:4|Mar e lagos:2', `o mar sai azul numa parte só dele (${await lerPartes()})`);
+      // M1c: cor, exportar e guardar (terreno no filamento 2 = mesma cor do mar: uma parte só)
+      await pagina.click('#faixas [data-faixa="0"] label:nth-child(2)');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.faixas[0].filamento === 2 && !window.__mapas.calculando, null, { timeout: 10000 });
       const partesTela = await pagina.evaluate(() => window.__mapas.resultado.malha.objetos[0].partes.map((p) => p.extrusora).join());
-      confere(partesTela === '2', 'a cor escolhida (filamento 2, azul-marinho) vai para a peça');
+      confere(partesTela === '2', 'a cor escolhida (filamento 2, azul-marinho) vai para a peça; o mar na mesma cor não vira outra parte');
       const [dlRel] = await Promise.all([pagina.waitForEvent('download', { timeout: 60000 }), pagina.click('.topo [data-acao="exportar"]')]);
       const caminhoRel = join(RESULTADOS, dlRel.suggestedFilename());
       await dlRel.saveAs(caminhoRel);
@@ -1134,6 +1152,177 @@ async function principal() {
       await pagina.click('[data-acao="guardar"]');
       await pagina.waitForSelector('#lista-guardados li', { timeout: 10000 });
       confere(/Serra de Maranguape/.test(await pagina.textContent('#lista-guardados')) && await pagina.isHidden('#sem-guardados'), `"Guardar este relevo" põe na lista (${(await pagina.textContent('#lista-guardados .abrir-guardado small')).trim()})`);
+      // M2a: terreno em 3 faixas de altura + mar azul, estimativa de trocas e 3MF em partes
+      await pagina.click('label:has(input[name="numFaixas"][value="3"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.faixas.length === 3 && !window.__mapas.calculando, null, { timeout: 20000 });
+      let cores = await pagina.evaluate(() => {
+        const e = window.__mapas;
+        return { faixas: e.resultado.receita.faixas, partes: e.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`), estimativa: e.resultado.estimativa, texto: document.getElementById('estimativa').textContent, linhas: document.querySelectorAll('#faixas .faixa').length };
+      });
+      confere(cores.linhas === 3 && cores.faixas.map((f) => f.filamento).join() === '2,3,4' && cores.faixas[1].desde > 0 && cores.faixas[2].desde > cores.faixas[1].desde,
+        `3 faixas: cores de partida 2, 3 e 4 e alturas divididas por igual (${cores.faixas.slice(1).map((f) => f.desde).join(' e ')} m)`, JSON.stringify(cores.faixas));
+      confere(cores.partes.length === 3 && cores.partes[0].startsWith('Terreno até') && cores.partes.at(-1).startsWith('Terreno acima') && cores.partes.every((p) => !p.startsWith('Mar')),
+        `faixa de baixo azul engole o mar da mesma cor: ${cores.partes.join(' | ')}`);
+      await pagina.click('#slots-mar label:nth-child(1)'); // mar preto, para ver a parte dele
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.mar === 1 && !window.__mapas.calculando, null, { timeout: 20000 });
+      cores = await pagina.evaluate(() => ({ partes: window.__mapas.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`), estimativa: window.__mapas.resultado.estimativa, texto: document.getElementById('estimativa').textContent }));
+      rel = await lerR();
+      confere(cores.partes.length === 4 && cores.partes[3] === 'Mar e lagos:1' && rel.abertas === 0, `3 faixas + mar: 4 partes fechadas (${cores.partes.join(' | ')})`);
+      confere(cores.estimativa.trocas >= 4 && cores.estimativa.trocas <= 10 && /trocas de filamento/.test(cores.texto) && /Bambu Studio/.test(cores.texto),
+        `estimativa na tela: ${cores.estimativa.trocas} trocas (${cores.texto.slice(0, 80)}…)`);
+      await pagina.click('label:has(input[name="vista"][value="relevo"])');
+      await pagina.waitForTimeout(300);
+      await pagina.screenshot({ path: join(RESULTADOS, 'mapas-cores-pc.png') });
+      const [dlCor] = await Promise.all([pagina.waitForEvent('download', { timeout: 90000 }), pagina.click('.topo [data-acao="exportar"]')]);
+      const caminhoCor = join(RESULTADOS, 'Relevo_cores.3mf');
+      await dlCor.saveAs(caminhoCor);
+      const lidoCor = await ler3mf(readFileSync(caminhoCor), JSZip);
+      const zipCor = await JSZip.loadAsync(readFileSync(caminhoCor));
+      const projCor = JSON.parse(await zipCor.file('Metadata/project_settings.config').async('string'));
+      confere(lidoCor.objetos.length === 1 && lidoCor.objetos[0].partes.map((p) => p.extrusora).join() === '2,3,4,1' && arestasRuins(lidoCor) === 0 && projCor.flush_into_infill === '1',
+        `exporta 1 objeto com 4 partes fechadas (filamentos ${lidoCor.objetos[0].partes.map((p) => p.extrusora).join(', ')}) e "purgar no enchimento" ligado`);
+      // degraus
+      await pagina.click('label:has(input[name="superficie"][value="degraus"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.superficie === 'degraus' && !window.__mapas.calculando, null, { timeout: 20000 });
+      rel = await lerR();
+      const deg = await pagina.evaluate(() => ({ passo: window.__mapas.resultado.medidas.passoDegrau, dica: document.getElementById('dica-superficie').textContent, ve: !document.getElementById('linha-degraus').hidden, trocas: window.__mapas.resultado.estimativa.trocas }));
+      confere(rel.abertas === 0 && deg.ve && deg.passo > 0 && Math.abs(deg.passo / 0.16 - Math.round(deg.passo / 0.16)) < 1e-6 && /Cada degrau/.test(deg.dica),
+        `em degraus: fechada, degrau de ${deg.passo.toFixed(2)} mm (camadas inteiras), ${rel.info.triangulos.toLocaleString('pt-BR')} triângulos; ${deg.trocas} trocas`);
+      await pagina.waitForTimeout(300);
+      await pagina.screenshot({ path: join(RESULTADOS, 'mapas-degraus-pc.png') });
+      // filamentos do AMS: o slot 3 vira verde e aparece na peça; guardado para depois
+      await pagina.click('[data-acao="editar-ams"]');
+      await pagina.fill('input[name="nome-ams-3"]', 'Verde');
+      await pagina.press('input[name="nome-ams-3"]', 'Tab');
+      await pagina.$eval('input[name="cor-ams-3"]', (el) => { el.value = '#2e7d32'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+      await pagina.waitForFunction(() => !window.__mapas.calculando && window.__mapas.resultado.malha.filamentos[2].cor === '#2E7D32', null, { timeout: 20000 });
+      confere(/Verde/.test(await pagina.textContent('#ams')) && /verde/.test(await pagina.textContent('#estimativa')), 'o slot 3 mudado para "Verde" aparece na lista do AMS, na legenda e na cor da peça');
+      // volta: uma faixa branca, liso, mar azul, slot 3 bege
+      await pagina.fill('input[name="nome-ams-3"]', 'Bege');
+      await pagina.press('input[name="nome-ams-3"]', 'Tab');
+      await pagina.$eval('input[name="cor-ams-3"]', (el) => { el.value = '#d9c49a'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+      await pagina.click('label:has(input[name="superficie"][value="liso"])');
+      await pagina.click('label:has(input[name="numFaixas"][value="1"])');
+      await pagina.click('#faixas [data-faixa="0"] label:nth-child(4)');
+      await pagina.click('#slots-mar label:nth-child(2)');
+      await pagina.waitForFunction(() => { const r = window.__mapas.resultado.receita; return r.superficie === 'liso' && r.faixas.length === 1 && r.faixas[0].filamento === 4 && r.mar === 2 && !window.__mapas.calculando; }, null, { timeout: 20000 });
+      // M2b: água e verde do OpenStreetMap (Overpass de mentira): o primeiro "Gerar" já consultou (vazio)
+      const lerOsm = () => pagina.evaluate(() => {
+        const e = window.__mapas, res = e.resultado;
+        return { partes: res.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`), camadas: res.camadas, credito: res.credito, modo: res.receita.modoCores,
+          trocas: res.estimativa.trocas, contas: [...document.querySelectorAll('#camadas small')].map((x) => x.textContent), dica: document.getElementById('dica-osm').textContent,
+          resumo: (document.querySelector('#estimativa .resumo-osm') || {}).textContent || '', dicaModo: document.getElementById('dica-modo').textContent,
+          osm: e.dados.osm && { agua: e.dados.osm.agua.length, rios: e.dados.osm.rios.length, verde: e.dados.osm.verde.length } };
+      });
+      let o = await lerOsm();
+      confere(servicosMapa.osm === 1 && /"natural"="water"/.test(servicosMapa.consultas[0]) && o.osm && o.osm.agua === 0 && o.contas.every((t) => /nada nesta área/.test(t)) && await pagina.isVisible('#botao-baixar-osm'),
+        `"Gerar relevo" consultou o OpenStreetMap uma vez (área sem nada: ${o.contas.join(' · ')})`, JSON.stringify(o));
+      confere(o.modo === 'personalizado' && /Personalizado/.test(o.dicaModo), 'as faixas mudadas à mão (acima) deixaram o modo "personalizado"');
+      await pagina.click('label:has(input[name="modoCores"][value="economico"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.modoCores === 'economico' && !window.__mapas.calculando, null, { timeout: 20000 });
+      servicosMapa.osmFalso = true;
+      await pagina.click('#botao-baixar-osm');
+      await pagina.waitForFunction(() => window.__mapas.dados.osm.agua.length > 0 && !window.__mapas.baixandoOsm && !window.__mapas.calculando && window.__mapas.resultado.camadas && window.__mapas.resultado.camadas.agua, null, { timeout: 30000 });
+      o = await lerOsm();
+      rel = await lerR();
+      confere(o.osm.agua === 3 && o.osm.rios === 2 && o.osm.verde === 2 && /3 açudes e lagoas/.test(o.contas.join()) && /2 rios/.test(o.contas.join()),
+        `baixar de novo: ${o.contas.join(' · ')}`, JSON.stringify(o.osm));
+      confere(o.partes.join('|') === 'Terreno:4|Mar e lagos + Açudes e lagoas:2' && o.camadas.agua.modo === 'cor' && o.camadas.rios.modo === 'relevo' && !o.camadas.verde && rel.abertas === 0 && o.credito,
+        `econômico: açudes coloridos com o mar, rio em sulco, crédito no fundo (${o.partes.join(' | ')})`, JSON.stringify(o));
+      confere(/açudes e lagoas coloridos/.test(o.resumo) && /rios e riachos no relevo/.test(o.resumo) && /ruas e estradas no relevo/.test(o.resumo) && /OpenStreetMap" gravado/.test(o.resumo), `resumo: ${o.resumo}`);
+      await pagina.click('label:has(input[name="vista"][value="relevo"])');
+      await pagina.waitForTimeout(300);
+      await pagina.screenshot({ path: join(RESULTADOS, 'mapas-agua-pc.png') });
+      // uma cor: nenhuma troca
+      await pagina.click('label:has(input[name="modoCores"][value="uma"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.modoCores === 'uma' && !window.__mapas.calculando, null, { timeout: 20000 });
+      o = await lerOsm();
+      confere(o.partes.length === 1 && o.trocas === 0 && o.camadas.agua.modo === 'relevo' && await pagina.isHidden('[data-camada="agua"] .slots'), `uma cor: 1 parte, 0 trocas, açudes no relevo (${o.partes.join()})`);
+      // detalhado: verde colorido também
+      await pagina.click('label:has(input[name="modoCores"][value="detalhado"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.modoCores === 'detalhado' && !window.__mapas.calculando, null, { timeout: 20000 });
+      o = await lerOsm();
+      rel = await lerR();
+      confere(o.partes.includes('Parques e matas:3') && o.camadas.rios.modo === 'cor' && rel.abertas === 0 && o.trocas > 0, `detalhado: ${o.partes.join(' | ')} (${o.trocas} trocas)`);
+      await pagina.screenshot({ path: join(RESULTADOS, 'mapas-detalhado-pc.png') });
+      // camada mudada à mão: vira "personalizado"; desligar o verde
+      await pagina.click('[data-camada="verde"] label:has(input[value="nao"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.modoCores === 'personalizado' && !window.__mapas.calculando, null, { timeout: 20000 });
+      o = await lerOsm();
+      confere(!o.partes.some((p) => /Parques/.test(p)) && /Personalizado/.test(o.dicaModo) && !(await pagina.isChecked('input[name="modoCores"][value="detalhado"]')), 'desligar o verde à mão: modo "personalizado"');
+      // exportar: partes no 3MF
+      const [dlOsm] = await Promise.all([pagina.waitForEvent('download', { timeout: 90000 }), pagina.click('.topo [data-acao="exportar"]')]);
+      const caminhoOsm = join(RESULTADOS, 'Relevo_agua.3mf');
+      await dlOsm.saveAs(caminhoOsm);
+      const lidoOsm = await ler3mf(readFileSync(caminhoOsm), JSZip);
+      confere(lidoOsm.objetos.length === 1 && lidoOsm.objetos[0].partes.length === 3 && arestasRuins(lidoOsm) === 0, `exporta o relevo com água, rios e ruas (${lidoOsm.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join(' | ')})`);
+      // M2c: ruas e estradas (as ruas coloridas no filamento 1, ainda no "personalizado")
+      const lerRuas = () => pagina.evaluate(() => {
+        const e = window.__mapas, res = e.resultado;
+        const linhas = [];
+        e.mapa.mapa.eachLayer((l) => { if (l._mm) linhas.push({ mm: l._mm, cor: l.options.color, n: l.getLatLngs().length, peso: l.options.weight }); });
+        return { nivel: res.nivelRuas, densidade: res.receita.densidadeRuas, altas: res.receita.ruasAltas, partes: res.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`),
+          avisos: document.getElementById('avisos-relevo').textContent, dica: (document.getElementById('dica-ruas') || {}).textContent || '', linhas,
+          altura: res.medidas.altura, extrasVisiveis: !document.getElementById('extras-ruas').hidden, altaVisivel: !document.getElementById('linha-ruas-altas').hidden };
+      });
+      let ru = await lerRuas();
+      const corRuas = (r) => (r.linhas.find((l) => l.mm === 1.6) || {}).cor;
+      const corDasRuas = corRuas(ru);
+      // 1 mm = 80 m: o automático fica só com as principais (a área veio com as médias também)
+      confere(ru.nivel === 'principais' && ru.densidade === 'auto' && ru.partes.includes('Ruas e estradas:1') && corRuas(ru) && corRuas(ru) !== '#5b6270'
+        && !ru.linhas.some((l) => l.cor === corRuas(ru) && l.mm !== 1.6) && /só as principais \(automático/.test(ru.dica),
+        `ruas no automático (1 mm = 80 m): só as principais, coloridas, desenhadas no mapa (${ru.linhas.map((l) => `${l.mm} mm × ${l.n}`).join(', ')})`, JSON.stringify(ru));
+      confere(ru.extrasVisiveis && ru.altaVisivel && (await pagina.locator('#linha-ruas-altas').boundingBox()).height >= 44, '"Quantas ruas" e "alto-relevo" aparecem com as ruas coloridas (alvo de 44 px)');
+      const l16 = ru.linhas.find((l) => l.mm === 1.6), rio = ru.linhas.find((l) => l.mm === 1.2);
+      confere(rio && Math.abs(l16.peso / rio.peso - 1.6 / 1.2) < 0.01, `no mapa, cada linha na largura que vai ter na peça (${l16.peso.toFixed(1)} px para 1,6 mm; rio de 1,2 mm em ${rio && rio.cor})`);
+      await pagina.click('label:has(input[name="densidadeRuas"][value="medias"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.densidadeRuas === 'medias' && !window.__mapas.calculando, null, { timeout: 20000 });
+      ru = await lerRuas();
+      rel = await lerR();
+      confere(ru.nivel === 'medias' && ru.linhas.some((l) => l.mm === 1.2 && l.cor === corRuas(ru)) && rel.abertas === 0 && /principais e médias\./.test(ru.dica),
+        'escolher "Médias": a rua média entra na peça e no mapa (1,2 mm)', JSON.stringify(ru.linhas));
+      await pagina.click('label:has(input[name="densidadeRuas"][value="todas"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.densidadeRuas === 'todas' && !window.__mapas.calculando, null, { timeout: 20000 });
+      ru = await lerRuas();
+      confere(ru.nivel === 'medias' && /até 8 km/.test(ru.avisos), '"Todas" numa área grande: fica nas médias e avisa', ru.avisos.slice(0, 200));
+      await pagina.click('label:has(input[name="densidadeRuas"][value="auto"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.densidadeRuas === 'auto' && !window.__mapas.calculando, null, { timeout: 20000 });
+      const alturaRente = (await lerRuas()).altura;
+      await pagina.click('#linha-ruas-altas');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.ruasAltas && !window.__mapas.calculando, null, { timeout: 20000 });
+      ru = await lerRuas();
+      rel = await lerR();
+      confere(ru.altas && ru.partes.includes('Ruas e estradas:1') && rel.abertas === 0, `ruas coloridas em alto-relevo: peça fechada (altura ${alturaRente} → ${ru.altura} mm)`, JSON.stringify(ru.partes));
+      await pagina.click('#linha-ruas-altas');
+      await pagina.waitForFunction(() => !window.__mapas.resultado.receita.ruasAltas && !window.__mapas.calculando, null, { timeout: 20000 });
+      await pagina.click('label:has(input[name="vista"][value="mapa"])');
+      await pagina.waitForTimeout(200);
+      await pagina.screenshot({ path: join(RESULTADOS, 'mapas-ruas-pc.png') });
+      // ruas desligadas: somem do mapa e o "Quantas ruas" se esconde
+      await pagina.click('[data-camada="ruas"] label:has(input[value="nao"])');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.camadas.ruas.modo === 'nao' && !window.__mapas.calculando, null, { timeout: 20000 });
+      ru = await lerRuas();
+      confere(!ru.linhas.some((l) => l.cor === corDasRuas) && !ru.extrasVisiveis && !ru.partes.some((p) => /Ruas/.test(p)), 'ruas desligadas: saem da peça, do mapa e o "Quantas ruas" some');
+      await pagina.click('label:has(input[name="vista"][value="relevo"])');
+      await pagina.waitForTimeout(150);
+      // sem internet para o OpenStreetMap: aviso, o relevo continua com os dados guardados
+      servicosMapa.falharOsm = true;
+      const nErrosOsm = erros.length; // os pedidos cortados de propósito aparecem como erro no console
+      await pagina.click('#botao-baixar-osm');
+      await pagina.waitForFunction(() => !window.__mapas.baixandoOsm, null, { timeout: 20000 });
+      await pagina.waitForTimeout(200);
+      confere(/Não consegui baixar a água/.test(await pagina.textContent('#avisos')) && (await lerOsm()).osm.agua === 3, 'sem internet: avisa e fica com a água já guardada');
+      servicosMapa.falharOsm = false;
+      erros.splice(nErrosOsm, erros.length, ...erros.slice(nErrosOsm).filter((t) => !/ERR_FAILED/.test(t)));
+      await pagina.evaluate(() => document.querySelectorAll('.aviso-rapido').forEach((a) => a.remove()));
+      // volta: econômico, sem nada do OpenStreetMap
+      await pagina.click('label:has(input[name="modoCores"][value="economico"])');
+      servicosMapa.osmFalso = false;
+      await pagina.click('#botao-baixar-osm');
+      await pagina.waitForFunction(() => window.__mapas.dados.osm.agua.length === 0 && !window.__mapas.baixandoOsm && !window.__mapas.calculando && window.__mapas.resultado.receita.modoCores === 'economico', null, { timeout: 30000 });
+      confere(await lerPartes() === 'Terreno:4|Mar e lagos:2', 'de volta ao econômico sem dados: terreno e mar');
+      await pagina.click('label:has(input[name="vista"][value="mapa"])');
+      await pagina.waitForTimeout(150);
       // arrastar o mapa muda o centro (a moldura fica parada)
       const caixaMapa = await pagina.locator('#mapa').boundingBox();
       const cx = caixaMapa.x + caixaMapa.width / 2, cy = caixaMapa.y + caixaMapa.height / 2;
@@ -1253,7 +1442,7 @@ async function principal() {
       await pagina.click('#lista-guardados .abrir-guardado');
       await pagina.waitForFunction(() => window.__mapas.vista === 'relevo' && window.__mapas.resultado && window.__mapas.resultado.receita.lugar === 'Serra de Maranguape' && !window.__mapas.calculando, null, { timeout: 30000 });
       m = await lerM();
-      confere(servicosMapa.relevo === baixadosAntes && m.receita.formato === 'quadrado' && m.receita.filamento === 2 && Math.abs(m.receita.larguraArea - 12000) < 60 && Math.abs(m.moldura[0] - m.moldura[1]) < 2,
+      confere(servicosMapa.relevo === baixadosAntes && m.receita.formato === 'quadrado' && m.receita.faixas[0].filamento === 2 && Math.abs(m.receita.larguraArea - 12000) < 60 && Math.abs(m.moldura[0] - m.moldura[1]) < 2,
         'abrir o guardado volta a serra no mapa e em 3D, sem baixar de novo', JSON.stringify(m.receita.centro));
       // abrir na Oficina (pela caixa de entrada)
       await pagina.click('.topo [data-acao="oficina"]');
@@ -1272,12 +1461,12 @@ async function principal() {
       const mc = await cel.pagina.evaluate(() => ({ area: window.__mapas.receita.larguraArea, w: document.getElementById('moldura').getBoundingClientRect().width }));
       confere(mc.w > 200 && mc.w < 384, `S23 Ultra: moldura de ${Math.round(mc.w)} px cabendo na tela`);
       const pequenos = [];
-      for (const sel of ['#campo-busca', '#form-relevo .segmentos', '#form-relevo input[name="largura"]', '#slots-cor', '[data-acao="guardar"]']) {
+      for (const sel of ['#campo-busca', '#form-relevo .segmentos', '#form-relevo input[name="largura"]', '#faixas', '#slots-mar', '[data-acao="editar-ams"]', '[data-acao="guardar"]']) {
         await cel.pagina.locator(sel).first().scrollIntoViewIfNeeded();
         pequenos.push(...await alvosPequenos(cel.pagina));
       }
       confere(pequenos.length === 0, 'S23 Ultra: alvos de toque com 44 px ou mais', [...new Set(pequenos)].join(', '));
-      await cel.pagina.locator('#form-relevo .segmentos').scrollIntoViewIfNeeded();
+      await cel.pagina.locator('#form-relevo .segmentos').first().scrollIntoViewIfNeeded();
       await cel.pagina.screenshot({ path: join(RESULTADOS, 'mapas-s23.png') });
       // gerar o relevo no celular: o botão de baixo, a peça em 3D em cima
       await cel.pagina.locator('.barra-inferior [data-acao="gerar"]').tap();

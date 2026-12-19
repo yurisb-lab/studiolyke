@@ -58,7 +58,9 @@ test('receita dos Mapas: padrão, limites e proporção', () => {
   assert.deepEqual(x.centro, [RELEVO_PADRAO.centro[0], 9]);
   assert.equal(x.larguraArea, 200);
   assert.equal(x.exagero, 500);
-  assert.equal(x.filamento, 4);
+  assert.equal(x.filamento, undefined, 'a cor única da v0.0.3 virou a primeira faixa');
+  assert.deepEqual(x.faixas, [{ filamento: 4 }], 'filamento 7 não existe: volta para o branco');
+  assert.deepEqual(normalizar({ filamento: 2 }).faixas, [{ filamento: 2 }], 'receita guardada da v0.0.3 mantém a cor');
   assert.equal(proporcaoDe({ formato: 'retangulo', largura: 150, profundidade: 100 }), 1.5);
   assert.equal(proporcaoDe({ formato: 'circulo', largura: 150, profundidade: 100 }), 1);
 });

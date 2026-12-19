@@ -13,6 +13,7 @@ import { avisar } from '../base/ui/paineis.js';
 import { baixar, nomeSeguro } from '../base/ui/baixar.js';
 import * as armazenamento from '../base/armazenamento.js';
 import { iniciarTema } from '../base/tema.js';
+import { carregarFilamentosAms } from '../base/filamentos-ams.js';
 import { guardarNaCaixa, endereco } from '../base/caixa-entrada.js';
 import { caixaDaMalha } from '../base/malha.js';
 import { aparenciaDasPartes, faixasDasPartes } from '../base/projeto.js';
@@ -426,6 +427,7 @@ async function iniciar() {
   iniciarTema().catch((e) => console.warn('Tema:', e));
   document.querySelectorAll('[data-versao]').forEach((el) => { el.textContent = VERSAO_BALCAO; });
   montarFontes();
+  await carregarFilamentosAms(); // os nomes e cores dos slots 2 e 3 que o Yuri guardou
   montarSlots('slots-base', 'filBase');
   montarSlots('slots-letras', 'filLetras');
   const guardada = await armazenamento.ler('preferencias', CHAVE_ULTIMO, null).catch(() => null);
