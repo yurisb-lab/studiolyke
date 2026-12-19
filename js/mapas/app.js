@@ -8,6 +8,7 @@
 // do OpenStreetMap (osm.js, camadas.js), os modos Uma cor / Econômico / Detalhado e o
 // crédito gravado no fundo. M2c ruas e estradas, ferrovia e trilhas (quantas ruas, largura
 // fixa, rentes ou em alto-relevo) e as linhas escolhidas desenhadas sobre o mapa.
+// v0.0.7: sem preto e branco fixos; as cores principais do mapa viram os filamentos (paleta.js).
 // O mapa abre leve: o 3D (three.js) só carrega quando o primeiro relevo é gerado.
 
 import { VERSAO_MAPAS, CDN } from '../config.js';
@@ -19,11 +20,13 @@ import { buscarLugar } from './busca.js';
 import { textoDistancia, areaNoMundo, poligonosDe, geojsonDe, doMundo } from './geo.js';
 import {
   RELEVO_PADRAO, normalizar, proporcaoDe, medidasDaPeca, SLOTS, CELULAS_TELA, CELULAS_TELA_LEVE, PASSO_EXPORTAR,
-  FILAMENTOS_DAS_FAIXAS, TROCA, CAMADAS, ORDEM_CAMADAS, MODOS_CAMADA, aplicarModo, LARGURAS_RUAS,
+  FILAMENTOS_DAS_FAIXAS, TROCA, CAMADAS, ORDEM_CAMADAS, MODOS_CAMADA, aplicarModo, LARGURAS_RUAS, migrarPaleta,
 } from './padroes.js';
 import { largurasDasRuas, largurasDosRios } from './camadas.js';
 import { baixarOsm, osmValido, contarOsm } from './osm.js';
-import { carregarFilamentosAms, mudarFilamentoAms, corClara } from '../base/filamentos-ams.js';
+import { corClara } from '../base/filamentos-ams.js';
+import { carregarFilamentosMapas, mudarFilamentoMapas, aplicarPaleta, estadoPaleta } from './filamentos.js';
+import { coresPrincipais, paletaDoMapa } from './paleta.js';
 import { dividirFaixas, temMar } from './cores.js';
 import { guardarNaCaixa, endereco } from '../base/caixa-entrada.js';
 import { baixar, nomeSeguro } from '../base/ui/baixar.js';
@@ -68,6 +71,7 @@ const estado = {
 
 // para os testes no navegador
 window.__mapas = estado;
+estado.slots = SLOTS; // os quatro filamentos (lista viva), para os testes
 
 // --- receita e campos -----------------------------------------------------------
 
@@ -184,7 +188,7 @@ function montarSlots(caixa, nome, valor) {
   }
 }
 
-/** Os quatro filamentos do AMS (lista no topo da seção Cores) e o editor dos slots 2 e 3. */
+/** Os quatro filamentos dos Mapas (lista no topo da seção Cores) e o editor dos quatro slots. */
 function montarAms() {
   const caixa = $('ams');
   caixa.replaceChildren();
@@ -197,11 +201,14 @@ function montarAms() {
     caixa.append(d);
   }
   const f = $('form-relevo');
-  for (const n of [2, 3]) {
+  for (const n of [1, 2, 3, 4]) {
     if (document.activeElement !== f.elements[`nome-ams-${n}`]) f.elements[`nome-ams-${n}`].value = SLOTS[n - 1].nome;
     f.elements[`cor-ams-${n}`].value = SLOTS[n - 1].cor.toLowerCase();
   }
   montarSlots($('slots-mar'), 'mar', estado.receita.mar);
+  $('dica-ams').textContent = estadoPaleta.automatica
+    ? 'As cores saem do mapa: ao gerar o relevo, as cores principais da área viram os quatro filamentos (sem preto e branco fixos). Mude qualquer uma à mão se quiser.'
+    : 'Cores escolhidas à mão: ficam assim até você tocar em "Pegar as cores do mapa".';
 }
 
 /** As faixas de altura (de cima para baixo na tela): filamento e altura em que começa. */
@@ -278,16 +285,43 @@ function dividirPorIgual() {
   ajusteMudou();
 }
 
-/** O Yuri mudou o nome ou a cor de um filamento do AMS. */
+/** O Yuri mudou o nome ou a cor de um filamento. */
 async function amsMudou(n) {
   const f = $('form-relevo');
-  await mudarFilamentoAms(n, { nome: f.elements[`nome-ams-${n}`].value, cor: f.elements[`cor-ams-${n}`].value });
+  await mudarFilamentoMapas(n, { nome: f.elements[`nome-ams-${n}`].value, cor: f.elements[`cor-ams-${n}`].value });
+  filamentosMudaram();
+}
+
+/** Os filamentos mudaram: refaz as listas (sem perder o que está marcado) e a prévia. */
+function filamentosMudaram(previa = true) {
   const faixas = lerFaixas();
   const camadas = lerCamadas();
   montarAms();
   montarFaixas(faixas);
   montarCamadas({ ...estado.receita, camadas });
-  if (dadosValem()) pedirPrevia();
+  if (previa && dadosValem()) pedirPrevia();
+}
+
+/**
+ * As cores principais da imagem do mapa (dentro da moldura) viram os quatro filamentos.
+ * Com o mapa escondido (vista 3D), mostra o mapa um instante para ler os ladrilhos.
+ * Devolve true se aplicou.
+ */
+async function coresDoMapa({ previa = true } = {}) {
+  if (!estado.mapa || !estado.mapa.imagemDaMoldura) return false;
+  const vistaAntes = estado.vista;
+  if (vistaAntes === 'relevo') await trocarVista('mapa');
+  let img = null;
+  for (let i = 0; i < 20 && !img; i++) {
+    await new Promise((ok) => requestAnimationFrame(() => ok()));
+    img = estado.mapa.imagemDaMoldura();
+    if (!img) await new Promise((ok) => setTimeout(ok, 75));
+  }
+  if (vistaAntes === 'relevo') await trocarVista('relevo');
+  if (!img) return false;
+  await aplicarPaleta(paletaDoMapa(coresPrincipais(img.data)));
+  filamentosMudaram(previa);
+  return true;
 }
 
 // --- modos e camadas do OpenStreetMap (M2b) ---------------------------------------
@@ -728,6 +762,10 @@ async function gerar() {
   }
   // M2b: a água e o verde da área (uma vez; ficam guardados com as alturas)
   if (dadosValem() && querOsm(lerCampos()) && !osmValido(estado.dados.osm)) await baixarAguaEVerde();
+  // as cores principais do mapa viram os filamentos (se o Yuri não escolheu à mão)
+  if (estadoPaleta.automatica && estado.vista !== 'relevo') {
+    await coresDoMapa({ previa: false }).catch((e) => console.warn('Cores do mapa não lidas:', e));
+  }
   await pedirPrevia(true);
   if (estado.resultado) await trocarVista('relevo');
 }
@@ -1062,7 +1100,7 @@ async function carregarGuardados() {
   const lista = [];
   for (const chave of chaves) {
     const g = await armazenamento.ler('projetos', chave, null);
-    if (g && g.receita) lista.push({ ...g, chave, receita: normalizar(g.receita) });
+    if (g && g.receita) lista.push({ ...g, chave, receita: normalizar(migrarPaleta(g.receita)) });
   }
   lista.sort((a, b) => (b.alterado || 0) - (a.alterado || 0));
   estado.guardados = lista;
@@ -1149,8 +1187,8 @@ async function iniciar() {
   iniciarTema().catch((e) => console.warn('Tema:', e));
   document.querySelectorAll('[data-versao]').forEach((el) => { el.textContent = VERSAO_MAPAS; });
   const guardada = await armazenamento.ler('preferencias', CHAVE_ULTIMO, null).catch(() => null);
-  estado.receita = normalizar(guardada || RELEVO_PADRAO);
-  await carregarFilamentosAms(); // os slots 2 e 3 que o Yuri guardou
+  estado.receita = normalizar(migrarPaleta(guardada) || RELEVO_PADRAO);
+  await carregarFilamentosMapas(); // as cores do último mapa (ou as que o Yuri escolheu)
   montarAms();
   preencher(estado.receita);
   mostrarLugar();
@@ -1202,6 +1240,10 @@ async function iniciar() {
     else if (b.dataset.acao === 'guardar') guardar().catch((erro) => avisar(`Não consegui guardar: ${erro.message}`, 'erro', 0));
     else if (b.dataset.acao === 'enquadrar' && estado.visualizador) estado.visualizador.enquadrar('iso', { animar: true });
     else if (b.dataset.acao === 'dividir-faixas') dividirPorIgual();
+    else if (b.dataset.acao === 'cores-do-mapa') {
+      coresDoMapa().then((ok) => avisar(ok ? 'Cores tiradas do mapa da área.' : 'Não consegui ler as cores do mapa. Espere o mapa carregar e tente de novo.', ok ? 'ok' : 'erro', ok ? 2500 : 5000))
+        .catch((erro) => avisar(`Não consegui pegar as cores: ${erro.message}`, 'erro', 0));
+    }
     else if (b.dataset.acao === 'baixar-osm') baixarAguaEVerde().then((ok) => { if (ok) { avisar('Água, verde e ruas baixados de novo do OpenStreetMap.', 'ok', 3000); pedirPrevia(true); } });
     else if (b.dataset.acao === 'editar-ams') {
       const ed = $('editor-ams');

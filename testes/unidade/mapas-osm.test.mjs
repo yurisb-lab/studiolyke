@@ -109,7 +109,7 @@ test('receita M2b: camadas, modos (uma cor, econômico, detalhado) e receitas an
   const r = normalizar({});
   assert.equal(r.modoCores, 'economico');
   assert.deepEqual(r.camadas, {
-    ruas: { modo: 'relevo', filamento: 1 }, ferrovia: { modo: 'nao', filamento: 1 }, trilhas: { modo: 'nao', filamento: 1 },
+    ruas: { modo: 'relevo', filamento: 4 }, ferrovia: { modo: 'nao', filamento: 4 }, trilhas: { modo: 'nao', filamento: 4 },
     rios: { modo: 'relevo', filamento: 2 }, agua: { modo: 'cor', filamento: 2 }, verde: { modo: 'nao', filamento: 3 },
   });
   assert.equal(r.credito, true);
@@ -118,9 +118,9 @@ test('receita M2b: camadas, modos (uma cor, econômico, detalhado) e receitas an
   assert.equal(x.camadas.agua.modo, 'cor');
   assert.equal(x.modoCores, 'economico');
   assert.equal(x.credito, false);
-  const uma = aplicarModo({ faixas: [{ filamento: 4 }, { filamento: 3, desde: 500 }], mar: 2 }, 'uma');
-  assert.deepEqual(uma.faixas, [{ filamento: 4 }]);
-  assert.equal(uma.mar, 4);
+  const uma = aplicarModo({ faixas: [{ filamento: 1 }, { filamento: 3, desde: 500 }], mar: 2 }, 'uma');
+  assert.deepEqual(uma.faixas, [{ filamento: 1 }]);
+  assert.equal(uma.mar, 1);
   assert.deepEqual(Object.values(uma.camadas).map((c) => c.modo), ['relevo', 'nao', 'nao', 'relevo', 'relevo', 'nao']);
   assert.equal(uma.modoCores, 'uma');
   const eco = aplicarModo(uma, 'economico');
@@ -128,7 +128,8 @@ test('receita M2b: camadas, modos (uma cor, econômico, detalhado) e receitas an
   assert.deepEqual(Object.values(eco.camadas).map((c) => c.modo), ['relevo', 'nao', 'nao', 'relevo', 'cor', 'nao']);
   const det = aplicarModo(eco, 'detalhado');
   assert.deepEqual(Object.values(det.camadas).map((c) => c.modo), ['cor', 'nao', 'nao', 'cor', 'cor', 'cor'], 'ferrovia e trilhas só se o Yuri ligar');
-  assert.ok(Object.values(det.camadas).every((c) => c.filamento !== 4), 'colorida nunca na cor do terreno');
+  assert.ok(Object.values(det.camadas).every((c) => c.filamento !== 1), 'colorida nunca na cor do terreno');
+  assert.equal(det.camadas.ruas.filamento, 4, 'ruas coloridas no slot 4 (a cor das ruas)');
   const comTrem = aplicarModo({ camadas: { ferrovia: { modo: 'cor' } } }, 'uma');
   assert.equal(comTrem.camadas.ferrovia.modo, 'relevo', 'ferrovia ligada: no modo uma cor fica no relevo');
   assert.equal(aplicarModo(det, 'personalizado').modoCores, 'personalizado');
@@ -137,7 +138,7 @@ test('receita M2b: camadas, modos (uma cor, econômico, detalhado) e receitas an
 test('quando usa o OpenStreetMap (e precisa do manifold-3d)', () => {
   const d = dadosFalsos({ osm, mar: false });
   assert.equal(usaOsm({}, d), true);
-  assert.equal(precisaDeCores({ mar: 4 }, d), true, 'açude colorido');
+  assert.equal(precisaDeCores({ mar: 1 }, d), true, 'açude colorido');
   assert.equal(usaOsm(aplicarModo({}, 'uma'), d), true, 'uma cor: rios e açudes marcados no relevo');
   assert.equal(usaOsm({ camadas: { ruas: { modo: 'nao' }, agua: { modo: 'nao' }, rios: { modo: 'nao' }, verde: { modo: 'nao' } } }, d), false);
   assert.equal(usaOsm({}, dadosFalsos({ mar: false })), false, 'sem dados baixados');
@@ -148,10 +149,10 @@ const BASE = { formato: 'quadrado', largura: 150, mar: 2 };
 
 test('econômico: açude e lagoa coloridos (com a ilha), rio em sulco, poça e riacho de fora', () => {
   const dados = dadosFalsos({ osm });
-  const liso = montarRelevo({ ...BASE, mar: 4, camadas: { agua: { modo: 'nao' }, rios: { modo: 'nao' } } }, dados, { passo: 1 });
+  const liso = montarRelevo({ ...BASE, mar: 1, camadas: { agua: { modo: 'nao' }, rios: { modo: 'nao' } } }, dados, { passo: 1 });
   const r = montarRelevo({ ...BASE, credito: false }, dados, { passo: 1 });
   const partes = r.malha.objetos[0].partes;
-  assert.deepEqual(partes.map((p) => `${p.nome}:${p.extrusora}`), ['Terreno:4', 'Mar e lagos + Açudes e lagoas:2']);
+  assert.deepEqual(partes.map((p) => `${p.nome}:${p.extrusora}`), ['Terreno:1', 'Mar e lagos + Açudes e lagoas:2']);
   for (const p of partes) assert.equal(abertasNaParte(r.malha, p), 0, `${p.nome} fechada`);
   assert.deepEqual(Object.keys(r.camadas).sort(), ['agua', 'rios']);
   assert.equal(r.camadas.agua.modo, 'cor');
@@ -181,7 +182,7 @@ test('uma cor: nenhuma troca, açude rebaixado e rio em sulco; detalhado: tudo c
   assert.equal(abertasNaParte(uma.malha, uma.malha.objetos[0].partes[0]), 0);
   const det = montarRelevo(aplicarModo({ ...BASE, credito: false }, 'detalhado'), dados, { passo: 1 });
   const partes = det.malha.objetos[0].partes;
-  assert.deepEqual(partes.map((p) => `${p.nome}:${p.extrusora}`), ['Terreno:4', 'Mar e lagos + Rios e riachos + Açudes e lagoas:2', 'Parques e matas:3']);
+  assert.deepEqual(partes.map((p) => `${p.nome}:${p.extrusora}`), ['Terreno:1', 'Mar e lagos + Rios e riachos + Açudes e lagoas:2', 'Parques e matas:3']);
   for (const p of partes) assert.equal(abertasNaParte(det.malha, p), 0, `${p.nome} fechada`);
   // parque (12 × 15 mm) + o pedaço da mata dentro da peça (0 a 0,15 da largura × 0,2 da altura)
   const verde = 15 * 15 + 24.5 * 30; // a região passa 2 mm da borda (a coluna corta)
@@ -191,11 +192,11 @@ test('uma cor: nenhuma troca, açude rebaixado e rio em sulco; detalhado: tudo c
 
 test('verde com filamento próprio, rio por cima do verde, degraus coloridos só no topo', () => {
   const dados = dadosFalsos({ osm });
-  const r = montarRelevo({ ...BASE, credito: false, superficie: 'degraus', degraus: 8, camadas: { agua: { modo: 'cor', filamento: 2 }, rios: { modo: 'cor', filamento: 1 }, verde: { modo: 'cor', filamento: 3 } } }, dados, { passo: 1 });
+  const r = montarRelevo({ ...BASE, credito: false, superficie: 'degraus', degraus: 8, camadas: { agua: { modo: 'cor', filamento: 2 }, rios: { modo: 'cor', filamento: 4 }, verde: { modo: 'cor', filamento: 3 } } }, dados, { passo: 1 });
   const partes = r.malha.objetos[0].partes;
-  assert.deepEqual(partes.map((p) => p.extrusora), [4, 2, 1, 3]);
+  assert.deepEqual(partes.map((p) => p.extrusora), [1, 2, 4, 3]);
   for (const p of partes) assert.equal(abertasNaParte(r.malha, p), 0, `${p.nome} fechada`);
-  const rio = r.partes.find((p) => p.filamento === 1);
+  const rio = r.partes.find((p) => p.filamento === 4);
   assert.ok(rio.volume > 0.6 * r.camadas.rios.area * 0.8, 'rio colorido em capa de 0,6 mm');
 });
 

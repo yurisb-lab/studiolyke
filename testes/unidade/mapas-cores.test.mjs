@@ -53,8 +53,9 @@ test('receita M2a: padrões, faixas e receita antiga de uma cor', () => {
   const r = normalizar({});
   assert.equal(r.superficie, 'liso');
   assert.equal(r.degraus, 12);
-  assert.deepEqual(r.faixas, [{ filamento: 4 }]);
+  assert.deepEqual(r.faixas, [{ filamento: 1 }], 'terreno no slot 1 (a cor do terreno tirada do mapa)');
   assert.equal(r.mar, 2);
+  assert.equal(r.paleta, 2);
   assert.equal(r.funduraCor, 0.6);
   const x = normalizar({ superficie: 'escada', degraus: 99, funduraCor: 0, mar: 9, faixas: [{ filamento: 3 }, { filamento: 1, desde: 500 }, { filamento: 4, desde: 200 }, { filamento: 2, desde: 900 }, { filamento: 2, desde: 1000 }] });
   assert.equal(x.superficie, 'liso');
@@ -90,22 +91,22 @@ test('quando precisa do manifold-3d: só com mais de uma cor ou degraus', () => 
   const semMar = dadosFalsos({ mar: false });
   assert.equal(precisaDeCores({}, semMar), false, 'uma cor, sem mar');
   assert.equal(precisaDeCores({}, dados), true, 'tem mar azul');
-  assert.equal(precisaDeCores({ mar: 4 }, dados), false, 'mar na mesma cor do terreno');
+  assert.equal(precisaDeCores({ mar: 1 }, dados), false, 'mar na mesma cor do terreno');
   assert.equal(precisaDeCores({ superficie: 'degraus' }, semMar), true);
-  assert.equal(precisaDeCores({ faixas: [{ filamento: 4 }, { filamento: 4, desde: 300 }] }, semMar), false, 'faixas na mesma cor');
+  assert.equal(precisaDeCores({ faixas: [{ filamento: 1 }, { filamento: 1, desde: 300 }] }, semMar), false, 'faixas na mesma cor');
   assert.equal(temMar(normalizar({ nivelAgua: 100 }), semMar), true, 'subir o nível da água faz lago');
 });
 
 test('uma cor: a peça de antes, sem manifold, com 0 trocas', () => {
   const r = montarRelevo({ formato: 'quadrado', largura: 120 }, dadosFalsos({ mar: false }), { passo: 1.5 });
   assert.equal(r.malha.objetos[0].partes.length, 1);
-  assert.equal(r.malha.objetos[0].partes[0].extrusora, 4);
+  assert.equal(r.malha.objetos[0].partes[0].extrusora, 1, 'slot 1 = terreno');
   assert.equal(r.estimativa.trocas, 0);
 });
 
 for (const formato of ['quadrado', 'circulo']) {
   test(`liso em 3 faixas e mar (${formato}): partes fechadas, volume igual e cortes na altura certa`, () => {
-    const uma = montarRelevo({ formato, largura: 150, mar: 4 }, dados, { passo: 1.2 });
+    const uma = montarRelevo({ formato, largura: 150, mar: 1 }, dados, { passo: 1.2 });
     const r = montarRelevo({ formato, largura: 150, faixas: TRES, mar: 2 }, dados, { passo: 1.2 });
     const partes = r.malha.objetos[0].partes;
     assert.deepEqual(partes.map((p) => p.extrusora), [3, 1, 4, 2]);

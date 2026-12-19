@@ -20,7 +20,8 @@ import { estimarGramas } from '../base/pecas.js';
 import { alturaEm } from './terreno.js';
 import { contornoEmMm } from './geo.js';
 import { normalizar, PASSO_EXPORTAR } from './padroes.js';
-import { filamentosDaMalha, SLOTS_AMS } from '../base/filamentos-ams.js';
+import { filamentosDaMalha } from '../base/filamentos-ams.js';
+import { SLOTS } from './filamentos.js';
 
 const IDENTIDADE = null;
 
@@ -106,9 +107,9 @@ function lista(tipo, inicial) {
  * Monta o relevo: { malha, medidas, avisos, info }.
  * receita: a do app (padroes.js); dados: a grade de alturas (terreno.js).
  * opcoes.passo: mm entre os pontos da malha; opcoes.poligono: contorno do município (mm);
- * opcoes.filamentos: os slots do AMS ({ cor }) que vão no 3MF.
+ * opcoes.filamentos: os quatro filamentos dos Mapas ({ cor }) que vão no 3MF.
  */
-export function gerarRelevo(receita, dados, { passo = PASSO_EXPORTAR, poligono = null, filamentos = SLOTS_AMS } = {}) {
+export function gerarRelevo(receita, dados, { passo = PASSO_EXPORTAR, poligono = null, filamentos = SLOTS } = {}) {
   let r = normalizar(receita);
   if (!dados || !dados.alturas || !dados.area) throw new ErroRelevo('Ainda não há alturas desta área.');
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();

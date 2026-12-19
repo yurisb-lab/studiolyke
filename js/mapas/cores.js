@@ -16,7 +16,8 @@
 import { biblioteca, temBiblioteca, registrarBiblioteca } from '../base/bibliotecas.js';
 import { criarMalha } from '../base/malha.js';
 import { estimarGramas } from '../base/pecas.js';
-import { filamentosDaMalha, SLOTS_AMS } from '../base/filamentos-ams.js';
+import { filamentosDaMalha } from '../base/filamentos-ams.js';
+import { SLOTS } from './filamentos.js';
 import { CDN } from '../config.js';
 import { gerarRelevo } from './relevo.js';
 import { normalizar, CAMADA, PRIMEIRA_CAMADA, TROCA, DETALHE_MINIMO, PASSO_EXPORTAR, ORDEM_CAMADAS, SULCO, CREDITO, ALTO } from './padroes.js';
@@ -267,7 +268,7 @@ export function usaOsm(receita, dados) {
  * faixas de altura; (5) o crédito do OpenStreetMap é gravado no fundo.
  * opcoes.fonte: a fonte (opentype) do crédito; sem ela, o crédito não é gravado.
  */
-export function colorirRelevo(res, dados, { wasm = biblioteca('manifold'), filamentos = SLOTS_AMS, clipper, fonte = null } = {}) {
+export function colorirRelevo(res, dados, { wasm = biblioteca('manifold'), filamentos = SLOTS, clipper, fonte = null } = {}) {
   const r = res.receita;
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const fmt = (x) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: 0 });
@@ -544,7 +545,7 @@ function gravuraDoCredito(wasm, g, corpo, fonte, clipper) {
  * O relevo pronto, com as cores: gerarRelevo + colorirRelevo (quando a receita pede).
  * opcoes: { passo, poligono, filamentos, wasm, clipper, fonte }. Sem cores, não carrega o manifold-3d.
  */
-export function montarRelevo(receita, dados, { passo = PASSO_EXPORTAR, poligono = null, filamentos = SLOTS_AMS, wasm = null, clipper, fonte = null } = {}) {
+export function montarRelevo(receita, dados, { passo = PASSO_EXPORTAR, poligono = null, filamentos = SLOTS, wasm = null, clipper, fonte = null } = {}) {
   const res = gerarRelevo(receita, dados, { passo, poligono, filamentos });
   if (!precisaDeCores(res.receita, dados)) {
     const f = res.receita.faixas[0].filamento;

@@ -55,7 +55,7 @@ function abertas(malha) {
   return n;
 }
 
-const SO_RUAS = { formato: 'quadrado', largura: 150, mar: 4, credito: false, camadas: { agua: { modo: 'nao' }, rios: { modo: 'nao' } } };
+const SO_RUAS = { formato: 'quadrado', largura: 150, mar: 1, credito: false, camadas: { agua: { modo: 'nao' }, rios: { modo: 'nao' } } };
 
 test('quanto baixar: todas as ruas e trilhas até 8 km, médias até 60 km, só as principais além disso', () => {
   assert.equal(nivelParaBaixar(5000), 'todas');
@@ -127,18 +127,18 @@ test('mais ruas: médias à mão entram com 1,2 mm; "todas" numa área de 12 km 
   assert.ok(t.avisos.some((a) => /até 8 km/.test(a)));
 });
 
-test('coloridas: rentes (capa) ou em alto-relevo, pretas; por cima do rio', () => {
+test('coloridas: rentes (capa) ou em alto-relevo, na cor das ruas (slot 4); por cima do rio', () => {
   const d = dados(osmMedias);
   const det = aplicarModo({ ...SO_RUAS, camadas: undefined }, 'detalhado');
   const rente = montarRelevo(det, d, { passo: 1 });
   const partes = rente.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`);
-  assert.ok(partes.includes('Ruas e estradas:1'), partes.join(' | '));
+  assert.ok(partes.includes('Ruas e estradas:4'), partes.join(' | '));
   assert.equal(abertas(rente.malha), 0);
-  const ruaRente = rente.partes.find((p) => p.filamento === 1);
+  const ruaRente = rente.partes.find((p) => p.filamento === 4);
   assert.ok(Math.abs(ruaRente.volume - 0.6 * rente.camadas.ruas.area) / (0.6 * rente.camadas.ruas.area) < 0.2, 'capa de 0,6 mm');
   const alta = montarRelevo({ ...det, ruasAltas: true }, d, { passo: 1 });
   assert.equal(abertas(alta.malha), 0);
-  const ruaAlta = alta.partes.find((p) => p.filamento === 1);
+  const ruaAlta = alta.partes.find((p) => p.filamento === 4);
   assert.ok(Math.abs(ruaAlta.volume - ALTO * alta.camadas.ruas.area) / (ALTO * alta.camadas.ruas.area) < 0.2, 'alto-relevo de 0,48 mm');
   assert.ok(alta.medidas.volume > rente.medidas.volume + ALTO * alta.camadas.ruas.area * 0.7, 'em alto-relevo a peça ganha volume');
   // a rodovia cruza o rio: o rio perde o pedaço embaixo dela

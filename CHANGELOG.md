@@ -1,5 +1,13 @@
 # Mudanças
 
+## Mapas v0.0.7 — Cores tiradas do mapa, sem preto e branco fixos (19/12/2026)
+
+- **Pedido do Yuri:** o preto e o branco fixos deixavam o mapa feio. **Nos Mapas não tem mais preto e branco fixos** (a regra continua só no Balcão). Ao tocar em **Gerar relevo**, o app olha a imagem do mapa dentro da moldura, acha as **cores principais** e põe nos quatro filamentos: **1 terreno, 2 água, 3 verde, 4 ruas**. Cinza, branco e preto (textos, bordas e o fundo claro do mapa) não contam; um tom que quase não aparece também não.
+- Se a área não tem uma das coisas (por exemplo, sem água), aquele filamento fica com uma cor de partida (terra, azul, verde, laranja), nunca preto ou branco.
+- **"Pegar as cores do mapa"** tira as cores de novo a qualquer momento. **"Mudar os filamentos"** agora deixa mudar **os quatro** (nome e cor). Mudou à mão, as cores ficam como você deixou até tocar em "Pegar as cores do mapa" de novo. Esta lista é só dos Mapas: a do Balcão continua a mesma.
+- Padrões novos: o terreno no filamento 1, o mar e os açudes no 2, as matas no 3 e as ruas no 4. Com mais faixas de altura, a de baixo é a do verde e a de cima a do terreno. **Relevos guardados antes** (terreno no branco e ruas no preto) abrem com o terreno no filamento do terreno e as ruas no das ruas.
+- Por dentro: `js/mapas/paleta.js` (cores principais por histograma e k-médias, com as cores e os cinzas separados, e a escolha de cada papel pelo tom), `js/mapas/filamentos.js` (os quatro filamentos dos Mapas, guardados à parte do Balcão), `imagemDaMoldura()` em `js/mapas/mapa.js` (desenha os ladrilhos que estão dentro da moldura num canvas) e `migrarPaleta()` em `js/mapas/padroes.js`. Testes novos em `mapas-paleta.test.mjs` e no navegador (ladrilho de mentira com as cores de um mapa: as quatro cores saem dele, sem preto nem branco; os quatro slots editáveis).
+
 ## Mapas v0.0.6 — Etapa M2c: ruas e estradas (19/12/2026)
 
 - **Ruas e estradas do OpenStreetMap** entram na peça, baixadas junto com a água e o verde. **Quantas ruas:** "Auto" (o padrão) escolhe pelo tamanho da área (longe, só as principais; mais perto, também as médias; bem perto, todas), ou escolha **Principais**, **Médias** ou **Todas**. A dica embaixo diz o que entrou e quanto 1 mm da peça vale no chão.

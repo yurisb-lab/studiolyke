@@ -18,16 +18,16 @@ export const RELEVO_PADRAO = Object.freeze({
   superficie: 'liso', // 'liso' (natural) | 'degraus' (curvas de nível, cada degrau de uma cor só)
   degraus: 12, // quantos degraus do ponto mais baixo ao mais alto (só em 'degraus')
   // o terreno em faixas de altura, de baixo para cima: a primeira não tem "desde" (m)
-  faixas: Object.freeze([Object.freeze({ filamento: 4 })]), // 1 faixa no slot 4 = branco (regra da L.Y.K.E)
+  faixas: Object.freeze([Object.freeze({ filamento: 1 })]), // 1 faixa no slot 1 = a cor do terreno (tirada do mapa)
   mar: 2, // filamento do mar e dos lagos (o que fica abaixo do nível da água)
   funduraCor: 0.6, // mm: espessura da capa colorida do mar e das camadas coloridas (≈ 4 camadas de 0,16 mm)
   // M2b: camadas do OpenStreetMap, cada uma 'cor' (colorida), 'relevo' (marcada no relevo,
   // na cor do terreno) ou 'nao' (desligada). O modo é só um atalho que arruma as camadas.
   modoCores: 'economico', // 'uma' | 'economico' | 'detalhado' | 'personalizado'
   camadas: Object.freeze({
-    ruas: Object.freeze({ modo: 'relevo', filamento: 1 }), // M2c
-    ferrovia: Object.freeze({ modo: 'nao', filamento: 1 }),
-    trilhas: Object.freeze({ modo: 'nao', filamento: 1 }),
+    ruas: Object.freeze({ modo: 'relevo', filamento: 4 }), // M2c
+    ferrovia: Object.freeze({ modo: 'nao', filamento: 4 }),
+    trilhas: Object.freeze({ modo: 'nao', filamento: 4 }),
     agua: Object.freeze({ modo: 'cor', filamento: 2 }),
     rios: Object.freeze({ modo: 'relevo', filamento: 2 }),
     verde: Object.freeze({ modo: 'nao', filamento: 3 }),
@@ -38,6 +38,9 @@ export const RELEVO_PADRAO = Object.freeze({
   ruasAltas: false,
   // M1c: contorno do lugar buscado ({ nome, poligonos: [[[lon, lat], …], …] }), para o formato 'municipio'
   municipio: null,
+  // v0.0.7: os slots seguem os papéis dos filamentos dos Mapas (1 terreno, 2 água, 3 verde,
+  // 4 ruas). Receitas sem este campo são da época do preto (1) e branco (4): ver migrarPaleta.
+  paleta: 2,
 });
 
 /** Limites [mínimo, máximo]. */
@@ -55,8 +58,11 @@ export const LIMITES = Object.freeze({
 export const SUPERFICIES = Object.freeze(['liso', 'degraus']);
 export const MAX_FAIXAS = 4;
 
-/** Filamentos que cada faixa ganha quando o Yuri escolhe quantas faixas (de baixo para cima). */
-export const FILAMENTOS_DAS_FAIXAS = Object.freeze({ 1: [4], 2: [3, 4], 3: [2, 3, 4], 4: [1, 2, 3, 4] });
+/**
+ * Filamentos que cada faixa ganha quando o Yuri escolhe quantas faixas (de baixo para cima):
+ * embaixo o verde, em cima a cor do terreno (com 4, a de baixo é a água e a de cima a das ruas).
+ */
+export const FILAMENTOS_DAS_FAIXAS = Object.freeze({ 1: [1], 2: [3, 1], 3: [3, 1, 4], 4: [2, 3, 1, 4] });
 
 /** Impressão (A1 com o projeto padrão): para a estimativa de trocas. */
 export const CAMADA = 0.16; // mm (layer_height do projeto da A1)
@@ -128,8 +134,8 @@ export function aplicarModo(receita, modo) {
       const modoK = desligada ? 'nao' : modo === 'detalhado' ? 'cor' : { agua: 'cor', verde: 'nao' }[k] || 'relevo';
       let fil = r.camadas[k].filamento;
       // colorida na cor do terreno não aparece: vai para outro filamento
-      const preferido = k === 'verde' ? 3 : ['ruas', 'ferrovia', 'trilhas'].includes(k) ? 1 : mar;
-      if (modoK === 'cor' && fil === terreno) fil = [preferido, 2, 1, 3].find((f) => f !== terreno);
+      const preferido = k === 'verde' ? 3 : ['ruas', 'ferrovia', 'trilhas'].includes(k) ? 4 : mar;
+      if (modoK === 'cor' && fil === terreno) fil = [preferido, 2, 3, 4, 1].find((f) => f !== terreno);
       camadas[k] = { modo: modoK, filamento: fil };
     }
   }
@@ -167,9 +173,9 @@ export function normalizar(r = {}) {
   for (const k of Object.keys(LIMITES)) n[k] = limitar(numero(n[k], p[k]), LIMITES[k]);
   const slot = (v, padrao) => ([1, 2, 3, 4].includes(Number(v)) ? Number(v) : padrao);
   // receitas da v0.0.3 tinham uma cor só ("filamento"): vira a primeira faixa
-  let faixas = Array.isArray(r.faixas) && r.faixas.length ? r.faixas : [{ filamento: r.filamento ?? 4 }];
+  let faixas = Array.isArray(r.faixas) && r.faixas.length ? r.faixas : [{ filamento: r.filamento ?? 1 }];
   faixas = faixas.slice(0, MAX_FAIXAS).map((f, i) => ({
-    filamento: slot(f && f.filamento, FILAMENTOS_DAS_FAIXAS[Math.min(faixas.length, MAX_FAIXAS)][i] || 4),
+    filamento: slot(f && f.filamento, FILAMENTOS_DAS_FAIXAS[Math.min(faixas.length, MAX_FAIXAS)][i] || 1),
     ...(i > 0 ? { desde: limitar(numero(f && f.desde, 0), [-500, 9000]) } : {}),
   }));
   // as alturas de começo sobem de baixo para cima
@@ -191,6 +197,7 @@ export function normalizar(r = {}) {
   n.credito = n.credito !== false;
   if (!DENSIDADES_RUAS.includes(n.densidadeRuas)) n.densidadeRuas = p.densidadeRuas;
   n.ruasAltas = n.ruasAltas === true;
+  n.paleta = 2;
   if (!SUPERFICIES.includes(n.superficie)) n.superficie = p.superficie;
   n.degraus = Math.round(n.degraus);
   n.municipio = contornoValido(n.municipio) ? { nome: String(n.municipio.nome || '').slice(0, 120), poligonos: n.municipio.poligonos } : null;
@@ -206,8 +213,27 @@ export function normalizar(r = {}) {
   return n;
 }
 
-/** Filamentos do AMS: a lista comum da base (slot 1 preto, slot 4 branco; 2 e 3 editáveis). */
-export { SLOTS_AMS as SLOTS } from '../base/filamentos-ams.js';
+/**
+ * Receita guardada antes da v0.0.7 (slot 1 preto = ruas, slot 4 branco = terreno): troca o
+ * 1 pelo 4 em tudo, para o terreno continuar no filamento do terreno e as ruas no das ruas.
+ * Use só no que veio do aparelho (última receita e guardados), antes de normalizar.
+ */
+export function migrarPaleta(r) {
+  if (!r || typeof r !== 'object' || r.paleta === 2) return r;
+  const troca = (f) => (Number(f) === 1 ? 4 : Number(f) === 4 ? 1 : f);
+  const n = { ...r, paleta: 2 };
+  if (Array.isArray(r.faixas)) n.faixas = r.faixas.map((f) => (f && typeof f === 'object' ? { ...f, filamento: troca(f.filamento) } : f));
+  else if (r.filamento !== undefined) n.filamento = troca(r.filamento);
+  if (r.mar !== undefined) n.mar = troca(r.mar);
+  if (r.camadas && typeof r.camadas === 'object') {
+    n.camadas = {};
+    for (const [k, c] of Object.entries(r.camadas)) n.camadas[k] = c && typeof c === 'object' && c.filamento !== undefined ? { ...c, filamento: troca(c.filamento) } : c;
+  }
+  return n;
+}
+
+/** Os quatro filamentos dos Mapas (sem preto e branco fixos; tirados do mapa). */
+export { SLOTS } from './filamentos.js';
 
 /** Lado da malha (mm entre pontos): na exportação e na tela (a tela é mais leve). */
 export const PASSO_EXPORTAR = 0.5; // mm: mais fino que o bico de 0,4 mm não aparece na impressão
