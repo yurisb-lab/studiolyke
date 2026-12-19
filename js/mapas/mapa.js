@@ -118,9 +118,28 @@ export function criarMapa(L, elemento, moldura, { aoMudar = () => {}, aoMover = 
     ultima = area();
   }
 
+  // formato "município": o contorno desenhado e o mapa parado (a área é a caixa do contorno)
+  let camadaContorno = null;
+  function mostrarContorno(geojson) {
+    if (camadaContorno) { camadaContorno.remove(); camadaContorno = null; }
+    moldura.classList.toggle('contorno', !!geojson);
+    if (!geojson) return;
+    const cor = getComputedStyle(moldura).borderTopColor || '#e8590c';
+    camadaContorno = L.geoJSON(geojson, { interactive: false, style: { color: cor, weight: 3, opacity: 1, fillColor: cor, fillOpacity: 0.12 } }).addTo(mapa);
+  }
+  const INTERACOES = ['dragging', 'touchZoom', 'doubleClickZoom', 'scrollWheelZoom', 'boxZoom', 'keyboard'];
+  function travar(sim) {
+    for (const k of INTERACOES) if (mapa[k]) mapa[k][sim ? 'disable' : 'enable']();
+    elemento.classList.toggle('travado', sim);
+    const zoom = elemento.querySelector('.leaflet-control-zoom');
+    if (zoom) zoom.hidden = sim;
+  }
+
   return {
     mapa,
     iniciar,
+    mostrarContorno,
+    travar,
     area,
     irPara: (centro, larguraArea, op) => { irPara(centro, larguraArea, op); ultima = area(); },
     irParaLimites: (lim, op) => { const a = irParaLimites(lim, op); ultima = a; return a; },

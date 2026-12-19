@@ -1,11 +1,13 @@
 // Valores padrão dos Mapas (mm e metros), num arquivo leve. Um lugar só para cada número.
 
+import { caixaDoContorno, tamanhoDoContorno } from './geo.js';
+
 /** A área escolhida e a peça (bloco M1). */
 export const RELEVO_PADRAO = Object.freeze({
   lugar: 'Serra de Maranguape',
   centro: Object.freeze([-3.872, -38.712]), // [lat, lon] graus
   larguraArea: 12000, // m no chão, de um lado ao outro da área
-  formato: 'quadrado', // 'quadrado' | 'retangulo' | 'circulo' | 'municipio' (M1c)
+  formato: 'quadrado', // 'quadrado' | 'retangulo' | 'circulo' | 'municipio' (contorno da cidade)
   largura: 150, // mm da peça (lado do quadrado, diâmetro do círculo, largura do retângulo)
   profundidade: 100, // mm (só no retângulo)
   // M1b: o relevo
@@ -13,6 +15,8 @@ export const RELEVO_PADRAO = Object.freeze({
   base: 3, // mm de base embaixo do ponto mais baixo
   nivelAgua: 0, // m: abaixo disso fica plano (o mar)
   filamento: 4, // slot 4 do AMS = branco (regra da L.Y.K.E)
+  // M1c: contorno do lugar buscado ({ nome, poligonos: [[[lon, lat], …], …] }), para o formato 'municipio'
+  municipio: null,
 });
 
 /** Limites [mínimo, máximo]. */
@@ -29,8 +33,18 @@ export const FORMATOS = Object.freeze(['quadrado', 'retangulo', 'circulo', 'muni
 
 /** Proporção largura/profundidade da peça (e da moldura no mapa). */
 export function proporcaoDe(r) {
+  if (r.formato === 'municipio' && r.municipio) return caixaDoContorno(r.municipio.poligonos).proporcao;
   return r.formato === 'retangulo' ? r.largura / r.profundidade : 1;
 }
+
+/** Largura e profundidade da peça (mm). No contorno, "largura" é o maior lado. */
+export function medidasDaPeca(r) {
+  if (r.formato === 'municipio' && r.municipio) return tamanhoDoContorno(r.municipio.poligonos, r.largura);
+  return [r.largura, r.formato === 'retangulo' ? r.profundidade : r.largura];
+}
+
+const contornoValido = (m) => !!(m && typeof m === 'object' && Array.isArray(m.poligonos) && m.poligonos.length
+  && m.poligonos.every((pol) => Array.isArray(pol) && pol.length && Array.isArray(pol[0]) && pol[0].length >= 4));
 
 const limitar = (v, [a, b]) => Math.min(b, Math.max(a, v));
 const numero = (v, padrao) => (Number.isFinite(Number(v)) && v !== '' && v !== null ? Number(v) : padrao);
@@ -45,6 +59,16 @@ export function normalizar(r = {}) {
   if (!FORMATOS.includes(n.formato)) n.formato = p.formato;
   for (const k of Object.keys(LIMITES)) n[k] = limitar(numero(n[k], p[k]), LIMITES[k]);
   n.filamento = [1, 2, 3, 4].includes(Number(n.filamento)) ? Number(n.filamento) : p.filamento;
+  n.municipio = contornoValido(n.municipio) ? { nome: String(n.municipio.nome || '').slice(0, 120), poligonos: n.municipio.poligonos } : null;
+  if (n.formato === 'municipio') {
+    if (!n.municipio) n.formato = p.formato;
+    else {
+      // a área é a caixa do contorno: o mapa não escolhe nada
+      const c = caixaDoContorno(n.municipio.poligonos);
+      n.centro = c.centro;
+      n.larguraArea = c.larguraM;
+    }
+  }
   return n;
 }
 

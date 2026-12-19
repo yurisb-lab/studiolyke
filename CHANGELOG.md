@@ -1,5 +1,15 @@
 # Mudanças
 
+## Mapas v0.0.3 — Etapa M1c: exportar, contorno do município e guardados (19/12/2026)
+
+- **Exportar 3MF** pronto para a A1: a peça vai com a malha completa (pontos a cada 0,5 mm, mais fino que o bico), fechada, **já na placa** e no filamento escolhido. Atalho Ctrl+E no computador.
+- **Abrir na Oficina:** manda o relevo para a Oficina (para pintar o mar de azul, cortar em partes etc.).
+- **Cor:** escolha o filamento do AMS (1 a 4; o padrão é o 4, branco).
+- **Formato "Contorno":** busque uma cidade (ex.: "Maranguape") e escolha "Contorno": o município aparece desenhado no mapa e a peça sai no formato dele, com os buracos e as ilhas que tiver. A área é o município inteiro, então o mapa fica parado; o tamanho escolhido vale para o maior lado da peça.
+- **Guardados:** "Guardar este relevo" guarda o lugar, o formato, os ajustes e as alturas. Tocar no nome abre igual, mesmo sem internet.
+- No computador, o botão azul é o próximo passo: "Gerar relevo" antes, "Exportar 3MF" depois. No celular, a barra de baixo tem Gerar, Oficina e 3MF.
+- Testes novos em `mapas.test.mjs` (contorno em mm com buraco e ilha, relevo do contorno fechado, 3MF reaberto na placa) e no navegador (cor, exportar e reler o 3MF, guardar e abrir, contorno com o mapa parado, Abrir na Oficina; S23 Ultra).
+
 ## Mapas v0.0.2 — Etapa M1b: gerar o relevo (19/12/2026)
 
 - **Novo: Gerar relevo.** O botão baixa as alturas da área da moldura (Terrain Tiles, dados abertos na AWS) e monta a **peça fechada**: relevo em cima, paredes em volta e fundo reto, no formato escolhido (quadrado, retângulo ou círculo). Enquanto baixa, o botão mostra "Baixando… 12 de 36".

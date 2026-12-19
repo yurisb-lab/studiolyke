@@ -18,6 +18,7 @@
 import { criarMalha } from '../base/malha.js';
 import { estimarGramas } from '../base/pecas.js';
 import { alturaEm } from './terreno.js';
+import { contornoEmMm } from './geo.js';
 import { normalizar, SLOTS, PASSO_EXPORTAR } from './padroes.js';
 
 const IDENTIDADE = null;
@@ -106,9 +107,11 @@ function lista(tipo, inicial) {
  * opcoes.passo: mm entre os pontos da malha; opcoes.poligono: contorno do município (mm).
  */
 export function gerarRelevo(receita, dados, { passo = PASSO_EXPORTAR, poligono = null } = {}) {
-  const r = normalizar(receita);
+  let r = normalizar(receita);
   if (!dados || !dados.alturas || !dados.area) throw new ErroRelevo('Ainda não há alturas desta área.');
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  if (!poligono && r.formato === 'municipio' && r.municipio) poligono = contornoEmMm(r.municipio.poligonos, r.largura, Math.min(passo / 2, 0.25));
+  if (poligono) r = { ...r, formato: 'municipio' }; // contorno dado: a peça segue ele
   const contorno = contornoDaPeca(r, passo, poligono);
   const W = contorno.largura, H = contorno.profundidade;
   if (!contorno.aneis.length || !(W > 0) || !(H > 0)) throw new ErroRelevo('O contorno da peça ficou vazio.');

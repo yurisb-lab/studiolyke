@@ -279,3 +279,102 @@ test('relevo de 252 mm com passo de 0,5 mm: rápido e no limite de triângulos',
   assert.ok(r.info.ms < 4000, `${Math.round(r.info.ms)} ms`);
   console.log(`    252 mm: ${r.info.triangulos} triângulos em ${Math.round(r.info.ms)} ms`);
 });
+
+// ---------------- M1c: contorno do município e 3MF ----------------
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import JSZip from 'jszip';
+import { poligonosDe, caixaDoContorno, contornoEmMm, geojsonDe } from '../../js/mapas/geo.js';
+import { medidasDaPeca, PASSO_EXPORTAR } from '../../js/mapas/padroes.js';
+import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
+import { ler3mf } from '../../js/base/io/3mf.js';
+
+const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+// "Maranguape" de mentira: um contorno com um buraco e uma ilha pequena
+const CONTORNO = {
+  type: 'MultiPolygon',
+  coordinates: [
+    [
+      [[-38.80, -3.98], [-38.62, -3.99], [-38.55, -3.88], [-38.60, -3.76], [-38.74, -3.75], [-38.83, -3.85], [-38.80, -3.98]],
+      [[-38.70, -3.90], [-38.70, -3.86], [-38.66, -3.86], [-38.66, -3.90], [-38.70, -3.90]],
+    ],
+    [[[-38.52, -3.80], [-38.50, -3.80], [-38.50, -3.78], [-38.52, -3.78], [-38.52, -3.80]]],
+  ],
+};
+
+test('contorno: GeoJSON, caixa e área do formato município', () => {
+  assert.equal(poligonosDe({ type: 'Point', coordinates: [0, 0] }), null);
+  assert.equal(poligonosDe({ type: 'Polygon', coordinates: [[[0, 0], [1, 0], [0, 1], [0, 0]]] }).length, 1);
+  const pol = poligonosDe(CONTORNO);
+  assert.equal(pol.length, 2);
+  assert.deepEqual(geojsonDe(pol).coordinates, pol);
+  const c = caixaDoContorno(pol);
+  assert.ok(Math.abs(c.centro[1] - (-38.665)) < 1e-6, String(c.centro));
+  assert.ok(c.proporcao > 1.3 && c.proporcao < 1.45, String(c.proporcao)); // 0,33° × 0,24°
+  assert.ok(Math.abs(c.larguraM - 36600) < 300, String(c.larguraM));
+  // a área do formato é a caixa do contorno, mesmo que o mapa esteja em outro lugar
+  const r = normalizar({ formato: 'municipio', centro: [0, 0], larguraArea: 500, largura: 200, municipio: { nome: 'Maranguape', poligonos: pol } });
+  assert.equal(r.formato, 'municipio');
+  assert.deepEqual(r.centro, c.centro);
+  assert.equal(r.larguraArea, c.larguraM);
+  assert.equal(proporcaoDe(r), c.proporcao);
+  const [W, H] = medidasDaPeca(r);
+  assert.equal(W, 200);
+  assert.ok(Math.abs(H - 200 / c.proporcao) < 1e-9);
+  // sem contorno, o formato volta para o quadrado
+  assert.equal(normalizar({ formato: 'municipio' }).formato, 'quadrado');
+  assert.equal(normalizar({ formato: 'quadrado', municipio: { poligonos: 'x' } }).municipio, null);
+  // em mm: centrado, norte para cima, buraco marcado
+  const mm = contornoEmMm(pol, 200);
+  assert.equal(mm.aneis.length, 3);
+  assert.deepEqual(mm.aneis.map((a) => a.buraco), [false, true, false]);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < mm.aneis[0].pontos.length; i += 2) {
+    x0 = Math.min(x0, mm.aneis[0].pontos[i]); x1 = Math.max(x1, mm.aneis[0].pontos[i]);
+    y0 = Math.min(y0, mm.aneis[0].pontos[i + 1]); y1 = Math.max(y1, mm.aneis[0].pontos[i + 1]);
+  }
+  assert.ok(Math.abs(x0 + 100) < 1e-6 && Math.abs(y1 - H / 2) < 1e-6, `${x0} ${y1}`);
+  // o ponto mais ao norte (-3.75) fica em cima (+y)
+  const iNorte = mm.aneis[0].pontos.findIndex((v, i) => i % 2 === 1 && Math.abs(v - y1) < 1e-6);
+  assert.ok(iNorte > 0);
+});
+
+test('relevo do contorno do município: fechado, do tamanho certo, com o buraco', () => {
+  const pol = poligonosDe(CONTORNO);
+  const c = caixaDoContorno(pol);
+  const dados = dadosFalsos({ larguraM: c.larguraM, proporcao: c.proporcao, mar: false });
+  const r = gerarRelevo({ formato: 'municipio', largura: 120, exagero: 300, municipio: { nome: 'Maranguape', poligonos: pol } }, dados, { passo: 0.6 });
+  assert.equal(arestasRuins(r.malha.indices), 0);
+  assert.equal(triangulosAchatados(r.malha.posicoes, r.malha.indices), 0);
+  assert.ok(Math.abs(r.medidas.largura - 120) < 0.7, String(r.medidas.largura));
+  assert.ok(Math.abs(r.medidas.profundidade - 120 / c.proporcao) < 0.7, String(r.medidas.profundidade));
+  assert.equal(r.info.aneis, 3);
+  assert.ok(r.medidas.volume > 0);
+  // a área dentro do contorno é menor que a da caixa
+  const pc = contornoDaPeca(r.receita, 0.6, contornoEmMm(pol, 120));
+  const areaFora = pc.aneis.filter((a) => !a.buraco).reduce((s, a) => s + areaDoAnel(a.pontos), 0);
+  assert.ok(areaFora < 0.85 * 120 * (120 / c.proporcao));
+});
+
+test('3MF do relevo: 1 objeto fechado, no filamento escolhido, na placa da A1', async () => {
+  const modeloProjeto = JSON.parse(readFileSync(join(RAIZ, 'assets', 'presets', 'projeto-a1.json'), 'utf8'));
+  for (const receita of [
+    { formato: 'quadrado', largura: 150, filamento: 2, lugar: 'Serra de Maranguape' },
+    { formato: 'municipio', largura: 120, filamento: 4, lugar: 'Maranguape', municipio: { nome: 'Maranguape', poligonos: poligonosDe(CONTORNO) } },
+  ]) {
+    const c = receita.municipio ? caixaDoContorno(receita.municipio.poligonos) : { larguraM: 12000, proporcao: 1 };
+    const r = gerarRelevo(receita, dadosFalsos({ larguraM: c.larguraM, proporcao: c.proporcao }), { passo: PASSO_EXPORTAR });
+    const g = await gravar3mf(r.malha, { modeloProjeto });
+    const l = await ler3mf(Buffer.concat(g.pedacos.map((p) => Buffer.from(p.buffer, p.byteOffset, p.length))), JSZip);
+    assert.equal(l.objetos.length, 1);
+    assert.equal(l.objetos[0].nome, `Relevo ${receita.lugar}`);
+    assert.deepEqual(l.objetos[0].partes.map((p) => [p.nome, p.extrusora]), [['Relevo', receita.filamento]]);
+    assert.equal(l.indices.length, r.malha.indices.length);
+    assert.equal(arestasRuins(l.indices), 0);
+    assert.equal(l.filamentos.length, 4);
+    // na placa: o meio da peça cai dentro da mesa de 256 mm
+    const m = l.objetos[0].matriz;
+    assert.ok(m && m[9] > 50 && m[9] < 206 && m[10] > 50 && m[10] < 206, String(m));
+  }
+});

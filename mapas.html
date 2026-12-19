@@ -31,6 +31,8 @@
       <symbol id="i-apps" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
       <symbol id="i-montanha" viewBox="0 0 24 24"><path d="M3 19l6.5-11 4 6.5 2.5-3.5L21 19z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
       <symbol id="i-enquadrar" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 8.2l3.5 2v3.6L12 15.8l-3.5-2v-3.6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+      <symbol id="i-exportar" viewBox="0 0 24 24"><path d="M12 4v10.5M7.5 10L12 14.5 16.5 10M5 15.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-oficina" viewBox="0 0 24 24"><path d="M12 3.5l7.5 4.2v8.6L12 20.5l-7.5-4.2V7.7z M4.5 7.7L12 12l7.5-4.3M12 12v8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
       <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
     </defs>
   </svg>
@@ -45,10 +47,12 @@
           <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path class="faixa" d="M5 17.5l22-6" stroke-width="2.4" stroke-linecap="round"/></svg>
         </span>
         <span class="nome-app"><strong>Mapas</strong> <span class="sub">L.Y.K.E 3D</span></span>
-        <span class="versao" data-versao id="versao">v0.0.2</span>
+        <span class="versao" data-versao id="versao">v0.0.3</span>
       </div>
       <div class="topo-direita fora-celular">
-        <button type="button" class="botao principal" data-acao="gerar"><svg aria-hidden="true"><use href="#i-montanha"/></svg><span>Gerar relevo</span></button>
+        <button type="button" class="botao" data-acao="gerar"><svg aria-hidden="true"><use href="#i-montanha"/></svg><span>Gerar relevo</span></button>
+        <button type="button" class="botao" data-acao="oficina" disabled><svg aria-hidden="true"><use href="#i-oficina"/></svg><span>Abrir na Oficina</span></button>
+        <button type="button" class="botao principal" data-acao="exportar" disabled><svg aria-hidden="true"><use href="#i-exportar"/></svg><span>Exportar 3MF</span></button>
       </div>
       <button type="button" class="botao-icone botao-tema" data-acao="tema" title="Usar o tema escuro" aria-label="Usar o tema escuro" aria-pressed="false">
         <svg class="sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.8v2.2M12 19v2.2M2.8 12H5M19 12h2.2M5.5 5.5l1.6 1.6M16.9 16.9l1.6 1.6M5.5 18.5l1.6-1.6M16.9 7.1l1.6-1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
@@ -93,7 +97,9 @@
             <label class="segmento"><input type="radio" name="formato" value="quadrado" checked><span>Quadrado</span></label>
             <label class="segmento"><input type="radio" name="formato" value="retangulo"><span>Retângulo</span></label>
             <label class="segmento"><input type="radio" name="formato" value="circulo"><span>Círculo</span></label>
+            <label class="segmento" id="segmento-municipio" title="Busque uma cidade para usar o contorno dela"><input type="radio" name="formato" value="municipio" disabled><span>Contorno</span></label>
           </div>
+          <p class="dica" id="dica-contorno">Contorno: busque uma cidade (ex.: "Maranguape") e a peça sai no formato do município.</p>
         </section>
 
         <section>
@@ -114,14 +120,29 @@
           <button type="button" class="botao principal botao-gerar" data-acao="gerar"><svg aria-hidden="true"><use href="#i-montanha"/></svg><span>Gerar relevo</span></button>
         </section>
 
+        <section>
+          <h2>Cor</h2>
+          <div class="linha-cor"><span>Filamento</span><div class="slots" id="slots-cor" role="radiogroup" aria-label="Filamento da peça"></div></div>
+          <p class="dica">Uma cor só. Para pintar o mar ou as alturas de outra cor, use "Abrir na Oficina".</p>
+        </section>
+
         <ul class="avisos-chaveiro" id="avisos-relevo" hidden></ul>
 
-        <p class="rodape-form">Mapas <span data-versao>v0.0.2</span> · mapa © colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · relevo: Terrain Tiles (Mapzen e AWS; dados SRTM, GMTED, ETOPO e outros)</p>
+        <section class="guardados">
+          <h2>Guardados</h2>
+          <button type="button" class="botao" data-acao="guardar"><span>Guardar este relevo</span></button>
+          <ul class="lista-guardados" id="lista-guardados"></ul>
+          <p class="dica" id="sem-guardados">Guarde os lugares que se repetem: o relevo volta igual, com as alturas, mesmo sem internet.</p>
+        </section>
+
+        <p class="rodape-form">Mapas <span data-versao>v0.0.3</span> · mapa © colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · relevo: Terrain Tiles (Mapzen e AWS; dados SRTM, GMTED, ETOPO e outros)</p>
       </form>
     </aside>
 
     <nav class="barra-inferior" aria-label="Ações">
-      <button type="button" class="botao principal" data-acao="gerar"><svg aria-hidden="true"><use href="#i-montanha"/></svg><span>Gerar relevo</span></button>
+      <button type="button" class="botao" data-acao="gerar" data-curto="Gerar"><svg aria-hidden="true"><use href="#i-montanha"/></svg><span>Gerar</span></button>
+      <button type="button" class="botao" data-acao="oficina" disabled><svg aria-hidden="true"><use href="#i-oficina"/></svg><span>Oficina</span></button>
+      <button type="button" class="botao principal" data-acao="exportar" disabled><svg aria-hidden="true"><use href="#i-exportar"/></svg><span>3MF</span></button>
     </nav>
   </div>
   <div id="avisos" class="avisos" aria-live="polite"></div>
