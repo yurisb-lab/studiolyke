@@ -271,24 +271,87 @@ function eixoMaior(pts) {
   return { mx, my, ang, ex: Math.cos(ang), ey: Math.sin(ang) };
 }
 
-/** Triângulos da parte perto do ponto (x, y) do plano, num raio. */
-export function trianguloPerto(trab, geo, L, x, y, raio) {
-  const { u, v } = geo.base;
+const CELULA_PERTO = 4; // mm: grade dos triângulos no plano e na fundura (para achar os de perto rápido)
+const gradesPerto = new WeakMap(); // L -> grade
+
+/** Grade 3D dos triângulos de L (no plano e na distância a ele), montada uma vez por corte de parte. */
+function gradeDoPlano(trab, geo, L) {
+  const ja = gradesPerto.get(L);
+  if (ja && ja.geo === geo) return ja;
+  const { u, v } = geo.base, { n, off } = geo;
   const pos = (id, e) => coord(trab, id, e);
-  const cand = [];
   const nL = L.length / 3;
+  // caixa de cada triângulo: [a0, a1, b0, b1, d0, d1] (com 0,001 mm de sobra: o arredondamento não tira ninguém)
+  const caixas = new Float32Array(nL * 6);
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < nL; i++) {
-    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity, d0 = Infinity, d1 = -Infinity;
     for (let q = 0; q < 3; q++) {
       const id = L[i * 3 + q];
       const X = pos(id, 0), Y = pos(id, 1), Z = pos(id, 2);
       const a = X * u[0] + Y * u[1] + Z * u[2], b = X * v[0] + Y * v[1] + Z * v[2];
+      const d = X * n[0] + Y * n[1] + Z * n[2] - off;
       if (a < a0) a0 = a; if (a > a1) a1 = a; if (b < b0) b0 = b; if (b > b1) b1 = b;
+      if (d < d0) d0 = d; if (d > d1) d1 = d;
     }
-    if (a1 < x - raio || a0 > x + raio || b1 < y - raio || b0 > y + raio) continue;
-    cand.push(i);
+    const c = [a0 - 0.001, a1 + 0.001, b0 - 0.001, b1 + 0.001, d0 - 0.001, d1 + 0.001];
+    caixas.set(c, i * 6);
+    for (let e = 0; e < 3; e++) { if (c[e * 2] < lo[e]) lo[e] = c[e * 2]; if (c[e * 2 + 1] > hi[e]) hi[e] = c[e * 2 + 1]; }
   }
-  return cand;
+  const N = [0, 1, 2].map((e) => (nL ? Math.max(1, Math.ceil((hi[e] - lo[e]) / CELULA_PERTO) + 1) : 1));
+  const celula = (x, e) => Math.min(N[e] - 1, Math.max(0, Math.floor((x - lo[e]) / CELULA_PERTO)));
+  const total = N[0] * N[1] * N[2];
+  const cada = (i, f) => {
+    const a0 = celula(caixas[i * 6], 0), a1 = celula(caixas[i * 6 + 1], 0);
+    const b0 = celula(caixas[i * 6 + 2], 1), b1 = celula(caixas[i * 6 + 3], 1);
+    const d0 = celula(caixas[i * 6 + 4], 2), d1 = celula(caixas[i * 6 + 5], 2);
+    for (let a = a0; a <= a1; a++) for (let b = b0; b <= b1; b++) for (let d = d0; d <= d1; d++) f((a * N[1] + b) * N[2] + d);
+  };
+  // contagem e depois as listas (um array só)
+  const inicio = new Uint32Array(total + 1);
+  for (let i = 0; i < nL; i++) cada(i, (k) => { inicio[k + 1]++; });
+  for (let k = 1; k <= total; k++) inicio[k] += inicio[k - 1];
+  const lista = new Uint32Array(inicio[total]);
+  const cheio = inicio.slice(0, total);
+  for (let i = 0; i < nL; i++) cada(i, (k) => { lista[cheio[k]++] = i; });
+  const g = { geo, lo, N, celula, inicio, lista, caixas, marca: new Uint32Array(nL), vez: 0 };
+  gradesPerto.set(L, g);
+  return g;
+}
+
+/**
+ * Triângulos da parte perto do ponto (x, y) do plano, num raio (em ordem crescente).
+ * alcance (mm): só os que chegam a essa distância do plano (um raio de teste que só
+ * precisa de "alcance" mm não liga para o que está mais longe).
+ */
+export function trianguloPerto(trab, geo, L, x, y, raio, alcance = Infinity) {
+  const g = gradeDoPlano(trab, geo, L);
+  const cand = [];
+  const C = g.caixas;
+  if (!C.length) return cand;
+  const al = Math.min(alcance, 1e9);
+  const i0 = g.celula(x - raio, 0), i1 = g.celula(x + raio, 0);
+  const j0 = g.celula(y - raio, 1), j1 = g.celula(y + raio, 1);
+  const k0 = g.celula(-al, 2), k1 = g.celula(al, 2);
+  if (++g.vez >= 0xffffffff) { g.marca.fill(0); g.vez = 1; }
+  const vez = g.vez;
+  for (let a = i0; a <= i1; a++) {
+    for (let b = j0; b <= j1; b++) {
+      for (let d = k0; d <= k1; d++) {
+        const k = (a * g.N[1] + b) * g.N[2] + d;
+        for (let p = g.inicio[k], fim = g.inicio[k + 1]; p < fim; p++) {
+          const i = g.lista[p];
+          if (g.marca[i] === vez) continue;
+          g.marca[i] = vez;
+          const c = i * 6;
+          if (C[c + 1] < x - raio || C[c] > x + raio || C[c + 3] < y - raio || C[c + 2] > y + raio) continue;
+          if (C[c + 4] > al || C[c + 5] < -al) continue;
+          cand.push(i);
+        }
+      }
+    }
+  }
+  return cand.sort((p, q) => p - q);
 }
 
 /**
@@ -310,7 +373,7 @@ function cabemOsRaios(trab, geo, L, cand, testes) {
 /** O furo cabe nos dois lados (fundo + parede antes de chegar na superfície)? */
 function cabeNaFundura(trab, geo, L, x, y, rh, prof) {
   const raio = rh + PAREDE;
-  const cand = trianguloPerto(trab, geo, L, x, y, raio);
+  const cand = trianguloPerto(trab, geo, L, x, y, raio, prof + PAREDE + 0.5);
   const testes = [[x, y, prof + PAREDE]];
   for (let k = 0; k < 8; k++) testes.push([x + Math.cos((k * Math.PI) / 4) * raio, y + Math.sin((k * Math.PI) / 4) * raio, prof]);
   return cabemOsRaios(trab, geo, L, cand, testes);
@@ -395,18 +458,20 @@ function escolherBiscoitos(trab, geo, L, R, regMais, bisc, nome, avisos) {
 /** O rasgo do biscoito cabe na fundura dos dois lados (com parede no fundo e dos lados)? */
 function fundoDoBiscoitoCabe(trab, geo, L, x, y, ang, md) {
   const ex = Math.cos(ang), ey = Math.sin(ang);
-  const cand = trianguloPerto(trab, geo, L, x, y, md.a0 + md.b0 + PAREDE);
   const testes = [];
   const a = md.meia(0);
+  let fundo = 0;
   for (let k = -4; k <= 4; k++) {
     const s = (a * k) / 4.5;
     const d = md.profundidade(s); // fundo do rasgo ali
     testes.push([x + ex * s, y + ey * s, d + PAREDE]);
+    fundo = Math.max(fundo, d + PAREDE);
     for (const w of [-1, 1]) {
       const ww = w * (md.b + PAREDE);
       testes.push([x + ex * s - ey * ww, y + ey * s + ex * ww, d]);
     }
   }
+  const cand = trianguloPerto(trab, geo, L, x, y, md.a0 + md.b0 + PAREDE, fundo + 0.5);
   return cabemOsRaios(trab, geo, L, cand, testes);
 }
 

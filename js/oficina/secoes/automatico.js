@@ -31,6 +31,7 @@ import { girarParaCaber } from './dividir.js';
 import { perfilDosObjetos } from './folga.js';
 import { aplicarPlacas } from './exportar.js';
 import { contextoSelecao, definirSelecao, enquadrarAgora } from './selecao.js';
+import { fecharFaixas } from './faixas.js';
 
 const MAX_VOLTAS_TAMANHO = 12;
 
@@ -67,6 +68,9 @@ export function dadosDoAutomatico() {
 }
 
 export function renderizarAutomatico(el) {
+  // "Ajustes da receita" fica como está na tela (o aviso "toggle" pode chegar depois)
+  const aberto = el.querySelector('.auto-ajustes');
+  if (aberto) estado.auto.ajustesAbertos = aberto.open;
   el.innerHTML = htmlAutomatico(dadosDoAutomatico());
 }
 
@@ -98,6 +102,7 @@ export async function abrirAutomatico() {
   const doProjeto = estado.projeto && estado.projeto.receitaDivisao;
   const receita = doProjeto ? normalizarReceita(doProjeto) : receitaPeloNome(a.receitas.escolhida);
   if (estado.corte.ativo) sairDoCorte();
+  if (estado.faixas.ativo) fecharFaixas({ redesenhar: false });
   const t0 = performance.now();
   const r = await analisarNoWorker({
     tipo: 'automatico',
@@ -262,7 +267,7 @@ export function objetoPerto(m, q) {
 }
 
 /** Parâmetros do conector de um corte (os mesmos padrões do painel do corte). */
-function paramsDoConector(tipo, objetos) {
+export function paramsDoConector(tipo, objetos) {
   if (tipo === 'nenhum') return {};
   const o = estado.corte.opcoes;
   const pf = estado.folgas ? perfilDosObjetos(objetos) : null;

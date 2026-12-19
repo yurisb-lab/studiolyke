@@ -86,6 +86,8 @@ export function htmlAutomatico(s) {
       </form>
       ${minha ? `<button type="button" class="botao discreto" data-auto-apagar>Apagar "${esc(r.nome)}"</button>` : ''}
     </details>
+    ${(an.listras || []).map((l) => `<p class="dica">Listras em <strong>${esc(l.nome)}</strong>: ${l.cortes} borda${l.cortes === 1 ? '' : 's'} reta${l.cortes === 1 ? '' : 's'} entre cores. Dá para cortar nelas, cada faixa numa cor.</p>
+    <button type="button" class="botao" data-faixas-abrir="${l.objeto}">≡ Fatiar nas faixas: ${esc(l.nome)}</button>`).join('')}
     <h4>Cores${an.regioes.length ? ` (${an.regioes.length})` : ''}</h4>
     ${an.regioes.length ? `<div class="auto-lista">${itens}</div>` : '<p class="dica">Nenhuma mancha de outra cor para separar.</p>'}
     <h4>Tamanho</h4>

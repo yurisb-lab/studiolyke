@@ -20,6 +20,7 @@ import { mostrarDestaque } from './selecao.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
 import { dividirParaCaber, divisaoAtiva, mostrarPreviaDivisao, limparPreviaDivisao, paramsDaDivisao, girarParaCaber, replanejarSeAtiva } from './dividir.js';
 import { automaticoValido, renderizarAutomatico, fecharAutomatico } from './automatico.js';
+import { faixasValidas, renderizarFaixas, fecharFaixas } from './faixas.js';
 import { gruposDeMontagem, atualizarMontagem, verMontada, montagemDepoisDeMudarModelo } from './montagem.js';
 import { escolherFatia, mudarFatia, abrirFatiaDeTeste } from './fatia.js';
 import { ESPESSURA_MIN, ESPESSURA_MAX } from '../nucleo/fatia.js';
@@ -44,6 +45,12 @@ export function renderizarPainelCorte() {
   // não redesenha enquanto a pessoa digita o comando
   const foco = document.activeElement;
   const digitando = el.contains(foco) && foco.type === 'text';
+  // faixas de cor (2.8): o painel delas no lugar do corte
+  if (faixasValidas()) {
+    if (!digitando) renderizarFaixas(el);
+    renderizarBarraCorte($('barra-corte'), dados);
+    return;
+  }
   // dividir automático (2.6): o painel dele no lugar do corte
   if (automaticoValido()) {
     if (!digitando) renderizarAutomatico(el);
@@ -80,6 +87,7 @@ export function ligarModoCorte(modo = 'plano') {
   if (estado.pecas.ativo) ligarModoPecas(false);
   if (estado.medida.ativo) ligarMedida(false);
   if (estado.auto.ativo && !estado.auto.aplicando) fecharAutomatico({ redesenhar: false });
+  if (estado.faixas.ativo && !estado.faixas.aplicando) fecharFaixas({ redesenhar: false });
   c.ativo = true;
   c.modo = modo;
   visualizador.modoLaco(false);

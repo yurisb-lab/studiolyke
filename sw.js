@@ -3,7 +3,7 @@
 // a cópia guardada quando estiver sem internet.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.32'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.1.34'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.6'; // idem
 const CACHE_APP = `fatiador-app-${VERSAO}-balcao-${VERSAO_BALCAO}`;
 const CACHE_CDN = 'fatiador-cdn';
@@ -36,6 +36,7 @@ const ARQUIVOS_APP = [
   'js/oficina/secoes/conserto-forte.js',
   'js/oficina/secoes/corte.js',
   'js/oficina/secoes/automatico.js',
+  'js/oficina/secoes/faixas.js',
   'js/oficina/secoes/dividir.js',
   'js/oficina/secoes/montagem.js',
   'js/oficina/secoes/fatia.js',
@@ -66,6 +67,7 @@ const ARQUIVOS_APP = [
   'js/oficina/nucleo/sugestoes.js',
   'js/oficina/nucleo/divisao.js',
   'js/oficina/nucleo/automatico.js',
+  'js/oficina/nucleo/faixas.js',
   'js/oficina/nucleo/raios.js',
   'js/oficina/nucleo/receitas-divisao.js',
   'js/oficina/nucleo/algarismos.js',
@@ -130,6 +132,8 @@ const ARQUIVOS_APP = [
   'js/base/mesa/organizar.js',
   'js/base/mesa/pintura-trocar.js',
   'js/oficina/ops/pintar.js',
+  'js/oficina/ops/endireitar.js',
+  'js/oficina/ops/cores-faixas.js',
   'js/base/mesa/pecas.js',
   'js/base/mesa/placas.js',
   'js/oficina/ops/por-de-pe.js',
@@ -143,6 +147,7 @@ const ARQUIVOS_APP = [
   'js/oficina/ui/painel-selecao.js',
   'js/oficina/ui/painel-corte.js',
   'js/oficina/ui/painel-automatico.js',
+  'js/oficina/ui/painel-faixas.js',
   'js/oficina/ui/painel-encaixes.js',
   'js/oficina/ui/painel-consertar.js',
   'js/base/ui/painel-pecas.js',

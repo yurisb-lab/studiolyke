@@ -1,5 +1,26 @@
 # Mudanças
 
+## v0.1.34 — Etapa 2.8b: fatiar nas faixas (18/12/2026)
+
+- **Novo: ✂ Fatiar nas faixas** (no painel "Dividir por cor (faixas)"). Corta a peça nas bordas de cor marcadas e **cada fatia sai no filamento da cor dela**, já com **encaixe** (biscoito, pino, ímã ou nenhum), **numerada**, deitada e arrumada nas placas, com o mapa de montagem e a fatia de teste, como no "Caber na A1".
+- A troca de cor fica **exatamente no corte**: a pintura que ondulava para dentro de uma fatia vira a cor dela. Os detalhes pintados (gola, escudo, punho) continuam pintados.
+- Cada corte pega **só o contorno da borda**: o plano não corta outro lugar da peça (a manga, por exemplo). Se um corte não der certo, ele fica de fora com um aviso e os outros continuam.
+- **Listra estreita** (menos de 5 mm, como o punho da manga) não vira peça: fica pintada e, se ondular, é endireitada antes.
+- O **✦ Dividir automático** avisa quando a peça tem listras e mostra o botão para fatiar.
+- Na camisa do Tripo: 5 fatias (azul, vermelha, azul, vermelha e a de cima), todas fechadas, com 7 biscoitos, em uns 19 segundos.
+- **Mais rápido:** a busca do lugar dos conectores ficou muito mais rápida em peças grandes (na camisa, de 222 s para 19 s, com os mesmos encaixes). Vale também para o corte comum e o "Caber na A1".
+- **Correção:** em modelos com pontos repetidos (comum nos do Tripo), cortar por cima da pintura fina podia travar o app.
+- **Correção:** no ✦ Dividir automático, "Ajustes da receita" às vezes fechava sozinho ao mudar uma opção logo depois de abrir.
+- Testes novos em `faixas.test.mjs` (cano listrado fatiado em 3, cores e 3MF de ida e volta, listra estreita, aviso do automático) e no navegador (pelo automático e pelo painel, no PC de 4 GB e no S23 Ultra).
+
+## v0.1.33 — Etapa 2.8a: endireitar as faixas de cor (18/12/2026)
+
+- **Novo: Dividir por cor (faixas).** Botão direito na peça (no celular, segurar o dedo) → **Dividir por cor (faixas)**, ou no painel Corte → **≡ Dividir por cor (faixas)**. O app acha as **bordas retas entre cores** da pintura (as listras de uma camisa, por exemplo) e mostra um plano em cada uma.
+- A lista mostra cada borda: as duas cores, a altura (Z 10,8 mm…), o comprimento e quanto ela **ondula**. Dá para marcar ou desmarcar e mover cada uma 0,5 mm com **−** e **＋**. **Reto no eixo** deixa a borda certinha em X, Y ou Z quando ela está quase.
+- **Endireitar a pintura**: repinta só a faixa em volta das bordas marcadas, para a cor mudar numa linha reta (a pintura de geradores de IA, como o Tripo, vem ondulada). Longe da borda e nas outras peças nada muda. Ctrl+Z desfaz.
+- Na camisa do Tripo: as 4 listras do tronco passam de 2 a 3 mm de ondulação para menos de 0,1 mm, em uns 3 segundos.
+- Testes novos em `faixas.test.mjs` (cano listrado com bordas onduladas e a camisa do Tripo, com 3MF de ida e volta) e no navegador ("faixas de cor", no PC de 4 GB pelo botão direito e no S23 Ultra com alvos de 44 px).
+
 ## Balcão v0.0.6 — Etapa 4.5b: palavras nos galhos (17/12/2026)
 
 - **Palavras na árvore.** Uma por linha (até 16), em dois tipos: **Valores** (a primeira palavra sai um pouco maior) e **Família** (os nomes, todos do mesmo tamanho). Trocar o tipo troca o texto de exemplo, se ele ainda não foi mexido.

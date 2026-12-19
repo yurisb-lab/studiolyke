@@ -467,6 +467,14 @@ h3 {
 .auto-ajustes .campo-linha, .auto-ajustes .caixa-linha { margin: 6px 0; }
 .auto-regras { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; align-items: center; }
 @media (pointer: coarse) { .auto-item select, .auto-item button, .auto-ajustes select, .auto-ajustes summary { min-height: var(--toque); } }
+/* faixas de cor (2.8) */
+.faixa-item { grid-template-columns: 1fr auto; }
+.faixa-item .auto-info { grid-column: 1 / 3; }
+.faixa-marca { display: flex; align-items: center; gap: 6px; min-width: 0; cursor: pointer; }
+.faixa-marca input { width: 18px; height: 18px; margin: 0; flex: none; }
+.faixa-mover { display: flex; gap: 4px; }
+.faixa-mover .botao { min-width: 32px; padding: 0 8px; }
+@media (pointer: coarse) { .faixa-marca { min-height: var(--toque); } .faixa-marca input { width: 22px; height: 22px; } .faixa-mover .botao { min-width: var(--toque); min-height: var(--toque); } }
 #progresso-barra { height: 100%; width: 0; background: var(--destaque); transition: width .3s var(--mov); }
 
 .soltar {

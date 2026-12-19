@@ -104,6 +104,17 @@ export const FICHAS = {
     },
     carregar: () => import('./ops/pintar.js').then((m) => m.pintar),
   },
+  endireitar: {
+    tipo: 'endireitar',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: false,
+    rotulo(p = {}) {
+      const n = (p.bordas || []).length;
+      return `Endireitar ${n === 1 ? 'a borda' : `${n} bordas`} da cor${p.nome ? ` de ${p.nome}` : ''}`;
+    },
+    carregar: () => import('./ops/endireitar.js').then((m) => m.endireitar),
+  },
   consertar: {
     tipo: 'consertar',
     editavel: false,
