@@ -1050,6 +1050,72 @@ async function principal() {
         `abre na Serra de Maranguape com a moldura quadrada (${m.medidas})`, JSON.stringify(m));
       confere(/12 km × 12 km/.test(m.medidas) && /150 × 150 mm/.test(m.medidas) && /1 mm na peça = 80 m/.test(m.escala), `medidas e escala (${m.escala})`);
       confere(servicosMapa.ladrilhos > 0, `o mapa pediu os ladrilhos do OpenStreetMap (${servicosMapa.ladrilhos})`);
+      // M1b: gerar o relevo da serra (de mentira): baixa, monta a peça fechada e mostra em 3D
+      const lerR = () => pagina.evaluate(() => {
+        const e = window.__mapas;
+        const res = e.resultado;
+        let abertas = -1;
+        if (res) {
+          const ind = res.malha.indices, cont = new Map();
+          for (let t = 0; t < ind.length; t += 3) {
+            for (let k = 0; k < 3; k++) {
+              const a = ind[t + k], b = ind[t + (k + 1) % 3];
+              const ch = a < b ? a + ',' + b : b + ',' + a;
+              cont.set(ch, (cont.get(ch) || 0) + 1);
+            }
+          }
+          abertas = 0;
+          for (const n of cont.values()) if (n !== 2) abertas++;
+        }
+        return {
+          medidas: res && res.medidas, info: res && res.info, abertas, vista: e.vista,
+          texto: document.getElementById('medidas-relevo').textContent,
+          ve3d: !document.getElementById('area-3d').hidden, veMapa: !document.getElementById('area-mapa').hidden,
+          aviso: !document.getElementById('aviso-area').hidden,
+          avisos: [...document.querySelectorAll('#avisos-relevo li')].map((li) => li.textContent),
+        };
+      });
+      const esperarRelevo = () => pagina.waitForFunction(() => window.__mapas.resultado && !window.__mapas.calculando && !window.__mapas.baixando, null, { timeout: 30000 });
+      confere(await pagina.isDisabled('input[name="vista"][value="relevo"]'), 'antes de gerar, a vista "Relevo 3D" fica desligada');
+      await pagina.click('#form-relevo .botao-gerar');
+      await esperarRelevo();
+      await pagina.waitForTimeout(200);
+      let rel = await lerR();
+      const baixados = servicosMapa.relevo;
+      confere(baixados > 0 && baixados <= 64, `"Gerar relevo" baixa as alturas (${baixados} ladrilhos)`);
+      confere(rel.vista === 'relevo' && rel.ve3d && !rel.veMapa && await pagina.locator('#area-3d canvas').count() === 1, 'mostra a peça em 3D no lugar do mapa');
+      confere(rel.abertas === 0, `a peça é fechada (${rel.info.triangulos.toLocaleString('pt-BR')} triângulos na tela, passo ${rel.info.passo.toFixed(2)} mm)`, String(rel.abertas));
+      confere(Math.abs(rel.medidas.largura - 150) < 0.01 && Math.abs(rel.medidas.profundidade - 150) < 0.01 && rel.medidas.relevo > 18 && rel.medidas.relevo < 24 && rel.medidas.base === 3,
+        `150 × 150 mm, base de 3 mm e relevo de ${rel.medidas.relevo.toFixed(1)} mm (serra de 850 m com exagero de 200 %)`, JSON.stringify(rel.medidas));
+      confere(/150 × 150 ×/.test(rel.texto) && /relevo de/.test(rel.texto) && / g/.test(rel.texto), `medidas na tela: ${rel.texto}`);
+      // exagero e nível da água: refaz sem baixar de novo
+      await pagina.fill('#form-relevo input[name="exagero"]', '100');
+      await esperarRelevo();
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.exagero === 100 && !window.__mapas.calculando, null, { timeout: 10000 });
+      const rel100 = await lerR();
+      confere(Math.abs(rel100.medidas.relevo - rel.medidas.relevo / 2) < 0.6 && servicosMapa.relevo === baixados, `exagero de 100 %: relevo de ${rel100.medidas.relevo.toFixed(1)} mm, sem baixar de novo`);
+      await pagina.fill('#form-relevo input[name="nivelAgua"]', '400');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.nivelAgua === 400 && !window.__mapas.calculando, null, { timeout: 10000 });
+      const relAgua = await lerR();
+      confere(relAgua.medidas.relevo < rel100.medidas.relevo - 3 && relAgua.abertas === 0, `nível da água em 400 m: só o alto da serra fica acima (${relAgua.medidas.relevo.toFixed(1)} mm)`);
+      await pagina.fill('#form-relevo input[name="nivelAgua"]', '0');
+      await pagina.fill('#form-relevo input[name="exagero"]', '200');
+      await pagina.waitForFunction(() => window.__mapas.resultado.receita.exagero === 200 && window.__mapas.resultado.receita.nivelAgua === 0 && !window.__mapas.calculando, null, { timeout: 10000 });
+      // reabrir: as alturas ficaram guardadas (o relevo volta sem baixar)
+      await pagina.waitForTimeout(300);
+      await pagina.reload();
+      await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
+      await esperarRelevo();
+      rel = await lerR();
+      confere(servicosMapa.relevo === baixados && rel.vista === 'mapa' && !(await pagina.isDisabled('input[name="vista"][value="relevo"]')),
+        'reabrir: o relevo volta das alturas guardadas, sem baixar de novo');
+      await pagina.click('label:has(input[name="vista"][value="relevo"])');
+      await pagina.waitForTimeout(150);
+      confere((await lerR()).ve3d, 'a vista "Relevo 3D" mostra a peça guardada');
+      await pagina.screenshot({ path: join(RESULTADOS, 'mapas-relevo-pc.png') });
+      await pagina.click('label:has(input[name="vista"][value="mapa"])');
+      await pagina.waitForTimeout(150);
+      confere((await lerR()).veMapa, 'volta para o mapa');
       // arrastar o mapa muda o centro (a moldura fica parada)
       const caixaMapa = await pagina.locator('#mapa').boundingBox();
       const cx = caixaMapa.x + caixaMapa.width / 2, cy = caixaMapa.y + caixaMapa.height / 2;
@@ -1061,6 +1127,11 @@ async function principal() {
       const m2 = await lerM();
       confere(m2.receita.centro[1] > m.receita.centro[1] + 0.005 && m2.receita.centro[0] > m.receita.centro[0] + 0.002 && Math.abs(m2.receita.larguraArea - 12000) < 60,
         'arrastar o mapa leva a área para o leste e o norte, do mesmo tamanho', JSON.stringify([m.receita.centro, m2.receita.centro]));
+      await pagina.click('label:has(input[name="vista"][value="relevo"])');
+      await pagina.waitForTimeout(150);
+      confere((await lerR()).aviso, 'a área mudou: a vista 3D avisa para gerar de novo');
+      await pagina.click('label:has(input[name="vista"][value="mapa"])');
+      await pagina.waitForTimeout(150);
       // largura da área digitada: o mapa dá o zoom
       await pagina.fill('#form-relevo input[name="larguraAreaKm"]', '5');
       await pagina.press('#form-relevo input[name="larguraAreaKm"]', 'Enter');
@@ -1110,6 +1181,14 @@ async function principal() {
       await pagina.press('#campo-busca', 'Enter');
       await pagina.waitForSelector('.aviso-rapido', { timeout: 10000 });
       confere(/Não achei/.test(await pagina.textContent('.aviso-rapido')), 'lugar que não existe: aviso');
+      // sem internet para o relevo: aviso claro e o botão volta
+      servicosMapa.falharRelevo = true;
+      const nErros = erros.length; // os pedidos cortados de propósito aparecem como erro no console
+      await pagina.click('#form-relevo .botao-gerar');
+      await pagina.waitForSelector('.aviso-rapido:has-text("Não consegui baixar")', { timeout: 20000 });
+      confere(!(await pagina.isDisabled('#form-relevo .botao-gerar')) && (await pagina.textContent('#form-relevo .botao-gerar')).trim() === 'Gerar relevo', 'relevo que não baixa: aviso e o botão volta');
+      servicosMapa.falharRelevo = false;
+      erros.splice(nErros, erros.length, ...erros.slice(nErros).filter((t) => !/ERR_FAILED/.test(t)));
       await pagina.screenshot({ path: join(RESULTADOS, 'mapas-pc.png') });
       // reabrir: a mesma área e o mesmo formato
       const antes = (await lerM()).receita;
@@ -1136,6 +1215,15 @@ async function principal() {
       }
       confere(pequenos.length === 0, 'S23 Ultra: alvos de toque com 44 px ou mais', [...new Set(pequenos)].join(', '));
       await cel.pagina.screenshot({ path: join(RESULTADOS, 'mapas-s23.png') });
+      // gerar o relevo no celular: o botão de baixo, a peça em 3D em cima
+      await cel.pagina.locator('.barra-inferior [data-acao="gerar"]').tap();
+      await cel.pagina.waitForFunction(() => window.__mapas.resultado && !window.__mapas.calculando && !window.__mapas.baixando, null, { timeout: 30000 });
+      await cel.pagina.waitForTimeout(200);
+      const rc = await cel.pagina.evaluate(() => ({ passo: window.__mapas.resultado.info.passo, tri: window.__mapas.resultado.info.triangulos }));
+      confere(await visivelNaTela(cel.pagina, '#area-3d canvas') && await visivelNaTela(cel.pagina, '.seletor-vista'), `S23 Ultra: "Gerar relevo" mostra a peça em 3D (${rc.tri.toLocaleString('pt-BR')} triângulos, passo ${rc.passo.toFixed(2)} mm)`);
+      const pequenos3d = await alvosPequenos(cel.pagina);
+      confere(pequenos3d.length === 0, 'S23 Ultra: botões da vista 3D com 44 px ou mais', [...new Set(pequenos3d)].join(', '));
+      await cel.pagina.screenshot({ path: join(RESULTADOS, 'mapas-relevo-s23.png') });
       await cel.pagina.locator('#botao-apps').tap();
       await cel.pagina.waitForFunction(() => document.querySelector('.cartoes'), null, { timeout: 30000 });
       await cel.pagina.locator('#app-mapas').tap();

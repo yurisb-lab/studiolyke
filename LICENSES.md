@@ -25,6 +25,7 @@ Chamados direto do navegador, só quando o Yuri escolhe um lugar. Grátis, sem c
 | --- | --- | --- | --- |
 | Ladrilhos do [OpenStreetMap](https://www.openstreetmap.org/copyright) (`tile.openstreetmap.org`) | ODbL (dados) e CC BY-SA (desenho), crédito "© OpenStreetMap" | O mapa de fundo | Mapas v0.0.1 |
 | [Nominatim](https://nominatim.org) (`nominatim.openstreetmap.org`) | ODbL, crédito "© OpenStreetMap"; no máximo 1 busca por segundo, só quando o Yuri aperta Buscar | Buscar o lugar pelo nome | Mapas v0.0.1 |
+| [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) da Mapzen na AWS (`s3.amazonaws.com/elevation-tiles-prod`, formato terrarium) | Dados abertos (SRTM, GMTED, ETOPO1 e outros, domínio público ou com crédito); crédito "Terrain Tiles (Mapzen e AWS)" no rodapé | As alturas do relevo, só ao apertar "Gerar relevo" | Mapas v0.0.2 |
 
 ## Fontes do Balcão (guardadas no app, em `assets/fontes/`)
 

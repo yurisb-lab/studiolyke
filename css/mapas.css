@@ -278,6 +278,25 @@ button:disabled { opacity: .45; cursor: default; }
 .lugar-atual strong { color: var(--texto); }
 .escala { margin: 10px 0 0; font-size: 13px; color: var(--texto-3); font-variant-numeric: tabular-nums; }
 
+/* ---------- relevo 3D (M1b) ---------- */
+
+.seletor-vista {
+  position: absolute; z-index: 600; left: 12px; bottom: 12px;
+  width: min(240px, calc(100% - 140px)); box-shadow: 0 8px 20px -12px var(--sombra);
+}
+.segmento:has(input:disabled) { opacity: .45; cursor: default; }
+.area-3d[hidden] { display: none; }
+.area-3d .medidas strong { color: var(--destaque); }
+.aviso-area {
+  position: absolute; z-index: 5; left: 12px; right: 12px; top: 56px; margin: 0;
+  padding: 8px 12px; border-radius: var(--raio); font-size: 13.5px;
+  border: 1px solid color-mix(in srgb, var(--atencao) 55%, var(--borda));
+  background: color-mix(in srgb, var(--painel) 92%, var(--atencao));
+}
+.aviso-area[hidden] { display: none; }
+.botao-gerar { width: 100%; margin-top: 14px; min-height: 48px; }
+.palco.gerando .area-3d canvas { opacity: .55; }
+
 /* ---------- celular e tablet em pé ---------- */
 
 @media (max-width: 899px) {
@@ -296,6 +315,8 @@ button:disabled { opacity: .45; cursor: default; }
     background: var(--painel); border-top: 1px solid var(--borda);
   }
   .barra-inferior .botao { min-height: 48px; padding: 0 10px; font-size: 14.5px; }
+  .barra-inferior { grid-template-columns: 1fr; }
+  .botao-gerar { display: none; }
   .avisos { bottom: calc(80px + var(--seguro-baixo)); }
 }
 @media (max-width: 479px) {

@@ -98,6 +98,7 @@ export function criarMapa(L, elemento, moldura, { aoMudar = () => {}, aoMover = 
   let ultima = null;
   const observador = new ResizeObserver(() => {
     if (!mapa._loaded) return; // ainda sem vista: quem cria o mapa chama irPara logo em seguida
+    if (!elemento.clientWidth || !elemento.clientHeight) return; // escondido (vista 3D): guarda a última área
     const antes = ultima || area();
     mapa.invalidateSize({ animate: false });
     desenharMoldura();

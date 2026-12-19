@@ -77,3 +77,205 @@ test('busca: resultado do Nominatim vira lugar do app', () => {
   assert.equal(r.contorno.type, 'Polygon');
   assert.equal(lerResultado({ lat: '1', lon: '2', display_name: 'Ponto', geojson: { type: 'Point' } }).contorno, null);
 });
+
+// ---------------- M1b: alturas e relevo ----------------
+
+
+import { decodificarTerrarium, escolherZoom, ladrilhosDa, montarGrade, alturaEm, baixarRelevo, MAX_LADRILHOS } from '../../js/mapas/terreno.js';
+import { gerarRelevo, contornoDaPeca, densificar, areaDoAnel } from '../../js/mapas/relevo.js';
+import { doMundo as doMundoT } from '../../js/mapas/geo.js';
+
+
+
+/** Arestas que não fecham (cada aresta precisa de 2 triângulos, em sentidos opostos). */
+function arestasRuins(indices) {
+  const ar = new Map();
+  for (let t = 0; t < indices.length; t += 3) {
+    for (let k = 0; k < 3; k++) {
+      const a = indices[t + k], b = indices[t + (k + 1) % 3];
+      const chave = a < b ? a * 4294967296 + b : b * 4294967296 + a;
+      const x = ar.get(chave) || [0, 0];
+      x[0]++; x[1] += a < b ? 1 : -1;
+      ar.set(chave, x);
+    }
+  }
+  let ruins = 0;
+  for (const [, x] of ar) if (x[0] !== 2 || x[1] !== 0) ruins++;
+  return ruins;
+}
+function triangulosAchatados(pos, ind) {
+  let n = 0;
+  for (let t = 0; t < ind.length; t += 3) {
+    const a = ind[t] * 3, b = ind[t + 1] * 3, c = ind[t + 2] * 3;
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
+    const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+    if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) < 1e-9) n++;
+  }
+  return n;
+}
+
+/** Grade de alturas de mentira: um morro de "pico" m no meio, mar a leste. */
+function dadosFalsos({ larguraM = 12000, proporcao = 1, pico = 900, mar = true, lado = 301 } = {}) {
+  const largura = lado, altura = Math.round((lado - 1) / proporcao) + 1;
+  const alturas = new Float32Array(largura * altura);
+  let min = Infinity, max = -Infinity;
+  for (let r = 0; r < altura; r++) {
+    for (let c = 0; c < largura; c++) {
+      const u = c / (largura - 1), v = r / (altura - 1);
+      const dx = (u - 0.45) * larguraM, dy = (v - 0.5) * larguraM / proporcao;
+      let h = 50 + pico * Math.exp(-(dx * dx + dy * dy) / (2 * 2500 * 2500));
+      if (mar && u > 0.85) h = -20;
+      alturas[r * largura + c] = h;
+      min = Math.min(min, h); max = Math.max(max, h);
+    }
+  }
+  return { area: { x0: 0, y0: 0, x1: 1, y1: 1, larguraM, profundidadeM: larguraM / proporcao }, largura, altura, alturas, min, max, zoom: 13, faltaram: 0 };
+}
+
+test('terrarium: cor vira altura em metros', () => {
+  const rgba = new Uint8Array([128, 0, 0, 255, 131, 132, 128, 255, 127, 236, 0, 255]);
+  assert.deepEqual([...decodificarTerrarium(rgba)], [0, 900.5, -20]);
+});
+
+test('zoom dos ladrilhos: detalhe suficiente sem passar do limite', () => {
+  // 12 km em Maranguape: ~19 m por pixel no zoom 13 dá ~630 px; o 14 passa de 700
+  const [cx, cy] = [0.392467, 0.510757];
+  const w = 12000 / (40075016.686 * Math.cos(-3.872 * Math.PI / 180));
+  const area = { x0: cx - w / 2, y0: cy - w / 2, x1: cx + w / 2, y1: cy + w / 2 };
+  const z = escolherZoom(area);
+  assert.equal(z, 14);
+  assert.ok(ladrilhosDa(area, z).length <= MAX_LADRILHOS);
+  // área enorme (estado inteiro): zoom baixo, poucos ladrilhos
+  const grande = { x0: 0.38, y0: 0.50, x1: 0.40, y1: 0.52 };
+  assert.ok(ladrilhosDa(grande, escolherZoom(grande)).length <= MAX_LADRILHOS);
+  assert.ok(escolherZoom({ x0: 0.5, y0: 0.5, x1: 0.5000001, y1: 0.5000001 }) === 14, 'área minúscula: zoom máximo');
+});
+
+test('grade de alturas a partir dos ladrilhos (bilinear, norte em cima)', async () => {
+  // ladrilhos em que a altura cresce para o leste e para o sul, 1 m por pixel global
+  const z = 10, n = 2 ** z;
+  const area = { x0: 300.2 / n, y0: 500.3 / n, x1: 301.7 / n, y1: 501.1 / n, larguraM: 1, profundidadeM: 1 };
+  const lista = ladrilhosDa(area, z);
+  assert.equal(lista.length, 4);
+  const ladrilhos = new Map();
+  for (const t of lista) {
+    const h = new Float32Array(65536);
+    for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) h[j * 256 + i] = (t.i * 256 + i + 0.5) + 2 * (t.j * 256 + j + 0.5);
+    ladrilhos.set(`${t.i},${t.j}`, h);
+  }
+  const g = montarGrade(area, z, ladrilhos);
+  const esperado = (u, v) => (area.x0 + (area.x1 - area.x0) * u) * n * 256 + 2 * (area.y0 + (area.y1 - area.y0) * v) * n * 256;
+  perto(g.alturas[0], esperado(0, 0), 0.05, 'canto noroeste');
+  perto(g.alturas[g.alturas.length - 1], esperado(1, 1), 0.05, 'canto sudeste');
+  perto(alturaEm(g, 0.5, 0.25), esperado(0.5, 0.25), 0.05, 'meio');
+  assert.ok(g.largura > 300 && g.altura > 150 && g.faltaram === 0);
+  // baixar: com "fetch" e decodificador de mentira, cada ladrilho uma vez
+  let pedidos = 0;
+  const buscar = async (url) => { pedidos++; assert.match(url, /terrarium\/\d+\/\d+\/\d+\.png$/); return { ok: true, status: 200, blob: async () => url }; };
+  const decodificar = async (url) => {
+    const [, zz, x, y] = /(\d+)\/(\d+)\/(\d+)\.png$/.exec(url).map(Number);
+    const rgba = new Uint8Array(65536 * 4);
+    for (let j = 0; j < 256; j++) {
+      for (let i = 0; i < 256; i++) {
+        const [lat] = doMundoT((x + (i + 0.5) / 256) / 2 ** zz, (y + (j + 0.5) / 256) / 2 ** zz);
+        const v = 100 + lat * 10 + 32768;
+        const o = (j * 256 + i) * 4;
+        rgba[o] = Math.floor(v / 256); rgba[o + 1] = Math.floor(v) % 256; rgba[o + 2] = Math.floor((v % 1) * 256); rgba[o + 3] = 255;
+      }
+    }
+    return rgba;
+  };
+  let ultimo = null;
+  const d = await baixarRelevo({ x0: 0.3924, y0: 0.5107, x1: 0.3928, y1: 0.5111, larguraM: 1800, profundidadeM: 1800 }, { buscar, decodificar, aoProgresso: (f, t) => { ultimo = [f, t]; } });
+  assert.equal(pedidos, ultimo[1]);
+  assert.equal(ultimo[0], ultimo[1]);
+  assert.ok(d.max > d.min && d.max < 100 && d.min > 50, `alturas pela latitude (${d.min}…${d.max})`);
+  assert.ok(alturaEm(d, 0.5, 0) > alturaEm(d, 0.5, 1), 'o norte (lat maior) fica em cima');
+});
+
+test('contorno da peça: anéis no sentido certo, com pontos a cada passo', () => {
+  const q = contornoDaPeca({ formato: 'quadrado', largura: 100, profundidade: 50 }, 0.5);
+  assert.equal(q.largura, 100); assert.equal(q.profundidade, 100);
+  assert.equal(q.aneis[0].pontos.length / 2, 800);
+  assert.ok(areaDoAnel(q.aneis[0].pontos) > 0);
+  const c = contornoDaPeca({ formato: 'circulo', largura: 120 }, 0.5);
+  perto(Math.abs(areaDoAnel(c.aneis[0].pontos)), Math.PI * 60 * 60, 30, 'área do círculo');
+  const r = contornoDaPeca({ formato: 'retangulo', largura: 200, profundidade: 80 }, 1);
+  assert.equal(r.profundidade, 80);
+  assert.equal(densificar([0, 0, 0, 0, 2, 0, 2, 2], 1).length, 2 * 7, 'ponto repetido sai; lados de até 1 mm');
+  // polígono com buraco (formato município): o buraco fica no sentido horário
+  const m = contornoDaPeca({ formato: 'municipio' }, 1, { largura: 40, profundidade: 40, aneis: [
+    { pontos: [-20, -20, -20, 20, 20, 20, 20, -20], buraco: false }, { pontos: [-5, -5, 5, -5, 5, 5, -5, 5], buraco: true },
+  ] });
+  assert.ok(areaDoAnel(m.aneis[0].pontos) > 0 && areaDoAnel(m.aneis[1].pontos) < 0);
+});
+
+for (const [nome, receita, extra] of [
+  ['quadrado', { formato: 'quadrado', largura: 150 }, {}],
+  ['retângulo', { formato: 'retangulo', largura: 200, profundidade: 100 }, { proporcao: 2 }],
+  ['círculo', { formato: 'circulo', largura: 120 }, {}],
+]) {
+  test(`relevo ${nome}: peça fechada, para fora, no tamanho pedido`, () => {
+    const dados = dadosFalsos(extra);
+    const r = gerarRelevo({ ...receita, exagero: 200, base: 3, nivelAgua: 0 }, dados, { passo: 1 });
+    const { posicoes, indices } = r.malha;
+    assert.equal(arestasRuins(indices), 0, 'nenhuma aresta aberta');
+    assert.equal(triangulosAchatados(posicoes, indices), 0, 'nenhum triângulo achatado');
+    assert.ok(r.medidas.volume > 0, 'volume positivo (faces para fora)');
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity;
+    for (let i = 0; i < posicoes.length; i += 3) {
+      x0 = Math.min(x0, posicoes[i]); x1 = Math.max(x1, posicoes[i]); y0 = Math.min(y0, posicoes[i + 1]); y1 = Math.max(y1, posicoes[i + 1]); z0 = Math.min(z0, posicoes[i + 2]);
+    }
+    const tolL = receita.formato === 'circulo' ? 0.1 : 0.01; // o círculo é cortado na grade (menos de um passo)
+    perto(x1 - x0, receita.largura, tolL, 'largura');
+    perto(y1 - y0, receita.formato === 'retangulo' ? receita.profundidade : receita.largura, tolL, 'profundidade');
+    assert.equal(z0, 0, 'fundo na mesa');
+    // altura: 850 m de morro (50 → 900, o mar abaixo do nível conta como 0) na escala do chão, × 2
+    const escala = receita.largura / dados.area.larguraM;
+    perto(r.medidas.altura, 3 + (dados.max - 0) * escala * 2, 0.3, 'ponto mais alto');
+    assert.equal(r.malha.objetos[0].partes[0].extrusora, 4, 'filamento 4 (branco) por padrão');
+    assert.equal(r.malha.filamentos.length, 4);
+    assert.ok(r.medidas.gramas > 10, `gramas estimados (${r.medidas.gramas.toFixed(0)} g)`);
+  });
+}
+
+test('relevo: mar plano no nível da água e exagero na altura', () => {
+  const dados = dadosFalsos();
+  const r = gerarRelevo({ formato: 'quadrado', largura: 100, exagero: 100, base: 2, nivelAgua: 0 }, dados, { passo: 1 });
+  const { posicoes } = r.malha;
+  // pontos do mar (x > 0,35 × 100 mm do centro): todos na base, plano
+  let marMin = Infinity, marMax = -Infinity;
+  for (let i = 0; i < posicoes.length; i += 3) {
+    if (posicoes[i] > 37 && posicoes[i + 2] > 0) { marMin = Math.min(marMin, posicoes[i + 2]); marMax = Math.max(marMax, posicoes[i + 2]); }
+  }
+  perto(marMin, 2, 1e-4, 'mar na altura da base'); perto(marMax, 2, 1e-4, 'mar plano');
+  const dobro = gerarRelevo({ formato: 'quadrado', largura: 100, exagero: 200, base: 2, nivelAgua: 0 }, dados, { passo: 1 });
+  perto(dobro.medidas.relevo, 2 * r.medidas.relevo, 0.05, 'exagero de 200 % dobra o relevo');
+  // nível da água a 400 m: tudo abaixo vira plano e o relevo começa ali
+  const lago = gerarRelevo({ formato: 'quadrado', largura: 100, exagero: 100, base: 2, nivelAgua: 400 }, dados, { passo: 1 });
+  perto(lago.medidas.relevo, (dados.max - 400) * (100 / 12000), 0.05, 'relevo acima da água');
+  // área plana: avisa
+  const plano = gerarRelevo({ formato: 'quadrado', largura: 100, exagero: 100 }, dadosFalsos({ pico: 10, mar: false }), { passo: 2 });
+  assert.ok(plano.avisos.some((a) => /baixinho/.test(a)));
+});
+
+test('relevo com buraco no contorno (município com outro dentro) fecha certinho', () => {
+  const dados = dadosFalsos({ lado: 101 });
+  const poligono = { largura: 80, profundidade: 80, aneis: [
+    { pontos: [-40, -40, 40, -40, 40, 40, 0, 10, -40, 40], buraco: false },
+    { pontos: [-10, -25, 10, -25, 10, -5, -10, -5], buraco: true },
+  ] };
+  const r = gerarRelevo({ formato: 'municipio', largura: 80, exagero: 150 }, dados, { passo: 0.8, poligono });
+  assert.equal(arestasRuins(r.malha.indices), 0);
+  assert.ok(r.medidas.volume > 0);
+  assert.ok(r.info.aneis >= 2, `a grade tem a borda de fora e a do buraco (${r.info.aneis})`);
+});
+
+test('relevo de 252 mm com passo de 0,5 mm: rápido e no limite de triângulos', () => {
+  const dados = dadosFalsos({ lado: 701 });
+  const r = gerarRelevo({ formato: 'quadrado', largura: 252 }, dados, { passo: 0.5 });
+  assert.equal(arestasRuins(r.malha.indices), 0);
+  assert.ok(r.info.triangulos < 600000, `${r.info.triangulos} triângulos`);
+  assert.ok(r.info.ms < 4000, `${Math.round(r.info.ms)} ms`);
+  console.log(`    252 mm: ${r.info.triangulos} triângulos em ${Math.round(r.info.ms)} ms`);
+});

@@ -1,5 +1,16 @@
 # Mudanças
 
+## Mapas v0.0.2 — Etapa M1b: gerar o relevo (19/12/2026)
+
+- **Novo: Gerar relevo.** O botão baixa as alturas da área da moldura (Terrain Tiles, dados abertos na AWS) e monta a **peça fechada**: relevo em cima, paredes em volta e fundo reto, no formato escolhido (quadrado, retângulo ou círculo). Enquanto baixa, o botão mostra "Baixando… 12 de 36".
+- **Prévia 3D** no lugar do mapa, com o seletor **Mapa / Relevo 3D** embaixo. O rótulo mostra as medidas da peça, a altura do relevo, uns quantos gramas e a escala.
+- **Ajustes:** exagero da altura (10 a 500 %; 100 % é a altura de verdade, que quase sempre fica achatada), base embaixo do ponto mais baixo e **nível da água** (o que fica abaixo vira um mar plano). Mudar um ajuste ou o tamanho da peça refaz a prévia na hora, sem baixar de novo.
+- Se a área do mapa mudar depois de gerar, a vista 3D avisa para gerar de novo.
+- As alturas da última área ficam guardadas: reabrir o app traz o relevo de volta, mesmo sem internet.
+- **Modo leve:** no PC de 4 GB a prévia usa uma malha mais leve (passo de 1 mm numa peça de 150 mm); a malha completa (passo de 0,5 mm) fica para a exportação, na próxima etapa.
+- Sem internet ou com o serviço fora do ar: aviso claro e o botão volta.
+- Testes novos em `mapas.test.mjs` (alturas, grade, peça fechada em todos os formatos e com buraco, mar plano, exagero, peça de 252 mm) e no navegador (gerar, exagero, nível da água, reabrir sem baixar, aviso de área mudada, falha de rede; S23 Ultra).
+
 ## Mapas v0.0.1 — Etapa M1a: escolher o lugar (19/12/2026)
 
 - **App novo: Mapas.** O cartão "Mapas" da tela inicial passa a abrir o app (antes era "em breve"). O ícone instalado ganha o atalho "Mapas".

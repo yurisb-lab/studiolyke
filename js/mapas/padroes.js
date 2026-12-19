@@ -47,3 +47,16 @@ export function normalizar(r = {}) {
   n.filamento = [1, 2, 3, 4].includes(Number(n.filamento)) ? Number(n.filamento) : p.filamento;
   return n;
 }
+
+/** Filamentos do AMS da L.Y.K.E (os mesmos do Balcão: slot 1 preto, slot 4 branco). */
+export const SLOTS = Object.freeze([
+  { n: 1, nome: 'Preto', cor: '#1A1A1A' },
+  { n: 2, nome: 'Azul-marinho', cor: '#1B2A6B' },
+  { n: 3, nome: 'Bege', cor: '#D9C49A' },
+  { n: 4, nome: 'Branco', cor: '#FFFFFF' },
+]);
+
+/** Lado da malha (mm entre pontos): na exportação e na tela (a tela é mais leve). */
+export const PASSO_EXPORTAR = 0.5; // mm: mais fino que o bico de 0,4 mm não aparece na impressão
+export const CELULAS_TELA = 220; // células de um lado ao outro na prévia
+export const CELULAS_TELA_LEVE = 150; // no modo leve (PC de 4 GB)
