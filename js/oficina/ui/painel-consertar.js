@@ -118,7 +118,8 @@ export function renderizarConsertar(el, s) {
       ${htmlForte(c, dis, s)}
       ${htmlAlisar(c, dis, s)}
       ${htmlSimplificar(c, dis, s)}
-      ${htmlCores(c, dis, s)}`;
+      ${htmlCores(c, dis, s)}
+      ${htmlTampar(c, dis, s)}`;
     return;
   }
   const lista = itensDoDiagnostico(c.diag);
@@ -135,7 +136,8 @@ export function renderizarConsertar(el, s) {
       ${htmlForte(c, dis, s)}
       ${htmlAlisar(c, dis, s)}
       ${htmlSimplificar(c, dis, s)}
-      ${htmlCores(c, dis, s)}`;
+      ${htmlCores(c, dis, s)}
+      ${htmlTampar(c, dis, s)}`;
     return;
   }
   const algum = consertaveis.some((i) => c.itens[i.chave] !== false);
@@ -152,7 +154,8 @@ export function renderizarConsertar(el, s) {
     ${htmlForte(c, dis, s)}
       ${htmlAlisar(c, dis, s)}
       ${htmlSimplificar(c, dis, s)}
-      ${htmlCores(c, dis, s)}`;
+      ${htmlCores(c, dis, s)}
+      ${htmlTampar(c, dis, s)}`;
 }
 
 /** Jeitos do conserto forte (valor da receita -> texto). */
@@ -279,6 +282,18 @@ function htmlCores(c, dis, s) {
     </div>`;
 }
 
+/** Tampar as aberturas (2.9c): a parte de dentro do pescoço, mangas, cintura vira tampa. */
+function htmlTampar(c, dis, s) {
+  if (!s.temModelo) return '';
+  return `<div class="bloco-forte" id="conserto-aberturas">
+      <h4>Tampar as aberturas</h4>
+      <p class="dica">Nos modelos em peças (Tripo e parecidos), onde uma peça encaixa na outra fica uma bacia (pescoço, mangas, cintura). Aqui a bacia vira uma tampa na cor da borda: a peça fica maciça e sem as cores sujas de dentro.</p>
+      <button type="button" class="ferramenta" data-conserto="previa-aberturas" id="aberturas-previa"${dis}>
+        ${icone('consertar')}<span>Prévia das aberturas tampadas</span>
+      </button>
+    </div>`;
+}
+
 /** Mapa de espessura: o botão e, ligado, a legenda e o resumo das áreas finas. */
 function htmlMapa(c, dis) {
   const m = c.mapa;
@@ -387,6 +402,8 @@ function htmlPreviaOperacao(c, dis) {
     if ((r.pecas || []).length > 1) feito.push(r.pecas.map((p) => `"${p.nome}": ${fmt(p.antes, 0)} → ${fmt(p.depois, 0)}`).join(', '));
   } else if (tipo === 'cores-filamentos') {
     feito.push(r.frase ? r.frase.replace(/\.$/, '') : 'Cores transformadas em filamentos');
+  } else if (tipo === 'tampar-aberturas') {
+    feito.push(r.frase ? r.frase.replace(/\.$/, '') : 'Aberturas tampadas');
   }
   const seg = (v, t) => `<button type="button" class="segmento${c.vendo === v ? ' ativo' : ''}" data-conserto-vendo="${v}" aria-pressed="${c.vendo === v}">${t}</button>`;
   const avisos = (r.avisos || []).map((a) => `<li>${esc(a)}</li>`).join('');
@@ -400,6 +417,7 @@ function htmlPreviaOperacao(c, dis) {
     <p class="dica" id="conserto-feito" data-tipo="${tipo}">${esc(feito.join('; '))}.</p>
     ${legenda}
     ${tipo === 'cores-filamentos' ? htmlResultadoCores(r, dis) : ''}
+    ${tipo === 'tampar-aberturas' ? htmlListaAberturas(r.aberturas || [], dis) : ''}
     ${avisos ? `<ul class="avisos-corte" id="conserto-avisos">${avisos}</ul>` : ''}
     <div class="linha-botoes">
       <button type="button" class="ferramenta principal" data-conserto="aplicar" id="conserto-aplicar"${dis}><span>Aplicar</span></button>
@@ -411,14 +429,17 @@ function htmlPreviaOperacao(c, dis) {
 function htmlResultadoCores(r, dis) {
   const cores = (r.cores || []).map((c) => `<li><span class="bolinha" style="background:${esc(c.cor)}" aria-hidden="true"></span><span>${c.filamento}</span><span>${esc(c.cor)}</span><span class="num">${c.fracao < 0.01 ? '< 1' : Math.round(c.fracao * 100)} %</span></li>`).join('');
   const pecas = (r.pecas || []).map((p) => `<li>${esc(p.nome)}: ${p.cores} ${p.cores === 1 ? 'cor' : 'cores'} (corpo no ${p.filamento})</li>`).join('');
-  const ab = r.aberturas || [];
-  const aberturas = ab.length
-    ? `<p class="dica">Aberturas achadas (desmarque o que não for abertura, como uma boca aberta):</p>
-      <ul class="lista-simples" id="cores-lista-aberturas">${ab.map((a) => `<li><label class="campo-check"><input type="checkbox" data-cores-abertura="${a.numero}"${a.fora ? '' : ' checked'}${dis}> ${a.numero + 1}. ${esc(a.nome)} · ${fmt(a.area, 0)} mm²</label></li>`).join('')}</ul>`
-    : '';
   return `<ul class="lista-cores-pintura" id="cores-resultado" data-cores="${(r.cores || []).length}">${cores}</ul>
     ${pecas ? `<details><summary>Cores de cada peça</summary><ul class="lista-simples">${pecas}</ul></details>` : ''}
-    ${aberturas}`;
+    ${htmlListaAberturas(r.aberturas || [], dis)}`;
+}
+
+/** As aberturas achadas, com caixinha (desmarcar refaz a prévia sem ela). */
+function htmlListaAberturas(ab, dis) {
+  if (!ab.length) return '';
+  const nota = (a) => (a.fora || a.tampada !== false ? '' : ' <small>(ficou como estava)</small>');
+  return `<p class="dica">Aberturas achadas (desmarque o que não for abertura, como uma boca aberta):</p>
+      <ul class="lista-simples" id="lista-aberturas" data-aberturas="${ab.length}">${ab.map((a) => `<li><label class="campo-check"><input type="checkbox" data-abertura="${a.numero}"${a.fora ? '' : ' checked'}${dis}> ${a.numero + 1}. ${esc(a.nome)} · ${fmt(a.area, 0)} mm²${a.tampada === undefined ? '' : nota(a)}</label></li>`).join('')}</ul>`;
 }
 
 /** O aviso sobre a peça, ao abrir: resumo simples e os botões. */

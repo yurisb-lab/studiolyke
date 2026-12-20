@@ -365,6 +365,7 @@ async function previaOperacao(id, { malha, receita, limiteTela }) {
   const { alisarMalha } = receita.tipo === 'alisar' ? await import('../ops/alisar.js') : {};
   const { simplificarModelo } = receita.tipo === 'simplificar' ? await import('../ops/simplificar.js') : {};
   const { coresParaFilamentos } = receita.tipo === 'cores-filamentos' ? await import('../ops/cores-filamentos.js') : {};
+  const { tamparAsAberturas } = receita.tipo === 'tampar-aberturas' ? await import('../ops/tampar-aberturas.js') : {};
   avisar(id, receita.texto || 'Preparando a prévia…', 0.05);
   const copia = copiaParaPrevia(malha);
   let r;
@@ -374,6 +375,7 @@ async function previaOperacao(id, { malha, receita, limiteTela }) {
     else if (receita.tipo === 'alisar') r = alisarMalha(copia, receita.params, { marcarMudancas: true, aoProgresso: progresso });
     else if (receita.tipo === 'simplificar') r = simplificarModelo(copia, receita.params, { aoProgresso: progresso });
     else if (receita.tipo === 'cores-filamentos') r = coresParaFilamentos(copia, receita.params, { aoProgresso: progresso });
+    else if (receita.tipo === 'tampar-aberturas') r = tamparAsAberturas(copia, receita.params, { aoProgresso: progresso });
     else throw new Error(`Sem prévia para "${receita.tipo}".`);
   } catch (erro) {
     postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));

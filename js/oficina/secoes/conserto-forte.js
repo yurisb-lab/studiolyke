@@ -154,6 +154,13 @@ export function previaCores() {
   return previaOperacao({ tipo: 'cores-filamentos', params: paramsDasCoresDaTela(), texto: 'Separando as cores (prévia)…' });
 }
 
+/** Prévia de tampar as aberturas (2.9c); as desmarcadas (nas cores ou aqui) ficam. */
+export function previaTampar() {
+  if (!estado.malha) return null;
+  const fora = estado.conserto.cores.fora;
+  return previaOperacao({ tipo: 'tampar-aberturas', params: fora.length ? { fora: fora.slice() } : {}, texto: 'Tampando as aberturas (prévia)…' });
+}
+
 export function previaForte() {
   const p = paramsDoForte();
   return previaOperacao({ tipo: 'fundir', params: p, texto: p.modo === 'voxels' ? 'Refazendo a malha (prévia)…' : 'Fundindo (prévia)…' });
@@ -166,6 +173,8 @@ export async function aplicarOperacaoDaPrevia() {
   const texto = receita.texto.replace(' (prévia)', '');
   const r = await executarPesada(receita.tipo, receita.params, texto);
   if (!r) return null;
+  // depois de tampar, as aberturas que sobraram ganham números novos
+  if (receita.tipo === 'tampar-aberturas' && !r.erro) estado.conserto.cores.fora = [];
   if (r.erro) {
     avisar(`Não deu: ${r.erro}`, 'erro', 10000);
     return r;
@@ -207,6 +216,7 @@ export function ligarConsertar() {
       case 'previa-alisar': return previaAlisar();
       case 'previa-simplificar': return previaSimplificar();
       case 'previa-cores': return previaCores();
+      case 'previa-aberturas': return previaTampar();
       case 'ver-tudo':
         estado.conserto.marcas = true;
         estado.conserto.ver = null;
@@ -275,12 +285,15 @@ export function ligarConsertar() {
       if (x.value === '') delete c.cores.porPeca[io];
       else c.cores.porPeca[io] = Math.round(Number(x.value)) || 0;
       renderizarPainelConsertar();
-    } else if (x.dataset.coresAbertura !== undefined) {
-      // na prévia: desmarcar uma abertura refaz a prévia sem ela
-      const n = Number(x.dataset.coresAbertura);
+    } else if (x.dataset.abertura !== undefined) {
+      // na prévia (cores ou tampar): desmarcar uma abertura refaz a prévia sem ela.
+      // A lista vale para as duas (a numeração das aberturas é a mesma).
+      const n = Number(x.dataset.abertura);
       const z = c.cores;
       z.fora = x.checked ? z.fora.filter((i) => i !== n) : [...new Set([...z.fora, n])].sort((a, b) => a - b);
-      if (c.previa && c.previa.receita && c.previa.receita.tipo === 'cores-filamentos') previaCores();
+      const tipo = c.previa && c.previa.receita && c.previa.receita.tipo;
+      if (tipo === 'cores-filamentos') previaCores();
+      else if (tipo === 'tampar-aberturas') previaTampar();
     } else if (x.dataset.forteCampo === 'cores') {
       c.forte.cores = x.checked;
     } else if (x.dataset.alisarCampo) {

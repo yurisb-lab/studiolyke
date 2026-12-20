@@ -26,7 +26,7 @@ import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
 import { todasAsPartes } from '../../js/base/projeto.js';
 import { cubinhos } from '../modelos-recorte.mjs';
 import { criarMalha } from '../../js/base/malha.js';
-import { cuboPintadoEstragado, bolaEmPedacos, bonecoPicado, capa, cuboGrade, peca, juntarObjetos, bola } from '../modelos-reparo.mjs';
+import { cuboPintadoEstragado, bolaEmPedacos, bonecoPicado, capa, cuboGrade, peca, juntarObjetos, bola, pote } from '../modelos-reparo.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -903,6 +903,39 @@ async function testarCores(pagina, nome, arquivos, { toque = false } = {}) {
   await esperarLivre(pagina);
   const volta = await pagina.evaluate(() => { const m = window.__fatiador.estado.malha; return { cor: !!m.corSuave, fil: (m.filamentos || []).length, pint: !!m.pinturaCor }; });
   confere(JSON.stringify(volta) === JSON.stringify(antes), `${nome}: desfazer volta à cor do modelo`, JSON.stringify(volta));
+}
+
+/**
+ * Tampar as aberturas (2.9c): num pote com uma bacia rasa em cima, a prévia acha 1
+ * abertura e mostra a lista (sem mudar a peça); Aplicar tampa, a peça continua fechada
+ * e desfazer volta ao pote com a bacia.
+ */
+async function testarTampar(pagina, nome, arquivos, { toque = false } = {}) {
+  const clicar = (sel) => (toque ? pagina.locator(sel).first().tap() : pagina.locator(sel).first().click());
+  await abrirModelo(pagina, arquivos.pote);
+  const total = await pagina.evaluate(() => window.__fatiador.estado.malha.indices.length / 3);
+  if (toque && !(await visivelNaTela(pagina, '#painel-ferramentas'))) await clicar('.barra-inferior [data-abre="painel-ferramentas"]');
+  await pagina.waitForTimeout(400);
+  await pagina.locator('#aberturas-previa').scrollIntoViewIfNeeded();
+  await clicar('#aberturas-previa');
+  await esperarLivre(pagina);
+  let c = await estadoConserto(pagina);
+  const n = await pagina.getAttribute('#lista-aberturas', 'data-aberturas');
+  const feito = await pagina.evaluate(() => (document.getElementById('conserto-feito') || {}).textContent || '');
+  confere(c.previa && c.passos.length === 0 && n === '1' && /1 abertura tampada/.test(feito), `${nome}: prévia acha 1 abertura sem mudar a peça ("${feito.trim()}")`);
+  await pagina.screenshot({ path: join(RESULTADOS, `tampar-previa-${nome}.png`) });
+  await clicar('#aviso-malha [data-conserto="aplicar"]');
+  await esperarLivre(pagina);
+  c = await estadoConserto(pagina);
+  const depois = await pagina.evaluate(() => { const x = window.__fatiador.estado.malha; return { indices: Array.from(x.indices), objetos: x.objetos.map((o) => ({ ...o })) }; });
+  const nd = depois.indices.length / 3;
+  confere(c.passos.length === 1 && /Tampar as aberturas/.test(c.passos[0]) && nd < total && arestasRuins(depois) === 0,
+    `${nome}: aplicado ("${c.passos[0]}"), ${total} → ${nd} triângulos, fechada`);
+  await pagina.screenshot({ path: join(RESULTADOS, `tampar-aplicado-${nome}.png`) });
+  await pagina.evaluate(() => window.__fatiador.desfazer && window.__fatiador.desfazer());
+  await esperarLivre(pagina);
+  const volta = await pagina.evaluate(() => window.__fatiador.estado.malha.indices.length / 3);
+  confere(volta === total, `${nome}: desfazer volta à bacia (${total} triângulos)`);
 }
 
 async function principal() {
@@ -5075,6 +5108,7 @@ async function principal() {
           return caminho;
         })(),
         capa: await gravarModeloDeTeste(peca(capa(), 'Capa'), 'reparo_capa.3mf'),
+        pote: await gravarModeloDeTeste(peca(pote(), 'Pote'), 'tampar_pote.3mf'),
         placa: await gravarModeloDeTeste((() => {
           const g = cuboGrade(20, 4);
           for (let i = 2; i < g.posicoes.length; i += 3) g.posicoes[i] *= 0.3 / 20;
@@ -5089,6 +5123,7 @@ async function principal() {
         await testarAlisar(pagina, APARELHOS[chave].nome, arquivos, { toque });
         await testarSimplificar(pagina, APARELHOS[chave].nome, arquivos, { toque });
         await testarCores(pagina, APARELHOS[chave].nome, arquivos, { toque });
+        await testarTampar(pagina, APARELHOS[chave].nome, arquivos, { toque });
         if (toque) {
           const pequenos = await alvosPequenos(pagina);
           confere(pequenos.length === 0, 'S23: botões do conserto com 44 px ou mais', pequenos.join(', '));

@@ -176,4 +176,15 @@ export const FICHAS = {
     },
     carregar: () => import('./ops/cores-filamentos.js').then((m) => m.coresFilamentos),
   },
+  'tampar-aberturas': {
+    tipo: 'tampar-aberturas',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo(p = {}) {
+      const n = Array.isArray(p.fora) ? p.fora.length : 0;
+      return n ? `Tampar as aberturas (menos ${n})` : 'Tampar as aberturas';
+    },
+    carregar: () => import('./ops/tampar-aberturas.js').then((m) => m.tamparAberturas),
+  },
 };

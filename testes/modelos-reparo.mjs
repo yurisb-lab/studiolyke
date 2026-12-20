@@ -330,3 +330,51 @@ export function bonecoPicado() {
     { geo: solta, nome: 'Base solta' },
   ]);
 }
+
+/**
+ * Pote com uma bacia rasa em cima (etapa 2.9c): como a cintura de um short do Tripo,
+ * onde a perna encaixa. Superfície de revolução fechada: fundo, parede, aba em cima,
+ * parede da bacia (fundo mm) e o fundo da bacia, abaulado para baixo (cai mais
+ * `cai` mm no meio), como nas peças do Tripo. Medidas em mm.
+ */
+export function pote(raio = 20, altura = 30, borda = 4, fundo = 2, cai = 4, seg = 64) {
+  const ri = raio - borda;
+  const perfil = [[0, 0]];
+  for (let r = 2; r <= raio; r += 2) perfil.push([r, 0]);
+  for (let z = 2; z <= altura; z += 2) perfil.push([raio, z]);
+  for (let r = raio - 1; r >= ri; r -= 1) perfil.push([r, altura]);
+  perfil.push([ri, altura - fundo / 2], [ri, altura - fundo]);
+  for (let r = ri - 1; r >= 1; r -= 1) perfil.push([r, altura - fundo - cai * (1 - (r / ri) ** 2)]);
+  perfil.push([0, altura - fundo - cai]);
+  // anéis (os polos são um ponto só)
+  const pos = [], idx = [], anel = [];
+  for (const [r, z] of perfil) {
+    if (r === 0) { anel.push([pos.length / 3]); pos.push(0, 0, z); continue; }
+    const ids = [];
+    for (let s = 0; s < seg; s++) {
+      const a = (s / seg) * Math.PI * 2;
+      ids.push(pos.length / 3);
+      pos.push(r * Math.cos(a), r * Math.sin(a), z);
+    }
+    anel.push(ids);
+  }
+  for (let i = 0; i + 1 < anel.length; i++) {
+    const A = anel[i], B = anel[i + 1];
+    for (let s = 0; s < seg; s++) {
+      const s1 = (s + 1) % seg;
+      if (A.length === 1) idx.push(A[0], B[s1], B[s]);
+      else if (B.length === 1) idx.push(A[s], A[s1], B[0]);
+      else idx.push(A[s], A[s1], B[s1], A[s], B[s1], B[s]);
+    }
+  }
+  const g = { posicoes: new Float32Array(pos), indices: new Uint32Array(idx) };
+  // lado de fora para fora (volume positivo)
+  let v = 0;
+  const P = g.posicoes, I = g.indices;
+  for (let t = 0; t < I.length / 3; t++) {
+    const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3;
+    v += P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) - P[a + 1] * (P[b] * P[c + 2] - P[b + 2] * P[c]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c]);
+  }
+  if (v < 0) for (let t = 0; t < I.length / 3; t++) { const x = I[t * 3 + 1]; I[t * 3 + 1] = I[t * 3 + 2]; I[t * 3 + 2] = x; }
+  return g;
+}

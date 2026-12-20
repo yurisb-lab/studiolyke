@@ -1,5 +1,14 @@
 # Mudanças
 
+## v0.1.37 — Etapa 2.9c: tampar as aberturas (20/12/2026)
+
+- Na seção **Consertar**, bloco novo **Tampar as aberturas**: nos modelos em peças (Tripo e parecidos), a bacia que fica onde uma peça encaixa na outra (pescoço, mangas, cintura) vira uma **tampa**. A peça fica maciça e sem as cores sujas de dentro.
+- A tampa fecha a bacia na quina da borda, sai **na cor da borda** (filamento, pintura do Bambu ou cor do modelo) e a peça **continua fechada**, pronta para imprimir.
+- **Prévia** Antes | Depois com a lista das aberturas achadas, com caixinha: desmarque o que não for abertura (a boca aberta do Patrick, por exemplo) e a prévia refaz sem ela. A mesma lista vale para as cores (2.9b). **Aplicar** e Ctrl+Z; entra no histórico ("Tampar as aberturas").
+- Quando uma tampa não dá certo sem atravessar a própria peça, aquela abertura fica como estava e o app avisa qual e por quê.
+- No Tripo de referência: o pescoço da camisa e as duas pernas do short são tampados em uns 5 segundos; a boca do Patrick fica de fora sozinha (a tampa atravessaria o rosto).
+- Por dentro: `js/oficina/ops/tampar-aberturas.js` (tira a bacia, acha a volta da borda, tampa plana ou curva conforme a borda, confere que não cruza nada e, se cruzar, aumenta a área tirada e tenta de novo). Testes novos em `tampar-aberturas.test.mjs` (Tripo de referência e um pote com bacia) e no navegador (prévia, aplicar e desfazer, no PC de 4 GB e no S23 Ultra).
+
 ## v0.1.36 — Etapa 2.9b: cores do modelo para filamentos (20/12/2026)
 
 - Modelos com **cor própria** (textura ou cor por ponto: Tripo, Meshy, GLB, OBJ, PLY) agora viram **filamentos** de verdade (pintura do Bambu). Na seção **Consertar**, bloco **Cores do modelo para filamentos**; nas propriedades, a seção "Cor do modelo" ganhou o botão **Transformar em filamentos**, que leva até ele.
