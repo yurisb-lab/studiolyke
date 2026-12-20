@@ -20,6 +20,18 @@ export const CHAVEIRO_PADRAO = Object.freeze({
   estilo: 'relevo', // 'relevo' (letras acima da base) | 'embutido' (rentes, topo liso) | 'mesa' (nome de mesa, letras em pé)
   engrossar: false, // engrossar os traços mais finos que TRACO_MINIMO
   espessuraMesa: 5, // mm, grossura das letras em pé (nome de mesa)
+  // etapa 4.3b: enfeite preso no chaveiro e pingente solto junto
+  enfeite: 'nenhum', // 'nenhum' ou uma forma de js/balcao/enfeites.js
+  posEnfeite: 'depois', // 'depois' | 'antes' | 'pingo' (no lugar do pingo do "i" e do "j")
+  tamanhoEnfeite: 100, // % da altura das letras
+  filEnfeite: 4, // branco, como as letras
+  filMiolo: 4, // o mesmo = o miolo não muda de cor
+  pingente: 'nenhum', // 'nenhum' ou uma forma: pingentes soltos para pendurar na argola
+  qtdPingente: 1, // quantos pingentes vão com cada chaveiro
+  tamanhoPingente: 22, // mm
+  furoPingente: 'meio', // 'meio' | 'ponta'
+  filPingente: 4, // branco
+  filMioloPingente: 4,
 });
 
 /** Limites de cada campo [mínimo, máximo] (mm). */
@@ -33,6 +45,9 @@ export const LIMITES = Object.freeze({
   diametroFuro: [2, 10],
   anel: [1.2, 5],
   espessuraMesa: [2, 15],
+  tamanhoEnfeite: [40, 200],
+  qtdPingente: [1, 6],
+  tamanhoPingente: [10, 60],
 });
 
 export const MAX_LETRAS = 40;
@@ -88,3 +103,25 @@ export const EXEMPLO_LOTE = 'Ana\nJoão\nMaria Clara\nPedro\nLuísa\nRafael';
 // estimativa de gramas pelo volume (o Bambu Studio dá o número exato depois de fatiar)
 export const DENSIDADE_PLA = 1.24; // g/cm³
 export const FATOR_CHEIO = 0.85; // peça fina sai quase cheia (paredes + 15% de enchimento): ajustar comparando com o Bambu
+
+// enfeites (etapa 4.3b): formas desenhadas no app, presas no chaveiro ou soltas (pingentes)
+export const POSICOES_ENFEITE = ['depois', 'antes', 'pingo']; // depois do nome, antes, no pingo do "i"
+export const FUROS_PINGENTE = ['meio', 'ponta', 'nenhum'];
+export const PINGENTE_PADRAO = Object.freeze({
+  forma: 'flor',
+  tamanho: 25, // mm, o lado maior do pingente
+  furo: 'meio', // 'meio' (como as flores da foto) | 'ponta' (aba com furo em cima) | 'nenhum'
+  diametroFuro: 4, // mm
+  espessura: 2.5, // mm
+  filCorpo: 4, // branco
+  filMiolo: 4, // o mesmo = sem miolo de outra cor
+  quantidade: 12, // só no produto "Pingentes" (a placa cheia de enfeites)
+});
+export const LIMITES_PINGENTE = Object.freeze({
+  tamanho: [10, 80],
+  diametroFuro: [2, 8],
+  espessura: [1.2, 6],
+  quantidade: [1, 100],
+});
+export const RELEVO_MIOLO = 0.6; // mm: o miolo do pingente fica em alto-relevo (3 camadas de 0,2)
+export const ANEL_PINGENTE = 1.6; // mm de parede em volta do furo da aba (furo na ponta)

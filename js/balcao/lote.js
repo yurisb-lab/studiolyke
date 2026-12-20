@@ -8,6 +8,8 @@
 //                             vai para a próxima placa; cada placa fica centrada
 //   montarMesa(pecas)         junta as malhas das peças numa só, já nas placas do Bambu
 //                             (cada peça é um objeto, com o nome dela)
+//   juntarLadoALado(pecas)    junta sem placa: a primeira em cima e as outras numa fila
+//                             embaixo (o chaveiro e os pingentes dele, etapa 4.3b)
 //   gramasDaMalha(malha)      estimativa de gramas por filamento, pelo volume
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
@@ -166,6 +168,58 @@ export function montarMesa(pecas) {
   malha.filamentos = SLOTS.map((s) => ({ cor: s.cor, tipo: 'PLA', perfil: '', marca: '', novo: true, definido: true }));
   malha.nome = pecas.length === 1 ? objetos[0].nome : `Lote de ${pecas.length}`;
   return { malha, placas: nPlacas, grandes };
+}
+
+/**
+ * Junta as peças sem pôr nas placas: a primeira (o chaveiro) fica onde está e as outras
+ * (os pingentes) numa fila centrada embaixo dela. Os objetos ficam sem posição: o 3MF
+ * leva o conjunto para o centro da placa 1, como um chaveiro sozinho.
+ */
+export function juntarLadoALado(pecas, folga = FOLGA_LOTE) {
+  const caixas = pecas.map((p) => caixaDaMalha(p.malha));
+  const c0 = caixas[0];
+  const resto = caixas.slice(1);
+  const largura = resto.reduce((s, c) => s + (c.max[0] - c.min[0]), 0) + folga * Math.max(0, resto.length - 1);
+  const alta = resto.reduce((s, c) => Math.max(s, c.max[1] - c.min[1]), 0);
+  let x = (c0.min[0] + c0.max[0]) / 2 - largura / 2;
+  const yFila = c0.min[1] - folga - alta / 2;
+  const destinos = [[0, 0, -c0.min[2]]];
+  for (const c of resto) {
+    const w = c.max[0] - c.min[0];
+    destinos.push([x + w / 2 - (c.min[0] + c.max[0]) / 2, yFila - (c.min[1] + c.max[1]) / 2, -c.min[2]]);
+    x += w + folga;
+  }
+  let nv = 0, nt = 0;
+  for (const p of pecas) { nv += p.malha.posicoes.length / 3; nt += p.malha.indices.length / 3; }
+  const posicoes = new Float32Array(nv * 3);
+  const indices = new Uint32Array(nt * 3);
+  const objetos = [];
+  let v0 = 0, t0 = 0;
+  pecas.forEach((p, k) => {
+    const [dx, dy, dz] = destinos[k];
+    const pos = p.malha.posicoes, idx = p.malha.indices;
+    for (let i = 0; i < pos.length; i += 3) {
+      posicoes[v0 * 3 + i] = pos[i] + dx;
+      posicoes[v0 * 3 + i + 1] = pos[i + 1] + dy;
+      posicoes[v0 * 3 + i + 2] = pos[i + 2] + dz;
+    }
+    for (let i = 0; i < idx.length; i++) indices[t0 * 3 + i] = idx[i] + v0;
+    for (const ob of p.malha.objetos) {
+      objetos.push({
+        ...ob,
+        nome: p.nome || ob.nome,
+        primeiroTriangulo: ob.primeiroTriangulo + t0,
+        matriz: null,
+        partes: ob.partes.map((pt) => ({ ...pt, primeiroTriangulo: pt.primeiroTriangulo + t0, primeiroVertice: 0, numVertices: 0 })),
+      });
+    }
+    v0 += pos.length / 3;
+    t0 += idx.length / 3;
+  });
+  const malha = criarMalha({ posicoes, indices, objetos });
+  malha.filamentos = SLOTS.map((s) => ({ cor: s.cor, tipo: 'PLA', perfil: '', marca: '', novo: true, definido: true }));
+  malha.nome = objetos[0].nome;
+  return malha;
 }
 
 /**

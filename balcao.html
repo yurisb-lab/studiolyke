@@ -45,7 +45,7 @@
           <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path class="faixa" d="M5 17.5l22-6" stroke-width="2.4" stroke-linecap="round"/></svg>
         </span>
         <span class="nome-app"><strong>Balcão</strong> <span class="sub">L.Y.K.E 3D</span></span>
-        <span class="versao" data-versao id="versao">v0.0.7</span>
+        <span class="versao" data-versao id="versao">v0.0.8</span>
       </div>
       <div class="topo-direita fora-celular">
         <button type="button" class="botao" data-acao="oficina" disabled><svg aria-hidden="true"><use href="#i-oficina"/></svg>Abrir na Oficina</button>
@@ -73,6 +73,7 @@
     <aside class="formulario" aria-label="Pedido">
       <div class="segmentos seletor-produto" role="radiogroup" aria-label="O que fazer">
         <label class="segmento"><input type="radio" name="produto" value="chaveiro" checked><span>Chaveiro</span></label>
+        <label class="segmento"><input type="radio" name="produto" value="pingentes"><span>Pingentes</span></label>
         <label class="segmento"><input type="radio" name="produto" value="arvore"><span>Árvore de palavras</span></label>
       </div>
       <form id="form-chaveiro" autocomplete="off" novalidate>
@@ -130,10 +131,42 @@
           <label class="campo-mm" id="linha-furo"><span>Diâmetro do furo</span><input type="number" name="diametroFuro" min="2" max="10" step="0.5" value="4" inputmode="decimal"><span class="un">mm</span></label>
         </section>
 
+        <section id="secao-enfeite">
+          <h2>Enfeite no chaveiro</h2>
+          <div class="formas" id="formas-enfeite" role="radiogroup" aria-label="Enfeite no chaveiro" data-campo="enfeite" data-nenhum="sim"></div>
+          <div id="opcoes-enfeite">
+            <div class="segmentos" role="radiogroup" aria-label="Onde fica o enfeite">
+              <label class="segmento"><input type="radio" name="posEnfeite" value="antes"><span>Antes do nome</span></label>
+              <label class="segmento"><input type="radio" name="posEnfeite" value="depois" checked><span>Depois do nome</span></label>
+              <label class="segmento"><input type="radio" name="posEnfeite" value="pingo"><span>No pingo do i</span></label>
+            </div>
+            <label class="campo-mm"><span>Tamanho do enfeite <small>(da altura das letras)</small></span><input type="number" name="tamanhoEnfeite" min="40" max="200" step="5" value="100" inputmode="numeric"><span class="un">%</span></label>
+          </div>
+        </section>
+
+        <section id="secao-pingente">
+          <h2>Pingente solto</h2>
+          <div class="formas" id="formas-pingente" role="radiogroup" aria-label="Pingente solto" data-campo="pingente" data-nenhum="sim"></div>
+          <p class="dica">Sai solto, ao lado do chaveiro, para pendurar na argola (como as flores).</p>
+          <div id="opcoes-pingente">
+            <div class="segmentos" role="radiogroup" aria-label="Furo do pingente">
+              <label class="segmento"><input type="radio" name="furoPingente" value="meio" checked><span>Furo no meio</span></label>
+              <label class="segmento"><input type="radio" name="furoPingente" value="ponta"><span>Furo na ponta</span></label>
+            </div>
+            <label class="campo-mm"><span>Tamanho do pingente</span><input type="number" name="tamanhoPingente" min="10" max="60" step="1" value="22" inputmode="decimal"><span class="un">mm</span></label>
+            <label class="campo-mm"><span>Quantos com cada chaveiro</span><input type="number" name="qtdPingente" min="1" max="6" step="1" value="1" inputmode="numeric"><span class="un"></span></label>
+          </div>
+        </section>
+
         <section>
           <h2>Cores (AMS)</h2>
           <div class="linha-cor"><span>Base</span><div class="slots" id="slots-base" role="radiogroup" aria-label="Filamento da base"></div></div>
           <div class="linha-cor"><span>Letras</span><div class="slots" id="slots-letras" role="radiogroup" aria-label="Filamento das letras"></div></div>
+          <div class="linha-cor" id="cor-enfeite"><span>Enfeite</span><div class="slots" id="slots-enfeite" role="radiogroup" aria-label="Filamento do enfeite"></div></div>
+          <div class="linha-cor" id="cor-miolo"><span>Miolo</span><div class="slots" id="slots-miolo" role="radiogroup" aria-label="Filamento do miolo do enfeite"></div></div>
+          <div class="linha-cor" id="cor-pingente"><span>Pingente</span><div class="slots" id="slots-pingente" role="radiogroup" aria-label="Filamento do pingente"></div></div>
+          <div class="linha-cor" id="cor-miolo-pingente"><span>Miolo do pingente</span><div class="slots" id="slots-miolo-pingente" role="radiogroup" aria-label="Filamento do miolo do pingente"></div></div>
+          <p class="dica" id="dica-miolo"></p>
         </section>
 
         <details class="finos">
@@ -155,7 +188,46 @@
           <ul class="lista-guardados" id="lista-guardados"></ul>
           <p class="dica" id="sem-guardados">Guarde os pedidos que se repetem: depois é só tocar no nome para abrir igual.</p>
         </section>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.7</span> · fontes livres (OFL e Apache 2.0)</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.8</span> · fontes livres (OFL e Apache 2.0)</p>
+      </form>
+
+      <form id="form-pingentes" autocomplete="off" novalidate hidden>
+        <section>
+          <h2>Forma</h2>
+          <div class="formas" id="formas-pingentes" role="radiogroup" aria-label="Forma do pingente" data-campo="forma"></div>
+        </section>
+
+        <section>
+          <h2>Furo</h2>
+          <div class="segmentos" role="radiogroup" aria-label="Furo do pingente">
+            <label class="segmento"><input type="radio" name="furo" value="meio" checked><span>No meio</span></label>
+            <label class="segmento"><input type="radio" name="furo" value="ponta"><span>Na ponta</span></label>
+            <label class="segmento"><input type="radio" name="furo" value="nenhum"><span>Sem furo</span></label>
+          </div>
+        </section>
+
+        <section>
+          <h2>Tamanho e quantidade</h2>
+          <label class="campo-mm"><span>Tamanho (o lado maior)</span><input type="number" name="tamanho" min="10" max="80" step="1" value="25" inputmode="decimal"><span class="un">mm</span></label>
+          <label class="campo-mm"><span>Quantos</span><input type="number" name="quantidade" min="1" max="100" step="1" value="12" inputmode="numeric"><span class="un"></span></label>
+        </section>
+
+        <section>
+          <h2>Cores (AMS)</h2>
+          <div class="linha-cor"><span>Pingente</span><div class="slots" id="slots-corpo-p" role="radiogroup" aria-label="Filamento do pingente"></div></div>
+          <div class="linha-cor" id="cor-miolo-p"><span>Miolo</span><div class="slots" id="slots-miolo-p" role="radiogroup" aria-label="Filamento do miolo"></div></div>
+          <p class="dica" id="dica-miolo-p"></p>
+        </section>
+
+        <details class="finos">
+          <summary>Ajustes finos</summary>
+          <label class="campo-mm"><span>Espessura</span><input type="number" name="espessura" min="1.2" max="6" step="0.1" value="2.5" inputmode="decimal"><span class="un">mm</span></label>
+          <label class="campo-mm"><span>Diâmetro do furo</span><input type="number" name="diametroFuro" min="2" max="8" step="0.5" value="4" inputmode="decimal"><span class="un">mm</span></label>
+          <button type="button" class="botao discreto" data-pingentes="padrao">Voltar ao padrão</button>
+        </details>
+
+        <ul class="avisos-chaveiro" id="avisos-pingentes" hidden></ul>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.8</span> · pingentes e enfeites</p>
       </form>
 
       <form id="form-arvore" autocomplete="off" novalidate hidden>
@@ -206,7 +278,7 @@
         </details>
 
         <ul class="avisos-chaveiro" id="avisos-arvore" hidden></ul>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.7</span> · árvore de palavras</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.8</span> · árvore de palavras</p>
       </form>
     </aside>
 

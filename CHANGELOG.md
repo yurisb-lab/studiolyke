@@ -1,5 +1,14 @@
 # Mudanças
 
+## Balcão v0.0.8 — Etapa 4.3b: enfeites e pingentes (20/12/2026)
+
+- **Enfeites no chaveiro:** escolha uma forma (flor de 5 pétalas, coração, estrela, borboleta, laço, coroa, lua, nuvem, cruz ou patinha) e onde ela vai: **antes do nome**, **depois do nome** ou **no pingo do "i"** (o pingo do "i" ou do "j" vira a forma). Tem tamanho em % e cor própria.
+- **Miolo de outra cor:** a flor, a borboleta, o laço e a coroa têm um miolo (centro, corpo, nó, joias) que sai em alto-relevo de 0,6 mm na cor que você escolher. Se for a mesma cor do enfeite, sai liso.
+- **Pingente solto** (como as flores da foto): com furo no meio ou numa aba em cima, para pendurar na argola. De 1 a 6 por chaveiro, saem numa fileira embaixo dele, também no lote e no ZIP.
+- **Pingentes** é um produto novo no Balcão: forma, tamanho, furo, espessura e quantidade (até 100), arrumados nas placas da A1. Exporta "Pingentes_12_Flor.3mf".
+- Se o furo no meio deixaria a parede fina (menos de 1,2 mm), ele vai para a aba em cima e o app avisa. Se o nome não tem "i" nem "j", o enfeite vai para depois do nome e o app avisa.
+- Por dentro: `js/balcao/enfeites.js` e `js/balcao/pingentes-tela.js`; ajudantes novos de formas em `js/base/formas2d.js`. Testes novos em `enfeites.test.mjs` e no navegador.
+
 ## Balcão v0.0.7 — Etapa 4.3a: lote de nomes (20/12/2026)
 
 - **Lote de nomes:** no chaveiro, toque em **Lote de nomes** e cole a lista (um nome por linha, ou separados por vírgula; até 60). Pode colar direto do WhatsApp: linhas vazias e espaços sobrando somem. Todos saem com a mesma fonte, tamanho, estilo, furo e cores.
