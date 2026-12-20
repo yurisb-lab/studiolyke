@@ -1,5 +1,15 @@
 # Mudanças
 
+## v0.1.35 — Etapa 2.9a: simplificar a qualquer hora (20/12/2026)
+
+- **Simplificar** virou um bloco da seção **Consertar**, que funciona a qualquer hora (antes só aparecia ao abrir, e só se o app achasse o modelo grande demais para o aparelho). Nas **propriedades**, ao lado do número de triângulos, o atalho **simplificar** leva até ele.
+- Escolha **deixar com** quantos triângulos (de 3 milhões a 20 mil; o app sugere perto de 1 milhão nos modelos enormes) e **pode mudar até** (0,05 mm: nenhum ponto da superfície sai mais que isso do lugar). Marque **só as peças escolhidas** para simplificar só elas.
+- **Prévia** Antes | Depois, **Aplicar** e Ctrl+Z, como no conserto. Entra no histórico ("Simplificar para 1 milhão de triângulos").
+- A pintura do Bambu fica: cada cor é simplificada sozinha, com a linha entre as cores travada; a cor do modelo (textura) vai junto. Objetos, partes, filamentos e placas continuam os mesmos.
+- A malha continua fechada: pontos repetidos (comuns no Tripo) ficam no lugar, e se ainda sobrar uma fresta o conserto leve fecha sozinho.
+- No modelo grande do Tripo de referência: 2,1 milhões → 500 mil triângulos em uns 3 segundos, fechado e com a mesma área de cada cor.
+- Por dentro: `js/oficina/ops/simplificar.js`. Testes novos em `simplificar-modelo.test.mjs` e no navegador (atalho, prévia, aplicar e desfazer, no PC de 4 GB e no S23 Ultra).
+
 ## Balcão v0.0.9 — Etapa 4.3c: segunda linha, formato da base e borda colorida (20/12/2026)
 
 - **Segunda linha** embaixo do nome (data, sobrenome, "Madrinha"…), menor e centrada. O tamanho dela fica nos ajustes finos (60% da altura das letras, de 30 a 100%).

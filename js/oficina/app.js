@@ -20,7 +20,7 @@ import { aplicarPlacas, temPintura, temCorNaTela, mudarMostrarPintura, trocarPin
 import { desfazer, refazer, irPara, ligarHistorico } from './secoes/historico.js';
 import { caixaDaSelecao, enquadrarAgora, mudarVista, usarVarinha, usarLaco, ajustarSelecao, mudarOpcaoSelecao, salvarSelecao, usarSelecaoSalva, ligarSelecao, mudarPincel } from './secoes/selecao.js';
 import { pintarSelecao, recortarSelecao, incrustarSelecao } from './secoes/recortar.js';
-import { mapaLigado, alternarMapaDeEspessura, verItemDoConserto, conferirMalhaAgora, previaConserto, mostrarLadoDoConserto, cancelarConserto, aplicarConserto } from './secoes/consertar.js';
+import { irParaBloco, mapaLigado, alternarMapaDeEspessura, verItemDoConserto, conferirMalhaAgora, previaConserto, mostrarLadoDoConserto, cancelarConserto, aplicarConserto } from './secoes/consertar.js';
 import { previaOperacao, previaAlisar, previaForte, ligarConsertar } from './secoes/conserto-forte.js';
 import { ligarModoPecas, escolherPecas, escolherTodas, objetoNoPonto, tocarNasPecas, posicaoDaEscolha, avisosDaMesa, transformarEscolha, moverEscolha, definirPosicao, centralizarEscolha, baixarEscolha } from './secoes/pecas.js';
 import { girarEscolha, espelharEscolha, escalarEscolha, definirMedida, tamanhoDoArquivo, caberNaMesa, deitarNoPonto, ligarDeitar, ligarArgolas, gramasDaEscolha, duplicarEscolha, excluirEscolha, copiarEscolha, podeColar, colarPecas, renomearEscolha, ligarPecas } from './secoes/girar-tamanho.js';
@@ -316,6 +316,9 @@ function ligarBotoes() {
     // só os botões: a própria página (<html data-modo-leve>) também tem esse atributo
     const b = e.target.closest('button[data-modo-leve]');
     if (b) mudarModoLeve(b.dataset.modoLeve);
+    // atalhos para um bloco da seção Consertar (simplificar, cores para filamentos)
+    const ir = e.target.closest('button[data-ir]');
+    if (ir) irParaBloco(ir.dataset.ir);
   });
   $('painel-propriedades').addEventListener('change', (e) => {
     if (e.target.id === 'mostrar-pintura') {

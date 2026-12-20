@@ -148,4 +148,18 @@ export const FICHAS = {
     },
     carregar: () => import('./ops/alisar.js').then((m) => m.alisar),
   },
+  simplificar: {
+    tipo: 'simplificar',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo(p = {}) {
+      const n = Array.isArray(p.objetos) ? p.objetos.length : 0;
+      const onde = n === 1 && p.nome ? ` ${p.nome}` : n > 1 ? ` ${n} peças` : '';
+      const alvo = Number(p.alvo) || 0;
+      const quanto = alvo >= 1e6 ? `${umaCasa(alvo / 1e6)} ${alvo >= 2e6 ? 'milhões' : 'milhão'} de` : `${Math.round(alvo / 1000).toLocaleString('pt-BR')} mil`;
+      return `Simplificar${onde} para ${quanto} triângulos`;
+    },
+    carregar: () => import('./ops/simplificar.js').then((m) => m.simplificar),
+  },
 };

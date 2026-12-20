@@ -4,6 +4,7 @@
 import { frasesDoResumo } from '../nucleo/frases-conserto.js';
 import { icone } from '../../base/ui/icones.js';
 import { FINO, ALERTA, MAXIMO_MAPA, gradienteDaLegenda } from '../nucleo/cores-espessura.js';
+import { ALVOS_SIMPLIFICAR, DESVIO_SIMPLIFICAR_MIN, DESVIO_SIMPLIFICAR_MAX } from '../padroes.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
@@ -113,7 +114,8 @@ export function renderizarConsertar(el, s) {
       </button>
       ${htmlMapa(c, dis)}
       ${htmlForte(c, dis, s)}
-      ${htmlAlisar(c, dis, s)}`;
+      ${htmlAlisar(c, dis, s)}
+      ${htmlSimplificar(c, dis, s)}`;
     return;
   }
   const lista = itensDoDiagnostico(c.diag);
@@ -128,7 +130,8 @@ export function renderizarConsertar(el, s) {
       <button type="button" class="ferramenta" data-conserto="conferir" id="conserto-conferir"${dis}><span>Conferir de novo</span></button>
       ${htmlMapa(c, dis)}
       ${htmlForte(c, dis, s)}
-      ${htmlAlisar(c, dis, s)}`;
+      ${htmlAlisar(c, dis, s)}
+      ${htmlSimplificar(c, dis, s)}`;
     return;
   }
   const algum = consertaveis.some((i) => c.itens[i.chave] !== false);
@@ -143,7 +146,8 @@ export function renderizarConsertar(el, s) {
     <button type="button" class="ferramenta" data-conserto="conferir" id="conserto-conferir"${dis}><span>Conferir de novo</span></button>
     ${htmlMapa(c, dis)}
     ${htmlForte(c, dis, s)}
-      ${htmlAlisar(c, dis, s)}`;
+      ${htmlAlisar(c, dis, s)}
+      ${htmlSimplificar(c, dis, s)}`;
 }
 
 /** Jeitos do conserto forte (valor da receita -> texto). */
@@ -192,6 +196,47 @@ function htmlAlisar(c, dis, s) {
       <button type="button" class="ferramenta" data-conserto="previa-alisar" id="alisar-previa"${dis}>
         ${icone('alisar')}<span>Prévia do alisar</span>
       </button>
+    </div>`;
+}
+
+/** Quantos triângulos, em palavras ("1,5 milhão", "500 mil"). */
+export function textoTriangulos(n) {
+  if (n >= 1e6) return `${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${n >= 2e6 ? 'milhões' : 'milhão'}`;
+  if (n >= 1e4) return `${Math.round(n / 1000).toLocaleString('pt-BR')} mil`;
+  return Math.round(n).toLocaleString('pt-BR');
+}
+
+/** O "deixar com" sugerido: perto de 1 milhão nos modelos enormes, metade nos outros. */
+export function alvoSugerido(total) {
+  const opcoes = ALVOS_SIMPLIFICAR.filter((a) => a < total);
+  if (!opcoes.length) return 0;
+  if (total > 2_000_000) return opcoes.find((a) => a <= 1_000_000) || opcoes[opcoes.length - 1];
+  return opcoes.find((a) => a <= total / 2) || opcoes[opcoes.length - 1];
+}
+
+/**
+ * Simplificar a qualquer hora (2.9a). s.simplificar = { total (triângulos das peças da
+ * vez), escolhidas (quantas peças escolhidas), nome (da escolha) }.
+ */
+function htmlSimplificar(c, dis, s) {
+  const x = c.simplificar;
+  const info = s.simplificar || { total: 0, escolhidas: 0 };
+  const total = info.total;
+  const opcoes = ALVOS_SIMPLIFICAR.filter((a) => a < total);
+  const alvo = opcoes.includes(x.alvo) ? x.alvo : alvoSugerido(total);
+  const op = opcoes.map((a) => `<option value="${a}"${a === alvo ? ' selected' : ''}>${textoTriangulos(a)}</option>`).join('');
+  const temEscolha = info.escolhidas > 0;
+  const so = x.so && temEscolha;
+  return `<div class="bloco-forte" id="conserto-simplificar">
+      <h4>Simplificar</h4>
+      <p class="dica">Tira triângulos sem mudar a forma (o modelo fica leve para o app e o Bambu Studio). As cores e a pintura vão junto; a linha entre as cores fica no lugar.</p>
+      <p class="dica" id="simplificar-agora" data-total="${total}">${so ? esc(info.nome || 'As peças escolhidas') : 'O modelo'} tem <strong>${textoTriangulos(total)}</strong> triângulos.</p>
+      ${opcoes.length ? `<label>Deixar com <select data-simplificar-campo="alvo" id="simplificar-alvo"${dis}>${op}</select> triângulos</label>
+      <label title="Nenhum ponto da superfície sai mais que isso do lugar. Maior = tira mais triângulos.">Pode mudar até <input type="number" inputmode="decimal" min="${DESVIO_SIMPLIFICAR_MIN}" max="${DESVIO_SIMPLIFICAR_MAX}" step="0.01" value="${x.desvio}" data-simplificar-campo="desvio" id="simplificar-desvio"${dis}> mm</label>
+      <label class="campo-check"><input type="checkbox" data-simplificar-campo="so" id="simplificar-so"${so ? ' checked' : ''}${temEscolha ? '' : ' disabled'}${dis}> Só as peças escolhidas${temEscolha ? ` (${info.escolhidas})` : ' (escolha no modo Peças)'}</label>
+      <button type="button" class="ferramenta" data-conserto="previa-simplificar" id="simplificar-previa"${dis}>
+        ${icone('blocos')}<span>Prévia do simplificar</span>
+      </button>` : '<p class="dica">Já está leve: nada a simplificar.</p>'}
     </div>`;
 }
 
@@ -298,6 +343,9 @@ function htmlPreviaOperacao(c, dis) {
     if (!feito.length) feito.push('Nada a fundir: cada objeto já é uma parte só');
   } else if (tipo === 'alisar') {
     feito.push(r.frase ? r.frase.replace(/\.$/, '') : 'Superfície alisada');
+  } else if (tipo === 'simplificar') {
+    feito.push(r.frase ? r.frase.replace(/\.$/, '') : 'Modelo simplificado');
+    if ((r.pecas || []).length > 1) feito.push(r.pecas.map((p) => `"${p.nome}": ${fmt(p.antes, 0)} → ${fmt(p.depois, 0)}`).join(', '));
   }
   const seg = (v, t) => `<button type="button" class="segmento${c.vendo === v ? ' ativo' : ''}" data-conserto-vendo="${v}" aria-pressed="${c.vendo === v}">${t}</button>`;
   const avisos = (r.avisos || []).map((a) => `<li>${esc(a)}</li>`).join('');
@@ -325,7 +373,9 @@ export function renderizarAvisoMalha(el, s) {
     const seg = (v, t) => `<button type="button" class="segmento${c.vendo === v ? ' ativo' : ''}" data-conserto-vendo="${v}" aria-pressed="${c.vendo === v}">${t}</button>`;
     el.hidden = false;
     el.className = 'aviso-malha previa';
-    el.innerHTML = `<p><strong>Prévia do conserto.</strong> Nada mudou ainda.</p>
+    const nomes = { simplificar: 'do simplificar', 'cores-filamentos': 'das cores', 'tampar-aberturas': 'das aberturas tampadas', alisar: 'do alisar' };
+    const qual = (c.previa.receita && nomes[c.previa.receita.tipo]) || 'do conserto';
+    el.innerHTML = `<p><strong>Prévia ${qual}.</strong> Nada mudou ainda.</p>
       <div class="linha-botoes">
         <div class="segmentos" role="group" aria-label="Antes ou depois">${seg('antes', 'Antes')}${seg('depois', 'Depois')}</div>
         <button type="button" class="botao principal" data-conserto="aplicar"${s.ocupado ? ' disabled' : ''}>Aplicar</button>

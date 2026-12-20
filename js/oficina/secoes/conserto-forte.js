@@ -4,7 +4,9 @@ import { transferiveis } from '../../base/malha.js';
 import * as sel from '../nucleo/selecao.js';
 import { executar } from '../tarefas.js';
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
-import { renderizarConsertar, renderizarAvisoMalha } from '../ui/painel-consertar.js';
+import { renderizarConsertar, renderizarAvisoMalha, alvoSugerido } from '../ui/painel-consertar.js';
+import { ALVOS_SIMPLIFICAR, DESVIO_SIMPLIFICAR_MIN, DESVIO_SIMPLIFICAR_MAX } from '../padroes.js';
+import { escolhaValida, nomeDaEscolha } from './pecas.js';
 import { estimarFundir } from '../nucleo/estimativa-voxels.js';
 import { LIMITE_MIN as LIMITE_ALISAR_MIN, LIMITE_MAX as LIMITE_ALISAR_MAX, RESOLUCAO_MIN, RESOLUCAO_MAX } from '../padroes.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
@@ -100,6 +102,32 @@ export function previaAlisar() {
   return previaOperacao({ tipo: 'alisar', params, texto: 'Alisando (prévia)…' });
 }
 
+/** Peças do simplificar (2.9a): as escolhidas (com "Só as peças escolhidas") ou todas. */
+function pecasDoSimplificar() {
+  const m = estado.malha;
+  if (!m) return { objetos: [], total: 0, escolhidas: 0, nome: '' };
+  const escolhidas = escolhaValida();
+  const so = estado.conserto.simplificar.so && escolhidas.length > 0;
+  const objetos = so ? escolhidas.slice() : [];
+  const total = so ? objetos.reduce((s, io) => s + m.objetos[io].numTriangulos, 0) : m.indices.length / 3;
+  return { objetos, total, escolhidas: escolhidas.length, nome: escolhidas.length ? nomeDaEscolha(escolhidas) : '' };
+}
+
+/** Prévia do simplificar (2.9a), com os valores da seção Consertar. */
+export function previaSimplificar() {
+  const x = estado.conserto.simplificar;
+  const pc = pecasDoSimplificar();
+  const opcoes = ALVOS_SIMPLIFICAR.filter((a) => a < pc.total);
+  const alvo = opcoes.includes(x.alvo) ? x.alvo : alvoSugerido(pc.total);
+  if (!alvo) { avisar('Já está leve: nada a simplificar.', 'info'); return null; }
+  const params = { alvo, desvio: x.desvio };
+  if (pc.objetos.length) {
+    params.objetos = pc.objetos;
+    if (pc.objetos.length === 1) params.nome = estado.malha.objetos[pc.objetos[0]].nome;
+  }
+  return previaOperacao({ tipo: 'simplificar', params, texto: 'Simplificando (prévia)…' });
+}
+
 export function previaForte() {
   const p = paramsDoForte();
   return previaOperacao({ tipo: 'fundir', params: p, texto: p.modo === 'voxels' ? 'Refazendo a malha (prévia)…' : 'Fundindo (prévia)…' });
@@ -129,6 +157,7 @@ export function renderizarPainelConsertar() {
     grande: !!estado.malha && estado.malha.indices.length / 3 > limiteConferir(),
     estimativa: estimativaDoForte(),
     temSelecao: temSelecaoParaAlisar(),
+    simplificar: pecasDoSimplificar(),
   };
   renderizarConsertar($('conteudo-consertar'), dados);
   renderizarAvisoMalha($('aviso-malha'), dados);
@@ -149,6 +178,7 @@ export function ligarConsertar() {
       case 'mapa': return alternarMapaDeEspessura();
       case 'previa-forte': return previaForte();
       case 'previa-alisar': return previaAlisar();
+      case 'previa-simplificar': return previaSimplificar();
       case 'ver-tudo':
         estado.conserto.marcas = true;
         estado.conserto.ver = null;
@@ -194,6 +224,14 @@ export function ligarConsertar() {
       const v = Number(String(x.value).replace(',', '.'));
       if (v >= RESOLUCAO_MIN && v <= RESOLUCAO_MAX) c.forte.resolucao = Math.round(v * 100) / 100;
       else avisar('A resolução vai de 0,1 a 0,3 mm.', 'aviso');
+      renderizarPainelConsertar();
+    } else if (x.dataset.simplificarCampo) {
+      const z = c.simplificar, campo = x.dataset.simplificarCampo;
+      const v = Number(String(x.value).replace(',', '.'));
+      if (campo === 'so') z.so = x.checked;
+      else if (campo === 'alvo' && v > 0) z.alvo = v;
+      else if (campo === 'desvio' && v >= DESVIO_SIMPLIFICAR_MIN && v <= DESVIO_SIMPLIFICAR_MAX) z.desvio = Math.round(v * 1000) / 1000;
+      else if (campo === 'desvio') avisar('O "pode mudar até" vai de 0,005 a 1 mm.', 'aviso');
       renderizarPainelConsertar();
     } else if (x.dataset.forteCampo === 'cores') {
       c.forte.cores = x.checked;
