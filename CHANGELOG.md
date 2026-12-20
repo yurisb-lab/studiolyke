@@ -1,5 +1,15 @@
 # Mudanças
 
+## Balcão v0.0.9 — Etapa 4.3c: segunda linha, formato da base e borda colorida (20/12/2026)
+
+- **Segunda linha** embaixo do nome (data, sobrenome, "Madrinha"…), menor e centrada. O tamanho dela fica nos ajustes finos (60% da altura das letras, de 30 a 100%).
+- **No lote:** a segunda linha do campo vale para todos; para um diferente em cada nome, escreva na lista **Ana; Madrinha**. O ZIP sai com os dois ("Chaveiro_Ana_Madrinha.3mf").
+- **Formato da base:** **Contorno do nome** (como antes), **Cápsula**, **Retângulo** (cantos redondos) ou **Coração**. O coração cresce até caber o nome inteiro; se ficar muito maior que o nome, o app avisa.
+- **Borda em outra cor:** marque e escolha a cor da borda (três cores: base, letras e borda). É um aro de 1,2 mm na volta do chaveiro e da argola, em relevo como as letras (rente nas letras embutidas). A largura fica nos ajustes finos. Se encostar nas letras, o app avisa.
+- O nome de mesa não tem essas três opções (elas somem quando escolhe "Nome de mesa").
+- Os guardados mostram as duas linhas ("Ana / 2026") e o formato.
+- Por dentro: `segundaLinha` e `formaDaBase` em `js/balcao/chaveiro.js`, `linhasDoNome` em `js/balcao/lote.js`. Testes novos em `extras-chaveiro.test.mjs` e no navegador.
+
 ## Balcão v0.0.8 — Etapa 4.3b: enfeites e pingentes (20/12/2026)
 
 - **Enfeites no chaveiro:** escolha uma forma (flor de 5 pétalas, coração, estrela, borboleta, laço, coroa, lua, nuvem, cruz ou patinha) e onde ela vai: **antes do nome**, **depois do nome** ou **no pingo do "i"** (o pingo do "i" ou do "j" vira a forma). Tem tamanho em % e cor própria.

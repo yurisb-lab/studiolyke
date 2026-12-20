@@ -3,6 +3,7 @@
 //
 // O que fica aqui (sem tela, para os testes rodarem no Node):
 //   nomesDoLote(texto)        a lista colada (um nome por linha) em nomes limpos
+//   linhasDoNome(nome)        "Ana; 2026" = nome e segunda linha (etapa 4.3c)
 //   arrumarEmPlacas(tamanhos) onde cada peça fica: prateleiras, da mais alta para a mais
 //                             baixa e da mais comprida para a mais curta; o que não cabe
 //                             vai para a próxima placa; cada placa fica centrada
@@ -37,11 +38,28 @@ export function nomesDoLote(texto) {
   for (const l of linhas) {
     let n = l.replace(/\t+/g, ' ').replace(/\s+/g, ' ').trim();
     if (!n) continue;
-    if (n.length > MAX_LETRAS) { longos.push(n); n = n.slice(0, MAX_LETRAS).trim(); }
+    // "Ana; 2026": a segunda linha do chaveiro vem depois do ponto e vírgula (4.3c)
+    const pv = n.indexOf(';');
+    if (pv >= 0) {
+      let [l1, l2] = [n.slice(0, pv).trim(), n.slice(pv + 1).replace(/;/g, ' ').trim()];
+      if (!l1) continue;
+      if (l1.length > MAX_LETRAS || l2.length > MAX_LETRAS) { longos.push(n); l1 = l1.slice(0, MAX_LETRAS).trim(); l2 = l2.slice(0, MAX_LETRAS).trim(); }
+      n = `${l1}; ${l2}`.trim();
+    } else if (n.length > MAX_LETRAS) { longos.push(n); n = n.slice(0, MAX_LETRAS).trim(); }
     if (nomes.length >= MAX_NOMES) { cortados++; continue; }
     nomes.push(n);
   }
   return { nomes, cortados, longos };
+}
+
+/**
+ * As duas linhas de um nome do lote: "Ana; 2026" → { texto: 'Ana', texto2: '2026' }.
+ * Sem ponto e vírgula, texto2 = null (vale a segunda linha comum a todos).
+ */
+export function linhasDoNome(nome) {
+  const pv = nome.indexOf(';');
+  if (pv < 0) return { texto: nome, texto2: null };
+  return { texto: nome.slice(0, pv).trim(), texto2: nome.slice(pv + 1).trim() };
 }
 
 /**

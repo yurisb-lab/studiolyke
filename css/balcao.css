@@ -166,6 +166,12 @@ h2 {
 .segmento:has(input:checked) { background: var(--campo); color: var(--destaque); font-weight: 650; box-shadow: 0 1px 2px var(--sombra), 0 0 0 1px var(--borda); }
 .segmento:has(input:focus-visible) { outline: 2px solid var(--destaque); outline-offset: 1px; }
 .grade-furos { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* 4.3c: segunda linha e formato da base */
+#linha-2 { margin-top: 12px; }
+.rotulo-linha2 { display: block; margin-bottom: 6px; font-size: 14px; color: var(--texto-2); }
+.rotulo-linha2 small { color: var(--texto-3); }
+.campo-linha2 { min-height: 46px; font-size: 18px; }
+#linha-2[hidden], #secao-formato[hidden], #cor-aro[hidden], #linha-aro[hidden], #linha-tamanho2[hidden] { display: none; }
 
 .campo-mm { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; color: var(--texto-2); }
 .campo-mm > span:first-child { flex: 1; }
@@ -316,6 +322,7 @@ button:disabled { opacity: .45; cursor: default; }
 @media (max-width: 479px) {
   .fontes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grade-furos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grade-formatos { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (pointer: coarse) {
   .campo-mm input { min-height: var(--toque); }

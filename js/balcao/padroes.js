@@ -32,7 +32,17 @@ export const CHAVEIRO_PADRAO = Object.freeze({
   furoPingente: 'meio', // 'meio' | 'ponta'
   filPingente: 4, // branco
   filMioloPingente: 4,
+  // etapa 4.3c: segunda linha, formato da base e borda em outra cor
+  texto2: '', // segunda linha (data, sobrenome); vazia = uma linha só
+  tamanhoLinha2: 60, // % da altura das letras da primeira linha
+  formato: 'contorno', // 'contorno' (em volta do nome) | 'capsula' | 'retangulo' | 'coracao'
+  aro: false, // borda colorida em volta da base (terceira cor)
+  larguraAro: 1.2, // mm, largura da borda colorida
+  filAro: 2, // slot 2 do AMS (a terceira cor)
 });
+
+/** Formatos da base do chaveiro (4.3c). */
+export const FORMATOS_BASE = Object.freeze(['contorno', 'capsula', 'retangulo', 'coracao']);
 
 /** Limites de cada campo [mínimo, máximo] (mm). */
 export const LIMITES = Object.freeze({
@@ -48,6 +58,8 @@ export const LIMITES = Object.freeze({
   tamanhoEnfeite: [40, 200],
   qtdPingente: [1, 6],
   tamanhoPingente: [10, 60],
+  tamanhoLinha2: [30, 100],
+  larguraAro: [0.8, 4],
 });
 
 export const MAX_LETRAS = 40;

@@ -24,7 +24,7 @@ import { gerarChaveiro, normalizar, ErroChaveiro, receitaDoPingente } from './ch
 import { ENFEITES, iconeDoEnfeite, temMiolo, gerarPingente, nomeDoEnfeite } from './enfeites.js';
 import { criarTelaPingentes } from './pingentes-tela.js';
 import { CHAVEIRO_PADRAO, SLOTS, MAX_NOMES, EXEMPLO_LOTE } from './padroes.js';
-import { nomesDoLote, montarMesa, juntarLadoALado, gramasDaMalha } from './lote.js';
+import { nomesDoLote, linhasDoNome, montarMesa, juntarLadoALado, gramasDaMalha } from './lote.js';
 import { criarTelaArvore } from './arvore-tela.js';
 
 const $ = (id) => document.getElementById(id);
@@ -170,17 +170,19 @@ function clara(cor) {
   return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150;
 }
 
-const CAMPOS_MM = ['altura', 'largura', 'diametroFuro', 'borda', 'base', 'relevo', 'espacamento', 'anel', 'espessuraMesa', 'tamanhoEnfeite', 'tamanhoPingente', 'qtdPingente'];
+const CAMPOS_MM = ['altura', 'largura', 'diametroFuro', 'borda', 'base', 'relevo', 'espacamento', 'anel', 'espessuraMesa', 'tamanhoEnfeite', 'tamanhoPingente', 'qtdPingente', 'tamanhoLinha2', 'larguraAro'];
 // rádios do formulário do chaveiro: [nome do campo, é número]
 const RADIOS = [['fonte'], ['medida'], ['furo'], ['estilo'], ['filBase', 1], ['filLetras', 1], ['enfeite'], ['posEnfeite'], ['filEnfeite', 1], ['filMiolo', 1],
-  ['pingente'], ['furoPingente'], ['filPingente', 1], ['filMioloPingente', 1]];
+  ['pingente'], ['furoPingente'], ['filPingente', 1], ['filMioloPingente', 1], ['formato'], ['filAro', 1]];
 
 /** Põe a receita nos campos. */
 function preencher(r) {
   const f = $('form-chaveiro');
   f.elements.texto.value = r.texto;
+  f.elements.texto2.value = r.texto2;
   for (const k of CAMPOS_MM) f.elements[k].value = String(r[k]);
   f.elements.engrossar.checked = !!r.engrossar;
+  f.elements.aro.checked = !!r.aro;
   f.elements.lote.value = estado.textoLote;
   for (const [nome, valor] of [['quantos', estado.modo]]) {
     const el = f.querySelector(`input[name="${nome}"][value="${valor}"]`);
@@ -198,6 +200,7 @@ function lerCampos() {
   const f = $('form-chaveiro');
   const r = { ...estado.receita };
   r.texto = f.elements.texto.value;
+  r.texto2 = f.elements.texto2.value;
   for (const k of CAMPOS_MM) {
     const v = f.elements[k].value;
     if (v !== '' && Number.isFinite(Number(v))) r[k] = Number(v);
@@ -208,6 +211,7 @@ function lerCampos() {
     if (v != null) r[nome] = numero ? Number(v) : v;
   }
   r.engrossar = f.elements.engrossar.checked;
+  r.aro = f.elements.aro.checked;
   estado.modo = marcado('quantos') === 'lote' ? 'lote' : 'um';
   estado.textoLote = f.elements.lote.value;
   return normalizar(r);
@@ -235,6 +239,13 @@ function atualizarCampos() {
   $('cor-enfeite').hidden = enfeite === 'nenhum' || mesa; // no nome de mesa o enfeite fica na cor das letras
   $('cor-miolo').hidden = enfeite === 'nenhum' || mesa || !temMiolo(enfeite);
   $('secao-pingente').hidden = mesa;
+  // 4.3c: segunda linha, formato e borda colorida (nada disso no nome de mesa)
+  $('linha-2').hidden = mesa;
+  $('linha-tamanho2').hidden = mesa;
+  $('secao-formato').hidden = mesa;
+  const aro = f.elements.aro.checked && !mesa;
+  $('cor-aro').hidden = !aro;
+  $('linha-aro').hidden = !aro;
   $('opcoes-pingente').hidden = pingente === 'nenhum';
   $('cor-pingente').hidden = pingente === 'nenhum' || mesa;
   $('cor-miolo-pingente').hidden = pingente === 'nenhum' || mesa || !temMiolo(pingente, true);
@@ -245,6 +256,7 @@ function atualizarCampos() {
   const lote = (f.querySelector('input[name="quantos"]:checked') || {}).value === 'lote';
   $('linha-um').hidden = lote;
   $('linha-lote').hidden = !lote;
+  $('dica-linha2').hidden = !lote;
   $('rotulo-nome').textContent = lote ? 'Nomes' : 'Nome';
   $('rotulo-nome').htmlFor = lote ? 'campo-lote' : 'campo-texto';
   let texto = f.elements.texto.value.trim();
@@ -363,7 +375,7 @@ function mostrar(r) {
   const m = r.medidas;
   const cor = corDoSlot;
   const engrossou = m.engrossados ? ` · ${m.engrossados} traço${m.engrossados > 1 ? 's' : ''} engrossado${m.engrossados > 1 ? 's' : ''}` : '';
-  $('medidas').innerHTML = `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong> · letras de ${fmt(m.alturaLetra)} mm · base ${cor(r.receita.filBase)}, letras ${cor(r.receita.filLetras)}${textoPingentes(r.pingente, r.receita.qtdPingente)} · ${textoGramas(gramasDaMalha(tela))}${engrossou}`;
+  $('medidas').innerHTML = `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong> · letras de ${fmt(m.alturaLetra)} mm · base ${cor(r.receita.filBase)}, letras ${cor(r.receita.filLetras)}${r.malha.objetos[0].partes.some((x) => x.nome === 'Borda') ? `, borda ${cor(r.receita.filAro)}` : ''}${textoPingentes(r.pingente, r.receita.qtdPingente)} · ${textoGramas(gramasDaMalha(tela))}${engrossou}`;
   $('medidas').dataset.largura = m.largura.toFixed(2);
   mostrarAvisos([...r.avisos, ...(r.pingente ? r.pingente.avisos.map((a) => `Pingente: ${a}`) : [])], r.receita.filBase === r.receita.filLetras ? ['Base e letras no mesmo filamento: o nome não vai aparecer em outra cor.'] : []);
   ligarBotoes(true);
@@ -390,7 +402,9 @@ async function refazerLote(pedido, receita, fonte) {
         if (pedido !== estado.pedido) return;
       }
       try {
-        r = gerarChaveiro({ ...receita, texto: nomes[i] }, fonte);
+        // "Ana; 2026" traz a própria segunda linha; sem ";", vale a segunda linha comum
+        const { texto, texto2 } = linhasDoNome(nomes[i]);
+        r = gerarChaveiro({ ...receita, texto, texto2: texto2 ?? receita.texto2 }, fonte);
       } catch (e) {
         if (!(e instanceof ErroChaveiro)) console.error(e);
         r = { erro: e.message };
@@ -398,7 +412,7 @@ async function refazerLote(pedido, receita, fonte) {
       if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
       cache.set(chave, r);
     }
-    itens.push({ nome: nomes[i], r });
+    itens.push({ nome: nomes[i].replace('; ', ' / '), r }); // "Ana / 2026" nos avisos e nos nomes
   }
   const bons = itens.filter((x) => !x.r.erro);
   if (!bons.length) { mostrarErro(itens[0].r.erro); return; }
@@ -658,12 +672,15 @@ async function abrirNaOficina() {
 
 // --- guardados -------------------------------------------------------------------
 
-const chaveGuardado = (r) => `${PREFIXO_GUARDADO}${r.estilo}:${r.texto.trim().toLowerCase()}`;
+const chaveGuardado = (r) => `${PREFIXO_GUARDADO}${r.estilo}:${rotuloDe(r).toLowerCase()}`;
+/** "Ana" ou "Ana / 2026" (com a segunda linha). */
+const rotuloDe = (r) => (r.texto2.trim() && r.estilo !== 'mesa' ? `${r.texto.trim()} / ${r.texto2.trim()}` : r.texto.trim());
 const chaveLote = (r, nomes) => `${PREFIXO_GUARDADO}lote:${r.estilo}:${nomes.join(',').toLowerCase().slice(0, 120)}`;
-const descricao = (r) => `${fichaDaFonte(r.fonte).nome} · ${r.medida === 'largura' ? `${fmt(r.largura)} mm de comprimento` : `letras de ${fmt(r.altura)} mm`} · ${NOMES_ESTILO[r.estilo]}${r.enfeite !== 'nenhum' ? ` · ${nomeDoEnfeite(r.enfeite).toLowerCase()}` : ''}${r.pingente !== 'nenhum' ? ` · pingente ${nomeDoEnfeite(r.pingente).toLowerCase()}` : ''}`;
+const descricao = (r) => `${fichaDaFonte(r.fonte).nome} · ${r.medida === 'largura' ? `${fmt(r.largura)} mm de comprimento` : `letras de ${fmt(r.altura)} mm`} · ${NOMES_ESTILO[r.estilo]}${r.enfeite !== 'nenhum' ? ` · ${nomeDoEnfeite(r.enfeite).toLowerCase()}` : ''}${r.pingente !== 'nenhum' ? ` · pingente ${nomeDoEnfeite(r.pingente).toLowerCase()}` : ''}${r.estilo !== 'mesa' && r.formato !== 'contorno' ? ` · ${NOMES_FORMATO[r.formato]}` : ''}${r.estilo !== 'mesa' && r.aro ? ' · borda colorida' : ''}`;
+const NOMES_FORMATO = { capsula: 'cápsula', retangulo: 'retângulo', coracao: 'coração' };
 /** Nome de um lote guardado: "Lote: Ana, João, Maria e mais 3". */
 function nomeDoLote(nomes) {
-  return `Lote: ${nomes.slice(0, 3).join(', ')}${nomes.length > 3 ? ` e mais ${nomes.length - 3}` : ''}`;
+  return `Lote: ${nomes.slice(0, 3).map((n) => linhasDoNome(n).texto).join(', ')}${nomes.length > 3 ? ` e mais ${nomes.length - 3}` : ''}`;
 }
 
 async function carregarGuardados() {
@@ -688,7 +705,7 @@ function mostrarGuardados() {
     abrir.className = 'abrir-guardado';
     abrir.dataset.chave = g.chave;
     const nome = document.createElement('strong');
-    nome.textContent = g.lote ? nomeDoLote(nomesDoLote(g.lote).nomes) : g.receita.texto;
+    nome.textContent = g.lote ? nomeDoLote(nomesDoLote(g.lote).nomes) : rotuloDe(g.receita);
     const det = document.createElement('small');
     det.textContent = descricao(g.receita);
     abrir.append(nome, det);
@@ -696,7 +713,7 @@ function mostrarGuardados() {
     apagar.type = 'button';
     apagar.className = 'botao-icone apagar-guardado';
     apagar.dataset.apagar = g.chave;
-    const rotulo = g.lote ? nomeDoLote(nomesDoLote(g.lote).nomes) : g.receita.texto;
+    const rotulo = g.lote ? nomeDoLote(nomesDoLote(g.lote).nomes) : rotuloDe(g.receita);
     apagar.title = `Apagar "${rotulo}"`;
     apagar.setAttribute('aria-label', `Apagar ${rotulo}`);
     apagar.textContent = '×';
@@ -721,9 +738,9 @@ async function guardar() {
   if (!r.texto.trim()) { avisar('Digite o nome antes de guardar.', 'erro'); return; }
   const chave = chaveGuardado(r);
   const existia = estado.guardados.some((g) => g.chave === chave);
-  await armazenamento.gravar('projetos', chave, { tipo: 'balcao-chaveiro', nome: r.texto.trim(), receita: r, alterado: Date.now() });
+  await armazenamento.gravar('projetos', chave, { tipo: 'balcao-chaveiro', nome: rotuloDe(r), receita: r, alterado: Date.now() });
   await carregarGuardados();
-  avisar(existia ? `"${r.texto.trim()}" atualizado nos guardados.` : `"${r.texto.trim()}" guardado.`, 'ok');
+  avisar(existia ? `"${rotuloDe(r)}" atualizado nos guardados.` : `"${rotuloDe(r)}" guardado.`, 'ok');
 }
 
 async function abrirGuardado(chave) {
@@ -734,7 +751,7 @@ async function abrirGuardado(chave) {
   if (g.lote) estado.textoLote = g.lote;
   preencher(estado.receita);
   await pedirPrevia(true);
-  avisar(`${g.lote ? nomeDoLote(nomesDoLote(g.lote).nomes) : `"${g.receita.texto}"`} aberto.`, 'ok', 2500);
+  avisar(`${g.lote ? nomeDoLote(nomesDoLote(g.lote).nomes) : `"${rotuloDe(g.receita)}"`} aberto.`, 'ok', 2500);
 }
 
 async function apagarGuardado(chave) {
@@ -742,7 +759,7 @@ async function apagarGuardado(chave) {
   if (!g) return;
   await armazenamento.apagar('projetos', chave);
   await carregarGuardados();
-  avisar(`${g.lote ? 'Lote' : `"${g.receita.texto}"`} apagado dos guardados.`, 'ok', 2500);
+  avisar(`${g.lote ? 'Lote' : `"${rotuloDe(g.receita)}"`} apagado dos guardados.`, 'ok', 2500);
 }
 
 // --- início ---------------------------------------------------------------------
@@ -754,6 +771,7 @@ async function iniciar() {
   await carregarFilamentosAms(); // os nomes e cores dos slots 2 e 3 que o Yuri guardou
   montarSlots('slots-base', 'filBase');
   montarSlots('slots-letras', 'filLetras');
+  montarSlots('slots-aro', 'filAro');
   montarSlots('slots-enfeite', 'filEnfeite');
   montarSlots('slots-miolo', 'filMiolo');
   montarSlots('slots-pingente', 'filPingente');
@@ -783,6 +801,7 @@ async function iniciar() {
   form.addEventListener('change', () => { atualizarCampos(); pedirPrevia(); });
   form.addEventListener('submit', (e) => { e.preventDefault(); pedirPrevia(true); });
   $('campo-texto').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.currentTarget.blur(); });
+  $('campo-texto2').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.currentTarget.blur(); });
   $('lista-guardados').addEventListener('click', (e) => {
     const abrir = e.target.closest('[data-chave]');
     const apagar = e.target.closest('[data-apagar]');
@@ -799,7 +818,7 @@ async function iniciar() {
     else if (acao === 'enquadrar') estado.visualizador.enquadrar('iso', { animar: true });
     else if (acao === 'guardar') guardar().catch((erro) => avisar(`Não consegui guardar: ${erro.message}`, 'erro', 0));
     else if (acao === 'padrao') {
-      estado.receita = normalizar({ ...CHAVEIRO_PADRAO, texto: estado.receita.texto, estilo: estado.receita.estilo });
+      estado.receita = normalizar({ ...CHAVEIRO_PADRAO, texto: estado.receita.texto, texto2: estado.receita.texto2, estilo: estado.receita.estilo });
       preencher(estado.receita);
       pedirPrevia(true);
     }
