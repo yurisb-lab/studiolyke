@@ -866,6 +866,45 @@ async function testarSimplificar(pagina, nome, arquivos, { toque = false } = {})
   confere(volta === total, `${nome}: desfazer volta aos ${total} triângulos`);
 }
 
+/**
+ * Cores do modelo para filamentos (2.9b): o botão da seção "Cor do modelo" leva ao bloco,
+ * a prévia mostra os filamentos (sem mudar a peça), Aplicar entra no histórico e
+ * desfazer volta à cor do modelo.
+ */
+async function testarCores(pagina, nome, arquivos, { toque = false } = {}) {
+  const clicar = (sel) => (toque ? pagina.locator(sel).first().tap() : pagina.locator(sel).first().click());
+  await abrirModelo(pagina, arquivos.rosto);
+  const antes = await pagina.evaluate(() => { const m = window.__fatiador.estado.malha; return { cor: !!m.corSuave, fil: (m.filamentos || []).length, pint: !!m.pinturaCor }; });
+  if (!toque) {
+    await pagina.locator('#ir-cores-filamentos').click();
+    await pagina.waitForTimeout(700);
+    confere(await visivelNaTela(pagina, '#cores-previa'), `${nome}: "Transformar em filamentos" (Cor do modelo) leva ao bloco das cores`);
+  } else {
+    if (!(await visivelNaTela(pagina, '#painel-ferramentas'))) await clicar('.barra-inferior [data-abre="painel-ferramentas"]');
+    await pagina.waitForTimeout(400);
+    await pagina.locator('#cores-previa').scrollIntoViewIfNeeded();
+  }
+  confere(await pagina.inputValue('#cores-maximo') === '8' && await pagina.isChecked('#cores-aberturas'), `${nome}: no máximo 8 e aberturas marcadas por padrão`);
+  await clicar('#cores-previa');
+  await esperarLivre(pagina);
+  let c = await estadoConserto(pagina);
+  const n = Number(await pagina.getAttribute('#cores-resultado', 'data-cores'));
+  const feito = await pagina.evaluate(() => (document.getElementById('conserto-feito') || {}).textContent || '');
+  confere(c.previa && c.passos.length === 0 && n >= 2 && n <= 4 && /filamento/.test(feito), `${nome}: prévia das cores sem mudar a peça (${n} cores: "${feito.trim()}")`);
+  await pagina.screenshot({ path: join(RESULTADOS, `cores-previa-${nome}.png`) });
+  await clicar('#aviso-malha [data-conserto="aplicar"]');
+  await esperarLivre(pagina);
+  c = await estadoConserto(pagina);
+  const depois = await pagina.evaluate(() => { const m = window.__fatiador.estado.malha; return { cor: !!m.corSuave, fil: m.filamentos.length, def: m.filamentos.every((f) => f.definido), pint: !!m.pinturaCor }; });
+  confere(c.passos.length === 1 && /Cores do modelo para filamentos/.test(c.passos[0]) && depois.fil === n && depois.def && depois.pint && depois.cor,
+    `${nome}: aplicado ("${c.passos[0]}"), ${depois.fil} filamentos, pintura do Bambu`, JSON.stringify(depois));
+  await pagina.screenshot({ path: join(RESULTADOS, `cores-aplicado-${nome}.png`) });
+  await pagina.evaluate(() => window.__fatiador.desfazer && window.__fatiador.desfazer());
+  await esperarLivre(pagina);
+  const volta = await pagina.evaluate(() => { const m = window.__fatiador.estado.malha; return { cor: !!m.corSuave, fil: (m.filamentos || []).length, pint: !!m.pinturaCor }; });
+  confere(JSON.stringify(volta) === JSON.stringify(antes), `${nome}: desfazer volta à cor do modelo`, JSON.stringify(volta));
+}
+
 async function principal() {
   await mkdir(RESULTADOS, { recursive: true });
   console.log('Gerando modelos de teste…');
@@ -5028,6 +5067,13 @@ async function principal() {
         ]), 'forte_cubos.3mf'),
         aspera: await gravarModeloDeTeste(bolaComRuido(), 'alisar_bola_aspera.3mf'),
         fina: await gravarModeloDeTeste(peca(bola(10, [0, 0, 10], 400, 300), 'Bola fina'), 'simplificar_bola_fina.3mf'),
+        rosto: await (async () => {
+          const pasta = join(RAIZ, 'testes', 'gerados', 'coloridos');
+          await mkdir(pasta, { recursive: true });
+          const caminho = join(pasta, 'rosto.glb');
+          await writeFile(caminho, (await gerarColoridos())['rosto.glb']);
+          return caminho;
+        })(),
         capa: await gravarModeloDeTeste(peca(capa(), 'Capa'), 'reparo_capa.3mf'),
         placa: await gravarModeloDeTeste((() => {
           const g = cuboGrade(20, 4);
@@ -5042,6 +5088,7 @@ async function principal() {
         await testarConsertoForte(pagina, APARELHOS[chave].nome, arquivos, { toque });
         await testarAlisar(pagina, APARELHOS[chave].nome, arquivos, { toque });
         await testarSimplificar(pagina, APARELHOS[chave].nome, arquivos, { toque });
+        await testarCores(pagina, APARELHOS[chave].nome, arquivos, { toque });
         if (toque) {
           const pequenos = await alvosPequenos(pagina);
           confere(pequenos.length === 0, 'S23: botões do conserto com 44 px ou mais', pequenos.join(', '));

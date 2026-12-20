@@ -4,7 +4,9 @@
 import { frasesDoResumo } from '../nucleo/frases-conserto.js';
 import { icone } from '../../base/ui/icones.js';
 import { FINO, ALERTA, MAXIMO_MAPA, gradienteDaLegenda } from '../nucleo/cores-espessura.js';
-import { ALVOS_SIMPLIFICAR, DESVIO_SIMPLIFICAR_MIN, DESVIO_SIMPLIFICAR_MAX } from '../padroes.js';
+import {
+  ALVOS_SIMPLIFICAR, DESVIO_SIMPLIFICAR_MIN, DESVIO_SIMPLIFICAR_MAX, CORES_POR_PECA_MAX, MAXIMO_FILAMENTOS, MANCHAS_MAX,
+} from '../padroes.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
@@ -115,7 +117,8 @@ export function renderizarConsertar(el, s) {
       ${htmlMapa(c, dis)}
       ${htmlForte(c, dis, s)}
       ${htmlAlisar(c, dis, s)}
-      ${htmlSimplificar(c, dis, s)}`;
+      ${htmlSimplificar(c, dis, s)}
+      ${htmlCores(c, dis, s)}`;
     return;
   }
   const lista = itensDoDiagnostico(c.diag);
@@ -131,7 +134,8 @@ export function renderizarConsertar(el, s) {
       ${htmlMapa(c, dis)}
       ${htmlForte(c, dis, s)}
       ${htmlAlisar(c, dis, s)}
-      ${htmlSimplificar(c, dis, s)}`;
+      ${htmlSimplificar(c, dis, s)}
+      ${htmlCores(c, dis, s)}`;
     return;
   }
   const algum = consertaveis.some((i) => c.itens[i.chave] !== false);
@@ -147,7 +151,8 @@ export function renderizarConsertar(el, s) {
     ${htmlMapa(c, dis)}
     ${htmlForte(c, dis, s)}
       ${htmlAlisar(c, dis, s)}
-      ${htmlSimplificar(c, dis, s)}`;
+      ${htmlSimplificar(c, dis, s)}
+      ${htmlCores(c, dis, s)}`;
 }
 
 /** Jeitos do conserto forte (valor da receita -> texto). */
@@ -237,6 +242,40 @@ function htmlSimplificar(c, dis, s) {
       <button type="button" class="ferramenta" data-conserto="previa-simplificar" id="simplificar-previa"${dis}>
         ${icone('blocos')}<span>Prévia do simplificar</span>
       </button>` : '<p class="dica">Já está leve: nada a simplificar.</p>'}
+    </div>`;
+}
+
+/**
+ * Cores do modelo para filamentos (2.9b), só em modelos com cor própria (textura, cor
+ * por ponto). s.cores = { temCor, pecas: [{ io, nome }] }.
+ */
+function htmlCores(c, dis, s) {
+  const info = s.cores;
+  if (!info || !info.temCor) return '';
+  const x = c.cores;
+  const opcoesCores = (valor, comIgual) => {
+    const lista = [...(comIgual ? [['', 'Igual às outras']] : []), ['0', 'Automático']];
+    for (let n = 1; n <= CORES_POR_PECA_MAX; n++) lista.push([String(n), `${n} ${n === 1 ? 'cor' : 'cores'}`]);
+    return lista.map(([v, t]) => `<option value="${v}"${v === String(valor) ? ' selected' : ''}>${t}</option>`).join('');
+  };
+  const maximos = [];
+  for (let n = 1; n <= MAXIMO_FILAMENTOS; n++) maximos.push(`<option value="${n}"${n === x.maximo ? ' selected' : ''}>${n}${n === 4 ? ' (o AMS)' : ''}</option>`);
+  const pecas = info.pecas.length > 1
+    ? `<details class="cores-por-peca" id="cores-por-peca"${Object.keys(x.porPeca).length ? ' open' : ''}><summary>Ajustar peça por peça</summary>
+        <ul class="lista-simples">${info.pecas.map((p) => `<li><label>${esc(p.nome)} <select data-cores-peca="${p.io}"${dis}>${opcoesCores(p.io in x.porPeca ? x.porPeca[p.io] : '', true)}</select></label></li>`).join('')}</ul>
+      </details>`
+    : '';
+  return `<div class="bloco-forte" id="conserto-cores">
+      <h4>Cores do modelo para filamentos</h4>
+      <p class="dica">A cor do modelo (textura) vira pintura do Bambu: cada peça fica com poucas cores, e as cores parecidas de peças diferentes viram um filamento só.</p>
+      <label>Cores por peça <select data-cores-campo="cores" id="cores-por-peca-todas"${dis}>${opcoesCores(x.cores, false)}</select></label>
+      <label title="Somando todas as peças. Acima de 4, o Bambu Studio pede troca de carretel no meio da impressão.">No máximo <select data-cores-campo="maximo" id="cores-maximo"${dis}>${maximos.join('')}</select> no total</label>
+      <label title="Pintinhas de outra cor menores que isso ficam com a cor de quem está em volta.">Limpar manchinhas menores que <input type="number" inputmode="decimal" min="0" max="${MANCHAS_MAX}" step="0.5" value="${x.manchas}" data-cores-campo="manchas" id="cores-manchas"${dis}> mm²</label>
+      <label class="campo-check"><input type="checkbox" data-cores-campo="aberturas" id="cores-aberturas"${x.aberturas ? ' checked' : ''}${dis}> Pintar a parte de dentro das aberturas (pescoço, mangas, cintura) com a cor da borda</label>
+      ${pecas}
+      <button type="button" class="ferramenta" data-conserto="previa-cores" id="cores-previa"${dis}>
+        ${icone('pincel')}<span>Prévia das cores</span>
+      </button>
     </div>`;
 }
 
@@ -346,6 +385,8 @@ function htmlPreviaOperacao(c, dis) {
   } else if (tipo === 'simplificar') {
     feito.push(r.frase ? r.frase.replace(/\.$/, '') : 'Modelo simplificado');
     if ((r.pecas || []).length > 1) feito.push(r.pecas.map((p) => `"${p.nome}": ${fmt(p.antes, 0)} → ${fmt(p.depois, 0)}`).join(', '));
+  } else if (tipo === 'cores-filamentos') {
+    feito.push(r.frase ? r.frase.replace(/\.$/, '') : 'Cores transformadas em filamentos');
   }
   const seg = (v, t) => `<button type="button" class="segmento${c.vendo === v ? ' ativo' : ''}" data-conserto-vendo="${v}" aria-pressed="${c.vendo === v}">${t}</button>`;
   const avisos = (r.avisos || []).map((a) => `<li>${esc(a)}</li>`).join('');
@@ -358,11 +399,26 @@ function htmlPreviaOperacao(c, dis) {
     <div class="segmentos" role="group" aria-label="Antes ou depois" id="conserto-vendo">${seg('antes', 'Antes')}${seg('depois', 'Depois')}</div>
     <p class="dica" id="conserto-feito" data-tipo="${tipo}">${esc(feito.join('; '))}.</p>
     ${legenda}
+    ${tipo === 'cores-filamentos' ? htmlResultadoCores(r, dis) : ''}
     ${avisos ? `<ul class="avisos-corte" id="conserto-avisos">${avisos}</ul>` : ''}
     <div class="linha-botoes">
       <button type="button" class="ferramenta principal" data-conserto="aplicar" id="conserto-aplicar"${dis}><span>Aplicar</span></button>
       <button type="button" class="ferramenta" data-conserto="cancelar" id="conserto-cancelar"${dis}><span>Cancelar</span></button>
     </div>`;
+}
+
+/** Prévia das cores (2.9b): os filamentos, as peças e as aberturas (com caixinha). */
+function htmlResultadoCores(r, dis) {
+  const cores = (r.cores || []).map((c) => `<li><span class="bolinha" style="background:${esc(c.cor)}" aria-hidden="true"></span><span>${c.filamento}</span><span>${esc(c.cor)}</span><span class="num">${c.fracao < 0.01 ? '< 1' : Math.round(c.fracao * 100)} %</span></li>`).join('');
+  const pecas = (r.pecas || []).map((p) => `<li>${esc(p.nome)}: ${p.cores} ${p.cores === 1 ? 'cor' : 'cores'} (corpo no ${p.filamento})</li>`).join('');
+  const ab = r.aberturas || [];
+  const aberturas = ab.length
+    ? `<p class="dica">Aberturas achadas (desmarque o que não for abertura, como uma boca aberta):</p>
+      <ul class="lista-simples" id="cores-lista-aberturas">${ab.map((a) => `<li><label class="campo-check"><input type="checkbox" data-cores-abertura="${a.numero}"${a.fora ? '' : ' checked'}${dis}> ${a.numero + 1}. ${esc(a.nome)} · ${fmt(a.area, 0)} mm²</label></li>`).join('')}</ul>`
+    : '';
+  return `<ul class="lista-cores-pintura" id="cores-resultado" data-cores="${(r.cores || []).length}">${cores}</ul>
+    ${pecas ? `<details><summary>Cores de cada peça</summary><ul class="lista-simples">${pecas}</ul></details>` : ''}
+    ${aberturas}`;
 }
 
 /** O aviso sobre a peça, ao abrir: resumo simples e os botões. */

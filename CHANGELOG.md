@@ -1,5 +1,15 @@
 # Mudanças
 
+## v0.1.36 — Etapa 2.9b: cores do modelo para filamentos (20/12/2026)
+
+- Modelos com **cor própria** (textura ou cor por ponto: Tripo, Meshy, GLB, OBJ, PLY) agora viram **filamentos** de verdade (pintura do Bambu). Na seção **Consertar**, bloco **Cores do modelo para filamentos**; nas propriedades, a seção "Cor do modelo" ganhou o botão **Transformar em filamentos**, que leva até ele.
+- **Cores por peça:** automático (o app vê quantas cores cada peça tem de verdade) ou de 1 a 6. Em **Ajustar peça por peça** dá para escolher diferente em cada peça.
+- **No máximo:** o total de filamentos somando todas as peças (8; de 1 a 16). Cores parecidas de peças diferentes viram um filamento só. Acima de 4, o app avisa que o Bambu Studio vai pedir troca de carretel.
+- **Limpar manchinhas** menores que 3 mm²: pintinhas de outra cor ficam com a cor de quem está em volta.
+- **A parte de dentro das aberturas** (pescoço, mangas, cintura, onde uma peça encaixa na outra) fica com a **cor da borda**, em vez das cores escuras e manchadas que o gerador inventa ali. A prévia lista as aberturas achadas, com caixinha: desmarque o que não for abertura (uma boca aberta, por exemplo) e a prévia refaz sem ela.
+- **Prévia** Antes | Depois com os filamentos (cor e %), **Aplicar** e Ctrl+Z. Entra no histórico ("Cores do modelo para filamentos (até 8)"). A cor do modelo fica guardada.
+- Por dentro: `js/oficina/nucleo/aberturas.js` (as aberturas, pelas quinas) e `js/oficina/ops/cores-filamentos.js`. Testes novos em `cores-filamentos.test.mjs` (com o Tripo de referência, com textura simulada) e no navegador (atalho, prévia, aplicar e desfazer, no PC de 4 GB e no S23 Ultra).
+
 ## v0.1.35 — Etapa 2.9a: simplificar a qualquer hora (20/12/2026)
 
 - **Simplificar** virou um bloco da seção **Consertar**, que funciona a qualquer hora (antes só aparecia ao abrir, e só se o app achasse o modelo grande demais para o aparelho). Nas **propriedades**, ao lado do número de triângulos, o atalho **simplificar** leva até ele.

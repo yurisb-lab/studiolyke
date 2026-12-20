@@ -1,7 +1,7 @@
 // Estado da Oficina, que todas as seções dividem: o modelo aberto, a seleção, o corte,
 // o conserto, as peças… e as peças da tela (visualizador, painéis, menu).
 
-import { PINO_PADRAO, BISCOITO_PADRAO, IMA_PADRAO, ITENS_PADRAO, ESPESSURA_FOLHA, RESOLUCAO_PADRAO, LIMITE_PADRAO as LIMITE_ALISAR, INTENSIDADE_PADRAO, QUINA_PADRAO, DESVIO_SIMPLIFICAR } from './padroes.js';
+import { PINO_PADRAO, BISCOITO_PADRAO, IMA_PADRAO, ITENS_PADRAO, ESPESSURA_FOLHA, RESOLUCAO_PADRAO, LIMITE_PADRAO as LIMITE_ALISAR, INTENSIDADE_PADRAO, QUINA_PADRAO, DESVIO_SIMPLIFICAR, MAXIMO_FILAMENTOS_PADRAO, MANCHAS_PADRAO } from './padroes.js';
 import { TOLERANCIA_PADRAO } from './nucleo/selecao-suave.js';
 import { perfisIniciais } from '../base/perfis-folga.js';
 
@@ -61,6 +61,8 @@ export const estado = {
     alisar: { intensidade: INTENSIDADE_PADRAO, limite: LIMITE_ALISAR, quina: QUINA_PADRAO, selecao: false }, // alisar (1.11c2)
     estimativa: null, // { chave, segundos } do refazer por voxels
     simplificar: { alvo: 0, desvio: DESVIO_SIMPLIFICAR, so: false }, // simplificar (2.9a): alvo 0 = o sugerido; so = só as peças escolhidas
+    // cores do modelo para filamentos (2.9b): cores 0 = automático; porPeca { índice: 0…6 }; fora = aberturas desmarcadas
+    cores: { cores: 0, maximo: MAXIMO_FILAMENTOS_PADRAO, manchas: MANCHAS_PADRAO, aberturas: true, porPeca: {}, fora: [] },
   },
   medida: { ativo: false, pontos: [] }, // régua de medir (1.10c)
   montagem: {

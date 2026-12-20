@@ -6,6 +6,7 @@
 import { ESTADO_MAXIMO } from '../base/io/pintura-bambu.js';
 import {
   RESOLUCAO_PADRAO, LIMITE_PADRAO, PROFUNDIDADE_PADRAO, PROFUNDIDADE_MIN, PROFUNDIDADE_MAX, BORDA_MAX,
+  MAXIMO_FILAMENTOS_PADRAO,
 } from './padroes.js';
 
 const umaCasa = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
@@ -161,5 +162,18 @@ export const FICHAS = {
       return `Simplificar${onde} para ${quanto} triângulos`;
     },
     carregar: () => import('./ops/simplificar.js').then((m) => m.simplificar),
+  },
+  'cores-filamentos': {
+    tipo: 'cores-filamentos',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: false,
+    rotulo(p = {}) {
+      const max = Number(p.maximo) || MAXIMO_FILAMENTOS_PADRAO;
+      const cores = Number(p.cores) || 0;
+      const porPeca = cores ? `${cores} por peça, ` : '';
+      return `Cores do modelo para filamentos (${porPeca}até ${max})`;
+    },
+    carregar: () => import('./ops/cores-filamentos.js').then((m) => m.coresFilamentos),
   },
 };

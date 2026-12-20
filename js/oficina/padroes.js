@@ -70,3 +70,10 @@ export const DESVIO_SIMPLIFICAR_MAX = 1;
 export const ALVO_SIMPLIFICAR_MIN = 1000; // triângulos
 /** Opções do "deixar com" (triângulos), da maior para a menor. */
 export const ALVOS_SIMPLIFICAR = Object.freeze([3_000_000, 2_000_000, 1_500_000, 1_000_000, 750_000, 500_000, 300_000, 200_000, 100_000, 50_000, 20_000]);
+
+// Cores do modelo para filamentos (etapa 2.9b)
+export const CORES_POR_PECA_MAX = 6; // no automático e na escolha por peça
+export const MAXIMO_FILAMENTOS_PADRAO = 8; // no total (o AMS tem 4; acima disso, troca de carretel)
+export const MAXIMO_FILAMENTOS = 16;
+export const MANCHAS_PADRAO = 3; // mm²: manchinhas menores ficam com a cor do vizinho
+export const MANCHAS_MAX = 50;

@@ -104,8 +104,8 @@ async function abrirZip(arquivo) {
 const precisaDoManifold = (r) => !!r && (r.tipo === 'fundir'
   || (r.tipo === 'cortar' && !!r.params && ((r.params.emenda && r.params.emenda.tipo && r.params.emenda.tipo !== 'reta') || !!r.params.tala)));
 
-/** Receitas que precisam só do simplificador (meshoptimizer): simplificar (2.9a) e tampar aberturas (2.9c). */
-const precisaDoMeshopt = (r) => !!r && (r.tipo === 'simplificar' || r.tipo === 'cores-filamentos' || r.tipo === 'tampar-aberturas');
+/** Receitas que precisam só do simplificador (meshoptimizer): simplificar (2.9a). */
+const precisaDoMeshopt = (r) => !!r && r.tipo === 'simplificar';
 
 /**
  * Bibliotecas que as operações usam (o recorte usa o earcut). O manifold-3d (WASM,
@@ -364,6 +364,7 @@ async function previaOperacao(id, { malha, receita, limiteTela }) {
   const { fundirMalha } = receita.tipo === 'fundir' ? await import('../ops/fundir.js') : {};
   const { alisarMalha } = receita.tipo === 'alisar' ? await import('../ops/alisar.js') : {};
   const { simplificarModelo } = receita.tipo === 'simplificar' ? await import('../ops/simplificar.js') : {};
+  const { coresParaFilamentos } = receita.tipo === 'cores-filamentos' ? await import('../ops/cores-filamentos.js') : {};
   avisar(id, receita.texto || 'Preparando a prévia…', 0.05);
   const copia = copiaParaPrevia(malha);
   let r;
@@ -372,6 +373,7 @@ async function previaOperacao(id, { malha, receita, limiteTela }) {
     if (receita.tipo === 'fundir') r = fundirMalha(copia, receita.params, { marcarMudancas: true, aoProgresso: progresso });
     else if (receita.tipo === 'alisar') r = alisarMalha(copia, receita.params, { marcarMudancas: true, aoProgresso: progresso });
     else if (receita.tipo === 'simplificar') r = simplificarModelo(copia, receita.params, { aoProgresso: progresso });
+    else if (receita.tipo === 'cores-filamentos') r = coresParaFilamentos(copia, receita.params, { aoProgresso: progresso });
     else throw new Error(`Sem prévia para "${receita.tipo}".`);
   } catch (erro) {
     postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));

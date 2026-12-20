@@ -152,7 +152,8 @@ function htmlCorSuave(m, estado) {
   const lista = principais.map((c) => `<li>${bolinha(c.hex)}<span>${c.hex}</span><span class="num">${c.fracao < 0.01 ? '< 1' : Math.round(c.fracao * 100)} %</span></li>`).join('');
   return `
     <h3>Cor do modelo</h3>
-    <p class="nota" id="info-cor-suave" data-cores="${principais.length}">Este modelo tem cor própria (de cada ponto ou da textura), que não é pintura do Bambu. O Bambu Studio não lê essa cor: para imprimir em cores, ela vira pintura ou camadas (próximas etapas).</p>
+    <p class="nota" id="info-cor-suave" data-cores="${principais.length}">Este modelo tem cor própria (de cada ponto ou da textura), que não é pintura do Bambu. O Bambu Studio não lê essa cor: para imprimir em cores, ela precisa virar filamentos (pintura do Bambu).</p>
+    ${estado.atalhos && estado.atalhos.has('cores-filamentos') ? '<button type="button" class="botao" data-ir="cores-filamentos" id="ir-cores-filamentos">Transformar em filamentos</button>' : ''}
     ${temPintura ? '' : `<label class="interruptor"><input type="checkbox" id="mostrar-pintura"${estado.mostrarPintura ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Mostrar a cor do modelo</span></label>`}
     <p class="nota">Cores principais (parte dos cantos dos triângulos):</p>
     <ul class="lista-cores-pintura" id="lista-cores-suaves">${lista}</ul>
