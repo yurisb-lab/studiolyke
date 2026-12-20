@@ -1,5 +1,34 @@
 # Mudanças
 
+## Balcão v0.0.9 — Etapa 4.3c: segunda linha, formato da base e borda colorida (20/12/2026)
+
+- **Segunda linha** embaixo do nome (data, sobrenome, "Madrinha"…), menor e centrada. O tamanho dela fica nos ajustes finos (60% da altura das letras, de 30 a 100%).
+- **No lote:** a segunda linha do campo vale para todos; para um diferente em cada nome, escreva na lista **Ana; Madrinha**. O ZIP sai com os dois ("Chaveiro_Ana_Madrinha.3mf").
+- **Formato da base:** **Contorno do nome** (como antes), **Cápsula**, **Retângulo** (cantos redondos) ou **Coração**. O coração cresce até caber o nome inteiro; se ficar muito maior que o nome, o app avisa.
+- **Borda em outra cor:** marque e escolha a cor da borda (três cores: base, letras e borda). É um aro de 1,2 mm na volta do chaveiro e da argola, em relevo como as letras (rente nas letras embutidas). A largura fica nos ajustes finos. Se encostar nas letras, o app avisa.
+- O nome de mesa não tem essas três opções (elas somem quando escolhe "Nome de mesa").
+- Os guardados mostram as duas linhas ("Ana / 2026") e o formato.
+- Por dentro: `segundaLinha` e `formaDaBase` em `js/balcao/chaveiro.js`, `linhasDoNome` em `js/balcao/lote.js`. Testes novos em `extras-chaveiro.test.mjs` e no navegador.
+
+## Balcão v0.0.8 — Etapa 4.3b: enfeites e pingentes (20/12/2026)
+
+- **Enfeites no chaveiro:** escolha uma forma (flor de 5 pétalas, coração, estrela, borboleta, laço, coroa, lua, nuvem, cruz ou patinha) e onde ela vai: **antes do nome**, **depois do nome** ou **no pingo do "i"** (o pingo do "i" ou do "j" vira a forma). Tem tamanho em % e cor própria.
+- **Miolo de outra cor:** a flor, a borboleta, o laço e a coroa têm um miolo (centro, corpo, nó, joias) que sai em alto-relevo de 0,6 mm na cor que você escolher. Se for a mesma cor do enfeite, sai liso.
+- **Pingente solto** (como as flores da foto): com furo no meio ou numa aba em cima, para pendurar na argola. De 1 a 6 por chaveiro, saem numa fileira embaixo dele, também no lote e no ZIP.
+- **Pingentes** é um produto novo no Balcão: forma, tamanho, furo, espessura e quantidade (até 100), arrumados nas placas da A1. Exporta "Pingentes_12_Flor.3mf".
+- Se o furo no meio deixaria a parede fina (menos de 1,2 mm), ele vai para a aba em cima e o app avisa. Se o nome não tem "i" nem "j", o enfeite vai para depois do nome e o app avisa.
+- Por dentro: `js/balcao/enfeites.js` e `js/balcao/pingentes-tela.js`; ajudantes novos de formas em `js/base/formas2d.js`. Testes novos em `enfeites.test.mjs` e no navegador.
+
+## Balcão v0.0.7 — Etapa 4.3a: lote de nomes (20/12/2026)
+
+- **Lote de nomes:** no chaveiro, toque em **Lote de nomes** e cole a lista (um nome por linha, ou separados por vírgula; até 60). Pode colar direto do WhatsApp: linhas vazias e espaços sobrando somem. Todos saem com a mesma fonte, tamanho, estilo, furo e cores.
+- Os chaveiros são **arrumados nas placas da A1** (4 mm entre eles, 5 mm da borda) e a prévia mostra as placas como vão ficar. O que não cabe numa placa vai para a próxima.
+- **Exportar 3MF** gera um arquivo só, com cada nome como um objeto com o nome dele ("Chaveiro Ana") já nas placas. **Um arquivo por nome (ZIP)** gera um 3MF para cada nome; nome repetido ganha "_2".
+- Avisos de cada nome aparecem juntos ("Ana, Pedro: algumas partes das letras têm menos de 0,5 mm…").
+- **Peso estimado em gramas**, por cor, no lote e também no chaveiro de um nome (pelo volume; o Bambu Studio dá o número exato depois de fatiar).
+- O lote fica guardado ao fechar e pode ir para os **Guardados** ("Lote: Ana, João, Pedro").
+- Por dentro: `js/balcao/lote.js`; testes novos em `lote.test.mjs` e no navegador.
+
 ## Mapas v0.0.7 — Cores tiradas do mapa, sem preto e branco fixos (19/12/2026)
 
 - **Pedido do Yuri:** o preto e o branco fixos deixavam o mapa feio. **Nos Mapas não tem mais preto e branco fixos** (a regra continua só no Balcão). Ao tocar em **Gerar relevo**, o app olha a imagem do mapa dentro da moldura, acha as **cores principais** e põe nos quatro filamentos: **1 terreno, 2 água, 3 verde, 4 ruas**. Cinza, branco e preto (textos, bordas e o fundo claro do mapa) não contam; um tom que quase não aparece também não.

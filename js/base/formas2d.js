@@ -42,12 +42,15 @@ export function alturaMaiusculaDaFonte(fonte) {
  * altura: altura das maiúsculas em mm (o "A" de "Ana" fica com essa altura; acentos e
  * pernas do "g" passam um pouco). espacamento: mm a mais (ou a menos) entre as letras.
  * A linha de base fica em y = 0 e o texto começa em x = 0 (y para cima).
- * Devolve { forma, glifos: [{ x0, x1 }] (onde cada letra ficou, em mm) }.
+ * Devolve { forma, glifos: [{ x0, x1, letra }] (onde cada letra ficou, em mm; letra = null
+ * quando a fonte juntou letras numa ligadura) }.
  */
 export function textoEmForma(fonte, texto, { altura = 10, espacamento = 0 } = {}) {
   const tamanho = (altura * fonte.unitsPerEm) / alturaMaiusculaDaFonte(fonte); // mm por "em"
   const porUnidade = tamanho / fonte.unitsPerEm;
   const glifos = fonte.stringToGlyphs(String(texto || ''));
+  const letras = Array.from(String(texto || ''));
+  const comLetra = letras.length === glifos.length; // sem ligaduras: cada glifo é uma letra do texto
   const contornos = [];
   const posicoes = [];
   let x = 0;
@@ -55,7 +58,7 @@ export function textoEmForma(fonte, texto, { altura = 10, espacamento = 0 } = {}
     const caminho = g.getPath(x, 0, tamanho);
     const antes = contornos.length;
     contornosDoCaminho(caminho.commands, contornos);
-    posicoes.push({ x0: x, x1: x + (g.advanceWidth || 0) * porUnidade, tinhaDesenho: contornos.length > antes });
+    posicoes.push({ x0: x, x1: x + (g.advanceWidth || 0) * porUnidade, tinhaDesenho: contornos.length > antes, letra: comLetra ? letras[i] : null });
     x += (g.advanceWidth || 0) * porUnidade + espacamento;
     if (i + 1 < glifos.length && fonte.getKerningValue) x += fonte.getKerningValue(g, glifos[i + 1]) * porUnidade;
   });
@@ -161,6 +164,54 @@ export function capsula(ax, ay, bx, by, r) {
     p.push({ x: um(ax + r * Math.cos(a)), y: um(ay + r * Math.sin(a)) });
   }
   return limpar([p]);
+}
+
+/**
+ * Polígono a partir de pontos [x0, y0, x1, y1, …] (mm), em qualquer sentido. Se as
+ * linhas se cruzam, vira a união das voltas.
+ */
+export function poligono(pts) {
+  const p = [];
+  for (let i = 0; i + 1 < pts.length; i += 2) p.push({ x: um(pts[i]), y: um(pts[i + 1]) });
+  if (p.length < 3) return [];
+  return unir([p]);
+}
+
+/** Elipse (mm) com centro (cx, cy), raios rx e ry, girada "angulo" graus. */
+export function elipse(cx, cy, rx, ry, angulo = 0) {
+  const n = Math.max(24, Math.min(256, Math.ceil((Math.PI * (rx + ry)) / 0.3)));
+  const a = (angulo * Math.PI) / 180, ca = Math.cos(a), sa = Math.sin(a);
+  const p = [];
+  for (let k = 0; k < n; k++) {
+    const t = (2 * Math.PI * k) / n;
+    const x = rx * Math.cos(t), y = ry * Math.sin(t);
+    p.push({ x: um(cx + x * ca - y * sa), y: um(cy + x * sa + y * ca) });
+  }
+  return [p];
+}
+
+/** Aumenta (f > 1) ou diminui a forma em volta do ponto (cx, cy). */
+export function escalar(forma, f, cx = 0, cy = 0) {
+  const ix = um(cx), iy = um(cy);
+  return limpar(forma.map((p) => p.map((q) => ({ x: Math.round(ix + (q.x - ix) * f), y: Math.round(iy + (q.y - iy) * f) }))));
+}
+
+/** Arredonda os cantos vivos (de fora e de dentro) com raio r (mm). */
+export function arredondar(forma, r) {
+  if (!(r > 0)) return forma;
+  return inflar(inflar(inflar(forma, -r), 2 * r), -r);
+}
+
+/** O ponto mais alto (maior y) da forma, em mm: { x, y }. */
+export function pontoMaisAlto(forma) {
+  let m = null;
+  for (const p of forma) for (const q of p) if (!m || q.y > m.y) m = q;
+  return m ? { x: m.x / ESCALA, y: m.y / ESCALA } : null;
+}
+
+/** Caminho SVG da forma (y para cima vira y para baixo, como na tela). */
+export function caminhoSvgDaForma(forma, casas = 2) {
+  return forma.filter((c) => c.length).map((c) => `M${c.map((q) => `${(q.x / ESCALA).toFixed(casas)} ${(-q.y / ESCALA).toFixed(casas)}`).join('L')}Z`).join('');
 }
 
 // ---------------------------------------------------------------------------

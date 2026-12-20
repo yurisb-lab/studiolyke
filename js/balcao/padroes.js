@@ -20,7 +20,29 @@ export const CHAVEIRO_PADRAO = Object.freeze({
   estilo: 'relevo', // 'relevo' (letras acima da base) | 'embutido' (rentes, topo liso) | 'mesa' (nome de mesa, letras em pé)
   engrossar: false, // engrossar os traços mais finos que TRACO_MINIMO
   espessuraMesa: 5, // mm, grossura das letras em pé (nome de mesa)
+  // etapa 4.3b: enfeite preso no chaveiro e pingente solto junto
+  enfeite: 'nenhum', // 'nenhum' ou uma forma de js/balcao/enfeites.js
+  posEnfeite: 'depois', // 'depois' | 'antes' | 'pingo' (no lugar do pingo do "i" e do "j")
+  tamanhoEnfeite: 100, // % da altura das letras
+  filEnfeite: 4, // branco, como as letras
+  filMiolo: 4, // o mesmo = o miolo não muda de cor
+  pingente: 'nenhum', // 'nenhum' ou uma forma: pingentes soltos para pendurar na argola
+  qtdPingente: 1, // quantos pingentes vão com cada chaveiro
+  tamanhoPingente: 22, // mm
+  furoPingente: 'meio', // 'meio' | 'ponta'
+  filPingente: 4, // branco
+  filMioloPingente: 4,
+  // etapa 4.3c: segunda linha, formato da base e borda em outra cor
+  texto2: '', // segunda linha (data, sobrenome); vazia = uma linha só
+  tamanhoLinha2: 60, // % da altura das letras da primeira linha
+  formato: 'contorno', // 'contorno' (em volta do nome) | 'capsula' | 'retangulo' | 'coracao'
+  aro: false, // borda colorida em volta da base (terceira cor)
+  larguraAro: 1.2, // mm, largura da borda colorida
+  filAro: 2, // slot 2 do AMS (a terceira cor)
 });
+
+/** Formatos da base do chaveiro (4.3c). */
+export const FORMATOS_BASE = Object.freeze(['contorno', 'capsula', 'retangulo', 'coracao']);
 
 /** Limites de cada campo [mínimo, máximo] (mm). */
 export const LIMITES = Object.freeze({
@@ -33,6 +55,11 @@ export const LIMITES = Object.freeze({
   diametroFuro: [2, 10],
   anel: [1.2, 5],
   espessuraMesa: [2, 15],
+  tamanhoEnfeite: [40, 200],
+  qtdPingente: [1, 6],
+  tamanhoPingente: [10, 60],
+  tamanhoLinha2: [30, 100],
+  larguraAro: [0.8, 4],
 });
 
 export const MAX_LETRAS = 40;
@@ -78,3 +105,35 @@ export const MAX_LETRAS_PALAVRA = 24;
 
 export const DENSIDADES = ['leve', 'media', 'cheia'];
 export const ALTURA_MAXIMA_ARVORE = 250; // mm: a árvore deitada precisa caber na mesa da A1
+
+// lote de nomes (etapa 4.3a): a lista vira chaveiros arrumados nas placas da A1
+export const MAX_NOMES = 60; // nomes num lote (mais que isso: dividir em dois pedidos)
+export const MARGEM_LOTE = 5; // mm da borda da mesa até o primeiro chaveiro
+export const FOLGA_LOTE = 4; // mm entre um chaveiro e outro na placa
+export const EXEMPLO_LOTE = 'Ana\nJoão\nMaria Clara\nPedro\nLuísa\nRafael';
+
+// estimativa de gramas pelo volume (o Bambu Studio dá o número exato depois de fatiar)
+export const DENSIDADE_PLA = 1.24; // g/cm³
+export const FATOR_CHEIO = 0.85; // peça fina sai quase cheia (paredes + 15% de enchimento): ajustar comparando com o Bambu
+
+// enfeites (etapa 4.3b): formas desenhadas no app, presas no chaveiro ou soltas (pingentes)
+export const POSICOES_ENFEITE = ['depois', 'antes', 'pingo']; // depois do nome, antes, no pingo do "i"
+export const FUROS_PINGENTE = ['meio', 'ponta', 'nenhum'];
+export const PINGENTE_PADRAO = Object.freeze({
+  forma: 'flor',
+  tamanho: 25, // mm, o lado maior do pingente
+  furo: 'meio', // 'meio' (como as flores da foto) | 'ponta' (aba com furo em cima) | 'nenhum'
+  diametroFuro: 4, // mm
+  espessura: 2.5, // mm
+  filCorpo: 4, // branco
+  filMiolo: 4, // o mesmo = sem miolo de outra cor
+  quantidade: 12, // só no produto "Pingentes" (a placa cheia de enfeites)
+});
+export const LIMITES_PINGENTE = Object.freeze({
+  tamanho: [10, 80],
+  diametroFuro: [2, 8],
+  espessura: [1.2, 6],
+  quantidade: [1, 100],
+});
+export const RELEVO_MIOLO = 0.6; // mm: o miolo do pingente fica em alto-relevo (3 camadas de 0,2)
+export const ANEL_PINGENTE = 1.6; // mm de parede em volta do furo da aba (furo na ponta)

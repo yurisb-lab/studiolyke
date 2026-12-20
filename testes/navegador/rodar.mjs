@@ -1045,6 +1045,221 @@ async function principal() {
         await contexto.close();
       }
 
+      // 4.3a: lote de nomes (lista -> chaveiros nas placas, um 3MF só ou um ZIP por nome)
+      {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, 'balcao.html');
+        const esperarL = (cond, arg) => pagina.waitForFunction(([c, a]) => {
+          const e = window.__balcao;
+          return !e.calculando && !e.ocupado && e.lote && new Function('l', 'a', `return ${c}`)(e.lote, a);
+        }, [cond, arg], { timeout: 60000 });
+        await pagina.waitForFunction(() => window.__balcao.resultado && !window.__balcao.calculando, null, { timeout: 30000 });
+        await pagina.click('label:has(input[name="quantos"][value="lote"])');
+        confere(await pagina.isVisible('#campo-lote') && await pagina.isHidden('#campo-texto'), 'lote: a caixa de nomes troca o campo do nome');
+        await pagina.fill('#campo-lote', 'Ana\nJoão\n\n  Maria   Clara  \nPedro\nAna');
+        await esperarL('l.nomes.length === 5');
+        let l = await pagina.evaluate(() => { const x = window.__balcao.lote; return { nomes: x.nomes, placas: x.placas, objetos: x.malha.objetos.map((o) => o.nome) }; });
+        let t = await pagina.textContent('#medidas');
+        confere(l.nomes.join('|') === 'Ana|João|Maria Clara|Pedro|Ana' && /5 chaveiros/.test(t) && /1 placa/.test(t) && /≈ [\d,]+ g/.test(t)
+          && /5 nomes/.test(await pagina.textContent('#dica-lote')), `lote de 5 nomes numa placa, com gramas (${t})`);
+        await pagina.screenshot({ path: join(RESULTADOS, 'balcao-lote.png') });
+        const [dlLote] = await Promise.all([pagina.waitForEvent('download', { timeout: 60000 }), pagina.click('.topo [data-acao="exportar"]')]);
+        const caminhoLote = join(RESULTADOS, dlLote.suggestedFilename());
+        await dlLote.saveAs(caminhoLote);
+        const lidoLote = await ler3mf(readFileSync(caminhoLote), JSZip);
+        const dentroDaMesa = lidoLote.objetos.every((o) => o.matriz && o.matriz[9] > 0 && o.matriz[9] < 256 && o.matriz[10] > 0 && o.matriz[10] < 256);
+        confere(dlLote.suggestedFilename() === 'Chaveiros_lote_5_nomes.3mf' && lidoLote.objetos.length === 5 && lidoLote.placas.length === 1
+          && lidoLote.objetos.every((o) => o.partes.length === 2) && lidoLote.objetos.map((o) => o.nome).join('|') === 'Chaveiro Ana|Chaveiro João|Chaveiro Maria Clara|Chaveiro Pedro|Chaveiro Ana'
+          && arestasRuins(lidoLote) === 0 && dentroDaMesa,
+        `exporta o lote "${dlLote.suggestedFilename()}": 5 objetos com o nome de cada um, 2 partes cada, dentro da placa 1, malha fechada`,
+        JSON.stringify({ o: lidoLote.objetos.map((o) => o.nome), pl: lidoLote.placas.length, dentroDaMesa }));
+        // um arquivo por nome (ZIP)
+        const [dlZip] = await Promise.all([pagina.waitForEvent('download', { timeout: 60000 }), pagina.click('#linha-lote [data-acao="zip"]')]);
+        const caminhoZip = join(RESULTADOS, dlZip.suggestedFilename());
+        await dlZip.saveAs(caminhoZip);
+        const zip = await JSZip.loadAsync(readFileSync(caminhoZip));
+        const arquivos = Object.keys(zip.files).sort();
+        const um = await ler3mf(await zip.file('Chaveiro_Maria_Clara.3mf').async('uint8array'), JSZip);
+        confere(arquivos.join('|') === 'Chaveiro_Ana.3mf|Chaveiro_Ana_2.3mf|Chaveiro_Joao.3mf|Chaveiro_Maria_Clara.3mf|Chaveiro_Pedro.3mf' && um.objetos.length === 1 && um.objetos[0].partes.length === 2 && arestasRuins(um) === 0,
+          `ZIP com um 3MF por nome (${arquivos.join(', ')})`);
+        // muitos nomes grandes: vão para mais de uma placa
+        const muitos = Array.from({ length: 24 }, (_, i) => `Maria Eduarda ${i + 1}`).join('\n');
+        await pagina.fill('#form-chaveiro input[name="altura"]', '20');
+        await pagina.fill('#campo-lote', muitos);
+        await esperarL('l.nomes.length === 24 && l.receita.altura === 20');
+        l = await pagina.evaluate(() => { const x = window.__balcao.lote; return { placas: x.placas, nPlacas: x.malha.placas.length, porPlaca: x.malha.placas.map((p) => p.objetos.length) }; });
+        t = await pagina.textContent('#medidas');
+        confere(l.placas >= 2 && l.nPlacas === l.placas && l.porPlaca.reduce((a, b) => a + b, 0) === 24, `lote que não cabe numa placa vai para ${l.placas} placas (${l.porPlaca.join(' + ')})`);
+        // guardar o lote, recarregar: volta no lote, e o guardado abre igual
+        await pagina.fill('#campo-lote', 'Ana\nJoão\nPedro');
+        await esperarL('l.nomes.length === 3');
+        await pagina.click('[data-acao="guardar"]');
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
+        const itemLote = (await pagina.textContent('#lista-guardados li')).trim();
+        await pagina.waitForTimeout(500);
+        await pagina.reload();
+        await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim', null, { timeout: 30000 });
+        await esperarL('l.nomes.length === 3');
+        confere(/^Lote: Ana, João, Pedro/.test(itemLote) && await pagina.isVisible('#campo-lote'), `o lote fica guardado e volta ao reabrir (${itemLote.slice(0, 40)})`);
+        await pagina.click('label:has(input[name="quantos"][value="um"])');
+        await pagina.waitForFunction(() => window.__balcao.resultado && !window.__balcao.lote && !window.__balcao.calculando, null, { timeout: 30000 });
+        await pagina.click('#lista-guardados .abrir-guardado');
+        await esperarL('l.nomes.join() === "Ana,João,Pedro"');
+        confere(await pagina.isVisible('#campo-lote'), 'abrir o lote guardado volta para o modo lote');
+        await pagina.click('#lista-guardados .apagar-guardado');
+        await pagina.click('label:has(input[name="quantos"][value="um"])');
+        await pagina.waitForFunction(() => window.__balcao.resultado && !window.__balcao.calculando, null, { timeout: 30000 });
+        confere(erros.length === 0, 'sem erros no console (lote)', erros.join(' | '));
+        await contexto.close();
+      }
+
+      // 4.3b: enfeites no chaveiro, pingentes junto e o produto "Pingentes"
+      {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, 'balcao.html');
+        const esperarR = (cond) => pagina.waitForFunction((c) => {
+          const e = window.__balcao;
+          return !e.calculando && e.resultado && new Function('r', `return ${c}`)(e.resultado);
+        }, cond, { timeout: 30000 });
+        await esperarR('true');
+        const nomesPartes = () => pagina.evaluate(() => window.__balcao.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join('|'));
+        confere(await pagina.locator('#formas-enfeite .forma').count() === 11 && await pagina.locator('#formas-enfeite svg[data-forma="flor"] path.miolo').count() === 1,
+          '11 botões de enfeite (nenhum + 10 formas), com o desenho de cada uma');
+        await pagina.fill('#campo-texto', 'Lívia');
+        await pagina.click('#formas-enfeite label:has(input[value="flor"])');
+        await pagina.click('label:has(input[name="posEnfeite"][value="pingo"])');
+        await pagina.click('#slots-miolo label:nth-child(2)');
+        await esperarR('r.receita.texto === "Lívia" && r.receita.enfeite === "flor" && r.receita.posEnfeite === "pingo" && r.receita.filMiolo === 2');
+        confere(await nomesPartes() === 'Base:1|Letras:4|Enfeite:4|Miolo:2' && await pagina.isVisible('#cor-miolo') && !(await pagina.isVisible('#avisos-chaveiro')),
+          `flor no pingo do i, com o miolo em outra cor (${await nomesPartes()})`);
+        await pagina.fill('#campo-texto', 'Ana');
+        await esperarR('r.receita.texto === "Ana"');
+        confere(/depois do nome/.test(await pagina.textContent('#avisos-chaveiro')), 'nome sem "i": avisa que o enfeite foi para depois do nome');
+        await pagina.click('label:has(input[name="posEnfeite"][value="depois"])');
+        // pingente solto junto: 2 corações
+        await pagina.click('#formas-pingente label:has(input[value="coracao"])');
+        await pagina.fill('#form-chaveiro input[name="qtdPingente"]', '2');
+        await esperarR('r.receita.pingente === "coracao" && r.receita.qtdPingente === 2 && r.receita.posEnfeite === "depois" && !!r.mesa');
+        let t = await pagina.textContent('#medidas');
+        confere(/\+ 2 pingentes \(coração/.test(t), `pingentes junto do chaveiro (${t})`);
+        await pagina.screenshot({ path: join(RESULTADOS, 'balcao-enfeites.png') });
+        const [dlE] = await Promise.all([pagina.waitForEvent('download', { timeout: 60000 }), pagina.click('.topo [data-acao="exportar"]')]);
+        const caminhoE = join(RESULTADOS, dlE.suggestedFilename());
+        await dlE.saveAs(caminhoE);
+        const lidoE = await ler3mf(readFileSync(caminhoE), JSZip);
+        confere(lidoE.objetos.map((o) => o.nome).join('|') === 'Chaveiro Ana|Pingente coração (Ana)|Pingente coração (Ana)'
+          && lidoE.objetos[0].partes.length === 4 && arestasRuins(lidoE) === 0,
+        `exporta o chaveiro com o enfeite e os 2 pingentes (${lidoE.objetos.map((o) => o.nome).join(', ')})`);
+        // lote com pingente: 3 nomes + 2 pingentes cada
+        await pagina.click('label:has(input[name="quantos"][value="lote"])');
+        await pagina.fill('#campo-lote', 'Ana\nJoão\nPedro');
+        await pagina.waitForFunction(() => { const l = window.__balcao.lote; return l && !window.__balcao.calculando && l.nomes.length === 3 && l.malha.objetos.length === 9; }, null, { timeout: 60000 });
+        confere(/3 chaveiros \+ 6 pingentes/.test(await pagina.textContent('#medidas')), 'lote com pingentes: 3 chaveiros + 6 pingentes nas placas');
+        await pagina.click('label:has(input[name="quantos"][value="um"])');
+        await pagina.click('#formas-pingente label:has(input[value="nenhum"])');
+        await pagina.click('#formas-enfeite label:has(input[value="nenhum"])');
+        await esperarR('r.receita.enfeite === "nenhum" && r.receita.pingente === "nenhum" && !r.mesa');
+        confere(await nomesPartes() === 'Base:1|Letras:4' && await pagina.isHidden('#opcoes-enfeite') && await pagina.isHidden('#cor-pingente'), 'sem enfeite: volta a 2 partes e as opções somem');
+        // produto Pingentes
+        await pagina.click('label:has(input[name="produto"][value="pingentes"])');
+        const esperarP = (cond) => pagina.waitForFunction((c) => {
+          const e = window.__pingentes;
+          return e && !e.calculando && e.resultado && new Function('r', `return ${c}`)(e.resultado);
+        }, cond, { timeout: 30000 });
+        await esperarP('r.malha.objetos.length === 12');
+        t = await pagina.textContent('#medidas');
+        confere(await pagina.isVisible('#form-pingentes') && /12 pingentes \(flor\)/.test(t) && /1 placa/.test(t), `Pingentes: 12 flores numa placa (${t})`);
+        await pagina.fill('#form-pingentes input[name="tamanho"]', '40');
+        await pagina.fill('#form-pingentes input[name="quantidade"]', '30');
+        await pagina.click('#slots-miolo-p label:nth-child(3)');
+        await esperarP('r.receita.quantidade === 30 && r.receita.tamanho === 40 && r.receita.filMiolo === 3');
+        const rp = await pagina.evaluate(() => { const r = window.__pingentes.resultado; return { placas: r.placas, partes: r.malha.objetos[0].partes.map((p) => p.nome).join('|') }; });
+        confere(rp.placas === 2 && rp.partes === 'Pingente|Miolo', `30 flores de 40 mm com miolo colorido: ${rp.placas} placas`);
+        await pagina.screenshot({ path: join(RESULTADOS, 'balcao-pingentes.png') });
+        const [dlP] = await Promise.all([pagina.waitForEvent('download', { timeout: 60000 }), pagina.click('.topo [data-acao="exportar"]')]);
+        const caminhoP = join(RESULTADOS, dlP.suggestedFilename());
+        await dlP.saveAs(caminhoP);
+        const lidoP = await ler3mf(readFileSync(caminhoP), JSZip);
+        confere(dlP.suggestedFilename() === 'Pingentes_30_Flor.3mf' && lidoP.objetos.length === 30 && lidoP.placas.length === 2 && arestasRuins(lidoP) === 0,
+          `exporta "${dlP.suggestedFilename()}": 30 pingentes em 2 placas, malha fechada`);
+        await pagina.click('#formas-pingentes label:has(input[value="cruz"])');
+        await esperarP('r.receita.forma === "cruz"');
+        confere(/aba em cima/.test(await pagina.textContent('#avisos-pingentes')), 'cruz com furo no meio: avisa que o furo foi para a aba');
+        // volta ao chaveiro: a vista mostra o chaveiro de novo; reabrir volta em Pingentes
+        await pagina.waitForTimeout(400);
+        await pagina.reload();
+        await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim', null, { timeout: 30000 });
+        await esperarP('r.receita.forma === "cruz" && r.receita.quantidade === 30');
+        confere(await pagina.isVisible('#form-pingentes'), 'reabrir o Balcão volta nos pingentes, como estavam');
+        await pagina.click('label:has(input[name="produto"][value="chaveiro"])');
+        await pagina.waitForFunction(() => /letras de/.test(document.getElementById('medidas').textContent), null, { timeout: 30000 });
+        confere(true, 'voltar para o chaveiro mostra o chaveiro na vista');
+        confere(erros.length === 0, 'sem erros no console (enfeites)', erros.join(' | '));
+        await contexto.close();
+      }
+
+      // 4.3c: segunda linha, formato da base e borda em outra cor
+      {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, 'balcao.html');
+        const esperarR = (cond) => pagina.waitForFunction((c) => {
+          const e = window.__balcao;
+          return !e.calculando && e.resultado && new Function('r', `return ${c}`)(e.resultado);
+        }, cond, { timeout: 30000 });
+        await esperarR('true');
+        const nomesPartes = () => pagina.evaluate(() => window.__balcao.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join('|'));
+        const altura1 = await pagina.evaluate(() => window.__balcao.resultado.medidas.altura);
+        confere(await pagina.isVisible('#campo-texto2') && await pagina.isHidden('#cor-aro') && await pagina.isHidden('#dica-linha2'), 'segunda linha à vista; a cor da borda só aparece quando marca');
+        await pagina.fill('#campo-texto2', '20/12/2026');
+        await esperarR('r.receita.texto2 === "20/12/2026"');
+        const altura2 = await pagina.evaluate(() => window.__balcao.resultado.medidas.altura);
+        confere(altura2 > altura1 * 1.3, `segunda linha embaixo: o chaveiro cresce para baixo (${altura1.toFixed(1)} → ${altura2.toFixed(1)} mm)`);
+        await pagina.click('label:has(input[name="formato"][value="coracao"])');
+        await pagina.click('#secao-formato label.caixa-marcar');
+        await esperarR('r.receita.formato === "coracao" && r.receita.aro === true');
+        await pagina.click('#slots-aro label:nth-child(3)');
+        await esperarR('r.receita.filAro === 3');
+        let t = await pagina.textContent('#medidas');
+        confere(await nomesPartes() === 'Base:1|Letras:4|Borda:3' && await pagina.isVisible('#cor-aro') && !(await pagina.evaluate(() => document.getElementById('linha-aro').hidden)) && /borda bege/.test(t),
+          `coração com borda em outra cor, três cores (${await nomesPartes()}; ${t.slice(0, 90)})`);
+        await pagina.screenshot({ path: join(RESULTADOS, 'balcao-extras.png') });
+        const [dlX] = await Promise.all([pagina.waitForEvent('download', { timeout: 60000 }), pagina.click('.topo [data-acao="exportar"]')]);
+        const caminhoX = join(RESULTADOS, dlX.suggestedFilename());
+        await dlX.saveAs(caminhoX);
+        const lidoX = await ler3mf(readFileSync(caminhoX), JSZip);
+        confere(lidoX.objetos.length === 1 && lidoX.objetos[0].partes.map((p) => p.nome).join('|') === 'Base|Letras|Borda' && arestasRuins(lidoX) === 0,
+          `exporta o chaveiro de três cores (${dlX.suggestedFilename()}), malha fechada`);
+        // guardar: o guardado mostra as duas linhas e o formato
+        await pagina.click('[data-acao="guardar"]');
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
+        const item = (await pagina.textContent('#lista-guardados li')).trim();
+        confere(/Ana \/ 20\/12\/2026/.test(item) && /coração/.test(item) && /borda colorida/.test(item), `guardado com as duas linhas e o formato (${item.slice(0, 80)})`);
+        await pagina.click('#lista-guardados .apagar-guardado');
+        // lote: "Nome; linha 2" e a segunda linha comum
+        await pagina.click('label:has(input[name="quantos"][value="lote"])');
+        confere(await pagina.isVisible('#dica-linha2'), 'no lote, a dica explica o "Ana; 2026"');
+        await pagina.fill('#campo-lote', 'Ana; Madrinha\nJoão\nPedro; Padrinho');
+        await pagina.waitForFunction(() => { const l = window.__balcao.lote; return l && !window.__balcao.calculando && l.nomes.length === 3; }, null, { timeout: 60000 });
+        const l = await pagina.evaluate(() => window.__balcao.lote.itens.map((x) => `${x.nome}=${x.r.receita.texto}+${x.r.receita.texto2}`).join('|'));
+        confere(l === 'Ana / Madrinha=Ana+Madrinha|João=João+20/12/2026|Pedro / Padrinho=Pedro+Padrinho', `lote com a segunda linha de cada um (${l})`);
+        const [dlZ] = await Promise.all([pagina.waitForEvent('download', { timeout: 60000 }), pagina.click('#linha-lote [data-acao="zip"]')]);
+        const caminhoZ = join(RESULTADOS, dlZ.suggestedFilename());
+        await dlZ.saveAs(caminhoZ);
+        const arquivosZ = Object.keys((await JSZip.loadAsync(readFileSync(caminhoZ))).files).sort();
+        confere(arquivosZ.join('|') === 'Chaveiro_Ana_Madrinha.3mf|Chaveiro_Joao.3mf|Chaveiro_Pedro_Padrinho.3mf', `ZIP com os nomes das duas linhas (${arquivosZ.join(', ')})`);
+        await pagina.click('label:has(input[name="quantos"][value="um"])');
+        // nome de mesa: sem segunda linha, formato e borda
+        await pagina.click('label:has(input[name="estilo"][value="mesa"])');
+        await esperarR('r.receita.estilo === "mesa"');
+        confere(await pagina.isHidden('#linha-2') && await pagina.isHidden('#secao-formato') && await pagina.isHidden('#cor-aro') && !/Borda/.test(await nomesPartes()),
+          'nome de mesa: sem segunda linha, formato e borda colorida');
+        await pagina.click('#form-chaveiro details.finos summary');
+        await pagina.click('[data-acao="padrao"]');
+        await esperarR('r.receita.estilo === "mesa" && r.receita.formato === "contorno" && r.receita.aro === false && r.receita.texto2 === "20/12/2026"');
+        await pagina.click('label:has(input[name="estilo"][value="relevo"])');
+        await pagina.fill('#campo-texto2', '');
+        await esperarR('r.receita.estilo === "relevo" && r.receita.texto2 === ""');
+        confere(erros.length === 0, 'sem erros no console (extras)', erros.join(' | '));
+        await contexto.close();
+      }
+
       // celular
       const cel = await abrirApp(navegador, base, APARELHOS.s23, 'balcao.html');
       await cel.pagina.waitForFunction(() => window.__balcao.resultado && !window.__balcao.calculando, null, { timeout: 30000 });
@@ -1055,7 +1270,7 @@ async function principal() {
       await cel.pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
       await cel.pagina.locator('#form-chaveiro details.finos summary').tap();
       const pequenosB = [];
-      for (const sel of ['#fontes', '#form-chaveiro label.caixa-marcar', '#secao-furo', '#form-chaveiro details.finos', '.guardados']) {
+      for (const sel of ['#fontes', '#form-chaveiro label.caixa-marcar >> nth=0', '#secao-furo', '#secao-formato', '#secao-enfeite', '#secao-pingente', '#form-chaveiro details.finos', '.guardados']) {
         await cel.pagina.locator(sel).scrollIntoViewIfNeeded();
         pequenosB.push(...await alvosPequenos(cel.pagina));
       }

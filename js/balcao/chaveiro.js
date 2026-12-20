@@ -4,7 +4,20 @@
 //   { texto, fonte, medida: 'altura'|'largura', altura, largura, espacamento,
 //     borda, base, relevo, furo: 'esquerda'|'direita'|'cima'|'cordao'|'nenhum',
 //     diametroFuro, anel, filBase, filLetras,
-//     estilo: 'relevo'|'embutido'|'mesa', engrossar, espessuraMesa }
+//     estilo: 'relevo'|'embutido'|'mesa', engrossar, espessuraMesa,
+//     enfeite, posEnfeite: 'depois'|'antes'|'pingo', tamanhoEnfeite, filEnfeite, filMiolo,
+//     pingente, qtdPingente, tamanhoPingente, furoPingente, filPingente, filMioloPingente,
+//     texto2, tamanhoLinha2, formato, aro, larguraAro, filAro }
+//
+// Extras (4.3c): segunda linha (menor, centrada embaixo do nome; data ou sobrenome),
+// formato da base (contorno do nome, cápsula, retângulo arredondado ou coração, sempre
+// cobrindo o contorno) e borda em outra cor (um aro na volta de fora da base, em relevo
+// como as letras, ou rente no estilo embutido). O nome de mesa não usa nenhum dos três.
+//
+// Enfeites (4.3b): uma forma de js/balcao/enfeites.js presa no chaveiro, antes ou depois do
+// nome ou no lugar do pingo do "i" e do "j", na altura das letras e com cor própria (e o
+// miolo em outra cor, se quiser). A base cresce em volta dele também. O pingente solto sai
+// como outro objeto (receitaDoPingente + gerarPingente), para pendurar na argola.
 //
 // Estilos (4.1b): "relevo" (letras acima da base, o padrão), "embutido" (as letras ficam
 // rentes, num rebaixo da base: topo liso) e "mesa" (nome de mesa: as letras em pé, sobre
@@ -26,14 +39,17 @@
 import {
   textoEmForma, inflar, semFuros, unir, subtrair, intersecao, retangulo, circulo, capsula,
   caixa, mover, pecasSoltas, area, tocaCirculo, partesFinas, separar, poligonosParaExtrudar, pontoMaisBaixo,
+  arredondar, escalar,
 } from '../base/formas2d.js';
 import { novaMontagem, extrudar } from '../base/extrudar.js';
 import { criarMalha } from '../base/malha.js';
 import { IDENTIDADE } from '../base/projeto.js';
 import {
-  CHAVEIRO_PADRAO, LIMITES, MAX_LETRAS, PAREDE, SLOTS, TRACO_MINIMO, FUNDO_MINIMO, FUNDO_MESA,
+  CHAVEIRO_PADRAO, LIMITES, MAX_LETRAS, PAREDE, SLOTS, TRACO_MINIMO, FUNDO_MINIMO, FUNDO_MESA, POSICOES_ENFEITE,
+  FORMATOS_BASE,
 } from './padroes.js';
 import { fichaDaFonte } from '../base/fontes.js';
+import { ehEnfeite, desenharEnfeite, nomeDoEnfeite } from './enfeites.js';
 
 /** Erro com texto para o Yuri. */
 export class ErroChaveiro extends Error {}
@@ -46,6 +62,7 @@ const ESTILOS = ['relevo', 'embutido', 'mesa'];
 export function normalizar(p = {}) {
   const r = { ...CHAVEIRO_PADRAO };
   if (typeof p.texto === 'string') r.texto = p.texto.replace(/[\r\n\t]+/g, ' ').slice(0, MAX_LETRAS);
+  if (typeof p.texto2 === 'string') r.texto2 = p.texto2.replace(/[\r\n\t]+/g, ' ').slice(0, MAX_LETRAS);
   if (p.fonte) r.fonte = fichaDaFonte(p.fonte).id;
   if (p.medida === 'largura' || p.medida === 'altura') r.medida = p.medida;
   for (const [k, [lo, hi]] of Object.entries(LIMITES)) {
@@ -55,10 +72,17 @@ export function normalizar(p = {}) {
   if (FUROS.includes(p.furo)) r.furo = p.furo;
   if (ESTILOS.includes(p.estilo)) r.estilo = p.estilo;
   if (p.engrossar != null) r.engrossar = p.engrossar === true || p.engrossar === 'sim';
-  for (const k of ['filBase', 'filLetras']) {
+  if (p.aro != null) r.aro = p.aro === true || p.aro === 'sim';
+  if (FORMATOS_BASE.includes(p.formato)) r.formato = p.formato;
+  for (const k of ['filBase', 'filLetras', 'filEnfeite', 'filMiolo', 'filPingente', 'filMioloPingente', 'filAro']) {
     const v = Math.round(Number(p[k]));
     if (v >= 1 && v <= SLOTS.length) r[k] = v;
   }
+  if (p.enfeite === 'nenhum' || ehEnfeite(p.enfeite)) r.enfeite = p.enfeite;
+  if (POSICOES_ENFEITE.includes(p.posEnfeite)) r.posEnfeite = p.posEnfeite;
+  if (p.pingente === 'nenhum' || ehEnfeite(p.pingente)) r.pingente = p.pingente;
+  if (p.furoPingente === 'meio' || p.furoPingente === 'ponta') r.furoPingente = p.furoPingente;
+  r.qtdPingente = Math.round(r.qtdPingente);
   return r;
 }
 
@@ -94,6 +118,13 @@ function desenharComAltura(p, fonte, alturaLetra) {
   const { glifos } = texto;
   let letras = texto.forma;
   if (!letras.length) throw new ErroChaveiro(`A fonte ${fichaDaFonte(p.fonte).nome} não tem essas letras.`);
+  // segunda linha (4.3c): menor, centrada embaixo da primeira
+  const duasLinhas = p.estilo !== 'mesa' && !!p.texto2.trim();
+  if (duasLinhas) {
+    const linha2 = segundaLinha(p, fonte, letras, alturaLetra);
+    if (linha2) letras = unir(letras, linha2);
+    else avisos.push(`A fonte ${fichaDaFonte(p.fonte).nome} não tem as letras da segunda linha.`);
+  }
 
   // traços finos para o bico de 0,4 mm: avisa ou engrossa só eles
   const finas = partesFinas(letras, TRACO_MINIMO);
@@ -106,18 +137,30 @@ function desenharComAltura(p, fonte, alturaLetra) {
       avisos.push(`Algumas partes das letras têm menos de ${fmt(TRACO_MINIMO)} mm e podem sair falhadas com o bico de 0,4 mm: aumente o tamanho, troque a fonte ou marque "Engrossar traços finos".`);
     }
   }
-  if (p.estilo === 'mesa') return desenharMesa(p, letras, alturaLetra, avisos, engrossados);
-  const cl = caixa(letras);
+  // enfeite preso (4.3b)
+  let enfeite = null, miolo = null;
+  if (p.enfeite !== 'nenhum') ({ letras, corpo: enfeite, miolo } = colocarEnfeite(p, letras, glifos, alturaLetra, avisos, duasLinhas));
+  if (p.estilo === 'mesa') return desenharMesa(p, enfeite ? unir(letras, enfeite) : letras, alturaLetra, avisos, engrossados);
+  const conteudo = enfeite ? unir(letras, enfeite) : letras; // tudo o que fica em cima da base
+  const cl = caixa(conteudo);
 
   // base: contorno em volta das letras, cheio por dentro
-  let base = semFuros(inflar(letras, p.borda));
+  let base = semFuros(inflar(conteudo, p.borda));
   if (pecasSoltas(base) > 1) {
     // nome com espaço (ou letras longe): uma barrinha por trás das letras segura tudo junto
     const meio = alturaLetra / 2;
     const meia = Math.max(1.5, alturaLetra * 0.18);
     base = semFuros(unir(base, retangulo(cl.x0, meio - meia, cl.x1, meio + meia)));
+    if (duasLinhas && pecasSoltas(base) > 1) {
+      // a segunda linha longe da primeira: uma barrinha embaixo dela e outra em pé no meio
+      const baixo = caixa(intersecao(conteudo, retangulo(cl.x0 - 1, cl.y0 - 1, cl.x1 + 1, Math.min(0, cl.y1) - 0.01))) || cl;
+      const m2 = (baixo.y0 + baixo.y1) / 2, xm = (baixo.x0 + baixo.x1) / 2;
+      base = semFuros(unir(base, retangulo(baixo.x0, m2 - meia, baixo.x1, m2 + meia), retangulo(xm - meia, m2, xm + meia, meio)));
+    }
     if (pecasSoltas(base) > 1) avisos.push('A base ficou em mais de um pedaço: aproxime as letras ou aumente a borda.');
   }
+  // formato da base (4.3c): a forma cobre o contorno, então nada fica para fora
+  if (p.formato !== 'contorno') base = semFuros(unir(base, formaDaBase(p, conteudo, avisos)));
 
   // argola ou furo
   let furo = null;
@@ -125,7 +168,8 @@ function desenharComAltura(p, fonte, alturaLetra) {
     const rf = p.diametroFuro / 2;
     const R = rf + p.anel;
     const cb = caixa(base);
-    const meio = (Math.max(0, cl.y0) + Math.min(alturaLetra, cl.y1)) / 2; // meio das letras (sem as pernas)
+    // meio das letras (sem as pernas); com duas linhas, o meio do bloco todo
+    const meio = duasLinhas ? (cl.y0 + Math.min(alturaLetra, cl.y1)) / 2 : (Math.max(0, cl.y0) + Math.min(alturaLetra, cl.y1)) / 2;
     if (p.furo === 'esquerda' || p.furo === 'direita') {
       const esq = p.furo === 'esquerda';
       const faixa = caixa(intersecao(base, retangulo(cb.x0 - 1, meio - R, cb.x1 + 1, meio + R))) || cb;
@@ -143,27 +187,180 @@ function desenharComAltura(p, fonte, alturaLetra) {
       furo = { x: c[0], y: c[1], r: rf };
     } else if (p.furo === 'cordao') {
       // furo dentro da base, antes da primeira letra: a base cresce em volta dele
-      const faixa = caixa(intersecao(letras, retangulo(cl.x0 - 1, meio - rf - PAREDE, cl.x1 + 1, meio + rf + PAREDE))) || cl;
+      const faixa = caixa(intersecao(conteudo, retangulo(cl.x0 - 1, meio - rf - PAREDE, cl.x1 + 1, meio + rf + PAREDE))) || cl;
       const c = [faixa.x0 - PAREDE - rf, meio];
       base = unir(base, circulo(c[0], c[1], rf + p.anel));
       furo = { x: c[0], y: c[1], r: rf };
     }
     if (furo) {
       base = subtrair(base, circulo(furo.x, furo.y, furo.r));
-      if (tocaCirculo(letras, furo.x, furo.y, furo.r + PAREDE - 0.05)) avisos.push(`O furo ficou a menos de ${fmt(PAREDE)} mm das letras.`);
+      if (tocaCirculo(conteudo, furo.x, furo.y, furo.r + PAREDE - 0.05)) avisos.push(`O furo ficou a menos de ${fmt(PAREDE)} mm das letras${enfeite ? ' ou do enfeite' : ''}.`);
     }
+  }
+
+  // borda em outra cor (4.3c): a volta de fora da base, longe das letras
+  let aro = null;
+  if (p.aro) {
+    const cheia = semFuros(base);
+    aro = subtrair(cheia, inflar(cheia, -p.larguraAro));
+    if (furo) aro = subtrair(aro, circulo(furo.x, furo.y, furo.r + 0.05));
+    const perto = inflar(conteudo, VAO_ARO);
+    if (area(intersecao(aro, perto)) > 0.01) {
+      aro = subtrair(aro, perto);
+      avisos.push(`A borda colorida encosta nas letras${enfeite ? ' ou no enfeite' : ''}: aumente a "Borda em volta das letras" (nos ajustes finos) ou afine a borda colorida.`);
+    }
+    if (!area(aro)) aro = null;
   }
 
   // centro do chaveiro no (0, 0)
   const cb = caixa(base);
   const dx = -(cb.x0 + cb.x1) / 2, dy = -(cb.y0 + cb.y1) / 2;
   return {
+    aro: aro ? mover(aro, dx, dy) : null,
     letras: mover(letras, dx, dy),
     base: mover(base, dx, dy),
+    enfeite: enfeite ? mover(enfeite, dx, dy) : null,
+    miolo: miolo ? mover(miolo, dx, dy) : null,
     furo: furo ? { x: furo.x + dx, y: furo.y + dy, r: furo.r } : null,
     avisos,
     engrossados,
   };
+}
+
+/**
+ * Põe o enfeite junto do nome: { letras, corpo, miolo }. Depois ou antes do nome, no meio
+ * da altura das maiúsculas, com o tamanho em % dela; ou no lugar dos pingos do "i" e do
+ * "j" (o pingo sai e o enfeite fica logo acima da haste da letra).
+ */
+function colocarEnfeite(p, letras, glifos, alturaLetra, avisos, duasLinhas = false) {
+  const cl = caixa(letras);
+  if (p.posEnfeite === 'pingo') {
+    const pingos = acharPingos(letras, glifos, alturaLetra);
+    if (pingos.length) {
+      let semPingos = letras;
+      for (const pg of pingos) semPingos = subtrair(semPingos, inflar(pg.forma, 0.05));
+      const corpos = [], miolos = [];
+      const vao = Math.max(0.6, alturaLetra * 0.06);
+      for (const pg of pingos) {
+        const t = Math.max(pg.largura * 1.9, alturaLetra * 0.42) * (p.tamanhoEnfeite / 100);
+        const e = desenharEnfeite(p.enfeite, t);
+        const ce = caixa(e.corpo);
+        const haste = caixa(intersecao(semPingos, retangulo(pg.cx - pg.largura, cl.y0 - 1, pg.cx + pg.largura, pg.y0)));
+        let cy = Math.max(pg.cy, (haste ? haste.y1 : pg.y0) + vao + ce.altura / 2);
+        // encostou numa letra vizinha (o "l" alto do lado do "i"): sobe um pouco; se não der, a letra ganha
+        const longe = inflar(semPingos, vao);
+        for (let k = 0; k < 10 && area(intersecao(mover(e.corpo, pg.cx, cy), longe)) > 0.01; k++) cy += alturaLetra * 0.05;
+        let corpo = mover(e.corpo, pg.cx, cy);
+        if (area(intersecao(corpo, longe)) > 0.01) corpo = subtrair(corpo, longe);
+        corpos.push(corpo);
+        if (e.miolo) miolos.push(intersecao(mover(e.miolo, pg.cx, cy), corpo));
+      }
+      return { letras: semPingos, corpo: unir(...corpos), miolo: miolos.length ? unir(...miolos) : null };
+    }
+    avisos.push(`O nome não tem "i" nem "j" com pingo: ${nomeDoEnfeite(p.enfeite).toLowerCase()} foi para depois do nome.`);
+  }
+  const e = desenharEnfeite(p.enfeite, alturaLetra * (p.tamanhoEnfeite / 100));
+  const ce = caixa(e.corpo);
+  const vao = Math.max(1, alturaLetra * 0.12);
+  const cx = p.posEnfeite === 'antes' ? cl.x0 - vao - ce.largura / 2 : cl.x1 + vao + ce.largura / 2;
+  const cy = duasLinhas ? (cl.y0 + cl.y1) / 2 : alturaLetra / 2; // com duas linhas, no meio do bloco
+  return { letras, corpo: mover(e.corpo, cx, cy), miolo: e.miolo ? mover(e.miolo, cx, cy) : null };
+}
+
+const VAO_ARO = 0.4; // mm entre a borda colorida e as letras
+
+/**
+ * A segunda linha já no lugar: centrada embaixo da primeira, o mais perto que der sem
+ * encostar (as pernas do "g" e do "p" só empurram para baixo onde estão). null = a fonte
+ * não tem essas letras.
+ */
+function segundaLinha(p, fonte, letras, alturaLetra) {
+  const t2 = textoEmForma(fonte, p.texto2.trim(), { altura: alturaLetra * (p.tamanhoLinha2 / 100), espacamento: p.espacamento });
+  if (!t2.forma.length) return null;
+  const c1 = caixa(letras), c2 = caixa(t2.forma);
+  const vao = Math.max(0.8, alturaLetra * 0.12);
+  const dx = (c1.x0 + c1.x1) / 2 - (c2.x0 + c2.x1) / 2;
+  const longe = inflar(letras, vao);
+  let dy = -vao - c2.y1; // o topo da segunda linha logo abaixo da linha de base da primeira
+  for (let k = 0; k < 30 && area(intersecao(mover(t2.forma, dx, dy), longe)) > 0.01; k++) dy -= alturaLetra * 0.05;
+  return mover(t2.forma, dx, dy);
+}
+
+/**
+ * A forma da base (cápsula, retângulo arredondado ou coração) em volta do conteúdo (letras
+ * e enfeite), com a borda de folga. O coração cresce até caber o nome inteiro.
+ */
+function formaDaBase(p, conteudo, avisos) {
+  const cl = caixa(conteudo);
+  const b = p.borda;
+  const H = cl.altura + 2 * b;
+  const cy = (cl.y0 + cl.y1) / 2;
+  const precisa = inflar(conteudo, b - 0.05); // o que a forma tem de cobrir: a borda toda
+  const cobre = (forma) => area(subtrair(precisa, forma)) < 0.05;
+  if (p.formato === 'retangulo') {
+    return arredondar(retangulo(cl.x0 - b, cl.y0 - b, cl.x1 + b, cl.y1 + b), Math.min(H * 0.25, 4));
+  }
+  if (p.formato === 'capsula') {
+    // as pontas redondas: entram o máximo que der sem cortar as letras das pontas
+    const R = H / 2;
+    const pilula = (s) => (cl.largura + 2 * b - 2 * R + 2 * s > 0
+      ? capsula(cl.x0 - b + R - s, cy, cl.x1 + b - R + s, cy, R)
+      : circulo((cl.x0 + cl.x1) / 2, cy, Math.max(R, cl.largura / 2 + b)));
+    let lo = 0, hi = R;
+    if (cobre(pilula(0))) return pilula(0);
+    for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; if (cobre(pilula(m))) hi = m; else lo = m; }
+    return pilula(hi);
+  }
+  // coração: o desenho dos enfeites, crescendo até cobrir o nome (o nome um pouco acima do
+  // meio, onde o coração é mais largo)
+  const modelo = desenharEnfeite('coracao', 100).corpo;
+  const cx = (cl.x0 + cl.x1) / 2;
+  let melhor = null;
+  for (const sobe of [0, 0.06, 0.12]) {
+    const coracao = (T) => mover(escalar(modelo, T / 100), cx, cy - sobe * T);
+    let lo = Math.max(cl.largura, cl.altura) + 2 * b, hi = lo;
+    for (let i = 0; i < 8 && !cobre(coracao(hi)); i++) hi *= 1.6;
+    if (!cobre(coracao(hi))) continue;
+    for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (cobre(coracao(m))) hi = m; else lo = m; }
+    if (!melhor || hi < melhor.T) melhor = { T: hi, forma: coracao(hi) };
+  }
+  if (!melhor) return arredondar(retangulo(cl.x0 - b, cl.y0 - b, cl.x1 + b, cl.y1 + b), Math.min(H * 0.25, 4));
+  // o coração ficou muito maior que o nome (nome comprido, ou segunda linha larga): avisa
+  if (area(melhor.forma) > 4.5 * area(inflar(conteudo, b))) {
+    const c = caixa(melhor.forma);
+    avisos.push(`O coração ficou grande (${fmt(c.largura)} × ${fmt(c.altura)} mm) para caber o nome inteiro. No coração ficam melhor nomes curtos; se tiver segunda linha, diminua o tamanho dela.`);
+  }
+  return melhor.forma;
+}
+
+/** Os pingos do "i" e do "j": pedaços pequenos, lá em cima, sobre a letra. */
+function acharPingos(letras, glifos, alturaLetra) {
+  const pecas = separar(letras).map((forma) => ({ forma, c: caixa(forma) }));
+  const r = [];
+  for (const g of glifos) {
+    if (g.letra !== 'i' && g.letra !== 'j') continue;
+    const meio = (g.x0 + g.x1) / 2, folga = alturaLetra * 0.25;
+    let melhor = null;
+    for (const pc of pecas) {
+      const { c } = pc;
+      const cx = (c.x0 + c.x1) / 2;
+      if (c.y0 < alturaLetra * 0.45 || Math.max(c.largura, c.altura) > alturaLetra * 0.45) continue;
+      if (cx < g.x0 - folga || cx > g.x1 + folga) continue;
+      const d = Math.abs(cx - meio);
+      if (!melhor || d < melhor.d) melhor = { ...pc, d };
+    }
+    if (melhor && !r.some((x) => x.forma === melhor.forma)) {
+      const c = melhor.c;
+      r.push({ forma: melhor.forma, cx: (c.x0 + c.x1) / 2, cy: (c.y0 + c.y1) / 2, y0: c.y0, largura: Math.max(c.largura, c.altura) });
+    }
+  }
+  return r;
+}
+
+/** A receita do pingente solto que vai com o chaveiro (null = sem pingente). */
+export function receitaDoPingente(r) {
+  if (!r || r.pingente === 'nenhum') return null;
+  return { forma: r.pingente, tamanho: r.tamanhoPingente, furo: r.furoPingente, filCorpo: r.filPingente, filMiolo: r.filMioloPingente };
 }
 
 /**
@@ -210,7 +407,15 @@ export function gerarChaveiro(p, fonte) {
   p = normalizar(p);
   const d = desenhar(p, fonte);
   const m = novaMontagem();
-  let nBase = 0, nLetras = 0, espessura;
+  let nBase = 0, nLetras = 0, nEnfeite = 0, nMiolo = 0, nAro = 0, espessura;
+  // o miolo só vira parte própria quando tem outra cor
+  const comMiolo = d.miolo && d.enfeite && p.filMiolo !== p.filEnfeite;
+  const enfeiteSemMiolo = d.enfeite ? (comMiolo ? subtrair(d.enfeite, d.miolo) : d.enfeite) : null;
+  const miolo = comMiolo ? intersecao(d.miolo, d.enfeite) : null;
+  const extrudarEnfeite = (z0, z1) => {
+    if (enfeiteSemMiolo) nEnfeite = extrudar(m, poligonosParaExtrudar(enfeiteSemMiolo), z0, z1);
+    if (miolo) nMiolo = extrudar(m, poligonosParaExtrudar(miolo), z0, z1);
+  };
   if (p.estilo === 'mesa') {
     nBase = extrudar(m, poligonosParaExtrudar(d.base), 0, p.base);
     nLetras = extrudarEmPe(m, poligonosParaExtrudar(d.letras), p.espessuraMesa, p.base);
@@ -222,12 +427,17 @@ export function gerarChaveiro(p, fonte) {
       fundo = FUNDO_MINIMO;
       d.avisos.push(`As letras embutidas ficaram com ${fmt(p.base - fundo)} mm de fundo, para sobrar ${fmt(FUNDO_MINIMO)} mm de base embaixo.`);
     }
-    nBase = extrudar(m, poligonosParaExtrudar(d.base), 0, fundo) + extrudar(m, poligonosParaExtrudar(subtrair(d.base, d.letras)), fundo, p.base);
+    const emCima = unir(d.letras, ...(d.enfeite ? [d.enfeite] : []), ...(d.aro ? [d.aro] : []));
+    nBase = extrudar(m, poligonosParaExtrudar(d.base), 0, fundo) + extrudar(m, poligonosParaExtrudar(subtrair(d.base, emCima)), fundo, p.base);
     nLetras = extrudar(m, poligonosParaExtrudar(d.letras), fundo, p.base);
+    extrudarEnfeite(fundo, p.base);
+    if (d.aro) nAro = extrudar(m, poligonosParaExtrudar(d.aro), fundo, p.base); // rente, como as letras
     espessura = p.base;
   } else {
     nBase = extrudar(m, poligonosParaExtrudar(d.base), 0, p.base);
     nLetras = extrudar(m, poligonosParaExtrudar(d.letras), p.base, p.base + p.relevo);
+    extrudarEnfeite(p.base, p.base + p.relevo);
+    if (d.aro) nAro = extrudar(m, poligonosParaExtrudar(d.aro), p.base, p.base + p.relevo); // em relevo, como as letras
     espessura = p.base + p.relevo;
   }
   const posicoes = Float32Array.from(m.pos.final());
@@ -236,12 +446,16 @@ export function gerarChaveiro(p, fonte) {
   const parte = (nomeParte, t0, n, fil) => ({
     nome: nomeParte, subtipo: 'normal_part', primeiroTriangulo: t0, numTriangulos: n, matriz: IDENTIDADE, extrusora: fil, config: [],
   });
+  const partes = [parte('Base', 0, nBase, p.filBase), parte('Letras', nBase, nLetras, p.filLetras)];
+  if (nEnfeite) partes.push(parte('Enfeite', nBase + nLetras, nEnfeite, p.filEnfeite));
+  if (nMiolo) partes.push(parte('Miolo', nBase + nLetras + nEnfeite, nMiolo, p.filMiolo));
+  if (nAro) partes.push(parte('Borda', nBase + nLetras + nEnfeite + nMiolo, nAro, p.filAro));
   const malha = criarMalha({
     posicoes,
     indices,
     objetos: [{
-      nome, primeiroTriangulo: 0, numTriangulos: nBase + nLetras, extrusora: p.filBase, matriz: null, imprimivel: true, config: [],
-      partes: [parte('Base', 0, nBase, p.filBase), parte('Letras', nBase, nLetras, p.filLetras)],
+      nome, primeiroTriangulo: 0, numTriangulos: nBase + nLetras + nEnfeite + nMiolo + nAro, extrusora: p.filBase, matriz: null, imprimivel: true, config: [],
+      partes,
     }],
   });
   malha.nome = nome;
@@ -252,7 +466,7 @@ export function gerarChaveiro(p, fonte) {
     receita: p,
     medidas: {
       largura: cb.largura, altura: cb.altura, espessura, alturaLetra: d.alturaLetra,
-      areaBase: area(d.base), areaLetras: area(d.letras), engrossados: d.engrossados || 0,
+      areaBase: area(d.base), areaLetras: area(d.letras), areaAro: d.aro ? area(d.aro) : 0, engrossados: d.engrossados || 0,
     },
     furo: d.furo,
     avisos: d.avisos,

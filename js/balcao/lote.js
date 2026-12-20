@@ -1,0 +1,260 @@
+// Lote de nomes (Balcão, etapa 4.3a): uma lista de nomes vira chaveiros iguais (mesma
+// fonte, tamanho, furo e cores), arrumados nas placas da A1.
+//
+// O que fica aqui (sem tela, para os testes rodarem no Node):
+//   nomesDoLote(texto)        a lista colada (um nome por linha) em nomes limpos
+//   linhasDoNome(nome)        "Ana; 2026" = nome e segunda linha (etapa 4.3c)
+//   arrumarEmPlacas(tamanhos) onde cada peça fica: prateleiras, da mais alta para a mais
+//                             baixa e da mais comprida para a mais curta; o que não cabe
+//                             vai para a próxima placa; cada placa fica centrada
+//   montarMesa(pecas)         junta as malhas das peças numa só, já nas placas do Bambu
+//                             (cada peça é um objeto, com o nome dela)
+//   juntarLadoALado(pecas)    junta sem placa: a primeira em cima e as outras numa fila
+//                             embaixo (o chaveiro e os pingentes dele, etapa 4.3b)
+//   gramasDaMalha(malha)      estimativa de gramas por filamento, pelo volume
+//
+// Escrito do zero para o Fatiador L.Y.K.E 3D.
+
+import { IMPRESSORA } from '../config.js';
+import { origemPlaca } from '../base/placas.js';
+import { criarMalha, caixaDaMalha } from '../base/malha.js';
+import { volumeDe } from '../base/extrudar.js';
+import { filamentoDaParte } from '../base/projeto.js';
+import { MAX_NOMES, MARGEM_LOTE, FOLGA_LOTE, DENSIDADE_PLA, FATOR_CHEIO, MAX_LETRAS, SLOTS } from './padroes.js';
+
+/**
+ * A lista colada em nomes: um por linha, sem linhas vazias e sem espaços sobrando.
+ * Aceita também nomes separados por vírgula numa linha só ("Ana, João, Maria").
+ * Devolve { nomes: [texto], cortados: quantos passaram do limite, longos: [nomes cortados no tamanho] }.
+ */
+export function nomesDoLote(texto) {
+  let linhas = String(texto || '').split(/\r?\n/);
+  // uma linha só com vírgulas: é uma lista
+  const cheias = linhas.filter((l) => l.trim());
+  if (cheias.length === 1 && cheias[0].includes(',')) linhas = cheias[0].split(',');
+  const nomes = [];
+  const longos = [];
+  let cortados = 0;
+  for (const l of linhas) {
+    let n = l.replace(/\t+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!n) continue;
+    // "Ana; 2026": a segunda linha do chaveiro vem depois do ponto e vírgula (4.3c)
+    const pv = n.indexOf(';');
+    if (pv >= 0) {
+      let [l1, l2] = [n.slice(0, pv).trim(), n.slice(pv + 1).replace(/;/g, ' ').trim()];
+      if (!l1) continue;
+      if (l1.length > MAX_LETRAS || l2.length > MAX_LETRAS) { longos.push(n); l1 = l1.slice(0, MAX_LETRAS).trim(); l2 = l2.slice(0, MAX_LETRAS).trim(); }
+      n = `${l1}; ${l2}`.trim();
+    } else if (n.length > MAX_LETRAS) { longos.push(n); n = n.slice(0, MAX_LETRAS).trim(); }
+    if (nomes.length >= MAX_NOMES) { cortados++; continue; }
+    nomes.push(n);
+  }
+  return { nomes, cortados, longos };
+}
+
+/**
+ * As duas linhas de um nome do lote: "Ana; 2026" → { texto: 'Ana', texto2: '2026' }.
+ * Sem ponto e vírgula, texto2 = null (vale a segunda linha comum a todos).
+ */
+export function linhasDoNome(nome) {
+  const pv = nome.indexOf(';');
+  if (pv < 0) return { texto: nome, texto2: null };
+  return { texto: nome.slice(0, pv).trim(), texto2: nome.slice(pv + 1).trim() };
+}
+
+/**
+ * Arruma retângulos (as caixas das peças vistas de cima) nas placas da A1.
+ * tamanhos: [{ largura, altura }] (mm).
+ * Devolve { lugares: [{ placa, x, y }] (centro de cada peça, a partir do canto da placa),
+ *           placas: quantas placas, grandes: [índices das peças maiores que a mesa] }.
+ */
+export function arrumarEmPlacas(tamanhos, { margem = MARGEM_LOTE, folga = FOLGA_LOTE } = {}) {
+  const W = IMPRESSORA.mesaX - 2 * margem;
+  const H = IMPRESSORA.mesaY - 2 * margem;
+  const ordem = tamanhos.map((_, i) => i).sort((a, b) => (
+    tamanhos[b].altura - tamanhos[a].altura || tamanhos[b].largura - tamanhos[a].largura || a - b
+  ));
+  const placas = []; // [{ prateleiras: [{ y, altura, x }], y }]
+  const lugares = new Array(tamanhos.length);
+  const grandes = [];
+  const novaPlaca = () => { placas.push({ prateleiras: [], y: 0 }); return placas.length - 1; };
+  for (const i of ordem) {
+    const { largura: w, altura: h } = tamanhos[i];
+    if (w > W + 1e-6 || h > H + 1e-6) {
+      // maior que a mesa: vai sozinho para uma placa, no centro (o Bambu avisa)
+      const ip = novaPlaca();
+      placas[ip].y = Infinity;
+      lugares[i] = { placa: ip, x0: 0, y0: 0, w, h, sozinho: true };
+      grandes.push(i);
+      continue;
+    }
+    let lugar = null;
+    // primeiro, uma prateleira que já existe (em qualquer placa) com espaço
+    for (let ip = 0; ip < placas.length && !lugar; ip++) {
+      for (const pr of placas[ip].prateleiras) {
+        if (h <= pr.altura + 1e-6 && pr.x + w <= W + 1e-6) {
+          lugar = { placa: ip, x0: pr.x, y0: pr.y, w, h };
+          pr.x += w + folga;
+          break;
+        }
+      }
+    }
+    // depois, uma prateleira nova numa placa com altura sobrando
+    for (let ip = 0; ip < placas.length && !lugar; ip++) {
+      const pl = placas[ip];
+      if (pl.y + h <= H + 1e-6) {
+        pl.prateleiras.push({ y: pl.y, altura: h, x: w + folga });
+        lugar = { placa: ip, x0: 0, y0: pl.y, w, h };
+        pl.y += h + folga;
+      }
+    }
+    if (!lugar) {
+      const ip = novaPlaca();
+      const pl = placas[ip];
+      pl.prateleiras.push({ y: 0, altura: h, x: w + folga });
+      lugar = { placa: ip, x0: 0, y0: 0, w, h };
+      pl.y = h + folga;
+    }
+    lugares[i] = lugar;
+  }
+  // centra o que ficou em cada placa (a primeira prateleira em cima, como se lê)
+  const saida = new Array(tamanhos.length);
+  placas.forEach((_, ip) => {
+    const minhas = [];
+    lugares.forEach((l, i) => { if (l && l.placa === ip) minhas.push(i); });
+    if (!minhas.length) return;
+    if (minhas.length === 1 && lugares[minhas[0]].sozinho) {
+      saida[minhas[0]] = { placa: ip, x: IMPRESSORA.mesaX / 2, y: IMPRESSORA.mesaY / 2 };
+      return;
+    }
+    let x1 = 0, y1 = 0;
+    for (const i of minhas) { x1 = Math.max(x1, lugares[i].x0 + lugares[i].w); y1 = Math.max(y1, lugares[i].y0 + lugares[i].h); }
+    const ox = margem + (W - x1) / 2, oy = margem + (H - y1) / 2;
+    for (const i of minhas) {
+      const l = lugares[i];
+      saida[i] = { placa: ip, x: ox + l.x0 + l.w / 2, y: IMPRESSORA.mesaY - (oy + l.y0 + l.h / 2) };
+    }
+  });
+  return { lugares: saida, placas: Math.max(1, placas.length), grandes };
+}
+
+/**
+ * Junta as peças (cada uma uma malha com um objeto, como gerarChaveiro devolve) numa malha
+ * só, arrumada nas placas da A1: cada objeto ganha a posição dele na placa (como os 3MF
+ * do Bambu) e as placas listam os objetos.
+ * pecas: [{ malha, nome? }] (nome troca o nome do objeto).
+ */
+export function montarMesa(pecas) {
+  const caixas = pecas.map((p) => caixaDaMalha(p.malha));
+  const { lugares, placas: nPlacas, grandes } = arrumarEmPlacas(caixas.map((c) => ({ largura: c.max[0] - c.min[0], altura: c.max[1] - c.min[1] })));
+  let nv = 0, nt = 0;
+  for (const p of pecas) { nv += p.malha.posicoes.length / 3; nt += p.malha.indices.length / 3; }
+  const posicoes = new Float32Array(nv * 3);
+  const indices = new Uint32Array(nt * 3);
+  const objetos = [];
+  const placas = Array.from({ length: nPlacas }, (_, i) => ({ id: i + 1, nome: '', bloqueada: false, objetos: [], config: [] }));
+  let v0 = 0, t0 = 0;
+  pecas.forEach((p, k) => {
+    const m = p.malha, c = caixas[k], l = lugares[k];
+    const o = origemPlaca(l.placa, nPlacas);
+    const cx = o[0] + l.x, cy = o[1] + l.y;
+    const dx = cx - (c.min[0] + c.max[0]) / 2, dy = cy - (c.min[1] + c.max[1]) / 2, dz = -c.min[2];
+    const pos = m.posicoes;
+    for (let i = 0; i < pos.length; i += 3) {
+      posicoes[v0 * 3 + i] = pos[i] + dx;
+      posicoes[v0 * 3 + i + 1] = pos[i + 1] + dy;
+      posicoes[v0 * 3 + i + 2] = pos[i + 2] + dz;
+    }
+    const idx = m.indices;
+    for (let i = 0; i < idx.length; i++) indices[t0 * 3 + i] = idx[i] + v0;
+    for (const ob of m.objetos) {
+      const io = objetos.length;
+      objetos.push({
+        ...ob,
+        nome: p.nome || ob.nome,
+        primeiroTriangulo: ob.primeiroTriangulo + t0,
+        matriz: [1, 0, 0, 0, 1, 0, 0, 0, 1, cx, cy, 0],
+        partes: ob.partes.map((pt) => ({ ...pt, primeiroTriangulo: pt.primeiroTriangulo + t0, primeiroVertice: 0, numVertices: 0 })),
+      });
+      placas[l.placa].objetos.push(io);
+    }
+    v0 += pos.length / 3;
+    t0 += idx.length / 3;
+  });
+  const malha = criarMalha({ posicoes, indices, objetos });
+  malha.placas = placas;
+  malha.filamentos = SLOTS.map((s) => ({ cor: s.cor, tipo: 'PLA', perfil: '', marca: '', novo: true, definido: true }));
+  malha.nome = pecas.length === 1 ? objetos[0].nome : `Lote de ${pecas.length}`;
+  return { malha, placas: nPlacas, grandes };
+}
+
+/**
+ * Junta as peças sem pôr nas placas: a primeira (o chaveiro) fica onde está e as outras
+ * (os pingentes) numa fila centrada embaixo dela. Os objetos ficam sem posição: o 3MF
+ * leva o conjunto para o centro da placa 1, como um chaveiro sozinho.
+ */
+export function juntarLadoALado(pecas, folga = FOLGA_LOTE) {
+  const caixas = pecas.map((p) => caixaDaMalha(p.malha));
+  const c0 = caixas[0];
+  const resto = caixas.slice(1);
+  const largura = resto.reduce((s, c) => s + (c.max[0] - c.min[0]), 0) + folga * Math.max(0, resto.length - 1);
+  const alta = resto.reduce((s, c) => Math.max(s, c.max[1] - c.min[1]), 0);
+  let x = (c0.min[0] + c0.max[0]) / 2 - largura / 2;
+  const yFila = c0.min[1] - folga - alta / 2;
+  const destinos = [[0, 0, -c0.min[2]]];
+  for (const c of resto) {
+    const w = c.max[0] - c.min[0];
+    destinos.push([x + w / 2 - (c.min[0] + c.max[0]) / 2, yFila - (c.min[1] + c.max[1]) / 2, -c.min[2]]);
+    x += w + folga;
+  }
+  let nv = 0, nt = 0;
+  for (const p of pecas) { nv += p.malha.posicoes.length / 3; nt += p.malha.indices.length / 3; }
+  const posicoes = new Float32Array(nv * 3);
+  const indices = new Uint32Array(nt * 3);
+  const objetos = [];
+  let v0 = 0, t0 = 0;
+  pecas.forEach((p, k) => {
+    const [dx, dy, dz] = destinos[k];
+    const pos = p.malha.posicoes, idx = p.malha.indices;
+    for (let i = 0; i < pos.length; i += 3) {
+      posicoes[v0 * 3 + i] = pos[i] + dx;
+      posicoes[v0 * 3 + i + 1] = pos[i + 1] + dy;
+      posicoes[v0 * 3 + i + 2] = pos[i + 2] + dz;
+    }
+    for (let i = 0; i < idx.length; i++) indices[t0 * 3 + i] = idx[i] + v0;
+    for (const ob of p.malha.objetos) {
+      objetos.push({
+        ...ob,
+        nome: p.nome || ob.nome,
+        primeiroTriangulo: ob.primeiroTriangulo + t0,
+        matriz: null,
+        partes: ob.partes.map((pt) => ({ ...pt, primeiroTriangulo: pt.primeiroTriangulo + t0, primeiroVertice: 0, numVertices: 0 })),
+      });
+    }
+    v0 += pos.length / 3;
+    t0 += idx.length / 3;
+  });
+  const malha = criarMalha({ posicoes, indices, objetos });
+  malha.filamentos = SLOTS.map((s) => ({ cor: s.cor, tipo: 'PLA', perfil: '', marca: '', novo: true, definido: true }));
+  malha.nome = objetos[0].nome;
+  return malha;
+}
+
+/**
+ * Estimativa de gramas por filamento, pelo volume das partes (PLA, quase cheio).
+ * Devolve { total, porFilamento: { 1: g, 4: g, … } }.
+ */
+export function gramasDaMalha(malha) {
+  const porFilamento = {};
+  let total = 0;
+  for (const o of malha.objetos) {
+    for (const p of o.partes) {
+      const cm3 = volumeDe(malha.posicoes, malha.indices, p.primeiroTriangulo, p.primeiroTriangulo + p.numTriangulos) / 1000;
+      const g = Math.max(0, cm3) * DENSIDADE_PLA * FATOR_CHEIO;
+      const f = filamentoDaParte(p, o);
+      porFilamento[f] = (porFilamento[f] || 0) + g;
+      total += g;
+    }
+  }
+  return { total, porFilamento };
+}

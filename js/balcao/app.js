@@ -1,6 +1,8 @@
 // Balcão (L.Y.K.E 3D): pedidos rápidos sem mexer em malha. Etapa 4.1a: chaveiro com nome;
 // 4.1b: traços finos, letras embutidas, nome de mesa e chaveiros guardados pelo nome;
-// bloco 4.5: árvore de palavras (js/balcao/arvore-tela.js), escolhida no alto do formulário.
+// bloco 4.5: árvore de palavras (js/balcao/arvore-tela.js), escolhida no alto do formulário;
+// 4.3a: lote de nomes (a lista vira chaveiros iguais arrumados nas placas, js/balcao/lote.js);
+// 4.3b: enfeites no chaveiro, pingentes soltos junto e o produto "Pingentes" (js/balcao/enfeites.js).
 // Digita o nome, escolhe a fonte, o tamanho, o furo e as cores, e sai o 3MF pronto para
 // o Bambu Studio (ou vai direto para a Oficina pela caixa de entrada).
 // O chaveiro é pequeno (alguns milhares de triângulos): tudo roda na própria página.
@@ -18,8 +20,11 @@ import { guardarNaCaixa, endereco } from '../base/caixa-entrada.js';
 import { caixaDaMalha } from '../base/malha.js';
 import { aparenciaDasPartes, faixasDasPartes } from '../base/projeto.js';
 import { FONTES, carregarFonte, fichaDaFonte } from '../base/fontes.js';
-import { gerarChaveiro, normalizar, ErroChaveiro } from './chaveiro.js';
-import { CHAVEIRO_PADRAO, SLOTS } from './padroes.js';
+import { gerarChaveiro, normalizar, ErroChaveiro, receitaDoPingente } from './chaveiro.js';
+import { ENFEITES, iconeDoEnfeite, temMiolo, gerarPingente, nomeDoEnfeite } from './enfeites.js';
+import { criarTelaPingentes } from './pingentes-tela.js';
+import { CHAVEIRO_PADRAO, SLOTS, MAX_NOMES, EXEMPLO_LOTE } from './padroes.js';
+import { nomesDoLote, linhasDoNome, montarMesa, juntarLadoALado, gramasDaMalha } from './lote.js';
 import { criarTelaArvore } from './arvore-tela.js';
 
 const $ = (id) => document.getElementById(id);
@@ -36,7 +41,9 @@ const DICAS_ESTILO = {
 };
 const ESPERA_MS = 120; // espera o dedo parar de digitar antes de refazer
 const CHAVE_PRODUTO = 'balcao-produto'; // em 'preferencias': o último produto aberto
-const PRODUTOS = ['chaveiro', 'arvore'];
+const CHAVE_LOTE = 'balcao-lote'; // em 'preferencias': { modo: 'um'|'lote', texto } (a lista do lote)
+const MAX_CACHE = 240; // chaveiros do lote guardados prontos (mudar só um nome não refaz os outros)
+const PRODUTOS = ['chaveiro', 'pingentes', 'arvore'];
 
 const estado = {
   visualizador: null,
@@ -47,9 +54,16 @@ const estado = {
   larguraMostrada: 0,
   estiloMostrado: null,
   guardados: [], // [{ chave, nome, receita, alterado }]
-  produto: 'chaveiro', // 'chaveiro' | 'arvore'
+  produto: 'chaveiro', // 'chaveiro' | 'pingentes' | 'arvore'
+  modo: 'um', // 'um' (um nome) | 'lote' (lista de nomes)
+  textoLote: EXEMPLO_LOTE,
+  lote: null, // { malha, itens: [{ nome, r }], placas, gramas, receita }
+  layout: '', // o layout da mesa que está na tela ('um' ou 'lote:<placas>')
 };
+const cache = new Map(); // chave (nome + receita) -> chaveiro pronto
+const pausa = () => new Promise((ok) => setTimeout(ok, 0));
 let telaArvore = null;
+let telaPingentes = null;
 
 // para os testes no navegador
 window.__balcao = estado;
@@ -110,21 +124,72 @@ function montarSlots(id, nomeCampo) {
   }
 }
 
+/** Os botões das formas de enfeite (o ícone é desenhado depois que o Clipper2 chega). */
+function montarFormas(caixa) {
+  const campo = caixa.dataset.campo;
+  caixa.replaceChildren();
+  const lista = [...(caixa.dataset.nenhum ? [{ id: 'nenhum', nome: 'Nenhum' }] : []), ...ENFEITES];
+  for (const e of lista) {
+    const l = document.createElement('label');
+    l.className = 'forma';
+    l.title = e.nome;
+    const r = document.createElement('input');
+    r.type = 'radio';
+    r.name = campo;
+    r.value = e.id;
+    r.setAttribute('aria-label', e.nome);
+    let figura;
+    if (e.id === 'nenhum') {
+      figura = document.createElement('span');
+      figura.className = 'sem';
+    } else {
+      figura = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      figura.setAttribute('viewBox', '-11 -11 22 22');
+      figura.setAttribute('aria-hidden', 'true');
+      figura.dataset.forma = e.id;
+    }
+    const nome = document.createElement('span');
+    nome.className = 'nome-forma';
+    nome.textContent = e.nome;
+    l.append(r, figura, nome);
+    caixa.append(l);
+  }
+}
+
+/** Desenha os ícones das formas (precisa do Clipper2). */
+function desenharIcones() {
+  const icones = new Map(ENFEITES.map((e) => [e.id, iconeDoEnfeite(e.id)]));
+  document.querySelectorAll('.forma svg[data-forma]').forEach((svg) => {
+    const ic = icones.get(svg.dataset.forma);
+    svg.innerHTML = `<path class="corpo" fill-rule="evenodd" d="${ic.d}"/>${ic.miolo ? `<path class="miolo" d="${ic.miolo}"/>` : ''}`;
+  });
+}
+
 function clara(cor) {
   const n = parseInt(cor.slice(1), 16);
   return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150;
 }
 
-const CAMPOS_MM = ['altura', 'largura', 'diametroFuro', 'borda', 'base', 'relevo', 'espacamento', 'anel', 'espessuraMesa'];
+const CAMPOS_MM = ['altura', 'largura', 'diametroFuro', 'borda', 'base', 'relevo', 'espacamento', 'anel', 'espessuraMesa', 'tamanhoEnfeite', 'tamanhoPingente', 'qtdPingente', 'tamanhoLinha2', 'larguraAro'];
+// rádios do formulário do chaveiro: [nome do campo, é número]
+const RADIOS = [['fonte'], ['medida'], ['furo'], ['estilo'], ['filBase', 1], ['filLetras', 1], ['enfeite'], ['posEnfeite'], ['filEnfeite', 1], ['filMiolo', 1],
+  ['pingente'], ['furoPingente'], ['filPingente', 1], ['filMioloPingente', 1], ['formato'], ['filAro', 1]];
 
 /** Põe a receita nos campos. */
 function preencher(r) {
   const f = $('form-chaveiro');
   f.elements.texto.value = r.texto;
+  f.elements.texto2.value = r.texto2;
   for (const k of CAMPOS_MM) f.elements[k].value = String(r[k]);
   f.elements.engrossar.checked = !!r.engrossar;
-  for (const [nome, valor] of [['fonte', r.fonte], ['medida', r.medida], ['furo', r.furo], ['estilo', r.estilo], ['filBase', String(r.filBase)], ['filLetras', String(r.filLetras)]]) {
+  f.elements.aro.checked = !!r.aro;
+  f.elements.lote.value = estado.textoLote;
+  for (const [nome, valor] of [['quantos', estado.modo]]) {
     const el = f.querySelector(`input[name="${nome}"][value="${valor}"]`);
+    if (el) el.checked = true;
+  }
+  for (const [nome] of RADIOS) {
+    const el = f.querySelector(`input[name="${nome}"][value="${r[nome]}"]`);
     if (el) el.checked = true;
   }
   atualizarCampos();
@@ -135,18 +200,20 @@ function lerCampos() {
   const f = $('form-chaveiro');
   const r = { ...estado.receita };
   r.texto = f.elements.texto.value;
+  r.texto2 = f.elements.texto2.value;
   for (const k of CAMPOS_MM) {
     const v = f.elements[k].value;
     if (v !== '' && Number.isFinite(Number(v))) r[k] = Number(v);
   }
   const marcado = (nome) => { const el = f.querySelector(`input[name="${nome}"]:checked`); return el ? el.value : null; };
-  r.fonte = marcado('fonte') || r.fonte;
-  r.medida = marcado('medida') || r.medida;
-  r.furo = marcado('furo') || r.furo;
-  r.estilo = marcado('estilo') || r.estilo;
+  for (const [nome, numero] of RADIOS) {
+    const v = marcado(nome);
+    if (v != null) r[nome] = numero ? Number(v) : v;
+  }
   r.engrossar = f.elements.engrossar.checked;
-  r.filBase = Number(marcado('filBase')) || r.filBase;
-  r.filLetras = Number(marcado('filLetras')) || r.filLetras;
+  r.aro = f.elements.aro.checked;
+  estado.modo = marcado('quantos') === 'lote' ? 'lote' : 'um';
+  estado.textoLote = f.elements.lote.value;
   return normalizar(r);
 }
 
@@ -165,8 +232,41 @@ function atualizarCampos() {
   $('linha-relevo').hidden = mesa;
   $('linha-espessura-mesa').hidden = !mesa;
   $('rotulo-relevo').textContent = estilo === 'embutido' ? 'Fundo das letras embutidas' : 'Letras acima da base';
+  // enfeite e pingente: as opções e as cores só aparecem quando há um escolhido
+  const valor = (nome) => (f.querySelector(`input[name="${nome}"]:checked`) || {}).value;
+  const enfeite = valor('enfeite') || 'nenhum', pingente = valor('pingente') || 'nenhum';
+  $('opcoes-enfeite').hidden = enfeite === 'nenhum';
+  $('cor-enfeite').hidden = enfeite === 'nenhum' || mesa; // no nome de mesa o enfeite fica na cor das letras
+  $('cor-miolo').hidden = enfeite === 'nenhum' || mesa || !temMiolo(enfeite);
+  $('secao-pingente').hidden = mesa;
+  // 4.3c: segunda linha, formato e borda colorida (nada disso no nome de mesa)
+  $('linha-2').hidden = mesa;
+  $('linha-tamanho2').hidden = mesa;
+  $('secao-formato').hidden = mesa;
+  const aro = f.elements.aro.checked && !mesa;
+  $('cor-aro').hidden = !aro;
+  $('linha-aro').hidden = !aro;
+  $('opcoes-pingente').hidden = pingente === 'nenhum';
+  $('cor-pingente').hidden = pingente === 'nenhum' || mesa;
+  $('cor-miolo-pingente').hidden = pingente === 'nenhum' || mesa || !temMiolo(pingente, true);
+  $('cor-miolo-pingente').querySelector('span').textContent = pingente === 'patinha' ? 'Desenho do pingente' : 'Miolo do pingente';
+  const mioloMesmaCor = !$('cor-miolo').hidden && valor('filMiolo') === valor('filEnfeite');
+  $('dica-miolo').textContent = mioloMesmaCor ? `O miolo ${enfeite === 'flor' ? 'da flor' : 'do enfeite'} sai na outra cor quando você escolher um filamento diferente do enfeite.` : '';
   $('dica-estilo').textContent = DICAS_ESTILO[estilo];
-  const texto = f.elements.texto.value.trim();
+  const lote = (f.querySelector('input[name="quantos"]:checked') || {}).value === 'lote';
+  $('linha-um').hidden = lote;
+  $('linha-lote').hidden = !lote;
+  $('dica-linha2').hidden = !lote;
+  $('rotulo-nome').textContent = lote ? 'Nomes' : 'Nome';
+  $('rotulo-nome').htmlFor = lote ? 'campo-lote' : 'campo-texto';
+  let texto = f.elements.texto.value.trim();
+  if (lote) {
+    const { nomes, cortados } = nomesDoLote(f.elements.lote.value);
+    texto = nomes[0] || '';
+    $('dica-lote').textContent = nomes.length
+      ? `${nomes.length} ${nomes.length === 1 ? 'nome' : 'nomes'}${cortados ? ` (passou de ${MAX_NOMES}: ${cortados} ficaram de fora)` : ''}. Um por linha; pode colar a lista do WhatsApp.`
+      : `Um nome por linha (até ${MAX_NOMES}). Pode colar a lista do WhatsApp.`;
+  }
   $('fontes').querySelectorAll('.fonte').forEach((l) => {
     const ficha = fichaDaFonte(l.querySelector('input').value);
     l.querySelector('.amostra').textContent = texto || ficha.nome;
@@ -197,6 +297,7 @@ async function refazerAgora(pedido) {
   const receita = lerCampos();
   estado.receita = receita;
   armazenamento.gravar('preferencias', CHAVE_ULTIMO, receita).catch(() => {});
+  armazenamento.gravar('preferencias', CHAVE_LOTE, { modo: estado.modo, texto: estado.textoLote }).catch(() => {});
   let fonte;
   try {
     fonte = await carregarFonte(receita.fonte);
@@ -205,6 +306,8 @@ async function refazerAgora(pedido) {
     return;
   }
   if (pedido !== estado.pedido) return; // chegou um pedido mais novo enquanto a fonte baixava
+  if (estado.modo === 'lote') { await refazerLote(pedido, receita, fonte); return; }
+  estado.lote = null;
   let r;
   try {
     r = gerarChaveiro(receita, fonte);
@@ -213,35 +316,176 @@ async function refazerAgora(pedido) {
     mostrarErro(e instanceof ErroChaveiro ? e.message : `Não consegui montar o chaveiro: ${e.message}`);
     return;
   }
+  // pingentes soltos junto do chaveiro: uma fila embaixo dele
+  const pg = pingenteDe(receita);
+  if (pg) {
+    r.pingente = pg;
+    r.mesa = juntarLadoALado([{ malha: r.malha }, ...pecasDoPingente(pg, receita, r.receita.texto.trim())]);
+  }
   estado.resultado = r;
   mostrar(r);
 }
 
+// o pingente da receita (um só, refeito só quando a receita dele muda)
+let pingenteGuardado = { chave: '', r: null };
+function pingenteDe(receita) {
+  const rp = receitaDoPingente(receita);
+  if (!rp) return null;
+  const chave = JSON.stringify(rp);
+  if (pingenteGuardado.chave !== chave) pingenteGuardado = { chave, r: gerarPingente(rp) };
+  return pingenteGuardado.r;
+}
+/** As cópias do pingente que vão com um chaveiro ("Pingente flor (Ana)"). */
+function pecasDoPingente(pg, receita, nome) {
+  const rotulo = `Pingente ${nomeDoEnfeite(pg.receita.forma).toLowerCase()} (${nome})`;
+  return Array.from({ length: receita.qtdPingente }, () => ({ malha: pg.malha, nome: rotulo }));
+}
+const textoPingentes = (pg, n) => (pg ? ` · + ${n} pingente${n > 1 ? 's' : ''} (${nomeDoEnfeite(pg.receita.forma).toLowerCase()}, ${fmt(pg.medidas.largura, 0)} mm)` : '');
+
+/** Nome de cada filamento, em minúsculas ("preto", "branco"…). */
+const corDoSlot = (n) => (SLOTS[n - 1] ? SLOTS[n - 1].nome.toLowerCase() : `filamento ${n}`);
+
+/** "≈ 14 g (preto 10 g, branco 4 g)": a estimativa pelo volume. */
+function textoGramas(g) {
+  const partes = Object.entries(g.porFilamento).filter(([, x]) => x > 0.05).map(([f, x]) => `${corDoSlot(Number(f))} ${fmt(x, x < 10 ? 1 : 0)} g`);
+  return `≈ ${fmt(g.total, g.total < 10 ? 1 : 0)} g${partes.length > 1 ? ` (${partes.join(', ')})` : ''}`;
+}
+
 function mostrar(r) {
+  if (estado.produto !== 'chaveiro') return; // a vista 3D está com os pingentes
   const v = estado.visualizador;
-  const caixa = caixaDaMalha(r.malha);
-  v.mostrar({ posicoes: r.malha.posicoes, indices: r.malha.indices }, caixa, {
-    faixas: faixasDasPartes(r.malha),
-    partes: aparenciaDasPartes(r.malha),
+  const novoLayout = estado.layout !== 'um';
+  if (novoLayout) {
+    v.definirLayout({ placas: 1, espacoDaPlaca: false });
+    estado.layout = 'um';
+  }
+  const tela = r.mesa || r.malha; // com pingentes, o chaveiro e a fila deles
+  const caixa = caixaDaMalha(tela);
+  v.mostrar({ posicoes: tela.posicoes, indices: tela.indices }, caixa, {
+    faixas: faixasDasPartes(tela),
+    partes: aparenciaDasPartes(tela),
   });
-  // o nome cresceu ou encolheu bastante (ou mudou o estilo): enquadra de novo
-  const w = r.medidas.largura;
-  if (!estado.larguraMostrada || w > estado.larguraMostrada * 1.25 || w < estado.larguraMostrada * 0.7 || estado.estiloMostrado !== r.receita.estilo) {
+  // o nome cresceu ou encolheu bastante (ou mudou o estilo, ou entrou pingente): enquadra de novo
+  const w = Math.max(caixa.max[0] - caixa.min[0], caixa.max[1] - caixa.min[1]);
+  if (novoLayout || !estado.larguraMostrada || w > estado.larguraMostrada * 1.25 || w < estado.larguraMostrada * 0.7 || estado.estiloMostrado !== r.receita.estilo) {
     v.enquadrar('iso');
     estado.larguraMostrada = w;
     estado.estiloMostrado = r.receita.estilo;
   }
   const m = r.medidas;
-  const cor = (n) => SLOTS[n - 1].nome.toLowerCase();
+  const cor = corDoSlot;
   const engrossou = m.engrossados ? ` · ${m.engrossados} traço${m.engrossados > 1 ? 's' : ''} engrossado${m.engrossados > 1 ? 's' : ''}` : '';
-  $('medidas').innerHTML = `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong> · letras de ${fmt(m.alturaLetra)} mm · base ${cor(r.receita.filBase)}, letras ${cor(r.receita.filLetras)}${engrossou}`;
+  $('medidas').innerHTML = `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong> · letras de ${fmt(m.alturaLetra)} mm · base ${cor(r.receita.filBase)}, letras ${cor(r.receita.filLetras)}${r.malha.objetos[0].partes.some((x) => x.nome === 'Borda') ? `, borda ${cor(r.receita.filAro)}` : ''}${textoPingentes(r.pingente, r.receita.qtdPingente)} · ${textoGramas(gramasDaMalha(tela))}${engrossou}`;
   $('medidas').dataset.largura = m.largura.toFixed(2);
-  mostrarAvisos(r.avisos, r.receita.filBase === r.receita.filLetras ? ['Base e letras no mesmo filamento: o nome não vai aparecer em outra cor.'] : []);
+  mostrarAvisos([...r.avisos, ...(r.pingente ? r.pingente.avisos.map((a) => `Pingente: ${a}`) : [])], r.receita.filBase === r.receita.filLetras ? ['Base e letras no mesmo filamento: o nome não vai aparecer em outra cor.'] : []);
   ligarBotoes(true);
 }
 
-function mostrarAvisos(avisos, extras = [], erro = null) {
-  const lista = $('avisos-chaveiro');
+// --- lote de nomes (etapa 4.3a) ------------------------------------------------------
+
+/** Os chaveiros de todos os nomes (os que já estavam prontos não são refeitos), na mesa. */
+async function refazerLote(pedido, receita, fonte) {
+  const { nomes, cortados, longos } = nomesDoLote(estado.textoLote);
+  if (!nomes.length) { mostrarErro('Cole a lista de nomes, um por linha.'); return; }
+  // a chave do chaveiro pronto não leva o pingente (mudar o pingente não refaz os nomes)
+  const base = JSON.stringify(Object.fromEntries(Object.entries(receita).filter(([k]) => k !== 'texto' && !/ingente/.test(k))));
+  const itens = [];
+  const t0 = performance.now();
+  for (let i = 0; i < nomes.length; i++) {
+    const chave = `${nomes[i]}\u0000${base}`;
+    let r = cache.get(chave);
+    if (!r) {
+      // de vez em quando deixa a tela respirar (e um pedido mais novo passar na frente)
+      if (performance.now() - t0 > 60) {
+        $('medidas').textContent = `Gerando ${i + 1} de ${nomes.length}…`;
+        await pausa();
+        if (pedido !== estado.pedido) return;
+      }
+      try {
+        // "Ana; 2026" traz a própria segunda linha; sem ";", vale a segunda linha comum
+        const { texto, texto2 } = linhasDoNome(nomes[i]);
+        r = gerarChaveiro({ ...receita, texto, texto2: texto2 ?? receita.texto2 }, fonte);
+      } catch (e) {
+        if (!(e instanceof ErroChaveiro)) console.error(e);
+        r = { erro: e.message };
+      }
+      if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
+      cache.set(chave, r);
+    }
+    itens.push({ nome: nomes[i].replace('; ', ' / '), r }); // "Ana / 2026" nos avisos e nos nomes
+  }
+  const bons = itens.filter((x) => !x.r.erro);
+  if (!bons.length) { mostrarErro(itens[0].r.erro); return; }
+  const pg = pingenteDe(receita);
+  const pecas = [];
+  for (const x of bons) pecas.push({ malha: x.r.malha }, ...(pg ? pecasDoPingente(pg, receita, x.nome) : []));
+  const { malha, placas, grandes } = montarMesa(pecas);
+  // avisos iguais juntam os nomes: "Ana, Pedro: …"
+  const porAviso = new Map();
+  const juntar = (texto, nome) => { if (!porAviso.has(texto)) porAviso.set(texto, []); porAviso.get(texto).push(nome); };
+  for (const x of itens) {
+    if (x.r.erro) juntar(`ficou de fora: ${x.r.erro}`, x.nome);
+    else for (const a of x.r.avisos) juntar(a, x.nome);
+  }
+  const avisos = [...porAviso].map(([t, quem]) => `${quem.length > 4 ? `${quem.slice(0, 4).join(', ')} e mais ${quem.length - 4}` : quem.join(', ')}: ${t}`);
+  if (grandes.length) avisos.push('Algum chaveiro ficou maior que a mesa da A1 (256 mm): diminua o tamanho.');
+  if (pg) for (const a of pg.avisos) avisos.push(`Pingente: ${a}`);
+  if (cortados) avisos.push(`A lista passou de ${MAX_NOMES} nomes: ${cortados} ficaram de fora. Faça outro lote com o resto.`);
+  if (longos.length) avisos.push(`Nomes com mais de 40 letras foram cortados: ${longos.slice(0, 3).join(', ')}${longos.length > 3 ? '…' : ''}.`);
+  estado.resultado = null;
+  estado.lote = { malha, itens, placas, gramas: gramasDaMalha(malha), receita, nomes: bons.map((x) => x.nome), avisos, pingente: pg };
+  mostrarLote(estado.lote);
+}
+
+/** Mostra uma malha já arrumada nas placas da A1 (lote e pingentes). */
+function mostrarNaMesa(malha, placas, chave) {
+  const v = estado.visualizador;
+  const layout = `${chave}:${placas}`;
+  const novoLayout = estado.layout !== layout;
+  if (novoLayout) {
+    v.definirLayout({ placas, espacoDaPlaca: true });
+    estado.layout = layout;
+  }
+  v.mostrar({ posicoes: malha.posicoes, indices: malha.indices }, caixaDaMalha(malha), {
+    faixas: faixasDasPartes(malha),
+    partes: aparenciaDasPartes(malha),
+  });
+  if (novoLayout) v.enquadrar('iso');
+}
+
+function mostrarLote(l) {
+  if (estado.produto !== 'chaveiro') return;
+  mostrarNaMesa(l.malha, l.placas, 'lote');
+  const n = l.nomes.length;
+  const comPingente = l.pingente ? ` + ${n * l.receita.qtdPingente} pingentes` : '';
+  $('medidas').innerHTML = `<strong>${n} ${n === 1 ? 'chaveiro' : 'chaveiros'}${comPingente}</strong> · ${l.placas} ${l.placas === 1 ? 'placa' : 'placas'} da A1 · ${textoGramas(l.gramas)}`;
+  $('medidas').dataset.largura = '';
+  const r = l.receita;
+  mostrarAvisos(l.avisos, r.filBase === r.filLetras ? ['Base e letras no mesmo filamento: os nomes não vão aparecer em outra cor.'] : []);
+  ligarBotoes(true);
+}
+
+// --- pingentes (etapa 4.3b) ---------------------------------------------------------
+
+function mostrarPingentes(res) {
+  if (estado.produto !== 'pingentes') return;
+  mostrarNaMesa(res.malha, res.placas, 'pingentes');
+  const r = res.receita, m = res.unidade.medidas;
+  const nome = nomeDoEnfeite(r.forma).toLowerCase();
+  $('medidas').innerHTML = `<strong>${r.quantidade} ${r.quantidade === 1 ? 'pingente' : 'pingentes'} (${nome})</strong> de ${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm · ${res.placas} ${res.placas === 1 ? 'placa' : 'placas'} da A1 · ${textoGramas(gramasDaMalha(res.malha))}`;
+  mostrarAvisos(res.unidade.avisos, res.grandes.length ? ['O pingente ficou maior que a mesa da A1.'] : [], null, 'avisos-pingentes');
+  ligarBotoes(true);
+}
+
+function erroPingentes(texto) {
+  if (estado.produto !== 'pingentes') return;
+  mostrarAvisos([], [], texto, 'avisos-pingentes');
+  $('medidas').textContent = 'Sem prévia';
+  ligarBotoes(false);
+}
+
+function mostrarAvisos(avisos, extras = [], erro = null, id = 'avisos-chaveiro') {
+  const lista = $(id);
   lista.replaceChildren();
   const itens = [...(erro ? [[erro, 'erro']] : []), ...[...avisos, ...extras].map((a) => [a, ''])];
   for (const [t, c] of itens) {
@@ -255,35 +499,52 @@ function mostrarAvisos(avisos, extras = [], erro = null) {
 
 function mostrarErro(texto) {
   estado.resultado = null;
+  estado.lote = null;
+  if (estado.produto !== 'chaveiro') return;
   mostrarAvisos([], [], texto);
   $('medidas').textContent = 'Sem prévia';
   ligarBotoes(false);
 }
 
+/** Tem chaveiro (ou lote) pronto para exportar? */
+const pronto = () => !!(estado.resultado || estado.lote);
+
 function ligarBotoes(sim) {
   if (estado.produto === 'arvore') sim = !!(telaArvore && telaArvore.prontaParaExportar());
+  if (estado.produto === 'pingentes') sim = !!(telaPingentes && telaPingentes.prontaParaExportar());
   document.querySelectorAll('[data-acao="exportar"], [data-acao="oficina"]').forEach((b) => { b.disabled = !sim || estado.ocupado; });
+  document.querySelectorAll('[data-acao="zip"]').forEach((b) => { b.disabled = !sim || estado.ocupado || !estado.lote; });
 }
 
-// --- produto (chaveiro ou árvore de palavras) -------------------------------------
+// --- produto (chaveiro, pingentes ou árvore de palavras) -----------------------------
 
 function trocarProduto(produto, { gravar = true } = {}) {
   if (!PRODUTOS.includes(produto)) produto = 'chaveiro';
+  const antes = estado.produto;
   estado.produto = produto;
-  const arvore = produto === 'arvore';
-  $('form-chaveiro').hidden = arvore;
+  const arvore = produto === 'arvore', pingentes = produto === 'pingentes';
+  $('form-chaveiro').hidden = produto !== 'chaveiro';
+  $('form-pingentes').hidden = !pingentes;
   $('form-arvore').hidden = !arvore;
   $('area-3d').hidden = arvore;
   $('previa-arvore').hidden = !arvore;
   const r = document.querySelector(`input[name="produto"][value="${produto}"]`);
   if (r) r.checked = true;
-  document.title = arvore ? 'Árvore de palavras — Balcão' : 'Balcão — L.Y.K.E 3D';
+  document.title = arvore ? 'Árvore de palavras — Balcão' : pingentes ? 'Pingentes — Balcão' : 'Balcão — L.Y.K.E 3D';
   if (gravar) armazenamento.gravar('preferencias', CHAVE_PRODUTO, produto).catch(() => {});
-  const hash = arvore ? '#arvore' : '';
+  const hash = arvore ? '#arvore' : pingentes ? '#pingentes' : '';
   if (location.hash !== hash) history.replaceState(null, '', `${location.pathname}${location.search}${hash}`);
   if (arvore) telaArvore.ativar();
   else telaArvore.desativar();
-  ligarBotoes(arvore || !!estado.resultado);
+  if (pingentes) telaPingentes.ativar();
+  else telaPingentes.desativar();
+  // voltou para o chaveiro: a vista 3D mostra o chaveiro (ou o lote) de novo
+  if (produto === 'chaveiro' && antes !== 'chaveiro') {
+    if (estado.lote) mostrarLote(estado.lote);
+    else if (estado.resultado) mostrar(estado.resultado);
+    else pedirPrevia(true);
+  }
+  ligarBotoes(arvore || pingentes ? false : pronto());
 }
 
 // --- exportar -------------------------------------------------------------------
@@ -298,20 +559,79 @@ async function configuracaoDaA1() {
   return modeloProjeto;
 }
 
-/** O 3MF do chaveiro na tela: { blob, nome }. */
+const tipoDoArquivo = (receita) => (receita.estilo === 'mesa' ? 'Nome_de_mesa' : 'Chaveiro');
+
+/** O 3MF do chaveiro (ou do lote) na tela: { blob, nome }. */
 async function gerar3mf() {
+  if (estado.produto === 'pingentes') return gerar3mfPingentes();
   await pedirPrevia(true);
-  const r = estado.resultado;
-  if (!r) throw new Error('O chaveiro ainda não está pronto.');
+  const r = estado.resultado, l = estado.lote;
+  if (!r && !l) throw new Error('O chaveiro ainda não está pronto.');
   const { gravar3mf } = await import('../base/io/3mf-gravar.js');
   let miniatura = null;
   try {
     const png = await estado.visualizador.capturarMiniatura(512);
     miniatura = png || null;
   } catch { /* sem miniatura */ }
-  const g = await gravar3mf(r.malha, { miniatura, modeloProjeto: await configuracaoDaA1() });
-  const tipo = r.receita.estilo === 'mesa' ? 'Nome_de_mesa' : 'Chaveiro';
-  return { blob: new Blob(g.pedacos, { type: 'model/3mf' }), nome: nomeSeguro(`${tipo}_${r.receita.texto.trim()}.3mf`) };
+  const g = await gravar3mf(l ? l.malha : (r.mesa || r.malha), { miniatura, modeloProjeto: await configuracaoDaA1() });
+  const nome = l
+    ? `${tipoDoArquivo(l.receita)}s_lote_${l.nomes.length}_nomes.3mf`
+    : `${tipoDoArquivo(r.receita)}_${r.receita.texto.trim()}.3mf`;
+  return { blob: new Blob(g.pedacos, { type: 'model/3mf' }), nome: nomeSeguro(nome) };
+}
+
+/** O 3MF da placa de pingentes. */
+async function gerar3mfPingentes() {
+  await telaPingentes.pedirPrevia(true);
+  const res = telaPingentes.estado.resultado;
+  if (!res) throw new Error('Os pingentes ainda não estão prontos.');
+  const { gravar3mf } = await import('../base/io/3mf-gravar.js');
+  let miniatura = null;
+  try { miniatura = (await estado.visualizador.capturarMiniatura(512)) || null; } catch { /* sem miniatura */ }
+  const g = await gravar3mf(res.malha, { miniatura, modeloProjeto: await configuracaoDaA1() });
+  return { blob: new Blob(g.pedacos, { type: 'model/3mf' }), nome: nomeSeguro(`Pingentes_${res.receita.quantidade}_${nomeDoEnfeite(res.receita.forma)}.3mf`) };
+}
+
+/** Um 3MF por nome, todos num ZIP (para mandar um arquivo por criança ou por cliente). */
+async function exportarZip() {
+  if (estado.ocupado || estado.produto !== 'chaveiro') return;
+  estado.ocupado = true;
+  ligarBotoes(false);
+  try {
+    await pedirPrevia(true);
+    const l = estado.lote;
+    if (!l) throw new Error('O lote ainda não está pronto.');
+    const [{ gravar3mf }, { GravadorZip }] = await Promise.all([import('../base/io/3mf-gravar.js'), import('../base/io/zip-gravar.js')]);
+    const modeloProjeto = await configuracaoDaA1();
+    const zip = new GravadorZip();
+    const usados = new Map();
+    let n = 0;
+    for (const x of l.itens) {
+      if (x.r.erro) continue;
+      const malha = l.pingente
+        ? juntarLadoALado([{ malha: x.r.malha }, ...pecasDoPingente(l.pingente, l.receita, x.nome)])
+        : x.r.malha;
+      const g = await gravar3mf(malha, { modeloProjeto });
+      let nome = nomeSeguro(`${tipoDoArquivo(l.receita)}_${x.nome}`);
+      const vezes = (usados.get(nome) || 0) + 1;
+      usados.set(nome, vezes);
+      if (vezes > 1) nome += `_${vezes}`;
+      await zip.adicionar(`${nome}.3mf`, g.pedacos, { comprimir: false }); // o 3MF já vem comprimido
+      n++;
+      if (n % 5 === 0) await pausa();
+    }
+    const blob = new Blob(zip.finalizar(), { type: 'application/zip' });
+    const nome = nomeSeguro(`${tipoDoArquivo(l.receita)}s_${n}_arquivos.zip`);
+    baixar(blob, nome);
+    estado.ultimaExportacao = { nome, bytes: blob.size, arquivos: n };
+    avisar(`Pronto: ${nome}, com ${n} arquivos (um por nome).`, 'ok', 7000);
+  } catch (e) {
+    console.error(e);
+    avisar(`Não consegui gerar o ZIP: ${e.message}`, 'erro', 0);
+  } finally {
+    estado.ocupado = false;
+    ligarBotoes(pronto());
+  }
 }
 
 async function exportar() {
@@ -329,7 +649,7 @@ async function exportar() {
     avisar(`Não consegui exportar: ${e.message}`, 'erro', 0);
   } finally {
     estado.ocupado = false;
-    ligarBotoes(!!estado.resultado);
+    ligarBotoes(pronto());
   }
 }
 
@@ -346,14 +666,22 @@ async function abrirNaOficina() {
     console.error(e);
     avisar(`Não consegui mandar para a Oficina: ${e.message}`, 'erro', 0);
     estado.ocupado = false;
-    ligarBotoes(!!estado.resultado);
+    ligarBotoes(pronto());
   }
 }
 
 // --- guardados -------------------------------------------------------------------
 
-const chaveGuardado = (r) => `${PREFIXO_GUARDADO}${r.estilo}:${r.texto.trim().toLowerCase()}`;
-const descricao = (r) => `${fichaDaFonte(r.fonte).nome} · ${r.medida === 'largura' ? `${fmt(r.largura)} mm de comprimento` : `letras de ${fmt(r.altura)} mm`} · ${NOMES_ESTILO[r.estilo]}`;
+const chaveGuardado = (r) => `${PREFIXO_GUARDADO}${r.estilo}:${rotuloDe(r).toLowerCase()}`;
+/** "Ana" ou "Ana / 2026" (com a segunda linha). */
+const rotuloDe = (r) => (r.texto2.trim() && r.estilo !== 'mesa' ? `${r.texto.trim()} / ${r.texto2.trim()}` : r.texto.trim());
+const chaveLote = (r, nomes) => `${PREFIXO_GUARDADO}lote:${r.estilo}:${nomes.join(',').toLowerCase().slice(0, 120)}`;
+const descricao = (r) => `${fichaDaFonte(r.fonte).nome} · ${r.medida === 'largura' ? `${fmt(r.largura)} mm de comprimento` : `letras de ${fmt(r.altura)} mm`} · ${NOMES_ESTILO[r.estilo]}${r.enfeite !== 'nenhum' ? ` · ${nomeDoEnfeite(r.enfeite).toLowerCase()}` : ''}${r.pingente !== 'nenhum' ? ` · pingente ${nomeDoEnfeite(r.pingente).toLowerCase()}` : ''}${r.estilo !== 'mesa' && r.formato !== 'contorno' ? ` · ${NOMES_FORMATO[r.formato]}` : ''}${r.estilo !== 'mesa' && r.aro ? ' · borda colorida' : ''}`;
+const NOMES_FORMATO = { capsula: 'cápsula', retangulo: 'retângulo', coracao: 'coração' };
+/** Nome de um lote guardado: "Lote: Ana, João, Maria e mais 3". */
+function nomeDoLote(nomes) {
+  return `Lote: ${nomes.slice(0, 3).map((n) => linhasDoNome(n).texto).join(', ')}${nomes.length > 3 ? ` e mais ${nomes.length - 3}` : ''}`;
+}
 
 async function carregarGuardados() {
   const chaves = (await armazenamento.listar('projetos')).filter((k) => typeof k === 'string' && k.startsWith(PREFIXO_GUARDADO));
@@ -377,7 +705,7 @@ function mostrarGuardados() {
     abrir.className = 'abrir-guardado';
     abrir.dataset.chave = g.chave;
     const nome = document.createElement('strong');
-    nome.textContent = g.receita.texto;
+    nome.textContent = g.lote ? nomeDoLote(nomesDoLote(g.lote).nomes) : rotuloDe(g.receita);
     const det = document.createElement('small');
     det.textContent = descricao(g.receita);
     abrir.append(nome, det);
@@ -385,8 +713,9 @@ function mostrarGuardados() {
     apagar.type = 'button';
     apagar.className = 'botao-icone apagar-guardado';
     apagar.dataset.apagar = g.chave;
-    apagar.title = `Apagar "${g.receita.texto}"`;
-    apagar.setAttribute('aria-label', `Apagar ${g.receita.texto}`);
+    const rotulo = g.lote ? nomeDoLote(nomesDoLote(g.lote).nomes) : rotuloDe(g.receita);
+    apagar.title = `Apagar "${rotulo}"`;
+    apagar.setAttribute('aria-label', `Apagar ${rotulo}`);
     apagar.textContent = '×';
     li.append(abrir, apagar);
     ul.append(li);
@@ -396,21 +725,33 @@ function mostrarGuardados() {
 
 async function guardar() {
   const r = lerCampos();
+  if (estado.modo === 'lote') {
+    const { nomes } = nomesDoLote(estado.textoLote);
+    if (!nomes.length) { avisar('Cole a lista de nomes antes de guardar.', 'erro'); return; }
+    const chave = chaveLote(r, nomes);
+    const existia = estado.guardados.some((g) => g.chave === chave);
+    await armazenamento.gravar('projetos', chave, { tipo: 'balcao-lote', nome: nomeDoLote(nomes), receita: r, lote: nomes.join('\n'), alterado: Date.now() });
+    await carregarGuardados();
+    avisar(existia ? 'Lote atualizado nos guardados.' : `${nomeDoLote(nomes)} guardado.`, 'ok');
+    return;
+  }
   if (!r.texto.trim()) { avisar('Digite o nome antes de guardar.', 'erro'); return; }
   const chave = chaveGuardado(r);
   const existia = estado.guardados.some((g) => g.chave === chave);
-  await armazenamento.gravar('projetos', chave, { tipo: 'balcao-chaveiro', nome: r.texto.trim(), receita: r, alterado: Date.now() });
+  await armazenamento.gravar('projetos', chave, { tipo: 'balcao-chaveiro', nome: rotuloDe(r), receita: r, alterado: Date.now() });
   await carregarGuardados();
-  avisar(existia ? `"${r.texto.trim()}" atualizado nos guardados.` : `"${r.texto.trim()}" guardado.`, 'ok');
+  avisar(existia ? `"${rotuloDe(r)}" atualizado nos guardados.` : `"${rotuloDe(r)}" guardado.`, 'ok');
 }
 
 async function abrirGuardado(chave) {
   const g = estado.guardados.find((x) => x.chave === chave);
   if (!g) return;
   estado.receita = normalizar(g.receita);
+  estado.modo = g.lote ? 'lote' : 'um';
+  if (g.lote) estado.textoLote = g.lote;
   preencher(estado.receita);
   await pedirPrevia(true);
-  avisar(`"${g.receita.texto}" aberto.`, 'ok', 2500);
+  avisar(`${g.lote ? nomeDoLote(nomesDoLote(g.lote).nomes) : `"${rotuloDe(g.receita)}"`} aberto.`, 'ok', 2500);
 }
 
 async function apagarGuardado(chave) {
@@ -418,7 +759,7 @@ async function apagarGuardado(chave) {
   if (!g) return;
   await armazenamento.apagar('projetos', chave);
   await carregarGuardados();
-  avisar(`"${g.receita.texto}" apagado dos guardados.`, 'ok', 2500);
+  avisar(`${g.lote ? 'Lote' : `"${rotuloDe(g.receita)}"`} apagado dos guardados.`, 'ok', 2500);
 }
 
 // --- início ---------------------------------------------------------------------
@@ -430,14 +771,29 @@ async function iniciar() {
   await carregarFilamentosAms(); // os nomes e cores dos slots 2 e 3 que o Yuri guardou
   montarSlots('slots-base', 'filBase');
   montarSlots('slots-letras', 'filLetras');
+  montarSlots('slots-aro', 'filAro');
+  montarSlots('slots-enfeite', 'filEnfeite');
+  montarSlots('slots-miolo', 'filMiolo');
+  montarSlots('slots-pingente', 'filPingente');
+  montarSlots('slots-miolo-pingente', 'filMioloPingente');
+  montarSlots('slots-corpo-p', 'filCorpo');
+  montarSlots('slots-miolo-p', 'filMioloP');
+  document.querySelectorAll('.formas[data-campo]').forEach(montarFormas);
   const guardada = await armazenamento.ler('preferencias', CHAVE_ULTIMO, null).catch(() => null);
   estado.receita = normalizar(guardada || CHAVEIRO_PADRAO);
+  const lote = await armazenamento.ler('preferencias', CHAVE_LOTE, null).catch(() => null);
+  if (lote && typeof lote.texto === 'string') {
+    estado.modo = lote.modo === 'lote' ? 'lote' : 'um';
+    estado.textoLote = lote.texto;
+  }
   preencher(estado.receita);
 
   const perfil = perfilEmUso(medirCapacidade(), 'auto');
   estado.visualizador = new Visualizador($('area-3d'), perfil);
   telaArvore = criarTelaArvore();
   await telaArvore.iniciar();
+  telaPingentes = criarTelaPingentes({ mostrar: mostrarPingentes, erro: erroPingentes });
+  await telaPingentes.iniciar();
   document.querySelectorAll('input[name="produto"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) trocarProduto(r.value); }));
 
   const form = $('form-chaveiro');
@@ -445,6 +801,7 @@ async function iniciar() {
   form.addEventListener('change', () => { atualizarCampos(); pedirPrevia(); });
   form.addEventListener('submit', (e) => { e.preventDefault(); pedirPrevia(true); });
   $('campo-texto').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.currentTarget.blur(); });
+  $('campo-texto2').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.currentTarget.blur(); });
   $('lista-guardados').addEventListener('click', (e) => {
     const abrir = e.target.closest('[data-chave]');
     const apagar = e.target.closest('[data-apagar]');
@@ -456,11 +813,12 @@ async function iniciar() {
     if (!b || b.disabled) return;
     const acao = b.dataset.acao;
     if (acao === 'exportar') exportar();
+    else if (acao === 'zip') exportarZip();
     else if (acao === 'oficina') abrirNaOficina();
     else if (acao === 'enquadrar') estado.visualizador.enquadrar('iso', { animar: true });
     else if (acao === 'guardar') guardar().catch((erro) => avisar(`Não consegui guardar: ${erro.message}`, 'erro', 0));
     else if (acao === 'padrao') {
-      estado.receita = normalizar({ ...CHAVEIRO_PADRAO, texto: estado.receita.texto, estilo: estado.receita.estilo });
+      estado.receita = normalizar({ ...CHAVEIRO_PADRAO, texto: estado.receita.texto, texto2: estado.receita.texto2, estilo: estado.receita.estilo });
       preencher(estado.receita);
       pedirPrevia(true);
     }
@@ -471,7 +829,8 @@ async function iniciar() {
 
   carregarGuardados().catch((e) => console.warn('Guardados não lidos:', e));
   await carregarBibliotecas();
-  const pedido = location.hash === '#arvore' ? 'arvore' : await armazenamento.ler('preferencias', CHAVE_PRODUTO, 'chaveiro').catch(() => 'chaveiro');
+  desenharIcones();
+  const pedido = location.hash === '#arvore' ? 'arvore' : location.hash === '#pingentes' ? 'pingentes' : await armazenamento.ler('preferencias', CHAVE_PRODUTO, 'chaveiro').catch(() => 'chaveiro');
   await pedirPrevia(true);
   trocarProduto(pedido, { gravar: false });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
