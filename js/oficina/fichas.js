@@ -6,6 +6,7 @@
 import { ESTADO_MAXIMO } from '../base/io/pintura-bambu.js';
 import {
   RESOLUCAO_PADRAO, LIMITE_PADRAO, PROFUNDIDADE_PADRAO, PROFUNDIDADE_MIN, PROFUNDIDADE_MAX, BORDA_MAX,
+  MAXIMO_FILAMENTOS_PADRAO,
 } from './padroes.js';
 
 const umaCasa = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
@@ -147,5 +148,43 @@ export const FICHAS = {
       return `Alisar a superfície${onde} (${duasCasas(Number(p.limite ?? LIMITE_PADRAO))} mm)`;
     },
     carregar: () => import('./ops/alisar.js').then((m) => m.alisar),
+  },
+  simplificar: {
+    tipo: 'simplificar',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo(p = {}) {
+      const n = Array.isArray(p.objetos) ? p.objetos.length : 0;
+      const onde = n === 1 && p.nome ? ` ${p.nome}` : n > 1 ? ` ${n} peças` : '';
+      const alvo = Number(p.alvo) || 0;
+      const quanto = alvo >= 1e6 ? `${umaCasa(alvo / 1e6)} ${alvo >= 2e6 ? 'milhões' : 'milhão'} de` : `${Math.round(alvo / 1000).toLocaleString('pt-BR')} mil`;
+      return `Simplificar${onde} para ${quanto} triângulos`;
+    },
+    carregar: () => import('./ops/simplificar.js').then((m) => m.simplificar),
+  },
+  'cores-filamentos': {
+    tipo: 'cores-filamentos',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: false,
+    rotulo(p = {}) {
+      const max = Number(p.maximo) || MAXIMO_FILAMENTOS_PADRAO;
+      const cores = Number(p.cores) || 0;
+      const porPeca = cores ? `${cores} por peça, ` : '';
+      return `Cores do modelo para filamentos (${porPeca}até ${max})`;
+    },
+    carregar: () => import('./ops/cores-filamentos.js').then((m) => m.coresFilamentos),
+  },
+  'tampar-aberturas': {
+    tipo: 'tampar-aberturas',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo(p = {}) {
+      const n = Array.isArray(p.fora) ? p.fora.length : 0;
+      return n ? `Tampar as aberturas (menos ${n})` : 'Tampar as aberturas';
+    },
+    carregar: () => import('./ops/tampar-aberturas.js').then((m) => m.tamparAberturas),
   },
 };

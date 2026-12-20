@@ -198,6 +198,21 @@ export function abrirSecaoConsertar() {
   if (sec) sec.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 
+/**
+ * Leva a um bloco da seção Consertar (atalho do painel de propriedades): fecha a gaveta
+ * da direita no tablet/celular, abre a das ferramentas e rola até o bloco, que pisca.
+ */
+export function irParaBloco(qual) {
+  const id = { simplificar: 'conserto-simplificar', 'cores-filamentos': 'conserto-cores', aberturas: 'conserto-aberturas' }[qual];
+  if (modoGaveta() && !$('painel-ferramentas').classList.contains('aberto')) paineis.abrir('painel-ferramentas');
+  const el = id && document.getElementById(id);
+  if (!el) { abrirSecaoConsertar(); return; }
+  el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  el.classList.remove('piscar');
+  void el.offsetWidth;
+  el.classList.add('piscar');
+}
+
 /** Confere a malha agora (no worker; a malha vai e volta sem cópia). */
 export async function conferirMalhaAgora() {
   const m = estado.malha;

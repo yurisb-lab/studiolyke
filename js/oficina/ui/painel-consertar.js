@@ -4,6 +4,9 @@
 import { frasesDoResumo } from '../nucleo/frases-conserto.js';
 import { icone } from '../../base/ui/icones.js';
 import { FINO, ALERTA, MAXIMO_MAPA, gradienteDaLegenda } from '../nucleo/cores-espessura.js';
+import {
+  ALVOS_SIMPLIFICAR, DESVIO_SIMPLIFICAR_MIN, DESVIO_SIMPLIFICAR_MAX, CORES_POR_PECA_MAX, MAXIMO_FILAMENTOS, MANCHAS_MAX,
+} from '../padroes.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
@@ -113,7 +116,10 @@ export function renderizarConsertar(el, s) {
       </button>
       ${htmlMapa(c, dis)}
       ${htmlForte(c, dis, s)}
-      ${htmlAlisar(c, dis, s)}`;
+      ${htmlAlisar(c, dis, s)}
+      ${htmlSimplificar(c, dis, s)}
+      ${htmlCores(c, dis, s)}
+      ${htmlTampar(c, dis, s)}`;
     return;
   }
   const lista = itensDoDiagnostico(c.diag);
@@ -128,7 +134,10 @@ export function renderizarConsertar(el, s) {
       <button type="button" class="ferramenta" data-conserto="conferir" id="conserto-conferir"${dis}><span>Conferir de novo</span></button>
       ${htmlMapa(c, dis)}
       ${htmlForte(c, dis, s)}
-      ${htmlAlisar(c, dis, s)}`;
+      ${htmlAlisar(c, dis, s)}
+      ${htmlSimplificar(c, dis, s)}
+      ${htmlCores(c, dis, s)}
+      ${htmlTampar(c, dis, s)}`;
     return;
   }
   const algum = consertaveis.some((i) => c.itens[i.chave] !== false);
@@ -143,7 +152,10 @@ export function renderizarConsertar(el, s) {
     <button type="button" class="ferramenta" data-conserto="conferir" id="conserto-conferir"${dis}><span>Conferir de novo</span></button>
     ${htmlMapa(c, dis)}
     ${htmlForte(c, dis, s)}
-      ${htmlAlisar(c, dis, s)}`;
+      ${htmlAlisar(c, dis, s)}
+      ${htmlSimplificar(c, dis, s)}
+      ${htmlCores(c, dis, s)}
+      ${htmlTampar(c, dis, s)}`;
 }
 
 /** Jeitos do conserto forte (valor da receita -> texto). */
@@ -191,6 +203,93 @@ function htmlAlisar(c, dis, s) {
       <label class="campo-check"><input type="checkbox" data-alisar-campo="selecao" id="alisar-selecao"${a.selecao && temSel ? ' checked' : ''}${temSel ? '' : ' disabled'}${dis}> Só na seleção${temSel ? '' : ' (selecione antes)'}</label>
       <button type="button" class="ferramenta" data-conserto="previa-alisar" id="alisar-previa"${dis}>
         ${icone('alisar')}<span>Prévia do alisar</span>
+      </button>
+    </div>`;
+}
+
+/** Quantos triângulos, em palavras ("1,5 milhão", "500 mil"). */
+export function textoTriangulos(n) {
+  if (n >= 1e6) return `${(n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${n >= 2e6 ? 'milhões' : 'milhão'}`;
+  if (n >= 1e4) return `${Math.round(n / 1000).toLocaleString('pt-BR')} mil`;
+  return Math.round(n).toLocaleString('pt-BR');
+}
+
+/** O "deixar com" sugerido: perto de 1 milhão nos modelos enormes, metade nos outros. */
+export function alvoSugerido(total) {
+  const opcoes = ALVOS_SIMPLIFICAR.filter((a) => a < total);
+  if (!opcoes.length) return 0;
+  if (total > 2_000_000) return opcoes.find((a) => a <= 1_000_000) || opcoes[opcoes.length - 1];
+  return opcoes.find((a) => a <= total / 2) || opcoes[opcoes.length - 1];
+}
+
+/**
+ * Simplificar a qualquer hora (2.9a). s.simplificar = { total (triângulos das peças da
+ * vez), escolhidas (quantas peças escolhidas), nome (da escolha) }.
+ */
+function htmlSimplificar(c, dis, s) {
+  const x = c.simplificar;
+  const info = s.simplificar || { total: 0, escolhidas: 0 };
+  const total = info.total;
+  const opcoes = ALVOS_SIMPLIFICAR.filter((a) => a < total);
+  const alvo = opcoes.includes(x.alvo) ? x.alvo : alvoSugerido(total);
+  const op = opcoes.map((a) => `<option value="${a}"${a === alvo ? ' selected' : ''}>${textoTriangulos(a)}</option>`).join('');
+  const temEscolha = info.escolhidas > 0;
+  const so = x.so && temEscolha;
+  return `<div class="bloco-forte" id="conserto-simplificar">
+      <h4>Simplificar</h4>
+      <p class="dica">Tira triângulos sem mudar a forma (o modelo fica leve para o app e o Bambu Studio). As cores e a pintura vão junto; a linha entre as cores fica no lugar.</p>
+      <p class="dica" id="simplificar-agora" data-total="${total}">${so ? esc(info.nome || 'As peças escolhidas') : 'O modelo'} tem <strong>${textoTriangulos(total)}</strong> triângulos.</p>
+      ${opcoes.length ? `<label>Deixar com <select data-simplificar-campo="alvo" id="simplificar-alvo"${dis}>${op}</select> triângulos</label>
+      <label title="Nenhum ponto da superfície sai mais que isso do lugar. Maior = tira mais triângulos.">Pode mudar até <input type="number" inputmode="decimal" min="${DESVIO_SIMPLIFICAR_MIN}" max="${DESVIO_SIMPLIFICAR_MAX}" step="0.01" value="${x.desvio}" data-simplificar-campo="desvio" id="simplificar-desvio"${dis}> mm</label>
+      <label class="campo-check"><input type="checkbox" data-simplificar-campo="so" id="simplificar-so"${so ? ' checked' : ''}${temEscolha ? '' : ' disabled'}${dis}> Só as peças escolhidas${temEscolha ? ` (${info.escolhidas})` : ' (escolha no modo Peças)'}</label>
+      <button type="button" class="ferramenta" data-conserto="previa-simplificar" id="simplificar-previa"${dis}>
+        ${icone('blocos')}<span>Prévia do simplificar</span>
+      </button>` : '<p class="dica">Já está leve: nada a simplificar.</p>'}
+    </div>`;
+}
+
+/**
+ * Cores do modelo para filamentos (2.9b), só em modelos com cor própria (textura, cor
+ * por ponto). s.cores = { temCor, pecas: [{ io, nome }] }.
+ */
+function htmlCores(c, dis, s) {
+  const info = s.cores;
+  if (!info || !info.temCor) return '';
+  const x = c.cores;
+  const opcoesCores = (valor, comIgual) => {
+    const lista = [...(comIgual ? [['', 'Igual às outras']] : []), ['0', 'Automático']];
+    for (let n = 1; n <= CORES_POR_PECA_MAX; n++) lista.push([String(n), `${n} ${n === 1 ? 'cor' : 'cores'}`]);
+    return lista.map(([v, t]) => `<option value="${v}"${v === String(valor) ? ' selected' : ''}>${t}</option>`).join('');
+  };
+  const maximos = [];
+  for (let n = 1; n <= MAXIMO_FILAMENTOS; n++) maximos.push(`<option value="${n}"${n === x.maximo ? ' selected' : ''}>${n}${n === 4 ? ' (o AMS)' : ''}</option>`);
+  const pecas = info.pecas.length > 1
+    ? `<details class="cores-por-peca" id="cores-por-peca"${Object.keys(x.porPeca).length ? ' open' : ''}><summary>Ajustar peça por peça</summary>
+        <ul class="lista-simples">${info.pecas.map((p) => `<li><label>${esc(p.nome)} <select data-cores-peca="${p.io}"${dis}>${opcoesCores(p.io in x.porPeca ? x.porPeca[p.io] : '', true)}</select></label></li>`).join('')}</ul>
+      </details>`
+    : '';
+  return `<div class="bloco-forte" id="conserto-cores">
+      <h4>Cores do modelo para filamentos</h4>
+      <p class="dica">A cor do modelo (textura) vira pintura do Bambu: cada peça fica com poucas cores, e as cores parecidas de peças diferentes viram um filamento só.</p>
+      <label>Cores por peça <select data-cores-campo="cores" id="cores-por-peca-todas"${dis}>${opcoesCores(x.cores, false)}</select></label>
+      <label title="Somando todas as peças. Acima de 4, o Bambu Studio pede troca de carretel no meio da impressão.">No máximo <select data-cores-campo="maximo" id="cores-maximo"${dis}>${maximos.join('')}</select> no total</label>
+      <label title="Pintinhas de outra cor menores que isso ficam com a cor de quem está em volta.">Limpar manchinhas menores que <input type="number" inputmode="decimal" min="0" max="${MANCHAS_MAX}" step="0.5" value="${x.manchas}" data-cores-campo="manchas" id="cores-manchas"${dis}> mm²</label>
+      <label class="campo-check"><input type="checkbox" data-cores-campo="aberturas" id="cores-aberturas"${x.aberturas ? ' checked' : ''}${dis}> Pintar a parte de dentro das aberturas (pescoço, mangas, cintura) com a cor da borda</label>
+      ${pecas}
+      <button type="button" class="ferramenta" data-conserto="previa-cores" id="cores-previa"${dis}>
+        ${icone('pincel')}<span>Prévia das cores</span>
+      </button>
+    </div>`;
+}
+
+/** Tampar as aberturas (2.9c): a parte de dentro do pescoço, mangas, cintura vira tampa. */
+function htmlTampar(c, dis, s) {
+  if (!s.temModelo) return '';
+  return `<div class="bloco-forte" id="conserto-aberturas">
+      <h4>Tampar as aberturas</h4>
+      <p class="dica">Nos modelos em peças (Tripo e parecidos), onde uma peça encaixa na outra fica uma bacia (pescoço, mangas, cintura). Aqui a bacia vira uma tampa na cor da borda: a peça fica maciça e sem as cores sujas de dentro.</p>
+      <button type="button" class="ferramenta" data-conserto="previa-aberturas" id="aberturas-previa"${dis}>
+        ${icone('consertar')}<span>Prévia das aberturas tampadas</span>
       </button>
     </div>`;
 }
@@ -298,6 +397,13 @@ function htmlPreviaOperacao(c, dis) {
     if (!feito.length) feito.push('Nada a fundir: cada objeto já é uma parte só');
   } else if (tipo === 'alisar') {
     feito.push(r.frase ? r.frase.replace(/\.$/, '') : 'Superfície alisada');
+  } else if (tipo === 'simplificar') {
+    feito.push(r.frase ? r.frase.replace(/\.$/, '') : 'Modelo simplificado');
+    if ((r.pecas || []).length > 1) feito.push(r.pecas.map((p) => `"${p.nome}": ${fmt(p.antes, 0)} → ${fmt(p.depois, 0)}`).join(', '));
+  } else if (tipo === 'cores-filamentos') {
+    feito.push(r.frase ? r.frase.replace(/\.$/, '') : 'Cores transformadas em filamentos');
+  } else if (tipo === 'tampar-aberturas') {
+    feito.push(r.frase ? r.frase.replace(/\.$/, '') : 'Aberturas tampadas');
   }
   const seg = (v, t) => `<button type="button" class="segmento${c.vendo === v ? ' ativo' : ''}" data-conserto-vendo="${v}" aria-pressed="${c.vendo === v}">${t}</button>`;
   const avisos = (r.avisos || []).map((a) => `<li>${esc(a)}</li>`).join('');
@@ -310,11 +416,30 @@ function htmlPreviaOperacao(c, dis) {
     <div class="segmentos" role="group" aria-label="Antes ou depois" id="conserto-vendo">${seg('antes', 'Antes')}${seg('depois', 'Depois')}</div>
     <p class="dica" id="conserto-feito" data-tipo="${tipo}">${esc(feito.join('; '))}.</p>
     ${legenda}
+    ${tipo === 'cores-filamentos' ? htmlResultadoCores(r, dis) : ''}
+    ${tipo === 'tampar-aberturas' ? htmlListaAberturas(r.aberturas || [], dis) : ''}
     ${avisos ? `<ul class="avisos-corte" id="conserto-avisos">${avisos}</ul>` : ''}
     <div class="linha-botoes">
       <button type="button" class="ferramenta principal" data-conserto="aplicar" id="conserto-aplicar"${dis}><span>Aplicar</span></button>
       <button type="button" class="ferramenta" data-conserto="cancelar" id="conserto-cancelar"${dis}><span>Cancelar</span></button>
     </div>`;
+}
+
+/** Prévia das cores (2.9b): os filamentos, as peças e as aberturas (com caixinha). */
+function htmlResultadoCores(r, dis) {
+  const cores = (r.cores || []).map((c) => `<li><span class="bolinha" style="background:${esc(c.cor)}" aria-hidden="true"></span><span>${c.filamento}</span><span>${esc(c.cor)}</span><span class="num">${c.fracao < 0.01 ? '< 1' : Math.round(c.fracao * 100)} %</span></li>`).join('');
+  const pecas = (r.pecas || []).map((p) => `<li>${esc(p.nome)}: ${p.cores} ${p.cores === 1 ? 'cor' : 'cores'} (corpo no ${p.filamento})</li>`).join('');
+  return `<ul class="lista-cores-pintura" id="cores-resultado" data-cores="${(r.cores || []).length}">${cores}</ul>
+    ${pecas ? `<details><summary>Cores de cada peça</summary><ul class="lista-simples">${pecas}</ul></details>` : ''}
+    ${htmlListaAberturas(r.aberturas || [], dis)}`;
+}
+
+/** As aberturas achadas, com caixinha (desmarcar refaz a prévia sem ela). */
+function htmlListaAberturas(ab, dis) {
+  if (!ab.length) return '';
+  const nota = (a) => (a.fora || a.tampada !== false ? '' : ' <small>(ficou como estava)</small>');
+  return `<p class="dica">Aberturas achadas (desmarque o que não for abertura, como uma boca aberta):</p>
+      <ul class="lista-simples" id="lista-aberturas" data-aberturas="${ab.length}">${ab.map((a) => `<li><label class="campo-check"><input type="checkbox" data-abertura="${a.numero}"${a.fora ? '' : ' checked'}${dis}> ${a.numero + 1}. ${esc(a.nome)} · ${fmt(a.area, 0)} mm²${a.tampada === undefined ? '' : nota(a)}</label></li>`).join('')}</ul>`;
 }
 
 /** O aviso sobre a peça, ao abrir: resumo simples e os botões. */
@@ -325,7 +450,9 @@ export function renderizarAvisoMalha(el, s) {
     const seg = (v, t) => `<button type="button" class="segmento${c.vendo === v ? ' ativo' : ''}" data-conserto-vendo="${v}" aria-pressed="${c.vendo === v}">${t}</button>`;
     el.hidden = false;
     el.className = 'aviso-malha previa';
-    el.innerHTML = `<p><strong>Prévia do conserto.</strong> Nada mudou ainda.</p>
+    const nomes = { simplificar: 'do simplificar', 'cores-filamentos': 'das cores', 'tampar-aberturas': 'das aberturas tampadas', alisar: 'do alisar' };
+    const qual = (c.previa.receita && nomes[c.previa.receita.tipo]) || 'do conserto';
+    el.innerHTML = `<p><strong>Prévia ${qual}.</strong> Nada mudou ainda.</p>
       <div class="linha-botoes">
         <div class="segmentos" role="group" aria-label="Antes ou depois">${seg('antes', 'Antes')}${seg('depois', 'Depois')}</div>
         <button type="button" class="botao principal" data-conserto="aplicar"${s.ocupado ? ' disabled' : ''}>Aplicar</button>

@@ -1,5 +1,34 @@
 # Mudanças
 
+## v0.1.37 — Etapa 2.9c: tampar as aberturas (20/12/2026)
+
+- Na seção **Consertar**, bloco novo **Tampar as aberturas**: nos modelos em peças (Tripo e parecidos), a bacia que fica onde uma peça encaixa na outra (pescoço, mangas, cintura) vira uma **tampa**. A peça fica maciça e sem as cores sujas de dentro.
+- A tampa fecha a bacia na quina da borda, sai **na cor da borda** (filamento, pintura do Bambu ou cor do modelo) e a peça **continua fechada**, pronta para imprimir.
+- **Prévia** Antes | Depois com a lista das aberturas achadas, com caixinha: desmarque o que não for abertura (a boca aberta do Patrick, por exemplo) e a prévia refaz sem ela. A mesma lista vale para as cores (2.9b). **Aplicar** e Ctrl+Z; entra no histórico ("Tampar as aberturas").
+- Quando uma tampa não dá certo sem atravessar a própria peça, aquela abertura fica como estava e o app avisa qual e por quê.
+- No Tripo de referência: o pescoço da camisa e as duas pernas do short são tampados em uns 5 segundos; a boca do Patrick fica de fora sozinha (a tampa atravessaria o rosto).
+- Por dentro: `js/oficina/ops/tampar-aberturas.js` (tira a bacia, acha a volta da borda, tampa plana ou curva conforme a borda, confere que não cruza nada e, se cruzar, aumenta a área tirada e tenta de novo). Testes novos em `tampar-aberturas.test.mjs` (Tripo de referência e um pote com bacia) e no navegador (prévia, aplicar e desfazer, no PC de 4 GB e no S23 Ultra).
+
+## v0.1.36 — Etapa 2.9b: cores do modelo para filamentos (20/12/2026)
+
+- Modelos com **cor própria** (textura ou cor por ponto: Tripo, Meshy, GLB, OBJ, PLY) agora viram **filamentos** de verdade (pintura do Bambu). Na seção **Consertar**, bloco **Cores do modelo para filamentos**; nas propriedades, a seção "Cor do modelo" ganhou o botão **Transformar em filamentos**, que leva até ele.
+- **Cores por peça:** automático (o app vê quantas cores cada peça tem de verdade) ou de 1 a 6. Em **Ajustar peça por peça** dá para escolher diferente em cada peça.
+- **No máximo:** o total de filamentos somando todas as peças (8; de 1 a 16). Cores parecidas de peças diferentes viram um filamento só. Acima de 4, o app avisa que o Bambu Studio vai pedir troca de carretel.
+- **Limpar manchinhas** menores que 3 mm²: pintinhas de outra cor ficam com a cor de quem está em volta.
+- **A parte de dentro das aberturas** (pescoço, mangas, cintura, onde uma peça encaixa na outra) fica com a **cor da borda**, em vez das cores escuras e manchadas que o gerador inventa ali. A prévia lista as aberturas achadas, com caixinha: desmarque o que não for abertura (uma boca aberta, por exemplo) e a prévia refaz sem ela.
+- **Prévia** Antes | Depois com os filamentos (cor e %), **Aplicar** e Ctrl+Z. Entra no histórico ("Cores do modelo para filamentos (até 8)"). A cor do modelo fica guardada.
+- Por dentro: `js/oficina/nucleo/aberturas.js` (as aberturas, pelas quinas) e `js/oficina/ops/cores-filamentos.js`. Testes novos em `cores-filamentos.test.mjs` (com o Tripo de referência, com textura simulada) e no navegador (atalho, prévia, aplicar e desfazer, no PC de 4 GB e no S23 Ultra).
+
+## v0.1.35 — Etapa 2.9a: simplificar a qualquer hora (20/12/2026)
+
+- **Simplificar** virou um bloco da seção **Consertar**, que funciona a qualquer hora (antes só aparecia ao abrir, e só se o app achasse o modelo grande demais para o aparelho). Nas **propriedades**, ao lado do número de triângulos, o atalho **simplificar** leva até ele.
+- Escolha **deixar com** quantos triângulos (de 3 milhões a 20 mil; o app sugere perto de 1 milhão nos modelos enormes) e **pode mudar até** (0,05 mm: nenhum ponto da superfície sai mais que isso do lugar). Marque **só as peças escolhidas** para simplificar só elas.
+- **Prévia** Antes | Depois, **Aplicar** e Ctrl+Z, como no conserto. Entra no histórico ("Simplificar para 1 milhão de triângulos").
+- A pintura do Bambu fica: cada cor é simplificada sozinha, com a linha entre as cores travada; a cor do modelo (textura) vai junto. Objetos, partes, filamentos e placas continuam os mesmos.
+- A malha continua fechada: pontos repetidos (comuns no Tripo) ficam no lugar, e se ainda sobrar uma fresta o conserto leve fecha sozinho.
+- No modelo grande do Tripo de referência: 2,1 milhões → 500 mil triângulos em uns 3 segundos, fechado e com a mesma área de cada cor.
+- Por dentro: `js/oficina/ops/simplificar.js`. Testes novos em `simplificar-modelo.test.mjs` e no navegador (atalho, prévia, aplicar e desfazer, no PC de 4 GB e no S23 Ultra).
+
 ## Balcão v0.0.9 — Etapa 4.3c: segunda linha, formato da base e borda colorida (20/12/2026)
 
 - **Segunda linha** embaixo do nome (data, sobrenome, "Madrinha"…), menor e centrada. O tamanho dela fica nos ajustes finos (60% da altura das letras, de 30 a 100%).

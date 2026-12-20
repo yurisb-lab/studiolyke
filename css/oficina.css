@@ -1160,7 +1160,21 @@ h3 {
 .aviso-espessura.fino { background: color-mix(in srgb, #d7191c 16%, transparent); color: var(--perigo-texto); }
 .aviso-espessura.alerta { background: color-mix(in srgb, #fdd835 18%, transparent); color: var(--atencao-texto); }
 .aviso-espessura.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok-texto); }
+/* atalho do painel de propriedades: o bloco pisca ao chegar */
+.bloco-forte.piscar { animation: piscar-bloco 1.4s ease-out; border-radius: var(--raio); }
+@keyframes piscar-bloco { 0%, 30% { background: color-mix(in srgb, var(--destaque) 18%, transparent); } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .bloco-forte.piscar { animation: none; } }
+#info-triangulos .botao-ver { margin-left: 6px; }
+/* cores do modelo para filamentos (2.9b) */
+.lista-simples { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.lista-simples label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lista-simples .campo-check { justify-content: flex-start; min-height: 32px; }
+.cores-por-peca summary, #conteudo-consertar details > summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; color: var(--texto); }
+.bloco-forte select { max-width: 60%; }
+#info-cor-suave + .botao-ver, #ir-cores-filamentos { justify-self: start; }
 @media (pointer: coarse) {
+  #info-triangulos .botao-ver { min-height: var(--toque); }
+  .lista-simples .campo-check, .cores-por-peca summary, #conteudo-consertar details > summary { min-height: var(--toque); }
   .opcoes-item input, .opcoes-item select, .grupos-partes .campo-check { min-height: var(--toque); }
   .bloco-forte input[type="number"], .bloco-forte select, .bloco-forte .campo-check, .bloco-forte input[type="range"] { min-height: var(--toque); }
 }

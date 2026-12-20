@@ -104,6 +104,9 @@ export async function abrirArquivo(arquivo) {
   estado.pecas.escolhidas = [];
   estado.pecas.copiadas = null;
   estado.editando = null;
+  // as escolhas das cores (2.9b) são deste modelo: peças e aberturas pelo número
+  estado.conserto.cores.porPeca = {};
+  estado.conserto.cores.fora = [];
   if (r.projeto) {
     // projeto .lyke: o worker já refez as receitas
     const modelo = r.modelo;

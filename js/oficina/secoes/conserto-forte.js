@@ -4,7 +4,9 @@ import { transferiveis } from '../../base/malha.js';
 import * as sel from '../nucleo/selecao.js';
 import { executar } from '../tarefas.js';
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
-import { renderizarConsertar, renderizarAvisoMalha } from '../ui/painel-consertar.js';
+import { renderizarConsertar, renderizarAvisoMalha, alvoSugerido } from '../ui/painel-consertar.js';
+import { ALVOS_SIMPLIFICAR, DESVIO_SIMPLIFICAR_MIN, DESVIO_SIMPLIFICAR_MAX, MANCHAS_MAX, MAXIMO_FILAMENTOS, CORES_POR_PECA_MAX } from '../padroes.js';
+import { escolhaValida, nomeDaEscolha } from './pecas.js';
 import { estimarFundir } from '../nucleo/estimativa-voxels.js';
 import { LIMITE_MIN as LIMITE_ALISAR_MIN, LIMITE_MAX as LIMITE_ALISAR_MAX, RESOLUCAO_MIN, RESOLUCAO_MAX } from '../padroes.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
@@ -100,6 +102,65 @@ export function previaAlisar() {
   return previaOperacao({ tipo: 'alisar', params, texto: 'Alisando (prévia)…' });
 }
 
+/** Peças do simplificar (2.9a): as escolhidas (com "Só as peças escolhidas") ou todas. */
+function pecasDoSimplificar() {
+  const m = estado.malha;
+  if (!m) return { objetos: [], total: 0, escolhidas: 0, nome: '' };
+  const escolhidas = escolhaValida();
+  const so = estado.conserto.simplificar.so && escolhidas.length > 0;
+  const objetos = so ? escolhidas.slice() : [];
+  const total = so ? objetos.reduce((s, io) => s + m.objetos[io].numTriangulos, 0) : m.indices.length / 3;
+  return { objetos, total, escolhidas: escolhidas.length, nome: escolhidas.length ? nomeDaEscolha(escolhidas) : '' };
+}
+
+/** Prévia do simplificar (2.9a), com os valores da seção Consertar. */
+export function previaSimplificar() {
+  const x = estado.conserto.simplificar;
+  const pc = pecasDoSimplificar();
+  const opcoes = ALVOS_SIMPLIFICAR.filter((a) => a < pc.total);
+  const alvo = opcoes.includes(x.alvo) ? x.alvo : alvoSugerido(pc.total);
+  if (!alvo) { avisar('Já está leve: nada a simplificar.', 'info'); return null; }
+  const params = { alvo, desvio: x.desvio };
+  if (pc.objetos.length) {
+    params.objetos = pc.objetos;
+    if (pc.objetos.length === 1) params.nome = estado.malha.objetos[pc.objetos[0]].nome;
+  }
+  return previaOperacao({ tipo: 'simplificar', params, texto: 'Simplificando (prévia)…' });
+}
+
+/** Peças para a lista "Ajustar peça por peça" das cores (2.9b). */
+function dadosDasCores() {
+  const m = estado.malha;
+  if (!m || !m.corSuave) return { temCor: false, pecas: [] };
+  const pecas = [];
+  m.objetos.forEach((o, io) => {
+    if (o.partes.some((p) => !p.subtipo || p.subtipo === 'normal_part')) pecas.push({ io, nome: o.nome || `Peça ${io + 1}` });
+  });
+  return { temCor: true, pecas };
+}
+
+/** Receita das cores do modelo para filamentos (2.9b), com os valores da seção Consertar. */
+function paramsDasCoresDaTela() {
+  const x = estado.conserto.cores;
+  const params = { cores: x.cores, maximo: x.maximo, manchas: x.manchas, aberturas: x.aberturas };
+  if (Object.keys(x.porPeca).length) params.porPeca = { ...x.porPeca };
+  if (x.aberturas && x.fora.length) params.fora = x.fora.slice();
+  return params;
+}
+
+/** Prévia das cores do modelo para filamentos (2.9b). */
+export function previaCores() {
+  if (!estado.malha || !estado.malha.corSuave) { avisar('Este modelo não tem cor própria para transformar em filamentos.', 'info'); return null; }
+  return previaOperacao({ tipo: 'cores-filamentos', params: paramsDasCoresDaTela(), texto: 'Separando as cores (prévia)…' });
+}
+
+/** Prévia de tampar as aberturas (2.9c); as desmarcadas (nas cores ou aqui) ficam. */
+export function previaTampar() {
+  if (!estado.malha) return null;
+  const fora = estado.conserto.cores.fora;
+  return previaOperacao({ tipo: 'tampar-aberturas', params: fora.length ? { fora: fora.slice() } : {}, texto: 'Tampando as aberturas (prévia)…' });
+}
+
 export function previaForte() {
   const p = paramsDoForte();
   return previaOperacao({ tipo: 'fundir', params: p, texto: p.modo === 'voxels' ? 'Refazendo a malha (prévia)…' : 'Fundindo (prévia)…' });
@@ -112,6 +173,8 @@ export async function aplicarOperacaoDaPrevia() {
   const texto = receita.texto.replace(' (prévia)', '');
   const r = await executarPesada(receita.tipo, receita.params, texto);
   if (!r) return null;
+  // depois de tampar, as aberturas que sobraram ganham números novos
+  if (receita.tipo === 'tampar-aberturas' && !r.erro) estado.conserto.cores.fora = [];
   if (r.erro) {
     avisar(`Não deu: ${r.erro}`, 'erro', 10000);
     return r;
@@ -129,6 +192,8 @@ export function renderizarPainelConsertar() {
     grande: !!estado.malha && estado.malha.indices.length / 3 > limiteConferir(),
     estimativa: estimativaDoForte(),
     temSelecao: temSelecaoParaAlisar(),
+    simplificar: pecasDoSimplificar(),
+    cores: dadosDasCores(),
   };
   renderizarConsertar($('conteudo-consertar'), dados);
   renderizarAvisoMalha($('aviso-malha'), dados);
@@ -149,6 +214,9 @@ export function ligarConsertar() {
       case 'mapa': return alternarMapaDeEspessura();
       case 'previa-forte': return previaForte();
       case 'previa-alisar': return previaAlisar();
+      case 'previa-simplificar': return previaSimplificar();
+      case 'previa-cores': return previaCores();
+      case 'previa-aberturas': return previaTampar();
       case 'ver-tudo':
         estado.conserto.marcas = true;
         estado.conserto.ver = null;
@@ -195,6 +263,37 @@ export function ligarConsertar() {
       if (v >= RESOLUCAO_MIN && v <= RESOLUCAO_MAX) c.forte.resolucao = Math.round(v * 100) / 100;
       else avisar('A resolução vai de 0,1 a 0,3 mm.', 'aviso');
       renderizarPainelConsertar();
+    } else if (x.dataset.simplificarCampo) {
+      const z = c.simplificar, campo = x.dataset.simplificarCampo;
+      const v = Number(String(x.value).replace(',', '.'));
+      if (campo === 'so') z.so = x.checked;
+      else if (campo === 'alvo' && v > 0) z.alvo = v;
+      else if (campo === 'desvio' && v >= DESVIO_SIMPLIFICAR_MIN && v <= DESVIO_SIMPLIFICAR_MAX) z.desvio = Math.round(v * 1000) / 1000;
+      else if (campo === 'desvio') avisar('O "pode mudar até" vai de 0,005 a 1 mm.', 'aviso');
+      renderizarPainelConsertar();
+    } else if (x.dataset.coresCampo) {
+      const z = c.cores, campo = x.dataset.coresCampo;
+      const v = Number(String(x.value).replace(',', '.'));
+      if (campo === 'aberturas') z.aberturas = x.checked;
+      else if (campo === 'cores' && v >= 0 && v <= CORES_POR_PECA_MAX) z.cores = Math.round(v);
+      else if (campo === 'maximo' && v >= 1 && v <= MAXIMO_FILAMENTOS) z.maximo = Math.round(v);
+      else if (campo === 'manchas' && v >= 0 && v <= MANCHAS_MAX) z.manchas = Math.round(v * 10) / 10;
+      else if (campo === 'manchas') avisar(`As manchinhas vão de 0 a ${MANCHAS_MAX} mm².`, 'aviso');
+      renderizarPainelConsertar();
+    } else if (x.dataset.coresPeca !== undefined) {
+      const io = Number(x.dataset.coresPeca);
+      if (x.value === '') delete c.cores.porPeca[io];
+      else c.cores.porPeca[io] = Math.round(Number(x.value)) || 0;
+      renderizarPainelConsertar();
+    } else if (x.dataset.abertura !== undefined) {
+      // na prévia (cores ou tampar): desmarcar uma abertura refaz a prévia sem ela.
+      // A lista vale para as duas (a numeração das aberturas é a mesma).
+      const n = Number(x.dataset.abertura);
+      const z = c.cores;
+      z.fora = x.checked ? z.fora.filter((i) => i !== n) : [...new Set([...z.fora, n])].sort((a, b) => a - b);
+      const tipo = c.previa && c.previa.receita && c.previa.receita.tipo;
+      if (tipo === 'cores-filamentos') previaCores();
+      else if (tipo === 'tampar-aberturas') previaTampar();
     } else if (x.dataset.forteCampo === 'cores') {
       c.forte.cores = x.checked;
     } else if (x.dataset.alisarCampo) {
