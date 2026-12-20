@@ -45,7 +45,7 @@
           <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path class="faixa" d="M5 17.5l22-6" stroke-width="2.4" stroke-linecap="round"/></svg>
         </span>
         <span class="nome-app"><strong>Balcão</strong> <span class="sub">L.Y.K.E 3D</span></span>
-        <span class="versao" data-versao id="versao">v0.0.6</span>
+        <span class="versao" data-versao id="versao">v0.0.7</span>
       </div>
       <div class="topo-direita fora-celular">
         <button type="button" class="botao" data-acao="oficina" disabled><svg aria-hidden="true"><use href="#i-oficina"/></svg>Abrir na Oficina</button>
@@ -77,8 +77,19 @@
       </div>
       <form id="form-chaveiro" autocomplete="off" novalidate>
         <section>
-          <h2><label for="campo-texto">Nome</label></h2>
-          <input type="text" id="campo-texto" name="texto" class="campo-nome" maxlength="40" value="Ana" enterkeyhint="done" spellcheck="false">
+          <h2 id="titulo-nome"><label for="campo-texto" id="rotulo-nome">Nome</label></h2>
+          <div class="segmentos" role="radiogroup" aria-label="Quantos nomes">
+            <label class="segmento"><input type="radio" name="quantos" value="um" checked><span>Um nome</span></label>
+            <label class="segmento"><input type="radio" name="quantos" value="lote"><span>Lote de nomes</span></label>
+          </div>
+          <div id="linha-um">
+            <input type="text" id="campo-texto" name="texto" class="campo-nome" maxlength="40" value="Ana" enterkeyhint="done" spellcheck="false" aria-labelledby="rotulo-nome">
+          </div>
+          <div id="linha-lote" hidden>
+            <textarea id="campo-lote" name="lote" class="campo-palavras" rows="7" spellcheck="false" autocapitalize="words" aria-label="Lista de nomes, um por linha"></textarea>
+            <p class="dica" id="dica-lote">Um nome por linha (até 60). Pode colar a lista do WhatsApp.</p>
+            <button type="button" class="botao" data-acao="zip" disabled><svg aria-hidden="true"><use href="#i-exportar"/></svg><span>Um arquivo por nome (ZIP)</span></button>
+          </div>
         </section>
 
         <section>
@@ -144,7 +155,7 @@
           <ul class="lista-guardados" id="lista-guardados"></ul>
           <p class="dica" id="sem-guardados">Guarde os pedidos que se repetem: depois é só tocar no nome para abrir igual.</p>
         </section>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.6</span> · fontes livres (OFL e Apache 2.0)</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.7</span> · fontes livres (OFL e Apache 2.0)</p>
       </form>
 
       <form id="form-arvore" autocomplete="off" novalidate hidden>
@@ -195,7 +206,7 @@
         </details>
 
         <ul class="avisos-chaveiro" id="avisos-arvore" hidden></ul>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.6</span> · árvore de palavras</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.7</span> · árvore de palavras</p>
       </form>
     </aside>
 

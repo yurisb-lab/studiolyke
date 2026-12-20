@@ -78,3 +78,13 @@ export const MAX_LETRAS_PALAVRA = 24;
 
 export const DENSIDADES = ['leve', 'media', 'cheia'];
 export const ALTURA_MAXIMA_ARVORE = 250; // mm: a árvore deitada precisa caber na mesa da A1
+
+// lote de nomes (etapa 4.3a): a lista vira chaveiros arrumados nas placas da A1
+export const MAX_NOMES = 60; // nomes num lote (mais que isso: dividir em dois pedidos)
+export const MARGEM_LOTE = 5; // mm da borda da mesa até o primeiro chaveiro
+export const FOLGA_LOTE = 4; // mm entre um chaveiro e outro na placa
+export const EXEMPLO_LOTE = 'Ana\nJoão\nMaria Clara\nPedro\nLuísa\nRafael';
+
+// estimativa de gramas pelo volume (o Bambu Studio dá o número exato depois de fatiar)
+export const DENSIDADE_PLA = 1.24; // g/cm³
+export const FATOR_CHEIO = 0.85; // peça fina sai quase cheia (paredes + 15% de enchimento): ajustar comparando com o Bambu

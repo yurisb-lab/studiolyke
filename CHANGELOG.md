@@ -1,5 +1,15 @@
 # Mudanças
 
+## Balcão v0.0.7 — Etapa 4.3a: lote de nomes (20/12/2026)
+
+- **Lote de nomes:** no chaveiro, toque em **Lote de nomes** e cole a lista (um nome por linha, ou separados por vírgula; até 60). Pode colar direto do WhatsApp: linhas vazias e espaços sobrando somem. Todos saem com a mesma fonte, tamanho, estilo, furo e cores.
+- Os chaveiros são **arrumados nas placas da A1** (4 mm entre eles, 5 mm da borda) e a prévia mostra as placas como vão ficar. O que não cabe numa placa vai para a próxima.
+- **Exportar 3MF** gera um arquivo só, com cada nome como um objeto com o nome dele ("Chaveiro Ana") já nas placas. **Um arquivo por nome (ZIP)** gera um 3MF para cada nome; nome repetido ganha "_2".
+- Avisos de cada nome aparecem juntos ("Ana, Pedro: algumas partes das letras têm menos de 0,5 mm…").
+- **Peso estimado em gramas**, por cor, no lote e também no chaveiro de um nome (pelo volume; o Bambu Studio dá o número exato depois de fatiar).
+- O lote fica guardado ao fechar e pode ir para os **Guardados** ("Lote: Ana, João, Pedro").
+- Por dentro: `js/balcao/lote.js`; testes novos em `lote.test.mjs` e no navegador.
+
 ## Mapas v0.0.7 — Cores tiradas do mapa, sem preto e branco fixos (19/12/2026)
 
 - **Pedido do Yuri:** o preto e o branco fixos deixavam o mapa feio. **Nos Mapas não tem mais preto e branco fixos** (a regra continua só no Balcão). Ao tocar em **Gerar relevo**, o app olha a imagem do mapa dentro da moldura, acha as **cores principais** e põe nos quatro filamentos: **1 terreno, 2 água, 3 verde, 4 ruas**. Cinza, branco e preto (textos, bordas e o fundo claro do mapa) não contam; um tom que quase não aparece também não.

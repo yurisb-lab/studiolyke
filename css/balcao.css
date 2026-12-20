@@ -320,3 +320,8 @@ button:disabled { opacity: .45; cursor: default; }
 @media (pointer: coarse) {
   .campo-mm input { min-height: var(--toque); }
 }
+
+/* ---------- lote de nomes (etapa 4.3a) ---------- */
+#linha-um, #linha-lote { margin-top: 8px; }
+#linha-lote .campo-palavras { margin-top: 0; }
+#linha-lote .botao { margin-top: 4px; width: 100%; justify-content: center; }
