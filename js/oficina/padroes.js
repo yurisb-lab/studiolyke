@@ -75,5 +75,5 @@ export const ALVOS_SIMPLIFICAR = Object.freeze([3_000_000, 2_000_000, 1_500_000,
 export const CORES_POR_PECA_MAX = 6; // no automático e na escolha por peça
 export const MAXIMO_FILAMENTOS_PADRAO = 8; // no total (o AMS tem 4; acima disso, troca de carretel)
 export const MAXIMO_FILAMENTOS = 16;
-export const MANCHAS_PADRAO = 3; // mm²: manchinhas menores ficam com a cor do vizinho
+export const MANCHAS_PADRAO = 0.5; // mm²: manchinhas menores ficam com a cor do vizinho (menor que uma letra pequena)
 export const MANCHAS_MAX = 50;

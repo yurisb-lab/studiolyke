@@ -11,13 +11,14 @@ import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import { criarMalha } from '../../js/base/malha.js';
 import { atualizarResumo, corSimples } from '../../js/base/pintura.js';
-import { labDe } from '../../js/base/cor-suave.js';
+import { labDe, hexDe } from '../../js/base/cor-suave.js';
 import { todasAsPartes, filamentoDaParte } from '../../js/base/projeto.js';
 import { ler3mf } from '../../js/base/io/3mf.js';
 import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
 import { partePorTriangulo, areaTriangulo } from '../../js/oficina/nucleo/selecao.js';
 import { acharAberturas } from '../../js/oficina/nucleo/aberturas.js';
-import { coresParaFilamentos, paramsDasCores, ErroCores, hexDeLab } from '../../js/oficina/ops/cores-filamentos.js';
+import { coresParaFilamentos, paramsDasCores, ErroCores, hexDeLab, PASSO_FINO } from '../../js/oficina/ops/cores-filamentos.js';
+import { pedacos } from '../../js/base/io/pintura-bambu.js';
 import { aplicarReceitas, operacao, carregarTodas } from '../../js/oficina/operacoes.js';
 import { esfera } from '../gerar-modelos.mjs';
 
@@ -119,7 +120,9 @@ test('receita: limites e valores padrão', () => {
   assert.equal(p.aberturas, true);
   const padrao = paramsDasCores({});
   assert.equal(padrao.maximo, 8);
-  assert.equal(padrao.manchas, 3);
+  assert.equal(padrao.manchas, 0.5);
+  assert.equal(padrao.fino, true);
+  assert.equal(paramsDasCores({ fino: false }).fino, false);
   assert.equal(hexDeLab(labDe(200, 30, 40)), '#C81E28');
 });
 
@@ -194,4 +197,136 @@ test('receita refaz igual, rótulo e 3MF ida e volta', async () => {
   assert.deepEqual(rv.estados, ra.estados);
   const area = (r, e) => r.partes.reduce((s, p) => s + p.areas[e], 0);
   for (const e of ra.estados) assert.ok(Math.abs(area(ra, e) - area(rv, e)) < 0.01);
+});
+
+// --- v0.1.38: detalhe fino (camisa listrada com escudo e letras, como a do Patrick) ---
+
+const VERMELHO = [205, 30, 40], AZUL = [35, 50, 160], BRANCO = [245, 245, 245], VERDE = [20, 110, 80];
+/** Letras finas (traços de 0,6 mm, 4 mm de altura) num retângulo branco: [x0, y0, x1, y1]. */
+const TRACOS = [];
+for (let i = 0; i < 6; i++) {
+  const x = 8 + i * 3;
+  TRACOS.push([x, 28, x + 0.6, 32]); // perna
+  TRACOS.push([x, 31.4, x + 2, 32]); // barra de cima
+}
+/** A "textura": listras inclinadas vermelhas e azuis com filete branco de 1 mm, e o escudo. */
+function textura(x, y) {
+  // escudo: retângulo branco com borda verde de 0,8 mm e as letras azuis
+  if (x >= 5 && x <= 27 && y >= 25 && y <= 35) {
+    if (x < 5.8 || x > 26.2 || y < 25.8 || y > 34.2) return VERDE;
+    for (const [a, b, c, d] of TRACOS) if (x >= a && x <= c && y >= b && y <= d) return AZUL;
+    return BRANCO;
+  }
+  const s = y + 0.3 * x;
+  const faixa = Math.floor(s / 8);
+  const dentro = s - faixa * 8;
+  if (dentro < 1) return BRANCO;
+  return faixa % 2 ? AZUL : VERMELHO;
+}
+
+/** Placa de 40 × 40 mm (grade de 0,5 mm) com a textura nos cantos dos triângulos. */
+function camisaListrada(passo = 0.5) {
+  const n = Math.round(40 / passo);
+  const pos = new Float32Array((n + 1) * (n + 1) * 3);
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) pos.set([i * passo, j * passo, 0], (j * (n + 1) + i) * 3);
+  const idx = [];
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1;
+      idx.push(a, b, d, a, d, c);
+    }
+  }
+  const indices = new Uint32Array(idx);
+  const m = criarMalha({ posicoes: pos, indices, objetos: [{ nome: 'Camisa', primeiroTriangulo: 0, numTriangulos: indices.length / 3 }] });
+  const nT = indices.length / 3;
+  const cs = new Uint8Array(nT * 9);
+  for (let t = 0; t < nT; t++) {
+    for (let k = 0; k < 3; k++) {
+      const v = indices[t * 3 + k] * 3;
+      cs.set(textura(pos[v], pos[v + 1]), t * 9 + k * 3);
+    }
+  }
+  m.corSuave = cs;
+  return m;
+}
+
+/**
+ * Confere a pintura contra a textura, pedaço por pedaço (pelo centro de cada pedaço).
+ * Devolve { errado (fração da área com a cor errada), letras (área azul nas letras / área das letras) }.
+ */
+function conferirCamisa(m) {
+  const conhecidas = [VERMELHO, AZUL, BRANCO, VERDE];
+  const corDoFil = (f) => {
+    const h = hex(m.filamentos[f - 1].cor);
+    let melhor = 0, md = Infinity;
+    conhecidas.forEach((c, i) => { const d = Math.hypot(c[0] - h[0], c[1] - h[1], c[2] - h[2]); if (d < md) { md = d; melhor = i; } });
+    return conhecidas[melhor];
+  };
+  const partes = todasAsPartes(m);
+  const base = filamentoDaParte(partes[0].parte, partes[0].objeto);
+  const P = m.posicoes, I = m.indices, pc = m.pinturaCor;
+  let total = 0, errado = 0, letras = 0, areaLetras = 0;
+  const pedaco = (e, ax, ay, az, bx, by, bz, cx, cy, cz) => {
+    const area = 0.5 * Math.abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay));
+    const x = (ax + bx + cx) / 3, y = (ay + by + cy) / 3;
+    const certa = textura(x, y), tem = corDoFil(e > 0 ? e : base);
+    total += area;
+    if (certa !== tem) errado += area;
+    if (TRACOS.some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d)) { areaLetras += area; if (tem === AZUL) letras += area; }
+  };
+  for (let t = 0; t < I.length / 3; t++) {
+    const v = [0, 1, 2].map((k) => [P[I[t * 3 + k] * 3], P[I[t * 3 + k] * 3 + 1], P[I[t * 3 + k] * 3 + 2]]);
+    const i0 = pc ? pc.inicio[t] : 0, i1 = pc ? pc.inicio[t + 1] : 0;
+    if (i1 > i0) pedacos(pc.codigos, i0, i1, v[0], v[1], v[2], pedaco);
+    else pedaco(0, ...v[0], ...v[1], ...v[2]);
+  }
+  return { errado: errado / total, letras: letras / areaLetras };
+}
+
+test('detalhe fino: listras lisas, letras do escudo e borda verde ficam (v0.1.38)', () => {
+  const m = camisaListrada();
+  const info = coresParaFilamentos(m, { aberturas: false });
+  // as 4 cores, inclusive a borda verde (pouca área, mas um desenho bem diferente)
+  assert.equal(info.cores.length, 4, info.cores.map((c) => `${c.cor} ${(c.fracao * 100).toFixed(1)}%`).join(' '));
+  assert.ok(info.cores.some((c) => deltaE(c.cor, hexDe(...VERDE)) < 12), info.cores.map((c) => c.cor).join(' '));
+  assert.ok(info.finos > 0);
+  const fino = conferirCamisa(m);
+  // sem o detalhe fino (o jeito antigo, triângulo inteiro) para comparar
+  const m2 = camisaListrada();
+  coresParaFilamentos(m2, { aberturas: false, fino: false, manchas: 3 });
+  const antigo = conferirCamisa(m2);
+  // a cor do modelo só é conhecida nos cantos (de 0,5 em 0,5 mm): a borda pode andar até
+  // um quarto disso; com 13 bordas de listra isso dá uns 4 % da área. O jeito antigo dava ~10 %.
+  assert.ok(fino.errado < 0.07, `com detalhe fino: ${(fino.errado * 100).toFixed(2)} % da área com a cor errada`);
+  assert.ok(fino.errado < antigo.errado * 0.65, `fino ${fino.errado} × antigo ${antigo.errado}`);
+  assert.ok(fino.letras > 0.8, `letras: ${(fino.letras * 100).toFixed(0)} % azuis`);
+  assert.ok(antigo.letras < 0.5, `o jeito antigo perdia as letras (${(antigo.letras * 100).toFixed(0)} %)`);
+});
+
+test('detalhe fino: pintinha solta não vira pedaço fino; peça espelhada e 3MF ida e volta', async () => {
+  // um canto de outra cor no meio de uma área lisa: nenhum vizinho tem essa cor
+  const m = esferaColorida(sorteio(5));
+  const t = 10;
+  m.corSuave.set([20, 200, 20], t * 9);
+  const info = coresParaFilamentos(m, { manchas: 0 });
+  assert.equal(info.cores.length, 2);
+  // espelhada: o mesmo desenho, com a árvore na ordem do arquivo
+  const a = camisaListrada(1);
+  coresParaFilamentos(a, { aberturas: false });
+  const modeloProjeto = JSON.parse(readFileSync(join(RAIZ, 'assets', 'presets', 'projeto-a1.json'), 'utf8'));
+  const g = await gravar3mf(a, { modeloProjeto });
+  const volta = await ler3mf(new Blob(g.pedacos), JSZip);
+  assert.deepEqual(Array.from(volta.pinturaCor.codigos), Array.from(a.pinturaCor.codigos));
+  const esp = camisaListrada(1);
+  esp.objetos[0].matriz = [-1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, 0];
+  coresParaFilamentos(esp, { aberturas: false });
+  // na malha a ordem fica a mesma; a árvore foi escrita para os cantos (a, c, b)
+  let difere = 0;
+  for (let k = 0; k < a.pinturaCor.inicio.length - 1; k++) {
+    const x = a.pinturaCor.codigos.subarray(a.pinturaCor.inicio[k], a.pinturaCor.inicio[k + 1]);
+    const y = esp.pinturaCor.codigos.subarray(esp.pinturaCor.inicio[k], esp.pinturaCor.inicio[k + 1]);
+    if (x.length > 1 && x.join() !== y.join()) difere++;
+  }
+  assert.ok(difere > 0, 'a peça espelhada tem a árvore na ordem do arquivo');
+  assert.ok(PASSO_FINO > 0 && PASSO_FINO <= 0.25);
 });

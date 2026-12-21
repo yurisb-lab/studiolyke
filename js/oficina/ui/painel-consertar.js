@@ -274,6 +274,7 @@ function htmlCores(c, dis, s) {
       <label>Cores por peça <select data-cores-campo="cores" id="cores-por-peca-todas"${dis}>${opcoesCores(x.cores, false)}</select></label>
       <label title="Somando todas as peças. Acima de 4, o Bambu Studio pede troca de carretel no meio da impressão.">No máximo <select data-cores-campo="maximo" id="cores-maximo"${dis}>${maximos.join('')}</select> no total</label>
       <label title="Pintinhas de outra cor menores que isso ficam com a cor de quem está em volta.">Limpar manchinhas menores que <input type="number" inputmode="decimal" min="0" max="${MANCHAS_MAX}" step="0.5" value="${x.manchas}" data-cores-campo="manchas" id="cores-manchas"${dis}> mm²</label>
+      <label class="campo-check" title="Na borda entre duas cores o triângulo é dividido em pedaços de até 0,2 mm (pintura fina do Bambu): listras lisas, letras e desenhos pequenos ficam."><input type="checkbox" data-cores-campo="fino" id="cores-fino"${x.fino !== false ? ' checked' : ''}${dis}> Detalhe fino na borda das cores (letras, listras, escudos)</label>
       <label class="campo-check"><input type="checkbox" data-cores-campo="aberturas" id="cores-aberturas"${x.aberturas ? ' checked' : ''}${dis}> Pintar a parte de dentro das aberturas (pescoço, mangas, cintura) com a cor da borda</label>
       ${pecas}
       <button type="button" class="ferramenta" data-conserto="previa-cores" id="cores-previa"${dis}>

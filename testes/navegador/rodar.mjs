@@ -876,6 +876,14 @@ async function testarCores(pagina, nome, arquivos, { toque = false } = {}) {
   await abrirModelo(pagina, arquivos.rosto);
   const antes = await pagina.evaluate(() => { const m = window.__fatiador.estado.malha; return { cor: !!m.corSuave, fil: (m.filamentos || []).length, pint: !!m.pinturaCor }; });
   if (!toque) {
+    // v0.1.38: exportar com a cor do modelo que não virou filamento avisa antes
+    await pagina.click('.painel [data-acao="exportar"]');
+    const aviso = await pagina.waitForSelector('#dialogo-confirmar[open]', { timeout: 10000 }).then(() => pagina.textContent('#confirmar-titulo')).catch(() => '');
+    confere(/cores não vão para o Bambu/.test(aviso), `${nome}: exportar sem transformar as cores avisa ("${aviso}")`);
+    if (aviso) await pagina.click('#confirmar-sim');
+    await pagina.waitForTimeout(700);
+    confere(await visivelNaTela(pagina, '#cores-previa') && !(await pagina.evaluate(() => window.__fatiador.estado.ocupado)),
+      `${nome}: "Transformar em filamentos" do aviso leva ao bloco das cores, sem exportar`);
     await pagina.locator('#ir-cores-filamentos').click();
     await pagina.waitForTimeout(700);
     confere(await visivelNaTela(pagina, '#cores-previa'), `${nome}: "Transformar em filamentos" (Cor do modelo) leva ao bloco das cores`);
@@ -884,7 +892,8 @@ async function testarCores(pagina, nome, arquivos, { toque = false } = {}) {
     await pagina.waitForTimeout(400);
     await pagina.locator('#cores-previa').scrollIntoViewIfNeeded();
   }
-  confere(await pagina.inputValue('#cores-maximo') === '8' && await pagina.isChecked('#cores-aberturas'), `${nome}: no máximo 8 e aberturas marcadas por padrão`);
+  confere(await pagina.inputValue('#cores-maximo') === '8' && await pagina.isChecked('#cores-aberturas') && await pagina.isChecked('#cores-fino') && await pagina.inputValue('#cores-manchas') === '0.5',
+    `${nome}: no máximo 8, aberturas e detalhe fino marcados e manchinhas de 0,5 mm² por padrão`);
   await clicar('#cores-previa');
   await esperarLivre(pagina);
   let c = await estadoConserto(pagina);
@@ -5375,9 +5384,15 @@ async function principal() {
           const t0 = Date.now();
           const baixado = await exportar(pagina, async () => {
             await pagina.click('.painel [data-acao="exportar"]');
-            // malha com problema (ex.: o cartoon boy): o app pergunta antes; aqui é o teste de ida e volta
-            const perguntou = await pagina.waitForFunction(() => document.getElementById('dialogo-confirmar').open, null, { timeout: 3000 }).then(() => true).catch(() => false);
-            if (perguntou) await pagina.click('#confirmar-nao');
+            // malha com problema ou peça fora da placa (ex.: o cartoon boy): o app pergunta
+            // antes (uma pergunta de cada vez); aqui é o teste de ida e volta: "Exportar assim"
+            for (let k = 0; k < 3; k++) {
+              const perguntou = await pagina.waitForFunction(() => document.getElementById('dialogo-confirmar').open, null, { timeout: 3000 }).then(() => true).catch(() => false);
+              if (!perguntou) break;
+              console.log(`      pergunta antes de exportar: ${await pagina.textContent('#confirmar-titulo')}`);
+              await pagina.click('#confirmar-nao');
+              await pagina.waitForTimeout(200);
+            }
           });
           const seg = (Date.now() - t0) / 1000;
           const depois = await estado(pagina);

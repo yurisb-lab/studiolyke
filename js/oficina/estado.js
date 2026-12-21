@@ -62,7 +62,7 @@ export const estado = {
     estimativa: null, // { chave, segundos } do refazer por voxels
     simplificar: { alvo: 0, desvio: DESVIO_SIMPLIFICAR, so: false }, // simplificar (2.9a): alvo 0 = o sugerido; so = só as peças escolhidas
     // cores do modelo para filamentos (2.9b): cores 0 = automático; porPeca { índice: 0…6 }; fora = aberturas desmarcadas
-    cores: { cores: 0, maximo: MAXIMO_FILAMENTOS_PADRAO, manchas: MANCHAS_PADRAO, aberturas: true, porPeca: {}, fora: [] },
+    cores: { cores: 0, maximo: MAXIMO_FILAMENTOS_PADRAO, manchas: MANCHAS_PADRAO, aberturas: true, fino: true, porPeca: {}, fora: [] },
   },
   medida: { ativo: false, pontos: [] }, // régua de medir (1.10c)
   montagem: {

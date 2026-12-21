@@ -3,7 +3,7 @@
 import { formatarMB, MB } from '../../base/memoria.js';
 import { transferiveis, caixaDaMalha } from '../../base/malha.js';
 import { noEspacoDaPlaca } from '../../base/placas.js';
-import { translacao, determinante, compor as compor3mf } from '../../base/pecas.js';
+import { translacao, determinante, compor as compor3mf, avisosDaExportacao } from '../../base/pecas.js';
 import { aparenciaDasPartes, faixasDasPartes, corDoFilamento, todasAsPartes, rotuloFilamento, filamentoDaParte } from '../../base/projeto.js';
 import * as armazenamento from '../../base/armazenamento.js';
 import { executar } from '../tarefas.js';
@@ -13,7 +13,7 @@ import { $, estado, visualizador } from '../estado.js';
 import { mostrarProgresso, esconderProgresso } from './abrir.js';
 import { aplicarOperacao } from './historico.js';
 import { mostrarDestaque } from './selecao.js';
-import { limiteConferir, definirDiagnostico, mapaLigado, coresDoMapaNaTela, abrirSecaoConsertar, previaConserto } from './consertar.js';
+import { limiteConferir, definirDiagnostico, mapaLigado, coresDoMapaNaTela, abrirSecaoConsertar, previaConserto, irParaBloco } from './consertar.js';
 import { mostrarPecasNaTela } from './girar-tamanho.js';
 import { corteDepoisDeMudarModelo } from './corte.js';
 import { atualizarMontagem } from './montagem.js';
@@ -318,6 +318,53 @@ export function nomeExportado(nome) {
   return `${base}_fatiador.3mf`;
 }
 
+/** A cor própria do modelo (textura) ainda não virou filamento? (no Bambu sairia tudo no filamento 1) */
+export function corDoModeloSemFilamentos(m = estado.malha) {
+  return !!(m && m.corSuave && !(m.filamentos || []).some((f) => f && f.novo));
+}
+
+/**
+ * Antes de exportar (v0.1.38): avisa do que vai dar errado no Bambu Studio e leva até o
+ * conserto. Devolve true para seguir com a exportação.
+ *   - cor do modelo que não virou filamento: no Bambu sai tudo na cor do filamento 1;
+ *   - peça fora da placa ou mais alta que a impressora (como o Bambu vai acusar).
+ */
+async function conferirAntesDeExportar() {
+  const m = estado.malha;
+  if (corDoModeloSemFilamentos(m)) {
+    const transformar = await confirmar(
+      'Este modelo tem cor própria (textura), mas ela ainda não virou filamento. O Bambu Studio não lê essa cor: as peças vão sair todas na cor do filamento 1. Use "Cores do modelo para filamentos" (seção Consertar) antes de exportar.',
+      'Transformar em filamentos', { titulo: 'As cores não vão para o Bambu', nao: 'Exportar assim' },
+    );
+    if (transformar) {
+      irParaBloco('cores-filamentos');
+      return false;
+    }
+  }
+  const avisos = avisosDaExportacao(m);
+  if (!avisos.length) return true;
+  const fora = avisos.filter((a) => a.tipo === 'fora');
+  const altas = avisos.filter((a) => a.tipo === 'alta');
+  const lista = (l) => l.slice(0, 3).map((a) => a.texto).join(' ') + (l.length > 3 ? ` (e mais ${l.length - 3})` : '');
+  const texto = [
+    fora.length ? `${lista(fora)} O Bambu Studio não fatia com peça fora da placa.` : '',
+    altas.length ? `${lista(altas)} Use "Caber na mesa", "Deitar pela face" ou divida a peça.` : '',
+  ].filter(Boolean).join(' ');
+  if (fora.length) {
+    const arrumar = await confirmar(`${texto} "Arrumar nas placas" espalha as peças pelas placas (cria placas novas se precisar).`,
+      'Arrumar nas placas', { titulo: 'Peças fora da placa', nao: 'Exportar assim' });
+    if (!arrumar) return true;
+    const n = m.placas.length;
+    if (aplicarPlacas({ acao: 'arrumar', placa: null })) {
+      const novas = estado.malha.placas.length - n;
+      const restam = avisosDaExportacao(estado.malha).filter((a) => a.tipo === 'fora').length;
+      avisar(`Peças arrumadas${novas > 0 ? ` (${novas === 1 ? 'uma placa nova' : `${novas} placas novas`})` : ''}.${restam ? ` ${restam} ainda não ${restam === 1 ? 'cabe' : 'cabem'} numa placa: confira.` : ''} Confira e toque em Exportar 3MF de novo.`, restam ? 'aviso' : 'ok', 9000);
+    }
+    return false;
+  }
+  return !(await confirmar(texto, 'Voltar e ajustar', { titulo: 'Peça alta demais', nao: 'Exportar assim' }));
+}
+
 export async function exportar3mf(opcoes = {}) {
   if (!estado.malha) {
     avisar('Abra um modelo antes de exportar.', 'aviso');
@@ -345,6 +392,7 @@ export async function exportar3mf(opcoes = {}) {
       return;
     }
   }
+  if (!opcoes.semPerguntar && !(await conferirAntesDeExportar())) return;
   estado.ocupado = true;
   atualizarBotoes();
   const m = estado.malha;

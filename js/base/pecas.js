@@ -9,7 +9,7 @@
 
 import { IMPRESSORA } from '../config.js';
 import { multiplicar, determinante } from './io/3mf.js';
-import { origemPlaca, verticesDoObjeto, caixaDoObjeto } from './placas.js';
+import { origemPlaca, verticesDoObjeto, caixaDoObjeto, planoParaPlaca } from './placas.js';
 
 export const IDENTIDADE_T = Object.freeze([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]);
 
@@ -135,15 +135,18 @@ export const FOLGA_AVISO = 0.05; // mm: borda da mesa e encostar
  *   { tipo: 'alta', objeto, texto }      mais alta que a impressora
  *   { tipo: 'encosta', objetos: [a, b], texto }  caixas que se cruzam na mesma placa
  * Só faz sentido com as peças no espaço da placa (3MF, ou depois de mexer nelas).
- * caixas: as caixas já calculadas (opcional).
+ * caixas: as caixas já calculadas (opcional). comoExportado: as peças sem posição
+ * (STL/OBJ) já estão nas caixas onde a exportação vai pôr (avisosDaExportacao).
+ * Cada aviso 'fora' tem motivo: 'borda' (passa da borda), 'placas' (fora de todas)
+ * ou 'abaixo' (entrando na mesa).
  */
-export function avisosDasPecas(malha, { caixas = null, maxEncostas = 6 } = {}) {
+export function avisosDasPecas(malha, { caixas = null, maxEncostas = 6, comoExportado = false } = {}) {
   const avisos = [];
   if (!malha || !malha.objetos.length) return avisos;
   const n = (malha.placas || []).length || 1;
   const cx = caixas || malha.objetos.map((_, io) => caixaDoObjeto(malha, io));
   const placas = placaDe(malha);
-  const noEspaco = malha.objetos.every((o) => !!o.matriz);
+  const noEspaco = comoExportado || malha.objetos.every((o) => !!o.matriz);
   const X = IMPRESSORA.mesaX, Y = IMPRESSORA.mesaY, H = IMPRESSORA.alturaMax;
   const fmt = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
   malha.objetos.forEach((o, io) => {
@@ -152,16 +155,17 @@ export function avisosDasPecas(malha, { caixas = null, maxEncostas = 6 } = {}) {
     const alt = c.max[2] - c.min[2];
     if (alt > H + FOLGA_AVISO) avisos.push({ tipo: 'alta', objeto: io, texto: `"${o.nome}" tem ${fmt(alt)} mm de altura: a ${IMPRESSORA.nome.replace('Bambu Lab ', '')} vai até ${H} mm.` });
     if (!noEspaco) return; // STL/OBJ ainda soltos: a exportação centraliza
-    const ip = placas[io];
+    // sem posição (STL/OBJ): a exportação põe na placa 1
+    const ip = placas[io] < 0 && comoExportado && !o.matriz ? 0 : placas[io];
     if (ip < 0) {
-      avisos.push({ tipo: 'fora', objeto: io, texto: `"${o.nome}" está fora das placas.` });
+      avisos.push({ tipo: 'fora', motivo: 'placas', objeto: io, texto: `"${o.nome}" está fora das placas.` });
       return;
     }
     const og = origemPlaca(ip, n);
     const sai = c.min[0] < og[0] - FOLGA_AVISO || c.max[0] > og[0] + X + FOLGA_AVISO
       || c.min[1] < og[1] - FOLGA_AVISO || c.max[1] > og[1] + Y + FOLGA_AVISO;
-    if (sai) avisos.push({ tipo: 'fora', objeto: io, texto: `"${o.nome}" passa da borda da placa ${ip + 1}.` });
-    else if (c.min[2] < -FOLGA_AVISO) avisos.push({ tipo: 'fora', objeto: io, texto: `"${o.nome}" está entrando na mesa (${fmt(-c.min[2])} mm abaixo): use "Baixar até a mesa".` });
+    if (sai) avisos.push({ tipo: 'fora', motivo: 'borda', objeto: io, texto: `"${o.nome}" passa da borda da placa ${ip + 1}.` });
+    else if (c.min[2] < -FOLGA_AVISO) avisos.push({ tipo: 'fora', motivo: 'abaixo', objeto: io, texto: `"${o.nome}" está entrando na mesa (${fmt(-c.min[2])} mm abaixo): use "Baixar até a mesa".` });
     else if (c.min[2] > FOLGA_AVISO) avisos.push({ tipo: 'solta', objeto: io, texto: `"${o.nome}" está ${fmt(c.min[2])} mm acima da mesa: use "Baixar até a mesa".` });
   });
   // caixas que se cruzam (na mesma placa): pode ser só a caixa, por isso "podem encostar"
@@ -180,6 +184,26 @@ export function avisosDasPecas(malha, { caixas = null, maxEncostas = 6 } = {}) {
     }
   }
   return avisos;
+}
+
+/**
+ * O que o Bambu Studio vai acusar no 3MF exportado (v0.1.38): peça que passa da borda
+ * da placa dela (ou fora de todas) e peça mais alta que a impressora. As peças sem
+ * posição (STL/OBJ) entram onde a exportação põe: o conjunto no centro da placa 1.
+ * Devolve [{ tipo: 'fora' | 'alta', objeto, texto }].
+ */
+export function avisosDaExportacao(malha) {
+  if (!malha || !malha.objetos.length) return [];
+  const caixas = malha.objetos.map((_, io) => caixaDoObjeto(malha, io));
+  const plano = planoParaPlaca(malha);
+  if (plano) {
+    for (const io of plano.sem) {
+      const c = caixas[io];
+      for (let e = 0; e < 3; e++) { c.min[e] += plano.d[e]; c.max[e] += plano.d[e]; }
+    }
+  }
+  return avisosDasPecas(malha, { caixas, comoExportado: true, maxEncostas: 0 })
+    .filter((a) => a.tipo === 'alta' || (a.tipo === 'fora' && a.motivo !== 'abaixo'));
 }
 
 /**
