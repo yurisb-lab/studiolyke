@@ -142,7 +142,7 @@ function dadosDasCores() {
 /** Receita das cores do modelo para filamentos (2.9b), com os valores da seção Consertar. */
 function paramsDasCoresDaTela() {
   const x = estado.conserto.cores;
-  const params = { cores: x.cores, maximo: x.maximo, manchas: x.manchas, aberturas: x.aberturas };
+  const params = { cores: x.cores, maximo: x.maximo, manchas: x.manchas, aberturas: x.aberturas, fino: x.fino !== false };
   if (Object.keys(x.porPeca).length) params.porPeca = { ...x.porPeca };
   if (x.aberturas && x.fora.length) params.fora = x.fora.slice();
   return params;
@@ -275,6 +275,7 @@ export function ligarConsertar() {
       const z = c.cores, campo = x.dataset.coresCampo;
       const v = Number(String(x.value).replace(',', '.'));
       if (campo === 'aberturas') z.aberturas = x.checked;
+      else if (campo === 'fino') z.fino = x.checked;
       else if (campo === 'cores' && v >= 0 && v <= CORES_POR_PECA_MAX) z.cores = Math.round(v);
       else if (campo === 'maximo' && v >= 1 && v <= MAXIMO_FILAMENTOS) z.maximo = Math.round(v);
       else if (campo === 'manchas' && v >= 0 && v <= MANCHAS_MAX) z.manchas = Math.round(v * 10) / 10;

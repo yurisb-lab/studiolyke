@@ -9,7 +9,7 @@ import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
 import { lerObj } from '../../js/base/io/obj.js';
 import { garantirEstrutura } from '../../js/base/projeto.js';
 import { caixaDoObjeto, origemPlaca } from '../../js/base/placas.js';
-import { avisosDasPecas, translacao, placaNoPonto } from '../../js/base/pecas.js';
+import { avisosDasPecas, avisosDaExportacao, translacao, placaNoPonto } from '../../js/base/pecas.js';
 import { atualizarResumo } from '../../js/base/pintura.js';
 import { operacao, aplicarReceitas } from '../../js/oficina/operacoes.js';
 import { objCubos, conferenciaPintura3mf } from '../gerar-modelos.mjs';
@@ -324,4 +324,35 @@ test('gramas: cubo maciço pequeno ~ maciço; cubo grande ~ casca + 15 %', () =>
   assert.ok(Math.abs(g - ((504 + 496 * 0.15) / 1000) * 1.24) < 1e-9);
   // cubo de 2 mm: a casca é o cubo inteiro
   assert.ok(Math.abs(estimarGramas(8, 24) - (8 / 1000) * 1.24) < 1e-12);
+});
+
+// v0.1.38: o Patrick do Tripo (OBJ) saiu no Bambu com peças passando da placa, sem aviso
+/** Dois cubos de OBJ (sem posição na placa) afastados de "longe" mm em Y. */
+function cubosAfastados(longe, alto = 10) {
+  const txt = `o A\nv 0 0 0\nv 10 0 0\nv 10 10 0\nv 0 10 0\nv 0 0 ${alto}\nv 10 0 ${alto}\nv 10 10 ${alto}\nv 0 10 ${alto}\n`
+    + 'f 1 4 3 2\nf 5 6 7 8\nf 1 2 6 5\nf 2 3 7 6\nf 3 4 8 7\nf 4 1 5 8\n'
+    + `o B\nv 0 ${longe} 0\nv 10 ${longe} 0\nv 10 ${longe + 10} 0\nv 0 ${longe + 10} 0\nv 0 ${longe} 10\nv 10 ${longe} 10\nv 10 ${longe + 10} 10\nv 0 ${longe + 10} 10\n`
+    + 'f 9 12 11 10\nf 13 14 15 16\nf 9 10 14 13\nf 10 11 15 14\nf 11 12 16 15\nf 12 9 13 16\n';
+  return garantirEstrutura(lerObj(new TextEncoder().encode(txt)));
+}
+
+test('avisos da exportação: OBJ que não cabe junto na placa 1, peça alta, e "arrumar" resolve', async () => {
+  // juntos cabem (100 mm): nada a avisar
+  assert.deepEqual(avisosDaExportacao(cubosAfastados(100)), []);
+  // 300 mm de ponta a ponta: a exportação centraliza na placa 1 e as duas passam da borda
+  const m = cubosAfastados(290);
+  const av = avisosDaExportacao(m);
+  assert.equal(av.length, 2, JSON.stringify(av));
+  assert.ok(av.every((a) => a.tipo === 'fora' && /passa da borda da placa 1/.test(a.texto)));
+  // o 3MF sai mesmo assim com elas fora da placa (é o que o Bambu acusa)
+  const volta = await gravarEReler(cubosAfastados(290));
+  const fora = avisosDasPecas(volta).filter((a) => a.tipo === 'fora');
+  assert.equal(fora.length, 2);
+  // arrumar nas placas: cabem (as duas na placa 1, lado a lado) e não sobra aviso
+  aplicarReceitas(m, [{ tipo: 'placas', params: { acao: 'arrumar', placa: null } }]);
+  assert.deepEqual(avisosDaExportacao(m), []);
+  // peça mais alta que a A1
+  const alta = avisosDaExportacao(cubosAfastados(20, IMPRESSORA.alturaMax + 10));
+  assert.equal(alta.length, 1);
+  assert.equal(alta[0].tipo, 'alta');
 });

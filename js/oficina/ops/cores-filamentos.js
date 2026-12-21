@@ -11,17 +11,25 @@
 //   4. manchinhas menores que "manchas" mm² ficam com a cor do vizinho;
 //   5. cada abertura fica com a cor da própria borda;
 //   6. a cor principal de cada peça vira o filamento da peça; o resto vira pintura do
-//      Bambu (paint_color, um estado por triângulo).
+//      Bambu (paint_color);
+//   7. detalhe fino (v0.1.38): o triângulo na borda entre duas cores é dividido (árvore
+//      da pintura do Bambu, pedaços de até PASSO_FINO mm) e cada pedaço pega a cor que o
+//      modelo tem ali (a cor dos cantos misturada): a borda segue o desenho da textura
+//      (listras lisas, letras do escudo) em vez de virar uma escadinha de triângulos.
+//      Só entram cores do próprio triângulo ou de um vizinho (pontinho solto não aparece).
 // A cor do modelo continua guardada (dá para desfazer e comparar).
 //
 // Receita: { cores (0 = automático, 1…6, para todas as peças), porPeca: { índice: 0…6 },
 //            maximo (1…16), aberturas (pintar a parte de dentro com a cor da borda),
-//            fora: [números das aberturas que não são abertura], manchas (mm²) }
+//            fora: [números das aberturas que não são abertura], manchas (mm²),
+//            fino (detalhe fino na borda das cores; padrão: sim) }
 
 import { ArrayCrescente } from '../../base/malha.js';
 import { LINEAR, paraSrgb, hexDe, labDe } from '../../base/cor-suave.js';
 import { atualizarResumo } from '../../base/pintura.js';
-import { folha, ESTADO_MAXIMO } from '../../base/io/pintura-bambu.js';
+import { folha, pintarPorRegiao, ESTADO_MAXIMO } from '../../base/io/pintura-bambu.js';
+import { parteEspelhada } from '../../base/pintura.js';
+import { todasAsPartes } from '../../base/projeto.js';
 import { vizinhanca, partePorTriangulo, sinalDasPartes } from '../nucleo/selecao.js';
 import { acharAberturas } from '../nucleo/aberturas.js';
 import { FICHAS } from '../fichas.js';
@@ -34,6 +42,15 @@ const DE_SEPARAR = 14; // ΔE: no automático, uma cor nova tem que ser pelo men
 const FRACAO_MIN = 0.015; // no automático, uma cor nova cobre pelo menos 1,5 % da peça
 const LONGE = 20; // ΔE: "mal representado" no automático
 const BITS = 5; // tons agrupados em caixas de 32 níveis por canal
+// cor pequena mas bem diferente (a borda verde de um escudo): ganha filamento mesmo
+// abaixo de FRACAO_MIN, se for diferente de todas e formar um desenho (não pintinhas)
+const DE_DESTACADA = 30; // ΔE até a cor mais parecida
+const FRACAO_DESTACADA = 0.002; // da área da peça
+const COERENCIA_MIN = 0.5; // vizinhos da mesma cor (pintinhas soltas ficam perto de 0)
+const DE_MISTURA = 15; // ΔE até a linha entre duas cores: perto disso pode ser a mistura das duas
+const MIOLO_MIN = 0.3; // mistura (borda) quase não tem triângulo com os 3 vizinhos da mesma cor
+export const PASSO_FINO = 0.2; // mm: tamanho do menor pedaço na borda entre cores
+const PROFUNDIDADE_FINA = 4; // divisões no máximo (um triângulo vira até 256 pedaços)
 const CAIXAS = 1 << (BITS * 3);
 
 export const coresFilamentos = {
@@ -69,6 +86,7 @@ export function paramsDasCores(p = {}) {
     aberturas: p.aberturas !== false,
     fora: Array.isArray(p.fora) ? [...new Set(p.fora.map(Number).filter((n) => Number.isInteger(n) && n >= 0))].sort((a, b) => a - b) : [],
     manchas: p.manchas != null && p.manchas !== '' && Number.isFinite(manchas) ? Math.min(MANCHAS_MAX, Math.max(0, manchas)) : MANCHAS_PADRAO,
+    fino: p.fino !== false,
   };
 }
 
@@ -122,7 +140,8 @@ export function coresParaFilamentos(malha, pEntrada = {}, { aoProgresso = null }
 
   // 3) grupos de cor de cada peça
   const grupos = []; // { objeto, lab: [L,a,b], peso }
-  const grupoDaCaixa = []; // por peça: Int16Array(CAIXAS) caixa -> grupo (índice em grupos)
+  const posCaixa = new Int32Array(CAIXAS);
+  const grupoDaCaixa = []; // por peça: { base (primeiro grupo dela em grupos), centros }
   const peso = new Float64Array(CAIXAS);
   malha.objetos.forEach((o, io) => {
     peso.fill(0);
@@ -131,7 +150,10 @@ export function coresParaFilamentos(malha, pEntrada = {}, { aoProgresso = null }
       if (pt.subtipo && pt.subtipo !== 'normal_part') continue;
       for (let t = pt.primeiroTriangulo; t < pt.primeiroTriangulo + pt.numTriangulos; t++) {
         if (naAbertura(t)) continue;
-        peso[caixa[t]] += area[t];
+        // os tons dos cantos (a textura de verdade): a média do triângulo na borda entre
+        // duas cores seria uma mistura delas e viraria uma cor a mais
+        const a3 = area[t] / 3;
+        for (let q = 0; q < 3; q++) peso[caixaDoCanto(cor, t, q)] += a3;
         total += area[t];
       }
     }
@@ -139,12 +161,39 @@ export function coresParaFilamentos(malha, pEntrada = {}, { aoProgresso = null }
     const usadas = [];
     for (let k = 0; k < CAIXAS; k++) if (peso[k] > 0) usadas.push(k);
     const k = io in p.porPeca ? p.porPeca[io] : p.cores;
-    const centros = agrupar(usadas, peso, labCaixa, total, k);
+    // desenho ou pintinhas? liga: fração das bordas dos triângulos da cor "alvo" que dão
+    // em outro triângulo da mesma cor; miolo: fração dos triângulos com os 3 vizinhos da
+    // mesma cor (de[i] = grupo da caixa usadas[i])
+    const coerencia = (de, alvo) => {
+      posCaixa.fill(-1);
+      usadas.forEach((c, i) => { posCaixa[c] = i; });
+      // grupo do triângulo: o da maioria dos cantos (o do canto 0, se os três diferem)
+      const grupoT = (t) => {
+        const a = de[posCaixa[caixaDoCanto(cor, t, 0)]], b = de[posCaixa[caixaDoCanto(cor, t, 1)]], c = de[posCaixa[caixaDoCanto(cor, t, 2)]];
+        return b === c ? b : a;
+      };
+      let bordas = 0, iguais = 0, tris = 0, miolo = 0;
+      for (const pt of o.partes) {
+        if (pt.subtipo && pt.subtipo !== 'normal_part') continue;
+        for (let t = pt.primeiroTriangulo; t < pt.primeiroTriangulo + pt.numTriangulos; t++) {
+          if (naAbertura(t) || grupoT(t) !== alvo) continue;
+          tris++;
+          let mesmos = 0;
+          for (let q = 0; q < 3; q++) {
+            const u = viz[t * 3 + q];
+            if (u < 0 || objDe[u] !== io || naAbertura(u)) continue;
+            bordas++;
+            if (grupoT(u) === alvo) { iguais++; mesmos++; }
+          }
+          if (mesmos === 3) miolo++;
+        }
+      }
+      return { liga: bordas ? iguais / bordas : 0, miolo: tris ? miolo / tris : 0 };
+    };
+    const centros = agrupar(usadas, peso, labCaixa, total, k, coerencia);
     const base = grupos.length;
     for (const c of centros) grupos.push({ objeto: io, lab: c.lab, peso: c.peso });
-    const mapa = new Int16Array(CAIXAS).fill(-1);
-    for (const kk of usadas) mapa[kk] = base + maisPerto(labCaixa, kk, centros);
-    grupoDaCaixa[io] = { mapa, base, centros };
+    grupoDaCaixa[io] = { base, centros };
   });
   if (!grupos.length) throw new ErroCores('Nenhuma peça com cor para transformar.');
   if (aoProgresso) aoProgresso(0.45);
@@ -156,6 +205,17 @@ export function coresParaFilamentos(malha, pEntrada = {}, { aoProgresso = null }
   const filamentoDaCor = new Int32Array(final.cores.length);
   ordem.forEach((c, i) => { filamentoDaCor[c] = i + 1; });
   const K = final.cores.length;
+  // filamento de qualquer tom (também os dos cantos, que podem não estar nas caixas usadas)
+  const cacheRotulo = new Map(); // peça -> Int8Array(CAIXAS), -1 = ainda não calculado
+  const rotuloDaCaixa = (io, c) => {
+    let m = cacheRotulo.get(io);
+    if (!m) { m = new Int8Array(CAIXAS).fill(-1); cacheRotulo.set(io, m); }
+    if (m[c] < 0) {
+      const g = grupoDaCaixa[io];
+      m[c] = filamentoDaCor[final.deGrupo[g.base + maisPerto(labCaixa, c, g.centros)]];
+    }
+    return m[c];
+  };
 
   // rótulo (filamento) de cada triângulo; 0 = fora (modificador), -1 = abertura por enquanto
   const rot = new Int8Array(nT);
@@ -163,10 +223,11 @@ export function coresParaFilamentos(malha, pEntrada = {}, { aoProgresso = null }
     const io = objDe[t];
     if (io < 0) continue;
     if (naAbertura(t)) { rot[t] = -1; continue; }
-    const g = grupoDaCaixa[io].mapa[caixa[t]];
-    rot[t] = filamentoDaCor[final.deGrupo[g]];
+    rot[t] = rotuloDaCaixa(io, caixa[t]);
   }
   if (aoProgresso) aoProgresso(0.6);
+
+  const rot0 = rot.slice(); // antes da limpeza (triângulo limpo não ganha detalhe fino)
 
   // 5) manchinhas: ficam com a cor do vizinho
   const manchas = p.manchas > 0 ? limparManchas(rot, objDe, viz, area, p.manchas) : 0;
@@ -224,6 +285,8 @@ export function coresParaFilamentos(malha, pEntrada = {}, { aoProgresso = null }
   const codigos = new ArrayCrescente(Uint8Array, nT + 16);
   const inicio = new Uint32Array(nT + 1);
   let perdeuPintura = false;
+  const fino = p.fino ? detalheFino(malha, { rot, rot0, objDe, viz, principal, rotuloDaCaixa: (io, c) => rotuloDaCaixa(io, c) }) : null;
+  let finos = 0;
   for (let t = 0; t < nT; t++) {
     inicio[t] = codigos.tamanho;
     const io = objDe[t];
@@ -234,7 +297,11 @@ export function coresParaFilamentos(malha, pEntrada = {}, { aoProgresso = null }
     }
     if (antiga && antiga.inicio[t + 1] > antiga.inicio[t]) perdeuPintura = true;
     const F = rot[t];
-    if (F !== principal[io]) for (const x of folha(F)) codigos.push1(x);
+    const arvore = fino ? fino(t) : null;
+    if (arvore) {
+      for (const x of arvore) codigos.push1(x);
+      finos++;
+    } else if (F !== principal[io]) for (const x of folha(F)) codigos.push1(x);
   }
   inicio[nT] = codigos.tamanho;
   malha.pinturaCor = codigos.tamanho ? { codigos: codigos.final(), inicio, resumo: null } : null;
@@ -253,8 +320,9 @@ export function coresParaFilamentos(malha, pEntrada = {}, { aoProgresso = null }
   const usadas = listaAberturas.filter((a) => !a.fora).length;
   const frase = `${K} ${K === 1 ? 'filamento' : 'filamentos'} para ${pecas.length} ${pecas.length === 1 ? 'peça' : 'peças'}`
     + (usadas ? `; ${usadas} ${usadas === 1 ? 'abertura pintada' : 'aberturas pintadas'} com a cor da borda` : '')
-    + (manchas ? `; ${manchas.toLocaleString('pt-BR')} ${manchas === 1 ? 'manchinha limpa' : 'manchinhas limpas'}` : '') + '.';
-  return { cores, pecas, aberturas: listaAberturas, manchas, frase, avisos };
+    + (manchas ? `; ${manchas.toLocaleString('pt-BR')} ${manchas === 1 ? 'manchinha limpa' : 'manchinhas limpas'}` : '')
+    + (finos ? `; borda das cores em detalhe fino (${finos.toLocaleString('pt-BR')} triângulos)` : '') + '.';
+  return { cores, pecas, aberturas: listaAberturas, manchas, finos, frase, avisos };
 }
 
 // ---------------------------------------------------------------------------
@@ -266,7 +334,7 @@ export function coresParaFilamentos(malha, pEntrada = {}, { aoProgresso = null }
  * (pesada pela área), sempre na mesma ordem: o mesmo modelo dá o mesmo resultado.
  * Devolve [{ lab, peso }].
  */
-function agrupar(caixas, peso, lab, total, k) {
+function agrupar(caixas, peso, lab, total, k, coerencia = null) {
   const n = caixas.length;
   const L = new Float32Array(n * 3), w = new Float64Array(n);
   let maior = 0;
@@ -280,31 +348,85 @@ function agrupar(caixas, peso, lab, total, k) {
   const kMax = auto ? 6 : Math.min(k, n);
   let centros = [[L[maior * 3], L[maior * 3 + 1], L[maior * 3 + 2]]];
   let atual = lloyd(L, w, n, centros);
-  for (let kk = 2; kk <= kMax; kk++) {
+  const ignorar = new Uint8Array(n); // tons que se viu serem a mistura de duas cores
+  for (let kk = 2, voltas = 0; kk <= kMax && voltas < 16; voltas++) {
+    let bemRepresentado = false;
     if (auto) {
       // bem representado? (quase tudo perto de algum centro)
       let longe = 0;
-      for (let i = 0; i < n; i++) if (dist2(L, i, atual.centros[atual.de[i]]) > LONGE * LONGE) longe += w[i];
-      if (longe / total < 0.02) break;
+      for (let i = 0; i < n; i++) if (!ignorar[i] && dist2(L, i, atual.centros[atual.de[i]]) > LONGE * LONGE) longe += w[i];
+      bemRepresentado = longe / total < 0.02;
+      if (bemRepresentado && !coerencia) break;
     }
-    // a próxima: a mais longe, pesada pela área
+    // a próxima: a mais longe (no automático bem representado, a mais longe de verdade,
+    // para achar uma cor pequena e bem diferente); senão pesada pela área
     let melhor = -1, mv = -1;
     for (let i = 0; i < n; i++) {
-      const v = w[i] * dist2(L, i, atual.centros[atual.de[i]]);
+      if (ignorar[i]) continue;
+      const d = dist2(L, i, atual.centros[atual.de[i]]);
+      const v = bemRepresentado ? (d > DE_DESTACADA * DE_DESTACADA ? d : 0) : w[i] * d;
       if (v > mv) { mv = v; melhor = i; }
     }
     if (melhor < 0 || mv <= 0) break;
     const tentativa = lloyd(L, w, n, [...atual.centros, [L[melhor * 3], L[melhor * 3 + 1], L[melhor * 3 + 2]]]);
     if (auto) {
+      const nova = tentativa.centros.length - 1;
+      if (coerencia && mistura(tentativa, coerencia)) {
+        // a borda entre duas cores (fica com uma delas; o detalhe fino desenha a borda)
+        for (let i = 0; i < n; i++) if (tentativa.de[i] === nova) ignorar[i] = 1;
+        continue;
+      }
       let menorPeso = Infinity, menorDE = Infinity;
       for (const p of tentativa.pesos) menorPeso = Math.min(menorPeso, p);
       const cs = tentativa.centros;
       for (let a = 0; a < cs.length; a++) for (let b = a + 1; b < cs.length; b++) menorDE = Math.min(menorDE, Math.sqrt(d2(cs[a], cs[b])));
-      if (menorPeso / total < FRACAO_MIN || menorDE < DE_SEPARAR) break;
+      const normal = !bemRepresentado && menorPeso / total >= FRACAO_MIN && menorDE >= DE_SEPARAR;
+      if (!normal && !(coerencia && destacada(tentativa, total, coerencia))) break;
     }
     atual = tentativa;
+    kk++;
   }
   return atual.centros.map((c, i) => ({ lab: c, peso: atual.pesos[i] })).filter((c) => c.peso > 0);
+}
+
+/**
+ * A cor nova (a última da tentativa) é pequena mas vale um filamento? Precisa cobrir
+ * pelo menos FRACAO_DESTACADA da peça, ser bem diferente de todas (ΔE ≥ DE_DESTACADA),
+ * não ter partido uma cor em duas parecidas, não ser a mistura de duas (a borda entre
+ * elas) e formar um desenho (não pintinhas soltas).
+ */
+function destacada(tentativa, total, coerencia) {
+  const cs = tentativa.centros, nova = cs.length - 1;
+  if (tentativa.pesos[nova] / total < FRACAO_DESTACADA) return false;
+  for (let a = 0; a < cs.length; a++) {
+    if (tentativa.pesos[a] <= 0) return false;
+    for (let b = a + 1; b < cs.length; b++) {
+      const d = Math.sqrt(d2(cs[a], cs[b]));
+      if (d < (a === nova || b === nova ? DE_DESTACADA : DE_SEPARAR)) return false;
+    }
+  }
+  return coerencia(tentativa.de, nova).liga >= COERENCIA_MIN;
+}
+
+/**
+ * A cor nova é só a mistura de duas outras (a borda entre o azul e o branco dá um
+ * azul-claro)? Fica perto da linha entre as duas (ΔE < DE_MISTURA) e é uma faixa fina,
+ * sem miolo (quase nenhum triângulo com os 3 vizinhos dessa cor). Um rosado de verdade,
+ * entre o vermelho e o branco, cobre uma área com miolo e fica.
+ */
+function mistura(tentativa, coerencia) {
+  const cs = tentativa.centros, nova = cs.length - 1, N = cs[nova];
+  let entre = false;
+  for (let a = 0; a < nova && !entre; a++) {
+    for (let b = a + 1; b < nova && !entre; b++) {
+      const A = cs[a], B = cs[b];
+      const ab = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
+      const l2 = ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2];
+      const k = l2 > 0 ? Math.max(0, Math.min(1, ((N[0] - A[0]) * ab[0] + (N[1] - A[1]) * ab[1] + (N[2] - A[2]) * ab[2]) / l2)) : 0;
+      if (Math.sqrt(d2(N, [A[0] + k * ab[0], A[1] + k * ab[1], A[2] + k * ab[2]])) < DE_MISTURA) entre = true;
+    }
+  }
+  return entre && coerencia(tentativa.de, nova).miolo < MIOLO_MIN;
 }
 
 function lloyd(L, w, n, iniciais) {
@@ -389,6 +511,67 @@ export function hexDeLab([L, a, b]) {
 }
 
 // ---------------------------------------------------------------------------
+// detalhe fino na borda entre cores
+
+/**
+ * Prepara o detalhe fino. Devolve fino(t): os nibbles da árvore do triângulo t (a borda
+ * entre cores seguindo a cor do modelo dentro dele) ou null (fica de uma cor só).
+ * Só ganha árvore o triângulo que não foi limpo (manchinha) nem é abertura e que tem
+ * vizinho de outra cor; dentro dele só valem a cor dele e as dos vizinhos.
+ */
+function detalheFino(malha, { rot, rot0, objDe, viz, principal, rotuloDaCaixa }) {
+  const P = malha.posicoes, I = malha.indices, cor = malha.corSuave;
+  const partes = todasAsPartes(malha);
+  const espelhada = partes.map(({ objeto, parte }) => parteEspelhada(objeto, parte));
+  const parteDe = partePorTriangulo(malha);
+  const lin = new Float32Array(9);
+  const permitidas = [0, 0, 0, 0];
+  let nPerm = 0, F = 0, io = -1, base = 0;
+  // cor (filamento; 0 = o da peça) no ponto de pesos (u, v, w) dos cantos 0, 1, 2
+  const corDe = (u, v, w) => {
+    const r = paraSrgb(u * lin[0] + v * lin[3] + w * lin[6]);
+    const g = paraSrgb(u * lin[1] + v * lin[4] + w * lin[7]);
+    const b = paraSrgb(u * lin[2] + v * lin[5] + w * lin[8]);
+    let f = rotuloDaCaixa(io, ((r >> (8 - BITS)) << (BITS * 2)) | ((g >> (8 - BITS)) << BITS) | (b >> (8 - BITS)));
+    let ok = false;
+    for (let i = 0; i < nPerm; i++) if (permitidas[i] === f) { ok = true; break; }
+    if (!ok) f = F;
+    return f === base ? 0 : f;
+  };
+  const A = [1, 0, 0], B = [0, 1, 0], C = [0, 0, 1];
+  return (t) => {
+    io = objDe[t];
+    F = rot[t];
+    if (io < 0 || F <= 0 || rot0[t] !== F) return null;
+    nPerm = 0;
+    permitidas[nPerm++] = F;
+    for (let q = 0; q < 3; q++) {
+      const u = viz[t * 3 + q];
+      if (u < 0 || objDe[u] !== io || rot[u] <= 0) continue;
+      let tem = false;
+      for (let i = 0; i < nPerm; i++) if (permitidas[i] === rot[u]) tem = true;
+      if (!tem) permitidas[nPerm++] = rot[u];
+    }
+    if (nPerm < 2) return null;
+    base = principal[io];
+    const o = t * 9;
+    for (let k = 0; k < 9; k++) lin[k] = LINEAR[cor[o + k]];
+    // quantas divisões: até o pedaço ter PASSO_FINO mm
+    let maior = 0;
+    for (let k = 0; k < 3; k++) {
+      const a = I[t * 3 + k] * 3, b = I[t * 3 + ((k + 1) % 3)] * 3;
+      maior = Math.max(maior, Math.hypot(P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]));
+    }
+    if (!(maior > PASSO_FINO)) return null;
+    const prof = Math.min(PROFUNDIDADE_FINA, Math.ceil(Math.log2(maior / PASSO_FINO)));
+    // a parte espelhada guarda os cantos na ordem invertida: a árvore vai na ordem do arquivo
+    const nib = espelhada[parteDe[t]] ? pintarPorRegiao(A, C, B, corDe, prof) : pintarPorRegiao(A, B, C, corDe, prof);
+    // só vale a árvore se ela dividiu (uma cor só: fica como o triângulo inteiro)
+    return nib.length && (nib[0] & 3) !== 0 ? nib : null;
+  };
+}
+
+// ---------------------------------------------------------------------------
 // manchinhas
 
 /**
@@ -440,6 +623,12 @@ function limparManchas(rot, objDe, viz, area, limite) {
     mudou++;
   }
   return mudou;
+}
+
+/** Caixa de cor do canto q do triângulo t (cor da cor do modelo, sem misturar). */
+function caixaDoCanto(cor, t, q) {
+  const o = t * 9 + q * 3;
+  return ((cor[o] >> (8 - BITS)) << (BITS * 2)) | ((cor[o + 1] >> (8 - BITS)) << BITS) | (cor[o + 2] >> (8 - BITS));
 }
 
 function areaT(P, I, t) {

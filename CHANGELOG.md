@@ -1,5 +1,16 @@
 # Mudanças
 
+## v0.1.38 — Correção: cores com detalhe e avisos ao exportar (21/12/2026)
+
+- **Cores do modelo para filamentos com detalhe fino:** na borda entre duas cores, o triângulo é dividido em pedaços de até 0,2 mm (pintura fina do Bambu) e cada pedaço pega a cor que a textura tem ali. As listras ficam lisas como na textura, e as **letras pequenas** (o "FORTALEZA" do escudo) e as bordas finas continuam. Caixinha nova **Detalhe fino na borda das cores**, ligada por padrão.
+- **Limpar manchinhas** agora vem com **0,5 mm²** (antes 3 mm², que apagava letras pequenas junto com a sujeira).
+- As cores são contadas pela textura de verdade (os cantos dos triângulos): a borda entre o azul e o branco não vira mais um "azul-claro" a mais. Uma cor **pequena mas bem diferente** que forma um desenho (a borda verde do escudo) ganha filamento próprio, em vez de ir para a cor escura mais parecida.
+- **Exportar 3MF avisa antes:**
+  - se a cor do modelo ainda não virou filamento ("no Bambu sai tudo na cor do filamento 1"), com o botão **Transformar em filamentos**;
+  - se alguma peça vai passar da borda da placa ou da altura da A1 (o aviso vermelho do Bambu), com o botão **Arrumar nas placas**. Vale também para OBJ e STL, que a exportação põe no centro da placa 1.
+- Nas propriedades, quando cada peça cabe mas alguma passa da borda da placa, aparece "N peças passam da borda da placa" (antes dizia que estavam "espalhadas em mais de uma placa").
+- Por dentro: `detalheFino` em `js/oficina/ops/cores-filamentos.js` e `avisosDaExportacao` em `js/base/pecas.js`. Testes novos: camisa listrada com escudo e letras finas (`cores-filamentos.test.mjs`), avisos da exportação (`pecas.test.mjs`) e no navegador (aviso ao exportar e caixinha do detalhe fino).
+
 ## v0.1.37 — Etapa 2.9c: tampar as aberturas (20/12/2026)
 
 - Na seção **Consertar**, bloco novo **Tampar as aberturas**: nos modelos em peças (Tripo e parecidos), a bacia que fica onde uma peça encaixa na outra (pescoço, mangas, cintura) vira uma **tampa**. A peça fica maciça e sem as cores sujas de dentro.

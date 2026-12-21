@@ -4,6 +4,7 @@ import { IMPRESSORA } from '../../config.js';
 import { formatarMB, formatarNumero, formatarTriangulos } from '../memoria.js';
 import { corDoFilamento, filamentoDaParte, numFilamentos, rotuloFilamento, todasAsPartes, NOMES_SUBTIPO } from '../projeto.js';
 import { ESTADO_MAXIMO } from '../io/pintura-bambu.js';
+import { avisosDaExportacao } from '../pecas.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -28,7 +29,11 @@ export function renderizarModelo(el, estado) {
   let situacaoMesa;
   if (cabe) situacaoMesa = `<span class="selo ok">Cabe na mesa da ${a1}</span>`;
   else if (m.objetos.length > 1 && grandes.length === 0) {
-    situacaoMesa = `<span class="selo ok">Cada objeto cabe na mesa da ${a1}</span> <span class="nota">(estão espalhados em mais de uma placa)</span>`;
+    // cada um cabe; estão espalhados pelas placas ou passando da borda? (como vai para o Bambu)
+    const fora = avisosDaExportacao(m).filter((a) => a.tipo === 'fora').length;
+    situacaoMesa = fora
+      ? `<span class="selo perigo" id="info-fora-da-placa">${fora === 1 ? 'Uma peça passa' : `${fora} peças passam`} da borda da placa</span> <span class="nota">(cada objeto cabe na mesa da ${a1}: use "Arrumar todas", nas placas)</span>`
+      : `<span class="selo ok">Cada objeto cabe na mesa da ${a1}</span> <span class="nota">(estão espalhados em mais de uma placa)</span>`;
   } else if (m.objetos.length > 1) {
     situacaoMesa = `<span class="selo perigo">${grandes.length} objeto(s) maior(es) que a mesa: vai precisar dividir</span>`;
   } else situacaoMesa = '<span class="selo perigo">Maior que a mesa: vai precisar dividir</span>';
