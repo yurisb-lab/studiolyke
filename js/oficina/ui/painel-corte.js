@@ -253,6 +253,7 @@ export function renderizarCorte(el, s) {
     ${(conector !== 'nenhum' || o.tala) && s.folga ? htmlDaFolga(s.folga) : ''}`;
   const pe = c.ativo && c.modo === 'pe' ? `
     ${medidorPe(c.apoio, o)}
+    ${c.apoio ? '<p class="dica" id="dica-face-mesa">A parte <strong>esbranquiçada</strong> embaixo da peça é a face que vai para a mesa.</p>' : ''}
     <label class="campo-faixa"><span>Firmeza pedida: <strong id="corte-firmeza-valor">${o.anguloAlvo}°</strong></span>
       <input type="range" id="corte-firmeza" min="3" max="30" step="1" value="${o.anguloAlvo}"></label>
     <label class="campo-linha" title="Quanto cortar embaixo (vazio = o mínimo para ficar firme)"><span>Cortar embaixo</span>

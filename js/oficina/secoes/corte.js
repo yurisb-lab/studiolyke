@@ -246,7 +246,7 @@ export function atualizarPreviaCorte({ painel = true } = {}) {
   const objetos = c.objeto == null ? null : [c.objeto];
   if (c.modo === 'pe') {
     const a = c.apoio;
-    if (a) visualizador.mostrarCorte({ planos: [{ origem: a.origem, normal: a.normal }], centro: cx.centro, tamanho, segmentos: a.contorno });
+    if (a) visualizador.mostrarCorte({ planos: [{ origem: a.origem, normal: a.normal }], centro: cx.centro, tamanho, segmentos: a.contorno, face: a.face, alca: false });
     else visualizador.limparCorte();
   } else if (c.planos && c.planos.length) {
     let total = 0;

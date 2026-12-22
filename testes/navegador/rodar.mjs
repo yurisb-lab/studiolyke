@@ -2985,6 +2985,8 @@ async function principal() {
       confere(r.modo === 'pe' && r.apoio && Math.abs(r.apoio.inclinacao - 6) < 0.1 && r.apoio.firme && r.naTela === 1,
         `pôr de pé: acha as solas (inclinação ${r.apoio && r.apoio.inclinacao.toFixed(1)}°, corte ${r.apoio && r.apoio.corte} mm)`, JSON.stringify(r.apoio));
       confere(await visivelNaTela(pagina, '#medidor-pe'), 'medidor de estabilidade no painel');
+      confere(await pagina.evaluate(() => window.__fatiador.visualizador.faceDaMesaNaTela()) && await pagina.locator('#dica-face-mesa').count() === 1,
+        'pôr de pé: a face que vai para a mesa aparece esbranquiçada');
       await pagina.screenshot({ path: join(RESULTADOS, 'por-de-pe-pc.png') });
       await pagina.click('#conteudo-corte [data-pe-aplicar]');
       await esperarLivre(pagina);

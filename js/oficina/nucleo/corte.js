@@ -507,7 +507,8 @@ function planoDeApoio(p, verts, centro) {
  * Devolve {
  *   normal (para baixo), s, corte, origem (ponto do plano de corte),
  *   angulo (graus até tombar; < 0 = tomba sozinha), area (mm²), altura (do centro de massa),
- *   inclinacao (graus que a peça vai girar), firme, jaFirme, contorno (Float32Array, para a tela)
+ *   inclinacao (graus que a peça vai girar), firme, jaFirme, contorno (Float32Array, para a tela),
+ *   face (Float32Array, 3 por ponto: o contorno convexo do que encosta na mesa, na ordem)
  * } ou null.
  */
 export function analisarApoio(malha, objeto, { anguloAlvo = 10, areaMinima = 20, corte = null, corteMax = null } = {}) {
@@ -590,6 +591,11 @@ export function analisarApoio(malha, objeto, { anguloAlvo = 10, areaMinima = 20,
   }
   const r = escolhido > 0 ? medir(escolhido) : m0;
   const nivel = s - escolhido;
+  // a face que vai para a mesa (como no Bambu Studio: um polígono só, unindo os dois pés)
+  const face = new Float32Array(r.casco.length * 3);
+  r.casco.forEach(([x, y], i) => {
+    for (let e = 0; e < 3; e++) face[i * 3 + e] = u[e] * (x + cx) + v[e] * (y + cy) + normal[e] * nivel;
+  });
   return {
     normal,
     s,
@@ -604,6 +610,7 @@ export function analisarApoio(malha, objeto, { anguloAlvo = 10, areaMinima = 20,
     alvo: anguloAlvo,
     limite,
     contorno: Float32Array.from(r.seg),
+    face,
     centro: cm.centro,
   };
 }

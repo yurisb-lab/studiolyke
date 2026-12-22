@@ -1,5 +1,11 @@
 # Mudanças
 
+## v0.1.47 — Pôr de pé mostra a face da mesa (22/12/2026)
+
+- No **Pôr de pé**, a face que vai para a mesa aparece **esbranquiçada**, com o contorno marcado, e dá para ver através da peça (como no Bambu Studio). Com dois pés, a face une os dois.
+- Ela acompanha a firmeza pedida e o "Cortar embaixo".
+- A seta de arrastar saiu do plano do Pôr de pé (ali ela não fazia nada).
+
 ## Balcão v0.0.13 — Bloco A4: topo de bolo (22/12/2026)
 
 - Produto novo: **Topo de bolo**, com nome, idade opcional e enfeites, em 15 cm, 20 cm ou outra largura, com 1 a 3 palitos.
