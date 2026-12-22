@@ -1,4 +1,5 @@
-// Seção: modo Pintar (bloco 3.1) — pincel de cor, borracha, balde e espelho direto na peça.
+// Seção: modo Pintar (blocos 3.1 e 3.2) — pincel de cor, borracha, balde, espelho e
+// conta-gotas direto na peça.
 //
 // Durante o traço a tela só ganha discos na cor do filamento (leve, serve no PC de 4 GB);
 // a pintura de verdade (com a borda lisa) é calculada ao soltar e entra no histórico como
@@ -11,10 +12,11 @@ import { carregarOperacoes } from '../operacoes.js';
 import * as sel from '../nucleo/selecao.js';
 import { alcancar, cantos, normalDe, pontoMaisPerto, referencia, refletir, toleranciaDoEspelho, trianguloParecido } from '../nucleo/tinta.js';
 import { varinhaSuave } from '../nucleo/selecao-suave.js';
-import { corNoPontoDoTriangulo } from '../../base/cor-suave.js';
+import { bytesDeHex, corNoPontoDoTriangulo, labDe } from '../../base/cor-suave.js';
 import { corSimples } from '../../base/pintura.js';
+import { ESTADO_MAXIMO } from '../../base/io/pintura-bambu.js';
 import { caixaDoObjeto } from '../../base/placas.js';
-import { renderizarTinta, renderizarBarraTinta, textoEspelho } from '../ui/painel-tinta.js';
+import { renderizarTinta, renderizarBarraTinta, textoEspelho, usaEspelho } from '../ui/painel-tinta.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
 import { refazerTelaSePreciso } from './abrir.js';
 import { aplicarOperacao } from './historico.js';
@@ -77,13 +79,16 @@ function filamentoSugerido(m) {
 }
 
 export function mudarTinta(novas) {
+  // o conta-gotas devolve a ferramenta que estava em uso
+  if (novas.ferramenta === 'gotas' && estado.tinta.ferramenta !== 'gotas') estado.tinta.antesDasGotas = estado.tinta.ferramenta;
   const o = Object.assign(estado.tinta, novas);
   o.tamanho = Math.round(Math.min(PINCEL_MAX, Math.max(PINCEL_MIN, Number(o.tamanho) || 4)) * 10) / 10;
   if (novas.espelhoEixo) o.espelhoDesloca = 0;
   if (novas.ferramenta) esconderCursor();
   esquecerRegiao();
   if (o.ativo) visualizador.modoLaco(desenhaNaPeca());
-  const { ativo, filamento, espelho, espelhoDesloca, espelhoObjeto, ...guardar } = o; // o filamento e o espelho são de cada modelo
+  const { ativo, filamento, espelho, espelhoDesloca, espelhoObjeto, antesDasGotas, ...guardar } = o; // o filamento e o espelho são de cada modelo
+  if (guardar.ferramenta === 'gotas') guardar.ferramenta = antesDasGotas;
   armazenamento.gravar('preferencias', 'opcoesTinta', guardar).catch(() => {});
   renderizarPainelTinta();
 }
@@ -172,7 +177,7 @@ function caixaDoEspelho() {
 /** O plano do espelho agora ({ eixo, pos, lado (tamanho da peça nesse eixo), caixa, objeto }) ou null. */
 function planoDoEspelho() {
   const o = estado.tinta, m = estado.malha;
-  if (!o.ativo || !o.espelho || !m || !m.objetos.length) return null;
+  if (!o.ativo || !o.espelho || !usaEspelho(o.ferramenta) || !m || !m.objetos.length) return null;
   const caixa = caixaDoEspelho();
   const eixo = { x: 0, y: 1, z: 2 }[o.espelhoEixo] || 0;
   return {
@@ -460,6 +465,62 @@ export async function usarBalde({ x, y }) {
   }
   aplicarPintura('balde-cor', { alvo, filamento: o.filamento, alcance: o.alcance, ...(r.espelho ? { espelho: true } : {}) });
   return true;
+}
+
+// --- conta-gotas (3.2a) -----------------------------------------------------------
+
+/** O toque no modo Pintar (o pincel e a borracha já pintaram no próprio traço). */
+export function tocarNaTinta(t) {
+  const f = estado.tinta.ferramenta;
+  if (f === 'balde') return usarBalde(t);
+  if (f === 'gotas') return usarContaGotas(t);
+  return false;
+}
+
+/** Pega a cor tocada e volta para a ferramenta de antes. Devolve true se acertou a peça. */
+export function usarContaGotas({ x, y }) {
+  const m = estado.malha, o = estado.tinta;
+  if (!m || estado.ocupado || !o.ativo) return false;
+  const { origem, direcao } = visualizador.raio(x, y);
+  const a = sel.raioNaMalha(m, origem, direcao, ocultosNaMalha());
+  if (!a) return false;
+  let F, texto;
+  if (mostraCorDoModelo(a.triangulo, a.ponto)) {
+    F = filamentoMaisParecido(corNoPontoDoTriangulo(m.corSuave, m.posicoes, m.indices, a.triangulo, ...a.ponto, [0, 0, 0]));
+    texto = `Aqui é a cor do modelo, que não é filamento. Escolhi o mais parecido: filamento ${rotuloFilamento(m, F)}.`;
+  } else {
+    F = sel.corNoPonto(m, contextoSelecao(), a.triangulo, a.ponto);
+    texto = `Peguei o filamento ${rotuloFilamento(m, F)}.`;
+  }
+  if (F > ESTADO_MAXIMO) {
+    avisar(`Essa peça usa o filamento ${F}, e a pintura do Bambu vai só até o ${ESTADO_MAXIMO}.`, 'aviso');
+    return true;
+  }
+  const antes = o.antesDasGotas;
+  mudarTinta({ filamento: F, ferramenta: antes && antes !== 'gotas' && antes !== 'borracha' ? antes : 'pincel' });
+  avisar(texto, 'ok', 2500);
+  return true;
+}
+
+/** Neste ponto a tela mostra a cor do modelo colorido (e não a de um filamento)? */
+function mostraCorDoModelo(t, ponto) {
+  const m = estado.malha;
+  if (!m.corSuave) return false;
+  const { parte, objeto } = todasAsPartes(m)[contextoSelecao().parteDe[t]];
+  const corpo = filamentoDaParte(parte, objeto);
+  if (m.filamentos && m.filamentos[corpo - 1] && m.filamentos[corpo - 1].definido) return false;
+  return !(m.pinturaCor && corSimples(m.pinturaCor, t) !== 0) || (sel.corNoPonto(m, contextoSelecao(), t, ponto) === corpo && corSimples(m.pinturaCor, t) !== corpo);
+}
+
+function filamentoMaisParecido(rgb) {
+  const m = estado.malha, alvo = labDe(...rgb);
+  let melhor = 1, dm = Infinity;
+  for (let n = 1; n <= Math.min(ESTADO_MAXIMO, numFilamentos(m)); n++) {
+    const c = labDe(...bytesDeHex(corDoFilamento(m, n)));
+    const d = Math.hypot(c[0] - alvo[0], c[1] - alvo[1], c[2] - alvo[2]);
+    if (d < dm) { dm = d; melhor = n; }
+  }
+  return melhor;
 }
 
 /** Mouse ou caneta parando sobre a peça: mostra a região antes de pintar. */

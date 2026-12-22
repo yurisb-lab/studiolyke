@@ -1,5 +1,10 @@
 # Mudanças
 
+## v0.1.45 — Etapa 3.2a: conta-gotas (22/12/2026)
+
+- Ferramenta **Conta-gotas** no modo Pintar (**I**): toque numa cor da peça e esse filamento fica escolhido. A ferramenta de antes (pincel ou balde) volta sozinha.
+- Em modelos coloridos (textura ou cor por ponto), onde ainda não há pintura, o app avisa e escolhe o filamento mais parecido com a cor tocada.
+
 ## v0.1.44 — Etapa 3.1c: espelho (22/12/2026)
 
 - **Espelho** no modo Pintar (**X**): o que você pinta de um lado sai igual do outro, com o pincel, a borracha e o balde. Os dois lados são um passo só no Ctrl+Z.

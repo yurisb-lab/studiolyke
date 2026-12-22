@@ -68,7 +68,8 @@ export const estado = {
   // modo Pintar (bloco 3.1)
   tinta: {
     ativo: false,
-    ferramenta: 'pincel', // 'pincel', 'borracha' ou 'balde'
+    ferramenta: 'pincel', // 'pincel', 'borracha', 'balde' ou 'gotas' (conta-gotas)
+    antesDasGotas: 'pincel', // a ferramenta que volta depois do conta-gotas
     filamento: 0, // 0 = o app escolhe ao ligar o modo
     tamanho: 4, // diâmetro do pincel (mm)
     quinas: false, // grudar nas quinas: a tinta para na quina

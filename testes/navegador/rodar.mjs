@@ -5293,6 +5293,28 @@ async function principal() {
       r = await estadoTinta(pagina);
       confere(r.posicao === 0 && r.pintados === 0, 'Ctrl+Z desfaz os três baldes');
       await pagina.screenshot({ path: join(RESULTADOS, 'pintar-balde.png') });
+
+      // --- conta-gotas (3.2a) ---
+      const tocar = async (p) => { await pagina.mouse.click(p.x, p.y); await pagina.waitForTimeout(150); await esperarLivre(pagina); };
+      await pagina.keyboard.press('b');
+      await pagina.click('#barra-tinta [data-tinta-filamento="3"]');
+      await tracoMouse(pagina, [await pt(3, 5)]);
+      await pagina.click('#barra-tinta [data-tinta-filamento="2"]');
+      await pagina.keyboard.press('i');
+      r = await estadoTinta(pagina);
+      confere(r.ferramenta === 'gotas' && await pagina.evaluate(() => !document.querySelector('#barra-tinta [data-tinta-espelho]')), 'I liga o conta-gotas (sem as opções do pincel)');
+      await pagina.screenshot({ path: join(RESULTADOS, 'pintar-gotas.png') });
+      await tocar(await pt(3, 5));
+      r = await estadoTinta(pagina);
+      confere(r.filamento === 3 && r.ferramenta === 'pincel' && r.posicao === 1, `conta-gotas na pintura pega o filamento 3 e volta para o pincel, sem criar passo (${r.filamento}, ${r.ferramenta})`);
+      await pagina.keyboard.press('k');
+      await pagina.click('#barra-tinta [data-tinta-ferramenta="gotas"]');
+      await tocar(await pt(8, 8));
+      r = await estadoTinta(pagina);
+      confere(r.filamento === 1 && r.ferramenta === 'balde' && r.posicao === 1, 'conta-gotas fora da pintura pega a cor da peça e volta para o balde');
+      await pagina.click('#barra-tinta [data-tinta-filamento="2"]');
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
       await pagina.keyboard.press('b');
 
       // --- espelho: os dois olhos de uma vez ---
@@ -5464,6 +5486,13 @@ async function principal() {
       await tracoMouse(pagina, [c]);
       r = await estadoTinta(pagina);
       confere(!r.areas[2] && r.posicao === 2, 'modelo colorido: a borracha devolve a cor do modelo');
+      const parecido = await pagina.evaluate(async ([x, y]) => {
+        const f = window.__fatiador;
+        f.tinta.opcoes({ ferramenta: 'gotas' });
+        f.tinta.tocar({ x, y });
+        return { ferramenta: f.estado.tinta.ferramenta, filamento: f.estado.tinta.filamento, aviso: document.body.textContent.includes('mais parecido') };
+      }, [c.x, c.y]);
+      confere(parecido.aviso && parecido.filamento >= 1 && parecido.ferramenta === 'pincel', `modelo colorido: o conta-gotas avisa e escolhe o filamento mais parecido (${parecido.filamento})`);
       await pagina.evaluate(() => window.__fatiador.tinta.opcoes({ ferramenta: 'balde', alcance: 'cor', filamento: 3 }));
       await pagina.mouse.click(c.x, c.y);
       await pagina.waitForTimeout(200);

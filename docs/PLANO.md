@@ -495,7 +495,9 @@ Pronto quando: o OBJ do Patrick abre, fica com 1 milhão de triângulos, sai em 
    - **3.1a (feita, v0.1.42):** modo Pintar com pincel, borracha, borda lisa e "grudar nas quinas".
    - **3.1b (feita, v0.1.43):** balde (mesma cor, até a quina, peça solta inteira), com a região destacada antes de pintar.
    - **3.1c (feita, v0.1.44):** espelho (pintar os dois lados de uma vez).
-2. Conta-gotas, substituir cor e paleta com os filamentos reais (aviso acima de 4 cores).
+2. Conta-gotas e substituir cor. *(bloco 3.2, começado em 22/12/2026; a paleta com os filamentos reais e o aviso acima de 4 cores foram dispensados pelo Yuri)*
+   - **3.2a (feita, v0.1.45):** conta-gotas (toque numa cor da peça e ela vira a cor do pincel e do balde).
+   - **3.2b:** trocar uma cor por outra, na pintura e no corpo da peça.
 3. Textura para AMS: modelo GLB/OBJ texturizado vira 3MF pintado (a leitura do modelo colorido e a varinha com tolerância chegam antes, na etapa 1.9 "Cor suave"); mesma projeção leva o desenho da sola para cor no pôr de pé.
 
 4. Otimizador de purga.
