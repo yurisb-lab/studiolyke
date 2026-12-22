@@ -15,7 +15,7 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | 22/12/2026 | **A1.** Base comum (fonte e espaço, geral e por palavra) e tag de mochila | Balcão v0.0.10 |
 | 22/12/2026 | **A2.** Nome no lápis e teste de furo | Balcão v0.0.11 |
 | 22/12/2026 | **A3.** Letra grande + nome, para parede ou mesa | Balcão v0.0.12 |
-| 22/12/2026 | **A4.** Topo de bolo | Balcão v0.0.13 |
+| 22/12/2026 | **A4.** Topo de bolo | Balcão v0.0.13 (PR #40) |
 
 **Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
 
