@@ -1,5 +1,13 @@
 # Mudanças
 
+## v0.1.44 — Etapa 3.1c: espelho (22/12/2026)
+
+- **Espelho** no modo Pintar (**X**): o que você pinta de um lado sai igual do outro, com o pincel, a borracha e o balde. Os dois lados são um passo só no Ctrl+Z.
+- O plano do espelho aparece na peça e começa no meio dela. Dá para trocar a direção (lados, frente e trás, cima e baixo), mover com a régua e voltar com **Pôr no meio da peça**. Com várias peças, ele acompanha a peça tocada.
+- Se o outro lado não tiver superfície parecida, o app avisa e pinta só o lado tocado.
+- Enquanto você pinta, o aviso "A malha precisa de conserto" não tapa mais a peça (continua no painel Consertar).
+- Por dentro: `trianguloParecido` em `js/oficina/nucleo/tinta.js`.
+
 ## v0.1.43 — Etapa 3.1b: balde (22/12/2026)
 
 - Ferramenta **Balde** no modo Pintar (**K**): um toque enche a região. Três alcances: **Mesma cor**, **Até a quina** (ângulo ajustável) ou **Peça solta** inteira.

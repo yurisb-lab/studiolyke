@@ -587,6 +587,7 @@ export class Visualizador {
     this.limparMontagem();
     this.limparRemendo();
     this.limparPreviaTinta();
+    this.limparEspelho();
     if (this.peca) {
       this.grupoModelo.remove(this.peca);
       this.peca.geometry.dispose();
@@ -1173,6 +1174,35 @@ export class Visualizador {
     p.malha.setMatrixAt(p.n++, new THREE.Matrix4().compose(new THREE.Vector3(...ponto), q, new THREE.Vector3(raio, raio, raio)));
     p.malha.count = p.n;
     p.malha.instanceMatrix.needsUpdate = true;
+    this.desenhar();
+  }
+
+  /** Plano do espelho (pintar): centro e lados em mm, eixo 0 = X, 1 = Y, 2 = Z. */
+  mostrarEspelho({ centro, lados, eixo }) {
+    this.limparEspelho();
+    if (!this.peca) return;
+    const [i, j] = [[1, 2], [0, 2], [0, 1]][eixo];
+    const canto = (a, b) => { const p = [...centro]; p[i] += (a * lados[i]) / 2; p[j] += (b * lados[j]) / 2; return new THREE.Vector3(...p); };
+    const c = [canto(-1, -1), canto(1, -1), canto(1, 1), canto(-1, 1)];
+    const g = new THREE.BufferGeometry().setFromPoints(c);
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    const linha = new THREE.BufferGeometry().setFromPoints(c);
+    const face = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: this.cores.corte, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+    const borda = new THREE.LineLoop(linha, new THREE.LineBasicMaterial({ color: this.cores.corte, transparent: true, opacity: 0.8 }));
+    face.renderOrder = 4;
+    borda.renderOrder = 5;
+    this.espelho = new THREE.Group();
+    this.espelho.name = 'espelho';
+    this.espelho.add(face, borda);
+    this.grupoModelo.add(this.espelho);
+    this.desenhar();
+  }
+
+  limparEspelho() {
+    if (!this.espelho) return;
+    this.grupoModelo.remove(this.espelho);
+    for (const x of this.espelho.children) { x.geometry.dispose(); x.material.dispose(); }
+    this.espelho = null;
     this.desenhar();
   }
 

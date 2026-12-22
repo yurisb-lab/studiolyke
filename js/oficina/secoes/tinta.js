@@ -1,4 +1,4 @@
-// Seção: modo Pintar (bloco 3.1) — pincel de cor, borracha e balde direto na peça.
+// Seção: modo Pintar (bloco 3.1) — pincel de cor, borracha, balde e espelho direto na peça.
 //
 // Durante o traço a tela só ganha discos na cor do filamento (leve, serve no PC de 4 GB);
 // a pintura de verdade (com a borda lisa) é calculada ao soltar e entra no histórico como
@@ -9,15 +9,16 @@ import { corDoFilamento, rotuloFilamento, numFilamentos, todasAsPartes, filament
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
 import { carregarOperacoes } from '../operacoes.js';
 import * as sel from '../nucleo/selecao.js';
-import { alcancar, normalDe, pontoMaisPerto, referencia } from '../nucleo/tinta.js';
+import { alcancar, cantos, normalDe, pontoMaisPerto, referencia, refletir, toleranciaDoEspelho, trianguloParecido } from '../nucleo/tinta.js';
 import { varinhaSuave } from '../nucleo/selecao-suave.js';
 import { corNoPontoDoTriangulo } from '../../base/cor-suave.js';
 import { corSimples } from '../../base/pintura.js';
-import { renderizarTinta, renderizarBarraTinta } from '../ui/painel-tinta.js';
+import { caixaDoObjeto } from '../../base/placas.js';
+import { renderizarTinta, renderizarBarraTinta, textoEspelho } from '../ui/painel-tinta.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
 import { refazerTelaSePreciso } from './abrir.js';
 import { aplicarOperacao } from './historico.js';
-import { sairDoCorte } from './corte.js';
+import { sairDoCorte, objetoDoTriangulo } from './corte.js';
 import { executarPesada } from './recortar.js';
 import { ligarModoPecas } from './pecas.js';
 import { ligarMedida, ocultosNaMalha } from './organizar.js';
@@ -50,6 +51,7 @@ export async function ligarTinta(ligar = true) {
   largarTraco();
   esquecerRegiao();
   o.ativo = !!ligar;
+  if (ligar) Object.assign(o, { espelhoObjeto: 0, espelhoDesloca: 0 });
   esconderCursor();
   visualizador.modoLaco(!estado.corte.ativo && !estado.pecas.ativo && !estado.medida.ativo && desenhaNaPeca());
   mostrarDestaque();
@@ -77,10 +79,11 @@ function filamentoSugerido(m) {
 export function mudarTinta(novas) {
   const o = Object.assign(estado.tinta, novas);
   o.tamanho = Math.round(Math.min(PINCEL_MAX, Math.max(PINCEL_MIN, Number(o.tamanho) || 4)) * 10) / 10;
+  if (novas.espelhoEixo) o.espelhoDesloca = 0;
   if (novas.ferramenta) esconderCursor();
   esquecerRegiao();
   if (o.ativo) visualizador.modoLaco(desenhaNaPeca());
-  const { ativo, filamento, ...guardar } = o; // o filamento é de cada modelo
+  const { ativo, filamento, espelho, espelhoDesloca, espelhoObjeto, ...guardar } = o; // o filamento e o espelho são de cada modelo
   armazenamento.gravar('preferencias', 'opcoesTinta', guardar).catch(() => {});
   renderizarPainelTinta();
 }
@@ -97,8 +100,11 @@ export function renderizarPainelTinta() {
     temModelo: !!m,
     filamentos: m ? Array.from({ length: numFilamentos(m) }, (_, i) => ({ n: i + 1, cor: corDoFilamento(m, i + 1), rotulo: rotuloFilamento(m, i + 1) })).slice(0, 18) : [],
   };
+  const plano = planoDoEspelho();
+  dados.espelho = plano ? { max: Math.max(1, Math.round(plano.lado * 5) / 10) } : null;
   renderizarTinta($('conteudo-tinta'), dados);
   renderizarBarraTinta($('barra-tinta'), dados);
+  desenharEspelho();
 }
 
 export function ligarPainelTinta() {
@@ -109,6 +115,9 @@ export function ligarPainelTinta() {
     if (d.tintaLigar !== undefined) ligarTinta(true);
     else if (d.tintaSair !== undefined) pararDePintar();
     else if (d.tintaFerramenta) mudarTinta({ ferramenta: d.tintaFerramenta });
+    else if (d.tintaEspelho !== undefined) mudarTinta({ espelho: !estado.tinta.espelho });
+    else if (d.tintaEixo) mudarTinta({ espelhoEixo: d.tintaEixo });
+    else if (d.tintaMeio !== undefined) mudarTinta({ espelhoDesloca: 0 });
     else if (d.tintaAlcance) mudarTinta({ alcance: d.tintaAlcance });
     else if (d.tintaFilamento) mudarTinta({ filamento: Number(d.tintaFilamento) });
     else if (d.tintaTamanho) mudarTamanhoTinta(Number(d.tintaTamanho));
@@ -120,13 +129,19 @@ export function ligarPainelTinta() {
     const { id, value, checked } = e.target;
     if (id === 'tinta-tamanho') mudarTinta({ tamanho: Number(value) });
     else if (id === 'tinta-quinas') mudarTinta({ quinas: checked });
+    else if (id === 'tinta-espelho') mudarTinta({ espelho: checked });
+    else if (id === 'tinta-desloca') mudarTinta({ espelhoDesloca: Number(value) });
     else if (id === 'tinta-visivel') mudarTinta({ soVisivel: checked });
     else if (id === 'tinta-angulo') mudarTinta({ angulo: Number(value) });
   });
   el.addEventListener('input', (e) => {
     const { id, value } = e.target;
     if (id === 'tinta-tamanho') $('tinta-tamanho-valor').textContent = `${Number(value).toLocaleString('pt-BR', { minimumFractionDigits: 1 })} mm`;
-    else if (id === 'tinta-angulo') $('tinta-angulo-valor').textContent = `${value}°`;
+    else if (id === 'tinta-desloca') {
+      estado.tinta.espelhoDesloca = Number(value);
+      $('tinta-desloca-valor').textContent = textoEspelho(Number(value));
+      desenharEspelho();
+    } else if (id === 'tinta-angulo') $('tinta-angulo-valor').textContent = `${value}°`;
   });
   ligarTraco();
   ligarPreviaDoBalde();
@@ -143,6 +158,56 @@ async function refazerComCalma() {
   estado.ocupado = true;
   try { await refazerTelaSePreciso(true); } finally { estado.ocupado = false; }
 }
+
+// --- espelho (3.1c) ---------------------------------------------------------------
+
+let caixaGuardada = null;
+function caixaDoEspelho() {
+  const m = estado.malha, io = Math.min(estado.tinta.espelhoObjeto, m.objetos.length - 1);
+  const g = caixaGuardada, forma = formaAgora();
+  if (!g || g.io !== io || g.indices !== m.indices || g.forma !== forma) caixaGuardada = { io, indices: m.indices, forma, caixa: caixaDoObjeto(m, io) };
+  return caixaGuardada.caixa;
+}
+
+/** O plano do espelho agora ({ eixo, pos, lado (tamanho da peça nesse eixo), caixa, objeto }) ou null. */
+function planoDoEspelho() {
+  const o = estado.tinta, m = estado.malha;
+  if (!o.ativo || !o.espelho || !m || !m.objetos.length) return null;
+  const caixa = caixaDoEspelho();
+  const eixo = { x: 0, y: 1, z: 2 }[o.espelhoEixo] || 0;
+  return {
+    eixo, caixa, lado: caixa.max[eixo] - caixa.min[eixo], pos: (caixa.min[eixo] + caixa.max[eixo]) / 2 + o.espelhoDesloca,
+    objeto: m.objetos[Math.min(o.espelhoObjeto, m.objetos.length - 1)], tol: toleranciaDoEspelho(caixa),
+  };
+}
+
+function desenharEspelho() {
+  const p = planoDoEspelho();
+  if (!p) { visualizador.limparEspelho(); return; }
+  const centro = p.caixa.min.map((x, e) => (x + p.caixa.max[e]) / 2);
+  centro[p.eixo] = p.pos;
+  visualizador.mostrarEspelho({ centro, eixo: p.eixo, lados: p.caixa.min.map((x, e) => (p.caixa.max[e] - x) * 1.12 + 2) });
+}
+
+/** O espelho acompanha a peça tocada (noutra peça, volta ao meio dela). */
+function espelhoNaPeca(t) {
+  const o = estado.tinta;
+  if (!o.espelho) return null;
+  const io = objetoDoTriangulo(t);
+  if (io != null && io !== o.espelhoObjeto) {
+    Object.assign(o, { espelhoObjeto: io, espelhoDesloca: 0 });
+    renderizarPainelTinta();
+  }
+  return planoDoEspelho();
+}
+
+/** O triângulo do outro lado que corresponde ao ponto p (normal n), ou -1. */
+function doOutroLado(plano, p, n) {
+  const { primeiroTriangulo: t0, numTriangulos } = plano.objeto;
+  return trianguloParecido(estado.malha, contextoSelecao(), t0, t0 + numTriangulos, refletir(plano, p), refletir({ eixo: plano.eixo, pos: 0 }, n), plano.tol);
+}
+
+const SEM_PAR = 'não tem superfície parecida';
 
 // --- o traço --------------------------------------------------------------------
 
@@ -198,11 +263,11 @@ class Ponta {
   soltarDaPeca() { this.antes = null; this.t = -1; }
 
   /** Passa pelo ponto q (mm) com o raio r. achar() dá o triângulo quando não dá para andar até lá. */
-  passar(q, r, achar) {
+  passar(q, r, achar, folga = Math.max(PERTO, r * 0.5)) {
     const m = estado.malha;
     let t = this.t >= 0 ? andarAte(m, this.ctx, this.t, q) : -1;
     let ligado = t >= 0 && !!this.antes;
-    if (t < 0 || distanciaAoTriangulo(m, t, q) > Math.max(PERTO, r * 0.5)) {
+    if (t < 0 || distanciaAoTriangulo(m, t, q) > folga) {
       t = achar();
       ligado = false; // pulou para outra parte da peça: começa outra linha
     }
@@ -220,6 +285,8 @@ class Ponta {
       marca: this.marca, carimbo: ++this.carimbo,
     });
     this.t = t;
+    this.ultimo = B;
+    this.emendou = !!A;
     // pontos quase iguais não acrescentam nada à receita
     if (!A || Math.hypot(B.x - A.x, B.y - A.y, B.z - A.z) > r * 0.05 || Math.abs(B.r - A.r) > r * 0.05) {
       this.pontos.push(B.x, B.y, B.z, A ? r : -r);
@@ -256,14 +323,38 @@ function ligarTraco() {
       if (a && !visualizador.previaTinta) visualizador.comecarPreviaTinta(corDaPrevia(a.triangulo, traco.ponta.ctx));
       return a ? a.triangulo : -1;
     });
+    if (traco.ponta.t >= 0) passarNoEspelho(raio); else if (traco.outra) traco.outra.soltarDaPeca();
     mostrarCursor(x, y, ponto, raio);
+  };
+  /** O mesmo ponto, do outro lado do espelho. */
+  const passarNoEspelho = (raio) => {
+    const { ponta } = traco;
+    if (traco.plano === undefined) {
+      const plano = traco.plano = espelhoNaPeca(ponta.t);
+      if (plano) {
+        // do outro lado vale o que está virado para o olho refletido (a parte de trás de uma parede fina, não)
+        const g = visualizador.grupoModelo.position, c = visualizador.camera.position;
+        const olho = refletir(plano, [c.x - g.x, c.y - g.y, c.z - g.z]);
+        const { ctx } = ponta;
+        traco.outra = new Ponta(ctx, (t) => {
+          const v = cantos(estado.malha, t), n = normalDe(estado.malha, t, ctx.sinal[ctx.parteDe[t]]);
+          return n[0] * (olho[0] - v[0]) + n[1] * (olho[1] - v[1]) + n[2] * (olho[2] - v[2]) > 0;
+        });
+      }
+    }
+    const { plano, outra } = traco;
+    if (!plano) return;
+    if (!ponta.emendou) outra.soltarDaPeca();
+    const p = [ponta.ultimo.x, ponta.ultimo.y, ponta.ultimo.z];
+    if (outra.passar(refletir(plano, p), raio, () => doOutroLado(plano, p, ponta.ultimo.n), plano.tol)) traco.pares++;
+    else traco.semPar++;
   };
   canvas.addEventListener('pointerdown', (e) => {
     toques.add(e.pointerId);
     if (!ativo()) return;
     if (toques.size > 1 || e.button !== 0) { largarTraco(); return; } // dois dedos mexem na vista
     const visivel = visiveisAgora();
-    traco = { id: e.pointerId, ponta: new Ponta(contextoSelecao(), (t) => !!visivel[t]), x: e.clientX, y: e.clientY };
+    traco = { id: e.pointerId, ponta: new Ponta(contextoSelecao(), (t) => !!visivel[t]), x: e.clientX, y: e.clientY, plano: undefined, outra: null, pares: 0, semPar: 0 };
     passar(e.clientX, e.clientY, e);
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -285,9 +376,12 @@ function ligarTraco() {
   const soltar = (e) => {
     toques.delete(e.pointerId);
     if (!traco || e.pointerId !== traco.id) return;
-    const { ponta } = traco;
+    const { ponta, outra, pares, semPar } = traco;
     if (e.pointerType === 'touch') esconderCursor();
-    if (e.type === 'pointerup' && ponta.pontos.length) pintarTraco(ponta);
+    if (e.type === 'pointerup' && ponta.pontos.length) {
+      pintarTraco(ponta, pares ? outra : null);
+      if (semPar) avisar(pares ? `Espelho: em parte do traço o outro lado ${SEM_PAR}; ali pintei só o lado tocado.` : `Espelho: o outro lado ${SEM_PAR} ali. Pintei só o lado tocado.`, 'aviso', 4500);
+    }
     largarTraco();
   };
   canvas.addEventListener('pointerup', soltar);
@@ -315,7 +409,25 @@ function regiaoNoPonto(x, y) {
   if (!a) return null;
   const v = regiaoVista;
   if (v && v.posicao === estado.historico.posicao && v.malha === m && v.alvo[a.triangulo] === sel.INTEIRO) return v;
-  return { ...regiaoDoBalde(a.triangulo, a.ponto, o), malha: m, posicao: estado.historico.posicao };
+  const r = { ...regiaoDoBalde(a.triangulo, a.ponto, o), malha: m, posicao: estado.historico.posicao, espelho: false, semPar: false };
+  const plano = espelhoNaPeca(a.triangulo);
+  if (plano && !(r.alvo[a.triangulo] === sel.INTEIRO && ehIgualDoOutroLado(plano, a, r.alvo))) {
+    const ctx = contextoSelecao();
+    const t = doOutroLado(plano, a.ponto, normalDe(m, a.triangulo, ctx.sinal[ctx.parteDe[a.triangulo]]));
+    if (t < 0) r.semPar = true;
+    else {
+      const outra = regiaoDoBalde(t, pontoMaisPerto(m, t, refletir(plano, a.ponto)), o);
+      Object.assign(r, { alvo: sel.combinar(r.alvo, outra.alvo, 'somar', m), suave: r.suave || outra.suave, espelho: true });
+    }
+  }
+  return r;
+}
+
+/** A região tocada já passa pelo outro lado (a barriga, a peça solta inteira)? */
+function ehIgualDoOutroLado(plano, a, alvo) {
+  const ctx = contextoSelecao();
+  const t = doOutroLado(plano, a.ponto, normalDe(estado.malha, a.triangulo, ctx.sinal[ctx.parteDe[a.triangulo]]));
+  return t >= 0 && alvo[t] === sel.INTEIRO;
 }
 
 function regiaoDoBalde(t, ponto, o) {
@@ -338,6 +450,7 @@ export async function usarBalde({ x, y }) {
   const r = regiaoNoPonto(x, y);
   esquecerRegiao();
   if (!r) return false;
+  if (r.semPar) avisar(`Espelho: o outro lado ${SEM_PAR} ali. Pintei só o lado tocado.`, 'aviso', 4500);
   const alvo = sel.compactar(r.alvo);
   if (r.suave) {
     // a cor do modelo muda no meio dos triângulos: a superfície é dividida na linha da cor (no worker)
@@ -345,7 +458,7 @@ export async function usarBalde({ x, y }) {
     if (p && p.erro) avisar(p.erro, 'erro', 0);
     return true;
   }
-  aplicarPintura('balde-cor', { alvo, filamento: o.filamento, alcance: o.alcance });
+  aplicarPintura('balde-cor', { alvo, filamento: o.filamento, alcance: o.alcance, ...(r.espelho ? { espelho: true } : {}) });
   return true;
 }
 
@@ -369,12 +482,17 @@ function ligarPreviaDoBalde() {
   canvas.addEventListener('pointerleave', () => { if (estado.tinta.ativo) esquecerRegiao(); });
 }
 
-function pintarTraco(ponta) {
+function pintarTraco(ponta, outra) {
   const m = estado.malha, o = estado.tinta;
+  if (outra) {
+    for (let t = 0; t < ponta.alvo.length; t++) if (outra.alvo[t]) ponta.alvo[t] = outra.alvo[t];
+    ponta.pontos.push(...outra.pontos);
+  }
   const alvo = sel.compactar(ponta.alvo);
   if (!alvo) return;
   aplicarPintura('pincel-cor', {
     alvo, pontos: Float32Array.from(ponta.pontos), filamento: o.ferramenta === 'borracha' ? 0 : o.filamento, ref: referencia(m, ponta.alvo),
+    ...(outra ? { espelho: true } : {}),
   });
 }
 

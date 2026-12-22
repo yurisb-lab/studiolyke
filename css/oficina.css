@@ -1314,6 +1314,8 @@ h3 {
 
 /* ---------- pintar (bloco 3.1) ---------- */
 
+/* pintando, o aviso da malha não tapa a peça (o painel Consertar continua mostrando) */
+body:has(#barra-tinta:not([hidden])) .aviso-malha:not(.previa) { display: none; }
 #conteudo-tinta { display: grid; gap: 8px; }
 #conteudo-tinta > * { min-width: 0; }
 #conteudo-tinta .segmentos { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }

@@ -23,7 +23,20 @@ const ferramentas = (o, classe) => FERRAMENTAS.map(([v, nome, dica]) => `<button
 
 const chipsDeCor = (s, comNome) => s.filamentos.map((f) => `<button type="button" class="chip-cor chip-tinta${s.opcoes.filamento === f.n ? ' ativo' : ''}" data-tinta-filamento="${f.n}" aria-pressed="${s.opcoes.filamento === f.n}" aria-label="Filamento ${esc(f.rotulo)}" title="Filamento ${esc(f.rotulo)}"><span class="bolinha" style="background:${esc(f.cor)}"></span>${comNome ? esc(f.rotulo) : f.n}</button>`).join('');
 
-/** s = { opcoes (estado.tinta), temModelo, filamentos: [{ n, cor, rotulo }] } */
+const EIXOS = [['x', 'Lados', 'Esquerda e direita (X)'], ['y', 'Frente e trás', 'Frente e trás (Y)'], ['z', 'Cima e baixo', 'Cima e baixo (Z)']];
+export const textoEspelho = (d) => (Math.abs(d) < 0.05 ? 'no meio' : `${d > 0 ? '+' : '−'}${mm(Math.abs(d))} mm`);
+
+/** e = { max } (até onde o plano anda, mm) ou null */
+function painelEspelho(o, e) {
+  const max = e ? e.max : 50;
+  return `<label class="interruptor" title="O que você pinta de um lado sai igual do outro (X)"><input type="checkbox" id="tinta-espelho"${o.espelho ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Espelho (pinta os dois lados)</span></label>
+    ${o.espelho ? `<div class="segmentos" role="group" aria-label="Direção do espelho">${EIXOS.map(([v, nome, dica]) => `<button type="button" class="segmento${o.espelhoEixo === v ? ' ativo' : ''}" data-tinta-eixo="${v}" aria-pressed="${o.espelhoEixo === v}" title="${dica}">${nome}</button>`).join('')}</div>
+    <label class="campo-faixa" title="Onde fica o plano do espelho, a partir do meio da peça"><span>Lugar do espelho: <strong id="tinta-desloca-valor">${textoEspelho(o.espelhoDesloca)}</strong></span>
+      <input type="range" id="tinta-desloca" min="${-max}" max="${max}" step="0.1" value="${o.espelhoDesloca}"></label>
+    <button type="button" class="botao" data-tinta-meio${Math.abs(o.espelhoDesloca) < 0.05 ? ' disabled' : ''}>Pôr no meio da peça</button>` : ''}`;
+}
+
+/** s = { opcoes (estado.tinta), temModelo, espelho: { max } | null, filamentos: [{ n, cor, rotulo }] } */
 export function renderizarTinta(el, s) {
   const o = s.opcoes;
   if (!o.ativo) {
@@ -41,6 +54,7 @@ export function renderizarTinta(el, s) {
     ${(balde ? o.alcance === 'quina' : o.quinas) ? `<label class="campo-faixa" title="Dobra a partir deste ângulo conta como quina"><span>Quina a partir de <strong id="tinta-angulo-valor">${o.angulo}°</strong></span>
       <input type="range" id="tinta-angulo" min="5" max="90" step="1" value="${o.angulo}"></label>` : ''}
     ${balde && o.alcance !== 'solta' ? `<label class="interruptor" title="Desligado, enche a região inteira, também do lado de trás"><input type="checkbox" id="tinta-visivel"${o.soVisivel ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Só o que aparece na tela</span></label>` : ''}
+    ${painelEspelho(o, s.espelho)}
     <p class="dica">${balde ? 'Toque na peça para encher a região. Com o mouse ou a S Pen, ela aparece antes de pintar. Cada toque é um passo: Ctrl+Z desfaz.' : 'Só pinta o que aparece na tela. Dois dedos (ou o botão direito) mexem na vista. Cada traço é um passo: Ctrl+Z desfaz.'}</p>
     <button type="button" class="botao" data-tinta-sair title="Parar de pintar (T ou Esc)">Parar de pintar</button>`;
 }
@@ -53,5 +67,6 @@ export function renderizarBarraTinta(el, s) {
     <span class="grupo-tinta">${ferramentas(o, 'chip-sel')}</span>
     ${o.ferramenta === 'borracha' ? '' : `<span class="grupo-tinta">${chipsDeCor(s, false)}</span>`}
     <span class="grupo-tinta">${o.ferramenta === 'balde' ? alcances(o, 'chip-sel', true) : `<button type="button" class="chip-sel" data-tinta-tamanho="-1" aria-label="Pincel menor" title="Menor ([)">−</button><span class="conta-sel">${mm(o.tamanho)} mm</span><button type="button" class="chip-sel" data-tinta-tamanho="1" aria-label="Pincel maior" title="Maior (])">＋</button>`}</span>
+    <button type="button" class="chip-sel${o.espelho ? ' ativo' : ''}" data-tinta-espelho aria-pressed="${o.espelho}" title="Espelho: pinta os dois lados (X)">Espelho</button>
     <button type="button" class="chip-sel" data-tinta-sair aria-label="Parar de pintar" title="Parar de pintar (T ou Esc)">✕</button>`;
 }

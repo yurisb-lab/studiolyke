@@ -11,7 +11,7 @@ import { pedacos, analisar, pintarSobre, folha } from '../../js/base/io/pintura-
 import { prepararTela, parteEspelhada } from '../../js/base/pintura.js';
 import { todasAsPartes } from '../../js/base/projeto.js';
 import { criarContexto, compactar, varinha } from '../../js/oficina/nucleo/selecao.js';
-import { alcancar, referencia, pedacosPintados, formaDoTraco, regiaoDoTraco } from '../../js/oficina/nucleo/tinta.js';
+import { alcancar, referencia, refletir, toleranciaDoEspelho, trianguloParecido, pedacosPintados, formaDoTraco, regiaoDoTraco } from '../../js/oficina/nucleo/tinta.js';
 import { pincelCor } from '../../js/oficina/ops/pincel-cor.js';
 import { baldeCor } from '../../js/oficina/ops/balde-cor.js';
 import { criarMalha } from '../../js/base/malha.js';
@@ -237,4 +237,21 @@ test('balde: até a quina enche só a face; mesma cor troca só os pedaços da c
   const tudo = varinha(m, ctx, 0, { modo: 'casca' });
   baldeCor.aplicar(m, { alvo: compactar(tudo), filamento: 1, alcance: 'solta' });
   assert.equal(m.pinturaCor, null);
+});
+
+// --- espelho (3.1c) ---------------------------------------------------------------
+
+test('espelho: acha a superfície do outro lado, virada para o lado certo; sem par, -1', () => {
+  const m = cubo();
+  const ctx = criarContexto(m);
+  const plano = { eixo: 0, pos: 20 };
+  assert.deepEqual(refletir(plano, [5, 12, 40]), [35, 12, 40]);
+  const tol = toleranciaDoEspelho({ min: [0, 0, 0], max: [40, 40, 40] });
+  const cima = trianguloParecido(m, ctx, 0, 12, refletir(plano, [5, 12, 40]), [0, 0, 1], tol);
+  assert.ok(cima === 2 || cima === 3, 'continua em cima');
+  // a face da esquerda (x = 0) espelha na da direita (x = 40)
+  const lado = trianguloParecido(m, ctx, 0, 12, refletir(plano, [0, 20, 20]), refletir({ eixo: 0, pos: 0 }, [-1, 0, 0]), tol);
+  assert.ok(lado === 6 || lado === 7, `face da direita (${lado})`);
+  assert.equal(trianguloParecido(m, ctx, 0, 12, [35, 12, 40], [0, 0, -1], tol), -1, 'virada ao contrário não vale');
+  assert.equal(trianguloParecido(m, ctx, 0, 12, refletir({ eixo: 0, pos: 35 }, [5, 12, 40]), [0, 0, 1], tol), -1, 'fora da peça');
 });

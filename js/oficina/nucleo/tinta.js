@@ -263,3 +263,42 @@ export function pedacosPintados(malha, triangulos, parteDe, daParte, corDoFil) {
   }
   return { posicoes: pos.final(), cores: cores.final() };
 }
+
+// --- espelho (3.1c) ---------------------------------------------------------------
+
+/** Reflete um ponto (ou um vetor, com plano.pos = 0) no plano { eixo: 0|1|2, pos (mm) }. */
+export function refletir(plano, p) {
+  const q = [p[0], p[1], p[2]];
+  q[plano.eixo] = 2 * plano.pos - q[plano.eixo];
+  return q;
+}
+
+/** Até quanto (mm) o outro lado pode ser diferente e ainda valer como espelho. */
+export function toleranciaDoEspelho(caixa) {
+  const d = Math.hypot(...caixa.max.map((x, e) => x - caixa.min[e]));
+  return Math.min(3, Math.max(0.4, d * 0.02));
+}
+
+/**
+ * O triângulo do objeto [t0, t1) mais perto de q (até tol mm) e virado para o mesmo lado
+ * que a normal n. Devolve -1 se não há superfície parecida ali.
+ */
+export function trianguloParecido(malha, ctx, t0, t1, q, n, tol) {
+  const P = malha.posicoes, I = malha.indices;
+  let melhor = -1, dm = tol * tol;
+  for (let t = t0; t < t1; t++) {
+    const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3;
+    let fora = false;
+    for (let e = 0; e < 3 && !fora; e++) {
+      const x = P[a + e], y = P[b + e], z = P[c + e];
+      fora = (x < q[e] - tol && y < q[e] - tol && z < q[e] - tol) || (x > q[e] + tol && y > q[e] + tol && z > q[e] + tol);
+    }
+    if (fora) continue;
+    const d = distanciaPontoTriangulo(q, P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], P[c], P[c + 1], P[c + 2]);
+    if (d > dm || (d === dm && melhor >= 0)) continue;
+    if (pe(normalDe(malha, t, ctx.sinal[ctx.parteDe[t]]), n) < 0.35) continue;
+    dm = d;
+    melhor = t;
+  }
+  return melhor;
+}

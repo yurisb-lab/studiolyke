@@ -203,6 +203,7 @@ async function iniciar() {
       alternar: () => ligarTinta(!estado.tinta.ativo),
       ferramenta: (f) => mudarTinta({ ferramenta: f }),
       tamanho: (sinal) => mudarTamanhoTinta(sinal),
+      espelho: () => mudarTinta({ espelho: !estado.tinta.espelho }),
     },
     medida: {
       ativo: () => estado.medida.ativo,

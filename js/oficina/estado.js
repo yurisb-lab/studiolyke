@@ -75,6 +75,10 @@ export const estado = {
     angulo: 30, // o que conta como quina (graus)
     alcance: 'cor', // o balde enche: 'cor' (a mesma cor), 'quina' (até a quina) ou 'solta' (a peça solta inteira)
     soVisivel: false, // o balde enche só o que aparece na tela
+    espelho: false, // o que se pinta de um lado sai igual do outro
+    espelhoEixo: 'x', // direção: 'x' (esquerda e direita), 'y' (frente e trás) ou 'z' (cima e baixo)
+    espelhoDesloca: 0, // mm a partir do meio da peça
+    espelhoObjeto: 0, // a peça onde o espelho está (a última tocada)
   },
   remendo: null, // pintura nova por cima da malha leve (secoes/tela-pintada.js)
   medida: { ativo: false, pontos: [] }, // régua de medir (1.10c)
