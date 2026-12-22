@@ -4303,17 +4303,27 @@ async function principal() {
         await pagina.waitForFunction((x) => { const m = window.__fatiador.estado.malha; return m && m.posicoes.reduce((s, v) => s + v, 0) === x; }, soma, { timeout: 30000 }).catch(() => {});
         r = await ler(pagina);
         confere(r.passos === 0 && r.soma === soma, `${nome}: Ctrl+Z volta o modelo como era`);
-        // peça aberta: avisa e leva ao "Tampar as aberturas"
+        // peça aberta: avisa, e "Fechar cada peça" fecha sem juntar (2.10d)
         await abrirModelo(pagina, comAbertura);
         await pagina.evaluate(() => window.__fatiador.encontros.abrir());
         await livre(pagina);
         confere(/Com abertura na malha: Corpo/.test((await ler(pagina)).texto), `${nome}: avisa da peça aberta`);
         await pagina.waitForTimeout(700);
-        await tocar('#conteudo-corte [data-encontros-tampar]');
-        const chegou = () => { const q = document.getElementById('conserto-aberturas').getBoundingClientRect(); return q.height > 0 && q.top >= 0 && q.top < innerHeight; };
-        const levou = await pagina.waitForFunction(chegou, null, { timeout: 5000 }).then(() => true, () => false);
-        const onde = await pagina.evaluate(() => JSON.stringify([document.getElementById('conserto-aberturas').getBoundingClientRect(), innerHeight]));
-        confere(!(await ler(pagina)).ativo && levou, `${nome}: o botão leva ao "Tampar as aberturas"`, onde);
+        await tocar('#conteudo-corte [data-encontros-fechar-pecas]');
+        await livre(pagina);
+        r = await ler(pagina);
+        confere(!r.ativo && r.passos === 0 && await pagina.locator('#aviso-malha [data-conserto="aplicar"]').isVisible(), `${nome}: "Fechar cada peça" mostra a prévia, sem mudar o modelo`);
+        await tocar('#aviso-malha [data-conserto="aplicar"]');
+        await pagina.waitForFunction(() => !window.__fatiador.estado.ocupado && window.__fatiador.estado.encontros.ativo, null, { timeout: 30000 }).catch(() => {});
+        r = await ler(pagina);
+        confere(r.ativo && r.passos === 1 && r.itens.length === 1 && !/Com abertura na malha/.test(r.texto), `${nome}: aplicar fecha as peças e volta para a lista ("${r.itens.join()}")`, r.texto);
+        confere(await pagina.evaluate(() => window.__fatiador.estado.malha.objetos.length === 2 && window.__fatiador.estado.conserto.itens.costurar !== false), `${nome}: as peças continuam separadas, e as marcas do Consertar não mudam`);
+        await pagina.waitForTimeout(700);
+        await pagina.locator('#conteudo-corte [data-encontros-encaixar]').scrollIntoViewIfNeeded();
+        await tocar('#conteudo-corte [data-encontros-encaixar]');
+        await livre(pagina);
+        r = await ler(pagina);
+        confere(r.passos === 2 && /encaixada/.test(r.texto), `${nome}: e depois encaixa`, r.texto);
         confere(erros.length === 0, `${nome}: sem erros no console`, erros.join(' | '));
         await contexto.close();
       }

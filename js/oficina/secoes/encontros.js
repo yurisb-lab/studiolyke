@@ -11,8 +11,9 @@ import { $, estado, visualizador, paineis } from '../estado.js';
 import { analisarNoWorker, renderizarPainelCorte, sairDoCorte } from './corte.js';
 import { segundos, executarPesada } from './recortar.js';
 import { perfilDosObjetos } from './folga.js';
-import { irParaBloco, abrirSecaoConsertar, conferirMalhaAgora, verItemDoConserto } from './consertar.js';
+import { previaConserto, abrirSecaoConsertar, conferirMalhaAgora, verItemDoConserto } from './consertar.js';
 import { editarPasso } from './historico.js';
+import { ITENS_PADRAO } from '../padroes.js';
 import { tamanhoNoEncaixe } from '../nucleo/encaixe-tamanho.js';
 import { fecharAutomatico } from './automatico.js';
 import { fecharFaixas, ultimoPassoDoModelo } from './faixas.js';
@@ -253,23 +254,27 @@ export function mostrarEncontros() {
   return caixa;
 }
 
-/** Fecha a lista e leva à seção Consertar, no "Tampar as aberturas" (2.9c). */
-function irParaTampar() {
+/**
+ * "Fechar cada peça" (2.10d): fecha os furos de cada peça sozinha, sem costurar nem juntar uma
+ * na outra (o "Consertar tudo" faria do boneco em partes uma peça só). Mostra a prévia do
+ * conserto; quem aplica volta para a lista, medida de novo.
+ */
+async function fecharCadaPeca() {
   fecharEncontros();
-  irParaBloco('aberturas');
+  await previaConserto({ itens: { ...ITENS_PADRAO, costurar: false, partes: false }, aoAplicar: abrirEncontros });
 }
 
 // --- ligar ------------------------------------------------------------------------
 
 export function ligarEncontros() {
   $('conteudo-corte').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-encontros-abrir], [data-encontros-sair], [data-encontros-tampar], [data-encontros-partes], [data-encontro-ver], [data-encontro-trocar], [data-encontros-encaixar]');
+    const b = e.target.closest('[data-encontros-abrir], [data-encontros-sair], [data-encontros-fechar-pecas], [data-encontros-partes], [data-encontro-ver], [data-encontro-trocar], [data-encontros-encaixar]');
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.encontrosAbrir !== undefined) abrirEncontros();
     else if (d.encontrosSair !== undefined) fecharEncontros();
     else if (d.encontrosEncaixar !== undefined) encaixar();
-    else if (d.encontrosTampar !== undefined) irParaTampar();
+    else if (d.encontrosFecharPecas !== undefined) fecharCadaPeca();
     else if (d.encontrosPartes !== undefined) verPartesSoltas();
     else if (d.encontroVer !== undefined) verEncontro(Number(d.encontroVer));
     else if (d.encontroTrocar !== undefined) trocarEncontro(Number(d.encontroTrocar));

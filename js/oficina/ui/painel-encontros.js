@@ -110,8 +110,8 @@ export function htmlEncontros({ encontros: s, perfil = null, grande = false }) {
     ${n && an.soltas.length ? `<p class="aviso-corte" id="encontros-soltas">Não encosta${an.soltas.length > 1 ? 'm' : ''} em nenhuma outra: ${lista(an.soltas)}. Impressa junto, cairia solta.</p>` : ''}
     ${ps.length ? `<p class="aviso-corte" id="encontros-partes-soltas">${ps.length === 1 ? '1 parte solta' : `${ps.length} partes soltas`} dentro de ${[...new Set(ps.map((x) => x.nome))].map((x) => `<strong>${esc(x)}</strong>`).join(', ')} (${ps.slice(0, 3).map((x) => `${fmt(x.lado, 0)} mm`).join(', ')}${ps.length > 3 ? '…' : ''}): não encosta${ps.length === 1 ? '' : 'm'} no resto. Impressa${ps.length === 1 ? ', cairia' : 's, cairiam'}.</p>
     <button type="button" class="botao" data-encontros-partes>Ver onde</button>` : ''}
-    ${n && abertas.length ? `<p class="aviso-corte" id="encontros-abertas">Com abertura na malha: ${lista(abertas)}. O encaixe precisa da peça fechada.</p>
-    <button type="button" class="botao" data-encontros-tampar>Ir para Tampar as aberturas</button>` : ''}
+    ${nomes.length > 1 && abertas.length ? `<p class="aviso-corte" id="encontros-abertas">Com abertura na malha: ${lista(abertas)}. O encaixe precisa da peça fechada; fechadas, podem aparecer mais encontros.</p>
+    <button type="button" class="botao" data-encontros-fechar-pecas>Fechar cada peça</button>` : ''}
     ${n ? rodape : ''}
     <button type="button" class="botao discreto" data-encontros-sair>Fechar</button>`;
 }

@@ -155,7 +155,7 @@ function encaixarTudo(malha, p, { aoProgresso = null } = {}) {
       entrada = paraManifold(wasm, trab, T, n, { inverter: volumeAssinado(malha.posicoes, T) < 0, comChaves: false });
     } catch (e) {
       if (!(e instanceof ErroBooleana)) throw e;
-      throw new ErroEncaixe(`"${q.nome}" não é fechada: use "Tampar as aberturas" ou "Consertar" antes de encaixar.`);
+      throw new ErroEncaixe(`"${q.nome}" não é fechada: use "Fechar cada peça", no Encaixar peças, antes.`);
     }
     const pedacos = entrada.m.decompose();
     s = { entrada, m: entrada.m, volumes: pedacos.map((x) => x.volume()), mudou: false };
@@ -451,20 +451,21 @@ function medirFolga(fA, fB, min, max, pedida) {
 }
 
 /** Tira as lasquinhas que o corte soltou (s.m muda): { tiradas, soltas (pedaços novos maiores) }. */
-function semLascas(wasm, s) {
+export function semLascas(wasm, s) {
   const agora = s.m.decompose();
   try {
     if (agora.length <= s.volumes.length) return { tiradas: 0, soltas: 0 };
     // pedacinho que já existia (botão, olho) fica
     let tiradas = 0;
+    let ficam = 0;
     const fica = agora.filter((m) => {
-      const v = Math.abs(m.volume());
-      if (v >= MIUDO || (v > PO && s.volumes.some((x) => Math.abs(Math.abs(x) - v) < 1e-3 * v))) return true;
-      if (v > PO) tiradas++;
+      const vol = m.volume(), v = Math.abs(vol); // (negativo = um vazio fechado dentro da peça, não um pedaço)
+      if (v >= MIUDO || (v > PO && s.volumes.some((x) => Math.abs(Math.abs(x) - v) < 1e-3 * v))) { if (vol > 0) ficam++; return true; }
+      if (vol > PO) tiradas++;
       return false;
     });
     if (fica.length < agora.length) { const m = wasm.Manifold.compose(fica); s.m.delete(); s.m = m; }
-    return { tiradas, soltas: Math.max(0, fica.length - s.volumes.filter((v) => Math.abs(v) > PO).length) };
+    return { tiradas, soltas: Math.max(0, ficam - s.volumes.filter((v) => v > PO).length) };
   } finally {
     for (const m of agora) m.delete();
   }

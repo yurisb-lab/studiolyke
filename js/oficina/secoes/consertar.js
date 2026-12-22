@@ -261,12 +261,16 @@ export function paramsDoConserto() {
   return { itens: { ...c.itens }, espessura: c.espessura, lado: c.lado, fora: [...c.fora] };
 }
 
-/** "Consertar tudo": faz o conserto numa cópia e mostra o antes e o depois. Nada muda ainda. */
-export async function previaConserto() {
+/**
+ * "Consertar tudo": faz o conserto numa cópia e mostra o antes e o depois. Nada muda ainda.
+ * itens: só para esta prévia (as marcas do painel não mudam); aoAplicar: chamada depois de aplicar.
+ */
+export async function previaConserto({ itens = null, aoAplicar = null } = {}) {
   const c = estado.conserto;
   const m = estado.malha;
   if (!m || estado.ocupado) return null;
-  if (!Object.values(c.itens).some(Boolean)) {
+  const params = { ...paramsDoConserto(), ...(itens ? { itens: { ...itens }, fora: [] } : {}) };
+  if (!Object.values(params.itens).some(Boolean)) {
     avisar('Marque pelo menos um item para consertar.', 'aviso');
     return null;
   }
@@ -279,7 +283,7 @@ export async function previaConserto() {
   mostrarProgresso('Consertando (prévia)…', 0);
   estado.malha = null;
   try {
-    const r = await executar('previa-conserto', { malha: m, ...paramsDoConserto(), limiteTela: estado.perfil.limiteTela }, transferiveis(m), mostrarProgresso);
+    const r = await executar('previa-conserto', { malha: m, ...params, limiteTela: estado.perfil.limiteTela }, transferiveis(m), mostrarProgresso);
     estado.malha = r.malha;
     if (r.erro) {
       if (!estado.tela || !estado.tela.posicoes) {
@@ -290,6 +294,7 @@ export async function previaConserto() {
       return null;
     }
     c.previa = r.previa;
+    Object.assign(c.previa, { params, aoAplicar });
     c.ver = null;
     if (modoGaveta()) paineis.fechar();
     mostrarLadoDoConserto('depois');
@@ -354,7 +359,7 @@ export async function aplicarConserto() {
   const c = estado.conserto;
   if (!c.previa || estado.ocupado) return null;
   if (c.previa.receita) return aplicarOperacaoDaPrevia();
-  const params = paramsDoConserto();
+  const { params, aoAplicar } = c.previa;
   const resumo = resumoDaReceita(c.diag, params.itens);
   sairDaPrevia();
   const r = await executarPesada('consertar', { ...params, resumo }, 'Consertando a malha…');
@@ -366,5 +371,6 @@ export async function aplicarConserto() {
   for (const a of r.info.avisos || []) avisar(a, 'aviso', 10000);
   const ok = estado.conserto.diag && estado.conserto.valido && !temProblemaImportante(estado.conserto.diag);
   avisar(ok ? `Malha consertada (${segundos(r.segundos)} s). Desfazer volta como era.` : `Conserto aplicado (${segundos(r.segundos)} s). Ainda há pontos para ver.`, ok ? 'ok' : 'aviso', 6000);
+  if (aoAplicar) await aoAplicar();
   return r;
 }
