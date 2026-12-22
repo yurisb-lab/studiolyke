@@ -196,7 +196,7 @@ Treze módulos, ligados pelo histórico e pelo sistema de seleção, repartidos 
 
 - **Kit de personagem:** pino de pescoço padrão L.Y.K.E (junta de bola com medida fixa), cabeças e acessórios trocáveis, corpos base próprios.
 - Ajuste de proporções por região (alongar, engrossar ou encurtar braços e pernas) e pose simples girando as partes nas juntas.
-- Segmentação automática por anatomia (cabeça, tronco, braços).
+- Segmentação automática por anatomia (cabeça, tronco, braços, pernas, pés), já com pinos: **adiantada no bloco 7.1 "Dividir boneco"**.
 - Articulações: junta de bola e dobradiça no lugar do corte.
 - Cortes não planos e oco com nervuras e furo de dreno.
 - Geração por IA a partir de foto fica fora do app; usar STLAI ou outro serviço só para essa etapa.
@@ -282,6 +282,8 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 ### Onde estamos e próximo passo *(atualizado em 22/12/2026)*
 
 - **Próximo: bloco 2.10 (encaixar peças separadas)**, o primeiro da ordem "Preparar boneco" aprovada pelo Yuri em 22/12/2026 (item 10 da fase 2). **Feito: 2.10a, a lista de encontros (v0.1.48), e 2.10b, o encaixe no formato da peça (v0.1.49)**. **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra: abrir um boneco em peças, Corte → Encaixar peças, tocar em cada encontro e em **Encaixar**. **Próximas fases sugeridas:** (1) imprimir o braço e a manga do Patrick encaixados com 0,15 mm e dizer se ficou justo ou frouxo; (2) testar com um GLB do Tripo e um do Meshy (o Yuri vai mandar); (3) a 2.10c (parede fina, pino e tamanho); (4) depois a 3.3a, a 3.3b e a 3.3c, **só quando ele pedir**. Os itens 3.3a, 3.3b e 3.3c esperam este bloco. **Falta também ele imprimir o Patrick** e dizer se as folgas ficaram boas.
+
+- **Depois do 2.10: bloco 7.1 "Dividir boneco"**, de volta ao plano a pedido do Yuri (22/12/2026). Prioridade dele desde 20/12/2026 ("quero essa etapa o quanto antes, assim que possível"). **Feito:** só o plano. **Próximas fases sugeridas:** 7.1a achar as partes, 7.1b cortar tudo com pinos, 7.1c pinos de boneco, **só quando ele pedir**. Até lá, dá para separar à mão, uma parte por vez, com o ⊘ Separar isto e o conector Pino.
 
 - **Bloco 3.3 (textura para AMS), em andamento** a pedido do Yuri (22/12/2026: "Sola entra"). **Feito:** a face que vai para a mesa aparece esbranquiçada no Pôr de pé (v0.1.47). **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra: Corte → Pôr de pé, ver a face clara embaixo da peça. **Próximas fases sugeridas, depois do bloco 2.10:** 3.3a, 3.3b e 3.3c (detalhes na fase 3) e a **base para peças que não param em pé** (3.6). O modelo de teste é o Patrick do Tripo em GLB (150 MB, 4,9 milhões de triângulos, 7 partes): grande demais para o repositório.
 
@@ -497,11 +499,12 @@ Pronto quando: o OBJ do Patrick abre, fica com 1 milhão de triângulos, sai em 
 
 10. **Preparar boneco** *(ordem aprovada pelo Yuri em 22/12/2026: "Sim, registre a ordem"; nasceu do teste do Patrick feito fora do app: "é o que eu quero que meu app faça")*. Um bloco por vez, cada um com o plano combinado antes:
    1. **Encaixar peças separadas** (bloco 2.10, plano abaixo).
-   2. **Faixas maciças:** roupa listrada em faixas retas, uma cor só por camada por dentro e por fora, com as costas seguindo a frente (continua o 2.8).
-   3. **Destacar detalhe:** olhos, pupilas, sobrancelhas e brasão viram peças de uma cor só, com rebaixo na peça de baixo.
-   4. **Base com encaixe para os pés** (item 6 da fase 3): redonda, octogonal, escudo e outras formas.
-   5. **Aviso de partes no ar:** pontas que nascem soltas e áreas sem apoio, antes de exportar.
-   6. **Botão "Preparar boneco":** junta os cinco, com prévia antes de aplicar.
+   2. **Dividir boneco inteiro** (bloco 7.1, plano abaixo): cabeça, tronco, braços, pernas e pés, já com pinos. *(Incluído aqui a pedido do Yuri em 22/12/2026.)*
+   3. **Faixas maciças:** roupa listrada em faixas retas, uma cor só por camada por dentro e por fora, com as costas seguindo a frente (continua o 2.8).
+   4. **Destacar detalhe:** olhos, pupilas, sobrancelhas e brasão viram peças de uma cor só, com rebaixo na peça de baixo.
+   5. **Base com encaixe para os pés** (item 6 da fase 3): redonda, octogonal, escudo e outras formas.
+   6. **Aviso de partes no ar:** pontas que nascem soltas e áreas sem apoio, antes de exportar.
+   7. **Botão "Preparar boneco":** junta os itens 1 e 3 a 6 (se entra também o Dividir boneco, combinar no plano deste botão), com prévia antes de aplicar.
 
    Os itens 3.3a, 3.3b e 3.3c (textura para AMS) esperam o bloco 2.10.
 
@@ -536,6 +539,46 @@ Pronto quando: o OBJ do Patrick abre, fica com 1 milhão de triângulos, sai em 
 **Riscos:** peças muito emboladas (mão no bolso) podem não ter direção de montar: o app avisa e deixa sem encaixe. A folga certa depende da impressão do Patrick: o Yuri diz se ficou justo ou frouxo antes da 2.10b.
 
 **Como o Yuri confere:** abrir o Patrick, Encaixar peças, exportar, abrir no Bambu Studio e imprimir só um braço e uma manga.
+
+### Bloco 7.1 — Dividir boneco (Oficina; adiantado da fase 7 a pedido do Yuri em 20/12/2026; de volta ao plano em 22/12/2026)
+
+Pedido do Yuri (19 e 20/12/2026): "dividir um boneco por completo, em tronco, cabeça, braços, pernas, pés etc., já com pinos", **o quanto antes**. Hoje isso dá para fazer só à mão, uma parte por vez, com o **⊘ Separar isto** (2.3b) e o conector Pino. Este bloco faz o boneco inteiro com poucos cliques: o app acha as partes sozinho, mostra antes de cortar, corta tudo de uma vez (cada corte só na sua parte) e põe pinos que não giram e não trocam de lado. É a "segmentação por anatomia" da fase 7, adiantada; o resto da fase 7 (pescoço com troca de cabeças além do pino de bola, proporções, pose, articulações, faca curva, oco) continua lá.
+
+Por que o "✦ Sugerir cortes" de hoje não basta: ele mede a seção da peça **inteira**, de um lado ao outro. Um plano no ombro também atravessa o tronco e a cabeça, então o ponto estreito do braço some no meio da conta (no smile ele achou as pernas e um pulso, mas não os ombros). E com vários planos marcados, cada plano corta a peça toda; o "só esta parte" vale só com um plano.
+
+**Quando:** logo depois do bloco 2.10 (encaixar peças separadas). O 2.10 cuida do modelo que **já vem em peças**; este, do boneco que vem **inteiro**. Este plano foi escrito em 20/12/2026 e não tinha sido juntado ao plano principal: antes de começar, rever com o que o 2.10 trouxer (raiz, folga, parede fina e pinos) e com o Yuri.
+
+Três etapas, cada uma com versão, testes e commit; um PR só. O número da versão é o próximo livre da Oficina quando cada etapa for feita. Modelos de teste: `boneco_smile_azul_branco.3mf`, `cartoon boy 3d model(1).3mf` e `Menino_da_maca_sem_AMS.3mf`. O Menino da maçã já vem dividido à mão (CABECA, BRACO_ESQ, BRACO_DIR, MACA…): juntado numa peça só, serve de **gabarito** para comparar onde o app corta com onde a pessoa cortou.
+
+1. **Etapas:**
+   - [ ] **7.1a Achar as partes**. Só acha e mostra; nada é cortado ainda.
+     - **Onde fica:** botão direito (ou segurar, no celular) na peça → **🧍 Dividir boneco**, ou Corte → **🧍 Dividir boneco**.
+     - **Como acha (por dentro):** a peça vira uma grade de células (a mesma do Caber na A1, cerca de 150 mil; mais grossa no modo leve). Cada célula sabe a que distância está da superfície (a "grossura" ali). O centro do tronco é a célula mais funda da maior massa. A partir dele mede-se a distância **andando por dentro da peça**; fatiando essa distância em faixas, onde uma faixa se divide em pedaços nasce um galho. Sai uma árvore: tronco → galhos → pontas (o "esqueleto" do boneco). Galho pequeno (dedo, mecha de cabelo, aba de boné: pouco volume ou curto perto da grossura) volta para a parte de onde saiu.
+     - **Nomes:** com o boneco em pé (+Z) e olhando para a frente (−Y, a mesma frente da 2.6b): o galho de cima é a **Cabeça**; os de baixo, as **Pernas**; os dos lados, os **Braços**; esquerdo e direito do ponto de vista do boneco. Na ponta da perna, o **Pé** (onde o galho vira para a frente ou no ponto estreito do tornozelo); na ponta do braço, a **Mão** (ponto estreito do pulso). O que sobrar (rabo, asa, chapéu, objeto na mão) vira "Parte 1, 2…", desligado, com opção de ligar e renomear. Boneco deitado ou de costas: aviso e botões **Pôr de pé** e **Virar a frente** antes de achar.
+     - **Onde corta:** em cada ligação, o plano vai no lugar mais estreito perto da junção (pescoço, ombro ou axila, virilha, tornozelo, pulso), atravessado ao galho, e é afinado pela mesma nota do "Separar isto" (o galho faz o papel da parte marcada). Pesa contra passar por pintura ou detalhe de outra cor (como as emendas escondidas da 2.6b). Cada corte guarda o ponto do galho, para cortar só ele.
+     - **O que separar** (cada um liga e desliga): Cabeça, Braços, Pernas e Pés ligados; **Mãos desligadas** por padrão (o pulso costuma ser fino demais para pino); **Pernas: separadas / junto com o quadril** (com o quadril, o corte vai na cintura e as duas pernas ficam numa peça).
+     - **Prévia:** cada parte de uma cor com o nome por cima, os planos desenhados e a lista (nome, tamanho da emenda, conector que cabe ali). Tocar num corte: **− / ＋** move ao longo do galho (1 mm), **inclinar** (±5°), **Marcar à mão** (pincel → Separar isto troca aquele corte) e renomear a parte.
+     - **Avisos:** braço ou mão colado no corpo (a faixa não se divide: um corte reto não solta; sugere deixar junto ou o "Recortar seleção"); emenda pequena demais para qualquer pino (vai colada sem pino); corte que passa por pintura.
+     - Roda no worker, com progresso e Cancelar. Meta: o smile em poucos segundos no PC de 4 GB.
+     - Código previsto: `js/oficina/nucleo/esqueleto.js` (grade, distâncias e galhos), `js/oficina/nucleo/boneco.js` (nomes e planos), `js/oficina/secoes/boneco.js` e `js/oficina/ui/painel-boneco.js`.
+     - Pronto quando: o smile, o Menino da maçã e o cartoon boy mostram cabeça, tronco, braços, pernas e pés no lugar certo, sem ajuste ou com no máximo um ajuste.
+   - [ ] **7.1b Cortar tudo com pinos**.
+     - **✂ Dividir boneco** corta todas as partes marcadas num passo só do histórico (Ctrl+Z desfaz tudo). Cada corte vale só para a parte que tem o ponto dele, como no Caber na A1 (`planos[].ponto`) e nas faixas (2.8b). Receita: `boneco: { cortes: [{ nome, plano, ponto, conector }] }`, nada de cópia do modelo.
+     - **Conector automático pelo tamanho da emenda**, com a folga do perfil e parede de 1,2 mm: emenda grossa (cintura, pescoço largo) → biscoito; média → **2 pinos** (não gira); fina → 1 pino (o de lado chato da 7.1c) ou menor; fina demais → sem pino, com aviso. Dá para trocar em cada emenda no painel de conectores (2.1b).
+     - **Cada parte com o nome** ("Smile · Cabeça", "Smile · Braço esquerdo"), deitada no jeito mais firme, nas placas; os pinos soltos vão junto, com **1 ou 2 de reserva** (opção). Pintura e filamentos preservados.
+     - **Mapa de montagem com nomes** ("Tronco ↔ Braço esquerdo · 2 pinos · nº 1-3"), número gravado nas faces (2.4b), **Ver montada** e **Fatia de teste** (2.7) em cada emenda.
+     - **✦ Dividir automático:** a receita "Boneco padrão" ganha **Dividir o corpo** (cores primeiro, depois as partes do corpo, depois caber na A1 se alguma parte ainda for grande).
+     - Testes: todas as partes fechadas, pintura preservada, cada pino com parede de 1,2 mm, desfazer e refazer, projeto salvo reabrindo igual, 3MF abrindo com uma peça por parte.
+   - [ ] **7.1c Pinos de boneco**.
+     - **Pino que não gira:** furo com **lado chato** (em D), do mesmo jeito do pino solto, que já é impresso deitado sobre um lado chato. O braço só entra numa posição e não roda enquanto a cola seca.
+     - **Não trocar os lados:** os pinos do lado esquerdo e do direito têm tamanho ou posição diferentes, e a letra **E** ou **D** vai gravada junto do número da emenda.
+     - **Pino de filamento** para pulso e tornozelo finos: furo para um pedaço do próprio filamento de 1,75 mm, sem imprimir pino (cabe onde o pino de 3 mm não cabe).
+     - **Pescoço padrão L.Y.K.E (junta de bola):** opção no corte do pescoço. A bola fica no tronco e o encaixe na cabeça, com medida fixa, para trocar cabeças entre bonecos. As medidas são combinadas com o Yuri e testadas antes.
+     - **Placa de teste de folga** (2.2b) ganha um furo em D, um furo de pino de filamento e a bola do pescoço.
+
+   - *Depois, fora deste bloco (fase 7):* corte curvo ou escondido no ombro e na cintura (faca curva), articulações (dobradiça e bola móvel), pose e proporções, oco com nervuras.
+
+Pronto quando: o boneco smile (e o Menino da maçã) sai em cabeça, tronco, braços, pernas e pés com poucos cliques, cada emenda com pino que não gira e não troca de lado, os nomes no mapa de montagem, e abre no Bambu Studio com uma peça por parte; e um braço impresso encaixa no ombro sem jogar.
 
 ### Fase 3 — Cor (Oficina, v0.3)
 
@@ -638,7 +681,7 @@ O mapa colorido gasta trocas de filamento: o AMS troca em toda camada que tem ma
 | --- | --- | --- | --- |
 | 5. Textura | v0.5 | Procedurais e projeções → máscaras → camadas → limite por espessura e modo sem suporte → placa de amostras | A placa de amostras imprime sem furar paredes |
 | 6. Geradores e Mapas | v0.6 (Balcão e Mapas com versão própria) | Caixas e tampas → organizadores de gaveta → divisórias e etiquetas → expositores → vaso low poly → caixa de coração, casa térrea e sobrado → Mapas: relevo, quebra-cabeça, cor por altitude, bandeja com nome, primeiro lar, rota do Strava | Uma caixa com tampa encaixa na primeira impressão e o quebra-cabeça da Serra de Maranguape monta sem forçar |
-| 7. Personagens | v0.7 | Pino de pescoço padrão e troca de partes → proporções e pose → articulações → segmentação → faca curva e oco | Duas cabeças diferentes encaixam no mesmo corpo |
+| 7. Personagens | v0.7 | Segmentação com pinos (adiantada no bloco 7.1, "Dividir boneco") → pino de pescoço padrão e troca de partes → proporções e pose → articulações → faca curva e oco | Duas cabeças diferentes encaixam no mesmo corpo |
 | 8. Produção | v1.0 | Arranjo nas placas → custo pelo 3MF fatiado → guia de montagem → render realista e mockups → giro 360° e card de catálogo | Um pedido de 20 unidades sai com placas, custo e fotos |
 
 O modo turbo no Colab, se for decidido, entra junto com a fase 5.
@@ -650,6 +693,7 @@ O maior risco é decodificar a pintura do Bambu; por isso ele é testado na fase
 | Risco | Por que importa | Como lidar |
 | --- | --- | --- |
 | Formato da pintura do Bambu | Gravada como árvore de subdivisão por triângulo; ler só a cor principal perde contornos | Decodificar e gravar de volta na fase 1, testando ida e volta no Bambu Studio |
+| Achar as partes do boneco errado (pose aberta, braço colado, acessórios) | O corte cai no lugar errado ou não solta a parte | Prévia com nomes antes de cortar, ajuste à mão em cada corte, "Marcar à mão" pelo Separar isto, aviso quando um corte reto não solta |
 | Malhas pesadas (1 milhão+ triângulos) | Navegador fica lento ou sem memória | Workers, malha simplificada na tela, limite de triângulos na exportação |
 | Textura → pintura | Precisa subdividir para pegar detalhes, o arquivo cresce | Subdividir só nas fronteiras de cor; orçamento de triângulos |
 | Booleanas em malha quebrada | Corte ou conector falha | Diagnóstico e reparo automático ao abrir (bloco 1.11, antes da fase 2) |
