@@ -207,10 +207,10 @@ function juntarPecas(pecas) {
 }
 
 /** Índices do triângulo t na ordem do arquivo (a parte espelhada guarda a ordem invertida). */
-const naOrdemDoArquivo = (a, b, c, esp) => (esp ? [a, c, b] : [a, b, c]);
+export const naOrdemDoArquivo = (a, b, c, esp) => (esp ? [a, c, b] : [a, b, c]);
 
 /** Cor (estado da pintura; 0 = a da parte) no ponto (x, y, z) do triângulo t de antes. */
-function corNoTriangulo(malha, t, esp, x, y, z) {
+export function corNoTriangulo(malha, t, esp, x, y, z) {
   const cor = malha.pinturaCor;
   if (!cor) return 0;
   const e = corSimples(cor, t);

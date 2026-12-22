@@ -1,5 +1,14 @@
 # Mudanças
 
+## v0.1.49 — Etapa 2.10b: encaixe no formato da peça (22/12/2026)
+
+- **Encaixar peças** agora encaixa de verdade. Botão **Encaixar**: a raiz de quem entra afina para dentro, a outra ganha o buraco com a folga do perfil do filamento, chanfro na entrada (dá para desligar) e 0,4 mm para a cola no fundo.
+- Em cada encontro dá para escolher: no formato da peça, só abrir a folga ou não encaixar; e quanto entra (tudo, 10, 6 ou 4 mm). O botão ⇄ vale no encaixe.
+- Peças que já vêm assentadas (Tripo) ganham só a folga, o chanfro e o lugar da cola.
+- Depois de encaixar, a lista mostra a folga **medida** e as peças reais, afastadas. A pintura continua. Ctrl+Z desfaz tudo.
+- A peça que não sai reto fica como estava, com o motivo. Parede com menos de 1,2 mm e lascas retiradas aparecem como aviso.
+- Ainda não corrige parede fina nem usa pino: isso é a 2.10c.
+
 ## v0.1.48 — Etapa 2.10a: encaixar peças, a lista de encontros (22/12/2026)
 
 - Botão novo no Corte: **Encaixar peças**, para modelos que já vêm em peças (Tripo, Meshy). Ele mostra onde as peças se encontram, quem entra em quem, quanto entra e qual encaixe serve (formato da peça, pino ou cola).

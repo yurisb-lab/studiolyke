@@ -18,10 +18,11 @@ export class ErroBooleana extends Error {}
 
 /**
  * Triângulos (T: ids do trabalho, 3 por triângulo; n triângulos) viram um Manifold.
- * inverter: a malha está do avesso (STL com as normais para dentro).
+ * inverter: a malha está do avesso (STL com as normais para dentro). comChaves: false para
+ * quem não usa deVolta (poupa memória em malha grande).
  * Devolve { m, id0, chaves (posição → id do trabalho), T, n, inverter }.
  */
-export function paraManifold(wasm, trab, T, n, { inverter = false } = {}) {
+export function paraManifold(wasm, trab, T, n, { inverter = false, comChaves = true } = {}) {
   const { Manifold, Mesh } = wasm;
   const ids = new Map(), verts = [];
   const tri = new Uint32Array(n * 3);
@@ -36,6 +37,7 @@ export function paraManifold(wasm, trab, T, n, { inverter = false } = {}) {
   const chaves = new Map();
   verts.forEach((v, k) => {
     for (let e = 0; e < 3; e++) P[k * 3 + e] = coord(trab, v, e);
+    if (!comChaves) return;
     const ch = chave(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]);
     if (!chaves.has(ch)) chaves.set(ch, v);
   });

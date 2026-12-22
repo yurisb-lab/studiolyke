@@ -133,7 +133,7 @@ export function verMontada(sim = !estado.montagem.ver) {
 
 /** O modelo mudou (corte, desfazer, abrir): volta às placas. */
 export function montagemDepoisDeMudarModelo() {
-  if (estado.encontros.ativo) fecharEncontros({ redesenhar: false });
+  if (estado.encontros.ativo && !estado.encontros.aplicando) fecharEncontros({ redesenhar: false });
   estado.montagem.ver = false;
   estado.montagem.fatia = null;
   visualizador.limparMontagem();

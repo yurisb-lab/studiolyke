@@ -4214,7 +4214,7 @@ async function principal() {
       await cel.contexto.close();
     }
 
-    // ---------------- encaixar peças: a lista de encontros (etapa 2.10a) ----------------
+    // ---------------- encaixar peças: a lista de encontros e o encaixe (2.10a e 2.10b) ----------------
     console.log('\n[encaixar peças]');
     if (rodar('encaixar')) {
       const livre = async (pg) => { await pg.waitForTimeout(100); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
@@ -4275,6 +4275,34 @@ async function principal() {
         await pagina.evaluate(() => window.__fatiador.automatico.abrir());
         await livre(pagina);
         confere(!(await ler(pagina)).ativo, `${nome}: abrir o Dividir automático fecha a lista`);
+        // 2.10b: encaixar, ver o resultado e desfazer
+        await pagina.evaluate(() => window.__fatiador.encontros.abrir());
+        await livre(pagina);
+        confere(await pagina.locator('#conteudo-corte [data-encontro-modo="0"]').inputValue() === 'formato', `${nome}: aconselha o encaixe no formato da peça`);
+        await pagina.selectOption('#conteudo-corte [data-encontro-modo="0"]', 'nenhum');
+        confere(await pagina.locator('#conteudo-corte [data-encontros-encaixar]').isDisabled(), `${nome}: sem nenhum escolhido, o botão apaga`);
+        await pagina.selectOption('#conteudo-corte [data-encontro-modo="0"]', 'formato');
+        await pagina.selectOption('#conteudo-corte [data-encontro-fundo="0"]', '6');
+        await pagina.waitForTimeout(700);
+        if (nome === 'celular') {
+          const alvos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button, #conteudo-corte select')].filter((b) => b.offsetParent).map((b) => { const q = b.getBoundingClientRect(); return Math.min(q.width, q.height); }));
+          confere(alvos.every((t) => t >= 44), `S23: escolhas com 44 px ou mais (${alvos.map(Math.round).join(', ')})`);
+        }
+        await pagina.locator('#conteudo-corte [data-encontros-encaixar]').scrollIntoViewIfNeeded();
+        await pagina.screenshot({ path: join(RESULTADOS, `encaixar-escolhas-${nome}.png`) });
+        await tocar('#conteudo-corte [data-encontros-encaixar]');
+        await livre(pagina);
+        r = await ler(pagina);
+        confere(r.ativo && r.passos === 1 && r.soma !== soma, `${nome}: encaixou (um passo no histórico)`);
+        confere(/folga medida: 0,1[3-7] mm/.test(r.texto), `${nome}: mostra a folga medida`, r.texto);
+        await pagina.waitForTimeout(900);
+        await pagina.screenshot({ path: join(RESULTADOS, `encaixar-feito-${nome}.png`) });
+        await pagina.evaluate(() => window.__fatiador.encontros.fechar());
+        await pagina.keyboard.press('Control+z');
+        await livre(pagina);
+        await pagina.waitForFunction((x) => { const m = window.__fatiador.estado.malha; return m && m.posicoes.reduce((s, v) => s + v, 0) === x; }, soma, { timeout: 30000 }).catch(() => {});
+        r = await ler(pagina);
+        confere(r.passos === 0 && r.soma === soma, `${nome}: Ctrl+Z volta o modelo como era`);
         // peça aberta: avisa e leva ao "Tampar as aberturas"
         await abrirModelo(pagina, comAbertura);
         await pagina.evaluate(() => window.__fatiador.encontros.abrir());

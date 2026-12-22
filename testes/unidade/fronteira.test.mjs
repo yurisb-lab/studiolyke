@@ -72,7 +72,7 @@ test('registro: a base conhece só a mesa; a Oficina registra as fichas e carreg
   assert.throws(() => base.operacao('recortar'), /desconhecida/, 'sem a Oficina, recortar não existe');
   const oficina = await import('../../js/oficina/operacoes.js');
   const { FICHAS } = await import('../../js/oficina/fichas.js');
-  assert.equal(Object.keys(oficina.OPERACOES).length, 24, 'mesa + Oficina = as 17 operações de antes + endireitar (2.8a) + simplificar (2.9a) + cores-filamentos (2.9b) + tampar-aberturas (2.9c) + pincel-cor (3.1a) + balde-cor (3.1b) + trocar-cor (3.2b)');
+  assert.equal(Object.keys(oficina.OPERACOES).length, 25, 'mesa + Oficina = as 17 operações de antes + endireitar (2.8a) + simplificar (2.9a) + cores-filamentos (2.9b) + tampar-aberturas (2.9c) + pincel-cor (3.1a) + balde-cor (3.1b) + trocar-cor (3.2b) + encaixar-pecas (2.10b)');
   // antes de usar: só a ficha (o histórico já mostra e decide), sem o código
   for (const f of Object.values(FICHAS)) {
     assert.equal(base.operacao(f.tipo), f, `${f.tipo}: a ficha no registro`);

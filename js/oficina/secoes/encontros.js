@@ -1,14 +1,15 @@
-// Seção: encaixar peças separadas, a lista de encontros (etapa 2.10a). A medida roda no
-// worker; aqui ficam o painel e a vista: tocar num encontro mostra só as duas peças,
-// afastadas na direção de montar. Nada muda no modelo.
+// Seção: encaixar peças separadas (2.10a: a lista de encontros; 2.10b: o encaixe). A medida
+// e o encaixe rodam no worker; aqui ficam o painel e a vista: tocar num encontro mostra só
+// as duas peças, afastadas na direção de montar. Só o botão Encaixar muda o modelo.
 
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
 import { todasAsPartes } from '../../base/projeto.js';
 import { corDaParte } from '../nucleo/divisao.js';
-import { htmlEncontros, papeis, COR_ENTRA, COR_RECEBE } from '../ui/painel-encontros.js';
+import { htmlEncontros, papeis, escolhaDe, COR_ENTRA, COR_RECEBE } from '../ui/painel-encontros.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
 import { analisarNoWorker, renderizarPainelCorte, sairDoCorte } from './corte.js';
-import { segundos } from './recortar.js';
+import { segundos, executarPesada } from './recortar.js';
+import { perfilDosObjetos } from './folga.js';
 import { irParaBloco } from './consertar.js';
 import { fecharAutomatico } from './automatico.js';
 import { fecharFaixas, ultimoPassoDoModelo } from './faixas.js';
@@ -17,6 +18,7 @@ import { fecharFaixas, ultimoPassoDoModelo } from './faixas.js';
 export function encontrosValidos() {
   const s = estado.encontros;
   if (!s.ativo) return false;
+  if (s.aplicando) return true;
   const m = estado.malha;
   if (!m || m.indices.length / 3 !== s.nTri || ultimoPassoDoModelo() !== s.ultimo) {
     fecharEncontros({ redesenhar: false });
@@ -26,7 +28,70 @@ export function encontrosValidos() {
 }
 
 export function renderizarEncontros(el) {
-  el.innerHTML = htmlEncontros({ encontros: estado.encontros });
+  const m = estado.malha;
+  el.innerHTML = htmlEncontros({
+    encontros: estado.encontros, perfil: perfilDoEncaixe(),
+    grande: !!estado.perfil.modoLeve && !!m && m.indices.length / 3 > GRANDE,
+  });
+}
+
+const GRANDE = 1_000_000; // triângulos: no modo leve, pede para simplificar antes
+
+/** O perfil de folga das peças que recebem. */
+function perfilDoEncaixe() {
+  const s = estado.encontros;
+  return perfilDosObjetos([...new Set(s.analise.encontros.map((e) => s.analise.pecas[papeis(e, s.trocados).recebe].objeto))]).perfil;
+}
+
+/** "Encaixar": faz todos os encontros escolhidos (um passo só no Ctrl+Z). */
+export async function encaixar() {
+  const s = estado.encontros;
+  if (!encontrosValidos() || s.resultado || estado.ocupado) return null;
+  const an = s.analise, de = (i) => [an.pecas[i].objeto, an.pecas[i].parte];
+  const quais = [], pares = [];
+  an.encontros.forEach((e, k) => {
+    const c = escolhaDe(s, e);
+    if (c.modo === 'nenhum') return;
+    const p = papeis(e, s.trocados);
+    quais.push(k);
+    pares.push({ entra: de(p.entra), recebe: de(p.recebe), modo: c.modo, direcao: e.medidas[p.entra].direcao, profundidade: c.modo === 'formato' ? c.profundidade : null });
+  });
+  if (!pares.length) { avisar('Escolha pelo menos um encontro para encaixar.', 'aviso', 5000); return null; }
+  const perfil = perfilDoEncaixe();
+  const p0 = papeis(an.encontros[quais[0]], s.trocados);
+  s.aplicando = true;
+  let r;
+  try {
+    r = await executarPesada('encaixar-pecas', {
+      pares, folga: perfil.folga, perfil: perfil.id, chanfro: s.chanfro, montagem: !!an.montagem,
+      nome: `${an.pecas[p0.entra].nome} em ${an.pecas[p0.recebe].nome}`,
+    }, pares.length === 1 ? 'Encaixando a peça…' : `Fazendo ${pares.length} encaixes…`);
+  } finally {
+    s.aplicando = false;
+  }
+  if (!r) return null;
+  if (r.erro) {
+    avisar(r.erro, 'erro', 0);
+    renderizarPainelCorte();
+    mostrarEncontros();
+    return r;
+  }
+  // a lista continua aberta, agora mostrando as peças encaixadas
+  Object.assign(s, { nTri: estado.malha.indices.length / 3, ultimo: ultimoPassoDoModelo(), resultado: new Map(quais.map((k, i) => [k, r.info.encontros[i]])) });
+  if (s.ver == null) s.ver = quais[r.info.encontros.findIndex((e) => e.feito)];
+  renderizarPainelCorte();
+  enquadrar(mostrarEncontros());
+  avisar(`${r.info.frase} Pronto em ${segundos(r.segundos)} s. Ctrl+Z desfaz.`, 'ok', 9000);
+  for (const a of r.info.avisos) avisar(a, 'aviso', 10000);
+  return r;
+}
+
+/** Muda o tipo ou quanto entra num encontro. */
+export function escolherEncontro(k, muda) {
+  const s = estado.encontros, e = s.ativo && s.analise.encontros[k];
+  if (!e || s.resultado) return;
+  s.escolhas.set(`${e.a}-${e.b}`, { ...s.escolhas.get(`${e.a}-${e.b}`), ...muda });
+  renderizarPainelCorte();
 }
 
 /** "Encaixar peças": mede os encontros (no worker) e mostra a lista. Devolve a análise ou null. */
@@ -41,7 +106,7 @@ export async function abrirEncontros() {
   const r = await analisarNoWorker({ tipo: 'encontros' }, 'Procurando onde as peças se encontram…', 'Não consegui medir os encontros');
   if (!r) return null;
   Object.assign(estado.encontros, {
-    ativo: true, analise: r, ver: null, trocados: new Set(),
+    ativo: true, analise: r, ver: null, trocados: new Set(), escolhas: new Map(), resultado: null,
     nTri: estado.malha.indices.length / 3, ultimo: ultimoPassoDoModelo(),
   });
   if (modoGaveta() && !$('painel-ferramentas').classList.contains('aberto')) paineis.abrir('painel-ferramentas');
@@ -58,7 +123,7 @@ export function fecharEncontros({ redesenhar = true } = {}) {
   const s = estado.encontros;
   if (!s.ativo) return;
   const mostrava = s.ver != null || (s.analise && s.analise.montagem);
-  Object.assign(s, { ativo: false, analise: null, ver: null, trocados: new Set(), ultimo: null });
+  Object.assign(s, { ativo: false, analise: null, ver: null, trocados: new Set(), escolhas: new Map(), resultado: null, ultimo: null });
   visualizador.limparMontagem();
   if (!redesenhar) return;
   if (mostrava && estado.malha) visualizador.enquadrar(undefined, { animar: true });
@@ -85,9 +150,10 @@ export function verEncontro(k) {
 /** Troca quem entra em quem num encontro. */
 export function trocarEncontro(k) {
   const s = estado.encontros, e = s.ativo && s.analise.encontros[k];
-  if (!e || !e.medidas[e.a] || !e.medidas[e.b]) return;
+  if (!e || s.resultado || !e.medidas[e.a] || !e.medidas[e.b]) return;
   const chave = `${e.a}-${e.b}`;
   if (!s.trocados.delete(chave)) s.trocados.add(chave);
+  s.escolhas.delete(chave); // o tipo volta ao aconselhado para o novo lado
   s.ver = k;
   renderizarPainelCorte();
   enquadrar(mostrarEncontros());
@@ -137,7 +203,7 @@ export function mostrarEncontros() {
     solidos.push({ pos: solido(an.pecas[recebe], an.volta, [0, 0, 0], caixa), cor: COR_RECEBE });
     const afasta = md.fundo + 3 + 0.08 * Math.hypot(...[0, 1, 2].map((i) => caixa.max[i] - caixa.min[i]));
     solidos.push({ pos: solido(an.pecas[entra], an.volta, md.direcao.map((x) => x * afasta), caixa), cor: COR_ENTRA });
-    if (md.pontoFino && md.areaFina >= 5) rotulos.push({ pos: md.pontoFino, texto: 'fina', fundo: '#C62828', borda: '#ffffff', cor: '#ffffff', tamanho: Math.max(2, 0.08 * Math.hypot(...[0, 1, 2].map((i) => caixa.max[i] - caixa.min[i]))) });
+    if (!s.resultado && md.pontoFino && md.areaFina >= 5) rotulos.push({ pos: md.pontoFino, texto: 'fina', fundo: '#C62828', borda: '#ffffff', cor: '#ffffff', tamanho: Math.max(2, 0.08 * Math.hypot(...[0, 1, 2].map((i) => caixa.max[i] - caixa.min[i]))) });
   } else if (an.montagem) {
     an.pecas.forEach((p, i) => solidos.push({ pos: solido(p, an.volta, [0, 0, 0], caixa), cor: corDaParte(i + 1) }));
   } else {
@@ -158,13 +224,20 @@ function irParaTampar() {
 
 export function ligarEncontros() {
   $('conteudo-corte').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-encontros-abrir], [data-encontros-sair], [data-encontros-tampar], [data-encontro-ver], [data-encontro-trocar]');
+    const b = e.target.closest('[data-encontros-abrir], [data-encontros-sair], [data-encontros-tampar], [data-encontro-ver], [data-encontro-trocar], [data-encontros-encaixar]');
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.encontrosAbrir !== undefined) abrirEncontros();
     else if (d.encontrosSair !== undefined) fecharEncontros();
+    else if (d.encontrosEncaixar !== undefined) encaixar();
     else if (d.encontrosTampar !== undefined) irParaTampar();
     else if (d.encontroVer !== undefined) verEncontro(Number(d.encontroVer));
     else if (d.encontroTrocar !== undefined) trocarEncontro(Number(d.encontroTrocar));
+  });
+  $('conteudo-corte').addEventListener('change', (e) => {
+    const d = e.target.dataset;
+    if (d.encontroModo !== undefined) escolherEncontro(Number(d.encontroModo), { modo: e.target.value });
+    else if (d.encontroFundo !== undefined) escolherEncontro(Number(d.encontroFundo), { profundidade: Number(e.target.value) || null });
+    else if (d.encontrosChanfro !== undefined) { estado.encontros.chanfro = e.target.checked; }
   });
 }
