@@ -2,6 +2,8 @@
 // quem entra em quem, quanto entra e os avisos. Nesta etapa ele só mostra; o encaixe em si
 // chega na 2.10b. Mora no lugar do painel do Corte, como as faixas e o automático.
 
+import { icone } from '../../base/ui/icones.js';
+
 export const COR_ENTRA = '#F08A24'; // a peça que entra
 export const COR_RECEBE = '#3B82C4'; // a que recebe
 
@@ -45,7 +47,7 @@ export function htmlEncontros({ encontros: s }) {
         <span class="encontro-nome"><span class="bolinha" style="background:${COR_RECEBE}"></span><span class="encontro-em">em</span> ${esc(nomes[p.recebe])}</span>
       </button>
       ${e.medidas[e.a] && e.medidas[e.b] ? `<button type="button" class="botao pequeno" data-encontro-trocar="${k}" aria-label="Trocar quem entra em quem" title="Trocar quem entra em quem">⇄</button>` : ''}
-      <span class="auto-info">${esc(texto)}${avisos.map((a) => `<span class="encontro-aviso">⚠ ${esc(a)}</span>`).join('')}</span>
+      <span class="auto-info">${esc(texto)}${avisos.map((a) => `<span class="encontro-aviso">${icone('aviso')} ${esc(a)}</span>`).join('')}</span>
     </div>`;
   }).join('');
   const n = an.encontros.length;
