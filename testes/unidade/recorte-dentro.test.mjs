@@ -17,7 +17,7 @@ import { registrarBiblioteca } from '../../js/base/bibliotecas.js';
 import { corSimples } from '../../js/base/pintura.js';
 import { todasAsPartes, filamentoDaParte } from '../../js/base/projeto.js';
 import { criarContexto, compactar } from '../../js/oficina/nucleo/selecao.js';
-import { planoDaSelecao } from '../../js/oficina/nucleo/corte.js';
+import { coresDaLinha, planoDaSelecao } from '../../js/oficina/nucleo/corte.js';
 import { cortadorPorDentro } from '../../js/oficina/nucleo/face-dentro.js';
 import { recortarMalha } from '../../js/oficina/ops/recortar.js';
 import { fundirMalha } from '../../js/oficina/ops/fundir.js';
@@ -171,6 +171,50 @@ test('1.11c5: receitas antigas (sem "encaixe") continuam sem pino', () => {
   op.aplicar(m, { selecao: compactar(mascaraDaCor(m, 2)), linha: 'seguir', posicao: 'deitada' });
   assert.equal(conferirFechados(m).length, 2);
   assert.ok(!m.objetos.some((o) => /pino/.test(o.nome)));
+});
+
+// ---------- 1.11c6 ----------
+
+test('1.11c6: corte reto perto da cor acha as duas cores, o lado da peça e a faixa', () => {
+  // a linha da cor ondula 1 mm em volta de z = 30
+  const m = pintada(cilindro(6, 60, 64, 120), (x, y, z) => (z > 30 + Math.sin(3 * Math.atan2(y, x)) ? 2 : 1), 0);
+  const ctx = criarContexto(m);
+  const mk = new Uint8Array(m.indices.length / 3);
+  for (let t = 0; t < mk.length; t++) if (corSimples(m.pinturaCor, t) === 2) mk[t] = 255;
+  const pl = planoDaSelecao(m, ctx.viz, mk);
+  const corDe = (t) => { const e = corSimples(m.pinturaCor, t); return e > 0 ? e : 0; };
+  const l = coresDaLinha(m, ctx.viz, mk, pl, corDe);
+  assert.deepEqual(l.cores, [2, 1]);
+  assert.ok(l.faixa >= 1 && l.faixa <= 2, `faixa ${l.faixa}`);
+  // a seleção (cima) fica do lado para onde a normal aponta
+  const lado = Math.sign(pl.normal[2]) * l.lado;
+  assert.equal(lado, 1);
+  // o ponto do contorno fica na pele (r = 6) e no plano
+  assert.ok(Math.abs(Math.hypot(l.ponto[0], l.ponto[1]) - 6) < 0.5);
+  const d = (l.ponto[0] - pl.origem[0]) * pl.normal[0] + (l.ponto[1] - pl.origem[1]) * pl.normal[1] + (l.ponto[2] - pl.origem[2]) * pl.normal[2];
+  assert.ok(Math.abs(d) < 1e-6);
+});
+
+test('1.11c6: o corte com "faixas" deixa a troca de cor exatamente no corte', () => {
+  const m = pintada(cilindro(6, 60, 64, 120), (x, y, z) => (z > 30 + Math.sin(3 * Math.atan2(y, x)) ? 2 : 1), 0);
+  const op = operacaoPronta('cortar');
+  op.aplicar(m, {
+    planos: [{ origem: [0, 0, 30.2], normal: [0, 0, 1], cores: [2, 1], faixa: 1.5 }],
+    objetos: [0], posicao: 'no-lugar', faixas: true, limite: { ponto: [6, 0, 30.2], lado: 1 }, nome: 'Perna',
+  });
+  assert.equal(m.objetos.length, 2);
+  // cada parte de uma cor só
+  for (const o of m.objetos) {
+    const cores = new Set();
+    for (const { parte, objeto } of todasAsPartes(m)) {
+      if (objeto !== o) continue;
+      for (let t = parte.primeiroTriangulo; t < parte.primeiroTriangulo + parte.numTriangulos; t++) {
+        const e = corSimples(m.pinturaCor, t);
+        cores.add(e > 0 ? e : e === 0 ? filamentoDaParte(parte, objeto) : -1);
+      }
+    }
+    assert.equal(cores.size, 1, `"${o.nome}": cores ${[...cores]}`);
+  }
 });
 
 // ---------- cartoon boy ----------

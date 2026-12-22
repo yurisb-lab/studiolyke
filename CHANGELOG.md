@@ -1,5 +1,10 @@
 # Mudanças
 
+## v0.1.41 — Etapa 1.11c6: corte reto perto da cor (22/12/2026)
+
+- Quando o recorte sugere o **corte reto** no lugar, o corte já vem só no contorno da cor e com a **cor trocando exatamente no corte**: cada lado fica com a sua cor perto do corte, sem listra da outra.
+- Por dentro: `coresDaLinha` em `js/oficina/nucleo/corte.js`.
+
 ## v0.1.40 — Etapa 1.11c5: pinos na face do recorte (22/12/2026)
 
 - No **Recortar seleção**, escolha nova **Com pino** (padrão) / **Sem pino**. Cada face do recorte, plana ou curva, ganha um furo nas duas peças e um **pino solto** (Ø5 × 12 mm, deitado na mesa), com a folga do perfil escolhido e chanfro na entrada.

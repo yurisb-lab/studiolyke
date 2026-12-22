@@ -350,6 +350,42 @@ export function planoDaSelecao(malha, viz, mascara) {
   return { origem: [cx / peso, cy / peso, cz / peso], normal: normalizar([nx, ny, nz]) };
 }
 
+/**
+ * Corte reto perto da cor (etapa 1.11c6): as duas cores da linha (a da seleção e a do
+ * outro lado), quanto a linha se afasta do plano (a faixa a repintar) e de que lado do
+ * plano fica a seleção. corDe(t): a cor (filamento) do triângulo t, ou 0 se tem várias.
+ * Devolve { cores: [peça, corpo], faixa, lado, ponto (da linha, no plano) } ou null (as cores não dão duas).
+ */
+export function coresDaLinha(malha, viz, mascara, plano, corDe) {
+  const p = malha.posicoes, idx = malha.indices;
+  const n = normalizar(plano.normal), o = plano.origem;
+  const dist = (v) => (p[v * 3] - o[0]) * n[0] + (p[v * 3 + 1] - o[1]) * n[1] + (p[v * 3 + 2] - o[2]) * n[2];
+  const peca = new Map(), corpo = new Map();
+  const somar = (mapa, t) => { const c = corDe(t); if (c > 0) mapa.set(c, (mapa.get(c) || 0) + 1); };
+  const longe = [];
+  let lado = 0, ponto = null, dPonto = Infinity;
+  for (let t = 0; t < mascara.length; t++) {
+    if (!mascara[t]) continue;
+    somar(peca, t);
+    lado += dist(idx[t * 3]);
+    for (let e = 0; e < 3; e++) {
+      const w = viz[t * 3 + e];
+      if (w < 0 || mascara[w]) continue;
+      somar(corpo, w);
+      const v = idx[t * 3 + e], dv = dist(v);
+      longe.push(Math.abs(dv));
+      // um ponto da linha, posto no plano: o contorno do corte é o que passa por ele
+      if (Math.abs(dv) < dPonto) { dPonto = Math.abs(dv); ponto = [p[v * 3] - dv * n[0], p[v * 3 + 1] - dv * n[1], p[v * 3 + 2] - dv * n[2]]; }
+    }
+  }
+  const maior = (mapa, fora = 0) => { let m = 0, c = 0; for (const [k, v] of mapa) if (k !== fora && v > m) { m = v; c = k; } return c; };
+  const a = maior(peca), b = maior(corpo, a);
+  if (!a || !b) return null;
+  longe.sort((x, y) => x - y);
+  const p90 = longe.length ? longe[Math.floor(longe.length * 0.9)] : 0;
+  return { cores: [a, b], faixa: Math.min(8, Math.max(1.5, p90)), lado: lado >= 0 ? 1 : -1, ponto };
+}
+
 // ---------------------------------------------------------------------------
 // pôr de pé: plano de apoio, corte mínimo e estabilidade
 
