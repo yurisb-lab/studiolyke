@@ -1133,6 +1133,31 @@ async function principal() {
       await conferirNoCelular('lapis');
     }
 
+    console.log('\n[plano: letra grande]');
+    if (rodar('plano: letra grande')) {
+      const { contexto, pagina, erros, pronto, baixarPlano, f } = await abrirPlano(APARELHOS.pc4gb, 'letreiro');
+      const opcoes = () => f('[data-de="variacao"] .segmento:not([hidden]) span').allTextContents();
+      confere((await opcoes()).join('|') === 'MARIA + Flor|FLOR + Maria|M + Maria Flor|Escrever eu mesmo', 'as variações mostram o próprio nome', (await opcoes()).join('|'));
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-letreiro-pc.png') });
+      await f('[data-plano="trocar"]').click();
+      await pronto('r.receita.variacao === "resto"');
+      confere(/FLOR/.test((await baixarPlano()).nome), 'Trocar: FLOR grande atrás, Maria na frente');
+      await f('label:has(input[name="variacao"][value="livre"])').click();
+      await pronto('r.receita.variacao === "livre"');
+      confere(await f('input[name="atras"]').inputValue() === 'Flor' && await f('input[name="frente"]').inputValue() === 'Maria', 'Escrever eu mesmo começa com o que estava na tela');
+      await f('label:has(input[name="variacao"][value="primeira"])').click();
+      await f('input[name="texto"]').fill('Alice');
+      await pronto('r.receita.texto === "Alice"');
+      confere((await opcoes()).join('|') === 'A + Alice|Escrever eu mesmo' && await f('.segmento.ativa:visible').first().textContent() === 'A + Alice', 'nome de uma palavra usa a inicial', (await opcoes()).join('|'));
+      await f('label:has(input[name="uso"][value="mesa"])').click();
+      await pronto('r.receita.uso === "mesa"');
+      const mesa = await baixarPlano();
+      confere(mesa.m.objetos.length === 2, `para mesa: letreiro e pé separados (${mesa.nome})`);
+      confere(erros.length === 0, 'sem erros no console (letreiro)', erros.join(' | '));
+      await contexto.close();
+      await conferirNoCelular('letreiro');
+    }
+
     // ---------------- Balcão: chaveiro com nome (etapa 4.1a) ----------------
     console.log('\n[balcão]');
     if (rodar('balcão')) {

@@ -2,5 +2,6 @@
 
 import { TAG } from './tag.js';
 import { LAPIS } from './lapis.js';
+import { LETREIRO } from './letreiro.js';
 
-export const PLANOS = [TAG, LAPIS];
+export const PLANOS = [TAG, LAPIS, LETREIRO];

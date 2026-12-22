@@ -1,5 +1,12 @@
 # Mudanças
 
+## Balcão v0.0.12 — Bloco A3: letra grande + nome (22/12/2026)
+
+- Produto novo: **Letra grande + nome**. Variações: MARIA atrás e Flor na frente, o contrário (botão **Trocar**), só a inicial atrás, ou escrever cada parte.
+- Fonte e espaço separados para a parte de trás e a da frente, também por palavra. Contorno em volta do nome da frente numa terceira cor.
+- Sai sempre uma peça só: as letras de trás se juntam sozinhas; com espaço escolhido à mão, entra uma ligação baixa por trás.
+- Para parede (costas lisas) ou mesa (pé separado, com a folga do filamento padrão).
+
 ## Balcão v0.0.11 — Bloco A2: nome no lápis (22/12/2026)
 
 - Produto novo: **Nome no lápis**, o nome com contorno e um furo na ponta (7,4 mm, ajustável), um por um ou pela lista da turma.
