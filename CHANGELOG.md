@@ -1,5 +1,14 @@
 # Mudanças
 
+## v0.1.48 — Etapa 2.10a: encaixar peças, a lista de encontros (22/12/2026)
+
+- Botão novo no Corte: **Encaixar peças**, para modelos que já vêm em peças (Tripo, Meshy). Ele mostra onde as peças se encontram, quem entra em quem, quanto entra e qual encaixe serve (formato da peça, pino ou cola).
+- Tocar num encontro mostra só as duas peças, afastadas: a laranja entra na azul. O botão ⇄ troca quem entra.
+- Avisos: parede fina, peça que ficaria presa, peça solta (não encosta em nenhuma) e peça com abertura, com atalho para "Tampar as aberturas".
+- Peças espalhadas nas placas são medidas na posição montada, quando o arquivo do Bambu guarda essa posição.
+- **Por enquanto só mede: não muda o modelo.** O encaixe em si vem na 2.10b.
+- Corrigido: ao abrir 3MF do Bambu, a posição de montagem de uma peça podia ser trocada pela de uma parte dela.
+
 ## v0.1.47 — Pôr de pé mostra a face da mesa (22/12/2026)
 
 - No **Pôr de pé**, a face que vai para a mesa aparece **esbranquiçada**, com o contorno marcado, e dá para ver através da peça (como no Bambu Studio). Com dois pés, a face une os dois.

@@ -12,6 +12,7 @@
 // Os passos 2 e 3 deixam as partes no lugar (montadas): assim o ponto de cada região
 // continua certo para os passos seguintes; o "arrumar" no fim leva cada uma para a mesa.
 
+import { fecharEncontros } from './encontros.js';
 import { IMPRESSORA } from '../../config.js';
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
 import { rotuloFilamento, corDoFilamento, numFilamentos } from '../../base/projeto.js';
@@ -103,6 +104,7 @@ export async function abrirAutomatico() {
   const receita = doProjeto ? normalizarReceita(doProjeto) : receitaPeloNome(a.receitas.escolhida);
   if (estado.corte.ativo) sairDoCorte();
   if (estado.faixas.ativo) fecharFaixas({ redesenhar: false });
+  if (estado.encontros.ativo) fecharEncontros({ redesenhar: false });
   const t0 = performance.now();
   const r = await analisarNoWorker({
     tipo: 'automatico',

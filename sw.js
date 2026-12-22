@@ -3,7 +3,7 @@
 // a cópia guardada quando estiver sem internet.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.47'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.1.48'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.13'; // idem
 const VERSAO_MAPAS = 'v0.0.7'; // idem
 const CACHE_APP = `fatiador-app-${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
@@ -66,6 +66,7 @@ const ARQUIVOS_APP = [
   'js/oficina/secoes/corte.js',
   'js/oficina/secoes/automatico.js',
   'js/oficina/secoes/faixas.js',
+  'js/oficina/secoes/encontros.js',
   'js/oficina/secoes/dividir.js',
   'js/oficina/secoes/montagem.js',
   'js/oficina/secoes/fatia.js',
@@ -97,6 +98,7 @@ const ARQUIVOS_APP = [
   'js/oficina/nucleo/divisao.js',
   'js/oficina/nucleo/automatico.js',
   'js/oficina/nucleo/faixas.js',
+  'js/oficina/nucleo/encontros.js',
   'js/oficina/nucleo/raios.js',
   'js/oficina/nucleo/receitas-divisao.js',
   'js/oficina/nucleo/algarismos.js',
@@ -191,6 +193,7 @@ const ARQUIVOS_APP = [
   'js/oficina/ui/painel-corte.js',
   'js/oficina/ui/painel-automatico.js',
   'js/oficina/ui/painel-faixas.js',
+  'js/oficina/ui/painel-encontros.js',
   'js/oficina/ui/painel-encaixes.js',
   'js/oficina/ui/painel-consertar.js',
   'js/base/ui/painel-pecas.js',

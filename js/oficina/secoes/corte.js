@@ -23,6 +23,7 @@ import { todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
 import { dividirParaCaber, divisaoAtiva, mostrarPreviaDivisao, limparPreviaDivisao, paramsDaDivisao, girarParaCaber, replanejarSeAtiva } from './dividir.js';
 import { automaticoValido, renderizarAutomatico, fecharAutomatico } from './automatico.js';
+import { encontrosValidos, renderizarEncontros, fecharEncontros } from './encontros.js';
 import { faixasValidas, renderizarFaixas, fecharFaixas } from './faixas.js';
 import { gruposDeMontagem, atualizarMontagem, verMontada, montagemDepoisDeMudarModelo } from './montagem.js';
 import { escolherFatia, mudarFatia, abrirFatiaDeTeste } from './fatia.js';
@@ -48,6 +49,12 @@ export function renderizarPainelCorte() {
   // não redesenha enquanto a pessoa digita o comando
   const foco = document.activeElement;
   const digitando = el.contains(foco) && foco.type === 'text';
+  // encaixar peças (2.10): a lista de encontros no lugar do corte
+  if (encontrosValidos()) {
+    if (!digitando) renderizarEncontros(el);
+    renderizarBarraCorte($('barra-corte'), dados);
+    return;
+  }
   // faixas de cor (2.8): o painel delas no lugar do corte
   if (faixasValidas()) {
     if (!digitando) renderizarFaixas(el);
@@ -92,6 +99,7 @@ export function ligarModoCorte(modo = 'plano') {
   if (estado.tinta.ativo) ligarTinta(false);
   if (estado.auto.ativo && !estado.auto.aplicando) fecharAutomatico({ redesenhar: false });
   if (estado.faixas.ativo && !estado.faixas.aplicando) fecharFaixas({ redesenhar: false });
+  if (estado.encontros.ativo) fecharEncontros({ redesenhar: false });
   c.ativo = true;
   c.modo = modo;
   visualizador.modoLaco(false);

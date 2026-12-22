@@ -4214,6 +4214,83 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- encaixar peças: a lista de encontros (etapa 2.10a) ----------------
+    console.log('\n[encaixar peças]');
+    if (rodar('encaixar')) {
+      const livre = async (pg) => { await pg.waitForTimeout(100); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
+      const ler = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, x = f.estado.encontros;
+        return {
+          ativo: x.ativo, ver: x.ver, soma: f.estado.malha.posicoes.reduce((s, v) => s + v, 0),
+          itens: [...document.querySelectorAll('#conteudo-corte .encontro-item')].map((e) => [...e.querySelectorAll('.encontro-nome')].map((q) => q.textContent.trim()).join(' ')),
+          texto: document.getElementById('conteudo-corte').textContent,
+          passos: f.estado.historico.posicao,
+        };
+      });
+      const { caixa, cano: braco, modelo } = await import('../modelos-encontros.mjs');
+      const aberto = caixa([0, 0, 0], [30, 30, 20]);
+      aberto.indices = aberto.indices.slice(6);
+      const comAbertura = await gravarModeloDeTeste(modelo([['Corpo', aberto], ['Braço', braco([15, 15], 4, 10, 40)]]), 'encaixar_aberto.3mf');
+      const boneco = await gravarModeloDeTeste(modelo([
+        ['Corpo', caixa([0, 0, 0], [30, 30, 20])], ['Braço', braco([5, 15], 4, 10, 40)], ['Folha', caixa([12, 12, 24], [18, 18, 27])],
+      ]), 'encaixar_boneco.3mf');
+      for (const [ap, nome] of [[APARELHOS.pc4gb, 'pc'], [APARELHOS.s23, 'celular']]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, ap);
+        const tocar = (sel) => (nome === 'pc' ? pagina.click(sel) : pagina.tap(sel));
+        await abrirModelo(pagina, boneco);
+        confere(await pagina.locator('#conteudo-corte [data-encontros-abrir]').count() === 1, `${nome}: o Corte tem o botão "Encaixar peças"`);
+        if (nome === 'pc') await pagina.click('#conteudo-corte [data-encontros-abrir]');
+        else await pagina.evaluate(() => window.__fatiador.encontros.abrir());
+        await livre(pagina);
+        let r = await ler(pagina);
+        const soma = r.soma;
+        confere(r.ativo && r.itens.length === 1 && r.itens[0] === 'Braço em Corpo', `${nome}: um encontro, "${r.itens.join()}"`);
+        confere(/Folha/.test(r.texto) && /cairia solta/.test(r.texto), `${nome}: avisa da peça que não encosta em nada`);
+        confere(/parede fina/.test(r.texto), `${nome}: avisa da parede fina`);
+        await pagina.waitForTimeout(700);
+        await tocar('#conteudo-corte [data-encontro-ver="0"]');
+        r = await ler(pagina);
+        confere(r.ver === 0 && await pagina.locator('#conteudo-corte .encontro-item.vendo').count() === 1, `${nome}: tocar mostra as duas peças`);
+        await pagina.waitForTimeout(700);
+        await pagina.screenshot({ path: join(RESULTADOS, `encaixar-${nome}.png`) });
+        if (nome === 'celular') {
+          confere(!(await pagina.evaluate(() => document.getElementById('painel-ferramentas').classList.contains('aberto'))), 'S23: a folha fecha para mostrar as peças');
+          await pagina.tap('.barra-inferior [data-abre="painel-ferramentas"]');
+          await pagina.waitForTimeout(700);
+        }
+        await tocar('#conteudo-corte [data-encontro-trocar="0"]');
+        r = await ler(pagina);
+        confere(r.itens[0] === 'Corpo em Braço', `${nome}: trocar quem entra: "${r.itens[0]}"`);
+        if (nome === 'celular') {
+          const alvos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button')].filter((b) => b.offsetParent).map((b) => { const q = b.getBoundingClientRect(); return Math.min(q.width, q.height); }));
+          confere(alvos.length >= 3 && alvos.every((t) => t >= 44), `S23: botões com 44 px ou mais (${alvos.map(Math.round).join(', ')})`);
+        }
+        await tocar('#conteudo-corte [data-encontros-sair]');
+        r = await ler(pagina);
+        confere(!r.ativo && r.passos === 0 && r.soma === soma, `${nome}: fechar volta ao Corte e o modelo não mudou`);
+        // mudar o modelo fecha a lista
+        await pagina.evaluate(() => window.__fatiador.encontros.abrir());
+        await livre(pagina);
+        confere((await ler(pagina)).ativo, `${nome}: abre de novo`);
+        await pagina.evaluate(() => window.__fatiador.automatico.abrir());
+        await livre(pagina);
+        confere(!(await ler(pagina)).ativo, `${nome}: abrir o Dividir automático fecha a lista`);
+        // peça aberta: avisa e leva ao "Tampar as aberturas"
+        await abrirModelo(pagina, comAbertura);
+        await pagina.evaluate(() => window.__fatiador.encontros.abrir());
+        await livre(pagina);
+        confere(/Com abertura na malha: Corpo/.test((await ler(pagina)).texto), `${nome}: avisa da peça aberta`);
+        await pagina.waitForTimeout(700);
+        await tocar('#conteudo-corte [data-encontros-tampar]');
+        const chegou = () => { const q = document.getElementById('conserto-aberturas').getBoundingClientRect(); return q.height > 0 && q.top >= 0 && q.top < innerHeight; };
+        const levou = await pagina.waitForFunction(chegou, null, { timeout: 5000 }).then(() => true, () => false);
+        const onde = await pagina.evaluate(() => JSON.stringify([document.getElementById('conserto-aberturas').getBoundingClientRect(), innerHeight]));
+        confere(!(await ler(pagina)).ativo && levou, `${nome}: o botão leva ao "Tampar as aberturas"`, onde);
+        confere(erros.length === 0, `${nome}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     // ---------------- navegação da câmera (v0.0.9) ----------------
     console.log('\n[navegação da câmera]');
     if (rodar('navegação')) {
