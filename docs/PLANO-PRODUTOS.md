@@ -117,9 +117,22 @@ Quatro produtos novos no Balcão, um por etapa. Cada etapa tem versão, testes e
 
 **Vale para os quatro:** impressão deitada e sem suporte, prévia 3D, avisos (letra fina, peça solta, não cabe na mesa), gramas por cor, guardar e reabrir, exportar 3MF e abrir na Oficina. O chaveiro de hoje não muda.
 
+**Fontes e espaçamento, nos quatro** *(pedido do Yuri em 22/12/2026)*:
+
+| Ajuste | Geral (a peça toda) | Por palavra |
+| --- | --- | --- |
+| **Fonte** | Uma das 12 fontes para tudo | Cada palavra com a sua: "Maria" redonda e "Flor" cursiva |
+| **Espaço entre letras** | Aproxima ou afasta todas as letras | Só as letras daquela palavra |
+| **Espaço entre palavras** | Distância entre as palavras da mesma linha | Não se aplica |
+
+- A tela abre no **geral**. O botão **Ajustar por palavra** mostra uma linha para cada palavra, com fonte e espaço. A palavra que não for mexida segue o geral, e **Voltar ao geral** desfaz.
+- Vale também para a segunda e a terceira linha da tag e para a idade do topo.
+- No lote, o ajuste vai pela posição: 1ª palavra, 2ª palavra e assim por diante, em todos os nomes.
+- Fonte cursiva com muito espaço desliga as letras: o app avisa. Se o espaço deixar a peça em pedaços, a ligação por trás entra sozinha; o espaço escolhido não muda.
+
 ### A1. Base comum e tag de mochila (Balcão v0.0.10)
 
-- **Base comum:** campos, prévia, guardados e exportação que servem para qualquer produto plano. As próximas etapas só acrescentam o desenho de cada peça.
+- **Base comum:** fontes e espaçamento (geral e por palavra), campos, prévia, guardados e exportação que servem para qualquer produto plano. As próximas etapas só acrescentam o desenho de cada peça.
 - **Campos:** nome, segunda linha (turma) e terceira linha (telefone), as duas opcionais. O texto se ajusta sozinho para caber.
 - **Peça:** retângulo de 82 × 38 mm com cantos redondos, 3 mm de base e 1 mm de relevo, borda colorida opcional e rasgo de 4,4 mm para a fita.
 - **Turma inteira:** lista com `Maria; 2º ano B; telefone`, uma criança por linha, até 60, arrumadas nas placas.
@@ -142,9 +155,9 @@ O Yuri digita o nome uma vez e escolhe a variação:
 
 - **Botão Trocar:** passa de A para B com um toque.
 - **Dois campos editáveis** ("atrás" e "na frente"), para nomes com três palavras ou qualquer outra combinação. Nome de uma palavra só começa na variação C.
-- **Uma fonte para cada parte** (padrão: redonda atrás, cursiva na frente), altura da frente, posição para cima, para baixo e para os lados, e maiúsculas ou minúsculas.
+- **Fonte e espaçamento** separados para a parte de trás e a da frente, e por palavra dentro de cada uma (padrão: redonda atrás, cursiva na frente). Altura da frente, posição para cima, para baixo e para os lados, e maiúsculas ou minúsculas.
 - **Contorno em volta do nome da frente,** numa terceira cor, para dar leitura.
-- **Peça única:** as letras de trás se aproximam até se unirem. No estudo, FLOR ainda ficou com um vão pequeno entre o F e o L, então o app precisa conferir isso sozinho e, se não bastar, pôr uma ligação por trás.
+- **Peça única:** no espaçamento **automático** (o padrão), as letras de trás se aproximam até se unirem. Se o Yuri escolher o espaço à mão, o app respeita e liga as letras por trás. No estudo, FLOR ainda ficou com um vão pequeno entre o F e o L, então o app precisa conferir isso sozinho nos dois casos.
 - **Tamanho:** pela largura total, até 240 mm. Nome comprido fica mais baixo: MARIA com 50 mm de altura já dá 220 mm de largura.
 - **Uso:** parede (atrás liso, para fita dupla face) ou mesa (pé separado, com encaixe pela folga do filamento).
 
@@ -162,7 +175,7 @@ Rebaixo para NFC, desenhos temáticos no letreiro (dinossauro, flores), lote de 
 
 ### Pronto quando
 
-- [ ] Testes automáticos: cada peça fechada, inteira e dentro da mesa, com nomes curtos, longos, com acento e com espaço.
+- [ ] Testes automáticos: cada peça fechada, inteira e dentro da mesa, com nomes curtos, longos, com acento e com espaço, fontes misturadas e espaçamento no mínimo e no máximo.
 - [ ] Os quatro 3MF abrem no Bambu Studio sem aviso, com as cores certas.
 - [ ] O Yuri confere no PC de 4 GB e no S23 Ultra.
 - [ ] Impressos: uma tag, o teste de furos do lápis, um letreiro e um topo de 15 cm.
