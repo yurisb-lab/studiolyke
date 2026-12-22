@@ -3,7 +3,7 @@
 // a cópia guardada quando estiver sem internet.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.38'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.1.41'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.9'; // idem
 const VERSAO_MAPAS = 'v0.0.7'; // idem
 const CACHE_APP = `fatiador-app-${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
@@ -162,6 +162,9 @@ const ARQUIVOS_APP = [
   'js/base/mesa/placas.js',
   'js/oficina/ops/por-de-pe.js',
   'js/oficina/ops/recortar.js',
+  'js/oficina/ops/recorte-dentro.js',
+  'js/oficina/ops/pinos-recorte.js',
+  'js/oficina/nucleo/face-dentro.js',
   'js/base/mesa/renomear.js',
   'js/base/mesa/transformar.js',
   'js/base/ui/atalhos.js',

@@ -17,6 +17,8 @@ import { executar } from '../tarefas.js';
 import { mostrarProgresso, esconderProgresso } from './abrir.js';
 import { mostrarModelo, telaParaMostrar, aparencia, atualizarBotoes } from './exportar.js';
 import { mostrarDestaque } from './selecao.js';
+import { corSimples } from '../../base/pintura.js';
+import { todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
 import { dividirParaCaber, divisaoAtiva, mostrarPreviaDivisao, limparPreviaDivisao, paramsDaDivisao, girarParaCaber, replanejarSeAtiva } from './dividir.js';
 import { automaticoValido, renderizarAutomatico, fecharAutomatico } from './automatico.js';
@@ -142,6 +144,7 @@ export function tocarNoCorte({ x, y }) {
   c.textoComando = '';
   c.limite = null;
   c.separar = null;
+  c.deRecorte = null;
   c.marcadas = [];
   atualizarPreviaCorte();
   return true;
@@ -322,10 +325,13 @@ export async function cortarAgora() {
     // tala por fora (2.5c), com a emenda reta
     ...(!emenda && o.tala ? { tala: { espessura: TALA_PADRAO.espessura, folga } } : {}),
     ...(pf && (emenda || conector !== 'nenhum' || o.tala) ? { perfil: pf.perfil.id } : {}),
+    // corte reto perto da cor (1.11c6): a cor troca exatamente no corte
+    ...(c.deRecorte && planos.length === 1 && m.pinturaCor ? { faixas: true } : {}),
     // "separar isto" (2.3b): só o contorno da parte marcada
     ...(c.limite && c.soContorno && planos.length === 1 && c.objeto != null ? { limite: { ponto: [...c.limite.ponto], lado: c.limite.lado || 1 } } : {}),
     nome: c.objeto == null ? onde : `${m.objetos[c.objeto].nome} ${onde}`,
   };
+  if (params.faixas) params.planos[0] = { ...params.planos[0], cores: [...c.deRecorte.cores], faixa: c.deRecorte.faixa };
   if (divisao && !divisao.cabe) params = paramsDaDivisao(divisao, params);
   const r = await executarPesada('cortar', params, divisao ? `Dividindo em ${divisao.partes.length} partes…` : planos.length > 1 ? `Cortando em ${planos.length} planos…` : 'Cortando…');
   if (!r) return null;
@@ -400,9 +406,25 @@ export function oferecerCorteReto(mascara) {
   let primeiro = 0;
   while (primeiro < mascara.length && !mascara[primeiro]) primeiro++;
   const c = estado.corte;
-  Object.assign(c, { plano: pl, planos: null, objeto: objetoDoTriangulo(primeiro), eixo: corte.eixoDaNormal(pl.normal) || 'livre', normalFace: pl.normal });
+  // 1.11c6: o corte reto fica só no contorno da linha da cor, e a troca de cor fica
+  // exatamente no corte (como no "Fatiar nas faixas"): perto dele, a cor que ondulava
+  // para o outro lado vira a cor da peça de cada lado
+  const ctx = contextoSelecao();
+  const corDe = (t) => {
+    const e = m.pinturaCor ? corSimples(m.pinturaCor, t) : 0;
+    if (e > 0) return e;
+    if (e < 0) return 0;
+    const x = todasAsPartes(m)[ctx.parteDe[t]];
+    return x ? filamentoDaParte(x.parte, x.objeto) : 0;
+  };
+  const linha = m.pinturaCor ? corte.coresDaLinha(m, ctx.viz, mascara, pl, corDe) : null;
+  Object.assign(c, {
+    plano: pl, planos: null, objeto: objetoDoTriangulo(primeiro), eixo: corte.eixoDaNormal(pl.normal) || 'livre', normalFace: pl.normal,
+    limite: linha ? { ponto: linha.ponto, lado: linha.lado } : null, soContorno: !!linha, separar: null,
+    deRecorte: linha ? { cores: linha.cores, faixa: linha.faixa } : null,
+  });
   ligarModoCorte('plano');
-  avisar('Pus um plano de corte reto perto da linha da cor. Ajuste (setas, rodinha ou arrastando a bolinha) e toque em ✂ Cortar.', 'info', 10000);
+  avisar(`Pus um plano de corte reto perto da linha da cor, só nesse contorno${linha ? '; a troca de cor fica exatamente no corte' : ''}. Ajuste (setas, rodinha ou arrastando a bolinha) e toque em ✂ Cortar.`, 'info', 10000);
 }
 
 // pôr de pé
@@ -518,7 +540,7 @@ export function ligarCorte() {
     else if (id === 'corte-tala') mudarOpcaoCorte({ tala: e.target.checked });
     else if (id === 'corte-objeto') {
       c.objeto = v === '' ? null : Number(v);
-      c.sugestoes = null; c.marcadas = []; c.limite = null; c.separar = null; c.divisao = null;
+      c.sugestoes = null; c.marcadas = []; c.limite = null; c.separar = null; c.divisao = null; c.deRecorte = null;
       if (c.modo === 'pe') analisarPe(); else atualizarPreviaCorte();
     } else if (id === 'corte-valor') definirValorCorte(numero(v));
     else if (id === 'corte-faixa') definirValorCorte(Number(v));
@@ -649,6 +671,7 @@ function aplicarMarcadas() {
   const lista = (c.sugestoes || []).filter((_, i) => c.marcadas.includes(i));
   c.limite = null;
   c.separar = null;
+  c.deRecorte = null;
   if (lista.length === 1) {
     c.plano = { origem: [...lista[0].plano.origem], normal: [...lista[0].plano.normal] };
     c.planos = null;
@@ -736,6 +759,7 @@ export async function separarIsto() {
     eixo: corte.eixoDaNormal(r.plano.normal) || 'livre',
     limite: { ponto: r.limite.ponto, lado: 1 },
     soContorno: true,
+    deRecorte: null,
     separar: { dentro: r.dentro, leva: r.leva, avisos: r.avisos, bom: r.bom },
     sugestoes: null,
     marcadas: [],

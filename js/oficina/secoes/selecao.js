@@ -272,7 +272,7 @@ const TEXTO_FERRAMENTA = {
 
 export function ligarSelecao() {
   const clique = (e) => {
-    const b = e.target.closest('[data-sel-ferramenta], [data-sel-modo], [data-sel-combinar], [data-sel-ajuste], [data-usar-salva], [data-somar-salva], [data-apagar-salva], [data-recortar], [data-pintar], [data-rec-posicao], [data-ver-linha], [data-incrustar], [data-incrustar-todas], [data-inc-direcao], [data-inc-suavizar], [data-inc-juntar], [data-separar-isto]');
+    const b = e.target.closest('[data-sel-ferramenta], [data-sel-modo], [data-sel-combinar], [data-sel-ajuste], [data-usar-salva], [data-somar-salva], [data-apagar-salva], [data-recortar], [data-pintar], [data-rec-posicao], [data-rec-encaixe], [data-ver-linha], [data-incrustar], [data-incrustar-todas], [data-inc-direcao], [data-inc-suavizar], [data-inc-juntar], [data-separar-isto]');
     if (!b) return;
     const d = b.dataset;
     if (d.separarIsto !== undefined) {
@@ -295,6 +295,7 @@ export function ligarSelecao() {
       if (lista.has(n)) lista.delete(n); else lista.add(n);
       mudarOpcaoSelecao({ incJuntar: [...lista].sort((a, b2) => a - b2) });
     } else if (d.recPosicao) mudarOpcaoSelecao({ recPosicao: d.recPosicao });
+    else if (d.recEncaixe) mudarOpcaoSelecao({ recEncaixe: d.recEncaixe === 'nenhum' ? 'nenhum' : 'pino' });
     else if (d.verLinha !== undefined) {
       if (modoGaveta()) paineis.fechar();
       verLinhaDoCorte();

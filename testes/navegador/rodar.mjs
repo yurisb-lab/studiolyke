@@ -2473,9 +2473,10 @@ async function principal() {
       await pagina.click('#conteudo-selecao [data-recortar]');
       await esperarLivre(pagina);
       r = await resumoRecorte(pagina);
-      confere(r.objetos.length === 2 && r.filamentos.join() === '1,2' && r.fechados.every(Boolean),
-        `recorte (${Date.now() - t0} ms): o sapato vira um objeto azul e o corpo fica branco, os dois fechados`, JSON.stringify(r));
-      confere(r.placa === '0,1' && r.passos.endsWith('recortar') && !r.selecao, 'a peça vai para a mesma placa, o passo entra no histórico e a seleção limpa', JSON.stringify(r));
+      // 1.11c5: "Com pino" é o padrão: o pino sai solto, na cor do corpo
+      confere(r.objetos.length === 3 && r.filamentos.join() === '1,2,1' && r.fechados.every(Boolean) && /pino/.test(r.objetos[2]),
+        `recorte (${Date.now() - t0} ms): o sapato vira um objeto azul, o corpo fica branco e sai um pino, todos fechados`, JSON.stringify(r));
+      confere(r.placa === '0,1,2' && r.passos.endsWith('recortar') && !r.selecao, 'a peça vai para a mesma placa, o passo entra no histórico e a seleção limpa', JSON.stringify(r));
       const rec = await pagina.evaluate(() => { const p = window.__fatiador.estado.historico.passos.at(-1).params; return { linha: p.linha, faixa: p.faixa }; });
       confere(rec.linha === 'alisar' && rec.faixa === 1.5, 'a receita guarda a linha alisada e a faixa de 1,5 mm', JSON.stringify(rec));
       confere(/Recortado/.test(await pagina.textContent('#avisos')), 'aviso de "Recortado" na tela');
@@ -2489,7 +2490,7 @@ async function principal() {
       await pagina.keyboard.press('Control+y');
       await esperarLivre(pagina);
       r = await resumoRecorte(pagina);
-      confere(r.objetos.length === 2 && r.fechados.every(Boolean), 'Ctrl+Y refaz o recorte (pelo ponto de restauração)', JSON.stringify(r));
+      confere(r.objetos.length === 3 && r.fechados.every(Boolean), 'Ctrl+Y refaz o recorte (pelo ponto de restauração)', JSON.stringify(r));
       // erro: a peça inteira selecionada não recorta, e o modelo continua o mesmo
       await pagina.click('[data-sel-modo="casca"]');
       await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('iso'));
@@ -2499,12 +2500,12 @@ async function principal() {
       await pagina.keyboard.press('Control+x');
       await esperarLivre(pagina);
       r = await resumoRecorte(pagina);
-      confere(r.objetos.length === 2 && /inteir/.test(await pagina.textContent('#avisos')), 'Ctrl+X com a peça inteira selecionada explica e não muda nada', JSON.stringify(r));
-      // exportar: dois objetos com o filamento de cada um
+      confere(r.objetos.length === 3 && /inteir/.test(await pagina.textContent('#avisos')), 'Ctrl+X com a peça inteira selecionada explica e não muda nada', JSON.stringify(r));
+      // exportar: corpo, sapato e pino com o filamento de cada um
       const baixado = await exportar(pagina, () => pagina.keyboard.press('Control+e'));
       await conferirXml(pagina, baixado.buffer, 'recorte');
       const volta = await ler3mf(baixado.buffer, JSZip);
-      confere(volta.objetos.length === 2 && volta.objetos.map((o) => o.extrusora).join() === '1,2', `3MF exportado com o corpo e o sapato (${baixado.nome})`);
+      confere(volta.objetos.length === 3 && volta.objetos.map((o) => o.extrusora).join() === '1,2,1', `3MF exportado com o corpo, o sapato e o pino (${baixado.nome})`);
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
       await contexto.close();
 
@@ -2512,7 +2513,7 @@ async function principal() {
       const cel = await abrirApp(navegador, base, APARELHOS.s23);
       const pg = cel.pagina;
       await abrirModelo(pg, arq.pernaSapato);
-      await pg.evaluate(() => { window.__fatiador.visualizador.enquadrar('frente'); window.__fatiador.mudarOpcaoSelecao({ modo: 'cor', recPosicao: 'no-lugar', recLinha: 'reto' }); });
+      await pg.evaluate(() => { window.__fatiador.visualizador.enquadrar('frente'); window.__fatiador.mudarOpcaoSelecao({ modo: 'cor', recPosicao: 'no-lugar', recLinha: 'reto', recEncaixe: 'nenhum' }); });
       await pg.waitForTimeout(100);
       const az = await pontoAzul(pg);
       await tocarNaPeca(pg, az.x, az.y);
@@ -2522,7 +2523,7 @@ async function principal() {
       await pg.locator('#barra-selecao [data-recortar]').tap();
       await esperarLivre(pg);
       r = await resumoRecorte(pg);
-      confere(r.objetos.length === 2 && r.fechados.every(Boolean), 'S23: toque no sapato + ✂ recorta (peça no lugar)', JSON.stringify(r));
+      confere(r.objetos.length === 2 && r.fechados.every(Boolean), 'S23: toque no sapato + ✂ recorta (peça no lugar, sem pino)', JSON.stringify(r));
       const linhaCel = await pg.evaluate(() => window.__fatiador.estado.historico.passos.at(-1).params.linha);
       confere(linhaCel === 'reto', 'S23: recorte com a linha reta', linhaCel);
       await pg.screenshot({ path: join(RESULTADOS, 'recorte-celular.png') });

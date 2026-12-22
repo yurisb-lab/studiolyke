@@ -1,5 +1,24 @@
 # Mudanças
 
+## v0.1.41 — Etapa 1.11c6: corte reto perto da cor (22/12/2026)
+
+- Quando o recorte sugere o **corte reto** no lugar, o corte já vem só no contorno da cor e com a **cor trocando exatamente no corte**: cada lado fica com a sua cor perto do corte, sem listra da outra.
+- Por dentro: `coresDaLinha` em `js/oficina/nucleo/corte.js`.
+
+## v0.1.40 — Etapa 1.11c5: pinos na face do recorte (22/12/2026)
+
+- No **Recortar seleção**, escolha nova **Com pino** (padrão) / **Sem pino**. Cada face do recorte, plana ou curva, ganha um furo nas duas peças e um **pino solto** (Ø5 × 12 mm, deitado na mesa), com a folga do perfil escolhido e chanfro na entrada.
+- Se o pino não couber com parede de 1,2 mm, o app tenta um menor (até Ø3) ou mais curto; se nem assim couber, avisa qual face ficou sem pino.
+- Receitas antigas (de antes desta versão) continuam sem pino.
+- Por dentro: `js/oficina/ops/pinos-recorte.js`. Testes novos (pino na face, peça fina demais, receita antiga, cartoon boy inteiro) e no navegador (o sapato sai com o pino).
+
+## v0.1.39 — Etapa 1.11c4: face de encaixe por dentro (22/12/2026)
+
+- **Recortar pela cor não para mais em "linha torta demais"** quando a linha da cor fica numa dobra (tênis embaixo da calça, gola) ou dá a volta onde uma tampa reta atravessaria outra parte (manga encostada no tronco, mão no bolso). Nesses casos a face de encaixe é feita **por dentro da peça**: curva e lisa no meio, entrando reta na pele nos primeiros 1,2 mm. O app avisa quando isso acontece.
+- Lascas menores que 1 mm³ voltam para a peça vizinha; pedacinhos sem volume somem. Aviso quando uma face "volta para trás" e a peça pode prender na montagem.
+- A linha alisada ficou bem mais rápida (a manga do cartoon boy caiu de uns 5 minutos para uns 30 segundos).
+- Por dentro: `js/oficina/nucleo/face-dentro.js` (grade de voxels, casca de 1,2 mm, campo liso, tetraedros) e `js/oficina/ops/recorte-dentro.js` (corte com o manifold-3d, que agora também carrega para o recorte). Testes novos em `recorte-dentro.test.mjs`.
+
 ## v0.1.38 — Correção: cores com detalhe e avisos ao exportar (21/12/2026)
 
 - **Cores do modelo para filamentos com detalhe fino:** na borda entre duas cores, o triângulo é dividido em pedaços de até 0,2 mm (pintura fina do Bambu) e cada pedaço pega a cor que a textura tem ali. As listras ficam lisas como na textura, e as **letras pequenas** (o "FORTALEZA" do escudo) e as bordas finas continuam. Caixinha nova **Detalhe fino na borda das cores**, ligada por padrão.

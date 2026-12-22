@@ -15,6 +15,8 @@ import { depoisDeMudar } from './historico.js';
 import { contextoSelecao, mostrarDestaque } from './selecao.js';
 import { OPS_DE_CONSERTO, limiteConferir, definirDiagnostico, invalidarConserto, mostrarMarcasDoConserto, sairDaPrevia } from './consertar.js';
 import { corteDepoisDeMudarModelo, atualizarPreviaCorte, oferecerCorteReto } from './corte.js';
+import { perfilDoCorte } from './folga.js';
+import { FOLGA } from '../padroes.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
 
 // --- recortar pela cor (etapa 1.6) ---------------------------------------------
@@ -163,6 +165,12 @@ export async function recortarSelecao() {
     linha: ['alisar', 'reto', 'seguir'].includes(o.recLinha) ? o.recLinha : 'alisar',
   };
   if (params.linha !== 'seguir') params.faixa = o.recFaixa ?? 1.5;
+  // 1.11c5: pino nas faces do recorte, com a folga do perfil (o escolhido ou o do filamento)
+  params.encaixe = o.recEncaixe === 'nenhum' ? 'nenhum' : 'pino';
+  if (params.encaixe === 'pino') {
+    const pf = estado.folgas ? perfilDoCorte() : null;
+    params.folga = pf ? pf.perfil.folga : FOLGA;
+  }
   limparLinhaDoCorte();
   if (pintarAntes) params.pintar = { filamento: Number(o.pintFilamento) || 0 };
   const r = await executarPesada('recortar', params, 'Recortando pela cor…');

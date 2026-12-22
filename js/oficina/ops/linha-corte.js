@@ -163,7 +163,8 @@ export function alisarLinhaDaSelecao(malha, mascara, { modo = 'alisar', faixa = 
       const centro = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
       const r = Math.max(dist3(centro, a), dist3(centro, b), dist3(centro, c));
       let perto = false;
-      for (const d of dadosDosLacos) if (d.gradeQ0.distancia(centro, raio + r) <= raio + r) { perto = true; break; }
+      const ate = raio + r;
+      for (const d of dadosDosLacos) if (d.gradeQ0.temPerto(centro, ate)) { perto = true; break; }
       if (!perto) continue;
       const nrm = normalDe(a, b, c);
       const antiga = corAntiga(malha, t, espelhada, a, b, c);
@@ -195,8 +196,9 @@ export function alisarLinhaDaSelecao(malha, mascara, { modo = 'alisar', faixa = 
       // na seleção nova, o pedaço da cor da peça
       let filPeca = dadosDosLacos[0].filPeca;
       if (dadosDosLacos.length > 1) {
-        let dm = Infinity;
-        for (const d of dadosDosLacos) { const dd = d.gradeQ0.distancia(centro, dm); if (dd < dm) { dm = dd; filPeca = d.filPeca; } }
+        // (só os laços perto contam: procurar longe varria a grade inteira, minutos no cartoon boy)
+        let dm = raio + r;
+        for (const d of dadosDosLacos) { const dd = d.gradeQ0.distancia(centro, dm); if (dd <= dm) { dm = dd; filPeca = d.filPeca; } }
       }
       // triângulo de uma cor só: inteiro dentro ou fora (o recorte divide os vizinhos em
       // leque e, nesses, qualquer código conta como "selecionado")
@@ -540,7 +542,9 @@ class GradeDeSegmentos {
     // longe da caixa da linha: nada perto
     for (let e = 0; e < 3; e++) if (p[e] < lo[e] - ate || p[e] > hi[e] + ate) return null;
     const cx = Math.floor(p[0] / cel), cy = Math.floor(p[1] / cel), cz = Math.floor(p[2] / cel);
-    const rMax = Math.ceil(ate / cel);
+    // sem limite: até cobrir a caixa da linha inteira
+    const longe = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) + Math.max(Math.abs(p[0] - lo[0]), Math.abs(p[1] - lo[1]), Math.abs(p[2] - lo[2]));
+    const rMax = Math.ceil(Math.min(ate, longe) / cel) + 1;
     this.vez++;
     let melhor = null, dm = ate * ate;
     let feito = -1; // anel já visto
@@ -573,6 +577,30 @@ class GradeDeSegmentos {
     f = Math.max(0, Math.min(1, f));
     const q = [ax + f * dx, ay + f * dy, az + f * dz];
     return { q, d2: (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2 };
+  }
+
+  /**
+   * Há linha a menos de "ate" mm? Responde rápido pelo grosso (células de "ate" mm) antes
+   * da conta fina: a maior parte da pele está longe da linha.
+   */
+  temPerto(p, ate) {
+    if (!this.grosso) {
+      const C = Math.max(1, ate);
+      const g = new Set();
+      const { Q, m } = this;
+      for (let i = 0; i < m; i++) {
+        const j = (i + 1) % m;
+        const lo = [0, 1, 2].map((e) => Math.floor(Math.min(Q[i * 3 + e], Q[j * 3 + e]) / C));
+        const hi = [0, 1, 2].map((e) => Math.floor(Math.max(Q[i * 3 + e], Q[j * 3 + e]) / C));
+        for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) g.add(chaveCelula(x, y, z));
+      }
+      this.grosso = { C, g };
+    }
+    const { C, g } = this.grosso;
+    const k = Math.ceil(ate / C);
+    const cx = Math.floor(p[0] / C), cy = Math.floor(p[1] / C), cz = Math.floor(p[2] / C);
+    for (let x = cx - k; x <= cx + k; x++) for (let y = cy - k; y <= cy + k; y++) for (let z = cz - k; z <= cz + k; z++) if (g.has(chaveCelula(x, y, z))) return this.distancia(p, ate) <= ate;
+    return false;
   }
 
   distancia(p, ate) {
