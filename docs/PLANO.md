@@ -510,6 +510,8 @@ Pronto quando: o OBJ do Patrick abre, fica com 1 milhão de triângulos, sai em 
 4. Otimizador de purga.
 5. Marchetaria.
 6. **Base para peças que não param em pé** *(pedida pelo Yuri em 22/12/2026)*: redonda, octogonal e outras formas, com o tamanho sugerido pela estabilidade e encaixe para os pés com a folga do perfil. Plano a combinar antes de fazer.
+   - **Teste do boneco de camisa listrada (22/12/2026), feito fora do app:** 18 cm, 21 peças com encaixe, mais 6 pinos, em 2 arquivos 3MF. O que o Yuri corrigiu e vale para o app: as faixas de trás seguem as da frente, e **cada faixa é maciça e reta, de uma cor só por camada** (a blusa inteira troca de cor 7 vezes). **Falta o Yuri imprimir e conferir as folgas.**
+   - **Próximas fases sugeridas:** (a) na divisão por cor, opção "faixas maciças" para roupa listrada vinda de textura, alinhando frente e costas; (b) avisar partes penduradas e pontas que nascem no ar antes de exportar; (c) a ferramenta de base, com encaixe tirado do próprio pé.
 
 Pronto quando: um modelo GLB texturizado sai pintado em 4 cores e o otimizador mostra a economia em gramas.
 
