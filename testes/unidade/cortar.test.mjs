@@ -687,6 +687,13 @@ test('pôr de pé: boneco inclinado é nivelado pelas duas solas e cortado só o
   assert.ok(!a.jaFirme && a.firme, 'precisa de um corte e fica firme');
   assert.ok(a.corte > 0 && a.corte <= 0.5, `corte mínimo (${a.corte} mm)`);
   assert.ok(a.angulo >= 10, `aguenta ${a.angulo}°`);
+  // a face da mesa (esbranquiçada na tela): no plano de apoio e do tamanho do que encosta
+  assert.ok(a.face.length >= 9 && a.face.length % 3 === 0);
+  const noPlano = (p, k) => p[k] * a.normal[0] + p[k + 1] * a.normal[1] + p[k + 2] * a.normal[2];
+  const nivel = a.origem.reduce((t, x, e) => t + x * a.normal[e], 0);
+  for (let k = 0; k < a.face.length; k += 3) assert.ok(Math.abs(noPlano(a.face, k) - nivel) < 1e-4, 'ponto da face fora do plano');
+  const lim = (p, e) => { let lo = Infinity, hi = -Infinity; for (let k = e; k < p.length; k += 3) { lo = Math.min(lo, p[k]); hi = Math.max(hi, p[k]); } return [lo, hi]; };
+  for (let e = 0; e < 3; e++) lim(a.face, e).forEach((x, i) => assert.ok(Math.abs(x - lim(a.contorno, e)[i]) < 1e-4, 'a face cobre as duas solas'));
   const params = { objeto: 0, normal: a.normal, corte: a.corte, nome: 'Boneco' };
   assert.match(porDePe.rotulo(params), /Pôr de pé Boneco, corte de 0,\d mm embaixo/);
   const r = porDePe.aplicar(m, params);

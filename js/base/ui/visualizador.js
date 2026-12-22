@@ -1232,8 +1232,10 @@ export class Visualizador {
    * (segmentos: Float32Array, 6 por segmento). centro/tamanho: da peça, para o
    * tamanho do quadro. O primeiro plano ganha a alça (para arrastar), se alca.
    * Um plano pode ter o próprio quadro: { centro, lado } (só a parte que ele corta).
+   * face: contorno convexo (Float32Array, 3 por ponto) da face que vai para a mesa, que
+   * aparece esbranquiçada, também através da peça (pôr de pé).
    */
-  mostrarCorte({ planos, centro, tamanho, segmentos = null, cor = this.cores.corte, alca = true }) {
+  mostrarCorte({ planos, centro, tamanho, segmentos = null, face = null, cor = this.cores.corte, alca = true }) {
     this.limparCorte();
     if (!planos || !planos.length) return;
     if (!this._geoPlano) {
@@ -1281,6 +1283,24 @@ export class Visualizador {
         g.userData.centro = c.clone();
       }
     });
+    if (face && face.length >= 9) {
+      if (!this._matFaceMesa) this._matFaceMesa = new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false, depthWrite: false, transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+      if (!this._matSecao) this._matSecao = new THREE.LineBasicMaterial({ color: this.cores.secao, depthTest: false, transparent: true, opacity: 0.95 });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(face, 3));
+      const leque = [];
+      for (let i = 1; i + 1 < face.length / 3; i++) leque.push(0, i, i + 1);
+      geo.setIndex(leque);
+      const branca = new THREE.Mesh(geo, this._matFaceMesa);
+      branca.name = 'face-mesa';
+      branca.renderOrder = 5;
+      const geoBorda = new THREE.BufferGeometry();
+      geoBorda.setAttribute('position', geo.getAttribute('position'));
+      const borda = new THREE.LineLoop(geoBorda, this._matSecao);
+      borda.renderOrder = 7;
+      descartar.push(geo, geoBorda);
+      g.add(branca, borda);
+    }
     if (segmentos && segmentos.length) {
       if (!this._matSecao) this._matSecao = new THREE.LineBasicMaterial({ color: this.cores.secao, depthTest: false, transparent: true, opacity: 0.95 });
       const geo = new THREE.BufferGeometry();
@@ -1790,6 +1810,11 @@ export class Visualizador {
   planosNaTela() {
     if (!this.corte) return 0;
     return this.corte.children.filter((x) => x.userData.plano != null).length;
+  }
+
+  /** A face que vai para a mesa está na tela? (para os testes) */
+  faceDaMesaNaTela() {
+    return !!(this.corte && this.corte.getObjectByName('face-mesa'));
   }
 
   /** Segmentos do contorno do corte na tela (para os testes). */
