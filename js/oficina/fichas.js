@@ -116,6 +116,17 @@ export const FICHAS = {
     },
     carregar: () => import('./ops/pincel-cor.js').then((m) => m.pincelCor),
   },
+  'balde-cor': {
+    tipo: 'balde-cor',
+    editavel: false,
+    pesada: false,
+    limpaSelecao: false,
+    rotulo(p = {}) {
+      const onde = { cor: 'a cor', quina: 'até a quina', solta: 'a peça solta' }[p.alcance] || 'a região';
+      return `Balde, filamento ${p.filamento || '?'}: ${onde}${p.espelho ? ' (espelhado)' : ''}`;
+    },
+    carregar: () => import('./ops/balde-cor.js').then((m) => m.baldeCor),
+  },
   endireitar: {
     tipo: 'endireitar',
     editavel: false,

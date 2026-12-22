@@ -73,6 +73,8 @@ export const estado = {
     tamanho: 4, // diâmetro do pincel (mm)
     quinas: false, // grudar nas quinas: a tinta para na quina
     angulo: 30, // o que conta como quina (graus)
+    alcance: 'cor', // o balde enche: 'cor' (a mesma cor), 'quina' (até a quina) ou 'solta' (a peça solta inteira)
+    soVisivel: false, // o balde enche só o que aparece na tela
   },
   remendo: null, // pintura nova por cima da malha leve (secoes/tela-pintada.js)
   medida: { ativo: false, pontos: [] }, // régua de medir (1.10c)

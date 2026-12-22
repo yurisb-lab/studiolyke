@@ -5247,6 +5247,52 @@ async function principal() {
       const r2 = await estadoTinta(pagina);
       confere(Object.keys(r2.areas).join() === Object.keys(r.areas).join() && Object.keys(r.areas).every((e) => Math.abs(r.areas[e] - r2.areas[e]) < 0.01), `3MF exportado e reaberto com a mesma pintura (${JSON.stringify(r2.areas)})`);
 
+      // --- balde ---
+      await abrirModelo(pagina, arq.cuboTexto);
+      await pagina.evaluate(() => { const f = window.__fatiador; f.visualizador.enquadrar('frente'); return f.tinta.ligar(true); });
+      await pagina.keyboard.press('k');
+      await pagina.click('#barra-tinta [data-tinta-filamento="2"]');
+      await pagina.click('#barra-tinta [data-tinta-alcance="quina"]');
+      const centro = await pt(5, 5);
+      await pagina.evaluate(() => document.querySelectorAll('.aviso-rapido').forEach((x) => x.remove()));
+      await pagina.mouse.move(centro.x, centro.y);
+      await pagina.waitForTimeout(250);
+      let destaque = await pagina.evaluate(() => window.__fatiador.visualizador.triangulosDestacados());
+      r = await estadoTinta(pagina);
+      confere(destaque === 2 && r.posicao === 0, `balde: a face aparece destacada antes de pintar (${destaque} triângulos)`);
+      await pagina.mouse.click(centro.x, centro.y);
+      await pagina.waitForTimeout(150);
+      await esperarLivre(pagina);
+      r = await estadoTinta(pagina);
+      confere(Math.abs((r.areas[2] || 0) - 100) < 0.01 && /Balde, filamento 2/.test(r.passos[0]), `balde até a quina enche a face (${r.areas[2]} mm²)`);
+      destaque = await pagina.evaluate(() => window.__fatiador.visualizador.triangulosDestacados());
+      confere(destaque === 0, 'o destaque some depois de pintar');
+      await pagina.click('#barra-tinta [data-tinta-filamento="4"]');
+      await pagina.click('#barra-tinta [data-tinta-alcance="cor"]');
+      await pagina.mouse.click(centro.x, centro.y);
+      await pagina.waitForTimeout(150);
+      await esperarLivre(pagina);
+      r = await estadoTinta(pagina);
+      confere(!r.areas[2] && Math.abs(r.areas[4] - 100) < 0.01, 'balde na mesma cor troca só a região daquela cor');
+      await pagina.click('#barra-tinta [data-tinta-alcance="solta"]');
+      await pagina.mouse.click(centro.x, centro.y);
+      await pagina.waitForTimeout(150);
+      await esperarLivre(pagina);
+      r = await estadoTinta(pagina);
+      confere(Math.abs(r.areas[4] - 600) < 0.01, 'balde na peça solta pinta todos os lados');
+      const camB = r.camera;
+      await pagina.mouse.move(centro.x, centro.y);
+      await pagina.mouse.down();
+      await pagina.mouse.move(centro.x + 80, centro.y + 20, { steps: 5 });
+      await pagina.mouse.up();
+      r = await estadoTinta(pagina);
+      confere(r.camera !== camB && r.posicao === 3, 'com o balde, arrastar gira a vista e não pinta');
+      for (let k = 0; k < 3; k++) { await pagina.keyboard.press('Control+z'); await esperarLivre(pagina); }
+      r = await estadoTinta(pagina);
+      confere(r.posicao === 0 && r.pintados === 0, 'Ctrl+Z desfaz os três baldes');
+      await pagina.screenshot({ path: join(RESULTADOS, 'pintar-balde.png') });
+      await pagina.keyboard.press('b');
+
       // sair do modo por outro modo e por Esc
       await pagina.evaluate(() => window.__fatiador.tinta.ligar(true));
       await pagina.keyboard.press('c');

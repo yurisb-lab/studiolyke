@@ -1,4 +1,4 @@
-// Seção: modo Pintar (bloco 3.1) — pincel de cor e borracha direto na peça.
+// Seção: modo Pintar (bloco 3.1) — pincel de cor, borracha e balde direto na peça.
 //
 // Durante o traço a tela só ganha discos na cor do filamento (leve, serve no PC de 4 GB);
 // a pintura de verdade (com a borda lisa) é calculada ao soltar e entra no histórico como
@@ -10,11 +10,15 @@ import { avisar, modoGaveta } from '../../base/ui/paineis.js';
 import { carregarOperacoes } from '../operacoes.js';
 import * as sel from '../nucleo/selecao.js';
 import { alcancar, normalDe, pontoMaisPerto, referencia } from '../nucleo/tinta.js';
+import { varinhaSuave } from '../nucleo/selecao-suave.js';
+import { corNoPontoDoTriangulo } from '../../base/cor-suave.js';
+import { corSimples } from '../../base/pintura.js';
 import { renderizarTinta, renderizarBarraTinta } from '../ui/painel-tinta.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
 import { refazerTelaSePreciso } from './abrir.js';
 import { aplicarOperacao } from './historico.js';
 import { sairDoCorte } from './corte.js';
+import { executarPesada } from './recortar.js';
 import { ligarModoPecas } from './pecas.js';
 import { ligarMedida, ocultosNaMalha } from './organizar.js';
 import { MAXIMO_REMENDO } from './tela-pintada.js';
@@ -44,6 +48,7 @@ export async function ligarTinta(ligar = true) {
     if (!o.filamento || o.filamento > numFilamentos(estado.malha)) o.filamento = filamentoSugerido(estado.malha);
   }
   largarTraco();
+  esquecerRegiao();
   o.ativo = !!ligar;
   esconderCursor();
   visualizador.modoLaco(!estado.corte.ativo && !estado.pecas.ativo && !estado.medida.ativo && desenhaNaPeca());
@@ -55,7 +60,7 @@ export async function ligarTinta(ligar = true) {
   if (!estado.mostrarPintura) mudarMostrarPintura(true);
   avisar('Pintar: escolha o filamento e passe na peça. Dois dedos (ou o botão direito) mexem na vista.', 'info', 3500);
   try {
-    await carregarOperacoes(['pincel-cor']);
+    await carregarOperacoes(['pincel-cor', 'balde-cor']);
   } catch (erro) {
     avisar(`Não consegui carregar o pincel (${erro.message}). Confira a internet e tente de novo.`, 'erro');
     ligarTinta(false);
@@ -73,6 +78,7 @@ export function mudarTinta(novas) {
   const o = Object.assign(estado.tinta, novas);
   o.tamanho = Math.round(Math.min(PINCEL_MAX, Math.max(PINCEL_MIN, Number(o.tamanho) || 4)) * 10) / 10;
   if (novas.ferramenta) esconderCursor();
+  esquecerRegiao();
   if (o.ativo) visualizador.modoLaco(desenhaNaPeca());
   const { ativo, filamento, ...guardar } = o; // o filamento é de cada modelo
   armazenamento.gravar('preferencias', 'opcoesTinta', guardar).catch(() => {});
@@ -103,6 +109,7 @@ export function ligarPainelTinta() {
     if (d.tintaLigar !== undefined) ligarTinta(true);
     else if (d.tintaSair !== undefined) pararDePintar();
     else if (d.tintaFerramenta) mudarTinta({ ferramenta: d.tintaFerramenta });
+    else if (d.tintaAlcance) mudarTinta({ alcance: d.tintaAlcance });
     else if (d.tintaFilamento) mudarTinta({ filamento: Number(d.tintaFilamento) });
     else if (d.tintaTamanho) mudarTamanhoTinta(Number(d.tintaTamanho));
   };
@@ -113,6 +120,7 @@ export function ligarPainelTinta() {
     const { id, value, checked } = e.target;
     if (id === 'tinta-tamanho') mudarTinta({ tamanho: Number(value) });
     else if (id === 'tinta-quinas') mudarTinta({ quinas: checked });
+    else if (id === 'tinta-visivel') mudarTinta({ soVisivel: checked });
     else if (id === 'tinta-angulo') mudarTinta({ angulo: Number(value) });
   });
   el.addEventListener('input', (e) => {
@@ -121,6 +129,7 @@ export function ligarPainelTinta() {
     else if (id === 'tinta-angulo') $('tinta-angulo-valor').textContent = `${value}°`;
   });
   ligarTraco();
+  ligarPreviaDoBalde();
 }
 
 /** O botão de sair: aproveita para refazer a malha leve com a pintura nova dentro dela. */
@@ -284,6 +293,80 @@ function ligarTraco() {
   canvas.addEventListener('pointerup', soltar);
   canvas.addEventListener('pointercancel', soltar);
   canvas.addEventListener('pointerleave', (e) => { if (estado.tinta.ativo && !traco && e.pointerType !== 'touch') esconderCursor(); });
+}
+
+// --- balde (3.1b) ---------------------------------------------------------------
+
+let regiaoVista = null; // a região destacada embaixo do ponteiro (serve para o toque logo depois)
+let esperandoRegiao = 0;
+
+function esquecerRegiao() {
+  clearTimeout(esperandoRegiao);
+  if (!regiaoVista) return;
+  regiaoVista = null;
+  mostrarDestaque();
+}
+
+/** A região que o balde enche no ponto da tela: { alvo, suave, posicao } ou null (fora da peça). */
+function regiaoNoPonto(x, y) {
+  const m = estado.malha, o = estado.tinta;
+  const { origem, direcao } = visualizador.raio(x, y);
+  const a = sel.raioNaMalha(m, origem, direcao, ocultosNaMalha());
+  if (!a) return null;
+  const v = regiaoVista;
+  if (v && v.posicao === estado.historico.posicao && v.malha === m && v.alvo[a.triangulo] === sel.INTEIRO) return v;
+  return { ...regiaoDoBalde(a.triangulo, a.ponto, o), malha: m, posicao: estado.historico.posicao };
+}
+
+function regiaoDoBalde(t, ponto, o) {
+  const m = estado.malha, ctx = contextoSelecao();
+  const visivel = o.soVisivel && o.alcance !== 'solta' ? visiveisAgora() : null;
+  if (o.alcance === 'solta') return { alvo: sel.varinha(m, ctx, t, { modo: 'casca' }), suave: false };
+  if (o.alcance === 'quina') return { alvo: sel.varinha(m, ctx, t, { modo: 'angulo', angulo: o.angulo, visivel }), suave: false };
+  // modelo colorido, num lugar ainda sem pintura: a cor do modelo, com a tolerância da varinha
+  if (m.corSuave && !(m.pinturaCor && corSimples(m.pinturaCor, t) !== 0)) {
+    const rgb = corNoPontoDoTriangulo(m.corSuave, m.posicoes, m.indices, t, ...ponto, [0, 0, 0]);
+    return { alvo: varinhaSuave(m, ctx, t, rgb, { tolerancia: estado.sel.opcoes.tolerancia, contiguo: true, visivel }), suave: true };
+  }
+  return { alvo: sel.varinha(m, ctx, t, { modo: 'cor', cor: sel.corNoPonto(m, ctx, t, ponto), contiguo: true, visivel }), suave: false };
+}
+
+/** Toque com o balde: enche a região. Devolve true se acertou a peça. */
+export async function usarBalde({ x, y }) {
+  if (!estado.malha || estado.ocupado || !estado.tinta.ativo) return false;
+  const o = estado.tinta;
+  const r = regiaoNoPonto(x, y);
+  esquecerRegiao();
+  if (!r) return false;
+  const alvo = sel.compactar(r.alvo);
+  if (r.suave) {
+    // a cor do modelo muda no meio dos triângulos: a superfície é dividida na linha da cor (no worker)
+    const p = await executarPesada('pintar', { selecao: alvo, filamento: o.filamento, nome: 'com o balde' }, 'Pintando…');
+    if (p && p.erro) avisar(p.erro, 'erro', 0);
+    return true;
+  }
+  aplicarPintura('balde-cor', { alvo, filamento: o.filamento, alcance: o.alcance });
+  return true;
+}
+
+/** Mouse ou caneta parando sobre a peça: mostra a região antes de pintar. */
+function ligarPreviaDoBalde() {
+  const canvas = visualizador.renderer.domElement;
+  const ativo = () => estado.tinta.ativo && estado.tinta.ferramenta === 'balde' && estado.malha && !estado.ocupado;
+  canvas.addEventListener('pointermove', (e) => {
+    clearTimeout(esperandoRegiao);
+    if (!ativo() || e.pointerType === 'touch' || e.buttons) return;
+    const { clientX, clientY } = e;
+    esperandoRegiao = setTimeout(() => {
+      if (!ativo()) return;
+      const r = regiaoNoPonto(clientX, clientY);
+      if (r === regiaoVista) return;
+      if (!r) { esquecerRegiao(); return; }
+      regiaoVista = r;
+      visualizador.mostrarSelecao(sel.destaque(estado.malha, contextoSelecao(), r.alvo, estado.tela), corDoFilamento(estado.malha, estado.tinta.filamento));
+    }, 60);
+  });
+  canvas.addEventListener('pointerleave', () => { if (estado.tinta.ativo) esquecerRegiao(); });
 }
 
 function pintarTraco(ponta) {

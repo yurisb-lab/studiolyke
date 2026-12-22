@@ -1042,7 +1042,7 @@ export class Visualizador {
    * Destaque da seleção: { indices (triângulos da malha da tela), pedacos (Float32Array, 9 por pedaço) }.
    * Usa as mesmas posições da peça (não copia a malha).
    */
-  mostrarSelecao(d) {
+  mostrarSelecao(d, cor = null) {
     this.limparSelecao();
     if (!this.peca || !d) return;
     if (!this._matSelecao) {
@@ -1057,6 +1057,11 @@ export class Visualizador {
         polygonOffsetUnits: -6,
       });
     }
+    let mat = this._matSelecao;
+    if (cor) { // balde: a região já na cor do filamento
+      mat = this._matRegiao || (this._matRegiao = Object.assign(this._matSelecao.clone(), { opacity: 0.75 }));
+      mat.color.set(cor);
+    }
     const grupo = new THREE.Group();
     grupo.name = 'selecao';
     grupo.renderOrder = 2;
@@ -1066,7 +1071,7 @@ export class Visualizador {
       g.setIndex(new THREE.BufferAttribute(d.indices, 1));
       g.boundingBox = this.peca.geometry.boundingBox;
       g.boundingSphere = this.peca.geometry.boundingSphere;
-      const m = new THREE.Mesh(g, this._matSelecao);
+      const m = new THREE.Mesh(g, mat);
       m.renderOrder = 2;
       m.userData.posicaoDaPeca = true;
       grupo.add(m);
@@ -1076,7 +1081,7 @@ export class Visualizador {
       g.setAttribute('position', new THREE.BufferAttribute(d.pedacos, 3));
       g.boundingBox = this.peca.geometry.boundingBox;
       g.boundingSphere = this.peca.geometry.boundingSphere;
-      const m = new THREE.Mesh(g, this._matSelecao);
+      const m = new THREE.Mesh(g, mat);
       m.renderOrder = 2;
       grupo.add(m);
     }

@@ -6,7 +6,7 @@
 //            Ctrl+Shift+X separar por cor (incrustação)
 //   Corte: C liga/desliga · X Y Z direção · R gira 90° · setas/PageUp/PageDown movem
 //          (Shift = 0,1 mm) · Enter corta · Esc sai
-//   Pintar: T liga/desliga · B pincel · E borracha · [ ] tamanho · Esc sai
+//   Pintar: T liga/desliga · B pincel · E borracha · K balde · [ ] tamanho · Esc sai
 //   Peças: M liga/desliga · Ctrl+A todas · Ctrl+C copia · Ctrl+V cola · Delete exclui
 //          setas movem (Shift = 0,1 mm) · Esc solta a escolha (de novo: sai)
 //          R argolas de girar · F deitar pela face (fora do modo Peças, F e Z enquadram)

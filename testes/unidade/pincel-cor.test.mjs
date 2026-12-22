@@ -13,6 +13,7 @@ import { todasAsPartes } from '../../js/base/projeto.js';
 import { criarContexto, compactar, varinha } from '../../js/oficina/nucleo/selecao.js';
 import { alcancar, referencia, pedacosPintados, formaDoTraco, regiaoDoTraco } from '../../js/oficina/nucleo/tinta.js';
 import { pincelCor } from '../../js/oficina/ops/pincel-cor.js';
+import { baldeCor } from '../../js/oficina/ops/balde-cor.js';
 import { criarMalha } from '../../js/base/malha.js';
 import { conferenciaPintura3mf } from '../gerar-modelos.mjs';
 
@@ -208,4 +209,32 @@ test('tela depois do traço: sem simplificador quando cabe, undefined quando nã
   const d = pedacosPintados(m, r.remendo, criarContexto(m).parteDe, [{ cor: '#102030' }], () => '#FF0000');
   assert.equal(d.cores.length, d.posicoes.length);
   assert.ok(d.cores[0] === 16 || d.cores[0] === 255);
+});
+
+// --- balde (3.1b) ---------------------------------------------------------------
+
+test('balde: até a quina enche só a face; mesma cor troca só os pedaços da cor; desfazer', () => {
+  const m = cubo();
+  const ctx = criarContexto(m);
+  const face = varinha(m, ctx, 2, { modo: 'angulo', angulo: 30 });
+  const r = baldeCor.aplicar(m, { alvo: compactar(face), filamento: 3, alcance: 'quina' }, { guardarVolta: true });
+  assert.equal(r.mudaram, 2);
+  perto(areas(m).soma[3], 1600, 1e-6, 'a face inteira');
+  assert.equal(baldeCor.aplicar(m, { alvo: compactar(face), filamento: 3 }).nada, true, 'de novo não muda nada');
+  // um círculo de outra cor no meio, trocado pelo balde sem mexer no resto
+  pincelCor.aplicar(m, receita(m, [[20, 20, 40]], 5, 2, { semente: 2 }));
+  const circulo = areas(m).soma[2];
+  const alvo = varinha(m, ctx, 2, { modo: 'cor', cor: 2 });
+  const t = baldeCor.aplicar(m, { alvo: compactar(alvo), filamento: 4, alcance: 'cor' }, { guardarVolta: true });
+  let s = areas(m).soma;
+  perto(s[4], circulo, 1e-6, 'o círculo virou a cor 4');
+  assert.equal(s[2], 0);
+  perto(s[3], 1600 - circulo, 1e-3, 'o resto ficou');
+  baldeCor.desfazer(m, {}, t.volta);
+  s = areas(m).soma;
+  perto(s[2], circulo, 1e-6, 'desfez');
+  // com o filamento da peça, a pintura sai
+  const tudo = varinha(m, ctx, 0, { modo: 'casca' });
+  baldeCor.aplicar(m, { alvo: compactar(tudo), filamento: 1, alcance: 'solta' });
+  assert.equal(m.pinturaCor, null);
 });

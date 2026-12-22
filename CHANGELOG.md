@@ -1,5 +1,13 @@
 # Mudanças
 
+## v0.1.43 — Etapa 3.1b: balde (22/12/2026)
+
+- Ferramenta **Balde** no modo Pintar (**K**): um toque enche a região. Três alcances: **Mesma cor**, **Até a quina** (ângulo ajustável) ou **Peça solta** inteira.
+- Com o mouse ou a S Pen no ar, a região aparece na cor do filamento **antes** de pintar. Arrastar gira a vista.
+- O balde enche a região inteira, também do lado de trás; a caixinha **Só o que aparece na tela** limita à parte visível.
+- Em modelos coloridos (textura ou cor por ponto), "Mesma cor" usa a tolerância da varinha.
+- Por dentro: `js/oficina/ops/balde-cor.js`.
+
 ## v0.1.42 — Etapa 3.1a: pincel de cor (22/12/2026)
 
 - Modo novo **Pintar** (painel da esquerda, menu do botão direito ou tecla **T**): escolha o filamento e passe na peça com o mouse, o dedo ou a S Pen (a pressão afina o traço).
