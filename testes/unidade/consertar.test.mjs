@@ -31,7 +31,7 @@ const MODELOS = join(RAIZ, 'testes', 'modelos');
 const diag = (m) => diagnosticar(m, { earcut });
 const chaves = (d) => frasesDoResumo(d.total).map((f) => f.chave);
 /** Sobrou algo que o conserto leve resolve? */
-const temConsertavel = (d) => chaves(d).some((k) => k !== 'cruzamentos');
+const temConsertavel = (d) => chaves(d).some((k) => k !== 'cruzamentos' && k !== 'soltas'); // (esses dois só avisam)
 
 /**
  * Conferência independente: cada parte fechada (cada aresta em exatamente 2 triângulos,
@@ -310,6 +310,7 @@ test('tripo_convert (já passou pelo Bambu): só tira o fragmento solto; olhos e
   const d = diag(m);
   assert.ok(d.total.sujeira >= 1, 'o fragmento de 6 triângulos é sujeira');
   assert.equal(d.total.furos, 0);
+  assert.equal(d.total.soltas, 2, 'dois pedaços a 0,3 mm do corpo (2.10c)');
   const n = m.indices.length / 3;
   consertarMalha(m, {});
   assert.deepEqual(m.objetos.map((o) => o.nome), objetos, 'as mesmas peças');

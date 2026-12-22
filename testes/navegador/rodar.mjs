@@ -4319,6 +4319,124 @@ async function principal() {
       }
     }
 
+    // ---------------- encaixar peças: pino, tamanho e partes soltas (2.10c) ----------------
+    console.log('\n[encaixar: pino e tamanho]');
+    if (rodar('encaixar pino')) {
+      const livre = async (pg) => { await pg.waitForTimeout(100); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
+      const { caixa, cano: braco, modelo } = await import('../modelos-encontros.mjs');
+      const boneco = await gravarModeloDeTeste(modelo([
+        ['Corpo', caixa([0, 0, 0], [40, 40, 20])], ['Braço', braco([5, 20], 4, 10, 40)], ['Chapéu', caixa([14, 8, 20], [38, 32, 45])],
+      ]), 'encaixar_pino.3mf');
+      const u = modelo([['a', caixa([0, 0, 0], [30, 30, 5])], ['b', caixa([0, 0, 4], [5, 30, 40])], ['c', caixa([25, 0, 4], [30, 30, 40])], ['d', caixa([12, 12, 12], [18, 18, 18])]]);
+      const nTri = u.indices.length / 3;
+      u.objetos = [{ ...u.objetos[0], nome: 'Boneco', numTriangulos: nTri, partes: [{ ...u.objetos[0].partes[0], numTriangulos: nTri }] }];
+      u.placas[0].objetos = [0];
+      const comSolta = await gravarModeloDeTeste(u, 'encaixar_solta.3mf');
+      // um OBJ em peças, com 1 metro certinho (como o GLB do Tripo)
+      const obj = join(RESULTADOS, 'encaixar_metro.obj');
+      let texto = '', v0 = 1;
+      for (const [nome, g] of [['Corpo', caixa([0, 0, 0], [300, 300, 200])], ['Braco', braco([150, 150], 40, 100, 1000)]]) {
+        texto += `o ${nome}\n`;
+        // (OBJ com Y para cima)
+        for (let i = 0; i < g.posicoes.length; i += 3) texto += `v ${g.posicoes[i]} ${g.posicoes[i + 2]} ${-g.posicoes[i + 1]}\n`;
+        for (let i = 0; i < g.indices.length; i += 3) texto += `f ${g.indices[i] + v0} ${g.indices[i + 1] + v0} ${g.indices[i + 2] + v0}\n`;
+        v0 += g.posicoes.length / 3;
+      }
+      await writeFile(obj, texto);
+      for (const [ap, nome] of [[APARELHOS.pc4gb, 'pc'], [APARELHOS.s23, 'celular']]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, ap);
+        const tocar = (sel) => (nome === 'pc' ? pagina.click(sel) : pagina.tap(sel));
+        const texto2 = () => pagina.evaluate(() => document.getElementById('conteudo-corte').textContent);
+        const medidas = () => pagina.evaluate(() => window.__fatiador.estado.malha.objetos.map((o) => {
+          const m = window.__fatiador.estado.malha, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+          for (let k = o.primeiroTriangulo * 3; k < (o.primeiroTriangulo + o.numTriangulos) * 3; k++) for (let e = 0; e < 3; e++) { const x = m.posicoes[m.indices[k] * 3 + e]; lo[e] = Math.min(lo[e], x); hi[e] = Math.max(hi[e], x); }
+          return hi.map((x, e) => Math.round((x - lo[e]) * 100) / 100);
+        }));
+        await abrirModelo(pagina, boneco);
+        await pagina.evaluate(() => window.__fatiador.encontros.abrir());
+        await livre(pagina);
+        const k = await pagina.evaluate(() => { const a = window.__fatiador.estado.encontros.analise; return a.encontros.findIndex((e) => [e.a, e.b].some((i) => a.pecas[i].nome === 'Chapéu')); });
+        confere(await pagina.locator(`#conteudo-corte [data-encontro-modo="${k}"]`).inputValue() === 'pino', `${nome}: onde só encosta, aconselha o pino`);
+        confere(await pagina.locator(`#conteudo-corte [data-encontro-modo="${1 - k}"] option[value="pino"]`).count() === 0, `${nome}: onde entra bem, não oferece pino`);
+        await pagina.waitForTimeout(700);
+        await pagina.locator('#conteudo-corte [data-encontros-encaixar]').scrollIntoViewIfNeeded();
+        await pagina.screenshot({ path: join(RESULTADOS, `encaixar-pino-${nome}.png`) });
+        await tocar('#conteudo-corte [data-encontros-encaixar]');
+        await livre(pagina);
+        let t = await texto2();
+        confere(/com 2 pinos soltos/.test(t) && /pinos ficam deitados ao lado/.test(t), `${nome}: encaixou com 2 pinos`, t);
+        confere(/raiz mais fina/.test(t) && !/parede fina na peça/.test(t), `${nome}: parede fina corrigida`, t);
+        let md = await medidas();
+        confere(md.length === 5 && md[3][0] === 12, `${nome}: os pinos entraram como peças`, JSON.stringify(md));
+        await pagina.evaluate((q) => { const f = window.__fatiador; if (f.estado.encontros.ver !== q) f.encontros.ver(q); }, k);
+        await pagina.waitForTimeout(900);
+        await pagina.screenshot({ path: join(RESULTADOS, `encaixar-pino-feito-${nome}.png`) });
+        await pagina.evaluate(() => window.__fatiador.encontros.fechar());
+        await pagina.waitForTimeout(600);
+        await pagina.screenshot({ path: join(RESULTADOS, `encaixar-pino-placa-${nome}.png`) });
+        // tamanho: o encaixe é refeito; o pino e a folga não mudam
+        for (const [f, corpo] of [[0.8, 32], [1.5, 48]]) {
+          await pagina.evaluate((x) => { const p = window.__fatiador.pecas; p.todas(); p.escalar([x, x, x]); }, f);
+          await livre(pagina);
+          md = await medidas();
+          confere(md[0][0] === corpo && md[3][0] === 12, `${nome}: corpo com ${corpo} mm e o mesmo pino`, JSON.stringify(md));
+        }
+        const h = await pagina.evaluate(() => { const e = window.__fatiador.estado.historico; return { n: e.posicao, rotulo: e.passos[0].rotulo }; });
+        confere(h.n === 1 && /tamanho 120 %/.test(h.rotulo), `${nome}: continua um passo só: "${h.rotulo}"`);
+        await pagina.evaluate(() => { const p = window.__fatiador.pecas; p.todas(); p.tamanhoDoArquivo(); });
+        await livre(pagina);
+        confere((await medidas())[0][0] === 40, `${nome}: 100 % volta`);
+        // partes soltas dentro de uma peça
+        await abrirModelo(pagina, comSolta);
+        await pagina.evaluate(() => window.__fatiador.encontros.abrir());
+        await livre(pagina);
+        confere(/1 parte solta dentro de Boneco/.test(await texto2()), `${nome}: avisa da parte solta`, await texto2());
+        await pagina.waitForTimeout(700);
+        await tocar('#conteudo-corte [data-encontros-partes]');
+        await livre(pagina);
+        await pagina.waitForFunction(() => window.__fatiador.estado.conserto.ver === 'soltas', null, { timeout: 30000 }).catch(() => {});
+        confere(await pagina.evaluate(() => window.__fatiador.estado.conserto.ver === 'soltas' && window.__fatiador.estado.conserto.diag.total.soltas === 1), `${nome}: "Ver onde" marca a parte solta na peça`);
+        await pagina.waitForTimeout(900);
+        await pagina.screenshot({ path: join(RESULTADOS, `partes-soltas-${nome}.png`) });
+        // a dica do app para tirar a parte: varinha no modo Casca e "Recortar seleção"
+        await pagina.evaluate(() => { const f = window.__fatiador; f.pecas.ligar(false); f.mudarOpcaoSelecao({ modo: 'casca' }); f.visualizador.enquadrar('frente'); });
+        await pagina.waitForTimeout(700);
+        const alvo = await pagina.evaluate(() => {
+          const f = window.__fatiador, a = f.estado.conserto.diag.marcas.soltas, q = document.querySelector('canvas').getBoundingClientRect();
+          const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+          a.forEach((x, i) => { lo[i % 3] = Math.min(lo[i % 3], x); hi[i % 3] = Math.max(hi[i % 3], x); });
+          for (let y = q.top + 4; y < q.bottom; y += 6) for (let x = q.left + 4; x < q.right; x += 6) {
+            const p = f.visualizador.pontoNaTela(x, y), g = f.visualizador.grupoModelo.position;
+            if (p && [p.x - g.x, p.y - g.y, p.z - g.z].every((c, e) => c > lo[e] - 0.1 && c < hi[e] + 0.1)) return { x: x + 4, y: y + 4 };
+          }
+          return null;
+        });
+        confere(!!alvo, `${nome}: a parte solta aparece de frente`);
+        if (alvo) {
+          await pagina.evaluate((q) => window.__fatiador.usarVarinha(q), alvo);
+          await livre(pagina);
+          await pagina.evaluate(() => window.__fatiador.recortarSelecao());
+          await livre(pagina);
+          // (o Recortar separa também as outras cascas do corpo: aqui, as paredes do "U")
+          const objs = (await medidas()).map((d) => d.join('×'));
+          confere(objs.length > 1 && objs.filter((d) => d === '6×6×6').length === 1, `${nome}: varinha (Casca) + Recortar seleção tira a parte solta (${objs.join(', ')})`);
+        }
+        // 1 metro certinho: pergunta o tamanho, e as peças continuam montadas
+        await pagina.setInputFiles('#entrada-arquivo', obj);
+        await pagina.waitForSelector('#dialogo-tamanho[open]', { timeout: 60000 });
+        confere(true, `${nome}: 1000 mm exatos perguntam o tamanho`);
+        await pagina.fill('#tam-medida', '100');
+        await tocar('#tam-usar');
+        await livre(pagina);
+        await pagina.evaluate(() => window.__fatiador.encontros.abrir());
+        await livre(pagina);
+        const fundo = await pagina.evaluate(() => { const e = window.__fatiador.estado.encontros.analise.encontros[0]; return e ? e.medidas[e.filho].fundo : 0; });
+        confere(Math.abs(fundo - 10) < 0.6, `${nome}: o boneco em peças não desmonta (entra ${fundo.toFixed(1)} mm)`);
+        confere(erros.length === 0, `${nome}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     // ---------------- navegação da câmera (v0.0.9) ----------------
     console.log('\n[navegação da câmera]');
     if (rodar('navegação')) {

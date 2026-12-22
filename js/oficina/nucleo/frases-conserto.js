@@ -20,6 +20,7 @@ export function frasesDoResumo(total) {
   if (total.sujeira) l.push({ chave: 'sujeira', n: total.sujeira, texto: s(total.sujeira, 'sujeira solta', 'sujeiras soltas') });
   if (total.soldados) l.push({ chave: 'soldar', n: total.soldados, texto: s(total.soldados, 'ponto repetido', 'pontos repetidos') });
   if (total.achatados + total.repetidos) l.push({ chave: 'limpar', n: total.achatados + total.repetidos, texto: s(total.achatados + total.repetidos, 'triângulo achatado ou repetido', 'triângulos achatados ou repetidos') });
+  if (total.soltas) l.push({ chave: 'soltas', n: total.soltas, texto: s(total.soltas, 'parte solta, que não encosta no resto', 'partes soltas, que não encostam no resto') });
   if (total.cruzamentos) l.push({ chave: 'cruzamentos', n: total.cruzamentos, texto: s(total.cruzamentos, 'par de partes se atravessando', 'pares de partes se atravessando') });
   return l;
 }

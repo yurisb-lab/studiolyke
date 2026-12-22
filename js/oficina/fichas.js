@@ -226,7 +226,7 @@ export const FICHAS = {
     limpaSelecao: true,
     rotulo(p = {}) {
       const n = Array.isArray(p.pares) ? p.pares.length : 0;
-      return `Encaixar peças (${n === 1 ? (p.nome || '1 encaixe') : `${n} encaixes`}, folga ${duasCasas(Number(p.folga ?? 0.15))} mm)`;
+      return `Encaixar peças (${n === 1 ? (p.nome || '1 encaixe') : `${n} encaixes`}, folga ${duasCasas(Number(p.folga ?? 0.15))} mm${p.escala ? `, tamanho ${duasCasas(p.escala.fator * 100)} %` : ''})`;
     },
     carregar: () => import('./ops/encaixar-pecas.js').then((m) => m.encaixarPecas),
   },

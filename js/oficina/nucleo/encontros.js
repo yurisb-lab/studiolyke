@@ -21,6 +21,7 @@
 
 import { GradeRaios } from './raios.js';
 import { arestas } from './reparo.js';
+import { acharSoltas } from './soltas.js';
 import { PAREDE, FOLGA } from '../padroes.js';
 
 export const PERTO = 0.3; // mm: vão até isso conta como peças encostadas
@@ -48,13 +49,19 @@ function rigida(m) {
   return { L, s, t: [m[9], m[10], m[11]] };
 }
 
-/** Giro e lugar que levam da matriz "de" (a da placa) para a matriz "para", ou null. */
+/**
+ * Giro e lugar que levam da matriz "de" (a da placa) para a matriz "para", ou null. Peça que
+ * mudou de tamanho na placa: a montagem cresce junto (k, que tem de ser o mesmo em todas).
+ */
 function voltaEntre(de, para) {
   const A = de && rigida(de), B = para && rigida(para);
-  if (!A || !B || Math.abs(A.s - B.s) > 1e-3 * A.s) return null;
+  if (!A || !B) return null;
+  const k = A.s / B.s;
+  B.L = B.L.map((l) => l.map((x) => x * k));
+  B.t = B.t.map((x) => x * k);
   // p = l·A.L + A.t  →  l = (p − A.t)·A.Lᵀ / s²  →  q = l·B.L + B.t
   const R = [0, 1, 2].map((e) => [0, 1, 2].map((f) => (A.L[0][f] * B.L[0][e] + A.L[1][f] * B.L[1][e] + A.L[2][f] * B.L[2][e]) / (A.s * A.s)));
-  return { R, t: [0, 1, 2].map((e) => B.t[e] - dot(R[e], A.t)) };
+  return { R, t: [0, 1, 2].map((e) => B.t[e] - dot(R[e], A.t)), k };
 }
 
 /** Todas andam juntas (o mesmo giro e lugar)? Então é a própria placa. */
@@ -78,10 +85,10 @@ function empilhadas(malha, V) {
 
 /**
  * As peças estão espalhadas e o 3MF sabe a montagem? Devolve um { R, t } por objeto
- * (na ordem de malha.objetos) ou null (medir onde estão).
+ * (na ordem de malha.objetos; null nos pinos soltos do encaixe) ou null (medir onde estão).
  */
 export function posicoesDeMontagem(malha) {
-  const os = malha.objetos;
+  const os = malha.objetos.filter((o) => !o.pino);
   if (os.length < 2 || os.some((o) => !o.matriz)) return null;
   const daMontagem = os.map((o) => {
     const n = o.montagem ? String(o.montagem.transform || '').trim().split(/\s+/).map(Number) : [];
@@ -91,9 +98,10 @@ export function posicoesDeMontagem(malha) {
   const temOrigem = os.every((o) => o.origem) && os.filter((o) => Math.hypot(...o.origem) < 1e-6).length <= 1;
   const daOrigem = temOrigem ? os.map((o) => voltaEntre(o.matriz, [1, 0, 0, 0, 1, 0, 0, 0, 1, ...o.origem])) : [null];
   let melhor = null;
-  for (const V of [daMontagem, daOrigem]) {
-    if (!V.every(Boolean) || parada(V)) continue;
-    const n = empilhadas(malha, V);
+  for (let V of [daMontagem, daOrigem]) {
+    if (!V.every((v) => v && Math.abs(v.k - V[0].k) < 1e-3 * V[0].k) || parada(V)) continue;
+    let i = 0;
+    const n = empilhadas(malha, V = malha.objetos.map((o) => (o.pino ? null : V[i++])));
     if (n < os.length / 2 && (!melhor || n < melhor.n)) melhor = { n, V };
   }
   return melhor && naMesa(malha, melhor.V);
@@ -104,17 +112,18 @@ function naMesa(malha, V) {
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (const p of pecasDaMalha(malha, V)) for (let e = 0; e < 3; e++) { lo[e] = Math.min(lo[e], p.min[e]); hi[e] = Math.max(hi[e], p.max[e]); }
   const d = [128 - (lo[0] + hi[0]) / 2, 128 - (lo[1] + hi[1]) / 2, -lo[2]];
-  return V.map((v) => ({ R: v.R, t: v.t.map((x, e) => x + d[e]) }));
+  return V.map((v) => v && ({ R: v.R, t: v.t.map((x, e) => x + d[e]) }));
 }
 
 const tamanho = (p) => Math.hypot(p.max[0] - p.min[0], p.max[1] - p.min[1], p.max[2] - p.min[2]);
 
 // --- peças ----------------------------------------------------------------------------
 
-/** Uma peça para medir: cada parte normal de cada objeto. */
+/** Uma peça para medir: cada parte normal de cada objeto (os pinos soltos do encaixe não contam). */
 export function pecasDaMalha(malha, volta) {
   const P = malha.posicoes, I = malha.indices, lista = [];
   malha.objetos.forEach((o, io) => {
+    if (o.pino) return;
     (o.partes || []).forEach((pt, ip) => {
       if ((pt.subtipo && pt.subtipo !== 'normal_part') || !pt.numTriangulos) return;
       const T = volta ? volta[io] : null;
@@ -325,7 +334,8 @@ export function conselho(e) {
  * Devolve { pecas: [{ objeto, parte, nome, aberta }], montagem: true|false (mediu na posição de
  * montagem do 3MF), encontros: [{ a, b (índices em pecas), filho, tipo: 'atravessa' |
  * 'encosta' | 'dentro', certeza, medidas: { [filho]: {…} } }] } do maior para o menor;
- * soltas: índices das peças que não tocam em nenhuma outra.
+ * soltas: índices das peças que não tocam em nenhuma outra; partesSoltas: [{ nome, lado }],
+ * pedaços soltos dentro de uma peça (soltas.js). comPino: o encontro já ganhou pino.
  */
 export function acharEncontros(malha, { aoProgresso = null, amostrasPorPeca = AMOSTRAS } = {}) {
   const volta = posicoesDeMontagem(malha);
@@ -369,11 +379,13 @@ export function acharEncontros(malha, { aoProgresso = null, amostrasPorPeca = AM
     const inteira = (l, s, q) => s.lista.length && enterrada(l) >= 0.98 * s.lista.length && [0, 1, 2].every((e) => q.min[e] >= lo[e] && q.max[e] <= hi[e]);
     let tipo = enterrada(la) + enterrada(lb) >= 8 && Math.max(...Object.values(medidas).map((m) => m.fundo)) > PERTO ? 'atravessa' : 'encosta';
     if (inteira(la, sa, A)) { tipo = 'dentro'; filho = i; } else if (inteira(lb, sb, B)) { tipo = 'dentro'; filho = j; }
-    encontros.push({ a: i, b: j, filho, tipo, certeza: claro, medidas });
+    const comPino = malha.objetos.some((o) => o.pino && o.pino.entre.includes(A.nome) && o.pino.entre.includes(B.nome));
+    encontros.push({ a: i, b: j, filho, tipo, certeza: claro, medidas, ...(comPino ? { comPino } : {}) });
   });
   if (aoProgresso) aoProgresso(1);
   encontros.sort((x, y) => y.medidas[y.filho].area - x.medidas[x.filho].area);
   const tocadas = new Set(encontros.flatMap((e) => [e.a, e.b]));
   const soltas = pecas.map((_, i) => i).filter((i) => !tocadas.has(i));
-  return { pecas: pecas.map((p) => ({ objeto: p.objeto, parte: p.parte, nome: p.nome, aberta: aberta(malha, p) })), montagem: !!volta, volta, encontros, soltas };
+  const partesSoltas = acharSoltas(malha).map(({ nome, lado }) => ({ nome, lado }));
+  return { pecas: pecas.map((p) => ({ objeto: p.objeto, parte: p.parte, nome: p.nome, aberta: aberta(malha, p) })), montagem: !!volta, volta, encontros, soltas, partesSoltas };
 }

@@ -1698,11 +1698,12 @@ export class Visualizador {
       if (!t.pos || !t.pos.length) continue;
       const mat = new THREE.MeshBasicMaterial({
         color: t.cor, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide,
+        depthTest: !t.porCima, // porCima: aparece mesmo atrás de outra coisa
         polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6,
       });
       descartar.push(mat);
       const m = new THREE.Mesh(geoDe(t.pos), mat);
-      m.renderOrder = 4;
+      m.renderOrder = t.porCima ? 11 : 4;
       g.add(m);
     }
     for (const l of linhas) {

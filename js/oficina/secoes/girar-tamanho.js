@@ -16,6 +16,7 @@ import { ligarModoPecas, escolhaValida, escolherPecas, escolherTodas, faixasDaTe
 import { juntarEscolha, separarEscolha, ocultosNaMalha, esconderEscolha, mostrarTodas, placaDaVista, arrumarPlacas } from './organizar.js';
 import { numero, objetoDoTriangulo, normalDoTriangulo } from './corte.js';
 import { tamanhoNoCorte, refazerCorteNoTamanho } from './encaixes.js';
+import { mudarTamanhoDoEncaixe } from './encontros.js';
 
 // --- girar, tamanho, espelhar e deitar (etapa 1.10b) -------------------------------
 
@@ -82,6 +83,8 @@ export function escalarEscolha(fatores, acao = 'tamanho') {
     return 'corte';
   }
   if (noCorte && noCorte.aviso) avisar(noCorte.aviso, 'aviso', 8000);
+  // peças encaixadas (2.10c): o encaixe é refeito no tamanho novo, com a mesma folga
+  if (mudarTamanhoDoEncaixe(lista, f)) return 'corte';
   const extra = { fatores: f.map((x) => Math.round(x * 1e6) / 1e6) };
   if (estado.pecas.juntas || lista.length === 1) {
     const { Tvirt } = emVoltaDaEscolha(lista, (c) => escala(f, c), baseDe, { noChao: false });
@@ -115,6 +118,7 @@ export function tamanhoDoArquivo() {
     refazerCorteNoTamanho(noCorte.refazer.u, 1 / Number(escala.fator));
     return 'corte';
   }
+  if (mudarTamanhoDoEncaixe(lista, null)) return 'corte';
   const lineares = lista.map((io) => (m.objetos[io].matriz ? semEscala(m.objetos[io].matriz) : [1, 0, 0, 0, 1, 0, 0, 0, 1]));
   const igual = (L) => L.every((v, k) => Math.abs(v - [1, 0, 0, 0, 1, 0, 0, 0, 1][k]) < 1e-6);
   if (lineares.every(igual)) { avisar('Já está no tamanho do arquivo.', 'info', 2500); return false; }

@@ -1,4 +1,4 @@
-// Painel "Encaixar peças" (2.10a e 2.10b): os encontros entre as peças separadas do modelo,
+// Painel "Encaixar peças" (2.10a a 2.10c): os encontros entre as peças separadas do modelo,
 // quem entra em quem, quanto entra, os avisos, o tipo de encaixe de cada um e, depois de
 // encaixar, a folga medida. Mora no lugar do painel do Corte, como as faixas e o automático.
 
@@ -24,14 +24,15 @@ export function escolhaDe(s, e) {
   const { entra } = papeis(e, s.trocados), m = e.medidas[entra], an = s.analise;
   if (an.pecas[e.a].aberta || an.pecas[e.b].aberta) return { modo: 'nenhum', profundidade: null, aberta: true };
   let modo = 'nenhum';
-  if (e.tipo !== 'dentro' && !(e.tipo === 'encosta' && m.vao >= JA_TEM_FOLGA)) {
+  if (e.tipo !== 'dentro' && !e.comPino && !(e.tipo === 'encosta' && m.vao >= JA_TEM_FOLGA)) {
     if (m.conselho === 'formato') modo = 'formato';
+    else if (m.conselho === 'pino') modo = 'pino';
     else if (m.conselho !== 'presa' && e.tipo === 'atravessa') modo = 'folga'; // não deixa uma dentro da outra
   }
   return { modo, profundidade: null, ...(s.escolhas && s.escolhas.get(`${e.a}-${e.b}`)) };
 }
 
-const MODOS = [['formato', 'No formato da peça'], ['folga', 'Só abrir a folga'], ['nenhum', 'Não encaixar']];
+const MODOS = [['formato', 'No formato da peça'], ['pino', 'Pino'], ['folga', 'Só abrir a folga'], ['nenhum', 'Não encaixar']];
 const FUNDOS = [10, 6, 4]; // mm
 
 const AREA_FINA = 5; // mm² de parede fina para avisar (menos que isso é só a beirada)
@@ -42,7 +43,7 @@ export function textoDoEncontro(e, m) {
   const texto = {
     formato: e.tipo === 'encosta' && m.vao >= JA_TEM_FOLGA ? `já encaixada, com ${fmt(m.vao, 2)} mm de folga` : e.tipo === 'encosta' ? `já assentada ${fmt(m.fundo)} mm, mas sem folga · encaixe no formato da peça` : `entra ${fmt(m.fundo)} mm · encaixe no formato da peça`,
     presa: `entra ${fmt(m.fundo)} mm`,
-    pino: 'quase só encosta · encaixe com pino',
+    pino: e.comPino ? 'já encaixada com pino' : 'quase só encosta · encaixe com pino',
     colar: 'toca em pouca área · colar',
   }[c];
   const avisos = [];
@@ -58,7 +59,7 @@ function htmlEscolha(s, e, k) {
     const r = s.resultado.get(k);
     if (!r) return '<span class="auto-info">não encaixado</span>';
     return r.feito
-      ? `<span class="auto-info encontro-feito">✓ encaixada${r.folga != null ? ` · folga medida: ${fmt(r.folga, 2)} mm por lado` : ''}</span>`
+      ? `<span class="auto-info encontro-feito">✓ encaixada${r.pinos ? ` com ${r.pinos === 1 ? '1 pino solto' : `${r.pinos} pinos soltos`}` : ''}${r.recuou ? ' · raiz mais fina, para a parede ficar com 1,2 mm' : ''}${r.folga != null ? ` · folga medida: ${fmt(r.folga, 2)} mm por lado` : ''}${r.fina >= AREA_FINA ? `<span class="encontro-aviso">${icone('aviso')} parede fina na peça de fora (${fmt(r.fina, 0)} mm² com menos de 1,2 mm)</span>` : r.beirada >= AREA_FINA ? `<span class="encontro-aviso">${icone('aviso')} beirada fina junto da emenda (${fmt(r.beirada, 0)} mm²)</span>` : ''}</span>`
       : `<span class="auto-info"><span class="encontro-aviso">${icone('aviso')} ficou como estava: ${esc(r.motivo)}</span></span>`;
   }
   const c = escolhaDe(s, e);
@@ -67,7 +68,7 @@ function htmlEscolha(s, e, k) {
   const fundos = e.tipo === 'atravessa' && c.modo === 'formato' ? FUNDOS.filter((f) => f < m.fundo - 0.5) : [];
   const op = (v, t, x) => `<option value="${v}"${v === x ? ' selected' : ''}>${t}</option>`;
   return `<div class="encontro-escolha">
-      <label>Encaixe <select data-encontro-modo="${k}">${MODOS.map(([v, t]) => op(v, t, c.modo)).join('')}</select></label>
+      <label>Encaixe <select data-encontro-modo="${k}">${MODOS.filter(([v]) => v !== 'pino' || c.modo === 'pino' || ['pino', 'colar'].includes(m.conselho)).map(([v, t]) => op(v, t, c.modo)).join('')}</select></label>
       ${fundos.length ? `<label>Entra <select data-encontro-fundo="${k}">${op(0, 'tudo', c.profundidade || 0)}${fundos.map((f) => op(f, `${f} mm`, c.profundidade)).join('')}</select></label>` : ''}
     </div>`;
 }
@@ -93,11 +94,12 @@ export function htmlEncontros({ encontros: s, perfil = null, grande = false }) {
   const abertas = an.pecas.map((p, i) => (p.aberta ? i : -1)).filter((i) => i >= 0);
   const quantos = s.resultado ? 0 : an.encontros.filter((e) => escolhaDe(s, e).modo !== 'nenhum').length;
   const rodape = s.resultado
-    ? '<p class="nota" id="encontros-feito">Encaixado. As peças continuam no lugar: use "Arrumar todas", nas placas, para separar e exporte. Ctrl+Z desfaz.</p>'
+    ? `<p class="nota" id="encontros-feito">Encaixado. As peças continuam no lugar${[...s.resultado.values()].some((r) => r.pinos) ? ' e os pinos ficam deitados ao lado' : ''}: use "Arrumar todas", nas placas, para separar e exporte. Ctrl+Z desfaz.</p>`
     : `${perfil ? `<p class="dica" id="encontros-folga">Folga: <strong>${fmt(perfil.folga, 3)} mm</strong> por lado (${esc(perfil.nome)}). Para mudar, feche e toque em Folga, no Corte.</p>` : ''}
     <label class="interruptor" title="Abre 0,4 mm a boca do encaixe: entra mais fácil, mas aparece como um risco em volta da emenda"><input type="checkbox" data-encontros-chanfro${s.chanfro === false ? '' : ' checked'}><span class="chave" aria-hidden="true"></span><span>Chanfro na entrada (deixa um risco fino na emenda)</span></label>
     ${grande ? '<p class="aviso-corte" id="encontros-grande">Modelo com mais de 1 milhão de triângulos: neste aparelho pode faltar memória. Use "Simplificar" antes.</p>' : ''}
     <button type="button" class="botao principal" data-encontros-encaixar${quantos ? '' : ' disabled'}>Encaixar${quantos ? ` (${quantos})` : ''}</button>`;
+  const ps = an.partesSoltas || [];
   const espalhadas = !n && nomes.length > 1;
   return `
     <h3>Encaixar peças</h3>
@@ -106,6 +108,8 @@ export function htmlEncontros({ encontros: s, perfil = null, grande = false }) {
     <h4>Encontros${n ? ` (${n})` : ''}</h4>
     ${n ? `<div class="auto-lista" id="lista-encontros">${itens}</div>` : `<p class="dica" id="encontros-nenhum">${espalhadas ? 'Nenhuma peça toca em outra. Se elas estão espalhadas nas placas, abra o arquivo original, com o boneco montado.' : 'O modelo é uma peça só: separe antes com "✂ Plano" ou com "Recortar pela cor".'}</p>`}
     ${n && an.soltas.length ? `<p class="aviso-corte" id="encontros-soltas">Não encosta${an.soltas.length > 1 ? 'm' : ''} em nenhuma outra: ${lista(an.soltas)}. Impressa junto, cairia solta.</p>` : ''}
+    ${ps.length ? `<p class="aviso-corte" id="encontros-partes-soltas">${ps.length === 1 ? '1 parte solta' : `${ps.length} partes soltas`} dentro de ${[...new Set(ps.map((x) => x.nome))].map((x) => `<strong>${esc(x)}</strong>`).join(', ')} (${ps.slice(0, 3).map((x) => `${fmt(x.lado, 0)} mm`).join(', ')}${ps.length > 3 ? '…' : ''}): não encosta${ps.length === 1 ? '' : 'm'} no resto. Impressa${ps.length === 1 ? ', cairia' : 's, cairiam'}.</p>
+    <button type="button" class="botao" data-encontros-partes>Ver onde</button>` : ''}
     ${n && abertas.length ? `<p class="aviso-corte" id="encontros-abertas">Com abertura na malha: ${lista(abertas)}. O encaixe precisa da peça fechada.</p>
     <button type="button" class="botao" data-encontros-tampar>Ir para Tampar as aberturas</button>` : ''}
     ${n ? rodape : ''}
