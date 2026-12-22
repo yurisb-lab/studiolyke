@@ -17,7 +17,7 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 
 Ficaram de fora: o que o app já faz, o que já está no plano atual e os arquivos prontos de outras pessoas (lista no fim).
 
-**Por onde começar:** bloco A (tag de mochila, nome no lápis e topo de bolo). São três ideias fáceis; as duas primeiras aproveitam a volta às aulas de janeiro, e o topo vende o ano todo.
+**Por onde começar:** bloco A (tag de mochila, nome no lápis, letra grande + nome e topo de bolo), escolhido pelo Yuri em 22/12/2026. São quatro ideias fáceis. O plano detalhado está em "Bloco A", mais abaixo.
 
 ## Como separei fácil, média e pesada
 
@@ -91,8 +91,8 @@ Cada bloco é uma sessão, com um PR. Nada começa sem o Yuri pedir.
 
 | Bloco | O que entra | Categoria | Quando |
 | --- | --- | --- | --- |
-| **A. Volta às aulas e festa** | Base comum dos produtos planos, F1, F2, F3 | 🟢 | Agora, para janeiro |
-| **B. Letreiros** | F4, F5 e, se der tempo, M1 | 🟢 / 🟡 | Logo depois |
+| **A. Volta às aulas, letreiro e festa** | Base comum dos produtos planos, F1, F2, F4, F3 | 🟢 | Agora, para janeiro |
+| **B. Frases e placas** | F5 e, se der tempo, M1 | 🟢 / 🟡 | Logo depois |
 | **C. Pequenos com nome** | F6, F7, F8 | 🟢 | F8 pode esperar até setembro |
 | **D. Clicker com nome** | M3 | 🟡 | Quando os switches chegarem |
 | **E. Festa e foto** | M2, M4, M7 | 🟡 | M4 e M7 antes do Dia das Mães (09/05/2027) |
@@ -107,10 +107,70 @@ Cada bloco é uma sessão, com um PR. Nada começa sem o Yuri pedir.
 
 **Um bloco está pronto quando:** cada produto sai em 3MF, abre no Bambu Studio sem aviso, imprime sem suporte, funciona no PC de 4 GB e no S23 Ultra, e uma amostra foi impressa e pesada.
 
+## Bloco A: plano detalhado *(esperando o OK do Yuri)*
+
+Quatro produtos novos no Balcão, um por etapa. Cada etapa tem versão, testes e commit próprios; um PR só no fim.
+
+![Estudo das peças do bloco A](imagens/bloco-a-estudo.png)
+
+*Desenho de estudo feito com as fontes do app. Medidas, cores e proporções mudam na tela.*
+
+**Vale para os quatro:** impressão deitada e sem suporte, prévia 3D, avisos (letra fina, peça solta, não cabe na mesa), gramas por cor, guardar e reabrir, exportar 3MF e abrir na Oficina. O chaveiro de hoje não muda.
+
+### A1. Base comum e tag de mochila (Balcão v0.0.10)
+
+- **Base comum:** campos, prévia, guardados e exportação que servem para qualquer produto plano. As próximas etapas só acrescentam o desenho de cada peça.
+- **Campos:** nome, segunda linha (turma) e terceira linha (telefone), as duas opcionais. O texto se ajusta sozinho para caber.
+- **Peça:** retângulo de 82 × 38 mm com cantos redondos, 3 mm de base e 1 mm de relevo, borda colorida opcional e rasgo de 4,4 mm para a fita.
+- **Turma inteira:** lista com `Maria; 2º ano B; telefone`, uma criança por linha, até 60, arrumadas nas placas.
+
+### A2. Nome no lápis (Balcão v0.0.11)
+
+- **Peça:** o nome com contorno e um furo na ponta por onde o lápis passa. O nome fica para o lado, como uma bandeirinha.
+- **Furo:** começa em 7,4 mm e é ajustável, porque o lápis varia. Um botão gera um **teste com três furos** (7,2, 7,4 e 7,6 mm) para achar a medida certa.
+- **Turma inteira:** a mesma lista de nomes.
+
+### A3. Letra grande + nome (Balcão v0.0.12)
+
+O Yuri digita o nome uma vez e escolhe a variação:
+
+| Variação | Atrás, grande | Na frente, pequeno |
+| --- | --- | --- |
+| **A** | MARIA | Flor |
+| **B** | FLOR | Maria |
+| **C** | M (só a inicial) | Maria Flor |
+
+- **Botão Trocar:** passa de A para B com um toque.
+- **Dois campos editáveis** ("atrás" e "na frente"), para nomes com três palavras ou qualquer outra combinação. Nome de uma palavra só começa na variação C.
+- **Uma fonte para cada parte** (padrão: redonda atrás, cursiva na frente), altura da frente, posição para cima, para baixo e para os lados, e maiúsculas ou minúsculas.
+- **Contorno em volta do nome da frente,** numa terceira cor, para dar leitura.
+- **Peça única:** as letras de trás se aproximam até se unirem. No estudo, FLOR ainda ficou com um vão pequeno entre o F e o L, então o app precisa conferir isso sozinho e, se não bastar, pôr uma ligação por trás.
+- **Tamanho:** pela largura total, até 240 mm. Nome comprido fica mais baixo: MARIA com 50 mm de altura já dá 220 mm de largura.
+- **Uso:** parede (atrás liso, para fita dupla face) ou mesa (pé separado, com encaixe pela folga do filamento).
+
+### A4. Topo de bolo (Balcão v0.0.13)
+
+- **Campos:** nome, idade (opcional) e enfeite (coração, estrela, coroa e os outros que já existem).
+- **Tamanho:** 15 ou 20 cm de largura, ou outro valor.
+- **Palitos:** 1, 2 ou 3, com 60 mm de comprimento e 5 mm de largura, ajustáveis. Saem junto com a peça.
+- **Peça única:** no estudo, número e corações ainda ficaram soltos do nome. O app encosta cada parte no contorno até ligar tudo e só libera a exportação quando for uma peça só.
+- **Aviso na tela:** proteger o palito com alumínio ou canudo antes de pôr no bolo.
+
+### Fica fora do bloco A
+
+Rebaixo para NFC, desenhos temáticos no letreiro (dinossauro, flores), lote de letreiros e de topos, e cálculo de preço (continua na Calculadora 3D).
+
+### Pronto quando
+
+- [ ] Testes automáticos: cada peça fechada, inteira e dentro da mesa, com nomes curtos, longos, com acento e com espaço.
+- [ ] Os quatro 3MF abrem no Bambu Studio sem aviso, com as cores certas.
+- [ ] O Yuri confere no PC de 4 GB e no S23 Ultra.
+- [ ] Impressos: uma tag, o teste de furos do lápis, um letreiro e um topo de 15 cm.
+
 ## O que o Yuri precisa decidir
 
-1. **Começo pelo bloco A?** É a minha recomendação.
-2. **Tag de mochila com NFC?** Se sim, dizer o tamanho do adesivo que vai comprar (diâmetro e espessura).
+1. **OK no plano do bloco A** para começar o código.
+2. **Tag de mochila com NFC?** Fica fora do bloco A até ele dizer o tamanho do adesivo (diâmetro e espessura).
 3. **Clicker:** quer entrar nesse produto? Se sim, comprar alguns switches antes, porque o encaixe é feito pela medida real.
 
 ## O que ficou de fora
