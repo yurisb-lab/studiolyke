@@ -132,7 +132,8 @@ function distancias(peca, G, faixa) {
         if (x < 0 || x >= n[e]) continue;
         const v = q + s * passo[e];
         if (quem[v] === t) continue;
-        const d = d2(t, e === 0 ? x : i, e === 1 ? x : j, e === 2 ? x : k);
+        // (arredondada como a guardada em D: senão dois triângulos empatados se trocam para sempre)
+        const d = Math.fround(d2(t, e === 0 ? x : i, e === 1 ? x : j, e === 2 ? x : k));
         if (d < D[v] - 1e-7) { D[v] = d; quem[v] = t; prox.push1(v); }
       }
     }

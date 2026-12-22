@@ -1,5 +1,11 @@
 # Mudanças
 
+## v0.1.51 — Etapa 2.10d: correções do Encaixar peças (22/12/2026)
+
+- Corrigido: em alguns modelos, **Encaixar** nunca terminava (visto na cabeça do menino do Tripo).
+- Peças abertas (Tripo em partes): botão novo **Fechar cada peça**, no Encaixar peças. Fecha cada uma sem juntar as peças, mostra a prévia e, ao aplicar, volta para a lista.
+- Corrigido: um vazio fechado dentro da peça era avisado como "pedaço solto".
+
 ## v0.1.50 — Etapa 2.10c: parede fina, pino e tamanho (22/12/2026)
 
 - **Parede fina:** no Encaixar peças, se a peça de fora ficaria com menos de 1,2 mm, a raiz afina só naquele lado. A manga do Patrick sai sem furo. Se não der, o app avisa; tocar no encontro mostra onde.

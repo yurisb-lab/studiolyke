@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.50 · Balcão v0.0.13 · Mapas v0.0.7 · Estúdio ainda não começou. Todos os PRs até o #44 estão juntados; nenhum bloco feito espera PR.
+**Versões:** Oficina v0.1.51 · Balcão v0.0.13 · Mapas v0.0.7 · Estúdio ainda não começou. Todos os PRs até o #44 estão juntados; só a 2.10d (v0.1.51) espera PR.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -296,19 +296,18 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 | 5 | Chaveiro com flor no pingo, pingente de flor e coração de três cores | Balcão | Fecha os blocos 4.1 e 4.3 |
 | 6 | Um relevo pequeno | Mapas | Fecha os blocos M1 e M2 |
 
-Só na tela, no PC de 4 GB e no S23 Ultra: Encaixar peças, face da mesa no Pôr de pé, pintura (3.1 e 3.2, com a S Pen), cores e aberturas do Tripo (2.9), faixas de cor (2.8), Caber na A1 e Dividir automático (2.4 e 2.6), palavras nos galhos (4.5b). Os passos de cada um estão no registro antigo, abaixo.
+Só na tela, no PC de 4 GB e no S23 Ultra: Encaixar peças (com o menino do Tripo: Fechar cada peça → Aplicar → Encaixar), face da mesa no Pôr de pé, pintura (3.1 e 3.2, com a S Pen), cores e aberturas do Tripo (2.9), faixas de cor (2.8), Caber na A1 e Dividir automático (2.4 e 2.6), palavras nos galhos (4.5b). Os passos de cada um estão no registro antigo, abaixo.
 
 **2. Próximos blocos de código**
 
 | Ordem | Oficina | Balcão | Mapas e Estúdio |
 | --- | --- | --- | --- |
-| 0 | **2.10d Correções do Encaixar peças** (pequena; achada no teste dos GLB em partes) | | |
 | 1 | **7.1 Dividir boneco** (7.1a, 7.1b, 7.1c) | **Bloco B**: letreiro de frase e placas | M3 Prédios |
 | 2 | 3.3 Textura para AMS (3.3a, 3.3b, 3.3c) | Bloco C: letras com argola, marcador de taça, porta-copos | Estúdio básico (fase 4, item 6) |
 | 3 | Resto do "Preparar boneco": faixas maciças → destacar detalhe → base para os pés → aviso de partes no ar → botão único | 4.5c: aro, coração e 3MF da árvore | |
 | 4 | Purga e marchetaria (fase 3), depois a fase 5 | Bloco D: clicker (só com os switches na mão) | |
 
-**Sugestão de próximo passo:** a 2.10d, porque hoje o Encaixar peças não termina no boneco do Tripo; logo depois o bloco 7.1, prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
+**Sugestão de próximo passo:** o bloco 7.1, prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
 **3. Falta o Yuri mandar ou decidir**
 
@@ -569,11 +568,12 @@ Pronto quando: o OBJ do Patrick abre, fica com 1 milhão de triângulos, sai em 
     - **Detetive do Meshy** (13 peças fechadas, 1,5 milhão de triângulos, abre com 75 mm): 20 encontros, 16 encaixados em cerca de 40 s, folga medida de 0,15 a 0,20 mm. Nenhuma peça invade outra. Montagem simulada (cada peça saindo em linha reta): o boneco inteiro monta, a 75 e a 180 mm (raspão de até 1 mm³ por peça).
     - **Menino do Tripo** (10 peças, 866 mil triângulos, abre com 200 mm): 7 peças vêm com a **casca aberta** na emenda. Do jeito que abre, só 6 encontros, todos "colar", e nada para encaixar. Fechando os furos com o item de **costurar desmarcado** no Consertar: 8 encontros, 7 encaixados em 30 s (folga de 0,15 a 0,21 mm), e as 7 peças principais montam na simulação. As 3 folhinhas do cabelo continuam soltas, com aviso.
     - Nada foi impresso. Falta medir no PC de 4 GB e no S23 Ultra de verdade.
-- [ ] **2.10d Correções do Encaixar peças** (sugerida em 22/12/2026; só quando o Yuri pedir).
-  - *Defeito 1, o app não termina:* no menino do Tripo, o pino entre a camisa (`tripo_part_2`) e a cabeça (`tripo_part_0`) não acabou em 280 s. Suspeita: `comPinos` testa muitos lugares com conta de sólidos na peça inteira (até 12 por medida de pino); falta confirmar. Testar só o pedaço perto do pino e pôr limite de tempo, terminando em "cole direto".
-  - *Defeito 2, caminho errado:* com peça aberta, o painel manda para "Tampar as aberturas", que só acha bacias já fechadas e responde "Não achei aberturas". O "Consertar tudo" costura as 7 peças numa só. O botão deve fechar cada peça sozinha, sem costurar.
-  - *Defeito 3, aviso errado:* um vazio fechado **dentro** da peça (volume negativo em `semLascas`) é contado como "pedaço solto" (`model_part10` da detetive).
-  - *Pronto quando:* o menino do Tripo vai de abrir a encaixado só pelos botões do painel, em até 1 minuto no teste, e a detetive não avisa pedaço solto que não existe.
+- [x] **2.10d Correções do Encaixar peças** (v0.1.51, feita em 22/12/2026).
+  - *O app não terminava:* era um laço sem fim em `distancias` (`nucleo/encaixe-formato.js`), não a busca do lugar do pino, como se suspeitava. A distância guardada era arredondada para cima, e dois triângulos empatados se trocavam para sempre. Podia acontecer em qualquer encaixe: uma pirâmide de 4 faces já travava, e virou teste.
+  - *Peça aberta:* o botão agora é **Fechar cada peça**: fecha os furos de cada uma, sem costurar nem juntar, com prévia (antes e depois). Ao aplicar, volta para a lista, medida de novo. O "Consertar tudo" continua como era.
+  - *Aviso errado:* vazio fechado dentro da peça não conta mais como pedaço solto.
+  - *Medido (computador em modo leve simulado):* menino do Tripo só pelos botões, 8 de 8 encaixes em 39 s, folga de 0,15 a 0,21 mm, 2 pinos. Detetive do Meshy sem o aviso falso.
+  - *Falta:* o Yuri conferir no PC de 4 GB e no S23 Ultra, e imprimir um encaixe. *Próxima fase sugerida:* bloco 7.1 (Dividir boneco).
 - [x] **2.10b Encaixe no formato da peça** (v0.1.49, feita em 22/12/2026). Raiz afinando para dentro (entra fácil e, onde der, imprime sem suporte), buraco com a folga por lado, chanfro na entrada e 0,4 mm para a cola no fundo. Confere se a peça **consegue entrar** na direção de montar, sem ficar presa. A pintura continua onde o encaixe não mexe. *Pronto quando:* depois de encaixar, todas as peças estão fechadas, nenhuma invade a outra, a folga medida fica a até 0,05 mm da pedida e as cores são as mesmas.
   - *Medido no Patrick:* 10 dos 11 encaixes escolhidos pelo app saem, folga de 0,15 mm em todos, nenhuma peça aberta e nenhuma peça invade a outra (conferido por volume, um a um). Leva perto de 1 minuto e 1,4 GB de memória no teste em Node; **falta medir no PC de 4 GB**. Com mais de 1 milhão de triângulos no modo leve o app sugere Simplificar antes.
   - *O que não encaixa:* `tripo_part_5` em `tripo_part_1` não sai reto (bateria em 13 mm² da outra) e fica como estava, com aviso.
