@@ -64,6 +64,7 @@ export class Historico {
   aplicarNovo(malha, tipo, params) {
     const op = operacaoPronta(tipo);
     const r = op.aplicar(malha, params, { guardarVolta: true });
+    if (r.nada) return { passo: null, resultado: r }; // não mudou nada (pintar por cima da mesma cor)
     const passo = {
       id: novoId(),
       tipo,

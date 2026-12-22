@@ -5143,6 +5143,188 @@ async function principal() {
       }
     }
 
+    // --- modo Pintar (bloco 3.1) ----------------------------------------------
+    if (rodar('pintar')) {
+      console.log('\nModo Pintar: pincel, borracha, balde e espelho');
+      const estadoTinta = (pg) => pg.evaluate(async () => {
+        const { analisar } = await import('./js/base/io/pintura-bambu.js');
+        const f = window.__fatiador, m = f.estado.malha, c = m.pinturaCor, r = c && c.resumo;
+        let finos = 0;
+        if (c) for (let t = 0; t + 1 < c.inicio.length; t++) if (c.inicio[t + 1] - c.inicio[t] > 2 && analisar(c.codigos, c.inicio[t], c.inicio[t + 1])) finos++;
+        const areas = {};
+        if (r) for (const p of r.partes) p.areas.forEach((a, e) => { if (e > 0 && a > 0) areas[e] = (areas[e] || 0) + a; });
+        return {
+          ativo: f.estado.tinta.ativo, ferramenta: f.estado.tinta.ferramenta, filamento: f.estado.tinta.filamento, tamanho: f.estado.tinta.tamanho,
+          areas, finos, posicao: f.estado.historico.posicao, passos: f.estado.historico.passos.map((p) => p.rotulo),
+          cores: f.visualizador.coresNaTela().map((x) => x.cor), previa: f.visualizador.previaTinta ? f.visualizador.previaTinta.n : 0,
+          remendo: f.estado.remendo ? f.estado.remendo.pedacos : 0, camera: f.visualizador.camera.position.toArray().join(),
+          pintados: m.trianguloPintados || 0, barra: !document.getElementById('barra-tinta').hidden, barraSel: !document.getElementById('barra-selecao').hidden,
+        };
+      });
+      const tracoMouse = async (pg, pontos, meio = null) => {
+        await pg.evaluate(() => document.querySelectorAll('.aviso-rapido').forEach((x) => x.remove()));
+        await pg.mouse.move(pontos[0].x, pontos[0].y);
+        await pg.mouse.down();
+        for (const p of pontos.slice(1)) await pg.mouse.move(p.x, p.y, { steps: 8 });
+        const r = meio ? await meio() : null;
+        await pg.mouse.up();
+        await pg.waitForTimeout(80);
+        await esperarLivre(pg);
+        return r;
+      };
+
+      // --- PC de 4 GB: cubo de 10 mm (faces enormes) ---
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, arq.cuboTexto);
+      await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('frente'));
+      await pagina.waitForTimeout(200);
+      await pagina.keyboard.press('t');
+      await pagina.waitForTimeout(400);
+      let r = await estadoTinta(pagina);
+      confere(r.ativo && r.barra && !r.barraSel && r.ferramenta === 'pincel', 'T liga o modo Pintar: barra do Pintar no lugar da barra da seleção');
+      confere(r.filamento === 2, `já vem num filamento que não é o da peça (${r.filamento})`);
+      const lo = await pagina.evaluate(() => window.__fatiador.estado.caixa.min);
+      const pt = (x, z, y = 0) => naTela(pagina, [lo[0] + x, lo[1] + y, lo[2] + z]);
+      await pagina.click('#barra-tinta [data-tinta-filamento="3"]');
+      const cam0 = r.camera;
+      const meio = await tracoMouse(pagina, [await pt(3, 5), await pt(7, 5)], () => estadoTinta(pagina));
+      r = await estadoTinta(pagina);
+      confere(meio.previa > 3 && !meio.areas[3], `durante o traço, só a prévia leve (${meio.previa} discos)`);
+      confere(Math.abs(r.areas[3] - (Math.PI * 4 + 16)) < 1.2, `traço de 4 mm com pontas redondas: ${r.areas[3] && r.areas[3].toFixed(1)} mm² (esperado 28,6)`);
+      confere(r.finos > 0 && r.previa === 0 && r.camera === cam0, 'borda lisa (pintura fina), prévia some ao soltar e a vista não gira');
+      confere(r.posicao === 1 && /Pincel, filamento 3/.test(r.passos[0]), 'um traço = um passo no histórico');
+      const cor3 = await pagina.evaluate(async () => (await import('./js/base/projeto.js')).corDoFilamento(window.__fatiador.estado.malha, 3));
+      confere(r.cores.includes(cor3), `a cor do filamento 3 aparece na tela (${r.cores.join(' ')})`);
+      await pagina.screenshot({ path: join(RESULTADOS, 'pintar-pc.png') });
+      await tracoMouse(pagina, [await pt(3, 5), await pt(7, 5)]);
+      r = await estadoTinta(pagina);
+      confere(r.posicao === 1, 'passar de novo no mesmo lugar não cria passo');
+
+      // borracha
+      await pagina.keyboard.press('e');
+      const antes = r.areas[3];
+      await tracoMouse(pagina, [await pt(3, 5)]);
+      r = await estadoTinta(pagina);
+      confere(r.ferramenta === 'borracha' && r.areas[3] < antes - 6 && r.areas[3] > antes - 13, `a borracha tira só onde passa (${antes.toFixed(1)} → ${r.areas[3].toFixed(1)} mm²)`);
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
+      r = await estadoTinta(pagina);
+      confere(Math.abs(r.areas[3] - antes) < 1e-6 && r.posicao === 1, 'Ctrl+Z desfaz a borracha');
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
+      r = await estadoTinta(pagina);
+      confere(!r.areas[3] && !r.cores.includes(cor3), 'Ctrl+Z desfaz o traço (também na tela)');
+      await pagina.keyboard.press('Control+y');
+      await esperarLivre(pagina);
+      r = await estadoTinta(pagina);
+      confere(Math.abs(r.areas[3] - antes) < 1e-6 && r.cores.includes(cor3), 'Ctrl+Y refaz igual');
+
+      // grudar nas quinas: vista em que aparecem a frente e o lado
+      await pagina.evaluate(() => { const f = window.__fatiador; f.irPara(0); f.visualizador.enquadrar('iso'); f.tinta.opcoes({ ferramenta: 'pincel' }); });
+      await esperarLivre(pagina);
+      const foraDaFrente = () => pagina.evaluate(async (y0) => {
+        const f = window.__fatiador, m = f.estado.malha, c = m.pinturaCor;
+        let n = 0;
+        for (let t = 0; t < m.indices.length / 3; t++) if (c && c.inicio[t + 1] > c.inicio[t] && [0, 1, 2].some((k) => Math.abs(m.posicoes[m.indices[t * 3 + k] * 3 + 1] - y0) > 1e-3)) n++;
+        return n;
+      }, lo[1]);
+      await tracoMouse(pagina, [await pt(5, 9.5)]);
+      confere(await foraDaFrente() > 0, 'perto da quina, sem a opção, a tinta dobra para a face de cima');
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
+      await pagina.evaluate(() => document.getElementById('tinta-quinas').click());
+      await tracoMouse(pagina, [await pt(5, 9.5)]);
+      r = await estadoTinta(pagina);
+      confere(await foraDaFrente() === 0 && r.pintados > 0, '"Grudar nas quinas": a tinta para na quina');
+      await pagina.evaluate(() => window.__fatiador.tinta.opcoes({ quinas: false }));
+
+      // exportar e reabrir
+      const [baixado] = await Promise.all([pagina.waitForEvent('download'), pagina.keyboard.press('Control+e')]);
+      const caminho3mf = join(RESULTADOS, 'pintado.3mf');
+      await baixado.saveAs(caminho3mf);
+      r = await estadoTinta(pagina);
+      await abrirModelo(pagina, caminho3mf);
+      const r2 = await estadoTinta(pagina);
+      confere(Object.keys(r2.areas).join() === Object.keys(r.areas).join() && Object.keys(r.areas).every((e) => Math.abs(r.areas[e] - r2.areas[e]) < 0.01), `3MF exportado e reaberto com a mesma pintura (${JSON.stringify(r2.areas)})`);
+
+      // sair do modo por outro modo e por Esc
+      await pagina.evaluate(() => window.__fatiador.tinta.ligar(true));
+      await pagina.keyboard.press('c');
+      r = await estadoTinta(pagina);
+      confere(!r.ativo && !r.barra, 'ligar o corte sai do Pintar');
+      await pagina.keyboard.press('Escape');
+      await pagina.keyboard.press('t');
+      await pagina.keyboard.press('Escape');
+      r = await estadoTinta(pagina);
+      confere(!r.ativo && r.barraSel, 'Esc sai do Pintar e a barra da seleção volta');
+
+      // modelo pesado (1 milhão de triângulos, tela com a malha leve)
+      await abrirModelo(pagina, arq.pesado, { esperarDialogo: true });
+      await pagina.click('dialog[open] [data-escolha="completo"], dialog[open] button:has-text("completo")').catch(() => {});
+      await esperarLivre(pagina);
+      await pagina.evaluate(() => { window.__fatiador.visualizador.enquadrar('frente'); return window.__fatiador.tinta.ligar(true); });
+      const c = await pagina.evaluate(() => { const r3 = document.getElementById('area-3d').getBoundingClientRect(); return { x: r3.left + r3.width / 2, y: r3.top + r3.height / 2 }; });
+      await tracoMouse(pagina, [c]);
+      const tempo = await pagina.evaluate(async ([x, y]) => {
+        const el = document.querySelector('canvas.tela-3d');
+        el.setPointerCapture = el.releasePointerCapture = () => {}; // ponteiro de mentira, só para medir
+        const ev = (tipo, dx) => el.dispatchEvent(new PointerEvent(tipo, { pointerId: 7, pointerType: 'mouse', button: tipo === 'pointermove' ? -1 : 0, buttons: 1, clientX: x + dx, clientY: y + 30, bubbles: true }));
+        const t0 = performance.now(); ev('pointerdown', 0);
+        const t1 = performance.now(); for (let k = 1; k <= 10; k++) ev('pointermove', k * 6);
+        const t2 = performance.now(); ev('pointerup', 60);
+        const fim = performance.now();
+        delete el.setPointerCapture; delete el.releasePointerCapture;
+        return { comeco: t1 - t0, mover: (t2 - t1) / 10, soltar: fim - t2 };
+      }, [c.x, c.y]);
+      await esperarLivre(pagina);
+      r = await estadoTinta(pagina);
+      confere(r.remendo > 0 && r.posicao === 2, `modelo pesado: a pintura aparece por cima da malha leve (${r.remendo} pedaços; começo ${Math.round(tempo.comeco)} ms, cada movimento ${Math.round(tempo.mover)} ms, soltar ${Math.round(tempo.soltar)} ms)`);
+      confere(tempo.mover < 250 && tempo.soltar < 4000, 'modelo pesado: o traço acompanha o ponteiro');
+      await pagina.screenshot({ path: join(RESULTADOS, 'pintar-pesado.png') });
+      await pagina.click('#barra-tinta [data-tinta-sair]');
+      await esperarLivre(pagina);
+      r = await estadoTinta(pagina);
+      confere(!r.ativo && r.remendo === 0 && r.cores.length > 1, 'ao parar de pintar, a malha leve é refeita com a pintura');
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+
+      // --- S23 Ultra: S Pen e dedos ---
+      const cel = await abrirApp(navegador, base, APARELHOS.s23);
+      const pg = cel.pagina;
+      await abrirModelo(pg, arq.cuboTexto);
+      await pg.evaluate(() => { window.__fatiador.visualizador.enquadrar('frente'); return window.__fatiador.tinta.ligar(true); });
+      await pg.waitForTimeout(400);
+      const caixas = await pg.evaluate(() => { const a = document.getElementById('barra-tinta').getBoundingClientRect(); return { dentro: a.left >= 0 && a.right <= innerWidth, menores: [...document.querySelectorAll('#barra-tinta button')].filter((b) => { const q = b.getBoundingClientRect(); return q.width < 43.5 || q.height < 43.5; }).map((b) => b.textContent) }; });
+      confere(caixas.dentro && caixas.menores.length === 0, 'S23: a barra do Pintar cabe na tela, com botões de 44 px', JSON.stringify(caixas));
+      const lo2 = await pg.evaluate(() => window.__fatiador.estado.caixa.min);
+      const cdp = await cel.contexto.newCDPSession(pg);
+      const caneta = (type, p, force = 0, buttons = 0) => cdp.send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, pointerType: 'pen', force, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: type === 'mouseMoved' ? 0 : 1 });
+      const b1 = await naTela(pg, [lo2[0] + 5, lo2[1], lo2[2] + 3]);
+      await caneta('mouseMoved', b1);
+      await pg.waitForTimeout(50);
+      confere(await pg.evaluate(() => !document.getElementById('pincel-cursor').hidden), 'S Pen no ar mostra o tamanho do pincel');
+      await caneta('mousePressed', b1, 0.2, 1);
+      await caneta('mouseReleased', b1, 0, 0);
+      await esperarLivre(pg);
+      r = await estadoTinta(pg);
+      const leve = r.areas[r.filamento];
+      confere(leve > 1 && leve < Math.PI * 4 * 0.5, `S Pen de leve pinta fino (${leve && leve.toFixed(1)} mm²; a ponta cheia faz 12,6)`);
+      const d1 = await naTela(pg, [lo2[0] + 3, lo2[1], lo2[2] + 7]), d2 = await naTela(pg, [lo2[0] + 7, lo2[1], lo2[2] + 7]);
+      let cam = r.camera;
+      await arrastarDedos(cdp, [[d1.x, d1.y]], [[d2.x, d2.y]], 8);
+      await esperarLivre(pg);
+      r = await estadoTinta(pg);
+      confere(r.posicao === 2 && r.areas[r.filamento] > leve + 20 && r.camera === cam, 'um dedo pinta e não gira a vista');
+      cam = r.camera;
+      await arrastarDedos(cdp, [[d1.x, d1.y], [d2.x, d2.y]], [[d1.x + 30, d1.y + 60], [d2.x + 30, d2.y + 60]], 8);
+      await esperarLivre(pg);
+      r = await estadoTinta(pg);
+      confere(r.posicao === 2 && r.camera !== cam, 'dois dedos mexem na vista e não pintam');
+      await pg.screenshot({ path: join(RESULTADOS, 'pintar-s23.png') });
+      confere(cel.erros.length === 0, 'S23: sem erros no console', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
     if (rodar('tablet')) {
       const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.tablet);
       const e = await estado(pagina);

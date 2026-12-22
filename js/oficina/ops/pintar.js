@@ -130,7 +130,7 @@ export function proximoFilamento(malha) {
  * modelo colorido sem lista ainda, o filamento 1 (o corpo) fica com a cor média do
  * resto da peça, para a tela e o Bambu mostrarem algo parecido com o modelo.
  */
-function garantirFilamentos(malha, F, cor, sel) {
+export function garantirFilamentos(malha, F, cor, sel, { definir = true } = {}) {
   const lista = malha.filamentos || (malha.filamentos = []);
   const vazia = lista.length === 0;
   while (lista.length < F) {
@@ -139,7 +139,7 @@ function garantirFilamentos(malha, F, cor, sel) {
   }
   if (cor) lista[F - 1] = { ...lista[F - 1], cor, novo: true };
   // filamento "definido": a tela mostra a cor dele (e não mais a cor do modelo) onde ele é usado
-  lista[F - 1] = { ...lista[F - 1], definido: true };
+  if (definir) lista[F - 1] = { ...lista[F - 1], definido: true };
   if (vazia && malha.corSuave && F !== 1) {
     // o corpo: a cor média de tudo que não foi pintado
     const dentro = new Uint8Array(malha.indices.length / 3);

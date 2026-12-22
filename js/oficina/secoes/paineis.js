@@ -9,6 +9,7 @@ import { renderizarModelo, renderizarAparelho, renderizarMemoria, renderizarCari
 import { $, estado, visualizador } from '../estado.js';
 import { atualizarBotoes } from './exportar.js';
 import { renderizarPainelSelecao } from './selecao.js';
+import { renderizarPainelTinta } from './tinta.js';
 import { renderizarPainelConsertar } from './conserto-forte.js';
 import { renderizarPainelPecas } from './girar-tamanho.js';
 import { renderizarPainelCorte } from './corte.js';
@@ -19,6 +20,7 @@ import { renderizarPainelEncaixes } from './encaixes.js';
 export function atualizarPaineis() {
   renderizarHistorico($('conteudo-historico'), estado);
   renderizarPainelSelecao();
+  renderizarPainelTinta();
   renderizarPainelCorte();
   renderizarPainelEncaixes();
   renderizarPainelPecas();

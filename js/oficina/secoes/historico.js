@@ -10,6 +10,7 @@ import { moverNaTela, transformarNaTela, recolorir, confirmar } from './exportar
 import { aplicarSelecaoDoHistorico } from './selecao.js';
 import { invalidarConserto, sairDaPrevia } from './consertar.js';
 import { corteDepoisDeMudarModelo } from './corte.js';
+import { atualizarTelaPintada } from './tela-pintada.js';
 import { agendarSalvamento } from './projetos.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
 
@@ -20,12 +21,14 @@ export function aplicarOperacao(tipo, params) {
   if (estado.conserto.previa) sairDaPrevia();
   const antes = fotoDaTela();
   const { passo, resultado } = estado.historico.aplicarNovo(estado.malha, tipo, params);
+  if (!passo) return resultado; // nada mudou: não vira passo
   passo.telaAntes = antes;
   const op = operacao(tipo);
   if (op.naTela && estado.tela) op.naTela(estado.tela, params);
   estado.editando = null;
   if (resultado && resultado.movimentos) moverNaTela(resultado.movimentos);
   if (resultado && resultado.transformacoes) transformarNaTela(resultado.transformacoes);
+  if (resultado && resultado.tela === 'pintura') atualizarTelaPintada(resultado.remendo);
   if (!OPS_SEM_FORMA.has(tipo)) invalidarConserto();
   recolorir();
   depoisDeMudar();
@@ -33,7 +36,7 @@ export function aplicarOperacao(tipo, params) {
 }
 
 /** Operações que não mudam a forma da peça (a conferência da malha continua valendo). */
-export const OPS_SEM_FORMA = new Set(['filamento', 'pintura-trocar', 'renomear', 'pintar']);
+export const OPS_SEM_FORMA = new Set(['filamento', 'pintura-trocar', 'renomear', 'pintar', 'pincel-cor']);
 
 /** Cores (estados) das faixas da tela: guardadas para o desfazer não refazer a tela. */
 export function fotoDaTela() {
@@ -84,6 +87,7 @@ export async function irPara(alvo) {
     }
     if (estado.ocupado || h.plano(alvo).reabrir) return;
     let refazerATela = false;
+    const remendos = []; // triângulos que o pincel mudou
     for (const { passo, acao } of plano.passos) {
       const op = operacao(passo.tipo);
       try {
@@ -91,6 +95,7 @@ export async function irPara(alvo) {
           const r = op.desfazer(estado.malha, passo.params, passo.volta);
           if (r && r.movimentos) moverNaTela(r.movimentos);
           if (r && r.transformacoes) transformarNaTela(r.transformacoes);
+          if (r && r.tela === 'pintura') remendos.push(r.remendo);
           if (op.naTela && estado.tela && !restaurarTela(passo.telaAntes)) refazerATela = true;
           passo.volta = null; // no "refazer" a receita é aplicada de novo
           passo.voltaBytes = 0;
@@ -105,6 +110,7 @@ export async function irPara(alvo) {
           if (op.naTela && estado.tela) op.naTela(estado.tela, passo.params);
           if (r.movimentos) moverNaTela(r.movimentos);
           if (r.transformacoes) transformarNaTela(r.transformacoes);
+          if (r.tela === 'pintura') remendos.push(r.remendo);
         }
       } catch (erro) {
         passo.erro = erro.message;
@@ -112,6 +118,7 @@ export async function irPara(alvo) {
       }
     }
     if (refazerATela) await refazerTelaSePreciso(true);
+    else if (remendos.length) atualizarTelaPintada(...remendos);
   }
   h.irPara(plano.alvo);
   if (plano.reabrir) corteDepoisDeMudarModelo(false);

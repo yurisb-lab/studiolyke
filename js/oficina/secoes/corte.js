@@ -6,7 +6,7 @@ import * as corte from '../nucleo/corte.js';
 import { renderizarCorte, renderizarBarraCorte } from '../ui/painel-corte.js';
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
-import { contextoSelecao, renderizarPainelSelecao } from './selecao.js';
+import { contextoSelecao, renderizarPainelSelecao, desenhaNaPeca } from './selecao.js';
 import { segundos, executarPesada } from './recortar.js';
 import { ligarModoPecas } from './pecas.js';
 import { ocultosNaMalha, ligarMedida } from './organizar.js';
@@ -17,6 +17,7 @@ import { executar } from '../tarefas.js';
 import { mostrarProgresso, esconderProgresso } from './abrir.js';
 import { mostrarModelo, telaParaMostrar, aparencia, atualizarBotoes } from './exportar.js';
 import { mostrarDestaque } from './selecao.js';
+import { ligarTinta } from './tinta.js';
 import { corSimples } from '../../base/pintura.js';
 import { todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
@@ -88,6 +89,7 @@ export function ligarModoCorte(modo = 'plano') {
   if (!estado.malha) return;
   if (estado.pecas.ativo) ligarModoPecas(false);
   if (estado.medida.ativo) ligarMedida(false);
+  if (estado.tinta.ativo) ligarTinta(false);
   if (estado.auto.ativo && !estado.auto.aplicando) fecharAutomatico({ redesenhar: false });
   if (estado.faixas.ativo && !estado.faixas.aplicando) fecharFaixas({ redesenhar: false });
   c.ativo = true;
@@ -105,7 +107,7 @@ export function sairDoCorte() {
   visualizador.limparCorte();
   limparPreviaDivisao();
   atualizarMontagem();
-  visualizador.modoLaco((estado.sel.opcoes.ferramenta === 'laco' || estado.sel.opcoes.ferramenta === 'pincel'));
+  visualizador.modoLaco(desenhaNaPeca());
   renderizarPainelCorte();
   renderizarPainelSelecao();
 }
@@ -119,7 +121,7 @@ export function corteDepoisDeMudarModelo(novo) {
   limparPreviaDivisao();
   montagemDepoisDeMudarModelo();
   atualizarMontagem();
-  if (!c.ativo) visualizador.modoLaco((estado.sel.opcoes.ferramenta === 'laco' || estado.sel.opcoes.ferramenta === 'pincel'));
+  if (!c.ativo) visualizador.modoLaco(desenhaNaPeca());
 }
 
 /** Toque na peça no modo corte: põe o plano ali (ou escolhe a peça do pôr de pé). */

@@ -105,6 +105,17 @@ export const FICHAS = {
     },
     carregar: () => import('./ops/pintar.js').then((m) => m.pintar),
   },
+  'pincel-cor': {
+    tipo: 'pincel-cor',
+    editavel: false,
+    pesada: false,
+    limpaSelecao: false,
+    rotulo(p = {}) {
+      const lado = p.espelho ? ' (espelhado)' : '';
+      return p.filamento > 0 ? `Pincel, filamento ${p.filamento}${lado}` : `Borracha${lado}`;
+    },
+    carregar: () => import('./ops/pincel-cor.js').then((m) => m.pincelCor),
+  },
   endireitar: {
     tipo: 'endireitar',
     editavel: false,

@@ -168,6 +168,47 @@ export function trocarCorDaPintura(malha, { de, para, parteIndice = null }, cole
 }
 
 /**
+ * Troca os códigos de alguns triângulos (o pincel e o balde, bloco 3.1).
+ * triangulos: em ordem crescente; novos[k] = nibbles do triângulo triangulos[k] (vazio = sem
+ * pintura). Os outros ficam como estão. Devolve a volta (para restaurarPintura).
+ */
+export function trocarCodigos(malha, triangulos, novos) {
+  const nTri = malha.indices.length / 3;
+  const antiga = malha.pinturaCor;
+  const volta = { triangulos: Uint32Array.from(triangulos), apagadaAntes: !!malha.pinturaApagada };
+  const vIni = new Uint32Array(triangulos.length + 1);
+  const vCod = new ArrayCrescente(Uint8Array, 1024);
+  let total = 16 + (antiga ? antiga.codigos.length : 0);
+  for (const n of novos) total += n.length;
+  const codigos = new ArrayCrescente(Uint8Array, total);
+  const inicio = new Uint32Array(nTri + 1);
+  let k = 0;
+  for (let t = 0; t < nTri; t++) {
+    inicio[t] = codigos.tamanho;
+    const i0 = antiga ? antiga.inicio[t] : 0, i1 = antiga ? antiga.inicio[t + 1] : 0;
+    if (k < triangulos.length && triangulos[k] === t) {
+      vIni[k] = vCod.tamanho;
+      for (let i = i0; i < i1; i++) vCod.push1(antiga.codigos[i]);
+      const n = novos[k++];
+      for (let i = 0; i < n.length; i++) codigos.push1(n[i]);
+    } else for (let i = i0; i < i1; i++) codigos.push1(antiga.codigos[i]);
+  }
+  inicio[nTri] = codigos.tamanho;
+  vIni[k] = vCod.tamanho;
+  volta.inicio = vIni;
+  volta.codigos = vCod.final();
+  if (codigos.tamanho) {
+    malha.pinturaCor = { codigos: codigos.final(), inicio, resumo: null };
+    atualizarResumo(malha);
+  } else {
+    malha.pinturaCor = null;
+    if (antiga) malha.pinturaApagada = true;
+  }
+  malha.trianguloPintados = contarPintados(malha);
+  return volta;
+}
+
+/**
  * Desfaz uma troca de cor com o que o coletor guardou: os triângulos que mudaram
  * voltam aos códigos antigos, letra por letra. Os outros ficam como estão.
  */
@@ -240,12 +281,15 @@ export function trocarCorNaTela(tela, { de, para, parteIndice = null }) {
  *     na cor que ocupa mais área deles.
  * Devolve null quando a tela pode usar a própria malha (sem pintura e abaixo do limite).
  * Com posicoes = null, a tela usa as posições da própria malha (sem cópia).
+ * Sem o simplificador (Meshopt = null, na página, depois de cada traço do pincel): devolve
+ * undefined quando seria preciso simplificar.
  */
 export function prepararTela(Meshopt, malha, limite) {
   const cor = malha.pinturaCor;
   const nTri = malha.indices.length / 3;
   if (!cor || !cor.resumo || cor.resumo.pintados === 0) {
     if (nTri <= limite) return null;
+    if (!Meshopt) return undefined;
     return malhaDaTela(Meshopt, malha, limite);
   }
   const partes = todasAsPartes(malha);
@@ -304,6 +348,7 @@ export function prepararTela(Meshopt, malha, limite) {
       faixas: grupos.map((g) => ({ primeiroTriangulo: g.ini, numTriangulos: g.n, parte: g.parte, estado: g.estado })),
     };
   } else {
+    if (!Meshopt) return undefined;
     const proporcao = Math.max(0.02, (limite - noDetalhe) / Math.max(1, inteiros));
     let todas32 = null;
     const pos32 = () => todas32 || (todas32 = emFloat32(malha.posicoes));

@@ -258,6 +258,86 @@ function regiao(a, b, c, corDe, prof, minima) {
 }
 
 // ---------------------------------------------------------------------------
+// Pintar por cima (etapa 3.1a): o pincel de cor. A pintura antiga fica exatamente como
+// estava fora do traço; dentro dele a cor muda; na borda, os pedaços são divididos até o
+// tamanho pedido. Os lados compridos são divididos primeiro (1, 2 ou 3 lados), para um
+// triângulo fino e comprido não virar milhares de pedaços.
+
+/**
+ * Pinta uma região num triângulo (a, b, c = [x, y, z] na ordem do arquivo).
+ * regiao: {
+ *   testar(a, b, c, contexto) -> 0 (todo fora), 1 (todo dentro) ou um contexto (na borda),
+ *   dentro(p, contexto) -> o ponto está na região? }
+ * estado = cor nova; passo = maior lado (mm) dos pedaços na borda.
+ * Devolve os nibbles novos (vazio = sem pintura), ou null se nada mudou ou o código antigo
+ * está quebrado.
+ */
+export function pintarSobre(nib, ini, fim, a, b, c, regiao, contexto, estado, passo) {
+  let no = { e: 0 };
+  if (fim > ini) {
+    const pos = { i: ini };
+    no = lerArvore(nib, pos, fim, 0);
+    if (!no || pos.i !== fim) return null;
+  }
+  const r = sobre(no, a, b, c, regiao, contexto, estado, passo, 0);
+  if (r === no) return null;
+  if (r.e === 0) return [];
+  return escreverArvore(r, []);
+}
+
+function sobre(no, a, b, c, regiao, ctx, estado, passo, prof) {
+  if (no.e === estado) return no;
+  const r = regiao.testar(a, b, c, ctx);
+  if (r === 0) return no;
+  if (r === 1) return { e: estado };
+  let lados, esp;
+  const folhaAntiga = no.e !== undefined;
+  if (folhaAntiga) {
+    const l = [dist3(a, b), dist3(b, c), dist3(c, a)];
+    const maior = Math.max(l[0], l[1], l[2]);
+    if (maior <= passo || prof >= PROFUNDIDADE_PINCEL) {
+      return regiao.dentro([(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3], r) ? { e: estado } : no;
+    }
+    [lados, esp] = divisao(l, maior * 0.55);
+  } else { lados = no.lados; esp = no.esp; }
+  const r0 = esp === 0 ? a : esp === 1 ? b : c, r1 = esp === 0 ? b : esp === 1 ? c : a, r2 = esp === 0 ? c : esp === 1 ? a : b;
+  const tris = filhosGeom3(lados, r0, r1, r2);
+  let mudou = false, cor = -1, iguais = true;
+  const filhos = tris.map((t, k) => {
+    const antes = folhaAntiga ? no : no.filhos[k];
+    const f = sobre(antes, t[0], t[1], t[2], regiao, r, estado, passo, prof + 1);
+    if (f !== antes) mudou = true;
+    if (f.e === undefined || (k > 0 && f.e !== cor)) iguais = false;
+    else cor = f.e;
+    return f;
+  });
+  if (!mudou) return no;
+  return iguais ? { e: cor } : { lados, esp, filhos };
+}
+
+const PROFUNDIDADE_PINCEL = 24;
+const dist3 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+const meio3 = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2];
+
+/** Quais lados dividir (l = [ab, bc, ca]): os compridos. Devolve [lados, lado especial]. */
+function divisao(l, limite) {
+  const s = [l[0] > limite, l[1] > limite, l[2] > limite];
+  const n = s[0] + s[1] + s[2];
+  if (n === 3) return [3, 0];
+  // 2 lados: o vértice comum dos dois; 1 lado: o vértice do outro lado dele
+  if (n === 2) return [2, !s[1] ? 0 : !s[2] ? 1 : 2];
+  return [1, s[1] ? 0 : s[2] ? 1 : 2];
+}
+
+function filhosGeom3(lados, r0, r1, r2) {
+  if (lados === 1) { const m12 = meio3(r1, r2); return [[r0, r1, m12], [m12, r2, r0]]; }
+  const m01 = meio3(r0, r1), m20 = meio3(r2, r0);
+  if (lados === 2) return [[r0, m01, m20], [m01, r1, m20], [r1, r2, m20]];
+  const m12 = meio3(r1, r2);
+  return [[r0, m01, m20], [m01, r1, m12], [m12, r2, m20], [m01, m12, m20]];
+}
+
+// ---------------------------------------------------------------------------
 // Triângulo desvirado (bloco 1.11): a ordem dos cantos passa de (a, b, c) para
 // (a, c, b) e a árvore precisa ser reescrita para dar o MESMO desenho.
 //

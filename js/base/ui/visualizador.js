@@ -585,6 +585,8 @@ export class Visualizador {
     this.limparMarcas();
     this.limparDivisao();
     this.limparMontagem();
+    this.limparRemendo();
+    this.limparPreviaTinta();
     if (this.peca) {
       this.grupoModelo.remove(this.peca);
       this.peca.geometry.dispose();
@@ -610,6 +612,7 @@ export class Visualizador {
       this.peca.geometry.dispose();
     }
     this._tirarDetalhe();
+    this.limparRemendo();
     const geo = new THREE.BufferGeometry();
     // A placa de vídeo só aceita precisão simples (o 3MF guarda em dupla).
     const pos = malhaTela.posicoes instanceof Float32Array ? malhaTela.posicoes : new Float32Array(malhaTela.posicoes);
@@ -1093,6 +1096,89 @@ export class Visualizador {
     }
     this.selecao = null;
     this.bytesSelecao = 0;
+    this.desenhar();
+  }
+
+  // --- pintar (bloco 3.1) ----------------------------------------------------
+
+  /** Material das camadas da pintura: por cima da peça, sem brigar com a malha leve. */
+  _materialPorCima(cor, opcoes, folga) {
+    const base = this._material(cor, opcoes);
+    const m = base.clone();
+    m.onBeforeCompile = base.onBeforeCompile; // o clone não leva o ajuste do material
+    m.customProgramCacheKey = () => `por-cima-${opcoes && opcoes.cores ? 1 : 0}`;
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = -2;
+    m.polygonOffsetUnits = -folga;
+    m.depthWrite = false;
+    return m;
+  }
+
+  /** Pintura nova por cima da malha leve: { posicoes (9 por pedaço), cores (Uint8, sRGB) }. */
+  mostrarRemendo(d) {
+    this.limparRemendo();
+    if (!this.peca || !d || !d.posicoes.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(d.posicoes, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(d.cores, 3, true));
+    this.remendo = new THREE.Mesh(g, this._materialPorCima('#FFFFFF', { cores: true }, d.folga || 60));
+    this.remendo.name = 'remendo';
+    this.remendo.renderOrder = 1;
+    this.remendo.frustumCulled = false;
+    this.grupoModelo.add(this.remendo);
+    this.desenhar();
+  }
+
+  limparRemendo() {
+    if (!this.remendo) return;
+    this.grupoModelo.remove(this.remendo);
+    this.remendo.geometry.dispose();
+    this.remendo.material.dispose();
+    this.remendo = null;
+    this.desenhar();
+  }
+
+  /** Prévia leve do traço: um disco deitado na superfície em cada ponto do pincel. */
+  comecarPreviaTinta(cor) {
+    this.limparPreviaTinta();
+    this.previaTinta = { malha: null, n: 0, cor };
+    this._crescerPreviaTinta(256);
+  }
+
+  _crescerPreviaTinta(cabe) {
+    const p = this.previaTinta, velha = p.malha;
+    if (!p.geo) { p.geo = new THREE.CircleGeometry(1, 28); p.mat = this._materialPorCima(p.cor, {}, 200); }
+    p.malha = new THREE.InstancedMesh(p.geo, p.mat, cabe);
+    p.malha.frustumCulled = false;
+    p.malha.renderOrder = 3;
+    p.malha.count = p.n;
+    if (velha) {
+      p.malha.instanceMatrix.array.set(velha.instanceMatrix.array);
+      this.grupoModelo.remove(velha);
+      velha.dispose();
+    }
+    this.grupoModelo.add(p.malha);
+  }
+
+  somarPreviaTinta(ponto, normal, raio) {
+    const p = this.previaTinta;
+    if (!p) return;
+    if (p.n >= p.malha.instanceMatrix.count) this._crescerPreviaTinta(p.n * 2);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...normal));
+    p.malha.setMatrixAt(p.n++, new THREE.Matrix4().compose(new THREE.Vector3(...ponto), q, new THREE.Vector3(raio, raio, raio)));
+    p.malha.count = p.n;
+    p.malha.instanceMatrix.needsUpdate = true;
+    this.desenhar();
+  }
+
+  limparPreviaTinta() {
+    const p = this.previaTinta;
+    if (!p) return;
+    this.grupoModelo.remove(p.malha);
+    p.malha.dispose();
+    p.geo.dispose();
+    p.mat.dispose();
+    this.previaTinta = null;
     this.desenhar();
   }
 

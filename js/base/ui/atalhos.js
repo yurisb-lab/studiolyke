@@ -6,6 +6,7 @@
 //            Ctrl+Shift+X separar por cor (incrustação)
 //   Corte: C liga/desliga · X Y Z direção · R gira 90° · setas/PageUp/PageDown movem
 //          (Shift = 0,1 mm) · Enter corta · Esc sai
+//   Pintar: T liga/desliga · B pincel · E borracha · [ ] tamanho · Esc sai
 //   Peças: M liga/desliga · Ctrl+A todas · Ctrl+C copia · Ctrl+V cola · Delete exclui
 //          setas movem (Shift = 0,1 mm) · Esc solta a escolha (de novo: sai)
 //          R argolas de girar · F deitar pela face (fora do modo Peças, F e Z enquadram)
@@ -90,6 +91,18 @@ export function ligarAtalhos(acoes) {
       e.preventDefault();
       pecas.alternar();
       return;
+    }
+    // modo Pintar: T liga/desliga; dentro dele, B pincel, E borracha, K balde, [ ] tamanho, Esc sai
+    const tinta = acoes.tinta;
+    if (tinta) {
+      const k = e.key.toLowerCase();
+      const dentro = { b: () => tinta.ferramenta('pincel'), e: () => tinta.ferramenta('borracha'), k: () => tinta.ferramenta('balde'), '[': () => tinta.tamanho(-1), ']': () => tinta.tamanho(1), escape: () => tinta.alternar() };
+      const fazer = k === 't' ? () => tinta.alternar() : tinta.ativo() ? dentro[k] : null;
+      if (fazer) {
+        e.preventDefault();
+        fazer();
+        return;
+      }
     }
     const corte = acoes.corte;
     if (corte) {

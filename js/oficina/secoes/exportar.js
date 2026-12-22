@@ -18,6 +18,7 @@ import { mostrarPecasNaTela } from './girar-tamanho.js';
 import { corteDepoisDeMudarModelo } from './corte.js';
 import { atualizarMontagem } from './montagem.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
+import { desenharRemendo } from './tela-pintada.js';
 import { nomeSeguro, baixar } from '../../base/ui/baixar.js';
 
 // --- filamentos e exportação ----------------------------------------------------
@@ -71,6 +72,7 @@ export function mostrarModelo(tela, caixa, ap) {
   visualizador.definirLayout({ placas: m && m.placas ? m.placas.length : 1, espacoDaPlaca: !!m && noEspacoDaPlaca(m) });
   visualizador.mostrar(tela, caixa, ap);
   mostrarPecasNaTela();
+  desenharRemendo();
   atualizarMontagem(); // os números das partes (2.4b) acompanham a peça
 }
 
@@ -188,6 +190,7 @@ export function temCorNaTela() {
 export function recolorir() {
   const a = aparencia();
   if (a) visualizador.colorir(a.faixas, a.partes, a.detalhe);
+  desenharRemendo();
 }
 
 export async function mudarMostrarPintura(mostrar) {

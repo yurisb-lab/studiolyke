@@ -19,6 +19,7 @@ import { escolherArquivo, ligarArrastarESoltar, juntarArquivos, abrirArquivo, mu
 import { aplicarPlacas, temPintura, temCorNaTela, mudarMostrarPintura, trocarPintura, apagarPinturaDaParte, mudarFilamento, exportar3mf } from './secoes/exportar.js';
 import { desfazer, refazer, irPara, ligarHistorico } from './secoes/historico.js';
 import { caixaDaSelecao, enquadrarAgora, mudarVista, usarVarinha, usarLaco, ajustarSelecao, mudarOpcaoSelecao, salvarSelecao, usarSelecaoSalva, ligarSelecao, mudarPincel } from './secoes/selecao.js';
+import { ligarTinta, mudarTinta, mudarTamanhoTinta, ligarPainelTinta, pintandoAgora } from './secoes/tinta.js';
 import { pintarSelecao, recortarSelecao, incrustarSelecao } from './secoes/recortar.js';
 import { irParaBloco, mapaLigado, alternarMapaDeEspessura, verItemDoConserto, conferirMalhaAgora, previaConserto, mostrarLadoDoConserto, cancelarConserto, aplicarConserto } from './secoes/consertar.js';
 import { previaOperacao, previaAlisar, previaForte, ligarConsertar } from './secoes/conserto-forte.js';
@@ -43,6 +44,7 @@ async function iniciar() {
   estado.ondeSalva = await armazenamento.onde();
   estado.mostrarPintura = await armazenamento.ler('preferencias', 'mostrarPintura', true);
   Object.assign(estado.sel.opcoes, await armazenamento.ler('preferencias', 'opcoesSelecao', {}), { combinar: 'nova' });
+  Object.assign(estado.tinta, await armazenamento.ler('preferencias', 'opcoesTinta', {}), { ativo: false });
   const opcoesCorte = await armazenamento.ler('preferencias', 'opcoesCorte', {});
   if (!opcoesCorte.conector && opcoesCorte.pino) opcoesCorte.conector = 'pino'; // guardado antes da 2.1
   delete opcoesCorte.pino;
@@ -95,6 +97,7 @@ async function iniciar() {
       { texto: 'Escolher todas as peças', acao: escolherTodas },
       { texto: 'Sair do modo Peças', acao: () => ligarModoPecas(false) },
     ] : [{ texto: 'Mover peças', acao: () => ligarModoPecas(true) }]) : []),
+    ...(estado.malha ? [{ texto: estado.tinta.ativo ? 'Parar de pintar' : 'Pintar com o pincel', acao: () => ligarTinta(!estado.tinta.ativo) }] : []),
     ...(estado.malha ? [estado.corte.ativo
       ? { texto: 'Sair do corte', acao: sairDoCorte }
       : { texto: 'Cortar com plano', acao: () => ligarModoCorte('plano') }] : []),
@@ -130,19 +133,22 @@ async function iniciar() {
         tocarNasPecas(t);
         return;
       }
+      // modo Pintar: o pincel e a borracha já pintaram no próprio toque
+      if (estado.tinta.ativo) return;
       // toque rápido = varinha mágica (no pincel, o toque já pintou)
       if (estado.sel.opcoes.ferramenta === 'pincel') return;
       usarVarinha(t);
     },
     // toque duplo = centraliza a vista ali (no corte, cada toque põe o plano)
-    esperarDuplo: () => !estado.corte.ativo && !!estado.malha,
+    esperarDuplo: () => !estado.corte.ativo && !estado.tinta.ativo && !!estado.malha,
     aoToqueDuplo: (t) => {
       if (modoGaveta()) paineis.fechar();
       const p = visualizador.pontoNaTela(t.x, t.y);
       if (p) visualizador.centralizarEm(p);
       else enquadrarAgora();
     },
-    aoSegurar: ({ x, y }) => abrirMenuNaPeca(x, y),
+    // pintando, segurar é um traço demorado (não abre o menu)
+    aoSegurar: ({ x, y }) => { if (!pintandoAgora()) abrirMenuNaPeca(x, y); },
   });
   // botão direito (sem arrastar) também abre o menu, com a peça que está embaixo
   const tela3d = visualizador.renderer.domElement;
@@ -188,6 +194,12 @@ async function iniciar() {
       mover: (dx, dy, fino) => moverEscolha([dx * (fino ? 0.1 : estado.pecas.passo), dy * (fino ? 0.1 : estado.pecas.passo), 0]),
       argolas: () => ligarArgolas(),
       deitar: () => ligarDeitar(),
+    },
+    tinta: {
+      ativo: () => estado.tinta.ativo && !!estado.malha,
+      alternar: () => ligarTinta(!estado.tinta.ativo),
+      ferramenta: (f) => mudarTinta({ ferramenta: f }),
+      tamanho: (sinal) => mudarTamanhoTinta(sinal),
     },
     medida: {
       ativo: () => estado.medida.ativo,
@@ -252,6 +264,7 @@ async function iniciar() {
       receita: mudarReceita, escolher: escolherReceita, salvar: salvarReceita, apagar: apagarReceitaAtual,
       cancelar: cancelarAutomatico,
     },
+    tinta: { ligar: ligarTinta, opcoes: mudarTinta },
     fatia: { escolher: escolherFatia, mudar: mudarFatia, abrir: abrirFatiaDeTeste },
     faixas: { abrir: abrirFaixas, fechar: fecharFaixas, endireitar: endireitarFaixas, marcar: marcarFaixa, mover: moverFaixa, opcoes: mudarOpcaoFaixas, fatiar: fatiarNasFaixas },
   };
@@ -365,6 +378,7 @@ function ligarBotoes() {
   ligarHistorico();
   ligarProjetos();
   ligarSelecao();
+  ligarPainelTinta();
   ligarCorte();
   ligarAutomatico();
   ligarFaixas();
