@@ -269,6 +269,7 @@ export function renderizarCorte(el, s) {
     ${c.ativo ? pecas : `<p class="dica">"✂ Plano": toque na peça e o plano aparece ali. "Pôr de pé": nivela a peça pelas solas.</p>
     <button type="button" class="botao principal" data-auto-abrir title="Separa as cores (incrustar, separar com conector) e divide o que não cabe na A1, seguindo uma receita. Mostra a prévia antes.">✦ Dividir automático</button>
     <button type="button" class="botao" data-faixas-abrir title="Acha as bordas retas entre cores (listras), endireita a pintura nelas e corta a peça em faixas, cada uma da cor dela">≡ Dividir por cor (faixas)</button>
+    <button type="button" class="botao" data-encontros-abrir title="Para modelo que já vem em peças: mostra onde elas se encontram, quem entra em quem e se dá para montar">⧉ Encaixar peças</button>
     <button type="button" class="botao" data-corte-sugerir title="Procura os pontos estreitos (pescoço, cintura, tornozelo) e sugere onde cortar">✦ Sugerir cortes</button>
     ${s.folga ? htmlDaFolga(s.folga) : ''}`}
     ${plano}

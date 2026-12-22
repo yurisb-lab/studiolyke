@@ -117,6 +117,7 @@ export async function ler3mf(arquivo, JSZip, aoProgresso) {
       extrusora: cfg && cfg.extrusora != null ? cfg.extrusora : 1,
       config: cfg ? cfg.meta : [],
       montagem: config.montagem.get(`${item.id}:${instancia}`) || null,
+      origem: origemDoObjeto(cfg, config.lugares.get(item.id)),
       partes: [],
     };
     for (const { obj, matrizRel } of encontradas) {
@@ -266,9 +267,29 @@ export async function ler3mf(arquivo, JSZip, aoProgresso) {
 
 // --- configuração do Bambu (Metadata/*.config) ----------------------------------
 
+const numeros = (t) => String(t || '').trim().split(/\s+/).map(Number).filter(Number.isFinite);
+
+/** O deslocamento da "matrix" de uma parte (4 × 4, por linhas), ou null. */
+function lugarDaMatriz(t) {
+  const n = numeros(t);
+  return n.length === 16 ? [n[3], n[7], n[11]] : null;
+}
+
+/**
+ * Onde a peça ficava no modelo de origem (mm). Quando o Bambu separa um objeto em vários
+ * ("dividir em objetos"), cada um guarda o deslocamento da parte: é o único lugar em que
+ * a posição de antes continua no arquivo. null quando o arquivo não diz.
+ */
+function origemDoObjeto(cfg, lugar) {
+  if (!cfg || cfg.partes.size !== 1) return null;
+  const a = [...cfg.partes.values()][0].lugar;
+  if (!a && !lugar) return null;
+  return [0, 1, 2].map((e) => (a ? a[e] : 0) + (lugar ? lugar[e] : 0));
+}
+
 /** Lê Metadata/model_settings.config: nomes, filamento por objeto/parte, placas. */
 export async function lerConfigBambu(zip) {
-  const r = { existe: false, objetos: new Map(), placas: [], montagem: new Map() };
+  const r = { existe: false, objetos: new Map(), placas: [], montagem: new Map(), lugares: new Map() };
   const entrada = zip.file('Metadata/model_settings.config') || acharSemCaixa(zip, 'Metadata/model_settings.config');
   if (!entrada) return r;
   r.existe = true;
@@ -278,13 +299,14 @@ export async function lerConfigBambu(zip) {
   const metas = (no) => filhos(no, 'metadata').filter((m) => m.atr.key != null).map((m) => [m.atr.key, m.atr.value ?? '']);
   const separar = (pares) => {
     const resto = [];
-    let nome = '', extrusora = null;
+    let nome = '', extrusora = null, lugar = null;
     for (const [k, v] of pares) {
       if (k === 'name') nome = v;
       else if (k === 'extruder') extrusora = parseInt(v, 10);
-      else if (k === 'matrix') { /* refeito a partir da transformação da parte */ } else resto.push([k, v]);
+      else if (k === 'matrix') lugar = lugarDaMatriz(v); // refeita a partir da transformação da parte
+      else resto.push([k, v]);
     }
-    return { nome, extrusora: Number.isFinite(extrusora) ? extrusora : null, meta: resto };
+    return { nome, extrusora: Number.isFinite(extrusora) ? extrusora : null, meta: resto, lugar };
   };
   for (const o of filhos(raiz, 'object')) {
     const obj = separar(metas(o));
@@ -312,6 +334,12 @@ export async function lerConfigBambu(zip) {
     });
   }
   for (const a of filhos(filhos(raiz, 'assemble')[0], 'assemble_item')) {
+    // sem instance_id = o lugar de uma parte dentro do objeto, não o do objeto na montagem
+    if (a.atr.instance_id == null) {
+      const n = numeros(a.atr.transform);
+      if (n.length === 12 && !r.lugares.has(a.atr.object_id)) r.lugares.set(a.atr.object_id, n.slice(9));
+      if (r.montagem.has(`${a.atr.object_id}:0`)) continue;
+    }
     r.montagem.set(`${a.atr.object_id}:${a.atr.instance_id || 0}`, { transform: a.atr.transform || '', offset: a.atr.offset || '0 0 0' });
   }
   return r;

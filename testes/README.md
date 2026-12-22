@@ -24,3 +24,8 @@ Resultado na v0.0.2 (gramas por placa, filamento entre parênteses):
 
 O tempo estimado varia um pouco a cada fatiamento **do mesmo arquivo** (no arco, até ~2% entre duas fatiadas do original), então o tempo não serve para comparar; os gramas, sim.
 
+## Encaixar peças (etapa 2.10)
+
+- `modelos-encontros.mjs`: peças simples com medida conhecida (caixa, cilindro, bola).
+- `unidade/encontros.test.mjs`: quem entra, quanto, direção, parede, presa, solta, aberta, posição de montagem; e os dois bonecos de `modelos/` (Patrick e cartoon boy), par a par.
+- Navegador: `SO=encaixar node testes/navegador/rodar.mjs` (PC de 4 GB e S23).

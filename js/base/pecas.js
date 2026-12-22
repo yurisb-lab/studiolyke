@@ -228,6 +228,7 @@ export function transformarVertices(malha, objetos, T, marca) {
     const o = malha.objetos[io];
     o.matriz = multiplicar(o.matriz || IDENTIDADE_T, T);
     o.montagem = null; // a montagem guardada era da posição antiga
+    if (espelha) o.origem = null;
     if (espelha) inverterOrdem(malha, o.primeiroTriangulo, o.numTriangulos);
   }
 }

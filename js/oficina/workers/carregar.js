@@ -485,7 +485,7 @@ async function tarefaEspessura(id, { malha }) {
  * junto com o resultado. Para o "separar", vem também a máscara da região marcada.
  */
 async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, deitadas, esconder, tamanho, fatia }) {
-  const texto = tipo === 'fatia' ? 'Montando a fatia de teste…' : tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : tipo === 'automatico' ? 'Analisando cores e tamanho…' : tipo === 'faixas' ? 'Procurando as faixas de cor…' : 'Procurando os pontos estreitos…';
+  const texto = tipo === 'fatia' ? 'Montando a fatia de teste…' : tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : tipo === 'automatico' ? 'Analisando cores e tamanho…' : tipo === 'faixas' ? 'Procurando as faixas de cor…' : tipo === 'encontros' ? 'Procurando onde as peças se encontram…' : 'Procurando os pontos estreitos…';
   avisar(id, texto, 0);
   const { sugerirCortes, planoParaSeparar } = await import('../nucleo/sugestoes.js');
   let resultado = null, erro = null;
@@ -506,6 +506,10 @@ async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, dei
       // dividir por cor em faixas (2.8): as bordas retas entre cores da peça
       const { acharFaixas } = await import('../nucleo/faixas.js');
       resultado = acharFaixas(malha, objeto, { aoProgresso });
+    } else if (tipo === 'encontros') {
+      // encaixar peças (2.10a): os encontros entre as peças separadas
+      const { acharEncontros } = await import('../nucleo/encontros.js');
+      resultado = acharEncontros(malha, { aoProgresso });
     } else if (tipo === 'separar') {
       const { vizinhanca } = await import('../nucleo/selecao.js');
       resultado = planoParaSeparar(malha, mascara, vizinhanca(malha), { aoProgresso });
