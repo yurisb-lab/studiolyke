@@ -45,7 +45,7 @@
           <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path class="faixa" d="M5 17.5l22-6" stroke-width="2.4" stroke-linecap="round"/></svg>
         </span>
         <span class="nome-app"><strong>Balcão</strong> <span class="sub">L.Y.K.E 3D</span></span>
-        <span class="versao" data-versao id="versao">v0.0.9</span>
+        <span class="versao" data-versao id="versao">v0.0.13</span>
       </div>
       <div class="topo-direita fora-celular">
         <button type="button" class="botao" data-acao="oficina" disabled><svg aria-hidden="true"><use href="#i-oficina"/></svg>Abrir na Oficina</button>
@@ -58,9 +58,9 @@
     </header>
 
     <main class="palco" id="palco">
-      <div id="area-3d" class="area-3d" aria-label="Prévia do chaveiro">
+      <div id="area-3d" class="area-3d" aria-label="Prévia da peça">
         <p class="medidas" id="medidas" role="status" aria-live="polite">Preparando…</p>
-        <button type="button" class="botao-icone enquadrar" data-acao="enquadrar" title="Ver o chaveiro inteiro" aria-label="Ver o chaveiro inteiro"><svg aria-hidden="true"><use href="#i-enquadrar"/></svg></button>
+        <button type="button" class="botao-icone enquadrar" data-acao="enquadrar" title="Ver a peça inteira" aria-label="Ver a peça inteira"><svg aria-hidden="true"><use href="#i-enquadrar"/></svg></button>
         <p id="erro-inicio" class="erro-inicio" hidden></p>
       </div>
       <div id="previa-arvore" class="previa-arvore" aria-label="Prévia da árvore" hidden>
@@ -207,7 +207,7 @@
           <ul class="lista-guardados" id="lista-guardados"></ul>
           <p class="dica" id="sem-guardados">Guarde os pedidos que se repetem: depois é só tocar no nome para abrir igual.</p>
         </section>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.9</span> · fontes livres (OFL e Apache 2.0)</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.13</span> · fontes livres (OFL e Apache 2.0)</p>
       </form>
 
       <form id="form-pingentes" autocomplete="off" novalidate hidden>
@@ -246,7 +246,7 @@
         </details>
 
         <ul class="avisos-chaveiro" id="avisos-pingentes" hidden></ul>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.9</span> · pingentes e enfeites</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.13</span> · pingentes e enfeites</p>
       </form>
 
       <form id="form-arvore" autocomplete="off" novalidate hidden>
@@ -297,8 +297,11 @@
         </details>
 
         <ul class="avisos-chaveiro" id="avisos-arvore" hidden></ul>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.9</span> · árvore de palavras</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.13</span> · árvore de palavras</p>
       </form>
+
+      <!-- produtos planos (tag, lápis…): cada formulário é montado ao ser escolhido (js/balcao/planos/tela.js) -->
+      <div id="planos"></div>
     </aside>
 
     <nav class="barra-inferior" aria-label="Ações">

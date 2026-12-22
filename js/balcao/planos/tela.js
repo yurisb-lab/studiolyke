@@ -1,0 +1,461 @@
+// Tela dos produtos planos do Balcão (bloco A do plano de produtos). O formulário é montado
+// a partir das seções do produto (js/balcao/planos/tag.js, lapis.js…), só quando ele é
+// escolhido pela primeira vez. Esta tela lê os campos, desenha e guarda; quem mostra na
+// vista 3D e exporta é o app.
+
+import * as armazenamento from '../../base/armazenamento.js';
+import { avisar } from '../../base/ui/paineis.js';
+import { FONTES, carregarFonte, fichaDaFonte } from '../../base/fontes.js';
+import { lerPerfis, perfilPadrao } from '../../base/perfis-folga.js';
+import { montarFontes, montarSlots, montarFormas, desenharIcones, familiaCss } from '../campos.js';
+import { montarMesa, avisosPorNome } from '../lote.js';
+import { MAX_NOMES, MAX_LETRAS } from '../padroes.js';
+import { normalizarReceita, camposDe, listaDoLote, ErroPlano } from './comum.js';
+import { fontesDoGrupo, palavrasDe, LIMITES_LETRAS } from './letras.js';
+
+const ESPERA_MS = 200;
+const MAX_CACHE = 240;
+// na coleção 'projetos'; o começo "__" esconde da lista da Oficina, e é diferente do dos chaveiros
+const PREFIXO = '__balcao-plano:';
+const pausa = () => new Promise((ok) => setTimeout(ok, 0));
+
+/** Cria um elemento: el('p', { class: 'dica' }, 'texto', filho…). */
+function el(nome, atributos = {}, ...filhos) {
+  const e = document.createElement(nome);
+  for (const [k, v] of Object.entries(atributos)) if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+  e.append(...filhos.filter((f) => f != null));
+  return e;
+}
+
+/**
+ * produto: a ficha do produto. caixa: onde o formulário entra.
+ * mostrar(resultado) e erro(produto, texto): o app mostra. progresso(texto): lote demorado.
+ * resultado = { produto, malha, medidas, avisos, arquivo, placas?, quantos?, receita }
+ */
+export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
+  const campos = camposDe(produto).filter((c) => c.k);
+  const chaveUltima = `balcao-plano-${produto.id}`; // em 'preferencias'
+  const estado = {
+    receita: null, modo: 'um', lista: produto.lote ? produto.lote.exemplo : '',
+    resultado: null, pedido: 0, calculando: false, ativa: false, guardados: [],
+  };
+  (window.__planos ||= {})[produto.id] = estado; // para os testes no navegador
+  const cache = new Map(); // peças do lote já prontas
+  let form = null;
+  let linhasDePalavras = ''; // o que está montado nas linhas "por palavra"
+
+  const secao = (g) => form.querySelector(`[data-grupo="${g.id}"]`);
+  const caixaDo = (c) => form.querySelector(`[data-de="${c.k || c.acao}"]`);
+  const lote = () => !!produto.lote && estado.modo === 'lote' && (!produto.lote.mostrar || produto.lote.mostrar(estado.receita));
+  const textoDe = (r, k) => (produto.textoDe ? produto.textoDe(r, k) : r[k]);
+
+  // --- montar o formulário -------------------------------------------------------
+
+  function campo(c) {
+    const id = `${produto.id}-${c.k}`;
+    const nota = c.nota ? el('small', {}, ` (${c.nota})`) : null;
+    let e;
+    if (c.tipo === 'texto') {
+      e = el('div', { class: 'linha-texto' }, el('label', { class: 'rotulo-linha2', for: id }, c.rotulo, nota),
+        el('input', { type: 'text', id, name: c.k, class: `campo-nome${c.k === 'texto' ? '' : ' campo-linha2'}`, maxlength: c.max || MAX_LETRAS, enterkeyhint: 'done', spellcheck: 'false', placeholder: c.exemplo }));
+    } else if (c.tipo === 'numero') {
+      e = el('label', { class: 'campo-mm' }, el('span', {}, c.rotulo, nota),
+        el('input', { type: 'number', name: c.k, min: c.min, max: c.max, step: c.passo, inputmode: 'decimal' }), el('span', { class: 'un' }, c.un));
+    } else if (c.tipo === 'opcao') {
+      e = el('div', { class: `segmentos${c.colunas ? ' em-colunas' : ''}`, role: 'radiogroup', 'aria-label': c.rotulo },
+        ...c.opcoes.map(([v, rotulo]) => el('label', { class: 'segmento' }, el('input', { type: 'radio', name: c.k, value: v }), el('span', {}, typeof rotulo === 'string' ? rotulo : ''))));
+    } else if (c.tipo === 'marcar') {
+      e = el('label', { class: 'caixa-marcar' }, el('input', { type: 'checkbox', name: c.k }), el('span', { class: 'marca', 'aria-hidden': 'true' }), el('span', {}, c.rotulo, nota));
+    } else if (c.tipo === 'filamento') {
+      const slots = el('div', { class: 'slots', role: 'radiogroup', 'aria-label': `Filamento: ${c.rotulo}` });
+      montarSlots(slots, c.k);
+      e = el('div', { class: 'linha-cor' }, el('span', {}, c.rotulo), slots);
+    } else if (c.tipo === 'enfeite') {
+      e = el('div', { class: 'formas', role: 'radiogroup', 'aria-label': c.rotulo, 'data-campo': c.k, 'data-nenhum': 'sim' });
+      montarFormas(e);
+    } else if (c.tipo === 'botao') {
+      e = el('button', { type: 'button', class: 'botao', 'data-plano': c.acao }, el('span', {}, c.rotulo));
+    }
+    return el('div', { class: 'campo-plano', 'data-de': c.k || c.acao }, e, c.dica ? el('p', { class: 'dica' }, c.dica) : null);
+  }
+
+  function grupo(g) {
+    const fontes = el('div', { class: 'fontes', role: 'radiogroup', 'aria-label': `${g.rotulo}: fonte` });
+    montarFontes(fontes, `${g.id}-fonte`);
+    const numero = (k, rotulo) => el('label', { class: 'campo-mm', 'data-espaco': k }, el('span', {}, rotulo, el('small', {}, ' (0 = normal)')),
+      el('input', { type: 'number', name: `${g.id}-${k}`, min: LIMITES_LETRAS[k][0], max: LIMITES_LETRAS[k][1], step: 1, inputmode: 'numeric' }), el('span', { class: 'un' }, '%'));
+    return el('section', { 'data-grupo': g.id }, el('h2', {}, g.rotulo), fontes,
+      numero('letras', 'Espaço entre as letras'), numero('palavras', 'Espaço entre as palavras'),
+      el('label', { class: 'caixa-marcar' }, el('input', { type: 'checkbox', name: `${g.id}-porPalavra` }), el('span', { class: 'marca', 'aria-hidden': 'true' }), el('span', {}, 'Ajustar por palavra')),
+      el('div', { class: 'por-palavra', hidden: true }, el('div', { class: 'palavras' }), el('p', { class: 'dica' }),
+        el('button', { type: 'button', class: 'botao discreto', 'data-geral': g.id }, 'Voltar ao geral')));
+  }
+
+  function partesDoLote() {
+    return [
+      el('div', { class: 'segmentos escolha-lote', role: 'radiogroup', 'aria-label': 'Quantos' },
+        ...[['um', 'Um nome'], ['lote', 'Lista de nomes']].map(([v, t]) => el('label', { class: 'segmento' }, el('input', { type: 'radio', name: 'quantos', value: v }), el('span', {}, t)))),
+      el('div', { class: 'linha-lista', hidden: true },
+        el('textarea', { name: 'lista', class: 'campo-palavras', rows: 7, spellcheck: 'false', autocapitalize: 'words', 'aria-label': 'Lista de nomes, um por linha' }),
+        el('p', { class: 'dica', 'data-conta': true }), el('p', { class: 'dica' }, produto.lote.dica)),
+    ];
+  }
+
+  function montar() {
+    form = el('form', { id: `form-${produto.id}`, autocomplete: 'off', novalidate: true });
+    for (const s of produto.secoes) {
+      const filhos = s.campos.map(campo);
+      if (s.id === 'texto' && produto.lote) filhos.unshift(...partesDoLote());
+      const e = s.fechada
+        ? el('details', { class: 'finos' }, el('summary', {}, s.titulo), ...filhos, el('button', { type: 'button', class: 'botao discreto', 'data-plano': 'padrao' }, 'Voltar ao padrão'))
+        : el('section', {}, el('h2', {}, s.titulo), ...filhos);
+      form.append(e);
+      s.elemento = e;
+      if (s.id === 'texto') form.append(...produto.grupos.map(grupo));
+    }
+    form.append(el('ul', { class: 'avisos-chaveiro', id: `avisos-${produto.id}`, hidden: true }),
+      el('section', { class: 'guardados' }, el('h2', {}, 'Guardados'), el('button', { type: 'button', class: 'botao', 'data-plano': 'guardar' }, el('span', {}, 'Guardar este')),
+        el('ul', { class: 'lista-guardados' }), el('p', { class: 'dica', 'data-sem-guardados': true }, 'Guarde os pedidos que se repetem: depois é só tocar no nome para abrir igual.')));
+    caixa.append(form);
+    desenharIcones();
+    form.addEventListener('input', mudou);
+    form.addEventListener('change', mudou);
+    form.addEventListener('submit', (e) => { e.preventDefault(); pedirPrevia(true); });
+    form.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.type === 'text') e.target.blur(); });
+    form.addEventListener('click', clicou);
+  }
+
+  // --- campos <-> receita ----------------------------------------------------------
+
+  const marcado = (nome) => { const e = form.querySelector(`input[name="${nome}"]:checked`); return e ? e.value : undefined; };
+  const marcar = (nome, valor) => { const e = form.querySelector(`input[name="${nome}"][value="${valor}"]`); if (e) e.checked = true; };
+
+  function preencher() {
+    const r = estado.receita;
+    for (const c of campos) {
+      if (c.tipo === 'texto' || c.tipo === 'numero') form.elements[c.k].value = String(r[c.k]);
+      else if (c.tipo === 'marcar') form.elements[c.k].checked = r[c.k];
+      else marcar(c.k, r[c.k]);
+    }
+    for (const g of produto.grupos) {
+      const x = r.grupos[g.id];
+      marcar(`${g.id}-fonte`, x.fonte);
+      form.elements[`${g.id}-letras`].value = String(x.letras);
+      form.elements[`${g.id}-palavras`].value = String(x.palavras);
+      form.elements[`${g.id}-porPalavra`].checked = x.porPalavra;
+    }
+    if (produto.lote) {
+      marcar('quantos', estado.modo);
+      form.elements.lista.value = estado.lista;
+    }
+    linhasDePalavras = '';
+    atualizar();
+  }
+
+  function lerCampos() {
+    const antes = estado.receita;
+    const r = { ...antes, grupos: {} };
+    for (const c of campos) {
+      if (c.tipo === 'marcar') r[c.k] = form.elements[c.k].checked;
+      else if (c.tipo === 'texto') r[c.k] = form.elements[c.k].value;
+      else if (c.tipo === 'numero') { if (form.elements[c.k].value !== '') r[c.k] = form.elements[c.k].value; } // vazio = o de antes
+      else r[c.k] = marcado(c.k) ?? r[c.k];
+    }
+    for (const g of produto.grupos) {
+      const x = antes.grupos[g.id];
+      const itens = { ...x.itens };
+      secao(g).querySelectorAll('[data-palavra]').forEach((l) => {
+        itens[l.dataset.palavra] = { fonte: l.querySelector('select').value, letras: l.querySelector('input').value };
+      });
+      const n = (k) => (form.elements[`${g.id}-${k}`].value === '' ? x[k] : form.elements[`${g.id}-${k}`].value);
+      r.grupos[g.id] = { fonte: marcado(`${g.id}-fonte`) || x.fonte, letras: n('letras'), palavras: n('palavras'), porPalavra: form.elements[`${g.id}-porPalavra`].checked, itens };
+    }
+    if (produto.lote) {
+      estado.modo = marcado('quantos') === 'lote' ? 'lote' : 'um';
+      estado.lista = form.elements.lista.value;
+    }
+    estado.receita = normalizarReceita(produto, r);
+    if (produto.aoMudar) {
+      const outra = produto.aoMudar(estado.receita, antes);
+      if (outra !== estado.receita) { estado.receita = outra; preencher(); }
+    }
+  }
+
+  /** As palavras de cada campo do grupo: no lote, as posições que existem na lista. */
+  function palavrasDoGrupo(g) {
+    const r = estado.receita, saida = [];
+    const itens = lote() ? listaDoLote(estado.lista, produto.lote.campos).itens : null;
+    for (const k of g.textos) {
+      const textos = itens ? itens.map((i) => palavrasDe(i.valores[k] ?? textoDe(r, k))) : [palavrasDe(textoDe(r, k))];
+      const n = Math.max(0, ...textos.map((t) => t.length));
+      const nomeDoCampo = (campos.find((c) => c.k === k) || {}).rotulo;
+      for (let i = 0; i < n; i++) {
+        const exemplo = (textos.find((t) => t[i]) || [])[i];
+        saida.push({ chave: `${k}:${i}`, rotulo: itens ? `${i + 1}ª palavra${g.textos.length > 1 ? ` · ${nomeDoCampo}` : ''}` : exemplo, exemplo });
+      }
+    }
+    return saida;
+  }
+
+  function atualizarPalavras(g) {
+    const x = estado.receita.grupos[g.id], area = secao(g).querySelector('.por-palavra');
+    area.hidden = !x.porPalavra;
+    if (!x.porPalavra) return '';
+    const palavras = palavrasDoGrupo(g), semEspaco = !!(g.semEspaco && g.semEspaco(estado.receita));
+    area.querySelector('.dica').textContent = lote() ? 'Vale para a palavra na mesma posição em todos os nomes. Vazio segue o geral.' : 'O que ficar em branco segue o geral.';
+    const assinatura = JSON.stringify([palavras, semEspaco]);
+    const lista = area.querySelector('.palavras');
+    if (lista.dataset.assinatura !== assinatura || linhasDePalavras === '') {
+      lista.dataset.assinatura = assinatura;
+      lista.replaceChildren(...palavras.map(({ chave, rotulo }) => {
+        const i = x.itens[chave] || {};
+        const escolha = el('select', { 'aria-label': `Fonte de ${rotulo}` }, el('option', { value: '' }, 'Fonte geral'),
+          ...FONTES.map((f) => el('option', { value: f.id }, f.nome)));
+        escolha.value = i.fonte || '';
+        const espaco = el('input', { type: 'number', min: LIMITES_LETRAS.letras[0], max: LIMITES_LETRAS.letras[1], step: 1, inputmode: 'numeric', placeholder: 'geral', 'aria-label': `Espaço entre as letras de ${rotulo}, em %`, hidden: semEspaco });
+        espaco.value = i.letras ?? '';
+        return el('div', { class: 'palavra', 'data-palavra': chave }, el('span', { class: 'nome-palavra' }, rotulo), escolha, espaco, el('span', { class: 'un', hidden: semEspaco }, '%'));
+      }));
+    }
+    lista.querySelectorAll('[data-palavra]').forEach((l) => {
+      const f = fichaDaFonte(l.querySelector('select').value || x.fonte);
+      l.querySelector('.nome-palavra').style.fontFamily = `${familiaCss(f)}, system-ui, sans-serif`;
+    });
+    return assinatura;
+  }
+
+  /** Mostra só o que vale para as escolhas feitas. */
+  function atualizar() {
+    const r = estado.receita, emLote = lote();
+    for (const s of produto.secoes) {
+      s.elemento.hidden = !!s.mostrar && !s.mostrar(r);
+      for (const c of s.campos) {
+        const e = caixaDo(c);
+        e.hidden = (!!c.mostrar && !c.mostrar(r)) || (emLote && c.k === 'texto');
+        if (c.tipo !== 'opcao') continue;
+        const vale = c.efetiva ? c.efetiva(r) : r[c.k];
+        e.querySelectorAll('.segmento').forEach((l, i) => {
+          const [v, rotulo, pode] = c.opcoes[i];
+          l.hidden = !!pode && !pode(r);
+          l.classList.toggle('ativa', v === vale);
+          if (typeof rotulo === 'function') l.querySelector('span').textContent = rotulo(r);
+        });
+      }
+    }
+    if (produto.lote) {
+      form.querySelector('.linha-lista').hidden = !emLote;
+      const { itens, cortados } = listaDoLote(estado.lista, produto.lote.campos);
+      form.querySelector('[data-conta]').textContent = `${itens.length} ${itens.length === 1 ? 'nome' : 'nomes'}${cortados ? ` (passou de ${MAX_NOMES}: ${cortados} ficaram de fora)` : ''}`;
+    }
+    const montadas = produto.grupos.map((g) => {
+      secao(g).hidden = !!g.mostrar && !g.mostrar(r);
+      secao(g).querySelector('[data-espaco="letras"]').hidden = !!(g.semEspaco && g.semEspaco(r));
+      const primeira = palavrasDoGrupo(g)[0];
+      secao(g).querySelectorAll('.fonte').forEach((l) => {
+        l.querySelector('.amostra').textContent = (primeira && primeira.exemplo) || fichaDaFonte(l.querySelector('input').value).nome;
+      });
+      return atualizarPalavras(g);
+    });
+    linhasDePalavras = montadas.join('|') || '-';
+  }
+
+  function mudou(e) {
+    lerCampos();
+    // ligou "Ajustar por palavra" (ou mudou o texto): as linhas acompanham
+    atualizar(e);
+    pedirPrevia();
+  }
+
+  function trocarReceita(r) {
+    estado.receita = normalizarReceita(produto, r);
+    preencher();
+    return pedirPrevia(true);
+  }
+
+  function clicou(e) {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const r = estado.receita;
+    if (b.dataset.geral) {
+      trocarReceita({ ...r, grupos: { ...r.grupos, [b.dataset.geral]: { ...r.grupos[b.dataset.geral], porPalavra: false, itens: {} } } });
+    } else if (b.dataset.plano === 'padrao') {
+      const textos = Object.fromEntries(campos.filter((c) => c.tipo === 'texto').map((c) => [c.k, r[c.k]]));
+      trocarReceita(textos);
+    } else if (b.dataset.plano === 'guardar') guardar().catch((x) => avisar(`Não consegui guardar: ${x.message}`, 'erro', 0));
+    else if (b.dataset.plano) trocarReceita(produto.acoes[b.dataset.plano](r));
+    else if (b.dataset.chave) abrirGuardado(b.dataset.chave);
+    else if (b.dataset.apagar) apagarGuardado(b.dataset.apagar);
+  }
+
+  // --- prévia ----------------------------------------------------------------------
+
+  let espera = 0;
+  function pedirPrevia(imediato = false) {
+    clearTimeout(espera);
+    estado.calculando = true; // até a prévia do último pedido sair (os testes esperam por isso)
+    if (imediato) return refazer();
+    espera = setTimeout(refazer, ESPERA_MS);
+    return null;
+  }
+
+  async function refazer() {
+    const pedido = ++estado.pedido;
+    const velho = () => pedido !== estado.pedido || !estado.ativa;
+    try {
+      await pausa();
+      if (velho()) return;
+      const receita = estado.receita;
+      armazenamento.gravar('preferencias', chaveUltima, { receita, modo: estado.modo, lista: estado.lista }).catch(() => {});
+      const ids = [...new Set(produto.grupos.flatMap((g) => fontesDoGrupo(receita.grupos[g.id])))];
+      let fontes;
+      try {
+        fontes = new Map(await Promise.all(ids.map(async (id) => [id, await carregarFonte(id)])));
+      } catch (e) {
+        if (!velho()) falhou(`${e.message} Confira a internet e tente de novo.`);
+        return;
+      }
+      if (velho()) return;
+      const res = lote() ? await gerarLote(receita, fontes, velho) : gerarUma(receita, fontes);
+      if (!res || velho()) return;
+      estado.resultado = { produto, receita, ...res };
+      mostrar(estado.resultado);
+    } catch (e) {
+      if (!(e instanceof ErroPlano)) console.error(e);
+      if (!velho()) falhou(e instanceof ErroPlano ? e.message : `Não consegui montar a peça: ${e.message}`);
+    } finally {
+      if (pedido === estado.pedido) estado.calculando = false;
+    }
+  }
+
+  function falhou(texto) {
+    estado.resultado = null;
+    erro(produto, texto);
+  }
+
+  function gerarUma(receita, fontes) {
+    const r = produto.gerar(receita, fontes);
+    return { ...r, arquivo: (produto.nomeDoArquivo && produto.nomeDoArquivo(receita)) || `${produto.arquivo}_${produto.rotulo(receita)}` };
+  }
+
+  async function gerarLote(receita, fontes, velho) {
+    const { itens, cortados, longos } = listaDoLote(estado.lista, produto.lote.campos);
+    if (!itens.length) throw new ErroPlano('Cole a lista de nomes, um por linha.');
+    const prontos = [];
+    let t = performance.now();
+    for (const [i, item] of itens.entries()) {
+      const propria = { ...receita, ...item.valores };
+      const chave = JSON.stringify(propria);
+      let r = cache.get(chave);
+      if (!r) {
+        if (performance.now() - t > 60) { // deixa a tela respirar (e um pedido mais novo passar na frente)
+          progresso(`Gerando ${i + 1} de ${itens.length}…`);
+          await pausa();
+          if (velho()) return null;
+          t = performance.now();
+        }
+        try {
+          const { malha, medidas, avisos } = produto.gerar(propria, fontes);
+          r = { malha, medidas, avisos };
+        } catch (e) {
+          if (!(e instanceof ErroPlano)) console.error(e);
+          r = { erro: e.message };
+        }
+        if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
+        cache.set(chave, r);
+      }
+      prontos.push({ nome: item.nome, r });
+    }
+    const bons = prontos.filter((x) => !x.r.erro);
+    if (!bons.length) throw new ErroPlano(prontos[0].r.erro);
+    const { malha, placas, grandes } = montarMesa(bons.map((x) => ({ malha: x.r.malha })));
+    const avisos = avisosPorNome(prontos);
+    if (grandes.length) avisos.push('Alguma peça ficou maior que a mesa da A1 (256 mm): diminua o tamanho.');
+    if (cortados) avisos.push(`A lista passou de ${MAX_NOMES} nomes: ${cortados} ficaram de fora. Faça outro lote com o resto.`);
+    if (longos.length) avisos.push(`Textos com mais de ${MAX_LETRAS} letras foram cortados: ${longos.slice(0, 3).join(', ')}${longos.length > 3 ? '…' : ''}.`);
+    return { malha, placas, avisos, quantos: bons.length, medidas: bons[0].r.medidas, arquivo: `${produto.arquivo}_lote_${bons.length}_nomes` };
+  }
+
+  // --- guardados ---------------------------------------------------------------------
+
+  const nomeDoGuardado = (g) => {
+    if (!g.lista) return produto.rotulo(g.receita);
+    const { itens } = listaDoLote(g.lista, produto.lote.campos);
+    return `Lista: ${itens.slice(0, 3).map((i) => i.nome).join(', ')}${itens.length > 3 ? ` e mais ${itens.length - 3}` : ''}`;
+  };
+
+  async function carregarGuardados() {
+    const comeco = `${PREFIXO}${produto.id}:`;
+    const chaves = (await armazenamento.listar('projetos')).filter((k) => typeof k === 'string' && k.startsWith(comeco));
+    const lista = [];
+    for (const chave of chaves) {
+      const g = await armazenamento.ler('projetos', chave, null);
+      if (g && g.receita) lista.push({ ...g, chave, receita: normalizarReceita(produto, g.receita) });
+    }
+    estado.guardados = lista.sort((a, b) => (b.alterado || 0) - (a.alterado || 0));
+    form.querySelector('.lista-guardados').replaceChildren(...estado.guardados.map((g) => {
+      const nome = nomeDoGuardado(g);
+      const detalhe = produto.grupos.map((x) => fichaDaFonte(g.receita.grupos[x.id].fonte).nome).join(' + ');
+      return el('li', {}, el('button', { type: 'button', class: 'abrir-guardado', 'data-chave': g.chave }, el('strong', {}, nome), el('small', {}, detalhe)),
+        el('button', { type: 'button', class: 'botao-icone apagar-guardado', 'data-apagar': g.chave, title: `Apagar "${nome}"`, 'aria-label': `Apagar ${nome}` }, '×'));
+    }));
+    form.querySelector('[data-sem-guardados]').hidden = lista.length > 0;
+  }
+
+  async function guardar() {
+    lerCampos();
+    const lista = lote() ? estado.lista.trim() : '';
+    const g = { tipo: 'balcao-plano', produto: produto.id, receita: estado.receita, lista, alterado: Date.now() };
+    const nome = nomeDoGuardado(g);
+    if (!nome.trim() || (lote() && !lista)) { avisar('Digite o nome antes de guardar.', 'erro'); return; }
+    // o mesmo nome escrito de novo atualiza o guardado; listas diferentes ficam separadas
+    const chave = `${PREFIXO}${produto.id}:${(lista ? `lista:${lista.replace(/\s+/g, ' ').slice(0, 200)}` : nome).toLowerCase()}`;
+    const existia = estado.guardados.some((x) => x.chave === chave);
+    await armazenamento.gravar('projetos', chave, { ...g, nome });
+    await carregarGuardados();
+    avisar(existia ? `"${nome}" atualizado nos guardados.` : `"${nome}" guardado.`, 'ok');
+  }
+
+  async function abrirGuardado(chave) {
+    const g = estado.guardados.find((x) => x.chave === chave);
+    if (!g) return;
+    estado.modo = g.lista ? 'lote' : 'um';
+    if (g.lista) estado.lista = g.lista;
+    await trocarReceita(g.receita);
+    avisar(`"${nomeDoGuardado(g)}" aberto.`, 'ok', 2500);
+  }
+
+  async function apagarGuardado(chave) {
+    await armazenamento.apagar('projetos', chave);
+    await carregarGuardados();
+    avisar('Apagado dos guardados.', 'ok', 2500);
+  }
+
+  // --- vida da tela --------------------------------------------------------------------
+
+  let inicio = null;
+  async function iniciar() {
+    // a folga do encaixe começa na do filamento padrão (a que saiu da placa de teste)
+    const folga = campos.find((c) => c.k === 'folga');
+    if (folga) folga.padrao = await lerPerfis().then((d) => perfilPadrao(d).folga).catch(() => folga.padrao);
+    const g = await armazenamento.ler('preferencias', chaveUltima, null).catch(() => null);
+    estado.receita = normalizarReceita(produto, g && g.receita);
+    if (g && typeof g.lista === 'string' && produto.lote) { estado.modo = g.modo === 'lote' ? 'lote' : 'um'; estado.lista = g.lista; }
+    montar();
+    preencher();
+    carregarGuardados().catch((e) => console.warn('Guardados não lidos:', e));
+  }
+
+  return {
+    estado,
+    async ativar() {
+      estado.ativa = true;
+      estado.calculando = true;
+      await (inicio ||= iniciar());
+      form.hidden = !estado.ativa;
+      if (estado.ativa) await pedirPrevia(true);
+    },
+    desativar() { estado.ativa = false; if (form) form.hidden = true; },
+    pedirPrevia,
+    prontaParaExportar: () => !!estado.resultado,
+  };
+}

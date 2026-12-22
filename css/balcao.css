@@ -362,3 +362,25 @@ button:disabled { opacity: .45; cursor: default; }
 .campo-mm small { color: var(--texto-3); font-size: 12px; }
 @media (max-width: 899px) { .formas { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 479px) { .formas { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ---------- produtos planos: tag, lápis, letreiro, topo (bloco A) ---------- */
+.seletor-produto, .em-colunas { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.em-colunas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.em-colunas .segmento { overflow-wrap: anywhere; }
+/* a opção que está valendo quando a escolhida não serve para o nome (uma palavra só) */
+.segmento.ativa { background: var(--campo); color: var(--destaque); font-weight: 650; box-shadow: 0 1px 2px var(--sombra), 0 0 0 1px var(--borda); }
+#planos [hidden] { display: none; }
+#planos .linha-texto { margin-top: 12px; }
+#planos .campo-plano > .segmentos, #planos .campo-plano > .botao { margin-top: 8px; }
+#planos .campo-plano > .botao { width: 100%; justify-content: center; }
+#planos .linha-lista { margin-top: 8px; }
+.palavra { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 64px 14px; align-items: center; gap: 8px; margin-top: 8px; }
+.nome-palavra { font-size: 18px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texto); }
+.palavra select, .palavra input {
+  width: 100%; min-width: 0; min-height: var(--toque); padding: 0 8px;
+  border-radius: var(--raio); border: 1px solid var(--borda);
+  background: var(--campo); color: var(--texto); font: inherit;
+}
+.palavra input { text-align: right; }
+.palavra .un { color: var(--texto-3); font-size: 14px; }
+.por-palavra .botao { margin-top: 8px; }

@@ -1,0 +1,265 @@
+# Plano de Produtos L.Y.K.E 3D
+
+22/12/2026 · plano novo, **separado** do `docs/PLANO.md` (que continua igual e não depende deste).
+
+> **Regra deste plano (pedido do Yuri em 22/12/2026):** ao acabar cada trabalho, registrar aqui o que foi feito e quais as próximas fases sugeridas. Sempre.
+
+De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do Instagram: 137 produtos, 21 ferramentas e 509 posts fora do escopo).
+
+**A ideia em uma frase:** em vez de usar um site para cada produto, o próprio app gera a peça com o nome do cliente e exporta o 3MF.
+
+## Registro: o que foi feito
+
+| Quando | O que | Onde |
+| --- | --- | --- |
+| 22/12/2026 | **A1.** Base comum (fonte e espaço, geral e por palavra) e tag de mochila | Balcão v0.0.10 |
+| 22/12/2026 | **A2.** Nome no lápis e teste de furo | Balcão v0.0.11 |
+| 22/12/2026 | **A3.** Letra grande + nome, para parede ou mesa | Balcão v0.0.12 |
+| 22/12/2026 | **A4.** Topo de bolo | Balcão v0.0.13 (PR #40) |
+
+**Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
+
+## Próximas fases sugeridas
+
+1. **Imprimir as amostras do bloco A:** primeiro o teste de furo do lápis, depois uma tag, um letreiro e um topo de 15 cm. Corrigir as medidas que a impressão mostrar.
+2. **Bloco B, frases e placas (F5):** é a mais barata agora, porque a base comum já faz fonte, espaço, guardados e exportação.
+3. **Bloco C, pequenos com nome (F6 e F7):** letras com argola, marcador de taça e porta-copos.
+4. **Bloco D, clicker com nome (M3):** o mais repetido nos posts, mas só depois de comprar e medir os switches.
+
+A tabela completa está em "Ordem sugerida". Nada começa sem o Yuri pedir.
+
+## Resumo
+
+| Grupo | Quantas ideias |
+| --- | --- |
+| 🟢 Fáceis (gastam poucos tokens) | 8 |
+| 🟡 Médias | 12 |
+| 🔴 Pesadas | 6 |
+| ⏸ Em espera (regra do Inmetro) | 1 |
+
+Ficaram de fora: o que o app já faz, o que já está no plano atual e os arquivos prontos de outras pessoas (lista no fim).
+
+**Por onde começar:** bloco A (tag de mochila, nome no lápis, letra grande + nome e topo de bolo), escolhido pelo Yuri em 22/12/2026. São quatro ideias fáceis. O plano detalhado está em "Bloco A", mais abaixo.
+
+## Como separei fácil, média e pesada
+
+A medida é o quanto dá para aproveitar do que já funciona no Balcão, comparando com o que já foi feito nele:
+
+| Categoria | O que significa | Tamanho parecido com |
+| --- | --- | --- |
+| 🟢 Fácil | Peça plana com texto. Usa fontes, contorno, furos, cores, lote e exportação que já existem | 4.3c (segunda linha e formatos): cerca de 190 linhas novas |
+| 🟡 Média | Precisa de uma forma nova, de encaixe ou de ler imagem | 4.3b (enfeites e pingentes): cerca de 800 linhas |
+| 🔴 Pesada | Precisa de cálculo novo e de várias impressões de teste | Árvore de palavras: mais de 1.500 linhas, com idas e vindas |
+
+É uma estimativa: o gasto real aparece quando o primeiro bloco for feito.
+
+## 🟢 Fáceis
+
+| Código | Produto | O que o cliente escolhe | O que já existe | O que falta |
+| --- | --- | --- | --- | --- |
+| F1 | **Tag de mochila** | Nome, turma ou telefone, cor, enfeite | Chaveiro com base retangular, segunda linha e lote | Formato de tag, terceira linha, rebaixo opcional para adesivo NFC atrás |
+| F2 | **Nome no lápis** | Nome, cor, enfeite | Nome com contorno e lote | Furo do tamanho do lápis, com folga |
+| F3 | **Topo de bolo** | Nome, idade, enfeite, 15 ou 20 cm | Texto, segunda linha, enfeites | Palitos (1 a 3) e garantia de que tudo sai numa peça só |
+| F4 | **Letreiro letra grande + nome** | Inicial grande atrás, nome na frente | Texto em camadas e cores | Sobrepor letra e nome; furo de parede ou pé |
+| F5 | **Letreiro de frase** | 2 ou 3 linhas, tema de fé ou de casa | Texto, contorno, "engrossar traços finos" | Várias linhas em tamanhos diferentes; furo de parede ou pé |
+| F6 | **Letras com argola** (maxichaveiro, pulseira) | As letras do nome, cores | Letras, argola, arrumação na placa | Uma peça por letra, com argola dos dois lados |
+| F7 | **Marcador de taça e porta-copos** | Nome de cada convidado | Formatos, nome e lote | Fenda da taça; disco com borda |
+| F8 | **Enfeite de Natal com nome** | Nome, ano, forma | Pingentes e nome | Juntar os dois; formas de Natal |
+
+**Cuidados**
+
+- **F1:** em tag de criança, sugerir primeiro nome e telefone do responsável, sem nome completo.
+- **F3:** o palito impresso não deve tocar no bolo sem proteção; avisar o cliente (alumínio ou canudo).
+
+## 🟡 Médias
+
+| Código | Produto | O que falta | Observação |
+| --- | --- | --- | --- |
+| M1 | **Placa de profissão** | Desenhar os ícones (um conjunto pequeno para começar) | Continuação natural do F5 |
+| M2 | **Letras e números balão** | Fazer a letra "inflada", arredondada em cima | Bom para festa, junto com o topo de bolo |
+| M3 | **Clicker com nome** | Encaixe do switch, tecla com letra, base de 1 a 7 teclas | O produto mais repetido: aparece em mais de 30 posts salvos. Precisa comprar switches e medir |
+| M4 | **Porta-botton** (chaveiro, giratório, enfeite de Natal com foto) | Encaixe para botton de 32 a 44 mm; versão que gira | A foto vai no botton, então o app não mexe com imagem |
+| M5 | **Carimbo de relevo para embalagem** | Par macho e fêmea com folga para o papel | Começa só com texto. Logo entra depois que o app souber ler logo (plano atual, 4.2) |
+| M6 | **Chaveiro de foto em 2 cores** | Transformar foto em desenho de duas cores | Mesma leitura de imagem do logo: fazer depois do 4.2 |
+| M7 | **Porta-retrato com nome** | Moldura com rebaixo para foto e pé | Aparece muito nos posts (TV retrô, capelo, primeiro aninho). Começar com um modelo |
+| M8 | **Troféu com nome** | Corpo em pé, base e texto | Bom para igrejas, escolas e campeonatos |
+| M9 | **Chaveiro de cidade do Ceará** | Trazer o contorno do município dos Mapas para o Balcão | Substitui o pacote de 300 cidades de Minas. Fácil de vender em feira e loja |
+| M10 | **Placa com dois nomes** (muda conforme o lado) | Cruzar as letras dos dois nomes | Risco: algumas letras podem exigir suporte. Testar antes de prometer |
+| M11 | **Árvore de Natal com nomes da família** | Empilhar os nomes em forma de árvore, tudo ligado | Só faz sentido para o Natal de 2027 |
+| M12 | **Caixa dobrável para embalagem** | Dobra fina que não quebra | Depende de teste com o PLA da Multifila |
+
+## 🔴 Pesadas
+
+| Código | Produto | Por que é pesada |
+| --- | --- | --- |
+| P1 | **Quadro de foto em camadas de cor** (tipo HueForge) | Precisa medir quanta luz passa em cada filamento e simular as camadas |
+| P2 | **Organizador sob medida por foto na folha A4** | Achar a ferramenta na foto, corrigir a perspectiva e a escala |
+| P3 | **Luminária com medidas ajustáveis** | Formas novas, textura vazada, soquete e calor do LED |
+| P4 | **Caixa com dobradiça** | Dobradiça que já sai montada; muitos testes de folga |
+| P5 | **Caixa-presente labirinto** | Gerar o labirinto em volta do cilindro e o pino que corre nele |
+| P6 | **Chaveiro de engrenagens com nome** | Engrenagens que giram já impressas |
+
+**Atalho para as pesadas:** enquanto não houver pedido de cliente, usar um site pronto. O MakerLab Chroma Canvas faz a P1, o Tooltrace faz a P2 e o STLBuddy faz a P4 e a P5. Conferir a licença de venda antes.
+
+## ⏸ Em espera: kit escolar (régua, esquadro, transferidor, estojo)
+
+O Inmetro exige certificação e registro para uma lista de artigos escolares, e **régua, esquadro, transferidor, estojo e ponteira de borracha estão nela** ([lista do Inmetro](https://www.gov.br/inmetro/pt-br/acesso-a-informacao/perguntas-frequentes/avaliacao-da-conformidade/artigos-escolares/quais-os-produtos-abrangidos-pela-atual-medida-regulatoria-para-artigos-escolares)). Por isso esses itens não entram agora, mesmo com muitos posts vendendo.
+
+A tag de mochila e o nome no lápis não aparecem entre os itens que encontrei citados, mas **vale confirmar com o Inmetro ou o Sebrae antes de anunciar**. O mesmo cuidado vale para o que for vendido como brinquedo infantil, como o clicker.
+
+## Ordem sugerida
+
+Cada bloco é uma sessão, com um PR. Nada começa sem o Yuri pedir.
+
+| Bloco | O que entra | Categoria | Quando |
+| --- | --- | --- | --- |
+| **A. Volta às aulas, letreiro e festa** | Base comum dos produtos planos, F1, F2, F4, F3 | 🟢 | Código feito em 22/12/2026; falta imprimir |
+| **B. Frases e placas** | F5 e, se der tempo, M1 | 🟢 / 🟡 | Logo depois |
+| **C. Pequenos com nome** | F6, F7, F8 | 🟢 | F8 pode esperar até setembro |
+| **D. Clicker com nome** | M3 | 🟡 | Quando os switches chegarem |
+| **E. Festa e foto** | M2, M4, M7 | 🟡 | M4 e M7 antes do Dia das Mães (09/05/2027) |
+| **F. Empresas e eventos** | M5, M8 | 🟡 | Quando houver um cliente interessado |
+| **G. Ceará** | M9 | 🟡 | Antes das férias de julho |
+| **H. Natal 2027** | M11 | 🟡 | Setembro ou outubro |
+| **Depois** | M6, M10, M12 e as pesadas | 🟡 / 🔴 | Uma por vez, com pedido de cliente |
+
+**Como gastar menos tokens:** no bloco A, fazer primeiro uma base comum para produto plano (campos, prévia, lote, exportar). Assim cada produto fácil seguinte vira quase só uma lista de medidas, em vez de uma tela nova.
+
+**Onde fica:** dentro do **Balcão**, com um botão para cada produto. Um app separado repetiria tela, lote e exportação.
+
+**Um bloco está pronto quando:** cada produto sai em 3MF, abre no Bambu Studio sem aviso, imprime sem suporte, funciona no PC de 4 GB e no S23 Ultra, e uma amostra foi impressa e pesada.
+
+## Bloco A: plano detalhado *(código feito em 22/12/2026; falta conferir e imprimir)*
+
+Quatro produtos novos no Balcão, um por etapa. Cada etapa tem versão, testes e commit próprios; um PR só no fim.
+
+![Estudo das peças do bloco A](imagens/bloco-a-estudo.png)
+
+*Desenho de estudo feito com as fontes do app. Medidas, cores e proporções mudam na tela.*
+
+**Vale para os quatro:** impressão deitada e sem suporte, prévia 3D, avisos (letra fina, peça solta, não cabe na mesa), gramas por cor, guardar e reabrir, exportar 3MF e abrir na Oficina. O chaveiro de hoje não muda.
+
+**Fontes e espaçamento, nos quatro** *(pedido do Yuri em 22/12/2026)*:
+
+| Ajuste | Geral (a peça toda) | Por palavra |
+| --- | --- | --- |
+| **Fonte** | Uma das 12 fontes para tudo | Cada palavra com a sua: "Maria" redonda e "Flor" cursiva |
+| **Espaço entre letras** | Aproxima ou afasta todas as letras | Só as letras daquela palavra |
+| **Espaço entre palavras** | Distância entre as palavras da mesma linha | Não se aplica |
+
+- A tela abre no **geral**. O botão **Ajustar por palavra** mostra uma linha para cada palavra, com fonte e espaço. O espaço é em % da altura da letra: o mesmo ajuste serve para a linha grande e para a pequena. A palavra que não for mexida segue o geral, e **Voltar ao geral** desfaz.
+- Vale também para a segunda e a terceira linha da tag e para a idade do topo.
+- No lote, o ajuste vai pela posição: 1ª palavra, 2ª palavra e assim por diante, em todos os nomes.
+- Fonte cursiva com muito espaço desliga as letras: o app avisa. Se o espaço deixar a peça em pedaços, a ligação por trás entra sozinha; o espaço escolhido não muda.
+
+### A1. Base comum e tag de mochila (Balcão v0.0.10) — feita
+
+- **Base comum:** fontes e espaçamento (geral e por palavra), campos, prévia, guardados e exportação que servem para qualquer produto plano. As próximas etapas só acrescentam o desenho de cada peça.
+- **Campos:** nome, segunda linha (turma) e terceira linha (telefone), as duas opcionais. O texto se ajusta sozinho para caber.
+- **Peça:** retângulo de 82 × 38 mm com cantos redondos, 3 mm de base e 1 mm de relevo, borda colorida opcional e rasgo de 4,4 mm para a fita.
+- **Turma inteira:** lista com `Maria; 2º ano B; telefone`, uma criança por linha, até 60, arrumadas nas placas.
+
+### A2. Nome no lápis (Balcão v0.0.11) — feita
+
+- **Peça:** o nome com contorno e um furo na ponta por onde o lápis passa. O nome fica para o lado, como uma bandeirinha.
+- **Furo:** começa em 7,4 mm e é ajustável, porque o lápis varia. Um botão gera um **teste com três furos** (7,2, 7,4 e 7,6 mm) para achar a medida certa.
+- **Turma inteira:** a mesma lista de nomes.
+
+### A3. Letra grande + nome (Balcão v0.0.12) — feita
+
+O Yuri digita o nome uma vez e escolhe a variação:
+
+| Variação | Atrás, grande | Na frente, pequeno |
+| --- | --- | --- |
+| **A** | MARIA | Flor |
+| **B** | FLOR | Maria |
+| **C** | M (só a inicial) | Maria Flor |
+
+- **Botão Trocar:** passa de A para B com um toque.
+- **Dois campos editáveis** ("atrás" e "na frente"), para nomes com três palavras ou qualquer outra combinação. Nome de uma palavra só começa na variação C.
+- **Fonte e espaçamento** separados para a parte de trás e a da frente, e por palavra dentro de cada uma (padrão: redonda atrás, cursiva na frente). Altura da frente, posição para cima, para baixo e para os lados, e maiúsculas ou minúsculas.
+- **Contorno em volta do nome da frente,** numa terceira cor, para dar leitura.
+- **Peça única:** no espaçamento **automático** (o padrão), as letras de trás se aproximam até se unirem. Se o Yuri escolher o espaço à mão, o app respeita e liga as letras por trás. No estudo, FLOR ainda ficou com um vão pequeno entre o F e o L, então o app precisa conferir isso sozinho nos dois casos.
+- **Tamanho:** pela largura total, até 246 mm. Nome comprido fica mais baixo: MARIA com 50 mm de altura já dá 220 mm de largura.
+- **Uso:** parede (atrás liso, para fita dupla face) ou mesa (pé separado, com encaixe pela folga do filamento).
+
+### A4. Topo de bolo (Balcão v0.0.13) — feita
+
+- **Campos:** nome, idade (opcional) e enfeite (coração, estrela, coroa e os outros que já existem).
+- **Tamanho:** 15 ou 20 cm de largura, ou outro valor. Se passaria da mesa, o topo diminui sozinho e o app avisa.
+- **Palitos:** 1, 2 ou 3, com 60 mm de comprimento e 5 mm de largura, ajustáveis. Saem junto com a peça.
+- **Peça única:** no estudo, número e corações ainda ficaram soltos do nome. O app encosta cada parte no contorno até ligar tudo e só libera a exportação quando for uma peça só.
+- **Aviso na tela:** proteger o palito com alumínio ou canudo antes de pôr no bolo.
+
+### Fica fora do bloco A
+
+Rebaixo para NFC, desenhos temáticos no letreiro (dinossauro, flores), lote de letreiros e de topos, e cálculo de preço (continua na Calculadora 3D).
+
+### Pronto quando
+
+- [x] Testes automáticos: cada peça fechada, inteira e dentro da mesa, com nomes curtos, longos, com acento e com espaço, fontes misturadas e espaçamento no mínimo e no máximo.
+- [ ] Os quatro 3MF abrem no Bambu Studio sem aviso, com as cores certas.
+- [ ] O Yuri confere no PC de 4 GB e no S23 Ultra.
+- [ ] Impressos: uma tag, o teste de furos do lápis, um letreiro e um topo de 15 cm.
+
+## O que o Yuri precisa decidir
+
+1. **Qual a próxima fase**, depois de conferir e imprimir o bloco A (sugestões no começo deste plano).
+2. **Tag de mochila com NFC?** Fica fora do bloco A até ele dizer o tamanho do adesivo (diâmetro e espessura).
+3. **Clicker:** quer entrar nesse produto? Se sim, comprar alguns switches antes, porque o encaixe é feito pela medida real.
+
+## O que ficou de fora
+
+### Já existe no app
+
+- Chaveiro com nome, lote de até 60 nomes, 3MF colorido e ZIP com um arquivo por nome (o que Vextrude e Printaro fazem).
+- Nome de mesa, coração, enfeites, pingentes e duas linhas.
+- Relevo de qualquer lugar com água, verde e ruas.
+- Dividir modelo por cor (o que o Split3MF faz).
+
+### Já está no plano atual (não repeti aqui)
+
+Chaveiro com logo, QR code, medalhas, quadro de camisa, caixa com tampa deslizante, organizador de gaveta, expositores de feira, porta-foto "FAMÍLIA", prédios no mapa, quebra-cabeça de terreno, rota do Strava e textura em modelo pronto (o que o BumpMesh faz).
+
+O clicker aparece lá só como uma palavra na lista dos chaveiros. Aqui (M3) ele é um produto completo.
+
+### Não é função do app
+
+- **Arquivos prontos** (dragões, jogos, personagens, action figures, organizadores): é só baixar e imprimir, se a licença deixar vender. Personagem, escudo de time e marca continuam sendo problema mesmo com arquivo grátis.
+- **Foto que vira boneco ou ímã por IA** (Funko, Family Magnets, cabide com rosto): precisa de IA a cada pedido.
+- **Ferramentas e dicas** (buscadores, preço, manutenção, configuração do fatiador).
+
+## Conferência: onde foi parar cada um dos 137
+
+Os números seguem a ordem do catálogo no arquivo original.
+
+| Destino | Números |
+| --- | --- |
+| F1 Tag de mochila | 8, 16 |
+| F2 Nome no lápis | 6 |
+| F4 Letra grande + nome | 1, 10, 12 |
+| F5 Letreiro de frase | 11, 14, 15 |
+| F6 Letras com argola | 18, 21 |
+| M1 Placa de profissão | 5 |
+| M2 Letras balão | 17 |
+| M3 Clicker com nome | 20, 23, 132 |
+| M4 Porta-botton | 25, 81, 90, 97, 102, 109, 111 |
+| M5 Carimbo de relevo | 13, 33, 37, 63 |
+| M6 Chaveiro de foto | 38 |
+| M7 Porta-retrato | 27 |
+| M8 Troféu | 29 |
+| M9 Chaveiro de cidade | 88 |
+| M10 Placa com dois nomes | 2 |
+| M12 Caixa dobrável | 44 |
+| P1 Quadro de foto | 24 |
+| P2 Organizador por foto | 40 |
+| P3 Luminária | 30 |
+| P4 Caixa com dobradiça | 26 |
+| P5 Caixa labirinto | 41 |
+| P6 Engrenagens | 9 |
+| Em espera (kit escolar) | 3, 7 |
+| Já no plano atual | 4, 22, 28, 31, 32, 34 a 36, 68, 76, 101, 103, 104, 127, 131, 133 |
+| Precisa de IA a cada pedido | 39, 42, 43 |
+| Arquivo pronto, fora do app (77) | 19, 45 a 62, 64 a 67, 69 a 75, 77 a 80, 82 a 87, 89, 91 a 96, 98 a 100, 105 a 108, 110, 112 a 126, 128 a 130, 134 a 137 |
+
+F3 e F7 vieram dos sites Printaro e Vextrude, já analisados antes no mesmo arquivo. F8 veio do Vextrude e dos posts de Natal. M11 veio dos posts fora do escopo.

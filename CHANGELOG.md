@@ -1,5 +1,30 @@
 # Mudanças
 
+## Balcão v0.0.13 — Bloco A4: topo de bolo (22/12/2026)
+
+- Produto novo: **Topo de bolo**, com nome, idade opcional e enfeites, em 15 cm, 20 cm ou outra largura, com 1 a 3 palitos.
+- Número e enfeites encostam no nome até virar uma peça só. Se o topo passaria da mesa, ele diminui sozinho e o app avisa.
+
+## Balcão v0.0.12 — Bloco A3: letra grande + nome (22/12/2026)
+
+- Produto novo: **Letra grande + nome**. Variações: MARIA atrás e Flor na frente, o contrário (botão **Trocar**), só a inicial atrás, ou escrever cada parte.
+- Fonte e espaço separados para a parte de trás e a da frente, também por palavra. Contorno em volta do nome da frente numa terceira cor.
+- Sai sempre uma peça só: as letras de trás se juntam sozinhas; com espaço escolhido à mão, entra uma ligação baixa por trás.
+- Para parede (costas lisas) ou mesa (pé separado, com a folga do filamento padrão).
+
+## Balcão v0.0.11 — Bloco A2: nome no lápis (22/12/2026)
+
+- Produto novo: **Nome no lápis**, o nome com contorno e um furo na ponta (7,4 mm, ajustável), um por um ou pela lista da turma.
+- **Teste de furo:** uma plaquinha com três furos e a medida escrita, para achar o que segura o lápis.
+
+## Balcão v0.0.10 — Bloco A1: tag de mochila (22/12/2026)
+
+- Produto novo no Balcão: **Tag de mochila**, com nome, turma e telefone. O texto se ajusta sozinho ao espaço. Rasgo para fita ou furo redondo, borda colorida e enfeite.
+- **Turma inteira:** lista com `Maria; 2º ano B; telefone`, uma criança por linha, até 60, arrumada nas placas.
+- **Fonte e espaço entre letras** para a peça toda ou **por palavra**, e espaço entre palavras. "Voltar ao geral" desfaz.
+- O chaveiro não mudou. Os guardados de cada produto ficam separados.
+- Por dentro: `js/balcao/planos/` (letras, base comum, tela que se monta pela ficha do produto) e `js/balcao/campos.js`.
+
 ## v0.1.46 — Etapa 3.2b: trocar uma cor por outra (22/12/2026)
 
 - Ferramenta **Trocar** no modo Pintar (**R**): escolha o filamento novo e toque na cor que vai sair. Ela troca em todos os lugares, também na cor do corpo da peça (o "Trocar a cor" das propriedades só mexe na pintura).
