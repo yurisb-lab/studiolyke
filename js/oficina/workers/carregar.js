@@ -98,10 +98,11 @@ async function abrirZip(arquivo) {
 }
 
 /**
- * Receitas que precisam do manifold-3d e do simplificador: o conserto forte (1.11c) e o
- * corte com degrau, rabo de andorinha (2.5b) ou tala (2.5c).
+ * Receitas que precisam do manifold-3d e do simplificador: o conserto forte (1.11c), o
+ * recorte pela cor (face por dentro, 1.11c4, e pinos, 1.11c5) e o corte com degrau, rabo
+ * de andorinha (2.5b) ou tala (2.5c).
  */
-const precisaDoManifold = (r) => !!r && (r.tipo === 'fundir'
+const precisaDoManifold = (r) => !!r && (r.tipo === 'fundir' || r.tipo === 'recortar'
   || (r.tipo === 'cortar' && !!r.params && ((r.params.emenda && r.params.emenda.tipo && r.params.emenda.tipo !== 'reta') || !!r.params.tala)));
 
 /** Receitas que precisam só do simplificador (meshoptimizer): simplificar (2.9a). */

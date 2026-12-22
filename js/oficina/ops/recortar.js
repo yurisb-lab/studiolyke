@@ -40,6 +40,7 @@ import { biblioteca } from '../../base/bibliotecas.js';
 import { pintarMalha } from './pintar.js';
 import { alisarLinhaDaSelecao, FAIXA_PADRAO } from './linha-corte.js';
 import { FICHAS } from '../fichas.js';
+import { recortarPorDentro } from './recorte-dentro.js';
 
 export const ESPESSURA_MINIMA = 0.8; // mm: abaixo disso a "peça" é só uma casquinha (incrustação)
 const FRACAO_BURACO = 0.25; // fechar buracos: manchas com menos de 25% da área da peça
@@ -133,9 +134,11 @@ export function recortarMalha(malha, mascaraEntrada, opcoes = {}) {
     // como um objeto separado, sem corte (a malha nem precisa ser fechada)
     const r = parteToda(malha, mascara, partes[k].parte)
       ? { k, inteira: true, corpo: null, pecas: [], ignoradas: 0 }
-      : recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut });
+      : recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut, faceDentro: opcoes.faceDentro === 'sempre' });
     resultados.set(k, r);
     ignoradas += r.ignoradas;
+    if (r.avisos) avisos.push(...r.avisos);
+    if (r.porDentro) avisos.push(`A linha da cor em "${r.nome}" não fecha com uma tampa reta: a face de encaixe foi feita por dentro da peça (curva, entrando reta na pele nos primeiros 1,2 mm).`);
   }
   // um objeto com todas as partes selecionadas já é uma peça separada: fica como está
   const objetosInteiros = [];
@@ -587,7 +590,7 @@ function volumeEAreaDaMembrana(trab, mem, base) {
 
 // ---------------------------------------------------------------------------
 
-function recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut }) {
+function recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut, faceDentro = false }) {
   const malha = trab.malha;
   const nome = nomeDaParte(todasAsPartes(malha)[k]);
   const w = triangulosDaParte(trab, ctx, mascara, k);
@@ -608,7 +611,10 @@ function recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut }) {
 
   let ignoradas = 0;
   let estado = null;
-  for (let volta = 0; volta < 16; volta++) {
+  // cada triângulo muda de lado no máximo uma vez: uma região fina dos dois lados (ex.: a
+  // face de um recorte anterior encostada na pele) ficava trocando de lado sem parar
+  const travado = new Uint8Array(nLoc);
+  for (let volta = 0; volta < 40; volta++) {
     const { comp, nc } = regioes(viz, sel);
     const area = new Float64Array(nc);
     const volC = new Float64Array(nc);
@@ -638,16 +644,25 @@ function recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut }) {
     // esse vértice entram na peça (a cor deles não muda; o corte desvia um triângulo)
     const beliscos = new Set();
     for (const l of lista) for (const v of repetidos(l.ids)) beliscos.add(v);
+    let mudouBelisco = false;
     if (beliscos.size) {
       for (let t = 0; t < nLoc; t++) {
-        if (!sel[t] && (beliscos.has(L[t * 3]) || beliscos.has(L[t * 3 + 1]) || beliscos.has(L[t * 3 + 2]))) sel[t] = 1;
+        if (!sel[t] && (beliscos.has(L[t * 3]) || beliscos.has(L[t * 3 + 1]) || beliscos.has(L[t * 3 + 2]))) { sel[t] = 1; mudouBelisco = true; }
       }
-      continue;
+      if (mudouBelisco) continue;
     }
     let mudou = false;
     const decisao = new Uint8Array(nc).fill(255); // 255 = fica como está
     const marcar = (c, valor) => { decisao[c] = valor; mudou = true; };
-    const aplicarDecisoes = () => { for (let t = 0; t < nLoc; t++) if (decisao[comp[t]] !== 255) sel[t] = decisao[comp[t]]; };
+    const aplicarDecisoes = () => {
+      let n = 0;
+      for (let t = 0; t < nLoc; t++) {
+        const d = decisao[comp[t]];
+        if (d === 255 || travado[t] || sel[t] === d) continue;
+        sel[t] = d; travado[t] = 1; n++;
+      }
+      return n;
+    };
     // membranas (rascunho) e "espessura" de cada região: volume ÷ área do corte.
     // ~0 = casquinha na superfície; negativa = cavidade (ex.: o encaixe oco de um pino)
     for (const l of lista) {
@@ -678,11 +693,14 @@ function recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut }) {
         if (vizinhas.size === 1 && area[c] < FRACAO_BURACO * area[[...vizinhas][0]]) marcar(c, 1);
       }
     }
-    if (mudou) { aplicarDecisoes(); continue; }
+    if (mudou && aplicarDecisoes()) continue;
     estado = true;
     break;
   }
-  if (!estado) throw new ErroRecorte(`Não consegui decidir o recorte de "${nome}" (a seleção tem manchas demais). Tente com a varinha em "Só a região tocada".`);
+  // manchas demais para decidir pelas membranas: a face por dentro não depende delas
+  if (!estado) return porDentroOuErro(trab, w, viz, { k, nome, sinal, ignoradas, motivo: 'manchas' });
+  // (testes: a face por dentro sempre, sem tentar a tampa reta)
+  if (faceDentro) return porDentroOuErro(trab, w, viz, { k, nome, sinal, ignoradas, motivo: 'torta' });
 
   // Lados da malha que ligam dois pontos da linha de corte sem serem a linha: a
   // membrana plana poderia usar o mesmo lado e a malha deixaria de ser fechada.
@@ -698,7 +716,7 @@ function recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut }) {
   for (let t = 0; t < nLoc; t++) { area[comp[t]] += areaDe(trab, L[t * 3], L[t * 3 + 1], L[t * 3 + 2]); selDe[comp[t]] = sel[t]; }
   const lista = lacos(L, viz, sel, comp);
   for (const l of lista) {
-    if (lacoBeliscado(l.ids)) throw new ErroRecorte(`A seleção em "${nome}" encosta nela mesma num ponto. Use Crescer ou Encolher (0,5 mm) e tente de novo.`);
+    if (lacoBeliscado(l.ids)) return porDentroOuErro(trab, w, viz, { k, nome, sinal, ignoradas, motivo: 'belisco' });
   }
 
   // membranas definitivas: não podem atravessar a peça
@@ -779,9 +797,7 @@ function recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut }) {
       const t = m ? aceitar(m) : null;
       if (t && !cruza(t)) tris = t;
     }
-    if (!tris) {
-      throw new ErroRecorte(`A linha da cor em "${nome}" é torta demais para fechar o corte sem atravessar a peça. Ajuste a seleção (Crescer ou Encolher, ou o laço) para a linha ficar mais reta, ou use o corte reto: o app põe um plano perto da linha da cor.`);
-    }
+    if (!tris) return porDentroOuErro(trab, w, viz, { k, nome, sinal, ignoradas, motivo: 'torta' });
     l.tris = tris;
   }
   // membranas de laços diferentes não podem se cruzar
@@ -791,7 +807,7 @@ function recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut }) {
     const T = todas.final();
     const g = new GradeDeTriangulos(T, pos);
     for (let i = 0; i < T.length; i += 3) {
-      if (g.cruza(pos, T[i], T[i + 1], T[i + 2])) throw new ErroRecorte(`Dois cortes em "${nome}" se cruzam por dentro da peça. Recorte uma região de cada vez.`);
+      if (g.cruza(pos, T[i], T[i + 1], T[i + 2])) return porDentroOuErro(trab, w, viz, { k, nome, sinal, ignoradas, motivo: 'cruzam' });
     }
   }
 
@@ -854,6 +870,20 @@ function recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut }) {
   for (const [r] of conjuntos) if (r !== corpo && selDe[r]) pecas.push(juntar(r));
   for (const [r] of conjuntos) if (r !== corpo && !selDe[r]) pecas.push(juntar(r));
   return { k, nome, corpo: corpoPeca, pecas, ignoradas, w, sinal };
+}
+
+/**
+ * 1.11c4: a tampa reta e a bolha não fecham o corte sem atravessar a peça; a face de
+ * encaixe é calculada por dentro (voxels + manifold). Sem o manifold, o erro de antes.
+ */
+function porDentroOuErro(trab, w, viz, { k, nome, sinal, ignoradas, motivo }) {
+  const r = recortarPorDentro(trab, w, viz, { nome, sinal });
+  if (r && r.vazio) return { k, nome, corpo: null, pecas: [], ignoradas: ignoradas + 1, w };
+  if (r) return { k, nome, corpo: r.corpo, pecas: r.pecas, ignoradas, w, sinal, avisos: r.avisos, porDentro: true };
+  if (motivo === 'manchas') throw new ErroRecorte(`Não consegui decidir o recorte de "${nome}" (a seleção tem manchas demais). Tente com a varinha em "Só a região tocada".`);
+  if (motivo === 'belisco') throw new ErroRecorte(`A seleção em "${nome}" encosta nela mesma num ponto. Use Crescer ou Encolher (0,5 mm) e tente de novo.`);
+  if (motivo === 'cruzam') throw new ErroRecorte(`Dois cortes em "${nome}" se cruzam por dentro da peça. Recorte uma região de cada vez.`);
+  throw new ErroRecorte(`A linha da cor em "${nome}" é torta demais para fechar o corte sem atravessar a peça. Ajuste a seleção (Crescer ou Encolher, ou o laço) para a linha ficar mais reta, ou use o corte reto: o app põe um plano perto da linha da cor.`);
 }
 
 /**
@@ -1135,8 +1165,9 @@ function montarMalha(trab, resultados, posicao) {
       const G = [R[0][0], R[1][0], R[2][0], R[0][1], R[1][1], R[2][1], R[0][2], R[1][2], R[2][2], desloc[0], desloc[1], desloc[2]];
       matriz = multiplicar(matriz, G);
     }
-    const n = (contagem.get(objeto) || 0) + 1;
-    contagem.set(objeto, n);
+    const chaveConta = objeto;
+    const n = (contagem.get(chaveConta) || 0) + 1;
+    contagem.set(chaveConta, n);
     const nomePeca = `${objeto.nome} · recorte ${n}`;
     objetosNovos.push({
       nome: nomePeca,
