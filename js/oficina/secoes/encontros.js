@@ -1,4 +1,5 @@
-// Seção: encaixar peças separadas (2.10a: a lista de encontros; 2.10b: o encaixe). A medida
+// Seção: encaixar peças separadas (2.10a: a lista de encontros; 2.10b: o encaixe;
+// 2.10c: pino e tamanho). A medida
 // e o encaixe rodam no worker; aqui ficam o painel e a vista: tocar num encontro mostra só
 // as duas peças, afastadas na direção de montar. Só o botão Encaixar muda o modelo.
 
@@ -10,7 +11,9 @@ import { $, estado, visualizador, paineis } from '../estado.js';
 import { analisarNoWorker, renderizarPainelCorte, sairDoCorte } from './corte.js';
 import { segundos, executarPesada } from './recortar.js';
 import { perfilDosObjetos } from './folga.js';
-import { irParaBloco } from './consertar.js';
+import { irParaBloco, abrirSecaoConsertar, conferirMalhaAgora, verItemDoConserto } from './consertar.js';
+import { editarPasso } from './historico.js';
+import { tamanhoNoEncaixe } from '../nucleo/encaixe-tamanho.js';
 import { fecharAutomatico } from './automatico.js';
 import { fecharFaixas, ultimoPassoDoModelo } from './faixas.js';
 
@@ -84,6 +87,40 @@ export async function encaixar() {
   avisar(`${r.info.frase} Pronto em ${segundos(r.segundos)} s. Ctrl+Z desfaz.`, 'ok', 9000);
   for (const a of r.info.avisos) avisar(a, 'aviso', 10000);
   return r;
+}
+
+/**
+ * Mudou o tamanho de peças encaixadas: refaz o encaixe no tamanho novo, com a mesma folga.
+ * fatores null = voltar aos 100 %. Devolve se cuidou da mudança (senão, escala como sempre).
+ */
+export function mudarTamanhoDoEncaixe(lista, fatores) {
+  const h = estado.historico;
+  if (!h || !estado.malha || estado.ocupado) return false;
+  const r = tamanhoNoEncaixe(h.passos.slice(0, h.posicao), estado.malha.objetos, lista, fatores || [1, 1, 1]);
+  if (!r) return false;
+  if (r.aviso) { if (fatores) avisar(r.aviso, 'aviso', 8000); return false; }
+  if (!fatores) {
+    if (r.total === 1) return false;
+    Object.assign(r, { params: { escala: undefined }, total: 1 });
+  }
+  refazerNoTamanho(r);
+  return true;
+}
+
+async function refazerNoTamanho({ i, params, total }) {
+  if (estado.encontros.ativo) fecharEncontros({ redesenhar: false });
+  const passo = estado.historico.passos[i];
+  if (!(await editarPasso(i, params, { avisarOk: false }))) return;
+  if (passo.erro) return; // (o histórico já disse o que houve)
+  avisar(`Encaixe refeito no tamanho novo (${(total * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} %), com a mesma folga. Para voltar, use 100 %.`, 'ok', 8000);
+  for (const a of (passo.painel && passo.painel.avisos) || []) avisar(a, 'aviso', 10000);
+}
+
+/** Fecha a lista e mostra as partes soltas na seção Consertar. */
+async function verPartesSoltas() {
+  fecharEncontros();
+  abrirSecaoConsertar();
+  if (await conferirMalhaAgora()) verItemDoConserto('soltas');
 }
 
 /** Muda o tipo ou quanto entra num encontro. */
@@ -203,7 +240,9 @@ export function mostrarEncontros() {
     solidos.push({ pos: solido(an.pecas[recebe], an.volta, [0, 0, 0], caixa), cor: COR_RECEBE });
     const afasta = md.fundo + 3 + 0.08 * Math.hypot(...[0, 1, 2].map((i) => caixa.max[i] - caixa.min[i]));
     solidos.push({ pos: solido(an.pecas[entra], an.volta, md.direcao.map((x) => x * afasta), caixa), cor: COR_ENTRA });
-    if (!s.resultado && md.pontoFino && md.areaFina >= 5) rotulos.push({ pos: md.pontoFino, texto: 'fina', fundo: '#C62828', borda: '#ffffff', cor: '#ffffff', tamanho: Math.max(2, 0.08 * Math.hypot(...[0, 1, 2].map((i) => caixa.max[i] - caixa.min[i]))) });
+    const feito = s.resultado && s.resultado.get(s.ver);
+    const fino = s.resultado ? feito && feito.fina + feito.beirada >= 5 && feito.pontoFino : md.areaFina >= 5 && md.pontoFino;
+    if (fino) rotulos.push({ pos: fino, texto: 'fina', fundo: '#C62828', borda: '#ffffff', cor: '#ffffff', tamanho: Math.max(2, 0.08 * Math.hypot(...[0, 1, 2].map((i) => caixa.max[i] - caixa.min[i]))) });
   } else if (an.montagem) {
     an.pecas.forEach((p, i) => solidos.push({ pos: solido(p, an.volta, [0, 0, 0], caixa), cor: corDaParte(i + 1) }));
   } else {
@@ -224,13 +263,14 @@ function irParaTampar() {
 
 export function ligarEncontros() {
   $('conteudo-corte').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-encontros-abrir], [data-encontros-sair], [data-encontros-tampar], [data-encontro-ver], [data-encontro-trocar], [data-encontros-encaixar]');
+    const b = e.target.closest('[data-encontros-abrir], [data-encontros-sair], [data-encontros-tampar], [data-encontros-partes], [data-encontro-ver], [data-encontro-trocar], [data-encontros-encaixar]');
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.encontrosAbrir !== undefined) abrirEncontros();
     else if (d.encontrosSair !== undefined) fecharEncontros();
     else if (d.encontrosEncaixar !== undefined) encaixar();
     else if (d.encontrosTampar !== undefined) irParaTampar();
+    else if (d.encontrosPartes !== undefined) verPartesSoltas();
     else if (d.encontroVer !== undefined) verEncontro(Number(d.encontroVer));
     else if (d.encontroTrocar !== undefined) trocarEncontro(Number(d.encontroTrocar));
   });

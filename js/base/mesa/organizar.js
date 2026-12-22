@@ -154,7 +154,7 @@ function separar(malha, lista) {
   const novos = []; // por objeto antigo: lista de objetos novos (ou o próprio)
   const ordem = new Uint32Array(malha.indices.length / 3);
   for (let t = 0; t < ordem.length; t++) ordem[t] = t;
-  let separadas = 0;
+  let separadas = 0, juntas = false;
   const dentro = new Set(lista);
   malha.objetos.forEach((o, io) => {
     if (!dentro.has(io)) { novos.push([o]); return; }
@@ -178,7 +178,7 @@ function separar(malha, lista) {
       return;
     }
     const grupos = cascas(malha, o);
-    if (grupos.length < 2) { novos.push([o]); return; }
+    if (grupos.length < 2) { if (grupos.absorvidas) juntas = true; novos.push([o]); return; }
     // os triângulos de cada casca ficam juntos, dentro da faixa do objeto
     let k = o.primeiroTriangulo;
     const lst = [];
@@ -201,6 +201,7 @@ function separar(malha, lista) {
     separadas += lst.length;
     novos.push(lst);
   });
+  if (!separadas && juntas) throw new Error('Não separei: a peça tem pedaços soltos, mas eles ficam dentro do contorno do maior (pode ser uma parede de dentro). Para tirar um, selecione com a varinha no modo Casca e use "Recortar seleção".');
   if (!separadas) throw new Error('Não há o que separar: a peça tem uma parte só e é uma casca só.');
   reordenarTriangulos(malha, ordem);
   const mapa = [];
@@ -256,6 +257,8 @@ export function cascas(malha, o) {
     else ficam.push(c);
   }
   // em ordem de aparição (a primeira casca da peça continua primeiro)
+  const absorvidas = lista.length - ficam.length;
   lista = ficam.map((c) => c.tris.sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]);
+  lista.absorvidas = absorvidas; // cascas que ficaram com a maior
   return lista;
 }

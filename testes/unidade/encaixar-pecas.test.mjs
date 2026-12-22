@@ -212,7 +212,9 @@ test('Patrick (espalhado nas placas): braço na manga e pernas no calção', asy
   const cores = m.pinturaCor.codigos.length;
   const info = encaixarAsPecas(m, p);
   assert.equal(info.feitos, 3, info.avisos.join(' '));
-  assert.ok(info.avisos.some((a) => /tripo_part_6.*menos de 1,2 mm/.test(a)), 'avisa a manga fina');
+  // a manga (2.10c): a raiz recua e sobra parede; fina, só a beirada junto da emenda
+  assert.ok(info.encontros[0].recuou && info.encontros.every((e) => e.fina < 5), JSON.stringify(info.encontros));
+  assert.ok(!info.avisos.some((a) => /lasca|pedaço|a parede em volta/.test(a)), info.avisos.join(' '));
   for (const e of info.encontros) {
     perto(e.folga, FOLGA, 0.05, `folga de ${e.entra}`);
     perto(e.folgaMin, FOLGA, 0.05, `menor folga de ${e.entra}`);

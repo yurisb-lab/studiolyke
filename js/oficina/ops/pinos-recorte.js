@@ -25,7 +25,7 @@ const AREA_MINIMA = 20; // mm²: pedaço de face menor que isso não ganha pino
 const DENTRO = 0.97; // fração do cilindro da parede que precisa estar dentro da peça
 
 /** Base (e1, e2) perpendicular ao vetor unitário d. */
-function base(d) {
+export function base(d) {
   const a = Math.abs(d[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
   let e1 = [d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0]];
   const l = Math.hypot(...e1);
@@ -38,7 +38,7 @@ function base(d) {
  * Cilindro (Manifold) no eixo p + d·s, de s0 a s1, raio r (com cone de "chanfro" mm na
  * boca, em s = 0, quando chanfro > 0).
  */
-function cilindro(wasm, p, d, s0, s1, r, chanfro = 0) {
+export function cilindro(wasm, p, d, s0, s1, r, chanfro = 0) {
   const { Manifold } = wasm;
   const [e1, e2] = base(d);
   const seg = Math.max(24, Math.min(64, Math.round((2 * Math.PI * r) / 0.5)));
@@ -58,7 +58,7 @@ function cilindro(wasm, p, d, s0, s1, r, chanfro = 0) {
 }
 
 /** Volume da interseção de a com b (sem mexer nos dois). */
-function volumeJunto(a, b) {
+export function volumeJunto(a, b) {
   const i = a.intersect(b);
   const v = i.volume();
   i.delete();

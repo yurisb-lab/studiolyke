@@ -1,21 +1,25 @@
-// Operação: encaixar peças separadas, no formato da peça (etapa 2.10b).
+// Operação: encaixar peças separadas, no formato da peça (etapa 2.10b) ou com pino (2.10c).
 //
 // Para modelos que já chegam em peças (Tripo, Meshy). Em cada encontro escolhido, a peça
 // que entra vira a raiz (afinando para dentro, onde ela se enterra na outra) e a que recebe
 // ganha o buraco no mesmo formato, com folga, chanfro na entrada e lugar da cola no fundo.
-// Peças já assentadas face com face só ganham a folga, o chanfro e a cola.
+// Peças já assentadas face com face só ganham a folga, o chanfro e a cola. As que quase só
+// se encostam ganham um ou dois pinos soltos, com furo nas duas.
 //
 //   - a conta de cada encontro é de js/oficina/nucleo/encaixe-formato.js (na posição montada);
 //   - quem corta é o manifold-3d: as peças continuam fechadas, e o que ele não mexe volta
 //     igual, com a pintura inteira;
 //   - depois de cortar, confere se a peça sai reto pela direção de montar. Se bater em
 //     alguma coisa, aquele encontro fica como estava e o app avisa;
-//   - a folga dita no resumo é MEDIDA na malha final.
-// As peças continuam no lugar delas (na placa ou montadas).
+//   - a folga dita no resumo é MEDIDA na malha final;
+//   - onde a peça de fora ficaria com menos de 1,2 mm, a raiz afina mais (2.10c).
+// As peças continuam no lugar delas (na placa ou montadas); os pinos vão deitados ao lado.
 //
 // Receita: { pares: [{ entra: [objeto, parte], recebe: [objeto, parte], modo: 'formato' |
-//   'folga' (só abre a folga, sem raiz nem cola), direcao: [x, y, z] (de sair, na posição
-//   montada), profundidade: mm ou null (inteira) }], folga, chanfro (true/false), montagem }
+//   'folga' (só abre a folga, sem raiz nem cola) | 'pino', direcao: [x, y, z] (de sair, na posição
+//   montada), profundidade: mm ou null (inteira) }], folga, chanfro (true/false), montagem,
+//   escala: { fator, objetos } (o tamanho mudou depois: as peças crescem antes do encaixe, e
+//   a folga, os pinos e a parede continuam os mesmos) }
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
@@ -25,19 +29,25 @@ import { corSimples, parteEspelhada, atualizarResumo } from '../../base/pintura.
 import { folha, pintarPorRegiao } from '../../base/io/pintura-bambu.js';
 import { filamentoDaParte } from '../../base/projeto.js';
 import { LevarCores } from '../../base/cor-suave.js';
-import { eixosDe, EncaixeNoFormato } from '../nucleo/encaixe-formato.js';
+import { caixaDosObjetos, escala as matrizDaEscala, transformarVertices, verticesDosObjetos } from '../../base/pecas.js';
+import { acharLugar, levarParaPlaca, origemPlaca, placaDeCadaObjeto, AFASTAMENTO } from '../../base/placas.js';
+import { eixosDe, EncaixeNoFormato, BEIRADA } from '../nucleo/encaixe-formato.js';
 import { posicoesDeMontagem, pecasDaMalha, amostras, noEncontro, naPosicao, Raios, PERTO } from '../nucleo/encontros.js';
 import { GradeDeTriangulos } from '../nucleo/membrana.js';
 import { distanciaPontoTriangulo } from '../nucleo/selecao.js';
 import { paraManifold, ErroBooleana } from './booleana.js';
 import { corNoTriangulo, naOrdemDoArquivo } from './fundir.js';
-import { FOLGA, CHANFRO, PAREDE } from '../padroes.js';
+import { criarSolto } from './conectores.js';
+import { base, cilindro, volumeJunto } from './pinos-recorte.js';
+import { FOLGA, CHANFRO, PAREDE, COLA, PINO_PADRAO, DIAMETRO_MINIMO } from '../padroes.js';
 import { FICHAS } from '../fichas.js';
 
 const MARGEM = 3; // mm em volta do encontro
 const MIUDO = 1; // mm³: lasca solta menor que isso sai (com aviso)
 const PO = 0.01; // mm³: abaixo disso não é material, some sem aviso
 const PRESO = 0.04; // parte do encontro que pode bater na saída (raspão)
+const DENTRO = 0.97; // parte do cilindro da parede do pino que precisa estar dentro da peça
+const PINOS = 2; // por encontro, quando cabem: com dois a peça não gira
 
 export const encaixarPecas = {
   ...FICHAS['encaixar-pecas'],
@@ -58,22 +68,61 @@ export function paramsDoEncaixe(p = {}) {
     pares: (Array.isArray(p.pares) ? p.pares : []).map((q) => {
       const n = Math.hypot(...q.direcao) || 1, f = Number(q.profundidade);
       return {
-        entra: q.entra.map(Number), recebe: q.recebe.map(Number), modo: q.modo === 'folga' ? 'folga' : 'formato',
+        entra: q.entra.map(Number), recebe: q.recebe.map(Number), modo: ['folga', 'pino'].includes(q.modo) ? q.modo : 'formato',
         direcao: q.direcao.map((x) => x / n), profundidade: f > 0 ? Math.min(100, Math.max(2, f)) : null,
       };
     }),
     folga: p.folga != null && Number.isFinite(folga) ? Math.min(0.5, Math.max(0.05, folga)) : FOLGA,
     chanfro: p.chanfro !== false,
     montagem: !!p.montagem,
+    escala: escalaDaReceita(p.escala),
   };
 }
 
+/** { fator, objetos } ou null (o tamanho não mudou). */
+function escalaDaReceita(e) {
+  if (!e || !Array.isArray(e.objetos) || !e.objetos.length) return null;
+  const fator = Number(e.fator);
+  if (!(fator >= 0.01 && fator <= 100)) throw new ErroEncaixe('Tamanho fora do possível: confira a medida.');
+  return Math.abs(fator - 1) < 1e-9 ? null : { fator, objetos: [...new Set(e.objetos.map(Number))] };
+}
+
+/** Muda o tamanho das peças antes de encaixar: montadas, crescem juntas; espalhadas, cada uma no lugar dela. */
+function mudarTamanho(malha, { fator, objetos }, montagem) {
+  const lista = objetos.filter((io) => malha.objetos[io]);
+  if (!lista.length) return;
+  levarParaPlaca(malha); // (STL, OBJ e GLB: todas ganham posição, como em qualquer mudança de tamanho)
+  const crescer = (l) => {
+    const c = caixaDosObjetos(malha, l), antes = l.map((io) => malha.objetos[io].montagem);
+    transformarVertices(malha, l, matrizDaEscala([fator, fator, fator], [(c.min[0] + c.max[0]) / 2, (c.min[1] + c.max[1]) / 2, c.min[2]]), verticesDosObjetos(malha, l));
+    l.forEach((io, k) => { malha.objetos[io].montagem = antes[k]; }); // quem mede leva o tamanho em conta
+  };
+  if (montagem) lista.forEach((io) => crescer([io])); else crescer(lista);
+  for (const io of lista) { const c = caixaDosObjetos(malha, [io]); malha.objetos[io].tamanho = [0, 1, 2].map((e) => c.max[e] - c.min[e]); }
+}
+
 /**
- * Encaixa as peças (muda a malha no fim). Devolve { feitos, encontros: [{ entra, recebe
- * (nomes), feito, motivo, folga (medida, mm, do meio), folgaMin, afinou }], frase, avisos }.
+ * Encaixa as peças (muda a malha no fim; se der erro, ela fica como estava). Devolve { feitos, encontros: [{ entra, recebe
+ * (nomes), feito, motivo, folga (medida, mm, do meio), folgaMin, afinou, recuou (a raiz afinou
+ * pela parede), fina (mm² de parede fina), beirada
+ * (mm² finos colados na emenda à vista), pontoFino (na posição montada), pinos }], frase, avisos }.
  */
-export function encaixarAsPecas(malha, pEntrada = {}, { aoProgresso = null } = {}) {
+export function encaixarAsPecas(malha, pEntrada = {}, opcoes = {}) {
   const p = paramsDoEncaixe(pEntrada);
+  if (!p.escala) return encaixarTudo(malha, p, opcoes);
+  const posicoes = malha.posicoes, objetos = malha.objetos;
+  malha.posicoes = posicoes.slice();
+  malha.objetos = objetos.map((o) => ({ ...o }));
+  try {
+    mudarTamanho(malha, p.escala, p.montagem);
+    return encaixarTudo(malha, p, opcoes);
+  } catch (e) {
+    Object.assign(malha, { posicoes, objetos });
+    throw e;
+  }
+}
+
+function encaixarTudo(malha, p, { aoProgresso = null } = {}) {
   if (!temBiblioteca('manifold')) throw new ErroEncaixe('A biblioteca do encaixe (manifold) não carregou. Confira a internet e tente de novo.');
   if (!p.pares.length) throw new ErroEncaixe('Nenhum encontro escolhido para encaixar.');
   const wasm = biblioteca('manifold');
@@ -85,7 +134,7 @@ export function encaixarAsPecas(malha, pEntrada = {}, { aoProgresso = null } = {
     if (!q) throw new ErroEncaixe('Uma das peças do encaixe não está mais no modelo.');
     return q;
   };
-  const avisos = [], encontros = [];
+  const avisos = [], encontros = [], pinos = [];
   const solidos = new Map(); // peça → { entrada, m (o sólido de agora), volumes (dos pedaços de antes), mudou }
   // grades de raios das peças como estavam (poucas por vez na memória)
   const grades = new Map();
@@ -119,14 +168,15 @@ export function encaixarAsPecas(malha, pEntrada = {}, { aoProgresso = null } = {
       if (aoProgresso) aoProgresso((0.9 * k) / p.pares.length);
       const A = achar(par.entra), B = achar(par.recebe);
       if (A === B) throw new ErroEncaixe('Uma peça não encaixa nela mesma.');
-      const r = { entra: A.nome, recebe: B.nome, feito: false, motivo: '', folga: null, folgaMin: null, afinou: false };
+      const r = { entra: A.nome, recebe: B.nome, feito: false, motivo: '', folga: null, folgaMin: null, afinou: false, recuou: false, fina: 0, beirada: 0, pontoFino: null, pinos: 0 };
       encontros.push(r);
-      umEncontro(wasm, { malha, par, p, A, B, sA: solidoDe(A), sB: solidoDe(B), r, raiosDe });
+      umEncontro(wasm, { malha, par, p, A, B, sA: solidoDe(A), sB: solidoDe(B), r, raiosDe, pinos });
       if (!r.feito) avisos.push(`"${A.nome}" em "${B.nome}" ficou como estava: ${r.motivo}.`);
-      else if (r.fina >= 5) avisos.push(`Em "${B.nome}", a parede em volta de "${A.nome}" ficou com menos de ${fmt(PAREDE)} mm em ${fmt(r.fina, 0)} mm². Confira no Bambu Studio antes de imprimir.`);
+      else if (r.fina >= 5) avisos.push(`Em "${B.nome}", a parede em volta de "${A.nome}" ficou com menos de ${fmt(PAREDE)} mm em ${fmt(r.fina, 0)} mm²${r.semRecuo ? ' (afinar mais deixaria a raiz fraca)' : ''}: toque no encontro para ver onde. Confira no Bambu Studio antes de imprimir.`);
+      else if (r.beirada >= 5) avisos.push(`Em "${B.nome}", a beirada junto da emenda com "${A.nome}" é fina (${fmt(r.beirada, 0)} mm² com menos de ${fmt(PAREDE)} mm). Ali não dá para afinar a raiz sem abrir uma fresta à vista.`);
     });
     const feitos = encontros.filter((e) => e.feito).length;
-    if (!feitos) throw new ErroEncaixe(`Não deu para encaixar: ${encontros[0].motivo}.`);
+    if (!feitos && !p.escala) throw new ErroEncaixe(`Não deu para encaixar: ${encontros[0].motivo}.`);
     grades.clear();
     const saidas = new Map();
     for (const [q, s] of solidos) {
@@ -139,11 +189,11 @@ export function encaixarAsPecas(malha, pEntrada = {}, { aoProgresso = null } = {
       s.m.delete();
       s.m = null;
     }
-    montar(malha, saidas);
+    montar(malha, saidas, pinos);
     if (aoProgresso) aoProgresso(1);
     const medidas = encontros.filter((e) => e.feito && e.folga != null).map((e) => e.folga);
-    const frase = `${feitos} ${feitos === 1 ? 'encaixe feito' : 'encaixes feitos'}${medidas.length ? `, folga medida de ${faixa(medidas)} mm por lado` : ''}.`;
-    return { feitos, encontros, frase, avisos };
+    const frase = `${feitos || 'Nenhum'} ${feitos <= 1 ? 'encaixe feito' : 'encaixes feitos'}${medidas.length ? `, folga medida de ${faixa(medidas)} mm por lado` : ''}.${pinos.length ? ` ${pinos.length === 1 ? '1 pino solto' : `${pinos.length} pinos soltos`} ao lado das peças.` : ''}`;
+    return { feitos, encontros, frase, avisos, painel: { feitos, avisos } };
   } finally {
     for (const s of solidos.values()) if (s.m) s.m.delete();
   }
@@ -217,12 +267,13 @@ function tirar(wasm, m, C, Q) {
 }
 
 /** Faz um encontro: corta as duas peças (sA e sB mudam) ou deixa como estava (r.motivo). */
-function umEncontro(wasm, { malha, par, p, A, B, sA, sB, r, raiosDe }) {
+function umEncontro(wasm, { malha, par, p, A, B, sA, sB, r, raiosDe, pinos }) {
   // 1. a região do encontro, nas peças como estavam
   const lo = [0, 1, 2].map((e) => Math.max(A.min[e], B.min[e]) - PERTO), hi = [0, 1, 2].map((e) => Math.min(A.max[e], B.max[e]) + PERTO);
   const pontosA = amostras(malha, A, lo, hi, 6000);
   const ladoA = noEncontro(pontosA.lista, raiosDe(B)), ladoB = noEncontro(amostras(malha, B, lo, hi, 6000).lista, raiosDe(A));
   if (ladoA.length < 4) { r.motivo = 'as peças não se tocam ali'; return; }
+  if (par.modo === 'pino') { comPinos(wasm, { malha, par, p, A, B, sA, sB, r, raiosDe, pinos, pontos: ladoA }); return; }
   const E = eixosDe(par.direcao);
   const naGrade = (q) => E.map((e) => e[0] * q[0] + e[1] * q[1] + e[2] * q[2]);
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
@@ -231,7 +282,7 @@ function umEncontro(wasm, { malha, par, p, A, B, sA, sB, r, raiosDe }) {
   const boca = naPosicao(zs, 0.98), fundo = naPosicao(zs, 0.02);
   // 2. a raiz sai da peça que entra; o buraco, medido nela já cortada, sai da outra
   const QA = paraGrade(A.T, E), QB = paraGrade(B.T, E), formato = par.modo === 'formato';
-  let novoA = null, novoB = null;
+  let novoA = null, novoB = null, recuo = null;
   const desistir = (motivo) => { r.motivo = motivo; if (novoA) novoA.delete(); if (novoB) novoB.delete(); };
   try {
     const conta = new EncaixeNoFormato(naColuna(malhaDoSolido(sB.m), QB, min, max, 2), { min, max }, {
@@ -239,6 +290,7 @@ function umEncontro(wasm, { malha, par, p, A, B, sA, sB, r, raiosDe }) {
     });
     let gA = naColuna(malhaDoSolido(sA.m), QA, min, max, 2);
     const raiz = formato ? conta.raiz(gA, par.profundidade) : null;
+    recuo = conta.recuo;
     if (raiz) {
       novoA = tirar(wasm, sA.m, raiz, QA);
       gA = naColuna(malhaDoSolido(novoA), QA, min, max, 2);
@@ -260,12 +312,94 @@ function umEncontro(wasm, { malha, par, p, A, B, sA, sB, r, raiosDe }) {
     desistir(`ela não sai reto por essa direção: bateria em ${fmt(presa, 0)} mm² da outra`);
     return;
   }
-  Object.assign(r, medirFolga(fA, fB, min, max, p.folga), { feito: true, afinou: !!novoA });
+  Object.assign(r, medirFolga(fA, fB, min, max, p.folga), { feito: true, afinou: !!novoA, recuou: recuo === 'sim', semRecuo: recuo === 'nao-deu' });
+  if (r.pontoFino) r.pontoFino = [0, 1, 2].map((f) => E[0][f] * r.pontoFino[0] + E[1][f] * r.pontoFino[1] + E[2][f] * r.pontoFino[2]);
   if (novoA) { sA.m.delete(); sA.m = novoA; sA.mudou = true; }
   sB.m.delete();
   sB.m = novoB;
   sB.mudou = true;
 }
+
+/**
+ * Pinos num encontro onde as peças quase só se encostam. Se elas se atravessam um pouco,
+ * primeiro abre a folga (umEncontro sem raiz). O furo só vai onde há parede de 1,2 mm em volta
+ * e no fundo, nas duas peças; não cabendo, tenta um pino mais fino e mais curto.
+ */
+function comPinos(wasm, { malha, par, p, A, B, sA, sB, r, raiosDe, pinos, pontos }) {
+  // para dentro da outra peça: a média das faces encostadas
+  const soma = [0, 0, 0];
+  for (const x of pontos) for (let e = 0; e < 3; e++) soma[e] += x.n[e];
+  const l = Math.hypot(...soma);
+  if (l < 0.5 * pontos.length) { r.motivo = 'as faces encostadas são curvas demais para um pino: cole direto'; return; }
+  const d = soma.map((x) => x / l);
+  // o encontro no lugar de cada malha
+  const local = (T, q, giro) => {
+    if (!T) return q;
+    const w = giro ? q : q.map((x, e) => x - T.t[e]);
+    return [0, 1, 2].map((f) => T.R[0][f] * w[0] + T.R[1][f] * w[1] + T.R[2][f] * w[2]);
+  };
+  const cil = (T, q, s0, s1, raio, chanfro = 0) => cilindro(wasm, local(T, q), local(T, d, true), s0, s1, raio, chanfro);
+  const cabe = (s, T, q, s0, s1, raio) => {
+    const c = cil(T, q, s0, s1, raio);
+    const ok = volumeJunto(c, s.m) >= DENTRO * c.volume();
+    c.delete();
+    return ok;
+  };
+  // os lugares mais no meio da face encostada primeiro (mais pontos em volta)
+  const perto = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const passo = Math.max(1, Math.floor(pontos.length / 1500)), alguns = pontos.filter((_, i) => i % passo === 0 && dot(pontos[i].n, d) > 0.8);
+  const raioParede = (D) => D / 2 + p.folga + PAREDE;
+  const lugares = alguns.map((x) => ({ p: x.p, n: alguns.reduce((s, y) => s + (perto(x.p, y.p) < 2 * raioParede(PINO_PADRAO.diametro) ? 1 : 0), 0) })).sort((a, b) => b.n - a.n);
+  // antes da conta de sólidos (cara): o eixo e a volta do cilindro da parede estão dentro?
+  const [e1, e2] = base(d);
+  const talvez = (raios, q, s, raio) => {
+    for (let i = 0; i <= 8; i++) {
+      const a = (i * Math.PI) / 4, k = i === 8 ? 0 : raio * 0.95;
+      const x = [0, 1, 2].map((e) => q[e] + d[e] * s + k * (Math.cos(a) * e1[e] + Math.sin(a) * e2[e]));
+      if (!raios.dentro(x)) return false;
+    }
+    return true;
+  };
+  const acharLugares = () => {
+    for (let D = PINO_PADRAO.diametro; D >= DIAMETRO_MINIMO - 1e-9; D -= 1) {
+      for (const L of [1, 0.75, 0.5].map((f) => PINO_PADRAO.comprimento * f)) {
+        if (L / 2 < Math.max(3, D * 0.6)) continue;
+        const h = L / 2 + COLA, raio = raioParede(D), bons = [];
+        let testes = 0;
+        for (const { p: q } of lugares) {
+          if (bons.length >= PINOS || testes >= 12) break;
+          if (bons.some((b) => perto(b.p, q) < 2 * raio + 2)) continue;
+          const rA = raiosDe(A), rB = raiosDe(B);
+          if (![1, h / 2, h + PAREDE * 0.9].every((s) => talvez(rA, q, -s, raio) && talvez(rB, q, s, raio))) continue;
+          testes++;
+          if (cabe(sA, A.T, q, -(h + PAREDE), -1, raio) && cabe(sB, B.T, q, 1, h + PAREDE, raio)) bons.push({ p: q, D, L, h });
+        }
+        if (bons.length) return bons;
+      }
+    }
+    return [];
+  };
+  const bons = acharLugares();
+  if (!bons.length) { r.motivo = `não cabe nem um pino de ${DIAMETRO_MINIMO} mm com ${fmt(PAREDE)} mm de parede em volta: cole direto`; return; }
+  // elas se atravessam um pouco? abre a folga antes (sem isso, não assentariam)
+  if (pontos.filter((x) => x.enterrado).length * 20 > pontos.length) {
+    umEncontro(wasm, { malha, par: { ...par, modo: 'folga' }, p, A, B, sA, sB, r, raiosDe, pinos });
+    if (!r.feito) return;
+  }
+  for (const b of bons) {
+    for (const [s, T] of [[sA, A.T], [sB, B.T]]) {
+      const furo = cil(T, b.p, -b.h, b.h, b.D / 2 + p.folga, CHANFRO), novo = s.m.subtract(furo);
+      furo.delete();
+      s.m.delete();
+      s.m = novo;
+      s.mudou = true;
+    }
+    pinos.push({ D: b.D, L: b.L, A, B });
+  }
+  Object.assign(r, { feito: true, pinos: bons.length });
+}
+
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 function limites({ V, T }) {
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
@@ -285,15 +419,15 @@ function areaPresa(fA, fB, l, curso) {
   return n * s.area;
 }
 
-/** Folga na malha final: { folga (a do meio), folgaMin, fina (mm² de parede fina na peça de fora) }. */
+/** Folga na malha final: { folga (a do meio), folgaMin, fina (mm² de parede fina na peça de fora), beirada (idem, junto da emenda), pontoFino }. */
 function medirFolga(fA, fB, min, max, pedida) {
   const [mA, pA] = comoMalha(fA);
-  if (!fB.T.length) return { folga: null, folgaMin: null, fina: 0 };
+  if (!fB.T.length) return { folga: null, folgaMin: null, fina: 0, beirada: 0, pontoFino: null };
   const s = amostras(mA, pA, min, max, 4000);
   const grade = new GradeDeTriangulos(fB.T, (v, e) => fB.V[v * 3 + e], { celula: 0.6, maxCelulas: 2e6 });
   const raios = new Raios(...comoMalha(fB));
   const V = fB.V, T = fB.T, raio = pedida + 0.15, ds = [];
-  let finos = 0;
+  const finos = [];
   for (const { p, n } of s.lista) {
     let d = raio * raio;
     grade.perto(p[0], p[1], p[2], raio, (t) => {
@@ -305,9 +439,15 @@ function medirFolga(fA, fB, min, max, pedida) {
     const e = raios.raio(p, n, raio * 2);
     if (!e || e.sai) continue;
     const q = p.map((x, k) => x + n[k] * (e.t + 1e-3)), w = raios.raio(q, n, PAREDE);
-    if (w && w.sai && w.t < PAREDE - 0.05 && w.t > 0.02) finos++;
+    if (w && w.sai && w.t < PAREDE - 0.05 && w.t > 0.02) {
+      finos.push({ q, t: w.t });
+    }
   }
-  return { folga: ds.length ? Math.round(naPosicao(ds, 0.5) * 100) / 100 : null, folgaMin: ds.length ? naPosicao(ds, 0.01) : null, fina: finos * s.area };
+  // a parede fina colada na emenda à vista é a beirada da própria peça
+  const vista = finos.length ? s.lista.filter(({ p, n }) => { const e = raios.raio(p, n, 2); return !e || e.sai; }).map((x) => x.p) : [];
+  const fundos = finos.filter(({ q }) => !vista.some((v) => Math.hypot(v[0] - q[0], v[1] - q[1], v[2] - q[2]) < BEIRADA));
+  const pior = (l) => l.reduce((m, x) => (m && m.t <= x.t ? m : x), null), mostrar = pior(fundos) || pior(finos);
+  return { folga: ds.length ? Math.round(naPosicao(ds, 0.5) * 100) / 100 : null, folgaMin: ds.length ? naPosicao(ds, 0.01) : null, fina: fundos.length * s.area, beirada: (finos.length - fundos.length) * s.area, pontoFino: mostrar && mostrar.q };
 }
 
 /** Tira as lasquinhas que o corte soltou (s.m muda): { tiradas, soltas (pedaços novos maiores) }. */
@@ -330,8 +470,9 @@ function semLascas(wasm, s) {
   }
 }
 
-/** Monta a malha nova: as partes de "saidas" com o que o manifold devolveu, as outras copiadas. */
-function montar(malha, saidas) {
+/** Monta a malha nova: as partes de "saidas" com o que o manifold devolveu, as outras copiadas, e os pinos soltos. */
+function montar(malha, saidas, pinos = []) {
+  const lugarDoPino = pinos.length ? lugaresDosPinos(malha) : null;
   const P = malha.posicoes, I = malha.indices, cor = malha.pinturaCor, outros = malha.pinturaOutros;
   const Tipo = P.constructor === Float64Array ? Float64Array : Float32Array;
   const pos = new ArrayCrescente(Tipo, P.length + 3 * 4096), tri = new ArrayCrescente(Uint32Array, I.length + 3 * 4096);
@@ -407,6 +548,27 @@ function montar(malha, saidas) {
     }
   }
 
+  // cada pino é uma peça nova, deitada ao lado, no filamento da peça que entra
+  pinos.forEach((pin, k) => {
+    const trab = { P0: P, nV0: 0, novos: new ArrayCrescente(Float64Array, 1024) }, lado = criarSolto(trab, { tipo: 'pino', D: pin.D, L: pin.L });
+    const X = trab.novos.final(), TT = lado.T.final(), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    X.forEach((x, i) => { lo[i % 3] = Math.min(lo[i % 3], x); hi[i % 3] = Math.max(hi[i % 3], x); });
+    const { centro, placa } = lugarDoPino(pin.A.objeto, hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+    const primeiroVertice = pos.tamanho / 3, primeiroTriangulo = tri.tamanho / 3, numTriangulos = TT.length / 3;
+    for (let i = 0; i < X.length; i += 3) pos.push3(X[i] - (lo[0] + hi[0]) / 2 + centro[0], X[i + 1] - (lo[1] + hi[1]) / 2 + centro[1], X[i + 2] - lo[2] + centro[2]);
+    for (let i = 0; i < TT.length; i += 3) { tri.push3(primeiroVertice + TT[i], primeiroVertice + TT[i + 1], primeiroVertice + TT[i + 2]); codigo([]); atributo(-1); if (lev) lev.semOrigem(); }
+    const o = malha.objetos[pin.A.objeto], extrusora = filamentoDaParte(o.partes[pin.A.parte], o);
+    const nome = `Pino${pinos.length > 1 ? ` ${k + 1}` : ''} Ø${pin.D} · ${pin.A.nome} em ${pin.B.nome}`;
+    malha.objetos.push({
+      nome, primeiroTriangulo, numTriangulos, extrusora, imprimivel: true, config: [], montagem: null,
+      matriz: o.matriz ? [1, 0, 0, 0, 1, 0, 0, 0, 1, ...centro] : null,
+      tamanho: [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]],
+      pino: { entre: [pin.A.nome, pin.B.nome] },
+      partes: [{ nome, subtipo: 'normal_part', primeiroTriangulo, numTriangulos, primeiroVertice, numVertices: X.length / 3, matriz: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], extrusora, config: [] }],
+    });
+    malha.placas = malha.placas.map((pl, ip) => (ip === placa ? { ...pl, objetos: [...pl.objetos, malha.objetos.length - 1] } : pl));
+  });
+
   codIni.push1(codigos.tamanho);
   if (outros) outIni.push1(outAtr.tamanho);
   const posicoes = pos.final(), indices = tri.final();
@@ -417,6 +579,24 @@ function montar(malha, saidas) {
   if (outros) malha.pinturaOutros = { atributos: outAtr.final(), inicio: outIni.final() };
   if (malha.pinturaCor) atualizarResumo(malha);
   if (malha.arquivo3mf) malha.arquivo3mf.ordemPreservada = false;
+}
+
+/** Onde pôr cada pino: lugar livre na placa da peça que entra; não cabendo, em fila ao lado do modelo. */
+function lugaresDosPinos(malha) {
+  const todos = malha.objetos.map((_, io) => io), caixas = todos.map((io) => caixaDosObjetos(malha, [io])), tudo = caixaDosObjetos(malha, todos);
+  const placas = placaDeCadaObjeto(malha), naPlaca = malha.objetos.every((o) => o.matriz), postos = [];
+  let y = tudo.min[1];
+  return (io, sx, sy, sz) => {
+    const placa = Math.max(0, placas[io]);
+    let centro = naPlaca ? acharLugar(origemPlaca(placa, malha.placas.length), sx, sy, [...caixas, ...postos]) : null;
+    if (centro) centro = [...centro, 0];
+    else {
+      centro = [tudo.max[0] + AFASTAMENTO + sx / 2, y + sy / 2, naPlaca ? 0 : tudo.min[2]];
+      y += sy + AFASTAMENTO;
+    }
+    postos.push({ min: [centro[0] - sx / 2, centro[1] - sy / 2, centro[2]], max: [centro[0] + sx / 2, centro[1] + sy / 2, centro[2] + sz] });
+    return { centro, placa };
+  };
 }
 
 /** Estado da pintura que cobre mais área na parte (0 = o filamento dela). */

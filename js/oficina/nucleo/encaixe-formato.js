@@ -7,7 +7,9 @@
 //      vem das retas verticais (entra e sai), a distância do triângulo mais perto, que passa
 //      de ponto em ponto;
 //   2. raiz: dentro da outra peça, quanto mais fundo, mais fina (AFINA por mm, até AFINA_MAX);
-//      opcional: não passa de "profundidade" mm;
+//      opcional: não passa de "profundidade" mm; onde a peça de fora ficaria com menos de
+//      1,2 mm de parede, a raiz recua até a parede caber, e a pontinha dela que vaza para o
+//      lado de fora sai (2.10c);
 //   3. buraco: a raiz com a folga em volta, arrastada para a saída (a peça entra reto, sem
 //      nada no caminho), com chanfro onde ela encontra o ar e lugar da cola no fundo;
 //   4. a superfície de cada cortador: tetraedros em marcha (fechada, sem furos).
@@ -27,6 +29,13 @@ const DEGRAU = 0.05; // mm: a raiz começa a afinar com este degrau (sem lascas)
 const PONTOS_MAX = 4e6; // pontos da grade (modo leve: uns 80 MB no pico)
 const QUINA = 0.4, QUINA_MIN = 0.1; // compensação da grade nas quinas vivas (medida em várias formas)
 const PASSO_MIN = 0.2; // mm
+const RECUO = INICIO + 0.6; // mm: a raiz só recua da parede fina a partir desta distância da emenda à vista (ela fica justa)
+export const BEIRADA = RECUO + 0.4; // mm: até aqui da emenda, parede fina é a beirada da peça de fora (não dá para recuar)
+const SOBRA_PAREDE = 0.1; // mm a mais de parede, pelo arredondado da grade
+const RAIZ_MINIMA = 0.35; // recuando, tem de sobrar pelo menos esta parte da raiz…
+const MIOLO = 1; // …com 2 mm de grossura (1 mm do meio até a pele), senão vira uma lâmina
+const PONTA = 2; // mm: a pontinha que vaza passa menos que isto para o lado de fora…
+const PONTA_PARTE = 0.1; // …e é menor que esta parte da raiz
 const SOBE = 2; // mm: até onde, acima da boca, o caminho da peça é aberto
 
 /** Eixos da grade para a direção de saída d (unitária): [e1, e2, d], base direita. */
@@ -157,11 +166,12 @@ export class EncaixeNoFormato {
     // (deslocamento irracional pequeno: a reta não passa exatamente por uma aresta)
     const o = [caixa.min[0] + h * 0.0137, caixa.min[1] + h * 0.0211, caixa.min[2] + h * 0.0173];
     this.G = { o, h, nx: Math.ceil(lados[0] / h) + 1, ny: Math.ceil(lados[1] / h) + 1, nz: Math.ceil(lados[2] / h) + 1 };
-    this.r = distancias(recebe, this.G, 1);
+    this.r = distancias(recebe, this.G, PONTA + 0.2);
   }
 
   /** Cortador da peça que entra: { V, T } nos eixos da grade, ou null (não se enterra: nada a afinar). */
   raiz(entra, profundidade = null) {
+    this.recuo = null; // 'sim' (afinou por causa da parede) ou 'nao-deu' (sobraria raiz de menos)
     const { r, G } = this, { h, nx, ny, nz } = G, nCol = nx * ny, N = nCol * nz;
     // quanto há de peça de fora acima de cada ponto (até a boca)
     const prof = new Float32Array(N);
@@ -177,17 +187,56 @@ export class EncaixeNoFormato {
     if (!fundas) return null;
     const faixa = AFINA_MAX + 0.6;
     const d = distancias(entra, G, Math.max(faixa, this.folga + this.chanfro + 0.6)), g = prof;
+    const recuar = this.paredeFina(d);
     let tem = false;
     for (let v = 0; v < N; v++) {
       const s = d[v], pr = prof[v];
       let novo = pr > INICIO ? s + Math.min(AFINA_MAX, AFINA * (pr - INICIO)) : s;
       if (profundidade && pr > profundidade - faixa) novo = Math.max(novo, pr - profundidade);
       g[v] = Math.max(-novo, INICIO + DEGRAU / AFINA - pr, s - 0.5);
+      if (recuar) g[v] = Math.min(g[v], Math.max(-recuar[v], s - 0.5));
       if (g[v] < 0 && s < 0) tem = true;
     }
     if (tem) return superficie(g, G);
     this.pronta = d; // nada a cortar: a mesma conta serve para o buraco
     return null;
+  }
+
+  /**
+   * Quanto cada ponto da raiz passa do limite da parede (mm; > 0 = tem de sair), ou null
+   * (parede boa em todo lugar, ou recuando sobraria raiz de menos). O que recua num ponto
+   * recua também abaixo dele: a peça entra reto, e o buraco sobe até a boca. Perto da emenda
+   * à vista nada sai.
+   */
+  paredeFina(d) {
+    const { r, G, boca, folga } = this, { o, h, nx, ny, nz } = G, nCol = nx * ny, N = nCol * nz;
+    const vaza = pontasQueVazam(r, d, G, boca - RECUO);
+    const solta = (v) => d[v] >= 0 || (vaza && vaza[v]);
+    const limite = PAREDE + folga + SOBRA_PAREDE + h / 2, kTeto = Math.min(nz - 1, Math.floor((boca + SOBE - o[2]) / h));
+    const ar = distanciaAte((v) => r[v] >= 0 && solta(v), G, Math.ceil(limite / h) + 1);
+    const vista = distanciaAte((v) => r[v] >= 0 && !solta(v), G, Math.ceil((RECUO + limite) / h) + 1);
+    const falta = new Float32Array(N).fill(-limite);
+    let antes = 0, depois = 0;
+    const miolo = new Float32Array(nz), sobra = new Float32Array(nz); // em cada altura: do meio da raiz até a pele
+    for (let c = 0; c < nCol; c++) {
+      let pior = -limite;
+      for (let k = kTeto; k >= 0; k--) {
+        const v = c + nCol * k, livre = h * Math.sqrt(vista[v]) - RECUO; // > 0: longe da emenda à vista
+        if (vaza && vaza[v]) { falta[v] = Math.min(limite, livre); continue; }
+        if (r[v] >= 0) { if (livre > 0 && d[v] >= 0) pior = limite; continue; } // o buraco sairia pelo ar
+        if (livre > 0) pior = Math.max(pior, limite - h * Math.sqrt(ar[v]));
+        if (d[v] >= 0) continue; // fora da raiz, mas no caminho dela: o buraco passa por aqui
+        falta[v] = Math.min(pior, livre);
+        antes++;
+        if (falta[v] <= 0) depois++;
+        if (livre > 0) { miolo[k] = Math.max(miolo[k], -d[v]); sobra[k] = Math.max(sobra[k], Math.min(-d[v], -falta[v])); }
+      }
+    }
+    if (antes === depois && !vaza) return null;
+    let alturas = 0, fracas = 0;
+    for (let k = 0; k < nz; k++) if (miolo[k] > 0) { alturas++; if (sobra[k] < Math.min(MIOLO, 0.6 * miolo[k])) fracas++; }
+    this.recuo = depois >= RAIZ_MINIMA * antes && fracas * 2 <= alturas ? 'sim' : 'nao-deu';
+    return this.recuo === 'sim' ? alemDaPele(falta, d, G) : null;
   }
 
   /** Cortador da peça que recebe: { V, T } nos eixos da grade, ou null. */
@@ -231,6 +280,83 @@ export class EncaixeNoFormato {
     for (let v = 0; v < N; v++) { const f = r[v] - 0.5; if (f > g[v]) g[v] = f; }
     return superficie(g, G);
   }
+}
+
+/**
+ * A pontinha da peça que entra que fura a pele da outra lá embaixo e aparece do lado de fora,
+ * separada do resto que se vê: para sair, ela levaria a parede junto. É pequena, passa pouco
+ * para fora e fica abaixo de "teto"; o que atravessa de verdade (espada na mão) não conta.
+ * Devolve uma marca por ponto, ou null.
+ */
+function pontasQueVazam(r, d, { o, h, nx, ny, nz }, teto) {
+  const nCol = nx * ny, N = nCol * nz, passos = [1, -1, nx, -nx, nCol, -nCol];
+  const marca = new Uint8Array(N), fila = new ArrayCrescente(Uint32Array, 65536);
+  let raiz = 0, vazam = false;
+  for (let v = 0; v < N; v++) if (d[v] < 0 && r[v] < 0) raiz++;
+  for (let v0 = 0; v0 < N; v0++) {
+    if (marca[v0] || !(d[v0] < 0 && r[v0] >= 0)) continue;
+    fila.tamanho = 0;
+    fila.push1(v0);
+    marca[v0] = 1;
+    let longe = 0, alto = 0, beira = false;
+    for (let q = 0; q < fila.tamanho; q++) {
+      const v = fila.dados[q], k = Math.floor(v / nCol), j = Math.floor((v - k * nCol) / nx), i = v - k * nCol - j * nx;
+      if (r[v] > longe) longe = r[v];
+      if (k > alto) alto = k;
+      if (i === 0 || j === 0 || k === 0 || i === nx - 1 || j === ny - 1 || k === nz - 1) { beira = true; continue; }
+      for (const p of passos) if (!marca[v + p] && d[v + p] < 0 && r[v + p] >= 0) { marca[v + p] = 1; fila.push1(v + p); }
+    }
+    if (beira || longe > PONTA || fila.tamanho > PONTA_PARTE * raiz || o[2] + alto * h > teto) continue;
+    for (let q = 0; q < fila.tamanho; q++) marca[fila.dados[q]] = 2;
+    vazam = true;
+  }
+  if (!vazam) return null;
+  for (let v = 0; v < N; v++) marca[v] = marca[v] === 2 ? 1 : 0;
+  return marca;
+}
+
+/**
+ * Leva o recuo dois passos para fora da pele da peça que entra. Sem isso o corte pararia no
+ * meio do último passo e deixaria uma casquinha solta (que ainda abriria buraco na parede).
+ */
+function alemDaPele(falta, d, { nx, ny, nz }) {
+  const nCol = nx * ny, N = nCol * nz, passos = [1, -1, nx, -nx, nCol, -nCol];
+  const dentro = (v) => d[v] < 0;
+  const feito = new Uint8Array(N);
+  for (let vez = 0; vez < 2; vez++) {
+    const novos = [];
+    for (let v = nCol; v < N - nCol; v++) {
+      if (dentro(v) || feito[v]) continue;
+      let maior = -Infinity;
+      for (const q of passos) if (dentro(v + q) || feito[v + q]) maior = Math.max(maior, falta[v + q]);
+      if (maior > -Infinity) novos.push(v, maior);
+    }
+    for (let i = 0; i < novos.length; i += 2) { falta[novos[i]] = novos[i + 1]; feito[novos[i]] = 1; }
+  }
+  return falta;
+}
+
+/** Quadrado da distância (em passos da grade, exata até "m") de cada ponto até os pontos em que "sim(v)". */
+function distanciaAte(sim, { nx, ny, nz }, m) {
+  const nCol = nx * ny, N = nCol * nz, longe = 3 * (m + 1) * (m + 1);
+  let A = new Uint16Array(N), B = new Uint16Array(N);
+  for (let v = 0; v < N; v++) A[v] = sim(v) ? 0 : longe;
+  for (const [passo, n, quantos, eixo] of [[1, nx, ny * nz, 0], [nx, ny, nx * nz, 1], [nCol, nz, nCol, 2]]) {
+    for (let q = 0; q < quantos; q++) {
+      const v0 = eixo === 0 ? q * nx : eixo === 1 ? (q % nx) + nCol * Math.floor(q / nx) : q;
+      for (let i = 0; i < n; i++) {
+        const v = v0 + i * passo;
+        let x = A[v];
+        for (let s = 1; s <= m && s * s < x; s++) {
+          if (i >= s && A[v - s * passo] + s * s < x) x = A[v - s * passo] + s * s;
+          if (i + s < n && A[v + s * passo] + s * s < x) x = A[v + s * passo] + s * s;
+        }
+        B[v] = x;
+      }
+    }
+    [A, B] = [B, A];
+  }
+  return A;
 }
 
 /**

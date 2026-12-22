@@ -1,5 +1,14 @@
 # Mudanças
 
+## v0.1.50 — Etapa 2.10c: parede fina, pino e tamanho (22/12/2026)
+
+- **Parede fina:** no Encaixar peças, se a peça de fora ficaria com menos de 1,2 mm, a raiz afina só naquele lado. A manga do Patrick sai sem furo. Se não der, o app avisa; tocar no encontro mostra onde.
+- **Pino:** onde as peças quase só encostam, a opção **Pino** faz um furo em cada uma e põe os pinos soltos ao lado (de 5 a 3 mm de grossura, até dois). Se não couber, avisa para colar.
+- **Tamanho:** mudar o tamanho depois de encaixar refaz os encaixes na medida nova. A folga continua a do filamento e o pino continua o mesmo.
+- **Partes soltas:** o Encaixar peças e o Conferir a malha avisam dos pedaços que não encostam no resto e cairiam na impressão, com "Ver onde".
+- Corrigido: arquivo com 1 metro certinho (GLB do Tripo) agora pergunta o tamanho.
+- Corrigido: responder o tamanho num arquivo em peças não desmonta mais o modelo.
+
 ## v0.1.49 — Etapa 2.10b: encaixe no formato da peça (22/12/2026)
 
 - **Encaixar peças** agora encaixa de verdade. Botão **Encaixar**: a raiz de quem entra afina para dentro, a outra ganha o buraco com a folga do perfil do filamento, chanfro na entrada (dá para desligar) e 0,4 mm para a cola no fundo.

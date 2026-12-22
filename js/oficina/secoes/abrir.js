@@ -257,7 +257,7 @@ export async function conferirTamanho() {
 
 /** Escala o modelo para a maior medida "depois" (mm). */
 export async function mudarTamanho(depois, antes) {
-  const params = { antes, depois, fator: depois / antes };
+  const params = { antes, depois, fator: depois / antes, juntas: true };
   const r = await executarPesada('escalar', params, 'Mudando o tamanho…');
   if (!r) return;
   if (r.erro) { avisar(r.erro, 'erro', 0); return; }

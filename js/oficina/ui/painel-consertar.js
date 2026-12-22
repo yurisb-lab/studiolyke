@@ -21,6 +21,7 @@ export const CORES_MARCAS = {
   oca: '#00c2c7', // parede por dentro
   cruzamentos: '#ff2d95', // partes se atravessando
   folhas: '#e8b04a', // superfície sem espessura
+  soltas: '#ff5a1f', // parte que não encosta no resto
   novos: '#34c759', // depois: tampas e pedaços novos
   virados: '#2f7bff', // depois: faces desviradas
 };
@@ -34,6 +35,7 @@ export const MARCAS_DO_ITEM = {
   sujeira: ['sujeira'],
   cruzamentos: ['cruzamentos'],
   folhas: ['folhas'],
+  soltas: ['soltas'],
 };
 
 /** O que explica cada item (aparece ao passar o mouse e no "?"). */
@@ -47,6 +49,7 @@ const AJUDA = {
   soldar: 'Pontos repetidos no mesmo lugar (a casca parece aberta). O conserto junta.',
   limpar: 'Triângulos sem área ou repetidos. O conserto tira.',
   cruzamentos: 'Partes que entram umas nas outras. Não é erro: o fatiador junta as partes de um objeto; peças separadas que se atravessam entram na proposta de partes.',
+  soltas: 'Pedaços da peça que não encostam no resto: impressos, cairiam. O conserto não mexe neles. Para tirar um, selecione com a varinha no modo Casca e use "Recortar seleção"; ou cole depois de imprimir.',
   partes: 'Peças soltas que se encostam, se atravessam ou ficam uma dentro da outra viram partes de um objeto só (cada uma com o filamento dela). Pedacinhos abertos grudados numa peça viram parte dela (a cor deles vira pintura; os minúsculos saem como sujeira). Desmarque uma peça para ela ficar de fora.',
   folhas: 'Cabelo, roupa ou capa feitos como uma pele só, sem espessura: não imprime. O conserto dá espessura (a face que se vê fica no lugar com "para dentro").',
 };

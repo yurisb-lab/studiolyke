@@ -138,7 +138,7 @@ export function mostrarMarcasDoConserto() {
   if (c.ver) for (const t of MARCAS_DO_ITEM[c.ver] || []) tipos.add(t);
   else {
     for (const [item, lista] of Object.entries(MARCAS_DO_ITEM)) {
-      if (item === 'cruzamentos' || c.itens[item] === false) continue;
+      if (item === 'cruzamentos' || item === 'soltas' || c.itens[item] === false) continue;
       for (const t of lista) tipos.add(t);
     }
   }
@@ -149,7 +149,7 @@ export function mostrarMarcasDoConserto() {
     const x = { pos, cor: CORES_MARCAS[t] };
     if (t === 'furos' || t === 'furosGrandes' || t === 'leques') linhas.push(x);
     else if (t === 'cruzamentos') pontos.push(x);
-    else triangulos.push(x);
+    else triangulos.push(t === 'soltas' ? { ...x, porCima: true } : x);
   }
   visualizador.mostrarMarcas({ linhas, triangulos, pontos });
 }
@@ -172,7 +172,8 @@ export function caixaDasMarcas(item) {
   if (!Number.isFinite(min[0])) return null;
   // um furo pequeno sozinho: enquadra com folga em volta
   const lado = Math.max(...max.map((x, e) => x - min[e]));
-  const folga = Math.max(0, 8 - lado) / 2;
+  // (a parte solta costuma ficar atrás de outra: mostra também um bom pedaço da peça em volta)
+  const folga = item === 'soltas' && estado.caixa ? 0.3 * Math.max(...estado.caixa.tamanho) : Math.max(0, 8 - lado) / 2;
   return { min: min.map((x) => x - folga), max: max.map((x) => x + folga) };
 }
 
@@ -235,6 +236,8 @@ export async function conferirMalhaAgora() {
     }
     definirDiagnostico(r.diagnostico);
     if (!temProblemaImportante(r.diagnostico)) avisar('Malha ok: fechada, sem furos nem faces viradas.', 'ok', 4000);
+    const soltas = r.diagnostico.total.soltas;
+    if (soltas) avisar(`${soltas === 1 ? '1 parte solta não encosta no resto da peça: impressa, cairia' : `${soltas} partes soltas não encostam no resto da peça: impressas, cairiam`}. Toque em "ver", na seção Consertar, para saber onde.`, 'aviso', 9000);
     return r.diagnostico;
   } catch (erro) {
     console.error(erro);

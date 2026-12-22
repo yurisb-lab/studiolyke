@@ -10,6 +10,7 @@ import { corSimples } from '../../base/pintura.js';
 import { analisar } from '../../base/io/pintura-bambu.js';
 import { GradeDeTriangulos } from './membrana.js';
 import { proporPartes } from './partes.js';
+import { acharSoltas } from './soltas.js';
 import {
   extrair, arestas, verticesDeBorda, processarLocal, cascas, ehSujeira, triangulosCruzam,
   ITENS_PADRAO, TOL_SOLDA, TOL_COSTURA, Uniao, FURO_GRANDE,
@@ -234,7 +235,7 @@ export function acharCruzamentos(cascasG, { orcamento = 3e6 } = {}) {
  *   pecas:   por unidade: { nome, partes, relatorio }
  *   emendas: [{ nomes }]   cruzamentos: [{ nomes, ponto }]
  *   marcas:  Float32Arrays para a tela (furos, furosGrandes, leques: segmentos;
- *            viradas, sujeira, oca: triângulos; cruzamentos: pontos)
+ *            viradas, sujeira, oca, soltas: triângulos; cruzamentos: pontos)
  *   problemas: algo que vale consertar; bambuPedeReparo: borda aberta, leque ou face virada
  */
 export function diagnosticar(malha, { earcut, itens = ITENS_PADRAO, aoProgresso = null } = {}) {
@@ -281,6 +282,8 @@ export function diagnosticar(malha, { earcut, itens = ITENS_PADRAO, aoProgresso 
       cascasG.push({ V: r.local.V, tris, min: c.min, max: c.max, nome: nomeDa(u.alvo) });
     }
   });
+  const soltas = acharSoltas(malha);
+  total.soltas = soltas.length;
   total.emendas = grupos.length;
   total.pedacosCosturados = grupos.reduce((s, g) => s + g.length, 0);
   const cz = acharCruzamentos(cascasG);
@@ -302,6 +305,7 @@ export function diagnosticar(malha, { earcut, itens = ITENS_PADRAO, aoProgresso 
     sujeira: posicoesDosTriangulos(malha, sujeira),
     oca: posicoesDosTriangulos(malha, oca),
     folhas: posicoesDosTriangulos(malha, folhas),
+    soltas: posicoesDosTriangulos(malha, new Set(soltas.flatMap((s) => s.tris))),
     cruzamentos: Float32Array.from(cz.pares.flatMap((p) => p.ponto)),
   };
   const problemas = total.furos + total.viradas + total.avesso + total.sujeira + total.leques + total.oca + total.emendas + total.folhas + total.partesGrupos > 0;
