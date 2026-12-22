@@ -1320,9 +1320,11 @@ body:has(#barra-tinta:not([hidden])) .aviso-malha:not(.previa) { display: none; 
 #conteudo-tinta > * { min-width: 0; }
 #conteudo-tinta .segmentos { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 #conteudo-tinta .ferramentas-tinta { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#conteudo-tinta .ferramentas-tinta .segmento:last-child:nth-child(odd) { grid-column: 1 / -1; }
 #conteudo-tinta .dica { margin: 0; }
 .chip-tinta { cursor: pointer; }
 .chip-tinta .bolinha { width: 18px; height: 18px; }
 .grupo-tinta { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .barra-tinta .chip-tinta { padding: 0 8px; }
+@media (pointer: fine) { .barra-tinta .chip-sel { padding: 0 7px; } }
 .barra-tinta .chip-sel:first-child:not(.ativo) { background: transparent; font-weight: inherit; }

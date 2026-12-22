@@ -5183,6 +5183,7 @@ async function principal() {
       await pagina.keyboard.press('t');
       await pagina.waitForTimeout(400);
       r = await estadoTinta(pagina);
+      confere(await pagina.evaluate(() => document.getElementById('barra-tinta').getBoundingClientRect().height < 60), 'a barra do Pintar cabe numa linha no PC');
       confere(r.ativo && r.barra && !r.barraSel && r.ferramenta === 'pincel', 'T liga o modo Pintar: barra do Pintar no lugar da barra da seleção');
       confere(r.filamento === 2, `já vem num filamento que não é o da peça (${r.filamento})`);
       const lo = await pagina.evaluate(() => window.__fatiador.estado.caixa.min);
@@ -5317,6 +5318,58 @@ async function principal() {
       await esperarLivre(pagina);
       await pagina.keyboard.press('b');
 
+      // --- trocar cor (3.2b) ---
+      await pagina.click('#barra-tinta [data-tinta-filamento="2"]');
+      await tracoMouse(pagina, [await pt(3, 5)]);
+      const bola = (await estadoTinta(pagina)).areas[2];
+      const corpo = () => pagina.evaluate(async () => {
+        const { todasAsPartes, filamentoDaParte } = await import('./js/base/projeto.js');
+        return todasAsPartes(window.__fatiador.estado.malha).map(({ parte, objeto }) => filamentoDaParte(parte, objeto)).join();
+      });
+      await pagina.keyboard.press('r');
+      await pagina.click('#barra-tinta [data-tinta-filamento="4"]');
+      const dentro = await pt(3, 5), fora = await pt(8, 8);
+      await pagina.evaluate(() => document.querySelectorAll('.aviso-rapido').forEach((x) => x.remove()));
+      await pagina.mouse.move(dentro.x, dentro.y);
+      await pagina.waitForTimeout(250);
+      r = await estadoTinta(pagina);
+      confere(r.ferramenta === 'trocar' && r.posicao === 1 && await pagina.evaluate(() => window.__fatiador.visualizador.triangulosDestacados()) > 0, 'trocar cor (R): a cor aparece destacada antes de trocar');
+      await pagina.screenshot({ path: join(RESULTADOS, 'pintar-trocar.png') });
+      await tocar(dentro);
+      r = await estadoTinta(pagina);
+      confere(!r.areas[2] && Math.abs(r.areas[4] - bola) < 1e-6 && await corpo() === '1' && /Trocar cor: filamento 2 → 4/.test(r.passos[1]), 'trocar cor: a pintura 2 vira 4 e o corpo fica');
+      await pagina.click('#barra-tinta [data-tinta-filamento="3"]');
+      await tocar(fora);
+      r = await estadoTinta(pagina);
+      const c3 = await pagina.evaluate(async () => { const p = await import('./js/base/projeto.js'), m = window.__fatiador.estado.malha; return [p.corDoFilamento(m, 3), p.corDoFilamento(m, 4), p.corDoFilamento(m, 1), p.corDoFilamento(m, 2)]; });
+      confere(await corpo() === '3' && Math.abs(r.areas[4] - bola) < 1e-6 && r.cores.includes(c3[0]) && r.cores.includes(c3[1]) && !r.cores.includes(c3[2]), `trocar cor no corpo: a peça vai para o filamento 3 e a bolinha fica (${r.cores.join(' ')})`);
+      await tocar(fora);
+      confere((await estadoTinta(pagina)).posicao === 3, 'tocar na cor que já é a escolhida não cria passo');
+      for (let k = 0; k < 2; k++) { await pagina.keyboard.press('Control+z'); await esperarLivre(pagina); }
+      r = await estadoTinta(pagina);
+      confere(await corpo() === '1' && Math.abs(r.areas[2] - bola) < 1e-6 && !r.areas[4] && r.cores.includes(c3[3]) && r.cores.includes(c3[2]) && !r.cores.includes(c3[1]), `Ctrl+Z desfaz as duas trocas, também na tela (${r.cores.join(' ')})`);
+      for (let k = 0; k < 2; k++) { await pagina.keyboard.press('Control+y'); await esperarLivre(pagina); }
+      r = await estadoTinta(pagina);
+      confere(await corpo() === '3' && Math.abs(r.areas[4] - bola) < 1e-6 && r.cores.includes(c3[0]) && r.cores.includes(c3[1]), 'Ctrl+Y refaz as duas');
+      // só na seleção: a face da frente
+      confere(await pagina.evaluate(() => document.querySelector('#barra-tinta [data-tinta-onde="selecao"]').disabled), 'sem seleção, "Só a seleção" fica desligado');
+      await pagina.evaluate(async () => { const f = window.__fatiador; await f.irPara(1); f.tinta.ligar(false); });
+      await esperarLivre(pagina);
+      await pagina.evaluate(async () => {
+        const s = await import('./js/oficina/nucleo/selecao.js'), f = window.__fatiador, m = f.estado.malha;
+        const y0 = f.estado.caixa.min[1], alvo = new Uint8Array(m.indices.length / 3);
+        for (let t = 0; t < alvo.length; t++) if ([0, 1, 2].every((k) => Math.abs(m.posicoes[m.indices[t * 3 + k] * 3 + 1] - y0) < 1e-3)) alvo[t] = s.INTEIRO;
+        f.estado.sel.mascara = alvo;
+        await f.tinta.ligar(true);
+        f.tinta.opcoes({ ferramenta: 'trocar', filamento: 4 });
+      });
+      await pagina.click('#barra-tinta [data-tinta-onde="selecao"]');
+      await tocar(fora);
+      r = await estadoTinta(pagina);
+      confere(await corpo() === '1' && Math.abs(r.areas[4] - (100 - bola)) < 0.05 && Math.abs(r.areas[2] - bola) < 1e-6, `trocar só na seleção: a face da frente (${r.areas[4] && r.areas[4].toFixed(1)} mm²)`);
+      await pagina.evaluate(async () => { const f = window.__fatiador; await f.irPara(0); f.tinta.opcoes({ trocarOnde: 'modelo', ferramenta: 'pincel', filamento: 2 }); });
+      await esperarLivre(pagina);
+
       // --- espelho: os dois olhos de uma vez ---
       const porLado = () => pagina.evaluate(async () => {
         const { pedacos } = await import('./js/base/io/pintura-bambu.js');
@@ -5430,6 +5483,15 @@ async function principal() {
       confere(r.remendo > 0 && r.posicao === 2, `modelo pesado: a pintura aparece por cima da malha leve (${r.remendo} pedaços; começo ${Math.round(tempo.comeco)} ms, cada movimento ${Math.round(tempo.mover)} ms, soltar ${Math.round(tempo.soltar)} ms)`);
       confere(tempo.mover < 250 && tempo.soltar < 4000, 'modelo pesado: o traço acompanha o ponteiro');
       await pagina.screenshot({ path: join(RESULTADOS, 'pintar-pesado.png') });
+      const troca = await pagina.evaluate(async ([x, y]) => {
+        const f = window.__fatiador;
+        f.tinta.opcoes({ ferramenta: 'trocar', filamento: 4 });
+        const t0 = performance.now();
+        await f.tinta.tocar({ x, y: y + 120 });
+        return { ms: Math.round(performance.now() - t0), rotulo: f.estado.historico.passos.at(-1).rotulo };
+      }, [c.x, c.y]);
+      await esperarLivre(pagina);
+      confere(/Trocar cor/.test(troca.rotulo) && troca.ms < 4000, `modelo pesado: trocar a cor do corpo em ${troca.ms} ms`);
       await pagina.click('#barra-tinta [data-tinta-sair]');
       await esperarLivre(pagina);
       r = await estadoTinta(pagina);
@@ -5499,6 +5561,20 @@ async function principal() {
       await esperarLivre(pagina);
       r = await estadoTinta(pagina);
       confere(r.areas[3] > 40 && r.ativo, `modelo colorido: o balde enche a cor tocada (${r.areas[3] && Math.round(r.areas[3])} mm²)`);
+      await pagina.evaluate(() => window.__fatiador.tinta.opcoes({ ferramenta: 'trocar', filamento: 4 }));
+      const area3 = r.areas[3];
+      await pagina.mouse.click(c.x, c.y);
+      await pagina.waitForTimeout(200);
+      await esperarLivre(pagina);
+      r = await estadoTinta(pagina);
+      confere(!r.areas[3] && Math.abs(r.areas[4] - area3) < 0.01, 'modelo colorido: trocar cor muda só o que está pintado');
+      const po = { x: c.x, y: c.y + 140 }; // a parte de baixo, fora do que foi pintado
+      await pagina.evaluate(() => window.__fatiador.tinta.opcoes({ filamento: 2 }));
+      await pagina.mouse.click(po.x, po.y);
+      await pagina.waitForTimeout(200);
+      await esperarLivre(pagina);
+      r = await estadoTinta(pagina);
+      confere(r.areas[2] > 1 && r.ativo, `modelo colorido: trocar uma cor do modelo por um filamento (${r.areas[2] && Math.round(r.areas[2])} mm²)`);
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
       await contexto.close();
       }
@@ -5511,6 +5587,11 @@ async function principal() {
       await pg.waitForTimeout(400);
       const caixas = await pg.evaluate(() => { const a = document.getElementById('barra-tinta').getBoundingClientRect(); return { dentro: a.left >= 0 && a.right <= innerWidth, menores: [...document.querySelectorAll('#barra-tinta button')].filter((b) => { const q = b.getBoundingClientRect(); return q.width < 43.5 || q.height < 43.5; }).map((b) => b.textContent) }; });
       confere(caixas.dentro && caixas.menores.length === 0, 'S23: a barra do Pintar cabe na tela, com botões de 44 px', JSON.stringify(caixas));
+      await pg.evaluate(() => window.__fatiador.tinta.opcoes({ ferramenta: 'trocar' }));
+      const caixaT = await pg.evaluate(() => { const a = document.getElementById('barra-tinta').getBoundingClientRect(); return { dentro: a.left >= 0 && a.right <= innerWidth, menores: [...document.querySelectorAll('#barra-tinta button')].filter((b) => { const q = b.getBoundingClientRect(); return q.width < 43.5 || q.height < 43.5; }).map((b) => b.textContent) }; });
+      confere(caixaT.dentro && caixaT.menores.length === 0, 'S23: a barra do Trocar cor cabe na tela', JSON.stringify(caixaT));
+      await pg.screenshot({ path: join(RESULTADOS, 'pintar-trocar-s23.png') });
+      await pg.evaluate(() => window.__fatiador.tinta.opcoes({ ferramenta: 'pincel' }));
       const lo2 = await pg.evaluate(() => window.__fatiador.estado.caixa.min);
       const cdp = await cel.contexto.newCDPSession(pg);
       const caneta = (type, p, force = 0, buttons = 0) => cdp.send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, pointerType: 'pen', force, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: type === 'mouseMoved' ? 0 : 1 });

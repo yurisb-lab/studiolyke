@@ -1,5 +1,5 @@
-// Seção: modo Pintar (blocos 3.1 e 3.2) — pincel de cor, borracha, balde, espelho e
-// conta-gotas direto na peça.
+// Seção: modo Pintar (blocos 3.1 e 3.2) — pincel de cor, borracha, balde, espelho,
+// conta-gotas e trocar cor direto na peça.
 //
 // Durante o traço a tela só ganha discos na cor do filamento (leve, serve no PC de 4 GB);
 // a pintura de verdade (com a borda lisa) é calculada ao soltar e entra no histórico como
@@ -54,6 +54,7 @@ export async function ligarTinta(ligar = true) {
   esquecerRegiao();
   o.ativo = !!ligar;
   if (ligar) Object.assign(o, { espelhoObjeto: 0, espelhoDesloca: 0 });
+  if (ligar && o.trocarOnde === 'selecao' && !estado.sel.mascara) o.trocarOnde = 'modelo';
   esconderCursor();
   visualizador.modoLaco(!estado.corte.ativo && !estado.pecas.ativo && !estado.medida.ativo && desenhaNaPeca());
   mostrarDestaque();
@@ -64,7 +65,7 @@ export async function ligarTinta(ligar = true) {
   if (!estado.mostrarPintura) mudarMostrarPintura(true);
   avisar('Pintar: escolha o filamento e passe na peça. Dois dedos (ou o botão direito) mexem na vista.', 'info', 3500);
   try {
-    await carregarOperacoes(['pincel-cor', 'balde-cor']);
+    await carregarOperacoes(['pincel-cor', 'balde-cor', 'trocar-cor']);
   } catch (erro) {
     avisar(`Não consegui carregar o pincel (${erro.message}). Confira a internet e tente de novo.`, 'erro');
     ligarTinta(false);
@@ -103,6 +104,7 @@ export function renderizarPainelTinta() {
   const dados = {
     opcoes: estado.tinta,
     temModelo: !!m,
+    temSelecao: !!estado.sel.mascara,
     filamentos: m ? Array.from({ length: numFilamentos(m) }, (_, i) => ({ n: i + 1, cor: corDoFilamento(m, i + 1), rotulo: rotuloFilamento(m, i + 1) })).slice(0, 18) : [],
   };
   const plano = planoDoEspelho();
@@ -124,6 +126,7 @@ export function ligarPainelTinta() {
     else if (d.tintaEixo) mudarTinta({ espelhoEixo: d.tintaEixo });
     else if (d.tintaMeio !== undefined) mudarTinta({ espelhoDesloca: 0 });
     else if (d.tintaAlcance) mudarTinta({ alcance: d.tintaAlcance });
+    else if (d.tintaOnde) mudarTinta({ trocarOnde: d.tintaOnde });
     else if (d.tintaFilamento) mudarTinta({ filamento: Number(d.tintaFilamento) });
     else if (d.tintaTamanho) mudarTamanhoTinta(Number(d.tintaTamanho));
   };
@@ -238,7 +241,7 @@ export function visiveisAgora() {
 /** O último passo que pode ter mudado o lugar ou a forma das peças. */
 function formaAgora() {
   const h = estado.historico;
-  for (let i = h.posicao - 1; i >= 0; i--) if (!/^(selecao|pincel-cor|balde-cor)$/.test(h.passos[i].tipo)) return h.passos[i].id;
+  for (let i = h.posicao - 1; i >= 0; i--) if (!/^(selecao|pincel-cor|balde-cor|trocar-cor)$/.test(h.passos[i].tipo)) return h.passos[i].id;
   return 0;
 }
 
@@ -473,6 +476,7 @@ export async function usarBalde({ x, y }) {
 export function tocarNaTinta(t) {
   const f = estado.tinta.ferramenta;
   if (f === 'balde') return usarBalde(t);
+  if (f === 'trocar') return usarTrocar(t);
   if (f === 'gotas') return usarContaGotas(t);
   return false;
 }
@@ -523,17 +527,105 @@ function filamentoMaisParecido(rgb) {
   return melhor;
 }
 
+// --- trocar cor (3.2b) ------------------------------------------------------------
+
+/**
+ * O que a troca alcança no ponto da tela: { alvo, suave, de (filamento, 0 = cor do modelo),
+ * partes, nome, malha, posicao }, ou null (fora da peça).
+ */
+function trocaNoPonto(x, y) {
+  const m = estado.malha, o = estado.tinta, ctx = contextoSelecao();
+  const { origem, direcao } = visualizador.raio(x, y);
+  const a = sel.raioNaMalha(m, origem, direcao, ocultosNaMalha());
+  if (!a) return null;
+  const io = objetoDoTriangulo(a.triangulo);
+  const suave = mostraCorDoModelo(a.triangulo, a.ponto);
+  const de = suave ? 0 : sel.corNoPonto(m, ctx, a.triangulo, a.ponto);
+  const v = regiaoVista;
+  if (v && !suave && v.de === de && v.posicao === estado.historico.posicao && v.malha === m && (o.trocarOnde !== 'peca' || v.objeto === io)) return v;
+  // as peças que entram: a tocada ou todas as que aparecem
+  const partes = [];
+  todasAsPartes(m).forEach(({ indiceObjeto }, k) => {
+    if (!estado.ocultos.has(indiceObjeto) && (o.trocarOnde !== 'peca' || indiceObjeto === io)) partes.push(k);
+  });
+  let alvo;
+  if (suave) {
+    const rgb = corNoPontoDoTriangulo(m.corSuave, m.posicoes, m.indices, a.triangulo, ...a.ponto, [0, 0, 0]);
+    alvo = varinhaSuave(m, ctx, a.triangulo, rgb, { tolerancia: estado.sel.opcoes.tolerancia, contiguo: false });
+  } else {
+    alvo = sel.varinha(m, ctx, a.triangulo, { modo: 'cor', cor: de, contiguo: false });
+    if (m.corSuave) semCorDoModelo(alvo);
+  }
+  const entra = new Set(partes);
+  for (let t = 0; t < alvo.length; t++) if (alvo[t] && !entra.has(ctx.parteDe[t])) alvo[t] = 0;
+  if (o.trocarOnde === 'selecao' && estado.sel.mascara) {
+    alvo = sel.combinar(alvo, sel.inverter(sel.arredondarSuave(m, estado.sel.mascara)), 'tirar', m);
+  }
+  const nome = o.trocarOnde === 'peca' ? m.objetos[io].nome || 'uma peça' : estado.ocultos.size ? 'peças visíveis' : null;
+  return { alvo, suave, de, partes, nome, objeto: io, malha: m, posicao: estado.historico.posicao };
+}
+
+/** No modelo colorido, o corpo sem pintura mostra a cor do modelo: não conta como filamento. */
+function semCorDoModelo(alvo) {
+  const m = estado.malha, ctx = contextoSelecao();
+  const doModelo = todasAsPartes(m).map(({ parte, objeto }) => {
+    const f = m.filamentos && m.filamentos[filamentoDaParte(parte, objeto) - 1];
+    return !(f && f.definido);
+  });
+  for (let t = 0; t < alvo.length; t++) if (alvo[t] && doModelo[ctx.parteDe[t]] && !(m.pinturaCor && corSimples(m.pinturaCor, t) !== 0)) alvo[t] = 0;
+}
+
+/** Toque com o Trocar cor: a cor tocada vira o filamento escolhido. */
+export async function usarTrocar({ x, y }) {
+  const o = estado.tinta;
+  if (!estado.malha || estado.ocupado || !o.ativo) return false;
+  const naSelecao = o.trocarOnde === 'selecao';
+  if (naSelecao && !estado.sel.mascara) {
+    avisar('Não há seleção. Selecione a região antes, ou escolha "Modelo todo" ou "Só esta peça".', 'aviso', 4500);
+    return false;
+  }
+  const r = trocaNoPonto(x, y);
+  esquecerRegiao();
+  if (!r) return false;
+  const para = o.filamento;
+  if (r.de === para) { avisar(`Essa cor já é o filamento ${para}. Escolha outro filamento para trocar.`, 'aviso'); return true; }
+  if (sel.vazia(r.alvo)) { avisar('Essa cor não aparece dentro da seleção.', 'aviso'); return true; }
+  if (r.suave) {
+    const p = await executarPesada('pintar', { selecao: sel.compactar(r.alvo), filamento: para, nome: 'uma cor do modelo' }, 'Trocando a cor…');
+    if (p && p.erro) avisar(p.erro, 'erro', 0);
+    return true;
+  }
+  const antes = estado.historico.posicao;
+  if (naSelecao) aplicarPintura('balde-cor', { alvo: sel.compactar(r.alvo), filamento: para, alcance: 'selecao' });
+  else aplicarPintura('trocar-cor', { de: r.de, para, partes: r.partes, nome: r.nome });
+  if (estado.historico.posicao === antes) return true;
+  selecaoAcompanha(r.alvo, r.de, para);
+  avisar(`Filamento ${r.de} trocado pelo ${para}${naSelecao ? ' na seleção' : r.nome ? ` em ${r.nome}` : ''}. Ctrl+Z desfaz.`, 'ok', 2500);
+  return true;
+}
+
+/** A seleção guarda pedaços pela cor deles: onde a cor mudou, ela muda junto. */
+function selecaoAcompanha(alvo, de, para) {
+  const s = estado.sel.mascara;
+  if (!s) return;
+  for (let t = 0; t < s.length; t++) {
+    if (!alvo[t]) continue;
+    if (s[t] === de) s[t] = para;
+    else if (s[t] === sel.MENOS + de) s[t] = sel.MENOS + para;
+  }
+}
+
 /** Mouse ou caneta parando sobre a peça: mostra a região antes de pintar. */
 function ligarPreviaDoBalde() {
   const canvas = visualizador.renderer.domElement;
-  const ativo = () => estado.tinta.ativo && estado.tinta.ferramenta === 'balde' && estado.malha && !estado.ocupado;
+  const ativo = () => estado.tinta.ativo && (estado.tinta.ferramenta === 'balde' || estado.tinta.ferramenta === 'trocar') && estado.malha && !estado.ocupado;
   canvas.addEventListener('pointermove', (e) => {
     clearTimeout(esperandoRegiao);
     if (!ativo() || e.pointerType === 'touch' || e.buttons) return;
     const { clientX, clientY } = e;
     esperandoRegiao = setTimeout(() => {
       if (!ativo()) return;
-      const r = regiaoNoPonto(clientX, clientY);
+      const r = estado.tinta.ferramenta === 'trocar' ? trocaNoPonto(clientX, clientY) : regiaoNoPonto(clientX, clientY);
       if (r === regiaoVista) return;
       if (!r) { esquecerRegiao(); return; }
       regiaoVista = r;

@@ -10,16 +10,25 @@ const FERRAMENTAS = [
   ['balde', 'Balde', 'Balde', 'Balde (K): um toque enche a região'],
   ['borracha', 'Borracha', 'Borracha', 'Borracha (E): volta para a cor da peça'],
   ['gotas', 'Conta-gotas', 'Gotas', 'Conta-gotas (I): toque numa cor da peça para usar esse filamento'],
+  ['trocar', 'Trocar uma cor por outra', 'Trocar', 'Trocar cor (R): toque numa cor e ela vira o filamento escolhido'],
 ];
 
 /** O espelho vale para esta ferramenta? */
-export const usaEspelho = (f) => f !== 'gotas';
+export const usaEspelho = (f) => f !== 'gotas' && f !== 'trocar';
 
 const ALCANCES = [
   ['cor', 'Mesma cor', 'Cor', 'A região ligada, da cor tocada'],
   ['quina', 'Até a quina', 'Quina', 'Cresce até achar uma quina'],
   ['solta', 'Peça solta', 'Solta', 'A peça solta inteira, de todos os lados'],
 ];
+
+const ONDE = [
+  ['modelo', 'Modelo todo', 'Tudo', 'Todas as peças que aparecem na mesa'],
+  ['peca', 'Só esta peça', 'Peça', 'Só a peça tocada'],
+  ['selecao', 'Só a seleção', 'Seleção', 'Só dentro da seleção (faça a seleção antes de entrar no Pintar)'],
+];
+
+const onde = (o, classe, curto, temSelecao) => ONDE.map(([v, nome, nomeCurto, dica]) => `<button type="button" class="${classe}${o.trocarOnde === v ? ' ativo' : ''}" data-tinta-onde="${v}" aria-pressed="${o.trocarOnde === v}" title="${esc(dica)}"${v === 'selecao' && !temSelecao ? ' disabled' : ''}>${curto ? nomeCurto : nome}</button>`).join('');
 
 const alcances = (o, classe, curto) => ALCANCES.map(([v, nome, nomeCurto, dica]) => `<button type="button" class="${classe}${o.alcance === v ? ' ativo' : ''}" data-tinta-alcance="${v}" aria-pressed="${o.alcance === v}" title="${esc(dica)}">${curto ? nomeCurto : nome}</button>`).join('');
 
@@ -43,10 +52,11 @@ function painelEspelho(o, e) {
 const DICAS = {
   pincel: 'Só pinta o que aparece na tela. Dois dedos (ou o botão direito) mexem na vista. Cada traço é um passo: Ctrl+Z desfaz.',
   balde: 'Toque na peça para encher a região. Com o mouse ou a S Pen, ela aparece antes de pintar. Cada toque é um passo: Ctrl+Z desfaz.',
+  trocar: 'Escolha o filamento novo e toque na cor que vai sair: ela troca em todos os lugares, também no corpo da peça. Com o mouse ou a S Pen, aparece antes de trocar. Ctrl+Z desfaz.',
   gotas: 'Toque numa cor da peça: esse filamento fica escolhido e a ferramenta de antes volta sozinha.',
 };
 
-/** s = { opcoes (estado.tinta), temModelo, espelho: { max } | null, filamentos: [{ n, cor, rotulo }] } */
+/** s = { opcoes (estado.tinta), temModelo, temSelecao, espelho: { max } | null, filamentos: [{ n, cor, rotulo }] } */
 export function renderizarTinta(el, s) {
   const o = s.opcoes;
   if (!o.ativo) {
@@ -57,8 +67,9 @@ export function renderizarTinta(el, s) {
   const balde = o.ferramenta === 'balde', traco = o.ferramenta === 'pincel' || o.ferramenta === 'borracha';
   el.innerHTML = `
     <div class="segmentos ferramentas-tinta" role="group" aria-label="Ferramenta de pintura">${ferramentas(o, 'segmento', false)}</div>
-    ${o.ferramenta === 'borracha' ? '' : `<p class="rotulo-pequeno">Filamento</p><div class="chips-cores" role="group" aria-label="Filamento da pintura">${chipsDeCor(s, true)}</div>`}
+    ${o.ferramenta === 'borracha' ? '' : `<p class="rotulo-pequeno">${o.ferramenta === 'trocar' ? 'Filamento novo' : 'Filamento'}</p><div class="chips-cores" role="group" aria-label="Filamento da pintura">${chipsDeCor(s, true)}</div>`}
     ${balde ? `<p class="rotulo-pequeno">O balde enche</p><div class="segmentos" role="group" aria-label="O balde enche">${alcances(o, 'segmento', false)}</div>` : ''}
+    ${o.ferramenta === 'trocar' ? `<p class="rotulo-pequeno">Trocar em</p><div class="segmentos" role="group" aria-label="Trocar em">${onde(o, 'segmento', false, s.temSelecao)}</div>` : ''}
     ${traco ? `<label class="campo-faixa" title="Diâmetro ([ e ] mudam). Com a S Pen, a pressão afina o traço."><span>Tamanho <strong id="tinta-tamanho-valor">${mm(o.tamanho)} mm</strong></span>
       <input type="range" id="tinta-tamanho" min="0.5" max="60" step="0.5" value="${o.tamanho}"></label>
     <label class="interruptor" title="A tinta para na quina e não vaza para a face do lado"><input type="checkbox" id="tinta-quinas"${o.quinas ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Grudar nas quinas</span></label>` : ''}
@@ -78,6 +89,7 @@ export function renderizarBarraTinta(el, s) {
     <span class="grupo-tinta">${ferramentas(o, 'chip-sel', true)}</span>
     ${o.ferramenta === 'borracha' ? '' : `<span class="grupo-tinta">${chipsDeCor(s, false)}</span>`}
     ${o.ferramenta === 'balde' ? `<span class="grupo-tinta">${alcances(o, 'chip-sel', true)}</span>` : ''}
+    ${o.ferramenta === 'trocar' ? `<span class="grupo-tinta">${onde(o, 'chip-sel', true, s.temSelecao)}</span>` : ''}
     ${o.ferramenta === 'pincel' || o.ferramenta === 'borracha' ? `<span class="grupo-tinta"><button type="button" class="chip-sel" data-tinta-tamanho="-1" aria-label="Pincel menor" title="Menor ([)">−</button><span class="conta-sel">${mm(o.tamanho)} mm</span><button type="button" class="chip-sel" data-tinta-tamanho="1" aria-label="Pincel maior" title="Maior (])">＋</button></span>` : ''}
     ${usaEspelho(o.ferramenta) ? `<button type="button" class="chip-sel${o.espelho ? ' ativo' : ''}" data-tinta-espelho aria-pressed="${o.espelho}" title="Espelho: pinta os dois lados (X)">Espelho</button>` : ''}
     <button type="button" class="chip-sel" data-tinta-sair aria-label="Parar de pintar" title="Parar de pintar (T ou Esc)">✕</button>`;

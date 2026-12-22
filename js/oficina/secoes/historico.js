@@ -36,7 +36,7 @@ export function aplicarOperacao(tipo, params) {
 }
 
 /** Operações que não mudam a forma da peça (a conferência da malha continua valendo). */
-export const OPS_SEM_FORMA = new Set(['filamento', 'pintura-trocar', 'renomear', 'pintar', 'pincel-cor', 'balde-cor']);
+export const OPS_SEM_FORMA = new Set(['filamento', 'pintura-trocar', 'renomear', 'pintar', 'pincel-cor', 'balde-cor', 'trocar-cor']);
 
 /** Cores (estados) das faixas da tela: guardadas para o desfazer não refazer a tela. */
 export function fotoDaTela() {
