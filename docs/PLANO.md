@@ -279,7 +279,47 @@ Com a divisão em apps (14/12/2026), cada fase pertence a um app. Antes da fase 
 
 A implementação anda em etapas pequenas, cada uma com uma entrega testável no seu PC e na A1. A primeira versão útil (v0.1) sai ao fim da fase 1.
 
-### Onde estamos e próximo passo *(atualizado em 22/12/2026)*
+### Onde estamos e próximo passo *(reorganizado em 22/12/2026)*
+
+> **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
+
+**Versões:** Oficina v0.1.50 · Balcão v0.0.13 · Mapas v0.0.7 · Estúdio ainda não começou. Todos os PRs até o #44 estão juntados; nenhum bloco feito espera PR.
+
+**1. Falta o Yuri conferir ou imprimir** (o código está pronto)
+
+| Ordem | O quê | App | O que decide |
+| --- | --- | --- | --- |
+| 1 | Teste de furo do lápis, uma tag, um letreiro e um topo de 15 cm; abrir os 3MF no Bambu Studio | Balcão | Fecha o bloco A do `PLANO-PRODUTOS.md` |
+| 2 | Braço e manga do Patrick encaixados com 0,15 mm | Oficina | Se a folga do Encaixar peças (2.10) está boa |
+| 3 | Placa de folgas, com Multifila e com Voolt3D | Oficina | Os dois perfis de folga |
+| 4 | Fatia de teste de uma emenda, impressa e colada | Oficina | Fecha a fase 2: o app passa para v0.2 |
+| 5 | Chaveiro com flor no pingo, pingente de flor e coração de três cores | Balcão | Fecha os blocos 4.1 e 4.3 |
+| 6 | Um relevo pequeno | Mapas | Fecha os blocos M1 e M2 |
+
+Só na tela, no PC de 4 GB e no S23 Ultra: Encaixar peças, face da mesa no Pôr de pé, pintura (3.1 e 3.2, com a S Pen), cores e aberturas do Tripo (2.9), faixas de cor (2.8), Caber na A1 e Dividir automático (2.4 e 2.6), palavras nos galhos (4.5b). Os passos de cada um estão no registro antigo, abaixo.
+
+**2. Próximos blocos de código**
+
+| Ordem | Oficina | Balcão | Mapas e Estúdio |
+| --- | --- | --- | --- |
+| 1 | **7.1 Dividir boneco** (7.1a, 7.1b, 7.1c) | **Bloco B**: letreiro de frase e placas | M3 Prédios |
+| 2 | 3.3 Textura para AMS (3.3a, 3.3b, 3.3c) | Bloco C: letras com argola, marcador de taça, porta-copos | Estúdio básico (fase 4, item 6) |
+| 3 | Resto do "Preparar boneco": faixas maciças → destacar detalhe → base para os pés → aviso de partes no ar → botão único | 4.5c: aro, coração e 3MF da árvore | |
+| 4 | Purga e marchetaria (fase 3), depois a fase 5 | Bloco D: clicker (só com os switches na mão) | |
+
+**Sugestão de próximo passo:** o bloco 7.1, prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
+
+**3. Falta o Yuri mandar ou decidir**
+
+- Um GLB do Tripo e um do Meshy exportados **já separados em partes** (os dois enviados são bonecos inteiros).
+- Clicker: se quer entrar nesse produto e comprar switches para medir.
+- Tag com NFC: diâmetro e espessura do adesivo.
+
+**Pendências técnicas (só quando precisar):** mover peças, girar e tamanho, organizar e projetos de `js/oficina/secoes/` para `js/base/ui/`; separar o núcleo do corte do que carrega ao abrir, se a memória apertar no PC de 4 GB.
+
+### Registro antigo das conferências *(até 22/12/2026)*
+
+Guardado como estava, pelos passos de conferência. Onde diz "próximo" ou "esperando o PR", vale o painel acima.
 
 - **Próximo: bloco 2.10 (encaixar peças separadas)**, o primeiro da ordem "Preparar boneco" aprovada pelo Yuri em 22/12/2026 (item 10 da fase 2). **Feito: 2.10a, a lista de encontros (v0.1.48), 2.10b, o encaixe no formato da peça (v0.1.49), e 2.10c, parede fina, pino e tamanho (v0.1.50). Bloco 2.10 completo.** **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra: abrir um boneco em peças, Corte → Encaixar peças, tocar em cada encontro e em **Encaixar**; depois mudar o tamanho para 80 % e ver o encaixe refeito. **Próximas fases sugeridas:** (1) imprimir o braço e a manga do Patrick encaixados com 0,15 mm e dizer se ficou justo ou frouxo; (2) o teste com um GLB do Tripo e um do Meshy **continua pendente**: os dois que o Yuri mandou em 22/12/2026 são bonecos inteiros, não em peças (resultado na 2.10a); falta um exportado já separado em partes; (3) o bloco 7.1 (Dividir boneco), segundo da ordem "Preparar boneco"; (4) a 3.3a, a 3.3b e a 3.3c, que esperavam este bloco e já podem ser feitas. As duas últimas **só quando ele pedir**. **Falta também ele imprimir o Patrick** e dizer se as folgas ficaram boas.
 
@@ -506,7 +546,7 @@ Pronto quando: o OBJ do Patrick abre, fica com 1 milhão de triângulos, sai em 
    6. **Aviso de partes no ar:** pontas que nascem soltas e áreas sem apoio, antes de exportar.
    7. **Botão "Preparar boneco":** junta os itens 1 e 3 a 6 (se entra também o Dividir boneco, combinar no plano deste botão), com prévia antes de aplicar.
 
-   Os itens 3.3a, 3.3b e 3.3c (textura para AMS) esperam o bloco 2.10.
+   Os itens 3.3a, 3.3b e 3.3c (textura para AMS) esperavam o bloco 2.10, que ficou pronto: já podem ser feitos.
 
 #### Bloco 2.10 — Encaixar peças separadas *(plano aprovado pelo Yuri em 22/12/2026)*
 
