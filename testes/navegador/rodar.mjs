@@ -5349,6 +5349,31 @@ async function principal() {
       await pagina.keyboard.press('b');
       confere(await pagina.evaluate(() => !window.__fatiador.visualizador.espelho), 'X desliga o espelho');
 
+      // pincel junto com o "Trocar a cor" de antes: fazer, desfazer e refazer
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
+      for (const [nome, arquivo] of [['malha completa', arq.cuboTexto], ['malha leve', arq.pesado]]) {
+        await abrirModelo(pagina, arquivo, { esperarDialogo: arquivo === arq.pesado });
+        if (arquivo === arq.pesado) {
+          await pagina.click('dialog[open] [data-escolha="completo"], dialog[open] button:has-text("completo")').catch(() => {});
+          await esperarLivre(pagina);
+        }
+        await pagina.evaluate(() => { const f = window.__fatiador; f.visualizador.enquadrar('frente'); f.tinta.opcoes({ ferramenta: 'pincel', tamanho: 5, filamento: 2, espelho: false }); return f.tinta.ligar(true); });
+        await pagina.waitForTimeout(300);
+        const cT = await pagina.evaluate(() => { const r5 = document.getElementById('area-3d').getBoundingClientRect(); return { x: r5.left + r5.width / 2, y: r5.top + r5.height / 2 }; });
+        await tracoMouse(pagina, [cT]);
+        const a2 = (await estadoTinta(pagina)).areas[2];
+        await pagina.evaluate(() => window.__fatiador.trocarPintura({ de: 2, para: 3 }));
+        await esperarLivre(pagina);
+        const trocou = (await estadoTinta(pagina)).areas;
+        await pagina.keyboard.press('Control+z');
+        await esperarLivre(pagina);
+        const voltou = (await estadoTinta(pagina)).areas;
+        await pagina.keyboard.press('Control+y');
+        await esperarLivre(pagina);
+        const refez = (await estadoTinta(pagina)).areas;
+        confere(a2 > 5 && !trocou[2] && Math.abs(trocou[3] - a2) < 0.01 && Math.abs(voltou[2] - a2) < 0.01 && !voltou[3] && !refez[2] && refez[3] > 5, `pincel + trocar a cor, desfazer e refazer (${nome})`, JSON.stringify([a2, trocou, voltou, refez]));
+      }
       // sair do modo por outro modo e por Esc
       await pagina.evaluate(() => window.__fatiador.tinta.ligar(true));
       await pagina.keyboard.press('c');

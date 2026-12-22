@@ -28,7 +28,7 @@ export function aplicarOperacao(tipo, params) {
   estado.editando = null;
   if (resultado && resultado.movimentos) moverNaTela(resultado.movimentos);
   if (resultado && resultado.transformacoes) transformarNaTela(resultado.transformacoes);
-  if (resultado && resultado.tela === 'pintura') atualizarTelaPintada(resultado.remendo);
+  if (resultado && resultado.remendo) atualizarTelaPintada(resultado.remendo);
   if (!OPS_SEM_FORMA.has(tipo)) invalidarConserto();
   recolorir();
   depoisDeMudar();
@@ -95,7 +95,7 @@ export async function irPara(alvo) {
           const r = op.desfazer(estado.malha, passo.params, passo.volta);
           if (r && r.movimentos) moverNaTela(r.movimentos);
           if (r && r.transformacoes) transformarNaTela(r.transformacoes);
-          if (r && r.tela === 'pintura') remendos.push(r.remendo);
+          if (r && r.remendo) remendos.push(r.remendo);
           if (op.naTela && estado.tela && !restaurarTela(passo.telaAntes)) refazerATela = true;
           passo.volta = null; // no "refazer" a receita é aplicada de novo
           passo.voltaBytes = 0;
@@ -110,7 +110,7 @@ export async function irPara(alvo) {
           if (op.naTela && estado.tela) op.naTela(estado.tela, passo.params);
           if (r.movimentos) moverNaTela(r.movimentos);
           if (r.transformacoes) transformarNaTela(r.transformacoes);
-          if (r.tela === 'pintura') remendos.push(r.remendo);
+          if (r.remendo) remendos.push(r.remendo);
         }
       } catch (erro) {
         passo.erro = erro.message;
