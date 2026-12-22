@@ -19,7 +19,7 @@ import { escolherArquivo, ligarArrastarESoltar, juntarArquivos, abrirArquivo, mu
 import { aplicarPlacas, temPintura, temCorNaTela, mudarMostrarPintura, trocarPintura, apagarPinturaDaParte, mudarFilamento, exportar3mf } from './secoes/exportar.js';
 import { desfazer, refazer, irPara, ligarHistorico } from './secoes/historico.js';
 import { caixaDaSelecao, enquadrarAgora, mudarVista, usarVarinha, usarLaco, ajustarSelecao, mudarOpcaoSelecao, salvarSelecao, usarSelecaoSalva, ligarSelecao, mudarPincel } from './secoes/selecao.js';
-import { ligarTinta, usarBalde, mudarTinta, mudarTamanhoTinta, ligarPainelTinta, pintandoAgora } from './secoes/tinta.js';
+import { ligarTinta, tocarNaTinta, usarBalde, mudarTinta, mudarTamanhoTinta, ligarPainelTinta, pintandoAgora } from './secoes/tinta.js';
 import { pintarSelecao, recortarSelecao, incrustarSelecao } from './secoes/recortar.js';
 import { irParaBloco, mapaLigado, alternarMapaDeEspessura, verItemDoConserto, conferirMalhaAgora, previaConserto, mostrarLadoDoConserto, cancelarConserto, aplicarConserto } from './secoes/consertar.js';
 import { previaOperacao, previaAlisar, previaForte, ligarConsertar } from './secoes/conserto-forte.js';
@@ -135,7 +135,7 @@ async function iniciar() {
       }
       // modo Pintar: o pincel e a borracha já pintaram no próprio toque
       if (estado.tinta.ativo) {
-        if (estado.tinta.ferramenta === 'balde') usarBalde(t);
+        tocarNaTinta(t);
         return;
       }
       // toque rápido = varinha mágica (no pincel, o toque já pintou)
@@ -268,7 +268,7 @@ async function iniciar() {
       receita: mudarReceita, escolher: escolherReceita, salvar: salvarReceita, apagar: apagarReceitaAtual,
       cancelar: cancelarAutomatico,
     },
-    tinta: { ligar: ligarTinta, balde: usarBalde, opcoes: mudarTinta },
+    tinta: { ligar: ligarTinta, balde: usarBalde, tocar: tocarNaTinta, opcoes: mudarTinta },
     fatia: { escolher: escolherFatia, mudar: mudarFatia, abrir: abrirFatiaDeTeste },
     faixas: { abrir: abrirFaixas, fechar: fecharFaixas, endireitar: endireitarFaixas, marcar: marcarFaixa, mover: moverFaixa, opcoes: mudarOpcaoFaixas, fatiar: fatiarNasFaixas },
   };

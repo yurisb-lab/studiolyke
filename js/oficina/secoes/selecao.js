@@ -368,7 +368,7 @@ export function ligarSelecao() {
 
 /** O arrastar de um dedo desenha (laço ou pincel) em vez de girar a vista. */
 export function desenhaNaPeca() {
-  if (estado.tinta.ativo) return estado.tinta.ferramenta !== 'balde';
+  if (estado.tinta.ativo) return estado.tinta.ferramenta === 'pincel' || estado.tinta.ferramenta === 'borracha';
   const f = estado.sel.opcoes.ferramenta;
   return f === 'laco' || f === 'pincel';
 }

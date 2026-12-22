@@ -68,12 +68,14 @@ export const estado = {
   // modo Pintar (bloco 3.1)
   tinta: {
     ativo: false,
-    ferramenta: 'pincel', // 'pincel', 'borracha' ou 'balde'
+    ferramenta: 'pincel', // 'pincel', 'borracha', 'balde', 'trocar' (uma cor por outra) ou 'gotas' (conta-gotas)
+    antesDasGotas: 'pincel', // a ferramenta que volta depois do conta-gotas
     filamento: 0, // 0 = o app escolhe ao ligar o modo
     tamanho: 4, // diâmetro do pincel (mm)
     quinas: false, // grudar nas quinas: a tinta para na quina
     angulo: 30, // o que conta como quina (graus)
     alcance: 'cor', // o balde enche: 'cor' (a mesma cor), 'quina' (até a quina) ou 'solta' (a peça solta inteira)
+    trocarOnde: 'modelo', // trocar cor: 'modelo' (tudo o que aparece), 'peca' (a peça tocada) ou 'selecao'
     soVisivel: false, // o balde enche só o que aparece na tela
     espelho: false, // o que se pinta de um lado sai igual do outro
     espelhoEixo: 'x', // direção: 'x' (esquerda e direita), 'y' (frente e trás) ou 'z' (cima e baixo)
