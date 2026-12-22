@@ -8,10 +8,12 @@ let proximoId = 1;
  * @param {object} dados
  * @param {Transferable[]} transferir
  * @param {(fase:string, fracao:number)=>void} [aoProgresso]
+ * @param {{ cancelar?: () => void }} [controle] recebe aqui o "cancelar" (só as tarefas que param no meio ouvem)
  */
-export function executar(tipo, dados, transferir = [], aoProgresso) {
+export function executar(tipo, dados, transferir = [], aoProgresso, controle = null) {
   const id = proximoId++;
   const worker = new Worker(new URL('./workers/carregar.js', import.meta.url), { type: 'module' });
+  if (controle) controle.cancelar = () => worker.postMessage({ id, tipo: 'cancelar' });
   return new Promise((resolver, rejeitar) => {
     const terminar = () => worker.terminate();
     worker.onmessage = (e) => {

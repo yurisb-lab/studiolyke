@@ -488,6 +488,12 @@ h3 {
 .encontro-aviso { display: block; margin-top: 2px; color: var(--texto); }
 .faixa-mover .botao { min-width: 32px; padding: 0 8px; }
 @media (pointer: coarse) { .faixa-marca { min-height: var(--toque); } .faixa-marca input { width: 22px; height: 22px; } .faixa-mover .botao { min-width: var(--toque); min-height: var(--toque); } }
+/* dividir boneco (7.1a) */
+.boneco-ajustes { grid-column: 1 / 3; display: grid; gap: 6px; padding-top: 6px; border-top: 1px solid var(--borda); }
+.boneco-ajustes .campo-linha { margin: 0; }
+.boneco-ajustes input[type="text"] { min-width: 0; width: 100%; }
+.boneco-linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+@media (pointer: coarse) { .boneco-ver, .boneco-ajustes .botao, .boneco-ajustes input[type="text"] { min-height: var(--toque); } }
 #progresso-barra { height: 100%; width: 0; background: var(--destaque); transition: width .3s var(--mov); }
 
 .soltar {
@@ -701,7 +707,7 @@ h3 {
 .ajustes-selecao .botao { min-height: 38px; padding: 0 8px; font-size: 13.5px; }
 @media (pointer: coarse) { .ajustes-selecao .botao { min-height: var(--toque); } }
 .campo-mm { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--texto-2); }
-.campo-mm input, .salvar-selecao input {
+.campo-mm input, .salvar-selecao input, .boneco-ajustes input[type="text"] {
   min-height: 38px;
   min-width: 0;
   padding: 0 10px;
@@ -712,7 +718,7 @@ h3 {
   font: inherit;
 }
 .campo-mm input { width: 80px; }
-@media (pointer: coarse) { .campo-mm input, .salvar-selecao input { min-height: var(--toque); } }
+@media (pointer: coarse) { .campo-mm input, .salvar-selecao input, .boneco-ajustes input[type="text"] { min-height: var(--toque); } }
 .salvar-selecao { display: flex; gap: 6px; }
 .salvar-selecao input { flex: 1; }
 .lista-salvas { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }

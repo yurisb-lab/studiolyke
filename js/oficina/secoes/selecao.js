@@ -169,6 +169,9 @@ export function definirSelecao(mascara) {
   renderizarPainelConsertar(); // "Só na seleção" do alisar liga/desliga
 }
 
+/** Painel do boneco aberto (7.1a): o toque escolhe a parte; o pincel só vale no "Marcar à mão". */
+export const vendoBoneco = () => estado.boneco.ativo && !estado.boneco.emPecas && estado.boneco.marcando == null && !estado.tinta.ativo;
+
 /** Seleção em vigor na posição atual do histórico (desfazer/refazer, projeto aberto). */
 export function aplicarSelecaoDoHistorico() {
   if (!estado.malha) return;
@@ -264,7 +267,7 @@ export function renderizarPainelSelecao() {
   // não redesenha enquanto a pessoa digita o nome
   if (!el.contains(document.activeElement) || document.activeElement.type !== 'text') renderizarSelecao(el, dados);
   renderizarBarraSelecao($('barra-selecao'), dados);
-  if (estado.corte.ativo || estado.pecas.ativo || estado.medida.ativo || estado.tinta.ativo) $('barra-selecao').hidden = true;
+  if (estado.corte.ativo || estado.pecas.ativo || estado.medida.ativo || estado.tinta.ativo || vendoBoneco()) $('barra-selecao').hidden = true;
 }
 
 const TEXTO_FERRAMENTA = {
@@ -368,6 +371,7 @@ export function ligarSelecao() {
 
 /** O arrastar de um dedo desenha (laço ou pincel) em vez de girar a vista. */
 export function desenhaNaPeca() {
+  if (vendoBoneco()) return false;
   if (estado.tinta.ativo) return estado.tinta.ferramenta === 'pincel' || estado.tinta.ferramenta === 'borracha';
   const f = estado.sel.opcoes.ferramenta;
   return f === 'laco' || f === 'pincel';
@@ -430,7 +434,7 @@ export function ligarPincel() {
   const canvas = visualizador.renderer.domElement;
   let traco = null;
   const toques = new Set();
-  const ativo = () => estado.sel.opcoes.ferramenta === 'pincel' && !estado.tinta.ativo && estado.malha && !estado.ocupado && !estado.corte.ativo && !estado.pecas.ativo && !estado.medida.ativo && !estado.conserto.previa;
+  const ativo = () => estado.sel.opcoes.ferramenta === 'pincel' && !vendoBoneco() && !estado.tinta.ativo && estado.malha && !estado.ocupado && !estado.corte.ativo && !estado.pecas.ativo && !estado.medida.ativo && !estado.conserto.previa;
   let pendente = 0;
   const redesenhar = () => {
     if (pendente) return;
@@ -555,7 +559,7 @@ export function ligarLaco() {
   };
   canvas.addEventListener('pointerdown', (e) => {
     toques.add(e.pointerId);
-    if (estado.sel.opcoes.ferramenta !== 'laco' || !estado.malha || estado.ocupado || estado.corte.ativo) return;
+    if (estado.sel.opcoes.ferramenta !== 'laco' || vendoBoneco() || !estado.malha || estado.ocupado || estado.corte.ativo) return;
     if (toques.size > 1 || e.button !== 0) { cancelar(); return; } // pinça e dois dedos: mexem na vista
     pontos = [[e.clientX, e.clientY]];
     ponteiro = e.pointerId;

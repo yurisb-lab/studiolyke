@@ -242,30 +242,38 @@ export class Visualizador {
    * Rótulo redondo com um texto curto, sempre virado para a câmera.
    * fundo/borda: cores (padrão: as do número da placa); porCima: aparece através da peça.
    */
-  _rotulo(texto, { fundo, borda, cor, porCima = false, tamanho = 18 } = {}) {
+  _rotulo(texto, { fundo, borda, cor, porCima = false, tamanho = 18, nome = false } = {}) {
     const c = document.createElement('canvas');
     c.width = c.height = 64;
-    const ctx = c.getContext('2d');
+    let ctx = c.getContext('2d');
+    const fonte = `bold ${nome ? 30 : texto.length > 2 ? 22 : 34}px system-ui, sans-serif`;
+    if (nome) { // comprido, com o texto inteiro (nome da parte)
+      ctx.font = fonte;
+      c.width = Math.ceil(ctx.measureText(texto).width) + 44;
+      ctx = c.getContext('2d');
+    }
     const cores = this.cores;
     ctx.globalAlpha = 0.9;
     ctx.fillStyle = fundo || cores.rotuloFundo;
     ctx.beginPath();
-    ctx.arc(32, 32, 30, 0, Math.PI * 2);
+    ctx.arc(32, 32, 30, Math.PI / 2, Math.PI * 1.5);
+    ctx.arc(c.width - 32, 32, 30, -Math.PI / 2, Math.PI / 2);
+    ctx.closePath();
     ctx.fill();
     ctx.globalAlpha = 1;
     ctx.lineWidth = 3;
     ctx.strokeStyle = borda || cores.rotuloBorda;
     ctx.stroke();
     ctx.fillStyle = cor || cores.rotuloTexto;
-    ctx.font = `bold ${texto.length > 2 ? 22 : 34}px system-ui, sans-serif`;
+    ctx.font = fonte;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(texto, 32, 34);
+    ctx.fillText(texto, c.width / 2, 34);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, depthTest: !porCima }));
     if (porCima) s.renderOrder = 12;
-    s.scale.set(tamanho, tamanho, 1);
+    s.scale.set((tamanho * c.width) / 64, tamanho, 1);
     s.userData.descartar = () => { tex.dispose(); s.material.dispose(); };
     return s;
   }
@@ -1730,7 +1738,7 @@ export class Visualizador {
     }
     // rótulos: [{ pos: [x, y, z], texto, fundo, tamanho }] (os números das partes), por cima de tudo
     for (const r of rotulos) {
-      const s = this._rotulo(String(r.texto), { fundo: r.fundo, borda: r.borda, cor: r.cor, porCima: true, tamanho: r.tamanho || 18 });
+      const s = this._rotulo(String(r.texto), { fundo: r.fundo, borda: r.borda, cor: r.cor, porCima: true, tamanho: r.tamanho || 18, nome: !!r.nome });
       s.position.set(r.pos[0], r.pos[1], r.pos[2]);
       descartar.push({ dispose: s.userData.descartar });
       g.add(s);

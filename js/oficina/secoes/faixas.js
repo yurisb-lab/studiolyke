@@ -13,6 +13,7 @@ import { analisarNoWorker, renderizarPainelCorte, sairDoCorte } from './corte.js
 import { executarPesada, segundos } from './recortar.js';
 import { fecharAutomatico, paramsDoConector } from './automatico.js';
 import { fecharEncontros } from './encontros.js';
+import { fecharBoneco } from './boneco.js';
 
 /** O último passo de modelo do histórico (as seleções não contam). */
 export function ultimoPassoDoModelo() {
@@ -81,6 +82,7 @@ export async function abrirFaixas(objeto = null, { manter = false } = {}) {
   if (estado.corte.ativo) sairDoCorte();
   if (estado.auto.ativo) fecharAutomatico({ redesenhar: false });
   if (estado.encontros.ativo) fecharEncontros({ redesenhar: false });
+  if (estado.boneco.ativo) fecharBoneco({ redesenhar: false });
   const t0 = performance.now();
   const r = await analisarNoWorker({ tipo: 'faixas', objeto: io }, `Procurando as faixas de "${m.objetos[io].nome}"…`, 'Não consegui achar as faixas');
   if (!r) return null;
