@@ -1115,6 +1115,24 @@ async function principal() {
       await conferirNoCelular('tag', async (c) => { await c.f('label:has(input[name="letras-porPalavra"])').click(); await c.pronto('r.receita.grupos.letras.porPalavra'); });
     }
 
+    console.log('\n[plano: nome no lápis]');
+    if (rodar('plano: nome no lápis')) {
+      const { contexto, pagina, erros, pronto, baixarPlano, f } = await abrirPlano(APARELHOS.pc4gb, 'lapis');
+      await f('label:has(input[name="quantos"][value="lote"])').click();
+      await pronto('r.quantos === 4');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-lapis-pc.png') });
+      const l = await baixarPlano();
+      confere(l.m.objetos.length === 4, `lista de nomes nas placas (${l.nome})`);
+      await f('label:has(input[name="fazer"][value="teste"])').click();
+      await pronto('!r.quantos && r.medidasDosFuros');
+      confere(!(await f('textarea[name="lista"]').isVisible()), 'no teste de furo, os campos do nome somem');
+      const t = await baixarPlano();
+      confere(t.nome === 'Teste_furo_lapis.3mf', `teste de furo exportado (${t.nome})`);
+      confere(erros.length === 0, 'sem erros no console (lápis)', erros.join(' | '));
+      await contexto.close();
+      await conferirNoCelular('lapis');
+    }
+
     // ---------------- Balcão: chaveiro com nome (etapa 4.1a) ----------------
     console.log('\n[balcão]');
     if (rodar('balcão')) {

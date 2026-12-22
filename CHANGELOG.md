@@ -1,5 +1,10 @@
 # Mudanças
 
+## Balcão v0.0.11 — Bloco A2: nome no lápis (22/12/2026)
+
+- Produto novo: **Nome no lápis**, o nome com contorno e um furo na ponta (7,4 mm, ajustável), um por um ou pela lista da turma.
+- **Teste de furo:** uma plaquinha com três furos e a medida escrita, para achar o que segura o lápis.
+
 ## Balcão v0.0.10 — Bloco A1: tag de mochila (22/12/2026)
 
 - Produto novo no Balcão: **Tag de mochila**, com nome, turma e telefone. O texto se ajusta sozinho ao espaço. Rasgo para fita ou furo redondo, borda colorida e enfeite.

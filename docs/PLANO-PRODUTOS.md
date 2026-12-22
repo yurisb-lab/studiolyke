@@ -13,6 +13,7 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | Quando | O que | Onde |
 | --- | --- | --- |
 | 22/12/2026 | **A1.** Base comum (fonte e espaço, geral e por palavra) e tag de mochila | Balcão v0.0.10 |
+| 22/12/2026 | **A2.** Nome no lápis e teste de furo | Balcão v0.0.11 |
 
 **Falta para fechar o bloco A:** as etapas que não estão na tabela; depois, o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
 
@@ -156,7 +157,7 @@ Quatro produtos novos no Balcão, um por etapa. Cada etapa tem versão, testes e
 - **Peça:** retângulo de 82 × 38 mm com cantos redondos, 3 mm de base e 1 mm de relevo, borda colorida opcional e rasgo de 4,4 mm para a fita.
 - **Turma inteira:** lista com `Maria; 2º ano B; telefone`, uma criança por linha, até 60, arrumadas nas placas.
 
-### A2. Nome no lápis (Balcão v0.0.11)
+### A2. Nome no lápis (Balcão v0.0.11) — feita
 
 - **Peça:** o nome com contorno e um furo na ponta por onde o lápis passa. O nome fica para o lado, como uma bandeirinha.
 - **Furo:** começa em 7,4 mm e é ajustável, porque o lápis varia. Um botão gera um **teste com três furos** (7,2, 7,4 e 7,6 mm) para achar a medida certa.
