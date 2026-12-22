@@ -36,6 +36,7 @@ export const estado = {
       pintFilamento: 0, // pintar a seleção: 0 = filamento novo (com a cor média da região)
       recCompletar: true, recBuracos: true, recPosicao: 'deitada', // recortar pela cor
       recLinha: 'alisar', recFaixa: 1.5, // linha do corte (1.11c3)
+      recEncaixe: 'pino', // pino nas faces do recorte (1.11c5)
       // separar por cor (incrustação)
       incProfundidade: 1, incDirecao: 'normais', incBorda: 0, incSuavizar: 0, incJuntar: [], incCompletar: true, incFilamento: 0,
     },

@@ -1,5 +1,12 @@
 # Mudanças
 
+## v0.1.40 — Etapa 1.11c5: pinos na face do recorte (22/12/2026)
+
+- No **Recortar seleção**, escolha nova **Com pino** (padrão) / **Sem pino**. Cada face do recorte, plana ou curva, ganha um furo nas duas peças e um **pino solto** (Ø5 × 12 mm, deitado na mesa), com a folga do perfil escolhido e chanfro na entrada.
+- Se o pino não couber com parede de 1,2 mm, o app tenta um menor (até Ø3) ou mais curto; se nem assim couber, avisa qual face ficou sem pino.
+- Receitas antigas (de antes desta versão) continuam sem pino.
+- Por dentro: `js/oficina/ops/pinos-recorte.js`. Testes novos (pino na face, peça fina demais, receita antiga, cartoon boy inteiro) e no navegador (o sapato sai com o pino).
+
 ## v0.1.39 — Etapa 1.11c4: face de encaixe por dentro (22/12/2026)
 
 - **Recortar pela cor não para mais em "linha torta demais"** quando a linha da cor fica numa dobra (tênis embaixo da calça, gola) ou dá a volta onde uma tampa reta atravessaria outra parte (manga encostada no tronco, mão no bolso). Nesses casos a face de encaixe é feita **por dentro da peça**: curva e lisa no meio, entrando reta na pele nos primeiros 1,2 mm. O app avisa quando isso acontece.

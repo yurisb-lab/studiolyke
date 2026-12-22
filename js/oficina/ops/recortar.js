@@ -14,6 +14,8 @@
 //                  encontro da pele com um plano) ou 'seguir' (cada ponto da pintura, como
 //                  antes da 1.11c3; receitas antigas sem "linha" seguem assim)
 //   faixa:         quanto a linha alisada pode sair da linha da cor (mm, padrão 1,5)
+//   encaixe:       'pino' (um pino em cada face do recorte, 1.11c5) ou 'nenhum' (receitas antigas)
+//   folga:         folga do pino por lado (mm; vem do perfil de folga)
 // Operação pesada: roda no worker, sem volta rápida (o desfazer reabre o ponto de
 // restauração ou o original). O histórico guarda só a receita.
 //
@@ -40,7 +42,9 @@ import { biblioteca } from '../../base/bibliotecas.js';
 import { pintarMalha } from './pintar.js';
 import { alisarLinhaDaSelecao, FAIXA_PADRAO } from './linha-corte.js';
 import { FICHAS } from '../fichas.js';
+import { FOLGA } from '../padroes.js';
 import { recortarPorDentro } from './recorte-dentro.js';
+import { furarPinos } from './pinos-recorte.js';
 
 export const ESPESSURA_MINIMA = 0.8; // mm: abaixo disso a "peça" é só uma casquinha (incrustação)
 const FRACAO_BURACO = 0.25; // fechar buracos: manchas com menos de 25% da área da peça
@@ -68,6 +72,9 @@ export const recortar = {
       mantidas,
       linha: p.linha === 'alisar' || p.linha === 'reto' ? p.linha : 'seguir',
       faixa: p.faixa == null ? FAIXA_PADRAO : Number(p.faixa),
+      // 1.11c5 (receitas antigas: sem pino)
+      encaixe: p.encaixe === 'pino' ? 'pino' : 'nenhum',
+      folga: Number(p.folga) > 0 ? Number(p.folga) : FOLGA,
     });
     return { volta: null, tela: 'refazer', info };
   },
@@ -94,7 +101,7 @@ export function novoTrabalho(malha) {
  * Devolve { pecas: [{ nome, filamento, triangulos, volume }], ignoradas, avisos }.
  */
 export function recortarMalha(malha, mascaraEntrada, opcoes = {}) {
-  const { completar = true, fecharBuracos = true, posicao = 'deitada', linha = 'seguir', faixa = FAIXA_PADRAO } = opcoes;
+  const { completar = true, fecharBuracos = true, posicao = 'deitada', linha = 'seguir', faixa = FAIXA_PADRAO, encaixe = 'nenhum', folga = FOLGA } = opcoes;
   const earcut = biblioteca('earcut');
   let mascara = mascaraEntrada;
   let ctx = criarContexto(malha);
@@ -138,6 +145,8 @@ export function recortarMalha(malha, mascaraEntrada, opcoes = {}) {
     resultados.set(k, r);
     ignoradas += r.ignoradas;
     if (r.avisos) avisos.push(...r.avisos);
+    // 1.11c5: pinos nas faces do recorte (plana ou curva)
+    if (encaixe === 'pino' && r.corpo && r.pecas.length) avisos.push(...furarPinos(trab, r, { folga, posicao }));
     if (r.porDentro) avisos.push(`A linha da cor em "${r.nome}" não fecha com uma tampa reta: a face de encaixe foi feita por dentro da peça (curva, entrando reta na pele nos primeiros 1,2 mm).`);
   }
   // um objeto com todas as partes selecionadas já é uma peça separada: fica como está
@@ -1165,10 +1174,11 @@ function montarMalha(trab, resultados, posicao) {
       const G = [R[0][0], R[1][0], R[2][0], R[0][1], R[1][1], R[2][1], R[0][2], R[1][2], R[2][2], desloc[0], desloc[1], desloc[2]];
       matriz = multiplicar(matriz, G);
     }
-    const chaveConta = objeto;
+    // os pinos soltos (1.11c5) contam à parte: "… · pino 1"
+    const chaveConta = peca.pino ? `pino|${indiceDe.get(objeto)}` : objeto;
     const n = (contagem.get(chaveConta) || 0) + 1;
     contagem.set(chaveConta, n);
-    const nomePeca = `${objeto.nome} · recorte ${n}`;
+    const nomePeca = `${objeto.nome} · ${peca.pino ? 'pino' : 'recorte'} ${n}`;
     objetosNovos.push({
       nome: nomePeca,
       primeiroTriangulo: primeiro,

@@ -133,3 +133,69 @@ test('1.11c4: refazer dá o mesmo resultado e o 3MF volta fechado', async () => 
   assert.equal(volta.objetos.length, 2);
   conferirFechados(volta);
 });
+
+// ---------- 1.11c5 ----------
+
+test('1.11c5: pino na face do recorte: furo nas duas peças, pino solto, tudo fechado', () => {
+  const m = perna();
+  const r = recortarMalha(m, mascaraDaCor(m, 2), { encaixe: 'pino', folga: 0.15 });
+  assert.ok(r.avisos.some((a) => /1 pino \(Ø5\)/.test(a)), r.avisos.join(' | '));
+  const vols = conferirFechados(m);
+  assert.equal(vols.length, 3, 'corpo, peça e pino');
+  // os furos tiram volume das duas peças (Ø5,3 com chanfro, ~6,4 mm de cada lado)
+  const furo = Math.PI * 2.65 * 2.65 * 6.4;
+  assert.ok(vols[0] < Math.PI * 36 * 30 - furo * 0.9, `corpo ${vols[0]}`);
+  assert.ok(vols[1] < VOL_CIMA - furo * 0.9, `peça ${vols[1]}`);
+  // o pino: Ø5 × 12, achatado embaixo (um pouco menos que o cilindro inteiro)
+  const pino = Math.PI * 6.25 * 12;
+  assert.ok(vols[2] < pino && vols[2] > pino * 0.8, `pino ${vols[2]} x ${pino}`);
+  const caixa = [Infinity, -Infinity];
+  const o = m.objetos[2];
+  for (let i = o.primeiroTriangulo * 3; i < (o.primeiroTriangulo + o.numTriangulos) * 3; i++) {
+    const z = m.posicoes[m.indices[i] * 3 + 2];
+    caixa[0] = Math.min(caixa[0], z); caixa[1] = Math.max(caixa[1], z);
+  }
+  assert.ok(Math.abs(caixa[0]) < 1e-6, 'o pino deita na mesa');
+});
+
+test('1.11c5: peça fina demais para o pino avisa e sai sem pino', () => {
+  const m = pintada(cilindro(2.6, 30, 48, 60), (x, y, z) => (z > 15 ? 2 : 0), 0);
+  const r = recortarMalha(m, mascaraDaCor(m, 2), { encaixe: 'pino' });
+  assert.ok(r.avisos.some((a) => /sem pino/.test(a)), r.avisos.join(' | '));
+  assert.equal(conferirFechados(m).length, 2);
+});
+
+test('1.11c5: receitas antigas (sem "encaixe") continuam sem pino', () => {
+  const m = perna();
+  const op = operacaoPronta('recortar');
+  op.aplicar(m, { selecao: compactar(mascaraDaCor(m, 2)), linha: 'seguir', posicao: 'deitada' });
+  assert.equal(conferirFechados(m).length, 2);
+  assert.ok(!m.objetos.some((o) => /pino/.test(o.nome)));
+});
+
+// ---------- cartoon boy ----------
+
+test('cartoon boy fundido: tênis, mangas, braços, cabeça e calça saem recortados, fechados e com pinos', async () => {
+  const m = await ler3mf(readFileSync(BOY), JSZip);
+  fundirMalha(m, { modo: 'auto' });
+  const antes = conferirFechados(m).reduce((a, b) => a + b, 0);
+  const t0 = performance.now();
+  // 7 tênis, 1 mangas, 5 braços e mãos, 6 cabeça (o cabelo fica pintado nela), 9 calça
+  for (const c of [7, 1, 5, 6, 9]) {
+    const corpo = m.objetos.reduce((a, b) => (b.numTriangulos > a.numTriangulos ? b : a));
+    const r = recortarMalha(m, mascaraDaCor(m, c, corpo), { linha: 'alisar', encaixe: 'pino' });
+    assert.ok(r.pecas.length >= 1, `cor ${c}`);
+  }
+  const seg = (performance.now() - t0) / 1000;
+  const vols = conferirFechados(m);
+  const pinos = m.objetos.filter((o) => /· pino \d/.test(o.nome)).length;
+  // o que saiu (sem os pinos) soma o volume de antes, menos os furos e mais os pinos
+  assert.ok(m.objetos.length >= 12, `${m.objetos.length} objetos`);
+  assert.ok(pinos >= 4, `${pinos} pinos`);
+  const total = vols.reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(total - antes) / antes < 0.02, `volume ${total} x ${antes}`);
+  // 3MF ida e volta
+  const volta = await gravarEReler(m);
+  assert.equal(volta.objetos.length, m.objetos.length);
+  console.log(`  cartoon boy recortado em ${m.objetos.length} objetos (${pinos} pinos) em ${seg.toFixed(0)} s`);
+});

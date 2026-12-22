@@ -105,6 +105,10 @@ export function renderizarSelecao(el, s) {
     ${o.recLinha === 'seguir' ? '' : `<label class="campo-faixa"><span>Pode sair da cor até <strong id="rec-faixa-valor">${mm(o.recFaixa ?? 1.5)} mm</strong></span>
       <input type="range" id="rec-faixa" min="0.3" max="5" step="0.1" value="${o.recFaixa ?? 1.5}"></label>
     <button type="button" class="botao" data-ver-linha${tem ? '' : ' disabled'} title="Mostra na peça a linha da cor (vermelha) e a linha do corte (verde), sem cortar">${icone('olho')}Ver a linha do corte</button>`}
+    <div class="segmentos" role="group" aria-label="Encaixe nas faces do recorte">
+      ${segmento('rec-encaixe', 'pino', o.recEncaixe || 'pino', 'Com pino', 'Um pino solto em cada face do recorte (plana ou curva), com furo nas duas peças, folga do perfil, chanfro e espaço para a cola')}
+      ${segmento('rec-encaixe', 'nenhum', o.recEncaixe || 'pino', 'Sem pino', 'As peças só encostam na face do recorte (para colar direto)')}
+    </div>
     <button type="button" class="botao principal botao-recortar" data-recortar${tem ? '' : ' disabled'} title="Recortar a seleção (Ctrl+X)">✂ Recortar seleção</button>
     <h3>Separar por cor (incrustação)</h3>
     <p class="dica">A cor vira uma camada que segue a superfície; o corpo ganha só o rebaixo. As duas viram partes do mesmo objeto, cada uma no seu filamento, prontas para o AMS.</p>
