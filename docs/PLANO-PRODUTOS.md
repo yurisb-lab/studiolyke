@@ -15,8 +15,9 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | 22/12/2026 | **A1.** Base comum (fonte e espaço, geral e por palavra) e tag de mochila | Balcão v0.0.10 |
 | 22/12/2026 | **A2.** Nome no lápis e teste de furo | Balcão v0.0.11 |
 | 22/12/2026 | **A3.** Letra grande + nome, para parede ou mesa | Balcão v0.0.12 |
+| 22/12/2026 | **A4.** Topo de bolo | Balcão v0.0.13 |
 
-**Falta para fechar o bloco A:** as etapas que não estão na tabela; depois, o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
+**Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
 
 ## Próximas fases sugeridas
 
@@ -112,7 +113,7 @@ Cada bloco é uma sessão, com um PR. Nada começa sem o Yuri pedir.
 
 | Bloco | O que entra | Categoria | Quando |
 | --- | --- | --- | --- |
-| **A. Volta às aulas, letreiro e festa** | Base comum dos produtos planos, F1, F2, F4, F3 | 🟢 | Em andamento |
+| **A. Volta às aulas, letreiro e festa** | Base comum dos produtos planos, F1, F2, F4, F3 | 🟢 | Código feito em 22/12/2026; falta imprimir |
 | **B. Frases e placas** | F5 e, se der tempo, M1 | 🟢 / 🟡 | Logo depois |
 | **C. Pequenos com nome** | F6, F7, F8 | 🟢 | F8 pode esperar até setembro |
 | **D. Clicker com nome** | M3 | 🟡 | Quando os switches chegarem |
@@ -128,7 +129,7 @@ Cada bloco é uma sessão, com um PR. Nada começa sem o Yuri pedir.
 
 **Um bloco está pronto quando:** cada produto sai em 3MF, abre no Bambu Studio sem aviso, imprime sem suporte, funciona no PC de 4 GB e no S23 Ultra, e uma amostra foi impressa e pesada.
 
-## Bloco A: plano detalhado *(em andamento)*
+## Bloco A: plano detalhado *(código feito em 22/12/2026; falta conferir e imprimir)*
 
 Quatro produtos novos no Balcão, um por etapa. Cada etapa tem versão, testes e commit próprios; um PR só no fim.
 
@@ -182,7 +183,7 @@ O Yuri digita o nome uma vez e escolhe a variação:
 - **Tamanho:** pela largura total, até 246 mm. Nome comprido fica mais baixo: MARIA com 50 mm de altura já dá 220 mm de largura.
 - **Uso:** parede (atrás liso, para fita dupla face) ou mesa (pé separado, com encaixe pela folga do filamento).
 
-### A4. Topo de bolo (Balcão v0.0.13)
+### A4. Topo de bolo (Balcão v0.0.13) — feita
 
 - **Campos:** nome, idade (opcional) e enfeite (coração, estrela, coroa e os outros que já existem).
 - **Tamanho:** 15 ou 20 cm de largura, ou outro valor. Se passaria da mesa, o topo diminui sozinho e o app avisa.
@@ -196,7 +197,7 @@ Rebaixo para NFC, desenhos temáticos no letreiro (dinossauro, flores), lote de 
 
 ### Pronto quando
 
-- [ ] Testes automáticos: cada peça fechada, inteira e dentro da mesa, com nomes curtos, longos, com acento e com espaço, fontes misturadas e espaçamento no mínimo e no máximo.
+- [x] Testes automáticos: cada peça fechada, inteira e dentro da mesa, com nomes curtos, longos, com acento e com espaço, fontes misturadas e espaçamento no mínimo e no máximo.
 - [ ] Os quatro 3MF abrem no Bambu Studio sem aviso, com as cores certas.
 - [ ] O Yuri confere no PC de 4 GB e no S23 Ultra.
 - [ ] Impressos: uma tag, o teste de furos do lápis, um letreiro e um topo de 15 cm.

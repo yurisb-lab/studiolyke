@@ -1158,6 +1158,23 @@ async function principal() {
       await conferirNoCelular('letreiro');
     }
 
+    console.log('\n[plano: topo de bolo]');
+    if (rodar('plano: topo de bolo')) {
+      const { contexto, pagina, erros, pronto, baixarPlano, f } = await abrirPlano(APARELHOS.pc4gb, 'topo');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-topo-pc.png') });
+      await f('label:has(input[name="palitos"][value="3"])').click();
+      await f('label:has(input[name="tamanho"][value="200"])').click();
+      await pronto('r.palitos.length === 3 && r.medidas.largura > 195');
+      const t = await baixarPlano();
+      confere(t.m.objetos[0].partes.map((p) => p.nome).join('|') === 'Contorno|Letras|Enfeite', `topo exportado (${t.nome})`);
+      await Promise.all([pagina.waitForURL(/oficina\.html/, { timeout: 30000 }), pagina.click('.topo [data-acao="oficina"]')]);
+      await pagina.waitForFunction(() => window.__fatiador && window.__fatiador.estado.malha, null, { timeout: 60000 });
+      confere(true, 'Abrir na Oficina leva o topo de bolo');
+      confere(erros.length === 0, 'sem erros no console (topo)', erros.join(' | '));
+      await contexto.close();
+      await conferirNoCelular('topo');
+    }
+
     // ---------------- Balcão: chaveiro com nome (etapa 4.1a) ----------------
     console.log('\n[balcão]');
     if (rodar('balcão')) {

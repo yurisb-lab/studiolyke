@@ -1,5 +1,10 @@
 # Mudanças
 
+## Balcão v0.0.13 — Bloco A4: topo de bolo (22/12/2026)
+
+- Produto novo: **Topo de bolo**, com nome, idade opcional e enfeites, em 15 cm, 20 cm ou outra largura, com 1 a 3 palitos.
+- Número e enfeites encostam no nome até virar uma peça só. Se o topo passaria da mesa, ele diminui sozinho e o app avisa.
+
 ## Balcão v0.0.12 — Bloco A3: letra grande + nome (22/12/2026)
 
 - Produto novo: **Letra grande + nome**. Variações: MARIA atrás e Flor na frente, o contrário (botão **Trocar**), só a inicial atrás, ou escrever cada parte.
