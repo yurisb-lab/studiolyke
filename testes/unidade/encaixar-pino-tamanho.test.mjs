@@ -127,6 +127,20 @@ test('pino em peças que se atravessam um pouco: abre a folga antes', () => {
   perto(base.minGap(topo, 2), FOLGA, 0.06, 'folga');
 });
 
+test('sem lugar para pino, mas uma dentro da outra: abre a folga e manda colar', () => {
+  const m = modelo([['Base', caixa([0, 0, 0], [4, 30, 20])], ['Topo', caixa([0, 5, 19.2], [4, 25, 45])]]), r = acharEncontros(m);
+  assert.equal(escolhaDe({ analise: r, trocados: new Set(), escolhas: new Map() }, r.encontros[0]).modo, 'pino');
+  const p = receita(r), info = encaixarAsPecas(m, p), e = info.encontros[0];
+  assert.ok(e.feito && !e.pinos && e.semPino, JSON.stringify(e));
+  assert.equal(m.objetos.length, 2, 'nenhum pino solto');
+  const [base, topo] = solidos(m);
+  assert.ok(junto(base, topo) < 1e-6, 'não se atravessam mais');
+  perto(base.minGap(topo, 2), FOLGA, 0.06, 'folga');
+  assert.match(info.avisos.join(' '), /não cabe nem um pino.*Abri a folga.*cole direto/);
+  const s = { analise: r, trocados: new Set(), escolhas: new Map(), resultado: new Map([[0, e]]), ver: null };
+  assert.match(htmlEncontros({ encontros: s }), /✓ com folga · sem lugar para pino: abri a folga, cole direto/);
+});
+
 test('tamanho 80 % e 120 %: as peças mudam, a folga e o pino não', () => {
   const braco = () => modelo([['Corpo', caixa([0, 0, 0], [30, 30, 20])], ['Braço', cano([15, 15], 4, 10, 40)]]);
   const p = receita(acharEncontros(braco())), q = receita(acharEncontros(empilhadas()));

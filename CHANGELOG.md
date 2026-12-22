@@ -1,5 +1,9 @@
 # Mudanças
 
+## v0.1.52 — Encaixar peças: folga onde o pino não cabe (22/12/2026)
+
+- Corrigido: quando não cabia pino e as peças se atravessavam um pouco, o app só dizia "cole direto" e deixava uma dentro da outra. Agora ele **abre a folga** antes, e as duas assentam para colar (visto no rosto e na camisa do cartoon boy).
+
 ## v0.1.51 — Etapa 2.10d: correções do Encaixar peças (22/12/2026)
 
 - Corrigido: em alguns modelos, **Encaixar** nunca terminava (visto na cabeça do menino do Tripo).
