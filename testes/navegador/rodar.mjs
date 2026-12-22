@@ -1033,6 +1033,88 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- Balcão: produtos planos (bloco A do plano de produtos) ----------------
+    const abrirPlano = async (aparelho, id) => {
+      const a = await abrirApp(navegador, base, aparelho, `balcao.html#${id}`);
+      const pronto = (teste = null) => a.pagina.waitForFunction(([i, t]) => {
+        const e = window.__planos && window.__planos[i];
+        return e && !e.calculando && e.resultado && (!t || new Function('r', 'e', `return ${t}`)(e.resultado, e));
+      }, [id, teste], { timeout: 60000 });
+      await pronto();
+      const baixarPlano = async (botao = '.topo [data-acao="exportar"]') => {
+        const [dl] = await Promise.all([a.pagina.waitForEvent('download', { timeout: 60000 }), a.pagina.locator(botao).click()]);
+        const destino = join(RESULTADOS, dl.suggestedFilename());
+        await dl.saveAs(destino);
+        return { nome: dl.suggestedFilename(), m: await ler3mf(new Uint8Array(await readFile(destino)), JSZip) };
+      };
+      const f = (s) => a.pagina.locator(`#form-${id} ${s}`);
+      return { ...a, pronto, baixarPlano, f };
+    };
+    /** No celular: nada pequeno demais para o dedo em toda a altura do formulário, e nada sai da tela. */
+    const conferirNoCelular = async (id, preparar = async () => {}) => {
+      const c = await abrirPlano(APARELHOS.s23, id);
+      await preparar(c);
+      const ruins = [];
+      const alto = await c.pagina.evaluate(() => { document.querySelectorAll('#planos form:not([hidden]) details').forEach((d) => { d.open = true; }); return document.querySelector('.formulario').scrollHeight; });
+      for (let y = 0; y < alto; y += 300) {
+        await c.pagina.evaluate((v) => { document.querySelector('.formulario').scrollTop = v; }, y);
+        ruins.push(...await alvosPequenos(c.pagina));
+      }
+      confere(ruins.length === 0, `S23 Ultra (${id}): alvos de toque com 44 px ou mais`, [...new Set(ruins)].join(', '));
+      const sobra = await c.pagina.evaluate(() => { const q = document.querySelector('.formulario'); return q.scrollWidth - q.clientWidth; });
+      confere(sobra <= 0, `S23 Ultra (${id}): nada sai da tela para o lado`, String(sobra));
+      await c.pagina.evaluate(() => { document.querySelector('.formulario').scrollTop = 0; });
+      await c.pagina.screenshot({ path: join(RESULTADOS, `plano-${id}-s23.png`) });
+      const { nome } = await c.baixarPlano('.barra-inferior [data-acao="exportar"]');
+      confere(/\.3mf$/.test(nome), `S23 Ultra (${id}): exporta pelo botão de baixo (${nome})`);
+      confere(c.erros.length === 0, `sem erros no console (S23, ${id})`, c.erros.join(' | '));
+      await c.contexto.close();
+    };
+
+    console.log('\n[plano: tag de mochila]');
+    if (rodar('plano: tag de mochila')) {
+      const { contexto, pagina, erros, pronto, baixarPlano, f } = await abrirPlano(APARELHOS.pc4gb, 'tag');
+      confere(/82 × 38 × 4 mm/.test(await pagina.textContent('#medidas')), 'abre pelo endereço #tag, com 82 × 38 × 4 mm', await pagina.textContent('#medidas'));
+      await f('input[name="texto"]').fill('Maria Clara');
+      await f('input[name="texto3"]').fill('85 90000-0000');
+      await f('input[name="letras-letras"]').fill('10');
+      await f('label:has(input[name="letras-porPalavra"])').click();
+      await pronto('r.receita.texto === "Maria Clara" && r.receita.grupos.letras.porPalavra');
+      confere(await f('.palavra').count() === 7, 'Ajustar por palavra: uma linha por palavra das três linhas', String(await f('.palavra').count()));
+      await f('[data-palavra="texto:1"] select').selectOption('pacifico');
+      await f('[data-palavra="texto:1"] input').fill('0');
+      await pronto('r.receita.grupos.letras.itens["texto:1"] && r.receita.grupos.letras.itens["texto:1"].letras === 0');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-tag-pc.png') });
+      const { nome, m } = await baixarPlano();
+      confere(nome === 'Tag_Maria_Clara_2_ano_B.3mf' || /^Tag_Maria/.test(nome), `exporta o 3MF (${nome})`);
+      confere(m.objetos.length === 1 && m.objetos[0].partes.map((p) => `${p.nome},${p.extrusora}`).join('|') === 'Base,1|Letras,4|Borda,4', '3MF com base, letras e borda nas cores do AMS');
+      // guardar, voltar ao geral, reabrir
+      await f('[data-plano="guardar"]').click();
+      await pagina.waitForFunction(() => window.__planos.tag.guardados.length === 1);
+      await f('[data-geral="letras"]').click();
+      await pronto('!r.receita.grupos.letras.porPalavra && !Object.keys(r.receita.grupos.letras.itens).length && r.receita.grupos.letras.letras === 10');
+      confere(true, 'Voltar ao geral desfaz só os ajustes por palavra');
+      await f('.abrir-guardado').click();
+      await pronto('r.receita.grupos.letras.porPalavra');
+      confere(await f('[data-palavra="texto:1"] select').inputValue() === 'pacifico', 'o guardado volta com a fonte de cada palavra');
+      // turma
+      await f('label:has(input[name="quantos"][value="lote"])').click();
+      await f('textarea[name="lista"]').fill('Ana; 1º A; 1111\nJoão; 1º A\nBia');
+      await pronto('r.quantos === 3');
+      const lote = await baixarPlano();
+      confere(lote.m.objetos.length === 3 && lote.nome === 'Tag_lote_3_nomes.3mf', `turma num 3MF só, nas placas (${lote.nome})`);
+      // reabrir a página: volta igual; e o chaveiro continua como era
+      await pagina.reload();
+      await pronto('r.quantos === 3');
+      confere(true, 'ao reabrir, volta na tag com a mesma lista');
+      await pagina.click('.seletor-produto label:has(input[value="chaveiro"])');
+      await pagina.waitForFunction(() => window.__balcao.resultado && !window.__balcao.calculando && window.__balcao.produto === 'chaveiro');
+      confere(await pagina.isVisible('#form-chaveiro') && !(await pagina.isVisible('#form-tag')) && await pagina.locator('#lista-guardados li').count() === 0, 'o chaveiro continua à parte (guardados separados)');
+      confere(erros.length === 0, 'sem erros no console (tag)', erros.join(' | '));
+      await contexto.close();
+      await conferirNoCelular('tag', async (c) => { await c.f('label:has(input[name="letras-porPalavra"])').click(); await c.pronto('r.receita.grupos.letras.porPalavra'); });
+    }
+
     // ---------------- Balcão: chaveiro com nome (etapa 4.1a) ----------------
     console.log('\n[balcão]');
     if (rodar('balcão')) {

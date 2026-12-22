@@ -2,9 +2,28 @@
 
 22/12/2026 · plano novo, **separado** do `docs/PLANO.md` (que continua igual e não depende deste).
 
+> **Regra deste plano (pedido do Yuri em 22/12/2026):** ao acabar cada trabalho, registrar aqui o que foi feito e quais as próximas fases sugeridas. Sempre.
+
 De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do Instagram: 137 produtos, 21 ferramentas e 509 posts fora do escopo).
 
 **A ideia em uma frase:** em vez de usar um site para cada produto, o próprio app gera a peça com o nome do cliente e exporta o 3MF.
+
+## Registro: o que foi feito
+
+| Quando | O que | Onde |
+| --- | --- | --- |
+| 22/12/2026 | **A1.** Base comum (fonte e espaço, geral e por palavra) e tag de mochila | Balcão v0.0.10 |
+
+**Falta para fechar o bloco A:** as etapas que não estão na tabela; depois, o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
+
+## Próximas fases sugeridas
+
+1. **Imprimir as amostras do bloco A:** primeiro o teste de furo do lápis, depois uma tag, um letreiro e um topo de 15 cm. Corrigir as medidas que a impressão mostrar.
+2. **Bloco B, frases e placas (F5):** é a mais barata agora, porque a base comum já faz fonte, espaço, guardados e exportação.
+3. **Bloco C, pequenos com nome (F6 e F7):** letras com argola, marcador de taça e porta-copos.
+4. **Bloco D, clicker com nome (M3):** o mais repetido nos posts, mas só depois de comprar e medir os switches.
+
+A tabela completa está em "Ordem sugerida". Nada começa sem o Yuri pedir.
 
 ## Resumo
 
@@ -91,7 +110,7 @@ Cada bloco é uma sessão, com um PR. Nada começa sem o Yuri pedir.
 
 | Bloco | O que entra | Categoria | Quando |
 | --- | --- | --- | --- |
-| **A. Volta às aulas, letreiro e festa** | Base comum dos produtos planos, F1, F2, F4, F3 | 🟢 | Agora, para janeiro |
+| **A. Volta às aulas, letreiro e festa** | Base comum dos produtos planos, F1, F2, F4, F3 | 🟢 | Em andamento |
 | **B. Frases e placas** | F5 e, se der tempo, M1 | 🟢 / 🟡 | Logo depois |
 | **C. Pequenos com nome** | F6, F7, F8 | 🟢 | F8 pode esperar até setembro |
 | **D. Clicker com nome** | M3 | 🟡 | Quando os switches chegarem |
@@ -107,7 +126,7 @@ Cada bloco é uma sessão, com um PR. Nada começa sem o Yuri pedir.
 
 **Um bloco está pronto quando:** cada produto sai em 3MF, abre no Bambu Studio sem aviso, imprime sem suporte, funciona no PC de 4 GB e no S23 Ultra, e uma amostra foi impressa e pesada.
 
-## Bloco A: plano detalhado *(esperando o OK do Yuri)*
+## Bloco A: plano detalhado *(em andamento)*
 
 Quatro produtos novos no Balcão, um por etapa. Cada etapa tem versão, testes e commit próprios; um PR só no fim.
 
@@ -125,12 +144,12 @@ Quatro produtos novos no Balcão, um por etapa. Cada etapa tem versão, testes e
 | **Espaço entre letras** | Aproxima ou afasta todas as letras | Só as letras daquela palavra |
 | **Espaço entre palavras** | Distância entre as palavras da mesma linha | Não se aplica |
 
-- A tela abre no **geral**. O botão **Ajustar por palavra** mostra uma linha para cada palavra, com fonte e espaço. A palavra que não for mexida segue o geral, e **Voltar ao geral** desfaz.
+- A tela abre no **geral**. O botão **Ajustar por palavra** mostra uma linha para cada palavra, com fonte e espaço. O espaço é em % da altura da letra: o mesmo ajuste serve para a linha grande e para a pequena. A palavra que não for mexida segue o geral, e **Voltar ao geral** desfaz.
 - Vale também para a segunda e a terceira linha da tag e para a idade do topo.
 - No lote, o ajuste vai pela posição: 1ª palavra, 2ª palavra e assim por diante, em todos os nomes.
 - Fonte cursiva com muito espaço desliga as letras: o app avisa. Se o espaço deixar a peça em pedaços, a ligação por trás entra sozinha; o espaço escolhido não muda.
 
-### A1. Base comum e tag de mochila (Balcão v0.0.10)
+### A1. Base comum e tag de mochila (Balcão v0.0.10) — feita
 
 - **Base comum:** fontes e espaçamento (geral e por palavra), campos, prévia, guardados e exportação que servem para qualquer produto plano. As próximas etapas só acrescentam o desenho de cada peça.
 - **Campos:** nome, segunda linha (turma) e terceira linha (telefone), as duas opcionais. O texto se ajusta sozinho para caber.
@@ -158,13 +177,13 @@ O Yuri digita o nome uma vez e escolhe a variação:
 - **Fonte e espaçamento** separados para a parte de trás e a da frente, e por palavra dentro de cada uma (padrão: redonda atrás, cursiva na frente). Altura da frente, posição para cima, para baixo e para os lados, e maiúsculas ou minúsculas.
 - **Contorno em volta do nome da frente,** numa terceira cor, para dar leitura.
 - **Peça única:** no espaçamento **automático** (o padrão), as letras de trás se aproximam até se unirem. Se o Yuri escolher o espaço à mão, o app respeita e liga as letras por trás. No estudo, FLOR ainda ficou com um vão pequeno entre o F e o L, então o app precisa conferir isso sozinho nos dois casos.
-- **Tamanho:** pela largura total, até 240 mm. Nome comprido fica mais baixo: MARIA com 50 mm de altura já dá 220 mm de largura.
+- **Tamanho:** pela largura total, até 246 mm. Nome comprido fica mais baixo: MARIA com 50 mm de altura já dá 220 mm de largura.
 - **Uso:** parede (atrás liso, para fita dupla face) ou mesa (pé separado, com encaixe pela folga do filamento).
 
 ### A4. Topo de bolo (Balcão v0.0.13)
 
 - **Campos:** nome, idade (opcional) e enfeite (coração, estrela, coroa e os outros que já existem).
-- **Tamanho:** 15 ou 20 cm de largura, ou outro valor.
+- **Tamanho:** 15 ou 20 cm de largura, ou outro valor. Se passaria da mesa, o topo diminui sozinho e o app avisa.
 - **Palitos:** 1, 2 ou 3, com 60 mm de comprimento e 5 mm de largura, ajustáveis. Saem junto com a peça.
 - **Peça única:** no estudo, número e corações ainda ficaram soltos do nome. O app encosta cada parte no contorno até ligar tudo e só libera a exportação quando for uma peça só.
 - **Aviso na tela:** proteger o palito com alumínio ou canudo antes de pôr no bolo.
@@ -182,7 +201,7 @@ Rebaixo para NFC, desenhos temáticos no letreiro (dinossauro, flores), lote de 
 
 ## O que o Yuri precisa decidir
 
-1. **OK no plano do bloco A** para começar o código.
+1. **Qual a próxima fase**, depois de conferir e imprimir o bloco A (sugestões no começo deste plano).
 2. **Tag de mochila com NFC?** Fica fora do bloco A até ele dizer o tamanho do adesivo (diâmetro e espessura).
 3. **Clicker:** quer entrar nesse produto? Se sim, comprar alguns switches antes, porque o encaixe é feito pela medida real.
 

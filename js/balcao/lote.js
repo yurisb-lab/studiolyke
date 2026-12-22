@@ -62,6 +62,17 @@ export function linhasDoNome(nome) {
   return { texto: nome.slice(0, pv).trim(), texto2: nome.slice(pv + 1).trim() };
 }
 
+/** Avisos do lote: os iguais juntam os nomes ("Ana, Pedro: …"). itens: [{ nome, r: { avisos } ou { erro } }]. */
+export function avisosPorNome(itens) {
+  const porAviso = new Map();
+  const juntar = (texto, nome) => { if (!porAviso.has(texto)) porAviso.set(texto, []); porAviso.get(texto).push(nome); };
+  for (const x of itens) {
+    if (x.r.erro) juntar(`ficou de fora: ${x.r.erro}`, x.nome);
+    else for (const a of x.r.avisos) juntar(a, x.nome);
+  }
+  return [...porAviso].map(([t, quem]) => `${quem.length > 4 ? `${quem.slice(0, 4).join(', ')} e mais ${quem.length - 4}` : quem.join(', ')}: ${t}`);
+}
+
 /**
  * Arruma retângulos (as caixas das peças vistas de cima) nas placas da A1.
  * tamanhos: [{ largura, altura }] (mm).

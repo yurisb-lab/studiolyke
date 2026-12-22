@@ -3,6 +3,7 @@
 // bloco 4.5: árvore de palavras (js/balcao/arvore-tela.js), escolhida no alto do formulário;
 // 4.3a: lote de nomes (a lista vira chaveiros iguais arrumados nas placas, js/balcao/lote.js);
 // 4.3b: enfeites no chaveiro, pingentes soltos junto e o produto "Pingentes" (js/balcao/enfeites.js).
+// Bloco A do plano de produtos: tag, lápis, letreiro e topo de bolo (js/balcao/planos/).
 // Digita o nome, escolhe a fonte, o tamanho, o furo e as cores, e sai o 3MF pronto para
 // o Bambu Studio (ou vai direto para a Oficina pela caixa de entrada).
 // O chaveiro é pequeno (alguns milhares de triângulos): tudo roda na própria página.
@@ -19,12 +20,15 @@ import { carregarFilamentosAms } from '../base/filamentos-ams.js';
 import { guardarNaCaixa, endereco } from '../base/caixa-entrada.js';
 import { caixaDaMalha } from '../base/malha.js';
 import { aparenciaDasPartes, faixasDasPartes } from '../base/projeto.js';
-import { FONTES, carregarFonte, fichaDaFonte } from '../base/fontes.js';
+import { carregarFonte, fichaDaFonte } from '../base/fontes.js';
 import { gerarChaveiro, normalizar, ErroChaveiro, receitaDoPingente } from './chaveiro.js';
-import { ENFEITES, iconeDoEnfeite, temMiolo, gerarPingente, nomeDoEnfeite } from './enfeites.js';
+import { temMiolo, gerarPingente, nomeDoEnfeite } from './enfeites.js';
 import { criarTelaPingentes } from './pingentes-tela.js';
 import { CHAVEIRO_PADRAO, SLOTS, MAX_NOMES, EXEMPLO_LOTE } from './padroes.js';
-import { nomesDoLote, linhasDoNome, montarMesa, juntarLadoALado, gramasDaMalha } from './lote.js';
+import { nomesDoLote, linhasDoNome, montarMesa, juntarLadoALado, gramasDaMalha, avisosPorNome } from './lote.js';
+import { montarFontes, montarSlots, montarFormas, desenharIcones } from './campos.js';
+import { PLANOS } from './planos/lista.js';
+import { criarTelaPlano } from './planos/tela.js';
 import { criarTelaArvore } from './arvore-tela.js';
 
 const $ = (id) => document.getElementById(id);
@@ -43,7 +47,7 @@ const ESPERA_MS = 120; // espera o dedo parar de digitar antes de refazer
 const CHAVE_PRODUTO = 'balcao-produto'; // em 'preferencias': o último produto aberto
 const CHAVE_LOTE = 'balcao-lote'; // em 'preferencias': { modo: 'um'|'lote', texto } (a lista do lote)
 const MAX_CACHE = 240; // chaveiros do lote guardados prontos (mudar só um nome não refaz os outros)
-const PRODUTOS = ['chaveiro', 'pingentes', 'arvore'];
+const PRODUTOS = ['chaveiro', 'pingentes', 'arvore', ...PLANOS.map((p) => p.id)];
 
 const estado = {
   visualizador: null,
@@ -54,7 +58,7 @@ const estado = {
   larguraMostrada: 0,
   estiloMostrado: null,
   guardados: [], // [{ chave, nome, receita, alterado }]
-  produto: 'chaveiro', // 'chaveiro' | 'pingentes' | 'arvore'
+  produto: 'chaveiro', // 'chaveiro' | 'pingentes' | 'arvore' | id de um produto plano
   modo: 'um', // 'um' (um nome) | 'lote' (lista de nomes)
   textoLote: EXEMPLO_LOTE,
   lote: null, // { malha, itens: [{ nome, r }], placas, gramas, receita }
@@ -64,6 +68,7 @@ const cache = new Map(); // chave (nome + receita) -> chaveiro pronto
 const pausa = () => new Promise((ok) => setTimeout(ok, 0));
 let telaArvore = null;
 let telaPingentes = null;
+const telasPlanos = {}; // id -> tela do produto plano
 
 // para os testes no navegador
 window.__balcao = estado;
@@ -77,98 +82,6 @@ async function carregarBibliotecas() {
 }
 
 // --- formulário -----------------------------------------------------------------
-
-const familiaCss = (f) => `"L ${f.arquivo.replace(/-[^-]*\.ttf$/, '')}"`;
-
-function montarFontes() {
-  const caixa = $('fontes');
-  caixa.replaceChildren();
-  for (const f of FONTES) {
-    const l = document.createElement('label');
-    l.className = 'fonte';
-    l.title = `${f.nome} (${f.licenca})`;
-    const r = document.createElement('input');
-    r.type = 'radio';
-    r.name = 'fonte';
-    r.value = f.id;
-    const amostra = document.createElement('span');
-    amostra.className = 'amostra';
-    amostra.style.fontFamily = `${familiaCss(f)}, system-ui, sans-serif`;
-    const nome = document.createElement('span');
-    nome.className = 'nome-fonte';
-    nome.textContent = f.nome;
-    l.append(r, amostra, nome);
-    caixa.append(l);
-  }
-}
-
-function montarSlots(id, nomeCampo) {
-  const caixa = $(id);
-  caixa.replaceChildren();
-  for (const s of SLOTS) {
-    const l = document.createElement('label');
-    l.className = 'slot';
-    l.title = `Filamento ${s.n}: ${s.nome}`;
-    const r = document.createElement('input');
-    r.type = 'radio';
-    r.name = nomeCampo;
-    r.value = String(s.n);
-    r.setAttribute('aria-label', `Filamento ${s.n}, ${s.nome}`);
-    const b = document.createElement('span');
-    b.className = 'bolinha';
-    b.style.background = s.cor;
-    b.style.color = clara(s.cor) ? '#15171a' : '#ffffff';
-    b.textContent = String(s.n);
-    l.append(r, b);
-    caixa.append(l);
-  }
-}
-
-/** Os botões das formas de enfeite (o ícone é desenhado depois que o Clipper2 chega). */
-function montarFormas(caixa) {
-  const campo = caixa.dataset.campo;
-  caixa.replaceChildren();
-  const lista = [...(caixa.dataset.nenhum ? [{ id: 'nenhum', nome: 'Nenhum' }] : []), ...ENFEITES];
-  for (const e of lista) {
-    const l = document.createElement('label');
-    l.className = 'forma';
-    l.title = e.nome;
-    const r = document.createElement('input');
-    r.type = 'radio';
-    r.name = campo;
-    r.value = e.id;
-    r.setAttribute('aria-label', e.nome);
-    let figura;
-    if (e.id === 'nenhum') {
-      figura = document.createElement('span');
-      figura.className = 'sem';
-    } else {
-      figura = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      figura.setAttribute('viewBox', '-11 -11 22 22');
-      figura.setAttribute('aria-hidden', 'true');
-      figura.dataset.forma = e.id;
-    }
-    const nome = document.createElement('span');
-    nome.className = 'nome-forma';
-    nome.textContent = e.nome;
-    l.append(r, figura, nome);
-    caixa.append(l);
-  }
-}
-
-/** Desenha os ícones das formas (precisa do Clipper2). */
-function desenharIcones() {
-  const icones = new Map(ENFEITES.map((e) => [e.id, iconeDoEnfeite(e.id)]));
-  document.querySelectorAll('.forma svg[data-forma]').forEach((svg) => {
-    const ic = icones.get(svg.dataset.forma);
-    svg.innerHTML = `<path class="corpo" fill-rule="evenodd" d="${ic.d}"/>${ic.miolo ? `<path class="miolo" d="${ic.miolo}"/>` : ''}`;
-  });
-}
-
-function clara(cor) {
-  const n = parseInt(cor.slice(1), 16);
-  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150;
-}
 
 const CAMPOS_MM = ['altura', 'largura', 'diametroFuro', 'borda', 'base', 'relevo', 'espacamento', 'anel', 'espessuraMesa', 'tamanhoEnfeite', 'tamanhoPingente', 'qtdPingente', 'tamanhoLinha2', 'larguraAro'];
 // rádios do formulário do chaveiro: [nome do campo, é número]
@@ -351,27 +264,32 @@ function textoGramas(g) {
   return `≈ ${fmt(g.total, g.total < 10 ? 1 : 0)} g${partes.length > 1 ? ` (${partes.join(', ')})` : ''}`;
 }
 
-function mostrar(r) {
-  if (estado.produto !== 'chaveiro') return; // a vista 3D está com os pingentes
+/** Mostra uma peça sozinha, sem o desenho da placa. chave: mudou, enquadra de novo. */
+function mostrarSozinha(tela, chave) {
   const v = estado.visualizador;
   const novoLayout = estado.layout !== 'um';
   if (novoLayout) {
     v.definirLayout({ placas: 1, espacoDaPlaca: false });
     estado.layout = 'um';
   }
-  const tela = r.mesa || r.malha; // com pingentes, o chaveiro e a fila deles
   const caixa = caixaDaMalha(tela);
   v.mostrar({ posicoes: tela.posicoes, indices: tela.indices }, caixa, {
     faixas: faixasDasPartes(tela),
     partes: aparenciaDasPartes(tela),
   });
-  // o nome cresceu ou encolheu bastante (ou mudou o estilo, ou entrou pingente): enquadra de novo
+  // a peça cresceu ou encolheu bastante (ou mudou o estilo, ou entrou pingente): enquadra de novo
   const w = Math.max(caixa.max[0] - caixa.min[0], caixa.max[1] - caixa.min[1]);
-  if (novoLayout || !estado.larguraMostrada || w > estado.larguraMostrada * 1.25 || w < estado.larguraMostrada * 0.7 || estado.estiloMostrado !== r.receita.estilo) {
+  if (novoLayout || !estado.larguraMostrada || w > estado.larguraMostrada * 1.25 || w < estado.larguraMostrada * 0.7 || estado.estiloMostrado !== chave) {
     v.enquadrar('iso');
     estado.larguraMostrada = w;
-    estado.estiloMostrado = r.receita.estilo;
+    estado.estiloMostrado = chave;
   }
+}
+
+function mostrar(r) {
+  if (estado.produto !== 'chaveiro') return; // a vista 3D está com outro produto
+  const tela = r.mesa || r.malha; // com pingentes, o chaveiro e a fila deles
+  mostrarSozinha(tela, r.receita.estilo);
   const m = r.medidas;
   const cor = corDoSlot;
   const engrossou = m.engrossados ? ` · ${m.engrossados} traço${m.engrossados > 1 ? 's' : ''} engrossado${m.engrossados > 1 ? 's' : ''}` : '';
@@ -420,14 +338,7 @@ async function refazerLote(pedido, receita, fonte) {
   const pecas = [];
   for (const x of bons) pecas.push({ malha: x.r.malha }, ...(pg ? pecasDoPingente(pg, receita, x.nome) : []));
   const { malha, placas, grandes } = montarMesa(pecas);
-  // avisos iguais juntam os nomes: "Ana, Pedro: …"
-  const porAviso = new Map();
-  const juntar = (texto, nome) => { if (!porAviso.has(texto)) porAviso.set(texto, []); porAviso.get(texto).push(nome); };
-  for (const x of itens) {
-    if (x.r.erro) juntar(`ficou de fora: ${x.r.erro}`, x.nome);
-    else for (const a of x.r.avisos) juntar(a, x.nome);
-  }
-  const avisos = [...porAviso].map(([t, quem]) => `${quem.length > 4 ? `${quem.slice(0, 4).join(', ')} e mais ${quem.length - 4}` : quem.join(', ')}: ${t}`);
+  const avisos = avisosPorNome(itens);
   if (grandes.length) avisos.push('Algum chaveiro ficou maior que a mesa da A1 (256 mm): diminua o tamanho.');
   if (pg) for (const a of pg.avisos) avisos.push(`Pingente: ${a}`);
   if (cortados) avisos.push(`A lista passou de ${MAX_NOMES} nomes: ${cortados} ficaram de fora. Faça outro lote com o resto.`);
@@ -484,6 +395,40 @@ function erroPingentes(texto) {
   ligarBotoes(false);
 }
 
+// --- produtos planos (bloco A: tag, lápis, letreiro, topo) ------------------------------
+
+function mostrarPlano(res) {
+  if (estado.produto !== res.produto.id) return;
+  if (res.placas) mostrarNaMesa(res.malha, res.placas, res.produto.id);
+  else mostrarSozinha(res.malha, res.produto.id);
+  const m = res.medidas;
+  const titulo = res.quantos
+    ? `<strong>${res.quantos} ${res.quantos === 1 ? 'peça' : res.produto.plural}</strong>`
+    : `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong>`;
+  const mesa = res.placas ? ` · ${res.placas} ${res.placas === 1 ? 'placa' : 'placas'} da A1` : '';
+  $('medidas').innerHTML = `${titulo}${mesa} · ${textoGramas(gramasDaMalha(res.malha))}`;
+  mostrarAvisos(res.avisos, [], null, `avisos-${res.produto.id}`);
+  ligarBotoes(true);
+}
+
+function erroPlano(produto, texto) {
+  if (estado.produto !== produto.id) return;
+  mostrarAvisos([], [], texto, `avisos-${produto.id}`);
+  $('medidas').textContent = 'Sem prévia';
+  ligarBotoes(false);
+}
+
+/** Os botões dos produtos planos no seletor, e a tela de cada um. */
+function montarPlanos() {
+  for (const p of PLANOS) {
+    const l = document.createElement('label');
+    l.className = 'segmento';
+    l.innerHTML = `<input type="radio" name="produto" value="${p.id}"><span>${p.nome}</span>`;
+    document.querySelector('.seletor-produto').append(l);
+    telasPlanos[p.id] = criarTelaPlano(p, { caixa: $('planos'), mostrar: mostrarPlano, erro: erroPlano, progresso: (t) => { $('medidas').textContent = t; } });
+  }
+}
+
 function mostrarAvisos(avisos, extras = [], erro = null, id = 'avisos-chaveiro') {
   const lista = $(id);
   lista.replaceChildren();
@@ -512,6 +457,7 @@ const pronto = () => !!(estado.resultado || estado.lote);
 function ligarBotoes(sim) {
   if (estado.produto === 'arvore') sim = !!(telaArvore && telaArvore.prontaParaExportar());
   if (estado.produto === 'pingentes') sim = !!(telaPingentes && telaPingentes.prontaParaExportar());
+  if (telasPlanos[estado.produto]) sim = telasPlanos[estado.produto].prontaParaExportar();
   document.querySelectorAll('[data-acao="exportar"], [data-acao="oficina"]').forEach((b) => { b.disabled = !sim || estado.ocupado; });
   document.querySelectorAll('[data-acao="zip"]').forEach((b) => { b.disabled = !sim || estado.ocupado || !estado.lote; });
 }
@@ -526,25 +472,31 @@ function trocarProduto(produto, { gravar = true } = {}) {
   $('form-chaveiro').hidden = produto !== 'chaveiro';
   $('form-pingentes').hidden = !pingentes;
   $('form-arvore').hidden = !arvore;
+  const plano = PLANOS.find((p) => p.id === produto);
   $('area-3d').hidden = arvore;
   $('previa-arvore').hidden = !arvore;
   const r = document.querySelector(`input[name="produto"][value="${produto}"]`);
   if (r) r.checked = true;
-  document.title = arvore ? 'Árvore de palavras — Balcão' : pingentes ? 'Pingentes — Balcão' : 'Balcão — L.Y.K.E 3D';
+  document.title = plano ? `${plano.nome} — Balcão` : arvore ? 'Árvore de palavras — Balcão' : pingentes ? 'Pingentes — Balcão' : 'Balcão — L.Y.K.E 3D';
   if (gravar) armazenamento.gravar('preferencias', CHAVE_PRODUTO, produto).catch(() => {});
-  const hash = arvore ? '#arvore' : pingentes ? '#pingentes' : '';
+  const hash = produto === 'chaveiro' ? '' : `#${produto}`;
   if (location.hash !== hash) history.replaceState(null, '', `${location.pathname}${location.search}${hash}`);
   if (arvore) telaArvore.ativar();
   else telaArvore.desativar();
   if (pingentes) telaPingentes.ativar();
   else telaPingentes.desativar();
+  for (const [id, tela] of Object.entries(telasPlanos)) if (id !== produto) tela.desativar();
+  if (plano) {
+    $('medidas').textContent = 'Preparando…';
+    telasPlanos[produto].ativar();
+  }
   // voltou para o chaveiro: a vista 3D mostra o chaveiro (ou o lote) de novo
   if (produto === 'chaveiro' && antes !== 'chaveiro') {
     if (estado.lote) mostrarLote(estado.lote);
     else if (estado.resultado) mostrar(estado.resultado);
     else pedirPrevia(true);
   }
-  ligarBotoes(arvore || pingentes ? false : pronto());
+  ligarBotoes(produto === 'chaveiro' && pronto());
 }
 
 // --- exportar -------------------------------------------------------------------
@@ -564,6 +516,7 @@ const tipoDoArquivo = (receita) => (receita.estilo === 'mesa' ? 'Nome_de_mesa' :
 /** O 3MF do chaveiro (ou do lote) na tela: { blob, nome }. */
 async function gerar3mf() {
   if (estado.produto === 'pingentes') return gerar3mfPingentes();
+  if (telasPlanos[estado.produto]) return gerar3mfPlano(telasPlanos[estado.produto]);
   await pedirPrevia(true);
   const r = estado.resultado, l = estado.lote;
   if (!r && !l) throw new Error('O chaveiro ainda não está pronto.');
@@ -590,6 +543,18 @@ async function gerar3mfPingentes() {
   try { miniatura = (await estado.visualizador.capturarMiniatura(512)) || null; } catch { /* sem miniatura */ }
   const g = await gravar3mf(res.malha, { miniatura, modeloProjeto: await configuracaoDaA1() });
   return { blob: new Blob(g.pedacos, { type: 'model/3mf' }), nome: nomeSeguro(`Pingentes_${res.receita.quantidade}_${nomeDoEnfeite(res.receita.forma)}.3mf`) };
+}
+
+/** O 3MF de um produto plano (uma peça ou o lote nas placas). */
+async function gerar3mfPlano(tela) {
+  await tela.pedirPrevia(true);
+  const res = tela.estado.resultado;
+  if (!res) throw new Error('a peça ainda não está pronta. Veja o aviso em vermelho no formulário.');
+  const { gravar3mf } = await import('../base/io/3mf-gravar.js');
+  let miniatura = null;
+  try { miniatura = (await estado.visualizador.capturarMiniatura(512)) || null; } catch { /* sem miniatura */ }
+  const g = await gravar3mf(res.malha, { miniatura, modeloProjeto: await configuracaoDaA1() });
+  return { blob: new Blob(g.pedacos, { type: 'model/3mf' }), nome: nomeSeguro(`${res.arquivo}.3mf`) };
 }
 
 /** Um 3MF por nome, todos num ZIP (para mandar um arquivo por criança ou por cliente). */
@@ -767,17 +732,17 @@ async function apagarGuardado(chave) {
 async function iniciar() {
   iniciarTema().catch((e) => console.warn('Tema:', e));
   document.querySelectorAll('[data-versao]').forEach((el) => { el.textContent = VERSAO_BALCAO; });
-  montarFontes();
+  montarFontes($('fontes'));
   await carregarFilamentosAms(); // os nomes e cores dos slots 2 e 3 que o Yuri guardou
-  montarSlots('slots-base', 'filBase');
-  montarSlots('slots-letras', 'filLetras');
-  montarSlots('slots-aro', 'filAro');
-  montarSlots('slots-enfeite', 'filEnfeite');
-  montarSlots('slots-miolo', 'filMiolo');
-  montarSlots('slots-pingente', 'filPingente');
-  montarSlots('slots-miolo-pingente', 'filMioloPingente');
-  montarSlots('slots-corpo-p', 'filCorpo');
-  montarSlots('slots-miolo-p', 'filMioloP');
+  montarSlots($('slots-base'), 'filBase');
+  montarSlots($('slots-letras'), 'filLetras');
+  montarSlots($('slots-aro'), 'filAro');
+  montarSlots($('slots-enfeite'), 'filEnfeite');
+  montarSlots($('slots-miolo'), 'filMiolo');
+  montarSlots($('slots-pingente'), 'filPingente');
+  montarSlots($('slots-miolo-pingente'), 'filMioloPingente');
+  montarSlots($('slots-corpo-p'), 'filCorpo');
+  montarSlots($('slots-miolo-p'), 'filMioloP');
   document.querySelectorAll('.formas[data-campo]').forEach(montarFormas);
   const guardada = await armazenamento.ler('preferencias', CHAVE_ULTIMO, null).catch(() => null);
   estado.receita = normalizar(guardada || CHAVEIRO_PADRAO);
@@ -794,6 +759,7 @@ async function iniciar() {
   await telaArvore.iniciar();
   telaPingentes = criarTelaPingentes({ mostrar: mostrarPingentes, erro: erroPingentes });
   await telaPingentes.iniciar();
+  montarPlanos();
   document.querySelectorAll('input[name="produto"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) trocarProduto(r.value); }));
 
   const form = $('form-chaveiro');
@@ -830,7 +796,8 @@ async function iniciar() {
   carregarGuardados().catch((e) => console.warn('Guardados não lidos:', e));
   await carregarBibliotecas();
   desenharIcones();
-  const pedido = location.hash === '#arvore' ? 'arvore' : location.hash === '#pingentes' ? 'pingentes' : await armazenamento.ler('preferencias', CHAVE_PRODUTO, 'chaveiro').catch(() => 'chaveiro');
+  const doEndereco = location.hash.slice(1);
+  const pedido = PRODUTOS.includes(doEndereco) ? doEndereco : await armazenamento.ler('preferencias', CHAVE_PRODUTO, 'chaveiro').catch(() => 'chaveiro');
   await pedirPrevia(true);
   trocarProduto(pedido, { gravar: false });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {

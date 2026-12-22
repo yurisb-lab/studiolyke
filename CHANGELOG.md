@@ -1,5 +1,13 @@
 # Mudanças
 
+## Balcão v0.0.10 — Bloco A1: tag de mochila (22/12/2026)
+
+- Produto novo no Balcão: **Tag de mochila**, com nome, turma e telefone. O texto se ajusta sozinho ao espaço. Rasgo para fita ou furo redondo, borda colorida e enfeite.
+- **Turma inteira:** lista com `Maria; 2º ano B; telefone`, uma criança por linha, até 60, arrumada nas placas.
+- **Fonte e espaço entre letras** para a peça toda ou **por palavra**, e espaço entre palavras. "Voltar ao geral" desfaz.
+- O chaveiro não mudou. Os guardados de cada produto ficam separados.
+- Por dentro: `js/balcao/planos/` (letras, base comum, tela que se monta pela ficha do produto) e `js/balcao/campos.js`.
+
 ## v0.1.44 — Etapa 3.1c: espelho (22/12/2026)
 
 - **Espelho** no modo Pintar (**X**): o que você pinta de um lado sai igual do outro, com o pincel, a borracha e o balde. Os dois lados são um passo só no Ctrl+Z.
