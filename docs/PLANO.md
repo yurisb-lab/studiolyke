@@ -281,7 +281,9 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 ### Onde estamos e próximo passo *(atualizado em 22/12/2026)*
 
-- **Bloco 3.3 (textura para AMS), em andamento** a pedido do Yuri (22/12/2026: "Sola entra"). **Feito:** a face que vai para a mesa aparece esbranquiçada no Pôr de pé (v0.1.47). **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra: Corte → Pôr de pé, ver a face clara embaixo da peça. **Próximas fases sugeridas:** 3.3a, 3.3b e 3.3c (detalhes na fase 3) e a **base para peças que não param em pé** (3.6). O modelo de teste é o Patrick do Tripo em GLB (150 MB, 4,9 milhões de triângulos, 7 partes): grande demais para o repositório.
+- **Próximo: bloco 2.10 (encaixar peças separadas)**, o primeiro da ordem "Preparar boneco" aprovada pelo Yuri em 22/12/2026 (item 10 da fase 2). Plano pronto, **esperando o OK dele para começar o código**. Os itens 3.3a, 3.3b e 3.3c esperam este bloco. **Falta também ele imprimir o Patrick** e dizer se as folgas ficaram boas.
+
+- **Bloco 3.3 (textura para AMS), em andamento** a pedido do Yuri (22/12/2026: "Sola entra"). **Feito:** a face que vai para a mesa aparece esbranquiçada no Pôr de pé (v0.1.47). **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra: Corte → Pôr de pé, ver a face clara embaixo da peça. **Próximas fases sugeridas, depois do bloco 2.10:** 3.3a, 3.3b e 3.3c (detalhes na fase 3) e a **base para peças que não param em pé** (3.6). O modelo de teste é o Patrick do Tripo em GLB (150 MB, 4,9 milhões de triângulos, 7 partes): grande demais para o repositório.
 
 - **Bloco 3.2 (conta-gotas e trocar cor), feito** a pedido do Yuri (22/12/2026, "Faça o 3.2, opção c é dispensável"): **3.2a** conta-gotas (v0.1.45) e **3.2b** trocar uma cor por outra (v0.1.46). A paleta com os filamentos reais e o aviso acima de 4 cores (3.2c) foram **dispensados**. **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra. Próximo da fase 3: textura para AMS (3.3), só quando ele pedir.
 
@@ -492,6 +494,38 @@ Pronto quando: a camisa do Tripo sai, com poucos cliques, em fatias de uma cor c
    - [x] **Correção v0.1.38 (cores com detalhe e avisos ao exportar).** *Feita em 21/12/2026*, achada na conferência do Yuri (Patrick com a camisa do Fortaleza: "corrigir as cores perde detalhes importantes"; e o 3MF abriu no Bambu todo preto e com peças passando da placa). Nas cores (`ops/cores-filamentos.js`): **detalhe fino** (caixinha, ligada por padrão; receita `fino`): o triângulo que tem vizinho de outra cor vira uma árvore da pintura do Bambu (até 4 divisões, pedaços de até 0,2 mm) e cada pedaço pega a cor do modelo naquele ponto (mistura dos cantos); só valem a cor do triângulo e as dos vizinhos (pintinha solta não aparece) e a peça espelhada recebe a árvore na ordem do arquivo. As cores de cada peça são agrupadas pelos **cantos** (a média do triângulo na borda era a mistura das duas cores e virava cor a mais), a mistura de duas cores que não tem miolo é ignorada, e uma cor **pequena mas bem diferente** (ΔE ≥ 30, pelo menos 0,2 % da peça, formando um desenho e não pintinhas) ganha filamento. Manchinhas: padrão de 3 para **0,5 mm²**. Na exportação (`secoes/exportar.js` e `avisosDaExportacao` em `js/base/pecas.js`): antes de gravar, avisa da cor do modelo que não virou filamento ("Transformar em filamentos" leva ao bloco) e das peças que passam da placa ou da altura da A1, contando as de STL/OBJ onde a exportação vai pôr ("Arrumar nas placas"); as propriedades dizem "N peças passam da borda da placa" em vez de "espalhados em mais de uma placa". Camisa listrada de teste (textura com listras de 1 mm, escudo com borda verde e letras de 0,6 mm): 4 cores, letras 100 % azuis (antes 0 %), cor errada em ~5 % da área (o limite da textura conhecida só nos cantos; antes ~10 %); 2 milhões de triângulos com 186 mil na borda em ~4 s.
 
 Pronto quando: o OBJ do Patrick abre, fica com 1 milhão de triângulos, sai em poucas cores limpas (cada peça com as dela) e com as aberturas numa cor só ou tampadas, e abre no Bambu Studio com a pintura certa.
+
+10. **Preparar boneco** *(ordem aprovada pelo Yuri em 22/12/2026: "Sim, registre a ordem"; nasceu do teste do Patrick feito fora do app: "é o que eu quero que meu app faça")*. Um bloco por vez, cada um com o plano combinado antes:
+   1. **Encaixar peças separadas** (bloco 2.10, plano abaixo).
+   2. **Faixas maciças:** roupa listrada em faixas retas, uma cor só por camada por dentro e por fora, com as costas seguindo a frente (continua o 2.8).
+   3. **Destacar detalhe:** olhos, pupilas, sobrancelhas e brasão viram peças de uma cor só, com rebaixo na peça de baixo.
+   4. **Base com encaixe para os pés** (item 6 da fase 3): redonda, octogonal, escudo e outras formas.
+   5. **Aviso de partes no ar:** pontas que nascem soltas e áreas sem apoio, antes de exportar.
+   6. **Botão "Preparar boneco":** junta os cinco, com prévia antes de aplicar.
+
+   Os itens 3.3a, 3.3b e 3.3c (textura para AMS) esperam o bloco 2.10.
+
+#### Bloco 2.10 — Encaixar peças separadas *(plano apresentado em 22/12/2026, esperando o OK do Yuri; nada de código antes)*
+
+**Para que serve:** o modelo do Tripo ou do Meshy já chega em peças (cabeça, camisa, braços), mas elas se atravessam ou só se encostam: impressas separadas, não montam. Hoje o app só faz encaixe na emenda de um corte. Aqui, a peça de dentro ganha uma **raiz** e a de fora ganha o **buraco no mesmo formato**, com folga.
+
+**Na tela:** Corte → **Encaixar peças**. O app lista os encontros ("Cabeça entra na Camisa"); tocar num deles destaca as duas peças. Em cada um: trocar quem entra em quem, profundidade, tipo (formato da peça, pino ou nenhum) e folga (a do perfil do filamento). Prévia com as peças afastadas e botão **Encaixar**. Desfazer volta tudo.
+
+- [ ] **2.10a Achar os encontros** (v0.1.48). Só mede, não muda o modelo. Lista os pares que se atravessam ou se encostam, sugere quem entra em quem, a direção de montar e a profundidade, e mostra a parede que sobraria. Peça aberta: oferece "Tampar as aberturas" (2.9c). *Pronto quando:* no Patrick de `testes/modelos/` (`tripo_convert_22b41b5c_fatiador.3mf`) e no `cartoon boy` a lista traz os encontros certos, conferidos um a um, e nenhum par que não se toca.
+- [ ] **2.10b Encaixe no formato da peça** (v0.1.49, a parte pesada). Raiz afinando para dentro (entra fácil e, onde der, imprime sem suporte), buraco com a folga por lado, chanfro na entrada e 0,4 mm para a cola no fundo. Confere se a peça **consegue entrar** na direção de montar, sem ficar presa. A pintura continua onde o encaixe não mexe. *Pronto quando:* depois de encaixar, todas as peças estão fechadas, nenhuma invade a outra, a folga medida fica a até 0,05 mm da pedida e as cores são as mesmas.
+- [ ] **2.10c Parede fina, pino e tamanho** (v0.1.50). Se a peça de fora ficar com menos de 1,2 mm, o app afina a raiz antes de abrir o buraco; se não der, avisa e mostra onde (foi o furo na manga do Patrick). Onde as peças só se encostam, usa pino. Mudar o tamanho depois refaz os encaixes, sem escalar a folga. *Pronto quando:* a manga do Patrick sai sem furo, e a 80 % e a 120 % a folga continua a do perfil.
+
+**Aproveita o que existe:** perfis de folga (2.2), pinos e parede (1.11c5), conta de sólidos que guarda a pintura (`ops/booleana.js`), grade de pontos (`nucleo/fundir.js`), raios (`nucleo/raios.js`) e refazer no tamanho novo (2.1c). Arquivos novos: `nucleo/encontros.js`, `ops/encaixar-pecas.js`, `ui/painel-encontros.js`, `secoes/encontros.js`.
+
+**Modo leve:** um par por vez, no worker, e a grade cobre só a região do encontro, não a peça inteira. Modelo grande demais: pede para simplificar antes (2.9a).
+
+**Cuidados aprendidos no teste:** a grade de pontos erra até uma célula (deu 0,4 mm de diferença na manga), então a folga é medida na malha final, não só calculada; limpeza de pontas soltas não pode apagar parede fina sem avisar.
+
+**Fora deste bloco:** separar o que é uma peça só (Cortar e Recortar pela cor já fazem), faixas, detalhes, base e aviso de partes no ar.
+
+**Riscos:** peças muito emboladas (mão no bolso) podem não ter direção de montar: o app avisa e deixa sem encaixe. A folga certa depende da impressão do Patrick: o Yuri diz se ficou justo ou frouxo antes da 2.10b.
+
+**Como o Yuri confere:** abrir o Patrick, Encaixar peças, exportar, abrir no Bambu Studio e imprimir só um braço e uma manga.
 
 ### Fase 3 — Cor (Oficina, v0.3)
 
