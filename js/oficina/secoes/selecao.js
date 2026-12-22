@@ -15,6 +15,7 @@ import { pintarSelecao, verLinhaDoCorte, limparLinhaDoCorte, recortarSelecao, in
 import { renderizarPainelConsertar } from './conserto-forte.js';
 import { ocultosNaMalha } from './organizar.js';
 import { separarIsto } from './corte.js';
+import { ligarTinta } from './tinta.js';
 
 // --- seleção ------------------------------------------------------------------
 
@@ -178,7 +179,8 @@ export function aplicarSelecaoDoHistorico() {
 }
 
 export function mostrarDestaque() {
-  if (!estado.malha || !estado.sel.mascara) {
+  // pintando, o destaque da seleção esconderia a cor (a seleção continua guardada)
+  if (!estado.malha || !estado.sel.mascara || estado.tinta.ativo) {
     visualizador.limparSelecao();
     return;
   }
@@ -214,6 +216,7 @@ export function ajustarSelecao(acao) {
 }
 
 export function mudarOpcaoSelecao(novas) {
+  if (novas.ferramenta && estado.tinta.ativo) ligarTinta(false);
   Object.assign(estado.sel.opcoes, novas);
   visualizador.modoLaco(desenhaNaPeca() && !estado.corte.ativo);
   const { combinar, ...guardar } = estado.sel.opcoes;
@@ -261,7 +264,7 @@ export function renderizarPainelSelecao() {
   // não redesenha enquanto a pessoa digita o nome
   if (!el.contains(document.activeElement) || document.activeElement.type !== 'text') renderizarSelecao(el, dados);
   renderizarBarraSelecao($('barra-selecao'), dados);
-  if (estado.corte.ativo || estado.pecas.ativo || estado.medida.ativo) $('barra-selecao').hidden = true;
+  if (estado.corte.ativo || estado.pecas.ativo || estado.medida.ativo || estado.tinta.ativo) $('barra-selecao').hidden = true;
 }
 
 const TEXTO_FERRAMENTA = {
@@ -365,6 +368,7 @@ export function ligarSelecao() {
 
 /** O arrastar de um dedo desenha (laço ou pincel) em vez de girar a vista. */
 export function desenhaNaPeca() {
+  if (estado.tinta.ativo) return estado.tinta.ferramenta !== 'balde';
   const f = estado.sel.opcoes.ferramenta;
   return f === 'laco' || f === 'pincel';
 }
@@ -374,8 +378,8 @@ export function desenhaNaPeca() {
 export const PINCEL_MIN = 0.5, PINCEL_MAX = 60; // mm (diâmetro)
 
 /** Diâmetro do pincel em mm, com a pressão da caneta (S Pen): de 25 % a 100 %. */
-function raioDoPincel(e) {
-  const d = Math.min(PINCEL_MAX, Math.max(PINCEL_MIN, Number(estado.sel.opcoes.pincel) || 6));
+export function raioDoPincel(e, diametro = estado.sel.opcoes.pincel) {
+  const d = Math.min(PINCEL_MAX, Math.max(PINCEL_MIN, Number(diametro) || 6));
   const f = e && e.pointerType === 'pen' && e.pressure > 0 ? 0.25 + 0.75 * Math.min(1, e.pressure) : 1;
   return (d / 2) * f;
 }
@@ -387,6 +391,35 @@ export function mudarPincel(mm) {
   return d;
 }
 
+export function esconderCursor() { const svg = $('pincel-cursor'); if (svg) svg.hidden = true; }
+
+/** O círculo que mostra o tamanho do pincel, no ponto da peça embaixo do ponteiro. */
+export function mostrarCursor(x, y, ponto, raio) {
+  const svg = $('pincel-cursor');
+  if (!svg) return;
+  const circulo = svg.querySelector('circle');
+  const centro = visualizador.pontoParaTela(ponto);
+  const { direcao } = visualizador.raio(x, y);
+  // um vetor de lado (perpendicular à visão) com o comprimento do raio
+  let lado = [direcao[1], -direcao[0], 0];
+  const l = Math.hypot(...lado);
+  lado = l > 1e-6 ? lado.map((v) => (v / l) * raio) : [raio, 0, 0];
+  const borda = visualizador.pontoParaTela([ponto[0] + lado[0], ponto[1] + lado[1], ponto[2] + lado[2]]);
+  const r = $('area-3d').getBoundingClientRect();
+  circulo.setAttribute('cx', (centro[0] - r.left).toFixed(1));
+  circulo.setAttribute('cy', (centro[1] - r.top).toFixed(1));
+  circulo.setAttribute('r', Math.max(2, Math.hypot(borda[0] - centro[0], borda[1] - centro[1])).toFixed(1));
+  svg.hidden = false;
+}
+
+/** Ponto da peça embaixo do ponteiro (mm, no espaço do modelo), ou null. */
+export function pontoDaPeca(x, y) {
+  const w = visualizador.pontoNaTela(x, y);
+  if (!w) return null;
+  const g = visualizador.grupoModelo.position;
+  return [w.x - g.x, w.y - g.y, w.z - g.z];
+}
+
 /**
  * Pincel: pinta a seleção com o mouse, o dedo ou a S Pen (Pointer Events). Cada traço
  * entra no histórico como um passo ("Pincel"). Sem Shift/Alt e com "Nova", o traço
@@ -395,34 +428,9 @@ export function mudarPincel(mm) {
  */
 export function ligarPincel() {
   const canvas = visualizador.renderer.domElement;
-  const svg = $('pincel-cursor');
-  const circulo = svg && svg.querySelector('circle');
   let traco = null;
   const toques = new Set();
-  const ativo = () => estado.sel.opcoes.ferramenta === 'pincel' && estado.malha && !estado.ocupado && !estado.corte.ativo && !estado.pecas.ativo && !estado.medida.ativo && !estado.conserto.previa;
-  const esconderCursor = () => { if (svg) svg.hidden = true; };
-  const mostrarCursor = (x, y, ponto, raio) => {
-    if (!svg) return;
-    const centro = visualizador.pontoParaTela(ponto);
-    const { direcao } = visualizador.raio(x, y);
-    // um vetor de lado (perpendicular à visão) com o comprimento do raio
-    let lado = [direcao[1], -direcao[0], 0];
-    const l = Math.hypot(...lado);
-    lado = l > 1e-6 ? lado.map((v) => (v / l) * raio) : [raio, 0, 0];
-    const borda = visualizador.pontoParaTela([ponto[0] + lado[0], ponto[1] + lado[1], ponto[2] + lado[2]]);
-    const r = $('area-3d').getBoundingClientRect();
-    circulo.setAttribute('cx', (centro[0] - r.left).toFixed(1));
-    circulo.setAttribute('cy', (centro[1] - r.top).toFixed(1));
-    circulo.setAttribute('r', Math.max(2, Math.hypot(borda[0] - centro[0], borda[1] - centro[1])).toFixed(1));
-    svg.hidden = false;
-  };
-  /** Ponto da peça embaixo do ponteiro (mm, no espaço do modelo), ou null. */
-  const pontoDaPeca = (x, y) => {
-    const w = visualizador.pontoNaTela(x, y);
-    if (!w) return null;
-    const g = visualizador.grupoModelo.position;
-    return [w.x - g.x, w.y - g.y, w.z - g.z];
-  };
+  const ativo = () => estado.sel.opcoes.ferramenta === 'pincel' && !estado.tinta.ativo && estado.malha && !estado.ocupado && !estado.corte.ativo && !estado.pecas.ativo && !estado.medida.ativo && !estado.conserto.previa;
   let pendente = 0;
   const redesenhar = () => {
     if (pendente) return;
@@ -505,14 +513,14 @@ export function ligarPincel() {
 }
 
 /** Distância do ponto ao triângulo t (mm). */
-function distanciaAoTriangulo(m, t, q) {
+export function distanciaAoTriangulo(m, t, q) {
   const p = m.posicoes, idx = m.indices;
   const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
   return Math.sqrt(sel.distanciaPontoTriangulo(q, p[a], p[a + 1], p[a + 2], p[b], p[b + 1], p[b + 2], p[c], p[c + 1], p[c + 2]));
 }
 
 /** Anda pela superfície, de vizinho em vizinho, até o triângulo mais perto do ponto. */
-function andarAte(m, ctx, t, q) {
+export function andarAte(m, ctx, t, q) {
   let d = distanciaAoTriangulo(m, t, q);
   for (let passo = 0; passo < 500; passo++) {
     let melhor = -1, dm = d;

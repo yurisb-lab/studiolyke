@@ -65,6 +65,22 @@ export const estado = {
     // cores do modelo para filamentos (2.9b): cores 0 = automático; porPeca { índice: 0…6 }; fora = aberturas desmarcadas
     cores: { cores: 0, maximo: MAXIMO_FILAMENTOS_PADRAO, manchas: MANCHAS_PADRAO, aberturas: true, fino: true, porPeca: {}, fora: [] },
   },
+  // modo Pintar (bloco 3.1)
+  tinta: {
+    ativo: false,
+    ferramenta: 'pincel', // 'pincel', 'borracha' ou 'balde'
+    filamento: 0, // 0 = o app escolhe ao ligar o modo
+    tamanho: 4, // diâmetro do pincel (mm)
+    quinas: false, // grudar nas quinas: a tinta para na quina
+    angulo: 30, // o que conta como quina (graus)
+    alcance: 'cor', // o balde enche: 'cor' (a mesma cor), 'quina' (até a quina) ou 'solta' (a peça solta inteira)
+    soVisivel: false, // o balde enche só o que aparece na tela
+    espelho: false, // o que se pinta de um lado sai igual do outro
+    espelhoEixo: 'x', // direção: 'x' (esquerda e direita), 'y' (frente e trás) ou 'z' (cima e baixo)
+    espelhoDesloca: 0, // mm a partir do meio da peça
+    espelhoObjeto: 0, // a peça onde o espelho está (a última tocada)
+  },
+  remendo: null, // pintura nova por cima da malha leve (secoes/tela-pintada.js)
   medida: { ativo: false, pontos: [] }, // régua de medir (1.10c)
   montagem: {
     ver: false, // "Ver montada" (2.4b): as partes da divisão de volta no lugar, só na tela

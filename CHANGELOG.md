@@ -1,5 +1,30 @@
 # Mudanças
 
+## v0.1.44 — Etapa 3.1c: espelho (22/12/2026)
+
+- **Espelho** no modo Pintar (**X**): o que você pinta de um lado sai igual do outro, com o pincel, a borracha e o balde. Os dois lados são um passo só no Ctrl+Z.
+- O plano do espelho aparece na peça e começa no meio dela. Dá para trocar a direção (lados, frente e trás, cima e baixo), mover com a régua e voltar com **Pôr no meio da peça**. Com várias peças, ele acompanha a peça tocada.
+- Se o outro lado não tiver superfície parecida, o app avisa e pinta só o lado tocado.
+- Enquanto você pinta, o aviso "A malha precisa de conserto" não tapa mais a peça (continua no painel Consertar).
+- Por dentro: `trianguloParecido` em `js/oficina/nucleo/tinta.js`.
+
+## v0.1.43 — Etapa 3.1b: balde (22/12/2026)
+
+- Ferramenta **Balde** no modo Pintar (**K**): um toque enche a região. Três alcances: **Mesma cor**, **Até a quina** (ângulo ajustável) ou **Peça solta** inteira.
+- Com o mouse ou a S Pen no ar, a região aparece na cor do filamento **antes** de pintar. Arrastar gira a vista.
+- O balde enche a região inteira, também do lado de trás; a caixinha **Só o que aparece na tela** limita à parte visível.
+- Em modelos coloridos (textura ou cor por ponto), "Mesma cor" usa a tolerância da varinha.
+- Por dentro: `js/oficina/ops/balde-cor.js`.
+
+## v0.1.42 — Etapa 3.1a: pincel de cor (22/12/2026)
+
+- Modo novo **Pintar** (painel da esquerda, menu do botão direito ou tecla **T**): escolha o filamento e passe na peça com o mouse, o dedo ou a S Pen (a pressão afina o traço).
+- **Borda lisa:** o traço sai redondo mesmo num triângulo enorme, com a pintura fina do Bambu (pedaços de até 0,3 mm). O que já estava pintado fora do traço fica igual.
+- **Borracha** (E): volta para a cor da peça. **Grudar nas quinas:** a tinta para na quina, com o ângulo ajustável.
+- Só pinta o que aparece na tela. Dois dedos ou o botão direito mexem na vista. Cada traço é um passo do Ctrl+Z.
+- PC de 4 GB: durante o traço a tela só ganha uma prévia leve; a pintura é calculada ao soltar. Em modelos grandes, a cor nova aparece por cima da malha leve, sem refazer a tela.
+- Por dentro: `pintarSobre` em `pintura-bambu.js`, `js/oficina/nucleo/tinta.js`, `ops/pincel-cor.js`, `secoes/tinta.js` e `secoes/tela-pintada.js`. Testes em `pincel-cor.test.mjs` e na seção "pintar" do navegador.
+
 ## v0.1.41 — Etapa 1.11c6: corte reto perto da cor (22/12/2026)
 
 - Quando o recorte sugere o **corte reto** no lugar, o corte já vem só no contorno da cor e com a **cor trocando exatamente no corte**: cada lado fica com a sua cor perto do corte, sem listra da outra.

@@ -1311,3 +1311,17 @@ h3 {
 .lista-emendas li.opcoes-fatia { display: grid; gap: 8px; margin: 0 0 6px; padding: 10px; background: var(--painel-2); border-radius: 10px; }
 .opcoes-fatia .nota, .opcoes-fatia .dica { margin: 0; }
 .opcoes-fatia .campo-mm input { width: 64px; }
+
+/* ---------- pintar (bloco 3.1) ---------- */
+
+/* pintando, o aviso da malha não tapa a peça (o painel Consertar continua mostrando) */
+body:has(#barra-tinta:not([hidden])) .aviso-malha:not(.previa) { display: none; }
+#conteudo-tinta { display: grid; gap: 8px; }
+#conteudo-tinta > * { min-width: 0; }
+#conteudo-tinta .segmentos { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+#conteudo-tinta .dica { margin: 0; }
+.chip-tinta { cursor: pointer; }
+.chip-tinta .bolinha { width: 18px; height: 18px; }
+.grupo-tinta { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.barra-tinta .chip-tinta { padding: 0 8px; }
+.barra-tinta .chip-sel:first-child:not(.ativo) { background: transparent; font-weight: inherit; }

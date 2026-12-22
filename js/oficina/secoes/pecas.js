@@ -9,10 +9,11 @@ import { avisar } from '../../base/ui/paineis.js';
 import { estado, visualizador } from '../estado.js';
 import { telaParaMostrar } from './exportar.js';
 import { aplicarOperacao } from './historico.js';
-import { renderizarPainelSelecao } from './selecao.js';
+import { renderizarPainelSelecao, desenhaNaPeca } from './selecao.js';
 import { mostrarPecasNaTela, renderizarPainelPecas } from './girar-tamanho.js';
 import { ocultosNaMalha, ocultosNaTela, ligarMedida } from './organizar.js';
 import { objetoDoTriangulo, sairDoCorte } from './corte.js';
+import { ligarTinta } from './tinta.js';
 
 // --- peças (etapa 1.10a) ---------------------------------------------------------
 
@@ -22,9 +23,10 @@ export function ligarModoPecas(ligar = true) {
   if (ligar && !estado.malha) return;
   if (ligar && estado.corte.ativo) sairDoCorte();
   if (ligar && estado.medida.ativo) ligarMedida(false);
+  if (ligar && estado.tinta.ativo) ligarTinta(false);
   p.ativo = !!ligar;
   if (!p.ativo) p.deitar = false;
-  visualizador.modoLaco(!p.ativo && !estado.corte.ativo && (estado.sel.opcoes.ferramenta === 'laco' || estado.sel.opcoes.ferramenta === 'pincel'));
+  visualizador.modoLaco(!p.ativo && !estado.corte.ativo && desenhaNaPeca());
   if (p.ativo && !p.escolhidas.length) avisar('Peças: toque numa peça para escolher e arraste para mover.', 'info', 3000);
   mostrarPecasNaTela();
   renderizarPainelPecas();
