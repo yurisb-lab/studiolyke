@@ -99,10 +99,10 @@ async function abrirZip(arquivo) {
 
 /**
  * Receitas que precisam do manifold-3d e do simplificador: o conserto forte (1.11c), o
- * recorte pela cor (face por dentro, 1.11c4, e pinos, 1.11c5) e o corte com degrau, rabo
+ * recorte pela cor (face por dentro, 1.11c4, e pinos, 1.11c5), encaixar peças (2.10b) e o corte com degrau, rabo
  * de andorinha (2.5b) ou tala (2.5c).
  */
-const precisaDoManifold = (r) => !!r && (r.tipo === 'fundir' || r.tipo === 'recortar'
+const precisaDoManifold = (r) => !!r && (r.tipo === 'fundir' || r.tipo === 'recortar' || r.tipo === 'encaixar-pecas'
   || (r.tipo === 'cortar' && !!r.params && ((r.params.emenda && r.params.emenda.tipo && r.params.emenda.tipo !== 'reta') || !!r.params.tala)));
 
 /** Receitas que precisam só do simplificador (meshoptimizer): simplificar (2.9a). */
@@ -599,7 +599,7 @@ async function operar(id, { malha, receita, limiteTela, anexos = null, conferir 
   try {
     const lidos = await lerAnexos(id, [receita], anexos, {});
     avisar(id, receita.texto || 'Processando…', 0.1);
-    r = operacaoPronta(receita.tipo).aplicar(malha, receita.params, { guardarVolta: true, anexos: lidos });
+    r = operacaoPronta(receita.tipo).aplicar(malha, receita.params, { guardarVolta: true, anexos: lidos, aoProgresso: (f) => avisar(id, receita.texto || 'Processando…', 0.1 + 0.8 * f) });
   } catch (erro) {
     postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));
     return;

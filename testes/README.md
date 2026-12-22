@@ -28,4 +28,5 @@ O tempo estimado varia um pouco a cada fatiamento **do mesmo arquivo** (no arco,
 
 - `modelos-encontros.mjs`: peças simples com medida conhecida (caixa, cilindro, bola).
 - `unidade/encontros.test.mjs`: quem entra, quanto, direção, parede, presa, solta, aberta, posição de montagem; e os dois bonecos de `modelos/` (Patrick e cartoon boy), par a par.
+- `unidade/encaixar-pecas.test.mjs`: o encaixe (2.10b): peças fechadas, sem invasão, folga, saída reta, chanfro, profundidade, cores, receita repetida, 3MF ida e volta e o Patrick.
 - Navegador: `SO=encaixar node testes/navegador/rodar.mjs` (PC de 4 GB e S23).

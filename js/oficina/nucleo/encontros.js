@@ -1,7 +1,7 @@
 // Encontros entre peças separadas (etapa 2.10a): o modelo que já chega em peças (Tripo,
 // Meshy) tem peças que se atravessam ou só se encostam. Aqui o app só MEDE, sem mudar a
 // malha: quais pares se encontram, qual peça entra em qual, para que lado ela sai, quanto
-// entra e quanta parede sobraria na peça de fora. O encaixe em si vem na etapa 2.10b.
+// entra e quanta parede sobraria na peça de fora. Quem encaixa é ops/encaixar-pecas.js (2.10b).
 //
 // Como mede (cada par com as caixas se tocando):
 //   1. pontos espalhados por área na pele de cada peça, só na região do encontro;
@@ -112,7 +112,7 @@ const tamanho = (p) => Math.hypot(p.max[0] - p.min[0], p.max[1] - p.min[1], p.ma
 // --- peças ----------------------------------------------------------------------------
 
 /** Uma peça para medir: cada parte normal de cada objeto. */
-function pecasDaMalha(malha, volta) {
+export function pecasDaMalha(malha, volta) {
   const P = malha.posicoes, I = malha.indices, lista = [];
   malha.objetos.forEach((o, io) => {
     (o.partes || []).forEach((pt, ip) => {
@@ -137,14 +137,14 @@ function pecasDaMalha(malha, volta) {
 }
 
 /** A malha da peça tem borda aberta? (o encaixe precisa dela fechada) */
-function aberta(malha, p) {
+export function aberta(malha, p) {
   const A = arestas(malha.indices.subarray(p.t0 * 3, p.t1 * 3));
   for (let e = 0; e < A.nE; e++) if (A.cont[e] === 1) return true;
   return false;
 }
 
 /** Raios numa peça, no espaço da montagem. */
-class Raios {
+export class Raios {
   constructor(malha, peca) {
     this.malha = malha;
     this.T = peca.T;
@@ -183,15 +183,24 @@ class Raios {
 }
 
 /** Pontos na pele da peça dentro da caixa [lo, hi], espalhados por área. */
-function amostras(malha, peca, lo, hi, quantas) {
+export function amostras(malha, peca, lo, hi, quantas) {
   const P = malha.posicoes, I = malha.indices, T = peca.T;
   const ponto = (v) => (T ? [0, 1, 2].map((e) => T.R[e][0] * P[v] + T.R[e][1] * P[v + 1] + T.R[e][2] * P[v + 2] + T.t[e]) : [P[v], P[v + 1], P[v + 2]]);
+  // os triângulos da região, numa passada só (sem criar listas: a peça pode ter 1 milhão)
+  const R = T ? T.R : [[1, 0, 0], [0, 1, 0], [0, 0, 1]], o = T ? T.t : [0, 0, 0];
+  const perto = [];
+  for (let t = peca.t0; t < peca.t1; t++) {
+    const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3;
+    let fora = false;
+    for (let e = 0; e < 3 && !fora; e++) {
+      const r = R[e], x = r[0] * P[a] + r[1] * P[a + 1] + r[2] * P[a + 2] + o[e], y = r[0] * P[b] + r[1] * P[b + 1] + r[2] * P[b + 2] + o[e], z = r[0] * P[c] + r[1] * P[c + 1] + r[2] * P[c + 2] + o[e];
+      fora = (x < lo[e] && y < lo[e] && z < lo[e]) || (x > hi[e] && y > hi[e] && z > hi[e]);
+    }
+    if (!fora) perto.push(t);
+  }
   const cada = (f) => {
-    for (let t = peca.t0; t < peca.t1; t++) {
+    for (const t of perto) {
       const A = ponto(I[t * 3] * 3), B = ponto(I[t * 3 + 1] * 3), C = ponto(I[t * 3 + 2] * 3);
-      let fora = false;
-      for (let e = 0; e < 3 && !fora; e++) fora = Math.max(A[e], B[e], C[e]) < lo[e] || Math.min(A[e], B[e], C[e]) > hi[e];
-      if (fora) continue;
       const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
       const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
       const dobro = Math.hypot(n[0], n[1], n[2]);
@@ -222,7 +231,7 @@ function amostras(malha, peca, lo, hi, quantas) {
 const FIO = 0.01; // mm
 
 /** Pontos da pele de A que estão no encontro com B: { p, n, enterrado, vao }. */
-function noEncontro(pontos, raiosB) {
+export function noEncontro(pontos, raiosB) {
   const r = [];
   // um fio para trás e para a frente: faces no mesmo plano não ficam na dúvida
   for (const { p, n } of pontos) {
@@ -263,7 +272,7 @@ export function direcaoDeSair(l) {
   return { direcao: melhor.d, prende: l.length ? presos / l.length : 0 };
 }
 
-const naPosicao = (v, f) => { const s = [...v].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.max(0, Math.floor(f * s.length)))] : 0; };
+export const naPosicao = (v, f) => { const s = [...v].sort((a, b) => a - b); return s.length ? s[Math.min(s.length - 1, Math.max(0, Math.floor(f * s.length)))] : 0; };
 
 /**
  * O encaixe de "filho" em "pai": direção, quanto entra, parede que sobra e o conselho.
@@ -295,6 +304,7 @@ function medirEncaixe(l, area, raiosPai) {
     areaFina: fina.length * area,
     pontoFino: fina.length ? fina.reduce((a, b) => (b.mm < a.mm ? b : a)).p : null,
     ponto: meio(l),
+    vao: naPosicao(l.map((x) => x.vao), 0.5), // já encaixada: a folga que existe
   };
   m.conselho = conselho(m); // vai pronto para a tela (o painel não carrega este arquivo)
   return m;

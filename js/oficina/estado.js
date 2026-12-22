@@ -91,7 +91,7 @@ export const estado = {
   // dividir automático (2.6): a análise, a ação de cada região, a receita e o andamento
   // dividir por cor em faixas (bloco 2.8)
   faixas: { ativo: false, analise: null, objeto: null, marcadas: new Set(), deslocar: {}, alinhar: true, conector: 'biscoito', numeros: true, aplicando: false, ver: null, nTri: 0, ultimo: null },
-  encontros: { ativo: false, analise: null, ver: null, trocados: new Set(), nTri: 0, ultimo: null }, // encaixar peças (2.10a)
+  encontros: { ativo: false, analise: null, ver: null, trocados: new Set(), escolhas: new Map(), chanfro: true, resultado: null, aplicando: false, nTri: 0, ultimo: null }, // encaixar peças (2.10)
   auto: { ativo: false, analise: null, acoes: [], receita: null, receitas: null, aplicando: false, cancelar: false, ver: null, nTri: 0 },
   pecas: {
     ativo: false, // modo Peças: o toque escolhe a peça inteira e arrastar move

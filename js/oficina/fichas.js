@@ -219,4 +219,15 @@ export const FICHAS = {
     },
     carregar: () => import('./ops/tampar-aberturas.js').then((m) => m.tamparAberturas),
   },
+  'encaixar-pecas': {
+    tipo: 'encaixar-pecas',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo(p = {}) {
+      const n = Array.isArray(p.pares) ? p.pares.length : 0;
+      return `Encaixar peças (${n === 1 ? (p.nome || '1 encaixe') : `${n} encaixes`}, folga ${duasCasas(Number(p.folga ?? 0.15))} mm)`;
+    },
+    carregar: () => import('./ops/encaixar-pecas.js').then((m) => m.encaixarPecas),
+  },
 };
