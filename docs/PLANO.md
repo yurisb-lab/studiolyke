@@ -308,6 +308,8 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **Dividir boneco (7.1a e 7.1b)**, Enc
 | 3 | Resto do "Preparar boneco": faixas maciças → destacar detalhe → base para os pés → aviso de partes no ar → botão único | 4.5c: aro, coração e 3MF da árvore | |
 | 4 | Purga e marchetaria (fase 3), depois a fase 5 | Bloco D: clicker (só com os switches na mão) | |
 
+**Varredura do app (23/12/2026), feita:** só diagnóstico, nenhum código mudou. Os defeitos e a ordem sugerida estão no **Bloco 1.14**. **Próximas fases sugeridas:** 1.14a (não perder trabalho) antes de qualquer função nova; depois 1.14c (Balcão), 1.14d (Mapas e internet ruim), 1.14b (atalhos) e 1.14e (leitura de arquivos). A ordem é sugestão, não decisão; cada uma só começa quando o Yuri pedir. Até a 1.14a, usar **uma aba só** da Oficina.
+
 **Sugestão de próximo passo:** a 7.1c (pino que não gira, letra E/D e pino de filamento), depois de o Yuri conferir a 7.1b. No smile os pinos saíram finos (3 e 4 mm), um por junta, e o braço esquerdo ficou sem pino: é bem o que a 7.1c resolve. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
 **3. Falta o Yuri mandar ou decidir**
@@ -482,6 +484,53 @@ O Yuri achou o visual antigo e pediu um modo claro. Viu três prévias (Bancada,
 Pronto quando: o app abre claro no PC de 4 GB e no S23 Ultra, o sol troca para o escuro e a escolha volta igual ao reabrir, todo texto dá para ler nos dois temas, e cortar, selecionar, pintar e exportar funcionam como antes.
 
    **Bloco 1.13 completo na v0.1.22 (Balcão v0.0.4)** (16/12/2026). Falta a conferência do Yuri no PC e no S23 Ultra.
+
+### Bloco 1.14 — Correções da varredura (pedida pelo Yuri em 23/12/2026; correções esperando o OK)
+
+O Yuri pediu "uma varredura completa no app, e pesquise por bugs, problemas, e veja como ele pode melhorar". **Só diagnóstico: nenhum código mudou.** Os testes automáticos passaram: 605 de unidade e 1.118 conferências no navegador. Uma falhou, "projeto guardado abre igual" (boneco), por pressa do próprio teste: ele procura o botão Continuar antes de o botão aparecer. O app abriu certo ao repetir. Os defeitos abaixo são de situações que os testes ainda não cobrem.
+
+Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[código]** = só lido no código, falta provar.
+
+**1.14a — Não perder trabalho (Oficina)**
+
+- [ ] [visto] **Duas abas da Oficina:** abrir outra peça na segunda aba apaga os pontos de restauração e o arquivo original da primeira. Desfazer na primeira aba some com o modelo. Cada aba precisa dos próprios pontos e rascunho, e a limpeza não pode tocar no que outra aba usa.
+- [ ] [visto] **Arquivo ruim com trabalho aberto:** a peça some da tela e só fica o erro. Voltar sozinho ao trabalho de antes; o mesmo se um desfazer falhar.
+- [ ] [visto] **Adicionar modelo com textura grande:** entra com 1.792.056 triângulos e, ao reabrir o projeto no PC de 4 GB, volta com 1.200.000. A pintura feita por seleção é pulada (com aviso) e se perde. Usar o mesmo limite nas duas vezes.
+- [ ] [visto] **Peça escondida ou copiada troca de número:** depois de desfazer uma exclusão, Colar cola a peça errada e outra peça fica escondida. As escondidas também passam para outro projeto aberto.
+- [ ] [código] Pedir ao navegador para não apagar os projetos quando o disco encher (`navigator.storage.persist`).
+
+**1.14b — Atalhos (Oficina)**
+
+- [ ] [visto] Ctrl+Z não funciona depois de clicar numa caixinha; pelo código, Ctrl+S e Ctrl+E também não, nem depois de mexer num controle deslizante.
+- [ ] [visto] Com uma lista de escolha aberta no foco, as setas movem a peça em vez de trocar a opção.
+- [ ] [código] No modo corte, Enter com o foco em outro botão corta a peça.
+
+**1.14c — Balcão**
+
+- [ ] [visto] **Guardar dois clientes com o mesmo nome e estilo** apaga o primeiro. Perguntar: atualizar ou guardar outro. [código] Dois lotes que começam com os mesmos 120 caracteres também se sobrescrevem.
+- [ ] [visto] **Emoji ou ♥ no nome** some do chaveiro sem aviso em 12 fontes, e a amostra da fonte mostra o ♥. Avisar e sugerir o enfeite de coração.
+- [ ] [visto] **Lista colada do WhatsApp:** "[10:32, 22/12/2026] Yuri: Bia", "- Pedro" e "1. Maria" viram o nome inteiro. Limpar data, hora, remetente, traço e número.
+- [ ] [visto] O × apaga o guardado na hora: pôr "Desfazer" no aviso (no Mapas também [código]).
+
+**1.14d — Mapas e internet ruim**
+
+- [ ] [visto] **Wi-Fi conectado que não responde:** o app instalado não abriu em 15 s, mesmo com tudo guardado. Depois de uns segundos, usar a cópia guardada.
+- [ ] [visto] **Mapas preso em "Baixando a água…":** mais de 40 s sem aviso e sem Cancelar, com Exportar desligado. Pôr limite de tempo e Cancelar.
+- [ ] [visto] **Degrau falso na borda do relevo:** 2 de 300 áreas sorteadas; um terreno plano de 500 m caiu para 303 m na borda.
+- [ ] [código] Logo depois de uma atualização, o app pode misturar arquivos velhos e novos. Os descompressores de GLB (Draco e meshopt) não ficam guardados para usar sem internet.
+
+**1.14e — Leitura de arquivos e detalhes**
+
+- [ ] [visto] **3MF colorido de outros programas** (cores padrão do 3MF, sem ser a pintura do Bambu) abre sem cor e sem aviso.
+- [ ] [visto] OBJ com cor de 0 a 255: o valor 1 vira 255 (ponto escuro vira cor forte).
+- [ ] [visto] STL de texto, OBJ e PLY com número inválido ("nan") passam sem aviso; STL baixado pela metade diz só "não tem nenhum triângulo".
+- [ ] [código] A miniatura do 3MF continua a do arquivo original depois de cortar ou pintar.
+- [ ] [visto] A tela vazia diz "STL, OBJ ou 3MF", mas o app também abre GLB e PLY. No S23, a versão encosta no sol e o botão Apps tem 34 px de largura (o mínimo do projeto é 44).
+- [ ] Testes novos para cada defeito acima, e o teste do boneco esperando o botão Continuar.
+
+**Ideias de melhoria (fora das correções, só se o Yuri quiser):** quantidade por nome no lote ("Ana 2x"); guardados do Balcão com busca e nome do cliente; botão para baixar uma cópia de segurança de todos os projetos (até o Google Drive entrar).
+
+**O que não foi olhado a fundo:** as contas de corte, encaixe e conserto (passaram nos testes, mas não foram relidas linha a linha), aparelhos reais (tudo rodou em computador simulando o PC de 4 GB e o S23) e o 3MF aberto no Bambu Studio.
 
 ### Fase 2 — Divisão e conectores (Oficina, v0.2)
 
