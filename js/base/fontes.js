@@ -42,6 +42,38 @@ export function enderecoDaFonte(id) {
   return new URL(`../../assets/fontes/${fichaDaFonte(id).arquivo}`, import.meta.url).href;
 }
 
+const FIGURINHA = /(?![©®™])[\p{Extended_Pictographic}\p{Regional_Indicator}\u2605\u2606]/u;
+const INVISIVEIS = /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufe00-\ufe0f\ufeff]/gu; // os que vêm colados do celular
+const CORACAO = /[\u2661\u2665\u2763-\u2765\u{1F493}-\u{1F49F}\u{1F5A4}\u{1F90D}\u{1F90E}\u{1F9E1}\u{1FA75}-\u{1FA77}]/u;
+
+/** As letras como a pessoa vê: um emoji é uma só, mesmo feito de vários códigos. */
+function letrasVistas(texto) {
+  if (typeof Intl !== 'undefined' && Intl.Segmenter) return [...new Intl.Segmenter('pt-BR', { granularity: 'grapheme' }).segment(texto)].map((s) => s.segment);
+  return Array.from(texto);
+}
+
+/** O texto sem emoji, coração e estrela (nenhuma fonte do catálogo tem): para as amostras. */
+export function semFigurinhas(texto) {
+  return letrasVistas(String(texto || '')).filter((l) => !FIGURINHA.test(l)).join('').replace(INVISIVEIS, '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Separa o que a fonte sabe desenhar: { texto, faltam: [letras que ela não tem], coracao }.
+ * coracao = entre as que faltam há um coração (o chaveiro tem um enfeite para isso).
+ */
+export function letrasDaFonte(fonte, texto) {
+  const faltam = new Set();
+  let limpo = '';
+  for (const l of letrasVistas(String(texto || '').normalize('NFC'))) {
+    const s = l.replace(INVISIVEIS, '');
+    if (!s) continue;
+    if (Array.from(s).some((c) => fonte.charToGlyphIndex(c) === 0 && !/\s/.test(c))) faltam.add(l);
+    else limpo += s;
+  }
+  const lista = [...faltam];
+  return { texto: lista.length ? limpo.replace(/\s+/g, ' ').trim() : limpo, faltam: lista, coracao: lista.some((l) => CORACAO.test(l)) };
+}
+
 const lidas = new Map(); // id -> Promise<Font>
 
 /** Lê a fonte do arquivo (uma vez só por id). */

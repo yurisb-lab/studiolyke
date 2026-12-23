@@ -43,6 +43,24 @@ O tempo estimado varia um pouco a cada fatiamento **do mesmo arquivo** (no arco,
 - `unidade/nao-perder-trabalho.test.mjs`: rascunho e pontos de restauração por aba, limpeza que respeita as outras abas (com travas de mentira), número fixo das peças, foto do histórico.
 - Navegador: `SO="não perder" node testes/navegador/rodar.mjs` (duas abas, arquivo ruim e worker que cai no PC e no S23, peças escondidas e copiadas, textura, arquivo do disco trocado).
 
+## Balcão: guardados, letras e listas (etapa 1.14c)
+
+- `unidade/balcao-guardados.test.mjs`: mesmo nome, Desfazer, emoji e coração nas 12 fontes, lista do WhatsApp.
+- Navegador: `SO="balcão: pedidos"`.
+
+## Mapas e internet ruim (etapa 1.14d)
+
+- `unidade/rede.test.mjs`: limite de tempo, Cancelar, outro servidor, borda do relevo. `unidade/pwa.test.mjs`: o que fica guardado.
+- Navegador: `SO="mapas: internet ruim"` e `SO="versão nova"` (servidor que trava e que troca de versão).
+
+## Atalhos (etapa 1.14b)
+
+- `unidade/atalhos.test.mjs`: de quem é a tecla, do atalho ou do controle com o foco. Navegador: `SO="atalhos"`.
+
+## Leitura de arquivos (etapa 1.14e)
+
+- `unidade/leitura-arquivos.test.mjs`: cores padrão do 3MF, cor 0 a 255 no OBJ, números inválidos, arquivos pela metade e a foto do 3MF. Navegador: `SO="leitura"`.
+
 ## Dividir boneco (bloco 7.1)
 
 - `modelos-boneco.mjs`: o boneco de formas simples e os de `modelos/` juntados numa peça só. `cortar-boneco-comum.mjs`: as conferências do corte.

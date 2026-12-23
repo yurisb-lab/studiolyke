@@ -403,7 +403,8 @@ export async function exportar3mf(opcoes = {}) {
   mostrarProgresso('Preparando o 3MF…', 0);
   const t0 = performance.now();
   let miniatura = null;
-  const temMiniatura = m.arquivo3mf && m.arquivo3mf.extras.some((e) => e.caminho === 'Metadata/plate_1.png');
+  // a foto do arquivo só vale se a peça não mudou desde que abriu
+  const temMiniatura = estado.historico.posicao === 0 && m.arquivo3mf && m.arquivo3mf.extras.some((e) => e.caminho === 'Metadata/plate_1.png');
   if (!temMiniatura) {
     try {
       miniatura = await visualizador.capturarMiniatura(512);

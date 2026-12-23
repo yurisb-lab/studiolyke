@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.55 · Balcão v0.0.16 · Mapas v0.0.7 · Estúdio ainda não começou. Todos os PRs até o #48 estão juntados (até a 7.1b, v0.1.54, e a caixa labirinto); a 1.14a (v0.1.55) está pronta e espera o PR.
+**Versões:** Oficina v0.1.58 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #49 estão juntados (até a 1.14a, v0.1.55); a 1.14b, c, d e e estão prontas, num PR só.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -298,7 +298,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 | 6 | Um relevo pequeno | Mapas | Fecha os blocos M1 e M2 |
 | 7 | Um boneco dividido (7.1b): primeiro a fatia de teste de uma junta, depois um braço e o corpo | Oficina | Se o pino fino segura, e o que a 7.1c precisa resolver |
 
-Só na tela, no PC de 4 GB e no S23 Ultra: **não perder trabalho (1.14a: duas abas e arquivo ruim)**, **Dividir boneco (7.1a e 7.1b)**, Encaixar peças (com o menino do Tripo: Fechar cada peça → Aplicar → Encaixar), face da mesa no Pôr de pé, pintura (3.1 e 3.2, com a S Pen), cores e aberturas do Tripo (2.9), faixas de cor (2.8), Caber na A1 e Dividir automático (2.4 e 2.6), palavras nos galhos (4.5b). Os passos de cada um estão no registro antigo, abaixo.
+Só na tela, no PC de 4 GB e no S23 Ultra: **as correções da varredura (1.14a a 1.14e, a lista está no Bloco 1.14)**, **Dividir boneco (7.1a e 7.1b)**, Encaixar peças (com o menino do Tripo: Fechar cada peça → Aplicar → Encaixar), face da mesa no Pôr de pé, pintura (3.1 e 3.2, com a S Pen), cores e aberturas do Tripo (2.9), faixas de cor (2.8), Caber na A1 e Dividir automático (2.4 e 2.6), palavras nos galhos (4.5b). Os passos de cada um estão no registro antigo, abaixo.
 
 **2. Próximos blocos de código**
 
@@ -309,7 +309,9 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **não perder trabalho (1.14a: duas a
 | 3 | Resto do "Preparar boneco": faixas maciças → destacar detalhe → base para os pés → aviso de partes no ar → botão único | 4.5c: aro, coração e 3MF da árvore | |
 | 4 | Purga e marchetaria (fase 3), depois a fase 5 | Bloco D: clicker (só com os switches na mão) | |
 
-**Varredura do app (23/12/2026):** os defeitos e a ordem estão no **Bloco 1.14**. **Feita:** a 1.14a, não perder trabalho (v0.1.55). Já dá para usar **mais de uma aba** da Oficina, menos com o mesmo projeto nas duas. **Próximas fases sugeridas:** 1.14c (Balcão: dois clientes com o mesmo nome), 1.14d (Mapas e internet ruim), 1.14b (atalhos) e 1.14e (leitura de arquivos). A ordem é sugestão, não decisão; cada uma só começa quando o Yuri pedir.
+**Varredura do app (23/12/2026):** os defeitos achados estão corrigidos (**Bloco 1.14**, 1.14a a 1.14e). Já dá para usar **mais de uma aba** da Oficina, menos com o mesmo projeto nas duas. As ideias de melhoria do fim do bloco continuam sem aprovação.
+
+**Próximas fases sugeridas (sugestão, não decisão):** 7.1c na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
 **Sugestão de próximo passo:** a 7.1c (pino que não gira, letra E/D e pino de filamento), depois de o Yuri conferir a 7.1b. No smile os pinos saíram finos (3 e 4 mm), um por junta, e o braço esquerdo ficou sem pino: é bem o que a 7.1c resolve. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
@@ -487,7 +489,7 @@ Pronto quando: o app abre claro no PC de 4 GB e no S23 Ultra, o sol troca para o
 
    **Bloco 1.13 completo na v0.1.22 (Balcão v0.0.4)** (16/12/2026). Falta a conferência do Yuri no PC e no S23 Ultra.
 
-### Bloco 1.14 — Correções da varredura (pedida pelo Yuri em 23/12/2026; 1.14a feita, as outras esperando o OK)
+### Bloco 1.14 — Correções da varredura (pedida pelo Yuri em 23/12/2026; feito: 1.14a a 1.14e)
 
 O Yuri pediu "uma varredura completa no app, e pesquise por bugs, problemas, e veja como ele pode melhorar". A varredura foi só diagnóstico. Os testes automáticos passaram: 605 de unidade e 1.118 conferências no navegador. Uma falhou, "projeto guardado abre igual" (boneco), por pressa do próprio teste: ele procura o botão Continuar antes de o botão aparecer. O app abriu certo ao repetir. Os defeitos abaixo são de situações que os testes ainda não cobrem.
 
@@ -504,34 +506,43 @@ Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[c
 
 **Falta o Yuri conferir a 1.14a:** (1) abrir a Oficina em duas abas, com peças diferentes, excluir ou cortar na primeira, abrir outra peça na segunda e dar Ctrl+Z na primeira; (2) com uma peça aberta, tentar abrir um arquivo que não é modelo (renomear uma foto para .stl) e ver o trabalho continuar.
 
-**1.14b — Atalhos (Oficina)**
+**1.14b — Atalhos (Oficina)** (v0.1.57, feita em 23/12/2026)
 
-- [ ] [visto] Ctrl+Z não funciona depois de clicar numa caixinha; pelo código, Ctrl+S e Ctrl+E também não, nem depois de mexer num controle deslizante.
-- [ ] [visto] Com uma lista de escolha aberta no foco, as setas movem a peça em vez de trocar a opção.
-- [ ] [código] No modo corte, Enter com o foco em outro botão corta a peça.
+- [x] Ctrl+Z, Ctrl+Y, Ctrl+S, Ctrl+E e Ctrl+O funcionam depois de clicar numa caixinha ou mexer num controle deslizante. Em campo de texto ou número, Ctrl+S e Ctrl+E também; o Ctrl+Z ali continua desfazendo só o que foi digitado.
+- [x] Com uma lista de escolha no foco, as setas trocam a opção e a peça fica parada.
+- [x] No modo corte, Enter num botão escolhido com o Tab (ou num item do menu) aciona o botão e não corta. Depois de clicar numa opção com o mouse, Enter continua cortando.
 
-**1.14c — Balcão**
+**1.14c — Balcão** (v0.0.17, feita em 23/12/2026; pedido: "fazer tudo em blocos e no final de tudo faz um pr só")
 
-- [ ] [visto] **Guardar dois clientes com o mesmo nome e estilo** apaga o primeiro. Perguntar: atualizar ou guardar outro. [código] Dois lotes que começam com os mesmos 120 caracteres também se sobrescrevem.
-- [ ] [visto] **Emoji ou ♥ no nome** some do chaveiro sem aviso em 12 fontes, e a amostra da fonte mostra o ♥. Avisar e sugerir o enfeite de coração.
-- [ ] [visto] **Lista colada do WhatsApp:** "[10:32, 22/12/2026] Yuri: Bia", "- Pedro" e "1. Maria" viram o nome inteiro. Limpar data, hora, remetente, traço e número.
-- [ ] [visto] O × apaga o guardado na hora: pôr "Desfazer" no aviso (no Mapas também [código]).
+- [x] **Dois clientes com o mesmo nome e estilo:** o app pergunta se guarda outro ("Ana (2)") ou atualiza o que está aberto. Vale para chaveiro, lote, produtos planos e Mapas. Dois lotes que só começam igual não se misturam mais.
+- [x] **Emoji ou coração no nome:** nenhuma das 12 fontes tem. Agora sai do nome com aviso e a dica do enfeite "Coração", e a amostra da fonte não mostra o que não vai sair. Vale para chaveiro, lote, produtos planos e árvore.
+- [x] **Lista colada do WhatsApp:** saem data, hora, remetente, traço, bolinha e número da frente, e as linhas "Mídia oculta".
+- [x] **O × dos guardados tem Desfazer** por 10 segundos (Balcão e Mapas).
 
-**1.14d — Mapas e internet ruim**
+**1.14d — Mapas e internet ruim** (Mapas v0.0.8 e Oficina v0.1.56, feita em 23/12/2026)
 
-- [ ] [visto] **Wi-Fi conectado que não responde:** o app instalado não abriu em 15 s, mesmo com tudo guardado. Depois de uns segundos, usar a cópia guardada.
-- [ ] [visto] **Mapas preso em "Baixando a água…":** mais de 40 s sem aviso e sem Cancelar, com Exportar desligado. Pôr limite de tempo e Cancelar.
-- [ ] [visto] **Degrau falso na borda do relevo:** 2 de 300 áreas sorteadas; um terreno plano de 500 m caiu para 303 m na borda.
-- [ ] [código] Logo depois de uma atualização, o app pode misturar arquivos velhos e novos. Os descompressores de GLB (Draco e meshopt) não ficam guardados para usar sem internet.
+- [x] **Wi-Fi conectado que não responde:** o app abre sempre pela cópia guardada no aparelho, em menos de 1 s nos testes, com qualquer internet.
+- [x] **Versão nova:** o app baixa tudo por trás e mostra **Atualizar** (grava o trabalho antes). Na tela inicial entra sozinha; sem tocar em nada, entra quando o app fecha. Com outra aba aberta ele não troca, para não misturar arquivos de duas versões. **Regra que nasce daqui:** mudou qualquer arquivo do app, mude a versão; sem isso ninguém recebe a mudança.
+- [x] **Mapas:** quadro com o que está baixando e botão **Cancelar**. Limites de tempo: 20 s por pedaço do relevo, 45 s por servidor do OpenStreetMap (são dois), 15 s na busca. Sem a água, o relevo sai assim mesmo, com aviso.
+- [x] **Degrau falso na borda do relevo:** corrigido. Relevo guardado com esse defeito baixa as alturas de novo ao gerar.
+- [x] Os descompressores de GLB (Draco e meshopt) ficam guardados para usar sem internet.
 
-**1.14e — Leitura de arquivos e detalhes**
+**1.14e — Leitura de arquivos e detalhes** (v0.1.58, feita em 23/12/2026)
 
-- [ ] [visto] **3MF colorido de outros programas** (cores padrão do 3MF, sem ser a pintura do Bambu) abre sem cor e sem aviso.
-- [ ] [visto] OBJ com cor de 0 a 255: o valor 1 vira 255 (ponto escuro vira cor forte).
-- [ ] [visto] STL de texto, OBJ e PLY com número inválido ("nan") passam sem aviso; STL baixado pela metade diz só "não tem nenhum triângulo".
-- [ ] [código] A miniatura do 3MF continua a do arquivo original depois de cortar ou pintar.
-- [ ] [visto] A tela vazia diz "STL, OBJ ou 3MF", mas o app também abre GLB e PLY. No S23, a versão encosta no sol e o botão Apps tem 34 px de largura (o mínimo do projeto é 44).
-- [ ] Testes novos para cada defeito acima (os da 1.14a estão feitos). O teste do boneco já espera a pergunta "Continuar de onde parou?" (corrigido na 1.14a).
+- [x] **3MF colorido de outros programas** (cores padrão do 3MF, por peça ou por triângulo) abre com a cor, como um GLB: dá para levar aos filamentos com "Cores do modelo para filamentos" (seção Consertar). Cor que vem de uma imagem dentro do 3MF ainda não abre: o app avisa.
+- [x] OBJ com cor de 0 a 255: quem decide a escala é o arquivo inteiro, então o valor 1 continua escuro.
+- [x] STL de texto, OBJ e PLY com número inválido: a face sai, o app avisa quantas foram, e as medidas ficam certas. STL e PLY pela metade dizem que vieram pela metade.
+- [x] A foto do 3MF é refeita quando a peça mudou. Sem mexer em nada, volta a do arquivo.
+- [x] A tela vazia cita também GLB, PLY e .lyke. No S23, a versão não encosta mais no sol e o botão Apps tem 44 px; o logo saiu do topo da Oficina no celular para dar lugar.
+- [x] Testes novos para cada defeito do bloco.
+
+**Falta o Yuri conferir (1.14b a 1.14e):**
+
+1. *Atalhos (PC):* na Oficina, excluir uma peça, clicar numa caixinha qualquer e dar Ctrl+Z: a peça volta.
+2. *Balcão:* guardar dois chaveiros "Ana"; o app pergunta. Apagar um no × e tocar em Desfazer. Colar uma lista do WhatsApp em "Lote de nomes".
+3. *Mapas:* Gerar relevo e tocar em Cancelar no meio.
+4. *Internet:* abrir o app uma vez com internet, desligar o Wi-Fi e abrir de novo.
+5. *Arquivos:* abrir um 3MF colorido que não seja do Bambu; cortar uma peça, exportar e ver a foto nova do arquivo.
 
 **Ideias de melhoria (fora das correções, só se o Yuri quiser):** quantidade por nome no lote ("Ana 2x"); guardados do Balcão com busca e nome do cliente; botão para baixar uma cópia de segurança de todos os projetos (até o Google Drive entrar).
 

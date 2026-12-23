@@ -587,20 +587,6 @@ h3 {
   line-height: 1;
 }
 
-.dialogo {
-  width: min(440px, calc(100% - 32px));
-  padding: 22px;
-  border-radius: var(--raio-g);
-  border: 1px solid var(--borda);
-  background: var(--painel);
-  color: var(--texto);
-  box-shadow: 0 24px 60px -20px var(--sombra);
-}
-.dialogo::backdrop { background: var(--veu); }
-.dialogo h2 { font-size: 19px; font-stretch: 88%; color: var(--texto); }
-.dialogo p { color: var(--texto-2); margin: 8px 0; }
-.dialogo-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-
 /* ---------- histórico ---------- */
 
 .grupo-historico { display: flex; gap: 2px; }
@@ -926,6 +912,8 @@ h3 {
   .fundo-gaveta.visivel { opacity: 1; pointer-events: auto; }
 }
 
+@media (max-width: 379px) { .medidor .barra { display: none; } }
+
 /* ---------- celular: tela cheia, barra embaixo, folha deslizante ---------- */
 
 @media (max-width: 699px) {
@@ -937,6 +925,10 @@ h3 {
   .so-gaveta.so-tablet { display: none; }
   .topo { padding: 0 10px; gap: 8px; }
   .nome-app .sub { display: none; }
+  /* no celular o topo só tem lugar para a versão (o nome do app já some) */
+  .topo .marca { overflow: hidden; }
+  .topo .logo, .topo .nome-app { display: none; }
+  .versao { flex: none; }
   .medidor .barra { width: 30px; }
   .chip { padding: 0 10px; }
 

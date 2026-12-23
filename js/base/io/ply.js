@@ -7,8 +7,11 @@
 import { ArrayCrescente, criarMalha } from '../malha.js';
 import { aplicarTextura, tipoDaImagem } from '../textura.js';
 import { acharArquivo } from './gltf.js';
+import { assentarVerticesInvalidos } from './texto.js';
 
 const TAMANHO = { char: 1, int8: 1, uchar: 1, uint8: 1, short: 2, int16: 2, ushort: 2, uint16: 2, int: 4, int32: 4, uint: 4, uint32: 4, float: 4, float32: 4, double: 8, float64: 8 };
+
+const ACABOU = 'O arquivo PLY veio pela metade (terminou antes da hora). Baixe ou copie de novo.';
 
 export async function lerPly(entrada, opcoes = {}) {
   const bytes = entrada instanceof Uint8Array ? entrada : new Uint8Array(entrada);
@@ -39,13 +42,15 @@ export async function lerPly(entrada, opcoes = {}) {
   const indices = new ArrayCrescente(Uint32Array, ef.n * 3);
   const cores = temCorV || temCorF ? new ArrayCrescente(Uint8Array, ef.n * 9) : null;
   let uvCantos = null;
-  let degenerados = 0, invalidos = 0;
+  let degenerados = 0, invalidos = 0, semNumero = 0;
+  const verticesRuins = new Set();
   const escala = (p, v) => (/float|double/.test(p.tipo) ? Math.round(Math.min(1, Math.max(0, v)) * 255) : /short|16/.test(p.tipo) ? v >> 8 : v);
   for (const el of cab.elementos) {
     if (el === ev) {
       const vals = new Array(el.props.length);
       for (let v = 0; v < el.n; v++) {
         leitor.registro(el, vals);
+        if (!Number.isFinite(vals[ix] + vals[iy] + vals[iz])) verticesRuins.add(v);
         posicoes[v * 3] = vals[ix]; posicoes[v * 3 + 1] = vals[iy]; posicoes[v * 3 + 2] = vals[iz];
         if (corV) {
           corV[v * 3] = escala(el.props[ir], vals[ir]);
@@ -69,7 +74,8 @@ export async function lerPly(entrada, opcoes = {}) {
         const a = lista[0];
         for (let k = 1; k + 1 < lista.length; k++) {
           const b = lista[k], c = lista[k + 1];
-          if (a >= nV || b >= nV || c >= nV) { invalidos++; continue; }
+          if (!(a >= 0 && a < nV && b >= 0 && b < nV && c >= 0 && c < nV)) { invalidos++; continue; }
+          if (verticesRuins.size && (verticesRuins.has(a) || verticesRuins.has(b) || verticesRuins.has(c))) { semNumero++; continue; }
           if (a === b || b === c || a === c) { degenerados++; continue; }
           indices.push3(a, b, c);
           if (cores) {
@@ -92,7 +98,9 @@ export async function lerPly(entrada, opcoes = {}) {
   }
   if (invalidos) avisos.push(`${invalidos} face(s) com índices inválidos foram ignoradas.`);
   if (degenerados) avisos.push(`${degenerados} triângulo(s) sem área foram removidos.`);
+  if (semNumero) avisos.push(`${semNumero} triângulo(s) com números inválidos foram ignorados.`);
   const idx = indices.final();
+  if (verticesRuins.size) assentarVerticesInvalidos(posicoes, idx, verticesRuins);
   const nTri = idx.length / 3;
   let malha = criarMalha({ posicoes, indices: idx, objetos: [{ nome: 'Peça', primeiroTriangulo: 0, numTriangulos: nTri }], avisos });
 
@@ -163,6 +171,12 @@ function lerCabecalho(bytes) {
   return cab;
 }
 
+/** Quantos itens tem uma lista (cantos de uma face): um número estragado não pode virar milhões. */
+function tamanhoDaLista(m) {
+  if (!(m >= 0 && m <= 100000)) throw new Error('O PLY está estragado: uma face não diz quantos cantos tem.');
+  return m;
+}
+
 function criarLeitor(bytes, cab) {
   if (cab.formato === 'ascii') {
     let i = cab.inicio;
@@ -171,7 +185,7 @@ function criarLeitor(bytes, cab) {
       while (i < n && (bytes[i] <= 32)) i++;
       const ini = i;
       while (i < n && bytes[i] > 32) i++;
-      if (ini === i) throw new Error('O PLY terminou antes da hora.');
+      if (ini === i) throw new Error(ACABOU);
       let s = '';
       for (let k = ini; k < i; k++) s += String.fromCharCode(bytes[k]);
       return Number(s);
@@ -181,7 +195,7 @@ function criarLeitor(bytes, cab) {
         for (let k = 0; k < el.props.length; k++) {
           const p = el.props[k];
           if (p.lista) {
-            const m = proximo();
+            const m = tamanhoDaLista(proximo());
             const l = new Array(m);
             for (let j = 0; j < m; j++) l[j] = proximo();
             vals[k] = l;
@@ -198,6 +212,7 @@ function criarLeitor(bytes, cab) {
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let o = cab.inicio;
   const ler = (tipo) => {
+    if (o + TAMANHO[tipo] > bytes.length) throw new Error(ACABOU);
     let v;
     switch (tipo) {
       case 'char': case 'int8': v = dv.getInt8(o); o += 1; break;
@@ -213,11 +228,10 @@ function criarLeitor(bytes, cab) {
   };
   return {
     registro(el, vals) {
-      if (o >= bytes.length) throw new Error('O PLY terminou antes da hora.');
       for (let k = 0; k < el.props.length; k++) {
         const p = el.props[k];
         if (p.lista) {
-          const m = ler(p.tipoN);
+          const m = tamanhoDaLista(ler(p.tipoN));
           const l = new Array(m);
           for (let j = 0; j < m; j++) l[j] = ler(p.tipo);
           vals[k] = l;

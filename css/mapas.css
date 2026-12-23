@@ -299,6 +299,14 @@ button:disabled { opacity: .45; cursor: default; }
 .aviso-area[hidden] { display: none; }
 .botao-gerar { width: 100%; margin-top: 14px; min-height: 48px; }
 .palco.gerando .area-3d canvas { opacity: .55; }
+.baixando {
+  position: absolute; z-index: 610; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(320px, calc(100% - 32px)); padding: 14px 16px; border-radius: var(--raio-g);
+  display: grid; gap: 10px; justify-items: center; text-align: center;
+  background: var(--painel); border: 1px solid var(--borda); box-shadow: 0 14px 34px -14px var(--sombra);
+}
+.baixando[hidden] { display: none; }
+.baixando p { margin: 0; font-size: 14.5px; font-variant-numeric: tabular-nums; }
 
 /* ---------- celular e tablet em pé ---------- */
 

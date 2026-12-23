@@ -44,6 +44,8 @@ export function precisaConfiguracaoDaA1(malha) {
 const NS_3MF = 'http://schemas.microsoft.com/3dmanufacturing/core/2015/02';
 const NS_BAMBU = 'http://schemas.bambulab.com/package/2021';
 const TIPO_MODELO = 'http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel';
+// fotos da peça que o Bambu Studio (e outros) põem no 3MF
+const FOTOS = /^(Metadata\/(plate(_no_light)?_\d+(_small)?|thumbnail)|Auxiliaries\/\.thumbnails\/.+|Thumbnails?\/.+)\.(png|jpe?g|webp)$/i;
 const TIPO_MINIATURA = 'http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail';
 
 const TIPOS_CONTEUDO = {
@@ -75,7 +77,11 @@ export async function gravar3mf(malha, { miniatura = null, aoProgresso = null, m
     if (!origem.ordemPreservada && /layer_config_ranges\.xml$/i.test(e.caminho)) continue;
     guardados.set(e.caminho, e.bytes);
   }
-  if (miniatura && !guardados.has('Metadata/plate_1.png')) guardados.set('Metadata/plate_1.png', miniatura);
+  // foto nova: as do arquivo aberto mostram a peça de antes (cortar, pintar…) e saem
+  if (miniatura) {
+    for (const c of [...guardados.keys()]) if (FOTOS.test(c)) guardados.delete(c);
+    guardados.set('Metadata/plate_1.png', miniatura);
+  }
   // filamentos novos (cor de modelo colorido virou pintura): a lista do projeto acompanha.
   // Modelo sem configuração do Bambu: vai a da A1 (senão o Bambu abre só a geometria).
   if (precisaListaDeFilamentos(malha) || (!guardados.has(CONFIG_PROJETO) && modeloProjeto)) {

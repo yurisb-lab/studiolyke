@@ -1,12 +1,16 @@
 // Service worker: deixa o app instalável e funcionando offline com o que já foi baixado.
-// Arquivos do app: busca na rede primeiro (para as atualizações chegarem logo) e usa
-// a cópia guardada quando estiver sem internet.
+// Arquivos do app: saem sempre da cópia guardada desta versão, inteira. Abre na hora com
+// qualquer internet (ou um Wi-Fi que não responde) e nunca mistura arquivos de duas versões.
+// Versão nova: o navegador vê que este arquivo mudou, baixa tudo para outra cópia e espera;
+// a página oferece "Atualizar" (js/base/ui/atualizar.js), ou ela entra quando o app fecha.
+// IMPORTANTE: mudou qualquer arquivo do app, mude a versão. Sem isso ninguém recebe a mudança.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.55'; // igual a js/config.js (um teste confere)
-const VERSAO_BALCAO = 'v0.0.16'; // idem
-const VERSAO_MAPAS = 'v0.0.7'; // idem
-const CACHE_APP = `fatiador-app-${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
+const VERSAO = 'v0.1.58'; // igual a js/config.js (um teste confere)
+const VERSAO_BALCAO = 'v0.0.17'; // idem
+const VERSAO_MAPAS = 'v0.0.8'; // idem
+const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
+const CACHE_APP = `fatiador-app-${TODAS}`;
 const CACHE_CDN = 'fatiador-cdn';
 
 const ARQUIVOS_APP = [
@@ -58,6 +62,11 @@ const ARQUIVOS_APP = [
   'js/mapas/trabalhador.js',
   'js/base/filamentos-ams.js',
   'js/base/fontes.js',
+  'js/base/rede.js',
+  'js/base/ui/atualizar.js',
+  'js/base/guardados.js',
+  'js/base/ui/guardados.js',
+  'js/base/ui/perguntar.js',
   'js/base/formas2d.js',
   'js/base/extrudar.js',
   'js/base/ui/baixar.js',
@@ -246,6 +255,10 @@ const ARQUIVOS_CDN = [
   'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js',
   'https://cdn.jsdelivr.net/npm/meshoptimizer@1.3.0/meshopt_simplifier.js',
   'https://cdn.jsdelivr.net/npm/earcut@3.0.2/src/earcut.js',
+  // GLB comprimido (os do Tripo e do Meshy costumam ser)
+  'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js',
+  'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/draco/gltf/draco_decoder.wasm',
+  'https://cdn.jsdelivr.net/npm/meshoptimizer@1.3.0/meshopt_decoder.mjs',
   'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js',
   'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.js',
   'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.wasm',
@@ -258,7 +271,14 @@ const ARQUIVOS_CDN = [
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const app = await caches.open(CACHE_APP);
-    await app.addAll(ARQUIVOS_APP);
+    // 'reload': direto do site, sem a cópia de 10 minutos que o navegador guarda
+    await app.addAll(ARQUIVOS_APP.map((a) => new Request(a, { cache: 'reload' })));
+    // o site pode estar no meio da troca: se os arquivos são de outra versão, tenta outra hora
+    const config = await (await app.match('js/config.js')).text();
+    if (![VERSAO, VERSAO_BALCAO, VERSAO_MAPAS].every((v) => config.includes(`'${v}'`))) {
+      await caches.delete(CACHE_APP);
+      throw new Error('Os arquivos do site ainda são de outra versão.');
+    }
     const cdn = await caches.open(CACHE_CDN);
     // Se o CDN falhar agora, as bibliotecas são guardadas no primeiro uso.
     await Promise.all(ARQUIVOS_CDN.map(async (url) => {
@@ -269,8 +289,23 @@ self.addEventListener('install', (e) => {
         if (resp.ok) await cdn.put(url, resp);
       } catch { /* fica para depois */ }
     }));
-    await self.skipWaiting();
   })());
+});
+
+// A página pergunta a versão e manda assumir. Com outra aba aberta na versão velha, não:
+// ela ficaria com metade dos arquivos de cada uma.
+self.addEventListener('message', (e) => {
+  const porta = e.ports[0];
+  if (!e.data || !porta) return;
+  if (e.data.tipo === 'versao') porta.postMessage({ versao: TODAS });
+  else if (e.data.tipo === 'assumir') {
+    e.waitUntil((async () => {
+      const abas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const pode = e.data.mesmoAssim || abas.length <= 1;
+      porta.postMessage({ assumiu: pode });
+      if (pode) await self.skipWaiting();
+    })());
+  }
 });
 
 self.addEventListener('activate', (e) => {
@@ -287,25 +322,21 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
-    e.respondWith(redePrimeiro(req));
+    e.respondWith(doApp(req));
   } else if (url.hostname === 'cdn.jsdelivr.net') {
     e.respondWith(guardadoPrimeiro(req));
   }
 });
 
-async function redePrimeiro(req) {
+async function doApp(req) {
   const cache = await caches.open(CACHE_APP);
+  const guardado = await cache.match(req, { ignoreSearch: true });
+  if (guardado) return guardado;
   try {
-    const resp = await fetch(req);
-    if (resp.ok) cache.put(req, resp.clone());
-    return resp;
+    return await fetch(req); // não é do app (ou não está na lista): vem da rede
   } catch (erro) {
-    const guardado = await cache.match(req, { ignoreSearch: true });
-    if (guardado) return guardado;
-    if (req.mode === 'navigate') {
-      const inicio = await cache.match('./');
-      if (inicio) return inicio;
-    }
+    const inicio = req.mode === 'navigate' ? await cache.match('./') : null;
+    if (inicio) return inicio;
     throw erro;
   }
 }

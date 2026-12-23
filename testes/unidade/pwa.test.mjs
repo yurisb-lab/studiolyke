@@ -67,6 +67,15 @@ test('service worker guarda todos os arquivos do app (para funcionar offline)', 
   }
 });
 
+test('service worker: uma versão inteira por vez, e tudo o que o app busca no CDN guardado', () => {
+  const sw = ler('sw.js');
+  assert.match(sw, /cache: 'reload'/, 'instala direto do site, sem a cópia velha do navegador');
+  assert.ok(!/cache\.put\(req/.test(sw.slice(sw.indexOf('async function doApp'), sw.indexOf('async function guardadoPrimeiro'))), 'não troca arquivos soltos na cópia guardada');
+  assert.equal((sw.match(/skipWaiting\(\)/g) || []).length, 1, 'só assume quando a página manda');
+  for (const [nome, url] of Object.entries(CDN)) if (nome !== 'threeAddons') assert.ok(sw.includes(`'${url}'`), `${nome} não fica guardado para usar sem internet`);
+  for (const js of ['js/inicio.js', 'js/oficina/app.js', 'js/balcao/app.js', 'js/mapas/app.js']) assert.match(ler(js), /ligarAtualizacao\(/, js);
+});
+
 test('manifest válido com ícones que existem', () => {
   const m = JSON.parse(ler('manifest.webmanifest'));
   assert.equal(m.display, 'standalone');

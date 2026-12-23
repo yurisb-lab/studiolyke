@@ -13,7 +13,7 @@
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
 import { textoEmForma, alturaMaiusculaDaFonte, unir, mover, caixa, area, intersecao } from '../../base/formas2d.js';
-import { FONTES, fichaDaFonte } from '../../base/fontes.js';
+import { FONTES, fichaDaFonte, letrasDaFonte } from '../../base/fontes.js';
 
 /** Erro com texto para o Yuri. */
 export class ErroPlano extends Error {}
@@ -67,9 +67,8 @@ export function linhaDeTexto(fontes, g, campo, texto, altura, { colar = false } 
     const { fonte: id, letras } = ajusteDaPalavra(g, campo, i);
     const fonte = fontes.get(id);
     if (!fonte) throw new ErroPlano(`A fonte ${fichaDaFonte(id).nome} ainda não foi lida.`);
-    const faltam = [...new Set(Array.from(palavra))].filter((c) => fonte.charToGlyphIndex(c) === 0);
+    const { texto: limpa, faltam } = letrasDaFonte(fonte, palavra);
     if (faltam.length) avisos.push(`A fonte ${fichaDaFonte(id).nome} não tem: ${faltam.join(' ')}. Troque a fonte ou tire do texto.`);
-    const limpa = Array.from(palavra).filter((c) => !faltam.includes(c)).join('');
     if (!limpa) return;
     let forma, fim;
     if (colar) {

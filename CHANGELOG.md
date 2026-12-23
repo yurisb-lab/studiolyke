@@ -1,5 +1,34 @@
 # Mudanças
 
+## v0.1.58 — Leitura de arquivos (23/12/2026)
+
+- **3MF colorido de outros programas** abre com as cores, prontas para virar filamentos.
+- **OBJ com cor de 0 a 255:** pontos escuros não viram mais cor forte.
+- **Arquivo pela metade ou com número inválido:** o app diz o que houve, em vez de abrir errado calado.
+- **Foto do 3MF** refeita depois de cortar, pintar ou mudar a peça.
+- **No celular,** o topo da Oficina não fica mais apertado, e o botão Apps tem o tamanho certo para o dedo.
+
+## v0.1.57 — Atalhos do teclado (23/12/2026)
+
+- **Ctrl+Z, Ctrl+S e Ctrl+E** funcionam também depois de clicar numa caixinha ou mexer num controle deslizante.
+- **Setas numa lista de escolha** trocam a opção, sem mover a peça.
+- **Corte:** Enter num botão escolhido com o Tab aciona o botão, sem cortar a peça.
+
+## Mapas v0.0.8 e Oficina v0.1.56 — Internet ruim (23/12/2026)
+
+- **O app abre na hora**, mesmo com um Wi-Fi que não responde: usa sempre a cópia guardada no aparelho.
+- **Versão nova:** aparece um aviso com **Atualizar**, e o trabalho aberto é gravado antes. Na tela inicial ela entra sozinha.
+- **Mapas:** botão **Cancelar** e limite de tempo ao baixar o relevo, a água e as ruas. Se a água não vier, o relevo sai sem ela.
+- **Borda do relevo** sem o degrau falso que aparecia em algumas áreas.
+- GLB comprimido (Tripo, Meshy) abre também sem internet.
+
+## Balcão v0.0.17 — Guardados, letras e listas (23/12/2026)
+
+- **Dois clientes com o mesmo nome:** ao guardar, o app pergunta se é outro pedido ("Ana (2)") ou se é para atualizar.
+- **Apagou sem querer?** O × dos guardados agora tem **Desfazer**.
+- **Emoji ou coração no nome:** as fontes não têm; o app avisa e indica o enfeite de coração.
+- **Lista colada do WhatsApp:** data, hora, remetente, traço e número saem sozinhos.
+
 ## v0.1.55 — Não perder trabalho (23/12/2026)
 
 - **Duas abas da Oficina ao mesmo tempo:** cada uma guarda o próprio trabalho. Abrir outra peça numa aba não estraga mais o desfazer da outra. O mesmo projeto aberto nas duas: o app avisa.

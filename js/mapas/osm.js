@@ -10,6 +10,7 @@
 //
 // Escrito do zero, sem nada de tela: os testes rodam no Node.
 
+import { comLimite, ErroDemora } from '../base/rede.js';
 import { SERVICOS_MAPA } from '../config.js';
 import { paraMundo, limitesEmGraus } from './geo.js';
 
@@ -162,25 +163,31 @@ export function contarOsm(osm) {
 /** Os dados servem para a versão atual? */
 export const osmValido = (osm) => !!(osm && osm.versao === VERSAO_OSM && Array.isArray(osm.agua));
 
+const LIMITE_OSM = 45000; // ms por servidor (uma cidade inteira leva uns 20 a 30 s)
+
 // ----- download ----------------------------------------------------------------------
 
 /**
  * Baixa do Overpass o que a área tem. area: a do mundo (areaNoMundo / dados.area).
- * Tenta os servidores de SERVICOS_MAPA.overpass em ordem. Devolve os dados (lerOverpass).
+ * Tenta os servidores de SERVICOS_MAPA.overpass em ordem, cada um por até "limite" ms;
+ * aoTentar(n, total) a cada servidor; sinal (AbortSignal) cancela. Devolve os dados (lerOverpass).
  */
-export async function baixarOsm(area, { buscar = fetch, sinal = null, enderecos = SERVICOS_MAPA.overpass, nivelRuas = nivelParaBaixar(area.larguraM) } = {}) {
+export async function baixarOsm(area, { buscar = fetch, sinal = null, limite = LIMITE_OSM, aoTentar = () => {}, enderecos = SERVICOS_MAPA.overpass, nivelRuas = nivelParaBaixar(area.larguraM) } = {}) {
   const corpo = `data=${encodeURIComponent(consultaOverpass(limitesEmGraus(area), nivelRuas))}`;
   let ultimoErro = null;
-  for (const url of enderecos) {
+  for (const [i, url] of enderecos.entries()) {
+    aoTentar(i + 1, enderecos.length);
     try {
-      const resp = await buscar(url, {
-        method: 'POST',
-        body: corpo,
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-        signal: sinal,
+      const [resp, json] = await comLimite(limite, sinal, async (signal) => {
+        const r = await buscar(url, {
+          method: 'POST',
+          body: corpo,
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+          signal,
+        });
+        return [r, r.ok ? await r.json() : null];
       });
       if (!resp.ok) { ultimoErro = new Error(`o OpenStreetMap não respondeu (${resp.status})`); continue; }
-      const json = await resp.json();
       if (json && json.remark && /runtime error|timed out|out of memory/i.test(json.remark)) {
         ultimoErro = new Error('a área é grande demais para o OpenStreetMap responder');
         continue;
@@ -188,7 +195,7 @@ export async function baixarOsm(area, { buscar = fetch, sinal = null, enderecos 
       return lerOverpass(json, area, nivelRuas);
     } catch (e) {
       if (sinal && sinal.aborted) throw e;
-      ultimoErro = e;
+      ultimoErro = e instanceof ErroDemora ? new Error('o OpenStreetMap demorou demais para responder') : e;
     }
   }
   throw new Error(ultimoErro && /OpenStreetMap|área/.test(ultimoErro.message) ? ultimoErro.message : 'sem internet para baixar a água, o verde e as ruas');

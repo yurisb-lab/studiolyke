@@ -115,8 +115,11 @@ export function criarMenuContexto(itens) {
   return { abrir, fechar, aberto: () => !menu.hidden };
 }
 
-/** Mensagem rápida no rodapé. tipo: 'info' | 'aviso' | 'erro' */
-export function avisar(texto, tipo = 'info', duracao = 4500) {
+/**
+ * Mensagem rápida no rodapé. tipo: 'info' | 'aviso' | 'erro' | 'ok'.
+ * acao: um botão no aviso ({ rotulo, fazer }), como o Desfazer; tocar nele fecha o aviso.
+ */
+export function avisar(texto, tipo = 'info', duracao = 4500, acao = null) {
   const caixa = document.getElementById('avisos');
   // No máximo 3 avisos na tela; os mais antigos saem.
   const atuais = caixa.querySelectorAll('.aviso-rapido');
@@ -125,6 +128,14 @@ export function avisar(texto, tipo = 'info', duracao = 4500) {
   el.className = `aviso-rapido ${tipo}`;
   el.setAttribute('role', tipo === 'erro' ? 'alert' : 'status');
   el.textContent = texto;
+  if (acao) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'acao-aviso';
+    b.textContent = acao.rotulo;
+    b.addEventListener('click', () => { el.remove(); acao.fazer(); });
+    el.appendChild(b);
+  }
   const x = document.createElement('button');
   x.type = 'button';
   x.className = 'fechar-aviso';

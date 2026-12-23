@@ -3,6 +3,7 @@
 // só busca quando o Yuri aperta Buscar (ou Enter), e espera o segundo passar se precisar.
 
 import { SERVICOS_MAPA } from '../config.js';
+import { comLimite, ErroDemora } from '../base/rede.js';
 
 let ultimaBusca = 0;
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -49,14 +50,16 @@ export async function buscarLugar(texto, { contorno = false, sinal } = {}) {
     url.searchParams.set('polygon_geojson', '1');
     url.searchParams.set('polygon_threshold', '0.0003'); // contorno já simplificado (~30 m)
   }
-  let resp;
+  let resp, lista;
   try {
-    resp = await fetch(url, { signal: sinal });
+    [resp, lista] = await comLimite(15000, sinal, async (signal) => {
+      const r = await fetch(url, { signal });
+      return [r, r.ok ? await r.json() : null];
+    });
   } catch (e) {
     if (e.name === 'AbortError') throw e;
-    throw new Error('Sem internet para buscar o lugar.');
+    throw new Error(e instanceof ErroDemora ? 'A internet está conectada, mas a busca não respondeu. Tente de novo daqui a pouco.' : 'Sem internet para buscar o lugar.');
   }
   if (!resp.ok) throw new Error(`A busca não respondeu agora (${resp.status}). Tente de novo daqui a pouco.`);
-  const lista = await resp.json();
   return (Array.isArray(lista) ? lista : []).map(lerResultado).filter((r) => Number.isFinite(r.centro[0]));
 }

@@ -31,7 +31,18 @@ export function ehStlBinario(bytes) {
  */
 export function lerStl(entrada, aoProgresso) {
   const bytes = entrada instanceof Uint8Array ? entrada : new Uint8Array(entrada);
-  return ehStlBinario(bytes) ? lerBinario(bytes, aoProgresso) : lerTexto(bytes, aoProgresso);
+  if (ehStlBinario(bytes)) return lerBinario(bytes, aoProgresso);
+  const malha = lerTexto(bytes, aoProgresso);
+  if (!malha.indices.length && bytes.length >= 84) {
+    // nenhum triângulo em texto: é um binário que não chegou inteiro? (o cabeçalho diz quantos
+    // são; um texto qualquer lido como número daria centenas de milhões)
+    const n = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(80, true);
+    if (n > 0 && n < 1e8 && 84 + n * 50 > bytes.length) {
+      const vieram = Math.floor((bytes.length - 84) / 50);
+      throw new Error(`O arquivo STL veio pela metade: chegaram ${vieram.toLocaleString('pt-BR')} de ${n.toLocaleString('pt-BR')} triângulos. Baixe ou copie de novo.`);
+    }
+  }
+  return malha;
 }
 
 function lerBinario(bytes, aoProgresso) {
@@ -73,7 +84,9 @@ function lerTexto(bytes, aoProgresso) {
   let atual = null;
   const v = [0, 0, 0];
   let nv = 0;
-  let degenerados = 0;
+  let degenerados = 0, invalidos = 0;
+  let valido = true; // os cantos do triângulo atual são todos números?
+  let abertos = 0; // "solid" sem o "endsolid"
   const tri = [0, 0, 0];
   const passo = Math.max(1, Math.floor(n / 50));
   let proximo = passo;
@@ -98,18 +111,22 @@ function lerTexto(bytes, aoProgresso) {
         v[k] = lerNumero(bytes, i, fim);
         i = fim.i;
       }
-      tri[nv++] = soldador.indice(v[0], v[1], v[2]);
+      const bom = Number.isFinite(v[0] + v[1] + v[2]);
+      if (!bom) valido = false;
+      tri[nv++] = bom ? soldador.indice(v[0], v[1], v[2]) : -1;
       if (nv === 3) {
         nv = 0;
         if (!atual) atual = { nome: 'Peça', primeiroTriangulo: indices.tamanho / 3, numTriangulos: 0 };
-        if (tri[0] === tri[1] || tri[1] === tri[2] || tri[0] === tri[2]) degenerados++;
+        if (!valido) { invalidos++; valido = true; } else if (tri[0] === tri[1] || tri[1] === tri[2] || tri[0] === tri[2]) degenerados++;
         else indices.push3(tri[0], tri[1], tri[2]);
       }
     } else if (inicioPalavra && c === 101 /* e */ && comecaCom(bytes, i, ENDSOLID)) {
       fecharObjeto();
+      abertos = 0;
       i += 8;
     } else if (inicioPalavra && c === 115 /* s */ && comecaCom(bytes, i, SOLID)) {
       fecharObjeto();
+      abertos = 1;
       i += 5;
       let j = i;
       while (j < n && bytes[j] !== 10 && bytes[j] !== 13) j++;
@@ -127,6 +144,8 @@ function lerTexto(bytes, aoProgresso) {
   }
   fecharObjeto();
   if (degenerados) avisos.push(`${degenerados} triângulo(s) sem área foram removidos.`);
+  if (invalidos) avisos.push(`${invalidos} triângulo(s) com números inválidos foram ignorados.`);
+  if ((abertos || nv) && indices.tamanho) avisos.push('O arquivo STL parece cortado no fim (falta o fechamento): a peça pode estar incompleta. Se faltar um pedaço, baixe ou copie de novo.');
   const posicoes = soldador.final();
   return criarMalha({ posicoes, indices: indices.final(), objetos, avisos });
 }

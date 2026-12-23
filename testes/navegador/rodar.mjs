@@ -65,15 +65,19 @@ function confere(cond, texto, detalhe = '') {
 }
 
 // ---------- servidor local ----------
-function servidor() {
+// controle (opcional): { travado: não responde nada; mudar(caminho, texto): outro conteúdo }
+function servidor(controle = {}) {
   const srv = createServer(async (req, res) => {
+    if (controle.travado) return; // Wi-Fi conectado que não responde
     try {
       let caminho = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       if (caminho.endsWith('/')) caminho += 'index.html';
       const arquivo = join(RAIZ, caminho);
       if (!arquivo.startsWith(RAIZ)) throw new Error('fora');
-      const dados = await readFile(arquivo);
-      res.writeHead(200, { 'content-type': TIPOS[extname(arquivo)] || 'application/octet-stream' });
+      let dados = await readFile(arquivo);
+      if (controle.mudar && /\.(js|html)$/.test(arquivo)) dados = controle.mudar(caminho, dados.toString('utf8'));
+      // (como no GitHub Pages: o navegador guarda por 10 minutos)
+      res.writeHead(200, { 'content-type': TIPOS[extname(arquivo)] || 'application/octet-stream', ...(controle.mudar ? { 'cache-control': 'max-age=600' } : {}) });
       res.end(dados);
     } catch {
       res.writeHead(404);
@@ -107,7 +111,7 @@ async function rotaCdn(route) {
 // ---------- serviços de fora dos Mapas (falsos: os testes não usam a internet) ----------
 // Ladrilhos do mapa: um cinza liso. Busca: respostas guardadas aqui. Relevo: uma "serra"
 // de mentira (pico de 900 m no centro padrão, mar a leste), no formato terrarium.
-const servicosMapa = { ladrilhos: 0, buscas: [], relevo: 0, falharRelevo: false, osm: 0, osmFalso: false, falharOsm: false, consultas: [] };
+const servicosMapa = { travarOsm: false, travarRelevo: false, ladrilhos: 0, buscas: [], relevo: 0, falharRelevo: false, osm: 0, osmFalso: false, falharOsm: false, consultas: [] };
 let pngCinza = null;
 const pngsRelevo = new Map();
 function alturaFalsa(lat, lon) {
@@ -183,12 +187,14 @@ async function rotasServicosMapa(contexto) {
   await contexto.route('https://s3.amazonaws.com/elevation-tiles-prod/**', (route) => {
     const m = /terrarium\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(new URL(route.request().url()).pathname);
     if (!m || servicosMapa.falharRelevo) return route.abort();
+    if (servicosMapa.travarRelevo) return undefined; // não responde nunca
     servicosMapa.relevo++;
     return route.fulfill({ status: 200, body: Buffer.from(ladrilhoRelevo(+m[1], +m[2], +m[3])), headers: { 'content-type': 'image/png', 'access-control-allow-origin': '*' } });
   });
   // Overpass (M2b): vazio até o teste ligar a resposta de mentira (açude, lagoa, rio, verde…)
   const overpass = (route) => {
     if (servicosMapa.falharOsm) return route.abort();
+    if (servicosMapa.travarOsm) return undefined; // não responde nunca
     const corpo = route.request().postData() || '';
     const q = decodeURIComponent(corpo.replace(/^data=/, '').replace(/\+/g, ' '));
     servicosMapa.osm++;
@@ -2040,6 +2046,80 @@ async function principal() {
       confere(true, 'S23 Ultra: a tela inicial abre os Mapas pelo cartão');
       confere(cel.erros.length === 0, 'sem erros no console (S23)', cel.erros.join(' | '));
       await cel.contexto.close();
+    }
+
+    // ---------------- Balcão: guardados com o mesmo nome, letras e listas (etapa 1.14c) ----------------
+    if (rodar('balcão: pedidos')) {
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html');
+        const tocar = (s) => (aparelho === APARELHOS.s23 ? pagina.locator(s).first().tap() : pagina.locator(s).first().click());
+        const pronto = (t) => pagina.waitForFunction((c) => { const e = window.__balcao; return !e.calculando && new Function('e', `return ${c}`)(e); }, t, { timeout: 30000 });
+        const itens = () => pagina.locator('#lista-guardados .abrir-guardado strong').allTextContents();
+        const digitar = async (nome) => { await pagina.fill('#campo-texto', nome); await pronto(`e.resultado && e.resultado.receita.texto === ${JSON.stringify(nome)}`); };
+        await pronto('e.resultado');
+        await digitar('Ana');
+        await tocar('[data-acao="guardar"]');
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
+        // outra cliente Ana, com outra letra
+        await pagina.locator('label.fonte:has(input[value="titanone"])').first().click();
+        await pronto('e.resultado && e.resultado.receita.fonte === "titanone"');
+        await tocar('[data-acao="guardar"]');
+        await pagina.waitForSelector('#dialogo-pergunta[open]');
+        const pergunta = await pagina.textContent('#dialogo-pergunta');
+        await pagina.screenshot({ path: join(RESULTADOS, `balcao-mesmo-nome-${aparelho === APARELHOS.s23 ? 's23' : 'pc'}.png`) });
+        await pagina.keyboard.press('Escape');
+        confere(/Já existe "Ana" nos guardados: Pacifico/.test(pergunta) && (await itens()).join() === 'Ana' && !(await pagina.locator('#dialogo-pergunta').count()), `${aparelho.nome}: mesmo nome pergunta antes, e Esc não muda nada`, pergunta);
+        await tocar('[data-acao="guardar"]');
+        await tocar('#dialogo-pergunta [data-resposta="outro"]');
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 2);
+        confere((await itens()).join() === 'Ana (2),Ana', `${aparelho.nome}: "Guardar outro" fica com os dois`, (await itens()).join());
+        await pagina.locator('#lista-guardados li').nth(1).locator('.abrir-guardado').click();
+        await pronto('e.resultado && e.resultado.receita.fonte === "pacifico" && e.resultado.receita.texto === "Ana"');
+        confere(true, `${aparelho.nome}: a primeira Ana abre com a letra dela`);
+        // atualizar mexe no que está aberto, não no mais novo
+        await pagina.locator('label.fonte:has(input[value="lobster"])').first().click();
+        await pronto('e.resultado && e.resultado.receita.fonte === "lobster"');
+        await tocar('[data-acao="guardar"]');
+        await tocar('#dialogo-pergunta [data-resposta="atualizar"]');
+        await pagina.waitForFunction(() => /atualizado/.test(document.getElementById('avisos').textContent));
+        const fontes = await pagina.evaluate(() => window.__balcao.guardados.map((g) => `${g.copia}:${g.receita.fonte}`).sort().join());
+        confere(fontes === '1:lobster,2:titanone', `${aparelho.nome}: "Atualizar" troca só o que estava aberto`, fontes);
+        // apagar e desfazer
+        await pagina.locator('#lista-guardados li', { hasText: 'Ana (2)' }).locator('.apagar-guardado').click();
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
+        const alvo = await pagina.locator('.acao-aviso').last().boundingBox();
+        await tocar('.acao-aviso');
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 2);
+        confere((await itens()).includes('Ana (2)') && alvo.height >= 44, `${aparelho.nome}: o × tem Desfazer (alvo de ${Math.round(alvo.height)} px)`);
+        // coração no nome: aviso com a dica, e a amostra não promete
+        await digitar('Bia ♥');
+        const aviso = await pagina.textContent('#avisos-chaveiro');
+        const amostras = await pagina.locator('#fontes .amostra').allTextContents();
+        confere(/não tem: ♥.*Coração/.test(aviso) && amostras.length === 12 && amostras.every((t) => t === 'Bia'), `${aparelho.nome}: ♥ no nome avisa e a amostra mostra só "Bia"`, `${aviso} | ${amostras[0]}`);
+        // lista do WhatsApp
+        await pagina.click('label:has(input[name="quantos"][value="lote"])');
+        await pagina.fill('#campo-lote', '[10:32, 22/12/2026] Yuri: Bia\n- Pedro\n1. Maria');
+        await pronto('e.lote && e.lote.nomes.length === 3');
+        confere(await pagina.evaluate(() => window.__balcao.lote.nomes.join()) === 'Bia,Pedro,Maria', `${aparelho.nome}: a lista do WhatsApp vira só os nomes`);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+      // um produto plano, com o mesmo cuidado
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, 'balcao.html#tag');
+      await pagina.waitForFunction(() => window.__planos && window.__planos.tag && !window.__planos.tag.calculando && window.__planos.tag.resultado, null, { timeout: 30000 });
+      const g = (s) => pagina.locator(`#form-tag ${s}`);
+      await g('[data-plano="guardar"]').click();
+      await pagina.waitForFunction(() => window.__planos.tag.guardados.length === 1);
+      await g('[data-plano="guardar"]').click();
+      await pagina.click('#dialogo-pergunta [data-resposta="outro"]');
+      await pagina.waitForFunction(() => window.__planos.tag.guardados.length === 2);
+      await g('.apagar-guardado').first().click();
+      await pagina.waitForFunction(() => window.__planos.tag.guardados.length === 1);
+      await pagina.click('.acao-aviso');
+      await pagina.waitForFunction(() => window.__planos.tag.guardados.length === 2);
+      confere(/\(2\)$/.test(await g('.abrir-guardado strong').first().textContent()), 'tag: guardar outro com o mesmo nome e desfazer o apagar');
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
     }
 
     // ---------------- Balcão: árvore de palavras (bloco 4.5) ----------------
@@ -6776,6 +6856,247 @@ async function principal() {
       confere((await pagina.textContent('#avisos')).includes('outro aparelho'), 'mostra o aviso "melhor em outro aparelho"');
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
       await contexto.close();
+    }
+
+    // ---------------- atalhos com o foco num controle (etapa 1.14b) ----------------
+    if (rodar('atalhos')) {
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      const foto = () => pagina.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha;
+        return { objetos: m.objetos.length, passos: f.estado.historico.passos.filter((p) => !p.desfeito).length, indice: f.estado.historico.posicao, x: m.posicoes[m.indices[0] * 3], corte: f.estado.corte.ativo, foco: document.activeElement.id || document.activeElement.tagName };
+      });
+      await abrirModelo(pagina, arq.bambu);
+      const inicio = await foto();
+      await pagina.keyboard.press('m');
+      await pagina.evaluate(() => window.__fatiador.pecas.escolher([1]));
+      await pagina.keyboard.press('Delete');
+      await esperarLivre(pagina);
+      const semUma = await foto();
+      const caixinha = await pagina.evaluate(() => {
+        const el = [...document.querySelectorAll('input[type="checkbox"]')].find((c) => c.closest('label')?.getClientRects().length);
+        el.focus();
+        return document.activeElement === el ? el.id || el.name || 'sem nome' : '';
+      });
+      await pagina.keyboard.press('Space');
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
+      confere(semUma.objetos === inicio.objetos - 1 && !!caixinha && (await foto()).objetos === inicio.objetos, `Ctrl+Z funciona com o foco numa caixinha (${caixinha})`, JSON.stringify([inicio, semUma, await foto()]));
+      // controle deslizante: a seta gira a peça, Ctrl+Z desfaz, Ctrl+S salva
+      await pagina.evaluate(() => window.__fatiador.pecas.escolher([0]));
+      await pagina.focus('#pecas-giro');
+      await pagina.keyboard.press('Control+s');
+      await pagina.waitForSelector('dialog[open]');
+      confere(true, 'Ctrl+S salva com o foco num controle deslizante');
+      await pagina.keyboard.press('Escape');
+      await pagina.waitForFunction(() => !document.querySelector('dialog[open]'));
+      // Ctrl+E num campo de número: exporta (e não abre a busca do navegador)
+      await pagina.focus('#pecas-x');
+      const baixado = await exportar(pagina, () => pagina.keyboard.press('Control+e'));
+      confere(baixado.buffer.length > 500, 'Ctrl+E exporta com o foco num campo de número');
+      // lista de escolha no foco: a seta troca a opção e a peça fica parada
+      await pagina.evaluate(() => window.__fatiador.pecas.escolher([0]));
+      const lista = pagina.locator('select:visible').first();
+      await lista.focus();
+      const antes = await foto(), v0 = await lista.evaluate((el) => { window.__lista = el; return el.selectedIndex; });
+      await pagina.keyboard.press(v0 > 0 ? 'ArrowUp' : 'ArrowDown');
+      await esperarLivre(pagina);
+      const v1 = await pagina.evaluate(() => window.__lista.selectedIndex);
+      confere((await foto()).x === antes.x && v1 !== v0, `seta com a lista no foco: troca a opção (${v0} → ${v1}) e a peça fica parada`, JSON.stringify([antes, await foto()]));
+      // corte: Enter no botão que recebeu o foco pelo Tab aciona o botão; clicado, corta
+      await pagina.keyboard.press('Escape');
+      await abrirModelo(pagina, arq.pernaSapato);
+      await pagina.evaluate(() => document.activeElement.blur());
+      await pagina.keyboard.press('c');
+      await pagina.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, p = m.posicoes;
+        const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+        for (let v = 0; v < p.length; v += 3) for (let e = 0; e < 3; e++) { lo[e] = Math.min(lo[e], p[v + e]); hi[e] = Math.max(hi[e], p[v + e]); }
+        f.corte.definirPlano({ origem: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2] + 20.3], normal: [0, 0, 1] });
+      });
+      const inteira = await foto();
+      await pagina.focus('#conteudo-corte [data-corte-conector="biscoito"]');
+      await pagina.keyboard.press('Tab');
+      const botao = await pagina.evaluate(() => document.activeElement.dataset.corteConector || '');
+      await pagina.keyboard.press('Enter');
+      await esperarLivre(pagina);
+      const depois = await foto();
+      confere(botao && depois.objetos === inteira.objetos && depois.corte && await pagina.evaluate((b) => window.__fatiador.estado.corte.opcoes.conector === b, botao), `corte: Enter no botão com o foco do Tab aciona o botão ("${botao}") e não corta`, JSON.stringify([inteira, depois]));
+      await pagina.click('#conteudo-corte [data-corte-conector="nenhum"]');
+      await pagina.keyboard.press('Enter');
+      await esperarLivre(pagina);
+      confere((await foto()).objetos === inteira.objetos + 1, 'corte: depois de clicar numa opção com o mouse, Enter corta', JSON.stringify([await foto(), await pagina.textContent('#avisos'), await pagina.evaluate(() => window.__fatiador.estado.corte.opcoes.conector)]));
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+    }
+
+    // ---------------- leitura de arquivos e detalhes (etapa 1.14e) ----------------
+    if (rodar('leitura')) {
+      const cubo = (x) => {
+        const v = [[0, 0, 0], [20, 0, 0], [20, 20, 0], [0, 20, 0], [0, 0, 20], [20, 0, 20], [20, 20, 20], [0, 20, 20]];
+        const f = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]];
+        return `<mesh><vertices>${v.map((p) => `<vertex x="${p[0] + x}" y="${p[1]}" z="${p[2]}"/>`).join('')}</vertices><triangles>${f.map((t) => `<triangle v1="${t[0]}" v2="${t[1]}" v3="${t[2]}"/>`).join('')}</triangles></mesh>`;
+      };
+      const zip = new JSZip();
+      zip.file('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>');
+      zip.file('_rels/.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="r0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>');
+      zip.file('3D/3dmodel.model', `<?xml version="1.0"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><basematerials id="1"><base name="a" displaycolor="#D01020"/><base name="b" displaycolor="#1030D0"/></basematerials><object id="2" type="model" pid="1" pindex="0">${cubo(0)}</object><object id="3" type="model" pid="1" pindex="1">${cubo(30)}</object></resources><build><item objectid="2"/><item objectid="3"/></build></model>`);
+      zip.file('Metadata/plate_1.png', Buffer.from(ladrilhoMapa())); // a foto do arquivo original
+      await mkdir(join(RESULTADOS, 'modelos'), { recursive: true });
+      const caminho3mf = join(RESULTADOS, 'modelos', 'cores-padrao.3mf');
+      await writeFile(caminho3mf, await zip.generateAsync({ type: 'nodebuffer' }));
+      const cortado = join(RESULTADOS, 'modelos', 'pela-metade.stl');
+      const stl = Buffer.alloc(84 + 50 * 20);
+      stl.writeUInt32LE(900, 80);
+      await writeFile(cortado, stl);
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        confere(/GLB/.test(await pagina.textContent('#vazio')) && /PLY/.test(await pagina.textContent('#vazio')), `${aparelho.nome}: a tela vazia diz que também abre GLB e PLY`);
+        const topo = await pagina.evaluate(() => {
+          const c = (q) => document.querySelector(q).getBoundingClientRect();
+          return { apps: c('#botao-apps').width, versao: c('#versao').right, tema: c('.botao-tema').left };
+        });
+        confere(topo.apps >= 44 - (aparelho === APARELHOS.s23 ? 0 : 4) && topo.versao <= topo.tema, `${aparelho.nome}: botão Apps com ${topo.apps} px e versão sem encostar no sol`, JSON.stringify(topo));
+        await abrirModelo(pagina, caminho3mf);
+        await pagina.waitForTimeout(200);
+        const cores = await pagina.evaluate(async () => {
+          const f = window.__fatiador, c = f.estado.malha.corSuave;
+          const png = await f.visualizador.capturarMiniatura(64);
+          const b = await createImageBitmap(new Blob([png]));
+          const t = new OffscreenCanvas(64, 64).getContext('2d');
+          t.drawImage(b, 0, 0);
+          const d = t.getImageData(0, 0, 64, 64).data;
+          let v = 0, a = 0;
+          for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 200) { if (d[k] > d[k + 2] + 60) v++; else if (d[k + 2] > d[k] + 60) a++; }
+          return { tem: !!c, v, a };
+        });
+        confere(cores.tem && cores.v > 50 && cores.a > 50, `${aparelho.nome}: 3MF de outro programa abre colorido (${cores.v} pontos vermelhos, ${cores.a} azuis na foto)`, JSON.stringify(cores));
+        await pagina.screenshot({ path: join(RESULTADOS, `leitura-3mf-cores-${aparelho === APARELHOS.s23 ? 's23' : 'pc'}.png`) });
+        const fotoDe = async () => {
+          const b = await exportar(pagina, () => pagina.evaluate(() => { window.__fatiador.exportar3mf({ semPerguntar: true }); }));
+          return Buffer.from(await (await JSZip.loadAsync(b.buffer)).file('Metadata/plate_1.png').async('uint8array'));
+        };
+        const original = Buffer.from(ladrilhoMapa());
+        const igual = (await fotoDe()).equals(original);
+        await pagina.evaluate(() => { window.__fatiador.pecas.escolher([1]); return window.__fatiador.pecas.excluir(); });
+        await esperarLivre(pagina);
+        confere(igual && !(await fotoDe()).equals(original), `${aparelho.nome}: foto do 3MF fica a do arquivo sem mexer, e é refeita depois de mudar a peça`);
+        // arquivo pela metade: diz o motivo e o trabalho continua
+        await pagina.setInputFiles('#entrada-arquivo', cortado);
+        await pagina.waitForFunction(() => /pela metade/.test(document.body.textContent), null, { timeout: 15000 });
+        await pagina.waitForFunction(() => window.__fatiador.estado.malha && window.__fatiador.estado.malha.objetos.length === 1);
+        confere(true, `${aparelho.nome}: STL pela metade diz o motivo, e o trabalho aberto continua`);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
+    // ---------------- Mapas: internet que não responde e guardados (etapa 1.14d) ----------------
+    if (rodar('mapas: internet ruim')) {
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'mapas.html');
+        const gerar = aparelho === APARELHOS.s23 ? '.barra-inferior [data-acao="gerar"]' : '#form-relevo .botao-gerar';
+        const cancelar = async (texto) => {
+          await pagina.waitForFunction((t) => !document.getElementById('baixando').hidden && new RegExp(t).test(document.getElementById('texto-baixando').textContent), texto, { timeout: 15000 });
+          const alvo = await pagina.locator('#baixando button').boundingBox();
+          await pagina.screenshot({ path: join(RESULTADOS, `mapas-baixando-${aparelho === APARELHOS.s23 ? 's23' : 'pc'}.png`) });
+          await pagina.click('#baixando button');
+          return alvo.height;
+        };
+        servicosMapa.travarRelevo = true;
+        await pagina.click(gerar);
+        const alvo = await cancelar('Baixando as alturas');
+        await pagina.waitForFunction(() => !window.__mapas.baixando && document.getElementById('baixando').hidden);
+        confere(alvo >= 44 && await pagina.isEnabled(gerar) && /cancelado/.test(await pagina.textContent('#avisos')), `${aparelho.nome}: relevo que não responde: Cancelar devolve a tela (alvo de ${Math.round(alvo)} px)`);
+        servicosMapa.travarRelevo = false;
+        servicosMapa.travarOsm = true;
+        await pagina.click(gerar);
+        await cancelar('Baixando a água');
+        await pagina.waitForFunction(() => window.__mapas.resultado && !window.__mapas.calculando && !window.__mapas.baixandoOsm, null, { timeout: 30000 });
+        confere(await pagina.isEnabled('.barra-inferior [data-acao="exportar"], .topo [data-acao="exportar"]') && /sai sem a água/.test(await pagina.textContent('#avisos')), `${aparelho.nome}: água que não responde: Cancelar, e o relevo sai sem ela, pronto para exportar`);
+        servicosMapa.travarOsm = false;
+        // guardados: mesmo nome e Desfazer, com as alturas
+        const nGuardados = (n) => pagina.waitForFunction((k) => window.__mapas.guardados.length === k, n);
+        await pagina.click('[data-acao="guardar"]');
+        await nGuardados(1);
+        await pagina.click('[data-acao="guardar"]');
+        await pagina.click('#dialogo-pergunta [data-resposta="outro"]');
+        await nGuardados(2);
+        await pagina.locator('#lista-guardados .apagar-guardado').first().click();
+        await nGuardados(1);
+        await pagina.click('.acao-aviso');
+        await nGuardados(2);
+        const nome = await pagina.locator('#lista-guardados strong').first().textContent();
+        await pagina.locator('#lista-guardados .abrir-guardado').first().click();
+        await pagina.waitForFunction(() => /aberto/.test(document.getElementById('avisos').textContent) && window.__mapas.vista === 'relevo');
+        confere(/\(2\)$/.test(nome), `${aparelho.nome}: guardar outro com o mesmo nome, apagar, desfazer e abrir com as alturas (${nome})`);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
+    // ---------------- versão nova e Wi-Fi que não responde (etapa 1.14d) ----------------
+    if (rodar('versão nova')) {
+      const controle = { travado: false, nova: null };
+      controle.mudar = (caminho, texto) => (controle.nova ? texto.replaceAll(VERSAO, controle.nova) : texto);
+      const srv2 = await servidor(controle);
+      const base2 = `http://127.0.0.1:${srv2.address().port}/`;
+      const contexto = await navegador.newContext({ viewport: { width: 1280, height: 720 } });
+      try {
+        await contexto.route('https://cdn.jsdelivr.net/**', rotaCdn);
+        await rotasServicosMapa(contexto);
+        const pagina = await contexto.newPage();
+        const pronto = (pg) => pg.waitForFunction(() => document.documentElement.dataset.pronto === 'sim', null, { timeout: 15000 });
+        const caches = () => pagina.evaluate(async () => (await window.caches.keys()).filter((c) => c.startsWith('fatiador-app-')).join());
+        await pagina.goto(base2 + 'oficina.html');
+        await pagina.evaluate(() => navigator.serviceWorker.ready);
+        await pagina.waitForFunction(() => navigator.serviceWorker.controller);
+        const glb = await pagina.evaluate(async () => (await (await window.caches.open('fatiador-cdn')).keys()).filter((r) => /draco|meshopt_decoder/.test(r.url)).length);
+        confere(glb === 3, 'os descompressores de GLB ficam guardados para usar sem internet', String(glb));
+        // o servidor para de responder: abre na hora, pela cópia guardada
+        controle.travado = true;
+        for (const [pg, nome] of [['oficina.html', 'Oficina'], ['balcao.html', 'Balcão'], ['mapas.html', 'Mapas'], ['index.html', 'tela inicial']]) {
+          const t0 = Date.now();
+          await pagina.goto(base2 + pg, { waitUntil: 'domcontentloaded', timeout: 10000 });
+          await pronto(pagina);
+          confere(Date.now() - t0 < 6000, `Wi-Fi que não responde: ${nome} abre em ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+        }
+        controle.travado = false;
+        srv2.closeAllConnections();
+        // sai uma versão nova com um trabalho aberto: avisa, e só troca quando mandar
+        await pagina.goto(base2 + 'oficina.html');
+        await pronto(pagina);
+        await abrirModelo(pagina, arq.bambu);
+        await pagina.evaluate(() => { window.__fatiador.pecas.escolher([1]); return window.__fatiador.pecas.excluir(); });
+        controle.nova = 'v9.9.9';
+        await pagina.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+        await pagina.waitForSelector('.acao-aviso', { timeout: 30000 });
+        const lido = await pagina.evaluate(async () => (await (await fetch('js/config.js')).text()).match(/VERSAO = '([^']+)'/)[1]);
+        confere(lido === VERSAO && (await caches()).split(',').length === 2, `a página aberta continua lendo só a versão dela (${lido})`);
+        // com outra aba aberta não troca
+        const outra = await contexto.newPage();
+        await outra.goto(base2 + 'balcao.html');
+        await pronto(outra);
+        await pagina.click('.acao-aviso');
+        await pagina.waitForFunction(() => /outra aba/.test(document.getElementById('avisos').textContent));
+        confere(await pagina.textContent('#versao') === VERSAO, 'com outra aba aberta: avisa e não mistura as versões');
+        await outra.close();
+        await pagina.reload();
+        await pagina.waitForSelector('#dialogo-confirmar[open]');
+        await pagina.keyboard.press('Escape');
+        await pagina.waitForSelector('.acao-aviso');
+        await Promise.all([pagina.waitForEvent('load'), pagina.click('.acao-aviso')]);
+        await pagina.waitForSelector('#dialogo-confirmar[open]', { timeout: 15000 });
+        confere(await pagina.textContent('#versao') === 'v9.9.9' && /1 passo/.test(await pagina.textContent('#confirmar-texto')) && !(await caches()).includes(VERSAO), 'Atualizar: abre na versão nova, oferece continuar o trabalho e apaga a cópia velha');
+        // na tela inicial troca sozinho
+        controle.nova = 'v9.9.10';
+        await pagina.goto(base2 + 'index.html');
+        await pagina.waitForFunction(() => { const v = document.getElementById('versao'); return v && v.textContent === 'v9.9.10'; }, null, { timeout: 30000 });
+        confere(true, 'na tela inicial a versão nova entra sozinha');
+      } finally {
+        await contexto.close();
+        srv2.closeAllConnections();
+        srv2.close();
+      }
     }
 
     // ---------------- app instalável e offline ----------------

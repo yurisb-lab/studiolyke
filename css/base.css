@@ -200,6 +200,7 @@ a:focus-visible {
 /* ---------- botões ---------- */
 
 .botao-icone {
+  flex: none; /* topo apertado (celular): o botão não encolhe */
   width: var(--toque);
   height: var(--toque);
   display: grid;
@@ -241,3 +242,34 @@ a.botao, a.botao-icone { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* ---------- diálogos e o botão dos avisos (Desfazer) ---------- */
+
+.dialogo {
+  width: min(440px, calc(100% - 32px));
+  padding: 22px;
+  border-radius: var(--raio-g);
+  border: 1px solid var(--borda);
+  background: var(--painel);
+  color: var(--texto);
+  box-shadow: 0 24px 60px -20px var(--sombra);
+}
+.dialogo::backdrop { background: var(--veu); }
+.dialogo h2 { font-size: 19px; font-stretch: 88%; color: var(--texto); }
+.dialogo p { color: var(--texto-2); margin: 8px 0; }
+.dialogo-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+.acao-aviso {
+  flex: none;
+  min-height: var(--toque);
+  margin: -10px 0 -10px auto;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--destaque);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.acao-aviso:hover { text-decoration: underline; }
+.acao-aviso + .fechar-aviso { margin-left: 0; }

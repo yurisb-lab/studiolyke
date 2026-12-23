@@ -11,12 +11,47 @@
 //          setas movem (Shift = 0,1 mm) · Esc solta a escolha (de novo: sai)
 //          R argolas de girar · F deitar pela face (fora do modo Peças, F e Z enquadram)
 
+const SEM_TEXTO = new Set(['checkbox', 'radio', 'range', 'color', 'file', 'button', 'submit', 'reset', 'image']);
+const DE_ANDAR = ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'pageup', 'pagedown', 'home', 'end'];
+
+/**
+ * A tecla é do controle que está com o foco (e não um atalho)?
+ *   texto e número: quase tudo (inclusive o Ctrl+Z do que foi digitado); só abrir, exportar
+ *     e salvar passam, porque ali o navegador abriria a janela dele
+ *   caixinha, bolinha, controle deslizante: só as setas (e o espaço)
+ *   lista de escolha: todas as teclas sem Ctrl
+ *   botão: Enter e espaço, se o foco chegou nele pelo teclado ou se é item de menu. Quem
+ *     clicou no botão com o mouse espera que o Enter seja o atalho (cortar, por exemplo)
+ */
+export function teclaDoControle(alvo, { tecla, ctrl = false, porTeclado = false }) {
+  if (!alvo || !alvo.tagName) return false;
+  const marca = alvo.tagName.toLowerCase();
+  const tipo = marca === 'input' ? String(alvo.type || 'text').toLowerCase() : '';
+  if (marca === 'textarea' || alvo.isContentEditable || (marca === 'input' && !SEM_TEXTO.has(tipo))) {
+    return !(ctrl && ['o', 'e', 's'].includes(tecla));
+  }
+  if (ctrl) return false;
+  if (marca === 'select') return true;
+  if (['checkbox', 'radio', 'range', 'color', 'file'].includes(tipo)) return tecla === ' ' || ((tipo === 'radio' || tipo === 'range') && DE_ANDAR.includes(tecla));
+  if (marca === 'input' || ['button', 'a', 'summary'].includes(marca)) {
+    const noMenu = !!(alvo.closest && alvo.closest('[role="menu"], [role="menuitem"]'));
+    return tecla === ' ' || (tecla === 'enter' && (porTeclado || noMenu));
+  }
+  return false;
+}
+
 export function ligarAtalhos(acoes) {
+  let porTeclado = false; // o foco chegou com o Tab?
+  document.addEventListener('pointerdown', () => { porTeclado = false; }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Tab') porTeclado = true; }, true);
   document.addEventListener('keydown', (e) => {
-    const alvo = e.target;
-    if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.isContentEditable)) return;
+    if (e.defaultPrevented) return; // o próprio controle já usou a tecla
     if (document.querySelector('dialog[open]')) return;
     const ctrl = e.ctrlKey || e.metaKey;
+    const alvo = e.target;
+    if (teclaDoControle(alvo, { tecla: e.key.toLowerCase(), ctrl, porTeclado })) return;
+    // salvar ou exportar com um campo ainda aberto: primeiro vale o que foi digitado
+    if (ctrl && ['e', 's'].includes(e.key.toLowerCase()) && alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA')) alvo.blur();
     if (ctrl && e.key.toLowerCase() === 'o') {
       e.preventDefault();
       acoes.abrir();

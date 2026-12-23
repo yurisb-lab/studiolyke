@@ -7,6 +7,7 @@ import * as armazenamento from './base/armazenamento.js';
 import { iniciarTema } from './base/tema.js';
 import { listarCaixa, endereco } from './base/caixa-entrada.js';
 import { rascunhoParaContinuar } from './base/rascunhos.js';
+import { ligarAtualizacao } from './base/ui/atualizar.js';
 
 const NOMES_APPS = { oficina: 'Oficina', mapas: 'Mapas', balcao: 'Balcão', estudio: 'Estúdio', chat: 'chat' };
 
@@ -58,9 +59,7 @@ async function iniciar() {
     ? 'Seus trabalhos ficam salvos neste aparelho.'
     : `Seus trabalhos ficam: ${onde}.`;
   await Promise.all([mostrarContinuar().catch(() => {}), mostrarCaixa().catch(() => {})]);
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker não registrado:', e));
-  }
+  ligarAtualizacao({ direto: true }).catch((e) => console.warn('Service worker não registrado:', e));
   document.documentElement.dataset.pronto = 'sim';
 }
 
