@@ -34,6 +34,7 @@ import { ligarModoCorte, sairDoCorte, tocarNoCorte, mudarEixoCorte, girarCorte, 
 import { escolherFatia, mudarFatia, abrirFatiaDeTeste } from './secoes/fatia.js';
 import { abrirBoneco, fecharBoneco, tocarNoBoneco, ligarBoneco, bonecoParaTeste } from './secoes/boneco.js';
 import { abrirFaixas, fecharFaixas, endireitarFaixas, marcarFaixa, moverFaixa, mudarOpcaoFaixas, ligarFaixas, fatiarNasFaixas } from './secoes/faixas.js';
+import { abrirDetalhes, fecharDetalhes, verDetalhe, marcarDetalhe, destacar, ligarDetalhes } from './secoes/detalhes.js';
 import { abrirEncontros, fecharEncontros, verEncontro, trocarEncontro, escolherEncontro, encaixar, ligarEncontros } from './secoes/encontros.js';
 import { abrirAutomatico, aplicarAutomatico, fecharAutomatico, verRegiao, mudarReceita, escolherReceita, salvarReceita, apagarReceitaAtual, cancelarAutomatico, ligarAutomatico } from './secoes/automatico.js';
 import { timerSalvar, salvarAgora, salvarProjetoAgora, ligarProjetos, abrirListaProjetos, baixarProjetoAtual, abrirDoEndereco } from './secoes/projetos.js';
@@ -291,6 +292,7 @@ async function iniciar() {
     fatia: { escolher: escolherFatia, mudar: mudarFatia, abrir: abrirFatiaDeTeste },
     encontros: { abrir: abrirEncontros, fechar: fecharEncontros, ver: verEncontro, trocar: trocarEncontro, escolher: escolherEncontro, encaixar },
     boneco: { abrir: abrirBoneco, fechar: fecharBoneco, ...bonecoParaTeste },
+    detalhes: { abrir: abrirDetalhes, fechar: fecharDetalhes, ver: verDetalhe, marcar: marcarDetalhe, destacar },
     faixas: { abrir: abrirFaixas, fechar: fecharFaixas, endireitar: endireitarFaixas, marcar: marcarFaixa, mover: moverFaixa, opcoes: mudarOpcaoFaixas, fatiar: fatiarNasFaixas },
   };
   document.documentElement.dataset.pronto = 'sim';
@@ -412,6 +414,7 @@ function ligarBotoes() {
   ligarFaixas();
   ligarBoneco();
   ligarEncontros();
+  ligarDetalhes();
   ligarEncaixes();
   ligarPecas();
   ligarConsertar();

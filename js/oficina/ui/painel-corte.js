@@ -193,7 +193,7 @@ function htmlSola(s) {
 
 const NO_PLANO = 'plano sugerir comando';
 const NO_CORTE = `${NO_PLANO} a1`;
-const SEM_FOLGA = `${NO_CORTE} pe auto faixas boneco conectores encontros montada fatia`;
+const SEM_FOLGA = `${NO_CORTE} pe auto faixas detalhe boneco conectores encontros montada fatia`;
 
 /** O botão que começa uma ferramenta, no pé do painel, com uma frase do que ela faz. */
 const comecar = (f, dica, botao) => `<div class="grupo-f" data-f="${f}">
@@ -321,6 +321,7 @@ export function renderizarCorte(el, s) {
     ${cortando && c.divisao ? '' : comecar('a1', 'Acha os cortes para cada parte caber na mesa de 256 × 256 mm, com as emendas nos lugares mais estreitos. Você confere antes de cortar.', '<button type="button" class="botao principal" data-corte-comando="caber na A1">Dividir para caber na A1</button>')}
     ${comecar('auto', 'Separa as cores e divide o que não cabe na A1, seguindo uma receita. Mostra a lista antes de fazer.', '<button type="button" class="botao principal" data-auto-abrir>Montar a lista</button>')}
     ${comecar('faixas', 'Acha as bordas retas entre as cores (listras), endireita a pintura nelas e corta a peça em faixas, cada uma da cor dela, ou deixa a peça inteira com as faixas maciças.', '<button type="button" class="botao principal" data-faixas-abrir>Achar as faixas</button>')}
+    ${comecar('detalhe', 'Olho, pupila, sobrancelha ou brasão pintado vira uma peça solta de uma cor só, com o rebaixo na peça de baixo.', '<button type="button" class="botao principal" data-detalhes-abrir>Achar os detalhes</button>')}
     ${comecar('boneco', 'Para boneco inteiro numa peça só: acha cabeça, tronco, braços e pernas e mostra onde cortar cada um.', '<button type="button" class="botao principal" data-boneco-abrir>Achar as partes</button>')}
     ${comecar('encontros', 'Para modelo que já vem em peças: mostra onde elas se encontram, quem entra em quem e se dá para montar.', '<button type="button" class="botao principal" data-encontros-abrir>Achar os encontros</button>')}
     ${plano}

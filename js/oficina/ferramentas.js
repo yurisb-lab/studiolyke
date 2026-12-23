@@ -90,6 +90,7 @@ export const ABAS = [
       f('a1', 'Caber na A1', 'caber', 'Divide a peça grande em partes que cabem na mesa.', { agora: 'Veja as partes e corte', secao: 'corte', busca: 'grande dividir mesa 256' }),
       f('auto', 'Automático', 'auto', 'Separa as cores e divide tudo seguindo uma receita pronta.', { agora: 'Escolha a receita, confira a lista e aplique', secao: 'corte', busca: 'receita tudo de uma vez' }),
       f('faixas', 'Por faixas', 'faixas', 'Listras: uma peça por faixa, ou a peça inteira com faixas maciças.', { agora: 'Marque as bordas das faixas', secao: 'corte', busca: 'listras endireitar pintura cor maciça camisa roupa torre purga' }),
+      f('detalhe', 'Destacar detalhe', 'detalhe', 'Olho, sobrancelha ou brasão pintado vira uma peça encaixada, de uma cor só.', { agora: 'Marque os detalhes que quer destacar', secao: 'corte', busca: 'olhos pupila sobrancelha brasão escudo logo incrustar peça solta cor encaixe rebaixo' }),
       f('boneco', 'Boneco', 'boneco', 'Acha cabeça, tronco, braços e pernas e mostra onde cortar.', { agora: 'Confira as partes achadas e divida', secao: 'corte', busca: 'cabeça tronco braço perna personagem' }),
     ]],
   },
@@ -145,6 +146,7 @@ export function ferramentaLigada(s) {
   if (s.encontros.ativo) return 'encontros';
   if (s.boneco.ativo) return 'boneco';
   if (s.faixas.ativo) return 'faixas';
+  if (s.detalhes.ativo) return 'detalhe';
   if (s.auto.ativo) return 'auto';
   return { laco: 'laco', pincel: 'marcador' }[s.sel.opcoes.ferramenta] || 'varinha';
 }

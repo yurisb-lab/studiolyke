@@ -26,6 +26,7 @@ const MOTIVOS = [
   ['[data-boneco-dividir]', () => 'Marque pelo menos um corte.'],
   ['[data-faixas-endireitar], [data-faixas-fatiar]', () => 'Marque pelo menos uma faixa.'],
   ['[data-faixas-macicas]', () => 'Só para listras deitadas: marque uma borda que dê a volta na peça.'],
+  ['[data-detalhes-destacar]', () => 'Marque pelo menos um detalhe.'],
   ['[data-encontros-encaixar]', () => 'Marque pelo menos um encontro.'],
   ['[data-auto-aplicar]', () => 'Com esta receita não há nada a fazer nesta peça.'],
   ['[data-encaixe-auto]', () => 'Já está no automático.'],

@@ -17,6 +17,7 @@ import { executarPesada, segundos } from './recortar.js';
 import { fecharAutomatico, paramsDoConector } from './automatico.js';
 import { fecharEncontros } from './encontros.js';
 import { fecharBoneco } from './boneco.js';
+import { fecharDetalhes } from './detalhes.js';
 import { mostrarFerramenta } from './abas.js';
 import { faixasNaTela } from './dividir.js';
 
@@ -87,6 +88,7 @@ export async function abrirFaixas(objeto = null, { manter = false } = {}) {
   if (estado.corte.ativo) sairDoCorte();
   if (estado.auto.ativo) fecharAutomatico({ redesenhar: false });
   if (estado.encontros.ativo) fecharEncontros({ redesenhar: false });
+  if (estado.detalhes.ativo) fecharDetalhes({ redesenhar: false });
   if (estado.boneco.ativo) fecharBoneco({ redesenhar: false });
   const t0 = performance.now();
   const r = await analisarNoWorker({ tipo: 'faixas', objeto: io }, `Procurando as faixas de "${m.objetos[io].nome}"…`, 'Não consegui achar as faixas');

@@ -106,6 +106,19 @@ export function corDoRosto(x, y, z) {
   return 0;
 }
 
+/** Cabeça de 40 mm olhando para −Y: olhos brancos (2) com pupila preta (3) e brilho branco, sobrancelhas pretas. */
+export function corDaCara(x, y, z) {
+  if (y > -6) return 0;
+  const zz = z - 20;
+  for (const s of [-1, 1]) {
+    const d = Math.hypot(x - 7 * s, zz - 3);
+    if (Math.hypot(x - 7 * s - 0.9, zz - 4) < 0.95) return 2; // o brilho
+    if (d < 2.8) return 3;
+    if (d < 4.6) return 2;
+    if (Math.abs(x - 7 * s) < 4 && Math.abs(zz - 10.5 + 0.06 * (x - 7 * s) ** 2) < 0.9) return 3;
+  }
+  return 0;
+}
 /**
  * Sólido de revolução em volta do eixo Z (etapa 2.3): perfil = [[z, r], …] de baixo para
  * cima, com r = 0 nas duas pontas (polos). Um "boneco" redondo com pescoço e cintura.

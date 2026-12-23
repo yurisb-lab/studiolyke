@@ -74,6 +74,7 @@ const RISCOS = {
   sugerir: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 16v4M16 18h4',
   comando: 'M5 7l4 4-4 4M12 16h7',
   auto: 'M4 12h5M15 6h5M15 12h5M15 18h5M9 12l6-6M9 12l6 6',
+  detalhe: 'M4 12s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 3h5M15 3h5',
   faixas: 'M5 4h14v16H5zM5 9h14M5 14.5h14',
   montagem: 'M4 4h7v7H4zM13 13h7v7h-7zM14 4h6v6M4 14v6h6M11 11l2 2',
   fatia: 'M4 9h16v2.5H4zM4 14h16v2.5H4zM10 5h4v2h-4z',

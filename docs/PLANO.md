@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.66 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #54 estão juntados (até a 3.3c, v0.1.65, desenho da sola em cor). As faixas maciças (v0.1.66) estão feitas, no PR seguinte.
+**Versões:** Oficina v0.1.67 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #54 estão juntados (até a 3.3c, v0.1.65, desenho da sola em cor). As faixas maciças (v0.1.66) estão no PR #55 e o Destacar detalhe (v0.1.67) vem logo depois.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -296,6 +296,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 | 4 | Fatia de teste de uma emenda, impressa e colada | Oficina | Fecha a fase 2: o app passa para v0.2 |
 | 5 | Chaveiro com flor no pingo, pingente de flor e coração de três cores | Balcão | Fecha os blocos 4.1 e 4.3 |
 | 6 | Um relevo pequeno | Mapas | Fecha os blocos M1 e M2 |
+| 6b | Um olho com pupila do Destacar detalhe (2.12), encaixado com 0,15 mm | Oficina | Se a folga serve em peça pequena |
 | 7 | Um boneco dividido (7.1b e 7.1c): primeiro a fatia de teste de uma junta, depois um braço e o corpo | Oficina | Se o pino em D segura e não gira, e se o pedaço de filamento serve no braço ou pulso fino |
 
 Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se está mais fácil achar as coisas, e se alguma ferramenta ficou na aba errada**, **as correções da varredura (1.14a a 1.14e, a lista está no Bloco 1.14)**, **Dividir boneco (7.1a e 7.1b)**, Encaixar peças (com o menino do Tripo: Fechar cada peça → Aplicar → Encaixar), face da mesa no Pôr de pé, pintura (3.1 e 3.2, com a S Pen), cores e aberturas do Tripo (2.9), faixas de cor (2.8), Caber na A1 e Dividir automático (2.4 e 2.6), palavras nos galhos (4.5b). Os passos de cada um estão no registro antigo, abaixo.
@@ -306,14 +307,14 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 | --- | --- | --- | --- |
 | 1 | **7.1 Dividir boneco** (7.1a, 7.1b e 7.1c feitas; falta a 7.1d, o pescoço de bola, que espera o teste impresso) | **P1**: quadro de foto em camadas (a P5, caixa labirinto, está feita) | M3 Prédios |
 | 2 | 3.3 Textura para AMS (feita: 3.3a, 3.3b e 3.3c) | P3: luminária; depois os blocos B (frases e placas) e C (letras com argola, taça, porta-copos) | Estúdio básico (fase 4, item 6) |
-| 3 | Resto do "Preparar boneco": faixas maciças (feitas) → **destacar detalhe** (o próximo, já pedido) → base para os pés → aviso de partes no ar → botão único | 4.5c: aro, coração e 3MF da árvore | |
+| 3 | Resto do "Preparar boneco": faixas maciças (feitas) → destacar detalhe (feito) → base para os pés (**não é urgente**, disse o Yuri) → **aviso de partes no ar** (o próximo sugerido) → botão único | 4.5c: aro, coração e 3MF da árvore | |
 | 4 | Purga e marchetaria (fase 3), depois a fase 5 | Bloco D: clicker (só com os switches na mão) | |
 
 **Varredura do app (23/12/2026):** os defeitos achados estão corrigidos (**Bloco 1.14**, 1.14a a 1.14e). Já dá para usar **mais de uma aba** da Oficina, menos com o mesmo projeto nas duas. As ideias de melhoria do fim do bloco continuam sem aprovação.
 
-**Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois, o Destacar detalhe na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
+**Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois, o aviso de partes no ar na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
-**Próximo passo:** **Destacar detalhe**, o item 4 da ordem "Preparar boneco" (item 10 da fase 2). O Yuri pediu em 23/12/2026 para começar sem esperar confirmação, logo depois das faixas maciças (prontas na v0.1.66). A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
+**Sugestão de próximo passo:** o **aviso de partes no ar**, o item 6 da ordem "Preparar boneco" (item 10 da fase 2), com o plano a combinar antes. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
 **3. Falta o Yuri mandar ou decidir**
 
@@ -641,7 +642,11 @@ Pronto quando: o OBJ do Patrick abre, fica com 1 milhão de triângulos, sai em 
       - *Conferido:* na camisa do Tripo (937 mil triângulos), 5 faixas fechadas em cerca de 8 s, volume igual ao da peça (sem fresta entre as faixas), com a troca no sulco na frente, nas costas e dos lados; escudo, bico da gola, mangas e punho no lugar. Ida e volta do 3MF. PC de 4 GB e S23 simulados.
       - *Limites:* seguindo a marca, nas camadas em que ela sobe ou desce as duas cores aparecem, e a torre de purga continua precisa ali; o app diz em quantos mm de altura. Só para listras que dão a volta mais ou menos deitadas (até cerca de 25° de inclinação): listra em pé continua pintada. Marca que passa de um lado para o outro com degrau vira uma rampa.
       - *Falta:* o Yuri conferir na peça dele, no PC de 4 GB e no S23 Ultra, e imprimir uma. *Próximas fases sugeridas:* ao exportar, sugerir desligar a torre quando cada camada tiver uma cor só (hoje o aviso sai ao fazer as faixas retas).
-   4. **Destacar detalhe:** olhos, pupilas, sobrancelhas e brasão viram peças de uma cor só, com rebaixo na peça de baixo.
+   4. [x] **Destacar detalhe** (bloco 2.12, v0.1.67, feito em 23/12/2026): olhos, pupilas, sobrancelhas e brasão viram peças de uma cor só, com rebaixo na peça de baixo.
+      - *Feito:* em Cortar › Destacar detalhe. O app acha as manchas de uma cor cercadas por outra (`nucleo/detalhes.js`), mostra a lista com cor e tamanho (a pupila recuada, dentro do olho) e a borda desenhada na peça; tocar num item olha para ele de frente. "Destacar" (`ops/destacar.js`) faz as peças, com fundo reto, e o rebaixo, com a folga do perfil, 0,3 mm de cola e uma beirada de apoio de 1 mm. A pupila empilha no olho; o brilho da cor de baixo sobe por um furo. As peças saem deitadas num lugar livre da placa. "Entra na peça": 1 a 4 mm (padrão 2), menos onde a parede é fina. Quem não dá para destacar aparece com o motivo (dá a volta na peça, tem algo na frente ou a parede é fina).
+      - *Conferido:* testes de unidade (malhas fechadas, volumes, folga, uma cor por peça, receita refeita igual), PC de 4 GB e S23 simulados, ida e volta do 3MF. Nos dois modelos do Tripo os olhos e as íris saem, em 0,3 a 1,5 s cada um; numa parte de 1,5 milhão de triângulos, uns 20 s.
+      - *Limites:* precisa de pintura (cor de textura passa antes por Cores do AMS). Mancha com menos de 1 mm de largura fica pintada. O contorno é alisado, então uma ponta muito fina some. Detalhe com pintura de outra cor dentro só sai com uma cor: ou marca os dois, ou o de dentro some, com aviso.
+      - *Falta:* o Yuri conferir no PC de 4 GB e no S23 Ultra, e imprimir um olho com pupila para ver se a folga de 0,15 mm serve em peça pequena. *Próximas fases sugeridas:* gravar um número no fundo da peça e do rebaixo, para não trocar o olho esquerdo pelo direito.
    5. **Base com encaixe para os pés** (item 6 da fase 3): redonda, octogonal, escudo e outras formas.
    6. **Aviso de partes no ar:** pontas que nascem soltas e áreas sem apoio, antes de exportar.
    7. **Botão "Preparar boneco":** junta os itens 1 e 3 a 6 (se entra também o Dividir boneco, combinar no plano deste botão), com prévia antes de aplicar.

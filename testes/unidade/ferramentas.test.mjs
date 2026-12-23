@@ -11,7 +11,7 @@ const ler = (p) => readFile(new URL(`../../${p}`, import.meta.url), 'utf8');
 
 const estado = (muda = {}) => ({
   conserto: { previa: null }, corte: { ativo: false, modo: 'plano' }, medida: { ativo: false }, tinta: { ativo: false, ferramenta: 'pincel' },
-  pecas: { ativo: false }, encontros: { ativo: false }, boneco: { ativo: false }, faixas: { ativo: false }, auto: { ativo: false },
+  pecas: { ativo: false }, encontros: { ativo: false }, boneco: { ativo: false }, faixas: { ativo: false }, detalhes: { ativo: false }, auto: { ativo: false },
   sel: { opcoes: { ferramenta: 'varinha' } }, ...muda,
 });
 
