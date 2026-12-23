@@ -1,5 +1,11 @@
 # Mudanças
 
+## v0.1.74 — Preparar boneco: conferência e escolhas guardadas (23/12/2026)
+
+- **Conferência no fim do Fazer tudo:** quantas peças e pinos, se está tudo fechado, se cabe na A1, se as cores cabem no AMS, o que fica no ar e quanto vai de purga. O que pede atenção vem com um triângulo vermelho.
+- **Ver** mostra as peças por baixo, com o que fica sem apoio em vermelho. **Abrir** leva à Purga, já medida.
+- **As escolhas ficam guardadas:** o passo que você desligar vem desligado no próximo boneco, com um aviso. Ligar de novo desfaz isso.
+
 ## v0.1.73 — Preparar boneco: fazer tudo (23/12/2026)
 
 - **Um toque deixa o boneco pronto nas placas:** o botão **Fazer tudo** roda os passos ligados na ordem, com "Passo 2 de 4" na tela. O smile inteiro e o Tripo de 11 peças foram de aberto a prontos assim.

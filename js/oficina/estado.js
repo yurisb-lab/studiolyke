@@ -97,7 +97,8 @@ export const estado = {
   purga: { analise: null, dicas: null, placa: null, faixa: false, nTri: 0, ultimo: null }, // medidor de purga (3.4a)
   // preparar boneco (2.13): planos = o que achou em cada passo; escolhas = o que a pessoa ligou ou desligou; volta = foi a uma ferramenta pelo "Ajustar"
   preparo: { ativo: false, volta: false, procurando: false, completo: false, mudou: false, forma: null, planos: {}, escolhas: {}, feitos: new Set(), ver: null, controle: null, historico: null, nTri: 0, ultimo: null,
-    aplicando: false, cancelar: false, cancelado: false, fila: null, antes: null, inicio: 0, segundos: 0 }, // o "Fazer tudo" (2.13b)
+    aplicando: false, cancelar: false, cancelado: false, fila: null, antes: null, inicio: 0, segundos: 0, // o "Fazer tudo" (2.13b)
+    conferencia: null, vendoAr: false, desligados: new Set() }, // o resumo do fim e os passos desligados da última vez (2.13c)
   detalhes: { ativo: false, analise: null, marcados: new Set(), ver: null, profundidade: 0, aplicando: false, nTri: 0, ultimo: null }, // destacar detalhe (2.12)
   boneco: { ativo: false, modo: 'boneco', prop: null, emPecas: 0, montadas: null, analise: null, objeto: null, grade: null, cortes: [], rep: null, ver: null, marcando: null, controle: null, tela: null, nTri: 0, ultimo: null, reserva: 1, numeros: true, aplicando: false }, // dividir boneco (7.1)
   auto: { ativo: false, analise: null, corpo: null, acoes: [], receita: null, receitas: null, aplicando: false, cancelar: false, ver: null, nTri: 0 },

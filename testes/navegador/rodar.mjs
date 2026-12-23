@@ -5209,7 +5209,19 @@ async function principal() {
           return [...n.values()].every((x) => x === 0);
         })).map((o) => o.nome));
         confere(abertos.length === 0, `${nomeA}: todas as peças fechadas`, abertos.join());
+        // a conferência do fim (2.13c)
+        const conf = () => pagina.evaluate(() => ({ linhas: Object.fromEntries([...document.querySelectorAll('#conferencia-preparo li')].map((l) => [l.dataset.confere, `${l.className} ${l.textContent.replace(/\s+/g, ' ').trim()}`])), vendo: !!window.__fatiador.visualizador.divisao, purga: !!window.__fatiador.estado.purga.analise }));
+        let c = await conf();
+        confere(/8 peças e 8 pinos \(3 de reserva\)/.test(c.linhas.pecas) && /certo/.test(c.linhas.fechadas) && /certo/.test(c.linhas.cabe) && /4 filamentos/.test(c.linhas.cores) && /purga/.test(c.linhas.purga) && c.purga, `${nomeA}: conferência no fim (${Object.values(c.linhas).join(' · ')})`, JSON.stringify(c));
         await pagina.screenshot({ path: join(RESULTADOS, `preparar-pronto-${nomeA.toLowerCase()}.png`) });
+        await tocar('[data-preparo-ar]');
+        await pagina.waitForTimeout(1200);
+        c = await conf();
+        confere(c.vendo, `${nomeA}: "Ver" pinta na peça o que fica sem apoio`);
+        await pagina.screenshot({ path: join(RESULTADOS, `preparar-no-ar-${nomeA.toLowerCase()}.png`) });
+        await pagina.evaluate(() => { window.__fatiador.preparo.ar(); const p = document.querySelector('#abrir-painel'); if (p && p.offsetParent && p.getAttribute('aria-expanded') !== 'true') p.click(); });
+        await pagina.waitForTimeout(400);
+        confere(!(await conf()).vendo, `${nomeA}: de novo, tira o vermelho`);
         if (nomeA === 'PC') {
           const b = await exportar(pagina, () => pagina.evaluate(() => { window.__fatiador.exportar3mf(); }));
           const v = b && b.buffer ? await ler3mf(b.buffer, JSZip) : { objetos: [] };
@@ -5220,6 +5232,19 @@ async function principal() {
         await pagina.waitForTimeout(500);
         r = await lerP(pagina);
         confere(r.passos.length === 0 && r.tris === antes.tris && r.objetos === antes.objetos && r.ativo && r.ligados.length === 4 && r.planos === 5, `${nomeA}: Desfazer tudo volta ao começo, com a lista pronta`, JSON.stringify(r));
+        // o que foi desligado continua desligado no próximo boneco; ligar de novo esquece
+        await pagina.evaluate(async () => { const f = window.__fatiador; f.preparo.ligar('detalhes', false); await f.preparo.fazer(); });
+        await livreP(pagina);
+        await pagina.evaluate(() => { document.querySelector('[data-preparo-desfazer]').click(); });
+        await livreP(pagina);
+        await pagina.reload();
+        await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim', null, { timeout: 30000 });
+        await abrirModelo(pagina, listrado);
+        await pagina.evaluate(() => { window.__fatiador.preparo.abrir(); });
+        await livreP(pagina);
+        r = await lerP(pagina);
+        confere(r.ligados.join() === 'faixas,dividir,placas' && /como da última vez/.test(r.itens.detalhes), `${nomeA}: o passo desligado continua desligado no próximo boneco`, JSON.stringify(r.itens));
+        await pagina.evaluate(() => { window.__fatiador.preparo.ligar('detalhes', true); });
         // parar no meio: o que já foi feito fica, o resto espera
         await pagina.evaluate(() => { const f = window.__fatiador; f.preparo.fazer(); const t = setInterval(() => { if (f.estado.preparo.fila[0].estado === 'feito') { clearInterval(t); document.querySelector('#progresso-cancelar').click(); } }, 5); });
         await pagina.waitForFunction(() => { const s = window.__fatiador.estado.preparo; return s.fila && !s.aplicando; }, null, { timeout: 180000 });
@@ -5255,8 +5280,9 @@ async function principal() {
           let ruins = 0; for (const x of n.values()) if (x) ruins++;
           if (ruins) abertos.push(`${o.nome} (${ruins})`);
         }
-        return { fila: fila.map((x) => `${x.id}:${x.estado} ${x.texto} ${x.avisos.join(' ')}`), falhou: fila.filter((x) => x.estado === 'falhou' || x.estado === 'espera').length, abertos, objetos: m.objetos.length, placas: m.placas.filter((p) => p.objetos.length).length };
+        return { fila: fila.map((x) => `${x.id}:${x.estado} ${x.texto} ${x.avisos.join(' ')}`), falhou: fila.filter((x) => x.estado === 'falhou' || x.estado === 'espera').length, abertos, objetos: m.objetos.length, placas: m.placas.filter((p) => p.objetos.length).length, conf: [...document.querySelectorAll('#conferencia-preparo li')].map((l) => l.textContent.replace(/\s+/g, ' ').trim()) };
       });
+      confere(fim.conf.length === 6 && /Todas fechadas/.test(fim.conf[1]), `${parte}: conferência (${fim.conf.join(' · ')})`);
       confere(fim.placas === espera.placas, `${parte}: peças em ${fim.placas} placa(s)`);
       confere(fim.falhou === 0, `${parte}: tudo feito em ${Math.round((Date.now() - t1) / 1000)} s (${fim.fila.join(' · ')})`);
       confere(fim.abertos.length === 0, `${parte}: ${fim.objetos} peças, todas fechadas`, fim.abertos.join());

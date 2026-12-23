@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.73 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #56 estão juntados (até a Pose, v0.1.71).
+**Versões:** Oficina v0.1.74 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #56 estão juntados (até a Pose, v0.1.71).
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -314,7 +314,7 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 
 **Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois, o aviso de partes no ar na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
-**Último bloco:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, e comparar a purga do smile com a do Bambu Studio. **Em andamento (OK do Yuri em 23/12/2026):** bloco 2.13, botão "Preparar boneco"; a lista (v0.1.72) e o Fazer tudo (v0.1.73) estão prontos; falta a 2.13c. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
+**Último bloco:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, e comparar a purga do smile com a do Bambu Studio. **Depois dele:** o bloco 2.13, botão "Preparar boneco"; pronto em 23/12/2026: lista (v0.1.72), Fazer tudo (v0.1.73), conferência e escolhas guardadas (v0.1.74). Falta o Yuri usar nos aparelhos dele e abrir o 3MF no Bambu Studio. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
 **3. Falta o Yuri mandar ou decidir**
 
@@ -687,7 +687,12 @@ Etapas (um PR só):
   - *Antes de cada passo o app procura de novo,* porque o passo anterior mudou a peça. É o que mais demora, e é o que mantém os cortes no lugar certo.
   - *Corrigido na 2.11:* a mão ao lado da camisa ganhava a cor da listra. Parte solta do corpo naquela altura, sem nada da cor da faixa e numa cor que segue para cima ou para baixo, fica como está. *Limite:* mão encostada (fundida) na camisa ainda pode ganhar a cor.
   - *Placas:* receita nova `arrumar` com `cada: true`, para não juntar o que já estava separado por cor.
-- [ ] **2.13c Conferência e receita:** o resumo do fim (peças, pinos, purga, o que fica no ar) e as escolhas guardadas para o próximo boneco.
+- [x] **2.13c Conferência e receita** (v0.1.74, feita em 23/12/2026): o resumo do fim (peças, pinos, purga, o que fica no ar) e as escolhas guardadas para o próximo boneco.
+  - *Feito:* depois do Fazer tudo o app confere no worker, em cerca de 2 segundos: peças e pinos (com os de reserva), malhas fechadas, tamanho, filamentos, o que nasce no ar, área virada para baixo e purga. "Ver" mostra por baixo, em vermelho; "Abrir" leva à Purga já medida. Contas em `nucleo/preparo-conferencia.js`.
+  - *Escolhas:* só fica guardado o que o Yuri **desligou**. Ligar um passo que o app achou grande demais (o corte de 8 mm, por exemplo) vale só para aquele boneco, para não cortar o próximo sem querer.
+  - *Conferido:* boneco listrado no PC e no S23 simulados, smile e Tripo de 11 peças; testes de malha aberta, peça grande demais e braço que nasce no ar.
+  - *Limites:* a área sem apoio conta o que está mais deitado que uns 45°, até o teto dos furos dos pinos, então quase todo boneco mostra alguma coisa. A purga usa os ajustes da A1 quando o arquivo não traz os dele.
+  - *Próximas fases sugeridas:* acertos depois de o Yuri usar num boneco dele.
 
 *Limites previstos:* a prévia dos detalhes é do boneco inteiro; depois de dividir o app procura de novo, e um detalhe em cima da emenda pode ficar só pintado. Boneco pesado pode levar alguns minutos no PC de 4 GB. Não entram a base para os pés (não é urgente) nem o suporte (é do Bambu Studio).
 

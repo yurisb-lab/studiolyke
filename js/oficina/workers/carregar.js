@@ -581,6 +581,10 @@ async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, dei
       const { diagnosticar } = await moduloDiagnostico();
       if (passo === 'malha') await carregarBibliotecasDasOperacoes();
       resultado = await planejarPasso(malha, passo, { aoProgresso, respirar: () => respirar(id), diagnostico: (m) => diagnosticar(m, { earcut: biblioteca('earcut'), aoProgresso }) });
+    } else if (tipo === 'conferencia') {
+      // preparar boneco (2.13c): o que saiu depois do "Fazer tudo"
+      const { conferirPronto } = await import('../nucleo/preparo-conferencia.js');
+      resultado = await conferirPronto(malha, { cfg: await configSeFaltar(malha), aoProgresso, respirar: () => respirar(id) });
     } else if (tipo === 'encontros') {
       // encaixar peças (2.10a): os encontros entre as peças separadas
       const { acharEncontros } = await import('../nucleo/encontros.js');

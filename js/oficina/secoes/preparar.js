@@ -16,7 +16,8 @@ import { abrirBoneco } from './boneco.js';
 import { abrirEncontros } from './encontros.js';
 import { abrirDetalhes } from './detalhes.js';
 import { abrirProporcoes } from './proporcoes.js';
-import { fazerTudo, desfazerTudo } from './preparar-fazer.js';
+import { lerDesligados } from '../nucleo/preparo-escolhas.js';
+import { fazerTudo, desfazerTudo, verNoArDoPronto, abrirPurgaDoPronto } from './preparar-fazer.js';
 import { conferirMalhaAgora } from './consertar.js';
 import { previaQuatroCores } from './conserto-forte.js';
 import { corDoModeloSemFilamentos } from './exportar.js';
@@ -37,13 +38,22 @@ function feitosNoHistorico() {
 const mesmoModelo = (s) => !!estado.malha && estado.malha.indices.length / 3 === s.nTri && ultimoPassoDoModelo() === s.ultimo;
 export const marcarModelo = (s) => Object.assign(s, { nTri: estado.malha.indices.length / 3, ultimo: ultimoPassoDoModelo(), mudou: false });
 
+/** O resumo do fim sai, com o vermelho que ele pintou na peça. */
+function esquecerConferencia() {
+  const s = estado.preparo;
+  if (s.vendoAr) visualizador.limparDivisao();
+  Object.assign(s, { conferencia: null, vendoAr: false });
+}
+
 /** A lista está aberta? Se a peça mudou por fora, ela continua aberta e oferece procurar de novo. */
 export function preparoValido() {
   const s = estado.preparo;
   if (s.historico && s.historico !== estado.historico) { // outro arquivo
+    esquecerConferencia();
     Object.assign(s, { ativo: false, volta: false, historico: null, planos: {}, escolhas: {}, forma: null, fila: null });
   }
   if (s.ativo && !s.procurando && !s.aplicando && !estado.ocupado && !mesmoModelo(s) && !s.mudou) {
+    esquecerConferencia();
     Object.assign(s, { mudou: true, planos: {}, fila: null, ver: null });
     visualizador.limparCorte();
   }
@@ -65,6 +75,7 @@ export async function abrirPreparo() {
   const s = estado.preparo, guardado = s.historico === estado.historico && !s.mudou && !!s.planos.malha && s.completo && mesmoModelo(s);
   soltarModos();
   fecharAnalises('preparar');
+  esquecerConferencia();
   Object.assign(s, { ativo: true, volta: false, ver: null, fila: null, historico: estado.historico });
   marcarModelo(s);
   mostrarFerramenta('preparar');
@@ -82,6 +93,7 @@ async function procurar() {
   renderizarPainelCorte();
   mostrarCancelar(true);
   try {
+    s.desligados = await lerDesligados().catch(() => s.desligados);
     for (let k = 0; ; k++) {
       const ids = passosDoPreparo(!!(s.forma && s.forma.emPecas)).filter((p) => p.conta).map((p) => p.id), id = ids[k];
       if (!id) { s.completo = true; break; }
@@ -117,6 +129,7 @@ export function passosLigados() {
 export function fecharPreparo({ redesenhar = true, voltar = false } = {}) {
   const s = estado.preparo;
   if (!s.ativo || s.procurando || s.aplicando) return;
+  esquecerConferencia();
   Object.assign(s, { ativo: false, ver: null, fila: null, volta: voltar });
   if (!estado.corte.ativo) visualizador.limparCorte();
   if (redesenhar) renderizarPainelCorte();
@@ -182,11 +195,13 @@ export async function ajustarPasso(id) {
 export function ligarPreparo() {
   const el = $('conteudo-corte');
   el.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-preparo-abrir], [data-preparo-sair], [data-preparo-ver], [data-preparo-ajustar], [data-preparo-fazer], [data-preparo-desfazer]');
+    const b = e.target.closest('[data-preparo-abrir], [data-preparo-sair], [data-preparo-ver], [data-preparo-ajustar], [data-preparo-fazer], [data-preparo-desfazer], [data-preparo-ar], [data-preparo-purga]');
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.preparoAbrir !== undefined) abrirPreparo();
     else if (d.preparoFazer !== undefined) fazerTudo();
+    else if (d.preparoAr !== undefined) verNoArDoPronto();
+    else if (d.preparoPurga !== undefined) abrirPurgaDoPronto();
     else if (d.preparoDesfazer !== undefined) desfazerTudo();
     else if (d.preparoSair !== undefined) fecharPreparo();
     else if (d.preparoVer !== undefined) verPasso(d.preparoVer);

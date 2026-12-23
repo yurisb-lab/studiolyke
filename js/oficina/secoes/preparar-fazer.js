@@ -9,11 +9,15 @@ import { analisarNoWorker, renderizarPainelCorte } from './corte.js';
 import { executarPesada, segundos } from './recortar.js';
 import { perfilDosObjetos } from './folga.js';
 import { aplicarPlacas } from './exportar.js';
+import { semApoio } from '../nucleo/noar.js';
+import { gravarDesligados, juntarEscolhas } from '../nucleo/preparo-escolhas.js';
+import { ultimoPassoDoModelo } from './faixas.js';
+import { faixasNaTela } from './dividir.js';
 import { irPara } from './historico.js';
 import { mostrarCancelar } from './automatico.js';
 import { encaixesDoBoneco, resumoDoBoneco } from './boneco.js';
-import { mostrarFerramenta } from './abas.js';
-import { passoLigado } from '../ui/painel-preparar.js';
+import { mostrarFerramenta, usarFerramenta } from './abas.js';
+import { passoLigado, planoDoPasso } from '../ui/painel-preparar.js';
 import { passosLigados, marcarModelo, mostrarPreviaPreparo } from './preparar.js';
 
 const conta = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -51,7 +55,8 @@ export async function fazerTudo() {
   const passos = passosDoPreparo(s.forma.emPecas).filter((p) => ligados.includes(p.id));
   s.fila = passos.map((p) => ({ id: p.id, nome: p.nome, estado: 'espera', texto: '', avisos: [] }));
   s.antes = { planos: s.planos, forma: s.forma, nTri: s.nTri, ultimo: s.ultimo };
-  Object.assign(s, { aplicando: true, cancelar: false, cancelado: false, inicio: estado.historico.posicao, ver: null });
+  Object.assign(s, { aplicando: true, cancelar: false, cancelado: false, inicio: estado.historico.posicao, ver: null, conferencia: null, vendoAr: false });
+  guardarEscolhas();
   if (modoGaveta()) paineis.fechar();
   visualizador.limparCorte();
   renderizarPainelCorte();
@@ -91,6 +96,7 @@ export async function fazerTudo() {
       else if (erros.length) Object.assign(f, { estado: 'falhou', texto: erros.join(' ') });
       else f.estado = 'espera'; // parou antes de começar
     }
+    if (mudou && !s.cancelar && estado.malha) s.conferencia = await conferir();
   } finally {
     Object.assign(s, { aplicando: false, controle: null, cancelado: s.cancelar, cancelar: false });
     mostrarCancelar(false);
@@ -108,6 +114,40 @@ export async function fazerTudo() {
   return s.fila;
 }
 
+/** O que foi desligado agora continua desligado no próximo boneco (2.13c). */
+function guardarEscolhas() {
+  const s = estado.preparo;
+  const passos = passosDoPreparo(s.forma.emPecas).filter((p) => (planoDoPasso(s, p.id) || {}).estado === 'fazer').map((p) => ({ id: p.id, ligado: passoLigado(s, p.id) }));
+  s.desligados = juntarEscolhas(s.desligados, passos);
+  // o que a pessoa ligou ou desligou aqui já está guardado; se não der para gravar, vale só agora
+  gravarDesligados(s.desligados).catch((e) => console.warn('Não guardei as escolhas do Preparar boneco:', e));
+}
+
+/** A conferência do fim (no worker). A purga já medida serve também para a ferramenta Purga. */
+async function conferir() {
+  const c = await analisarNoWorker({ tipo: 'conferencia', texto: 'Conferindo as peças prontas…' }, 'Conferindo as peças prontas…', 'Não consegui conferir as peças');
+  if (c && c.purga) Object.assign(estado.purga, { analise: c.purga, dicas: null, placa: null, nTri: estado.malha.indices.length / 3, ultimo: ultimoPassoDoModelo() });
+  return c;
+}
+
+/** Pinta na peça, em vermelho, o que fica no ar ou virado para baixo sem apoio (de novo: tira). */
+export function verNoArDoPronto() {
+  const s = estado.preparo, c = s.conferencia, t = estado.tela || estado.malha;
+  if (!c || s.mudou || !t) return;
+  s.vendoAr = !s.vendoAr;
+  if (s.vendoAr) {
+    const cor = '#D92D20', nomes = new Set(c.semApoio.map((x) => x.nome)), triangulos = [];
+    estado.malha.objetos.forEach((o, io) => { if (nomes.has(o.nome)) triangulos.push({ pos: semApoio([{ pos: t.posicoes || estado.malha.posicoes, idx: t.indices, faixas: faixasNaTela(io).map((f) => ({ primeiroTriangulo: f.t0, numTriangulos: f.t1 - f.t0 })) }]).pos, cor }); });
+    visualizador.mostrarDivisao({ triangulos, pontos: [{ pos: c.noAr.flatMap((x) => x.soltas.flatMap((y) => y.pos)), cor }] });
+    if (modoGaveta()) { paineis.fechar(); avisar('Vista por baixo. Em vermelho, o que fica no ar ou sem apoio. Para voltar ao resumo, toque em Opções.', 'info', 5000); }
+    const { min, max } = visualizador.caixa;
+    visualizador.enquadrarCaixa(min, max, { lado: [0.35, -1, -0.75], animar: true }); // olhando por baixo
+  } else { visualizador.limparDivisao(); visualizador.enquadrar('iso', { animar: true }); }
+  renderizarPainelCorte();
+}
+
+export const abrirPurgaDoPronto = () => usarFerramenta('purga');
+
 /** "Desfazer tudo": volta a peça ao que era antes do "Fazer tudo" e mostra a lista de novo. */
 export async function desfazerTudo() {
   const s = estado.preparo;
@@ -117,7 +157,8 @@ export async function desfazerTudo() {
   try { await irPara(s.inicio); } finally { s.aplicando = false; }
   if (!estado.malha || estado.historico.posicao !== s.inicio) { renderizarPainelCorte(); return false; }
   marcarModelo(s);
-  Object.assign(s, { fila: null, antes: null, planos, forma, completo: s.nTri === nTri && s.ultimo === ultimo, mudou: !(s.nTri === nTri && s.ultimo === ultimo) });
+  if (s.vendoAr) visualizador.limparDivisao();
+  Object.assign(s, { fila: null, conferencia: null, vendoAr: false, antes: null, planos, forma, completo: s.nTri === nTri && s.ultimo === ultimo, mudou: !(s.nTri === nTri && s.ultimo === ultimo) });
   mostrarFerramenta('preparar');
   mostrarPreviaPreparo();
   renderizarPainelCorte();

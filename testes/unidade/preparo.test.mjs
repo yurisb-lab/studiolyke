@@ -15,6 +15,9 @@ import { diagnosticar } from '../../js/oficina/nucleo/diagnostico.js';
 import { planejarPasso, formaDoBoneco, filamentosUsados, CORTE_SOZINHO, GIRO_SOZINHO } from '../../js/oficina/nucleo/preparo.js';
 import { passosDoPreparo } from '../../js/oficina/nucleo/preparo-passos.js';
 import { carregarOperacoes, operacaoPronta } from '../../js/oficina/operacoes.js';
+import { conferirPronto } from '../../js/oficina/nucleo/preparo-conferencia.js';
+import { juntarEscolhas } from '../../js/oficina/nucleo/preparo-escolhas.js';
+import { linhasDaConferencia, passoLigado } from '../../js/oficina/ui/painel-preparar.js';
 
 const diagnostico = (m) => diagnosticar(m, { earcut });
 const planejar = (m, passo, mais = {}) => planejarPasso(m, passo, { diagnostico, ...mais });
@@ -155,4 +158,46 @@ test('boneco com cor de textura (Tripo, Meshy): as cores viram filamento e o res
   for (const id of ['faixas', 'dividir', 'detalhes']) assert.ok(ids.includes(id), `${id}: ${ids.join()}`);
   assert.deepEqual(tudoFechado(m), []);
   assert.ok(filamentosUsados(m).length <= 4);
+});
+
+test('conferência do fim: conta peças e pinos, acha malha aberta, peça grande demais e o que nasce no ar', async () => {
+  const m = bonecoListrado();
+  await fazerTudo(m);
+  const r = await conferirPronto(m);
+  assert.equal(r.pecas + r.pinos, m.objetos.length);
+  assert.ok(r.pinos >= 5 && r.pecas === 8, `${r.pecas} ${r.pinos}`);
+  assert.deepEqual([r.abertas, r.grandes, r.noAr], [[], [], []]);
+  assert.deepEqual(r.filamentos, [1, 2, 3, 4]);
+  assert.ok(r.purga.trocas > 0 && r.semApoio.length > 0);
+  assert.ok(linhasDaConferencia(r).filter((x) => x.id !== 'ar').every((x) => x.certo));
+  // uma peça sem um triângulo é aberta; esticada, não cabe
+  const alvo = m.objetos[0];
+  m.indices[alvo.primeiroTriangulo * 3 + 1] = m.indices[alvo.primeiroTriangulo * 3];
+  const usados = new Set(m.indices.subarray(alvo.primeiroTriangulo * 3, (alvo.primeiroTriangulo + alvo.numTriangulos) * 3));
+  for (const v of usados) m.posicoes[v * 3] *= 12;
+  const ruim = await conferirPronto(m), linhas = linhasDaConferencia(ruim);
+  assert.deepEqual([ruim.abertas, ruim.grandes], [[alvo.nome], [alvo.nome]]);
+  assert.deepEqual(linhas.filter((x) => !x.certo).map((x) => x.id), ['fechadas', 'cabe', 'ar']);
+});
+
+const junta = (gs) => { let n = 0; const I = [], P = []; for (const g of gs) { I.push(...Array.from(g.indices, (i) => i + n)); P.push(...g.posicoes); n = P.length / 3; } return { posicoes: Float64Array.from(P), indices: Uint32Array.from(I) }; };
+
+test('conferência do fim: um T de braço caído nasce no ar', async () => {
+  // poste com uma viga em cima e uma ponta pendurada nela, longe da mesa
+  const m = modelo([['Poste', junta([caixa([0, 0, 0], [10, 10, 40]), caixa([5, 0, 35], [40, 10, 45]), caixa([30, 0, 15], [40, 10, 40])])]]);
+  const r = await conferirPronto(m);
+  assert.equal(r.noAr.length, 1);
+  assert.ok(Math.abs(r.noAr[0].soltas[0].altura - 15) < 2, JSON.stringify(r.noAr));
+  assert.match(linhasDaConferencia(r).find((x) => x.id === 'ar').texto, /Um lugar nasce no ar/);
+});
+
+test('escolhas guardadas: só o que foi desligado fica para o próximo boneco', () => {
+  let d = juntarEscolhas(new Set(), [{ id: 'faixas', ligado: false }, { id: 'dividir', ligado: true }]);
+  assert.deepEqual([...d], ['faixas']);
+  d = juntarEscolhas(d, [{ id: 'dividir', ligado: true }]); // este boneco não tinha listra: continua como estava
+  assert.deepEqual([...d], ['faixas']);
+  const s = { escolhas: {}, desligados: d, planos: { faixas: { estado: 'fazer' }, pe: { estado: 'pode' }, dividir: { estado: 'fazer' } } };
+  assert.deepEqual(['faixas', 'pe', 'dividir'].map((id) => passoLigado(s, id)), [false, false, true]);
+  assert.ok(passoLigado({ ...s, escolhas: { faixas: true } }, 'faixas'));
+  assert.deepEqual([...juntarEscolhas(d, [{ id: 'faixas', ligado: true }])], []);
 });
