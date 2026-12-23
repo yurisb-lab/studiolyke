@@ -13,4 +13,4 @@ export function carregarTodas() {
   return carregarOperacoes(DA_OFICINA.map((f) => f.tipo));
 }
 
-export { OPERACOES, registrar, operacao, operacaoPronta, carregada, carregarOperacoes, aplicarReceitas, transferiveisDasVoltas, DA_MESA } from '../base/operacoes.js';
+export { OPERACOES, registrar, operacao, operacaoPronta, carregada, carregarOperacoes, aplicarReceitas, numerarDepoisDe, transferiveisDasVoltas, DA_MESA } from '../base/operacoes.js';

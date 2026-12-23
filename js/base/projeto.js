@@ -76,6 +76,28 @@ export function garantirEstrutura(malha) {
   return malha;
 }
 
+/**
+ * Número fixo de cada peça (uid): o índice na lista muda quando uma peça é excluída, junta
+ * ou separada (e volta a mudar no desfazer); o uid não. Assim a tela sabe qual é a peça
+ * escondida ou copiada. Os mesmos passos dão sempre os mesmos números.
+ * Rodar depois de abrir e depois de cada operação. Peças com o número repetido: na cópia
+ * (duplicar) a primeira é a original e fica com ele; nas outras operações a peça virou
+ * várias, e todas são novas.
+ */
+export function numerarPecas(malha, { copia = false } = {}) {
+  if (!malha.objetos) return malha;
+  const vezes = new Map();
+  for (const o of malha.objetos) if (o.uid) vezes.set(o.uid, (vezes.get(o.uid) || 0) + 1);
+  const usados = new Set();
+  let proximo = malha.proximoUid || 1;
+  for (const o of malha.objetos) {
+    if (!o.uid || usados.has(o.uid) || (!copia && vezes.get(o.uid) > 1)) o.uid = proximo++;
+    usados.add(o.uid);
+  }
+  malha.proximoUid = proximo;
+  return malha;
+}
+
 /** Todas as partes em ordem (objeto por objeto), com o índice do objeto. */
 export function todasAsPartes(malha) {
   const lista = [];

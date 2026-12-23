@@ -12,13 +12,14 @@ import { executar } from '../tarefas.js';
 import { avisar } from '../../base/ui/paineis.js';
 import { $, estado, visualizador } from '../estado.js';
 import { aparencia, mostrarModelo, telaParaMostrar } from './exportar.js';
-import { depoisDeMudar } from './historico.js';
+import { depoisDeMudar, recuperarModelo } from './historico.js';
 import { aplicarSelecaoDoHistorico, mostrarDestaque } from './selecao.js';
 import { executarPesada } from './recortar.js';
 import { limiteConferir, definirDiagnostico, invalidarConserto } from './consertar.js';
 import { corteDepoisDeMudarModelo } from './corte.js';
-import { guardarBase, guardarTrabalhoAnterior, salvarProjetoAgora } from './projetos.js';
+import { guardarBase, trabalhoAnterior, guardarAnterior, salvarProjetoAgora } from './projetos.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
+import { esquecerPecas, reencontrarPecas } from './lembrar-pecas.js';
 
 export function escolherArquivo() {
   if (estado.ocupado) return;
@@ -93,20 +94,21 @@ export async function abrirArquivo(arquivo) {
       if (escolha === 'simplificar') simplificarPara = alvoSimplificacao();
     }
   }
-  await guardarTrabalhoAnterior();
+  const anterior = await trabalhoAnterior();
   const t0 = performance.now();
   const textura = texturaDoPerfil();
-  const r = await carregar({ arquivo, simplificarPara, textura, novo: true, texto: ext === 'lyke' ? 'Abrindo o projeto…' : 'Abrindo…' });
-  if (!r) return;
+  const antes = trabalhoDeAgora();
+  let r;
+  try {
+    r = await carregar({ arquivo, simplificarPara, textura, novo: true, texto: ext === 'lyke' ? 'Abrindo o projeto…' : 'Abrindo…' });
+  } catch (erro) {
+    await naoAbriu(arquivo.name, erro, antes);
+    return;
+  }
+  guardarAnterior(anterior); // (sem esperar: até o fim daqui o histórico ainda é o do modelo de antes)
   const s = ((performance.now() - t0) / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   estado.historico.limpar();
-  estado.ocultos.clear();
-  estado.pecas.escolhidas = [];
-  estado.pecas.copiadas = null;
   estado.editando = null;
-  // as escolhas das cores (2.9b) são deste modelo: peças e aberturas pelo número
-  estado.conserto.cores.porPeca = {};
-  estado.conserto.cores.fora = [];
   if (r.projeto) {
     // projeto .lyke: o worker já refez as receitas
     const modelo = r.modelo;
@@ -120,7 +122,7 @@ export async function abrirArquivo(arquivo) {
       selecaoAtual: r.projeto.selecaoAtual || null,
       criado: r.projeto.criado || Date.now(),
     };
-    guardarBase(modelo); // (a vista do outro aparelho não serve aqui: a peça é enquadrada)
+    guardarBase(modelo, r.anexos); // (a vista do outro aparelho não serve aqui: a peça é enquadrada)
     aplicarSelecaoDoHistorico();
     avisarFalhas(r.falhas);
     avisar(`Projeto "${r.projeto.nome}" aberto em ${s} s (${estado.historico.passos.length} passos).`, 'ok');
@@ -142,12 +144,21 @@ export async function abrirArquivo(arquivo) {
   depoisDeMudar();
 }
 
-/**
- * Abre um arquivo no worker (com receitas, se vierem) e põe na tela.
- *   novo = modelo novo (limpa a tela e enquadra); senão é o histórico refazendo
- *   (a câmera fica onde está).
- * Devolve a resposta do worker, ou null se deu erro.
- */
+/** O que voltar se o próximo modelo não abrir: { nome, vista }, ou null sem nada aberto. */
+export function trabalhoDeAgora() {
+  return estado.malha && estado.projeto ? { nome: estado.projeto.nome, vista: visualizador.vista() } : null;
+}
+
+/** O modelo não abriu: avisa e volta sozinho ao trabalho que estava aberto. */
+export async function naoAbriu(nome, erro, antes) {
+  const motivo = `Não consegui abrir "${nome}": ${semPonto(erro.message)}.`;
+  if (!antes) { avisar(motivo, 'erro', 0); return; }
+  await recuperarModelo({ motivo, depois: `"${antes.nome}" continua aberto, do jeito que estava.`, vista: antes.vista, tipo: 'erro', duracao: 0 });
+}
+
+/** Mensagem de erro sem o ponto final (para entrar no meio de uma frase). */
+export const semPonto = (texto) => String(texto || 'erro desconhecido').replace(/[.\s]+$/, '');
+
 /**
  * Quanto a textura de um modelo colorido pode dividir a superfície (triângulos) e o
  * maior lado da imagem, pelo aparelho. Fica guardado no projeto: o histórico reabre o
@@ -157,7 +168,15 @@ export function texturaDoPerfil() {
   return { limite: estado.perfil.limiteTextura || 2_000_000, lado: estado.perfil.ladoTextura || 4096 };
 }
 
-export async function carregar({ arquivo, simplificarPara = null, textura = null, receitas = null, ponto = null, guardarVolta = false, novo = true, texto = 'Abrindo…' }) {
+/**
+ * Abre um arquivo no worker (com receitas, se vierem) e põe na tela.
+ *   novo = modelo novo (limpa a tela e enquadra); senão é o histórico refazendo
+ *   (a câmera fica onde está).
+ *   lembradas = as escolhas por peça de antes (lembrarPecas), para reencontrar
+ * Devolve a resposta do worker. Se der erro, o modelo fica fora da memória e o erro sobe:
+ * quem chamou volta ao trabalho de antes (recuperarModelo).
+ */
+export async function carregar({ arquivo, simplificarPara = null, textura = null, receitas = null, ponto = null, guardarVolta = false, novo = true, texto = 'Abrindo…', lembradas = null, editou = false }) {
   estado.ocupado = true;
   // Libera o modelo anterior ANTES de abrir o novo (no PC de 4 GB isso faz diferença).
   estado.malha = null;
@@ -185,9 +204,9 @@ export async function carregar({ arquivo, simplificarPara = null, textura = null
       anexos: await anexosDasReceitas(receitas),
       conferir: novo ? limiteConferir() : 0,
     }, [], mostrarProgresso);
-    // .lyke com modelos adicionados: os arquivos ficam guardados neste navegador, com a mesma chave
-    if (r.anexos) for (const [chave, blob] of Object.entries(r.anexos)) await projetos.guardarArquivoComChave(chave, blob).catch(() => {});
     estado.malha = r.malha;
+    if (novo) esquecerPecas();
+    else reencontrarPecas(lembradas, { editou });
     estado.tela = r.tela;
     estado.caixa = r.caixa;
     estado.limiteDaTela = estado.perfil.limiteTela;
@@ -200,13 +219,8 @@ export async function carregar({ arquivo, simplificarPara = null, textura = null
     else invalidarConserto();
     return r;
   } catch (erro) {
-    console.error(erro);
-    if (novo) avisar(`Não consegui abrir "${arquivo.name}": ${erro.message}`, 'erro', 0);
-    else {
-      avisar(`Não consegui refazer os passos: ${erro.message}. Abra o modelo ou o projeto de novo.`, 'erro', 0);
-      visualizador.limpar();
-    }
-    return null;
+    console.warn('Não abriu o modelo:', erro);
+    throw erro;
   } finally {
     estado.ocupado = false;
     esconderProgresso();
@@ -363,8 +377,8 @@ export async function refazerTelaSePreciso(forcar = false) {
     mostrarModelo(telaParaMostrar(), estado.caixa, aparencia());
     mostrarDestaque();
   } catch (erro) {
-    avisar(`Não consegui refazer a malha da tela: ${erro.message}. Abra o modelo de novo.`, 'erro', 0);
-    visualizador.limpar();
+    console.error(erro);
+    if (!estado.malha) await recuperarModelo({ motivo: `Não consegui refazer a malha da tela: ${semPonto(erro.message)}.` });
   } finally {
     esconderProgresso();
   }

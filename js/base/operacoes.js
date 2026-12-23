@@ -18,6 +18,7 @@
 // devolve a ficha (basta para o histórico mostrar e decidir); antes de aplicar ou desfazer,
 // carregarOperacoes([tipos]) baixa o código, que fica no lugar da ficha.
 
+import { numerarPecas } from './projeto.js';
 import { filamento } from './mesa/filamento.js';
 import { pinturaTrocar } from './mesa/pintura-trocar.js';
 import { placas } from './mesa/placas.js';
@@ -79,6 +80,11 @@ export function operacao(tipo) {
   return op;
 }
 
+/** Depois de aplicar uma operação: as peças novas ganham número (ver numerarPecas). */
+export function numerarDepoisDe(tipo, malha) {
+  return numerarPecas(malha, { copia: tipo === 'pecas' });
+}
+
 /**
  * Aplica receitas em ordem (ao reabrir um projeto ou refazer o histórico).
  * anexos: arquivos já lidos que algumas receitas usam (adicionar modelo), por chave.
@@ -89,11 +95,13 @@ export function operacao(tipo) {
 export function aplicarReceitas(malha, receitas, { guardarVolta = false, aoProgresso = null, anexos = null } = {}) {
   const falhas = [];
   const voltas = [];
+  numerarPecas(malha);
   const paineis = []; // o que o painel de cada passo mostra (ex.: conectores do corte)
   receitas.forEach((r, i) => {
     if (aoProgresso) aoProgresso(i / Math.max(1, receitas.length));
     try {
       const res = operacaoPronta(r.tipo).aplicar(malha, r.params, { guardarVolta, anexos });
+      numerarDepoisDe(r.tipo, malha);
       voltas.push(guardarVolta && res.volta ? { volta: res.volta, voltaBytes: res.voltaBytes || 0 } : null);
       paineis.push((res.info && res.info.painel) || null);
     } catch (erro) {

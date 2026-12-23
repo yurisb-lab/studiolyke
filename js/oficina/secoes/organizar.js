@@ -14,7 +14,8 @@ import { executarPesada } from './recortar.js';
 import { ligarModoPecas, escolhaValida, escolherPecas, nomeDaEscolha } from './pecas.js';
 import { mostrarPecasNaTela } from './girar-tamanho.js';
 import { sairDoCorte } from './corte.js';
-import { agendarSalvamento, perguntarNome } from './projetos.js';
+import { salvarAgora, perguntarNome } from './projetos.js';
+import { texturaDoPerfil } from './abrir.js';
 import { atualizarPaineis } from './paineis.js';
 
 // --- organizar: juntar, separar, esconder, adicionar, placas e medir (etapa 1.10c) --
@@ -151,7 +152,12 @@ export function escolherAdicionar() {
 }
 
 /** Adicionar outro modelo ao projeto (o arquivo fica guardado no navegador e no .lyke). */
-export async function adicionarModelo(arquivo) {
+export function adicionarModelo(arquivo) {
+  // o arquivo é guardado antes de o passo existir: até o rascunho dizer que é usado, nenhuma aba limpa
+  return projetos.usandoArquivos(() => guardarEAdicionar(arquivo));
+}
+
+async function guardarEAdicionar(arquivo) {
   if (!estado.malha || estado.ocupado || !arquivo) return null;
   const ext = extensao(arquivo.name);
   if (!FORMATOS.includes(ext)) {
@@ -166,7 +172,7 @@ export async function adicionarModelo(arquivo) {
     return null;
   }
   const antes = estado.malha.objetos.length;
-  const r = await executarPesada('adicionar', { chave, nome: arquivo.name }, `Adicionando "${arquivo.name}"…`, { [chave]: arquivo });
+  const r = await executarPesada('adicionar', { chave, nome: arquivo.name, textura: texturaDoPerfil() }, `Adicionando "${arquivo.name}"…`, { [chave]: arquivo });
   if (!r) return null;
   if (r.erro) {
     avisar(`Não deu para adicionar "${arquivo.name}": ${r.erro}`, 'erro', 8000);
@@ -179,7 +185,7 @@ export async function adicionarModelo(arquivo) {
   visualizador.enquadrarCaixa(c.min, c.max, { animar: true });
   for (const a of r.info.avisos || []) avisar(a, 'info', 5000);
   avisar(`"${arquivo.name}" adicionado (${novos.length} peça${novos.length === 1 ? '' : 's'}), já escolhido para você mover.`, 'ok', 4000);
-  agendarSalvamento();
+  await salvarAgora();
   return r;
 }
 

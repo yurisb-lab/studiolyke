@@ -12,6 +12,7 @@ import { LIMITE_MIN as LIMITE_ALISAR_MIN, LIMITE_MAX as LIMITE_ALISAR_MAX, RESOL
 import { $, estado, visualizador, paineis } from '../estado.js';
 import { mostrarProgresso, esconderProgresso } from './abrir.js';
 import { aparencia, mostrarModelo, telaParaMostrar, atualizarBotoes } from './exportar.js';
+import { recuperarModelo } from './historico.js';
 import { mostrarDestaque } from './selecao.js';
 import { segundos, executarPesada } from './recortar.js';
 import { limiteConferir, mapaLigado, alternarMapaDeEspessura, mostrarMarcasDoConserto, verItemDoConserto, abrirSecaoConsertar, conferirMalhaAgora, previaConserto, mostrarLadoDoConserto, sairDaPrevia, cancelarConserto, aplicarConserto } from './consertar.js';
@@ -75,11 +76,7 @@ export async function previaOperacao(receita) {
     return r.previa.info;
   } catch (erro) {
     console.error(erro);
-    if (!estado.malha) {
-      avisar('O modelo se perdeu no processo. Abra o arquivo de novo.', 'erro', 0);
-      visualizador.limpar();
-      estado.tela = null;
-    }
+    if (!estado.malha) await recuperarModelo();
     return null;
   } finally {
     estado.ocupado = false;

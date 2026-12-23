@@ -11,14 +11,18 @@
 // O original fica na coleção "arquivos" (Blob), pela chave; vários registros podem
 // apontar para o mesmo arquivo (o rascunho e o projeto salvo, por exemplo).
 //
-// Rascunho: o trabalho atual é gravado sozinho a cada mudança, no registro especial
-// RASCUNHO. Se a página fechar ou o aparelho travar, o app oferece continuar dali.
-// Se o trabalho já é um projeto salvo, o projeto também é atualizado sozinho.
+// Rascunho: o trabalho atual é gravado sozinho a cada mudança, num registro especial de
+// cada aba (js/base/rascunhos.js). Se a página fechar ou o aparelho travar, o app oferece
+// continuar dali. Se o trabalho já é um projeto salvo, ele também é atualizado sozinho.
 
 import * as armazenamento from './armazenamento.js';
 import { novoId } from './historico.js';
+import { idDaAba, abasVivas, semNinguemUsando } from './abas.js';
+import { gravarRascunho, descartarRascunho, rascunhosSemAba, temTrabalho, MAX_RASCUNHOS } from './rascunhos.js';
 
-export const RASCUNHO = '__rascunho';
+export { gravarRascunho, descartarRascunho };
+export { rascunhoParaContinuar, abertoEmOutraAba } from './rascunhos.js';
+export { usandoArquivos } from './abas.js';
 
 export function novoRegistro({ nome, base, versaoApp = '' }) {
   const agora = Date.now();
@@ -67,18 +71,6 @@ export async function lerArquivo(chave) {
   return armazenamento.ler('arquivos', chave, null);
 }
 
-export async function gravarRascunho(registro) {
-  await armazenamento.gravar('projetos', RASCUNHO, { ...registro, alterado: Date.now() });
-}
-
-export async function lerRascunho() {
-  return armazenamento.ler('projetos', RASCUNHO, null);
-}
-
-export async function descartarRascunho() {
-  await armazenamento.apagar('projetos', RASCUNHO);
-}
-
 /** Grava como projeto com nome (cria o id na primeira vez). Devolve o registro gravado. */
 export async function salvarProjeto(registro) {
   const r = { ...registro, id: registro.id || `proj-${novoId()}`, alterado: Date.now() };
@@ -123,33 +115,58 @@ export async function guardarAutomatico(registro) {
   return r;
 }
 
+/**
+ * Arruma os rascunhos das abas que já fecharam: ficam os MAX_RASCUNHOS mais novos. Dos
+ * outros, trabalho sem nome vira um projeto "não salvo" (o que já tem nome está salvo).
+ */
+export async function arrumarRascunhos() {
+  // sem saber quem está aberta, melhor não mexer
+  if (!(await abasVivas())) return;
+  const lista = await rascunhosSemAba();
+  const bons = lista.filter((x) => temTrabalho(x.registro));
+  for (const x of lista) {
+    const lugar = bons.indexOf(x);
+    if (lugar >= 0 && lugar < MAX_RASCUNHOS) continue;
+    if (lugar >= 0 && !x.registro.id) await guardarAutomatico(x.registro);
+    await descartarRascunho(x.chave);
+  }
+}
+
 export async function apagarProjeto(id) {
   await armazenamento.apagar('projetos', id);
   await limparArquivos();
 }
 
-/** Apaga os arquivos originais que nenhum projeto (nem o rascunho) usa mais. */
+/**
+ * Apaga os arquivos originais que nenhum projeto nem rascunho (de qualquer aba) usa mais.
+ * Se alguma aba está guardando um arquivo agora, fica para a próxima.
+ */
 export async function limparArquivos(manter = []) {
-  const usados = new Set(manter.filter(Boolean));
-  for (const k of await armazenamento.listar('projetos')) {
-    const r = await armazenamento.ler('projetos', k, null);
-    if (r && r.base && r.base.chaveArquivo) usados.add(r.base.chaveArquivo);
-    for (const c of chavesDosAnexos(r)) usados.add(c);
-  }
-  let apagados = 0;
-  for (const k of await armazenamento.listar('arquivos')) {
-    // os itens da caixa de entrada (caixa:…) esperam outro app abrir: não são sobra
-    if (!usados.has(k) && !(typeof k === 'string' && k.startsWith('caixa:'))) {
-      await armazenamento.apagar('arquivos', k);
-      apagados++;
+  return semNinguemUsando(async () => {
+    const usados = new Set(manter.filter(Boolean));
+    for (const k of await armazenamento.listar('projetos')) {
+      const r = await armazenamento.ler('projetos', k, null);
+      if (r && r.base && r.base.chaveArquivo) usados.add(r.base.chaveArquivo);
+      for (const c of chavesDosAnexos(r)) usados.add(c);
     }
-  }
-  return apagados;
+    let apagados = 0;
+    for (const k of await armazenamento.listar('arquivos')) {
+      // os itens da caixa de entrada (caixa:…) esperam outro app abrir: não são sobra
+      if (!usados.has(k) && !(typeof k === 'string' && k.startsWith('caixa:'))) {
+        await armazenamento.apagar('arquivos', k);
+        apagados++;
+      }
+    }
+    return apagados;
+  });
 }
 
-/** Ponto de restauração: o modelo pronto, gravado no IndexedDB (não fica na memória). */
+/**
+ * Ponto de restauração: o modelo pronto, gravado no IndexedDB (não fica na memória).
+ * A chave diz de qual aba ele é: "ponto:<aba>:<id>".
+ */
 export async function gravarPonto(malha) {
-  const chave = `ponto-${novoId()}`;
+  const chave = `ponto:${idDaAba()}:${novoId()}`;
   await armazenamento.gravar('pontos-restauracao', chave, malha);
   return chave;
 }
@@ -158,7 +175,33 @@ export async function apagarPontos(chaves) {
   for (const c of chaves || []) await armazenamento.apagar('pontos-restauracao', c);
 }
 
-/** Pontos de restauração de sessões antigas (eles só valem enquanto o app está aberto). */
-export async function apagarTodosOsPontos() {
-  for (const c of await armazenamento.listar('pontos-restauracao')) await armazenamento.apagar('pontos-restauracao', c);
+/** Chaves dos pontos que ainda estão guardados (sem ler os modelos). */
+export async function pontosGuardados() {
+  return new Set(await armazenamento.listar('pontos-restauracao'));
+}
+
+const UM_DIA = 24 * 3600 * 1000;
+
+/**
+ * Apaga os pontos de restauração de abas que já fecharam (eles só valem enquanto a aba
+ * está aberta). Os de outra aba aberta ficam. Quando não dá para saber de quem é o ponto
+ * (versão antiga do app, navegador sem travas), só saem os de mais de um dia.
+ */
+export async function apagarPontosSemAba(agora = Date.now()) {
+  const vivas = await abasVivas();
+  let apagados = 0;
+  for (const c of await armazenamento.listar('pontos-restauracao')) {
+    const m = /^ponto:([^:]+):(.+)$/.exec(c);
+    if (m && m[1] === idDaAba()) continue;
+    if (m && vivas) {
+      if (vivas.has(m[1])) continue;
+    } else {
+      // o id começa com a hora em que o ponto foi gravado (novoId)
+      const quando = parseInt(String(m ? m[2] : c.replace(/^ponto-/, '')).split('-')[0], 36);
+      if (agora - quando < UM_DIA) continue;
+    }
+    await armazenamento.apagar('pontos-restauracao', c);
+    apagados++;
+  }
+  return apagados;
 }

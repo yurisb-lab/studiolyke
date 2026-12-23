@@ -16,6 +16,7 @@ import { transferiveis } from '../../base/malha.js';
 import { executar } from '../tarefas.js';
 import { mostrarProgresso, esconderProgresso } from './abrir.js';
 import { mostrarModelo, telaParaMostrar, aparencia, atualizarBotoes } from './exportar.js';
+import { recuperarModelo } from './historico.js';
 import { mostrarDestaque } from './selecao.js';
 import { ligarTinta } from './tinta.js';
 import { corSimples } from '../../base/pintura.js';
@@ -670,11 +671,7 @@ export async function analisarNoWorker(dados, texto, textoErro = 'Não consegui 
     return r.resultado;
   } catch (erro) {
     console.error(erro);
-    if (!estado.malha) {
-      avisar('O modelo se perdeu no processo. Abra o arquivo de novo.', 'erro', 0);
-      visualizador.limpar();
-      estado.tela = null;
-    }
+    if (!estado.malha) await recuperarModelo();
     return null;
   } finally {
     estado.ocupado = false;

@@ -100,7 +100,7 @@ export const estado = {
     escolhidas: [], // índices dos objetos escolhidos
     passo: 1, // mm das setas
     copias: 1,
-    copiadas: null, // Ctrl+C: { objetos, n } (n = quantos objetos havia)
+    copiadas: null, // Ctrl+C: { uids } (o número fixo de cada peça, ver secoes/lembrar-pecas.js)
     pressionou: 0, // hora do último toque numa peça (o "toque" do gesto não desfaz a escolha)
     giroEixo: 'z', graus: 45, argolas: false, deitar: false, // girar e deitar (1.10b)
     proporcao: true, juntas: true, // tamanho (1.10b)

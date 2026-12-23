@@ -11,7 +11,7 @@ import { avisar } from '../../base/ui/paineis.js';
 import { itensDoDiagnostico } from '../ui/painel-consertar.js';
 import { $, estado, visualizador } from '../estado.js';
 import { mostrarProgresso, esconderProgresso } from './abrir.js';
-import { aplicarOperacao } from './historico.js';
+import { aplicarOperacao, recuperarModelo } from './historico.js';
 import { mostrarDestaque } from './selecao.js';
 import { limiteConferir, definirDiagnostico, mapaLigado, coresDoMapaNaTela, abrirSecaoConsertar, previaConserto, irParaBloco } from './consertar.js';
 import { mostrarPecasNaTela } from './girar-tamanho.js';
@@ -439,11 +439,7 @@ export async function exportar3mf(opcoes = {}) {
   } catch (erro) {
     console.error(erro);
     avisar(`Não consegui exportar: ${erro.message}`, 'erro', 0);
-    if (!estado.malha) {
-      avisar('O modelo se perdeu no processo. Abra o arquivo de novo.', 'erro', 0);
-      visualizador.limpar();
-      estado.tela = null;
-    }
+    if (!estado.malha) await recuperarModelo();
   } finally {
     estado.ocupado = false;
     esconderProgresso();

@@ -1,10 +1,13 @@
 // Operação: adicionar outro modelo ao projeto (sem trocar o que já está aberto).
 // Pesada: o arquivo é lido no worker e as peças dele entram no fim da malha.
 //
-// Receita: { chave, nome }
+// Receita: { chave, nome, textura }
 //   chave  o arquivo guardado pela camada de armazenamento (coleção "arquivos"); o
 //          app o entrega já lido ao worker (contexto.anexos[chave] = malha lida)
 //   nome   nome do arquivo, para o rótulo
+//   textura { limite, lado }: quanto a textura pode dividir a superfície (do aparelho que
+//          adicionou). Fica na receita para o modelo entrar sempre com os mesmos
+//          triângulos: a pintura feita nele depende disso
 // As peças novas vão juntas (como estão no arquivo) para o lugar livre mais perto do
 // centro de uma placa; sem lugar, para uma placa nova. Os filamentos das partes
 // continuam com o número que tinham no arquivo.
@@ -78,6 +81,7 @@ export function juntarMalhas(a, b) {
   for (const o of b.objetos) {
     a.objetos.push({
       ...o,
+      uid: 0, // peça nova: ganha o número dela depois (numerarPecas)
       primeiroTriangulo: o.primeiroTriangulo + ntA,
       partes: o.partes.map((pt) => ({
         ...pt,

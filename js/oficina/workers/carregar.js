@@ -4,11 +4,11 @@
 
 import { CDN } from '../../config.js';
 import { comCoresSuaves } from '../../base/cor-suave.js';
-import { garantirEstrutura } from '../../base/projeto.js';
+import { garantirEstrutura, numerarPecas } from '../../base/projeto.js';
 import { caixaDaMalha, caixasDosObjetos, transferiveis } from '../../base/malha.js';
 import { simplificarMalha } from '../../base/simplificar.js';
 import { prepararTela, atualizarResumo } from '../../base/pintura.js';
-import { aplicarReceitas, transferiveisDasVoltas, operacaoPronta, carregarOperacoes } from '../operacoes.js';
+import { aplicarReceitas, numerarDepoisDe, transferiveisDasVoltas, operacaoPronta, carregarOperacoes } from '../operacoes.js';
 import { registrarBiblioteca, temBiblioteca } from '../../base/bibliotecas.js';
 import * as armazenamento from '../../base/armazenamento.js';
 import { biblioteca } from '../../base/bibliotecas.js';
@@ -183,7 +183,9 @@ async function lerAnexos(id, receitas, anexos, opcoes) {
     avisar(id, `Lendo ${r.params.nome || 'o modelo adicionado'}…`, 0);
     const nome = blob.name || r.params.nome || 'modelo';
     const ext = (/\.([a-z0-9]+)$/i.exec(nome) || [])[1]?.toLowerCase();
-    const m = await lerModelo(id, blob, ext, opcoes);
+    // o detalhe da textura fica na receita: o modelo entra igual hoje e ao reabrir o projeto
+    const t = r.params.textura;
+    const m = await lerModelo(id, blob, ext, t ? { limiteTextura: t.limite, ladoTextura: t.lado } : opcoes);
     garantirEstrutura(m);
     if (m.pinturaCor) atualizarResumo(m);
     lidos[r.params.chave] = m;
@@ -243,6 +245,7 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
       atualizarResumo(malha);
     }
   }
+  numerarPecas(malha);
   let resultado = { falhas: [], voltas: [], paineis: [] };
   if (receitas && receitas.length) {
     await carregarBibliotecasDasOperacoes(receitas);
@@ -615,6 +618,7 @@ async function operar(id, { malha, receita, limiteTela, anexos = null, conferir 
     postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));
     return;
   }
+  numerarDepoisDe(receita.tipo, malha);
   if (malha.pinturaCor) atualizarResumo(malha);
   const tela = await gerarTela(id, malha, limiteTela);
   const caixa = caixaDaMalha(malha);
