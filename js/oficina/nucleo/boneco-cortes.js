@@ -9,6 +9,8 @@ export { prepararGrade };
 
 /** Largura mínima da emenda para o menor pino: 3 mm, a folga e 1,2 mm de parede de cada lado. */
 export const LARGURA_PINO = 5.7;
+/** E para o pino de filamento de 1,75 mm (7.1c). */
+export const LARGURA_FIO = 4.5;
 
 /** Um ponto do plano dentro da peça: a célula da fatia mais perto do meio dela. */
 function pontoDaFatia(g, f, { origem, normal }) {
@@ -21,9 +23,26 @@ function pontoDaFatia(g, f, { origem, normal }) {
   return q.map((x, e) => x - k * normal[e]);
 }
 
+const NORMAL_EM_PE = 0.7; // junta mais deitada que isto (perna, pescoço): a referência é o Y, não o Z
+
+/**
+ * Para onde olha o lado chato dos pinos de uma junta (7.1c), no plano do corte. No lado
+ * esquerdo, para cima (ou para trás, na perna); no direito, um quarto de volta a mais: a
+ * parte trocada de lado só entraria torta. par: a normal da mesma junta do outro lado.
+ */
+export function direcaoDoChato(n, lado = 0, par = null) {
+  const emPe = par ? (Math.abs(n[2]) + Math.abs(par[2])) / 2 : Math.abs(n[2]);
+  const ref = emPe > NORMAL_EM_PE ? [0, 1, 0] : [0, 0, 1], k = ref.reduce((s, x, e) => s + x * n[e], 0);
+  let t = ref.map((x, e) => x - k * n[e]);
+  const l = Math.hypot(...t) || 1;
+  t = t.map((x) => x / l);
+  return lado < 0 ? [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]] : t;
+}
+
 /**
  * A receita do corte (7.1b) com as partes ligadas que soltam: a maior primeiro. Nomes
- * repetidos ganham número. fora: os nomes das ligadas que um corte reto não solta.
+ * repetidos ganham número. Cada corte leva a direção do lado chato dos pinos e, nas partes
+ * que têm par, a letra do lado ('E' ou 'D'), para gravar com o número (7.1c). fora: os nomes das ligadas que um corte reto não solta.
  */
 export function receitaDoBoneco({ objeto, nome, corpo, cortes, rep, reserva = 1, numeros = true }) {
   const ligados = cortes.filter((c) => c.ligado), usados = new Map([[corpo, 1]]);
@@ -32,10 +51,11 @@ export function receitaDoBoneco({ objeto, nome, corpo, cortes, rep, reserva = 1,
   const planos = soltam.map((c) => {
     const n = (usados.get(c.nome) || 0) + 1;
     usados.set(c.nome, n);
-    return { origem: r3(c.origem), normal: c.normal.map((x) => Math.round(x * 1e6) / 1e6), ponto: r3(rep.cortes.get(c.id).dentro), nome: n > 1 ? `${c.nome} ${n}` : c.nome, conector: c.conector || 'auto' };
+    const par = c.lado ? soltam.find((x) => x.tipo === c.tipo && x.lado === -c.lado) : null;
+    return { origem: r3(c.origem), normal: c.normal.map((x) => Math.round(x * 1e6) / 1e6), ponto: r3(rep.cortes.get(c.id).dentro), nome: n > 1 ? `${c.nome} ${n}` : c.nome, conector: c.conector || 'auto', chato: r3(direcaoDoChato(c.normal, c.lado, par && par.normal)), ...(c.lado ? { lado: c.lado > 0 ? 'E' : 'D' } : {}) };
   });
   return {
-    params: { planos, objetos: [objeto], posicao: 'deitada', biscoito: null, pino: null, boneco: { corpo, reserva }, caber: { deitadas: false, numeros, jeitos: [] }, nome: `"${nome}" em ${planos.length + 1} partes (boneco)` },
+    params: { planos, objetos: [objeto], posicao: 'deitada', biscoito: null, pino: null, boneco: { corpo, reserva, fio: true }, caber: { deitadas: false, numeros, jeitos: [] }, nome: `"${nome}" em ${planos.length + 1} partes (boneco)` },
     fora: ligados.filter((c) => !soltam.includes(c)).map((c) => c.nome),
   };
 }

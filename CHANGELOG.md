@@ -1,5 +1,13 @@
 # Mudanças
 
+## v0.1.62 — Pinos de boneco (23/12/2026)
+
+- **Pino que não gira:** no Dividir boneco, o furo e o pino têm um lado chato. A parte entra numa posição só. No painel de conectores, o interruptor **Lado chato (não gira)** faz o mesmo em qualquer corte.
+- **Esquerdo e direito não se trocam:** o lado chato fica virado para outro lado no braço e na perna direitos.
+- **Letra do lado gravada** junto do número da emenda, onde couber: **E** (esquerdo) e **d** (direito, minúsculo para não parecer um zero).
+- **Pino de filamento:** onde nem o pino de 3 mm cabe, o app faz um furo para um pedaço do próprio filamento de 1,75 mm e diz o comprimento a cortar.
+- **Placa de teste de folga maior** (70 × 69 mm), com furos em D, furos para filamento e o encaixe de bola do pescoço para você testar.
+
 ## v0.1.61 — Ajustes finos no celular e no tablet (23/12/2026)
 
 - **Celular: botão Vista**, para ver de cima, de frente, de lado ou em 3D.

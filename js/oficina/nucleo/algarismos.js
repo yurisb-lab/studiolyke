@@ -10,6 +10,8 @@
 // d (baixo), e (esquerda baixo), f (esquerda alto), g (meio)
 export const TRACOS = {
   0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg',
+  // o lado da parte (7.1c). O D é minúsculo: em sete traços o maiúsculo é igual ao zero.
+  E: 'adefg', D: 'bcdeg',
 };
 
 /**

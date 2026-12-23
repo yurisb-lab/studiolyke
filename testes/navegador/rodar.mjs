@@ -3517,6 +3517,26 @@ async function principal() {
       await esperarLivre(pagina);
       r = await estadoEncaixes(pagina);
       confere(r.lista[0].tipo === 'pino' && r.objetos.some((o) => /^Pino Ø5/.test(o)) && r.fechados.every(Boolean), 'trocar o 1 para pino', JSON.stringify(r.objetos));
+      // lado chato: o pino vira em D e pode ser girado (etapa 7.1c)
+      await pagina.click('#ajustes-encaixe label.interruptor:has(#encaixe-chato)');
+      await esperarLivre(pagina);
+      r = await estadoEncaixes(pagina);
+      confere(r.lista[0].chato === true && r.objetos.some((o) => /^Pino em D Ø5/.test(o)) && r.fechados.every(Boolean), 'lado chato: furo e pino em D, fechados', JSON.stringify(r.objetos));
+      await pagina.click('#ajustes-encaixe [data-encaixe-girar="90"]');
+      await esperarLivre(pagina);
+      r = await estadoEncaixes(pagina);
+      confere(Math.abs(r.lista[0].ang - Math.PI / 2) < 1e-3 && r.painel[0].cabe && r.fechados.every(Boolean), 'virar o lado chato 90°', JSON.stringify(r.lista));
+      await pagina.locator('#ajustes-encaixe').scrollIntoViewIfNeeded();
+      await pagina.screenshot({ path: join(RESULTADOS, 'encaixe-em-d-pc.png') });
+      // pino de filamento: só o furo, nada para imprimir; e volta ao pino redondo
+      await pagina.click('#ajustes-encaixe [data-encaixe-tipo="fio"]');
+      await esperarLivre(pagina);
+      r = await estadoEncaixes(pagina);
+      confere(r.lista[0].tipo === 'fio' && r.lista[0].L === 12 && r.objetos.length === 2 && r.fechados.every(Boolean), 'pino de filamento: dois furos e nenhuma peça solta', JSON.stringify([r.lista, r.objetos]));
+      await pagina.click('#ajustes-encaixe [data-encaixe-tipo="pino"]');
+      await esperarLivre(pagina);
+      r = await estadoEncaixes(pagina);
+      confere(r.lista[0].tipo === 'pino' && !r.lista[0].chato && r.objetos.some((o) => /^Pino Ø5/.test(o)), 'e volta ao pino redondo', JSON.stringify(r.objetos));
       // pôr mais um e tirar
       await pagina.click('#conteudo-encaixes [data-encaixe-por]');
       await esperarLivre(pagina);
@@ -3913,9 +3933,9 @@ async function principal() {
         const a = document.getElementById('aviso-malha');
         return { objetos: m.objetos.map((o) => o.nome), partes: m.objetos[0].partes.map((p) => p.nome), fechados, aviso: a && !a.hidden ? a.textContent.trim().slice(0, 120) : '' };
       });
-      confere(placa.objetos.length === 3 && placa.objetos[0] === 'Placa de teste de folga · Voolt3D' && /Biscoito 16/.test(placa.objetos[1]) && /Pino Ø5/.test(placa.objetos[2])
+      confere(placa.objetos.length === 5 && placa.objetos[0] === 'Placa de teste de folga · Voolt3D' && /Biscoito 16/.test(placa.objetos[1]) && /^Pino Ø5/.test(placa.objetos[2]) && /^Pino em D Ø4/.test(placa.objetos[3]) && /^Bola do pescoço Ø8/.test(placa.objetos[4])
         && placa.partes.join() === 'Placa,Números' && placa.fechados.every(Boolean) && !placa.aviso,
-      '"Abrir a placa": placa de teste do Voolt3D com números, biscoito e pino soltos, malha fechada e sem aviso', JSON.stringify(placa));
+      '"Abrir a placa": placa de teste do Voolt3D com números, biscoito, pino, pino em D e bola do pescoço soltos, malha fechada e sem aviso', JSON.stringify(placa));
       await pagina.screenshot({ path: join(RESULTADOS, 'folga-placa-pc.png') });
       // qual encaixou melhor: 0,20 vai para o perfil, com a data do teste
       if (!(await pagina.locator('#perfis-folga').count())) await pagina.click('#conteudo-corte [data-folga-perfis]');
@@ -4825,6 +4845,7 @@ async function principal() {
       await pagina.click(`[data-boneco-ver="${cab}"]`);
       await pagina.selectOption(`[data-boneco-encaixe="${cab}"]`, 'nenhum');
       confere(/só cola/.test(await pagina.textContent(`[data-boneco-item="${cab}"] .auto-info`)), 'encaixe da cabeça: nenhum (só cola)');
+      confere(await pagina.locator(`[data-boneco-encaixe="${cab}"] option[value="fio"]`).count() === 1, 'dá para escolher o pino de filamento');
       await pagina.selectOption(`[data-boneco-encaixe="${cab}"]`, 'auto');
       await pagina.click('[data-boneco-reserva="2"]');
       confere(await pagina.getAttribute('[data-boneco-reserva="2"]', 'aria-pressed') === 'true', 'pinos de reserva: 2');
@@ -4948,6 +4969,8 @@ async function principal() {
       await livreC(s.pagina);
       r = await estadoC(s.pagina);
       confere(doBoneco(r) === 5 && r.fechados, `smile: ${doBoneco(r)} partes em ${((Date.now() - t0) / 1000).toFixed(0)} s`, JSON.stringify(r.nomes));
+      const avisoFio = await s.pagina.textContent('#avisos');
+      confere(r.nomes.some((n) => /^Pino em D/.test(n)) && !r.nomes.some((n) => /filamento/i.test(n)) && /Pino de filamento em: Braço esquerdo \(1 pedaço de 6 mm\)/.test(avisoFio), 'smile: pinos em D, e o braço fino com um pedaço de filamento, avisado', avisoFio.slice(0, 400));
       await s.pagina.screenshot({ path: join(RESULTADOS, 'boneco-smile-cortado-pc.png') });
       confere(s.erros.length === 0, 'sem erros no console', s.erros.join(' | '));
       await s.contexto.close();

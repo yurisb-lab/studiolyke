@@ -6,10 +6,10 @@
 import { baseDoPlano } from '../nucleo/membrana.js';
 import {
   normalizarConector, paraReceita, problemaNoPlano, encostam, naRegiao, distanciaABorda,
-  COMPRIMENTO_BISCOITO, DIAMETRO_PINO, DIAMETRO_IMA, ALTURA_IMA, corteTemConector, receitaNoTamanho,
+  COMPRIMENTO_BISCOITO, COMPRIMENTO_FIO, DIAMETRO_PINO, DIAMETRO_IMA, ALTURA_IMA, corteTemConector, receitaNoTamanho,
   folgaDaReceita,
 } from '../nucleo/encaixes.js';
-import { PINO_PADRAO, BISCOITO_PADRAO, COMPRIMENTOS_BISCOITO, IMA_PADRAO, TAMANHOS_IMA } from '../padroes.js';
+import { PINO_PADRAO, BISCOITO_PADRAO, COMPRIMENTOS_BISCOITO, IMA_PADRAO, TAMANHOS_IMA, COMPRIMENTOS_FIO } from '../padroes.js';
 import { renderizarEncaixes, vistaDaFace } from '../ui/painel-encaixes.js';
 import { avisar } from '../../base/ui/paineis.js';
 import { $, estado } from '../estado.js';
@@ -304,6 +304,8 @@ export function ligarEncaixes() {
       const eixo = eixoDasRegioes(u.passo.painel.planos[estado.encaixes.plano]?.regioes || []);
       mudarConector(n, (c) => (d.encaixeTipo === c.tipo ? c : d.encaixeTipo === 'pino'
         ? { plano: c.plano, tipo: 'pino', x: c.x, y: c.y, D: PINO_PADRAO.diametro, L: PINO_PADRAO.comprimento }
+        : d.encaixeTipo === 'fio'
+        ? { plano: c.plano, tipo: 'fio', x: c.x, y: c.y, L: COMPRIMENTOS_FIO[0] }
         : d.encaixeTipo === 'ima'
         ? { plano: c.plano, tipo: 'ima', x: c.x, y: c.y, D: IMA_PADRAO.diametro, H: IMA_PADRAO.altura }
         : { plano: c.plano, tipo: 'biscoito', x: c.x, y: c.y, ang: eixo, C: 20, t: BISCOITO_PADRAO.espessura }));
@@ -321,7 +323,8 @@ export function ligarEncaixes() {
         avisar('Não achei lugar livre com parede para mais um conector nesta face.', 'aviso', 6000);
         return;
       }
-      const lista = listaAtual(u);
+      const lista = listaAtual(u), igual = lista.find((c) => c.plano === ip && c.chato);
+      if (novo.tipo === 'pino' && igual) Object.assign(novo, { chato: true, ang: igual.ang }); // em D, como os da mesma junta
       lista.push(paraReceita(novo));
       aplicarLista(u, lista, lista.length);
     } else if (d.encaixeAuto !== undefined) {
@@ -329,6 +332,11 @@ export function ligarEncaixes() {
     }
   });
   el.addEventListener('change', (e) => {
+    if (e.target.id === 'encaixe-chato') {
+      const chato = e.target.checked;
+      if (estado.encaixes.escolhido) mudarConector(estado.encaixes.escolhido, (c) => ({ ...c, chato, ang: chato ? c.ang || 0 : 0 }));
+      return;
+    }
     if (e.target.id !== 'encaixe-tamanho' && e.target.id !== 'encaixe-altura') return;
     const n = estado.encaixes.escolhido;
     const v = Number(String(e.target.value).replace(',', '.'));
@@ -341,6 +349,8 @@ export function ligarEncaixes() {
       ? { ...c, D: Math.min(DIAMETRO_IMA[1], Math.max(DIAMETRO_IMA[0], v)) }
       : c.tipo === 'pino'
       ? { ...c, D: Math.min(DIAMETRO_PINO[1], Math.max(DIAMETRO_PINO[0], v)), L: Math.max(c.L || 0, 2 * v) }
+      : c.tipo === 'fio'
+      ? { ...c, L: Math.min(COMPRIMENTO_FIO[1], Math.max(COMPRIMENTO_FIO[0], v)) }
       : { ...c, C: Math.min(COMPRIMENTO_BISCOITO[1], Math.max(COMPRIMENTO_BISCOITO[0], v)) }));
   });
 }

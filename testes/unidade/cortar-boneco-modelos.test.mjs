@@ -34,6 +34,8 @@ test('smile: 5 partes fechadas, com a pintura no lugar', async () => {
   tudoFechado(m);
   assert.equal(conferirParede(r), r.pinos);
   assert.ok(r.pinos >= 3, JSON.stringify(r.juntas));
+  // 7.1c: nenhuma junta fica só na cola (no braço esquerdo, um pedaço de filamento)
+  assert.ok(r.juntas.every((j) => j.conectores.length) && r.fios === 1 && r.conectores.every((c) => c.tipo !== 'pino' || c.chato), JSON.stringify(r.juntas));
   const v1 = partes.reduce((s, o) => s + volume(m, o), 0);
   assert.ok(v1 <= v0 && v0 - v1 < 0.01 * v0, `volume ${v0.toFixed(0)} → ${v1.toFixed(0)}`);
   const a1 = areas(m, partes);

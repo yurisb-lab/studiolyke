@@ -2,7 +2,7 @@
 // conectores numerados (arrastar com o mouse, o dedo ou a S Pen), a lista e os
 // ajustes do conector escolhido.
 
-import { boca, nomeDoConector, MOTIVOS, COMPRIMENTO_BISCOITO, DIAMETRO_PINO, DIAMETRO_IMA, ALTURA_IMA, redondo } from '../nucleo/encaixes.js';
+import { boca, nomeDoConector, MOTIVOS, COMPRIMENTO_BISCOITO, DIAMETRO_PINO, DIAMETRO_IMA, ALTURA_IMA, COMPRIMENTO_FIO, redondo, ladoChato } from '../nucleo/encaixes.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
@@ -59,14 +59,22 @@ function caminho(regioes, vista) {
   return partes.join('');
 }
 
+/** O furo em D: o arco de raio r e o lado chato à direita (antes do giro), a f do centro. */
+function desenhoEmD(r, f) {
+  const y = Math.sqrt(Math.max(0, r * r - f * f)).toFixed(2);
+  return `<path d="M${f.toFixed(2)} ${y}A${r.toFixed(2)} ${r.toFixed(2)} 0 1 1 ${f.toFixed(2)} -${y}Z"></path>`;
+}
+
 /** Desenho de um conector (grupo SVG), na posição da tela. */
 export function desenhoDoConector(c, vista, { escolhido = false, problema = null } = {}) {
   const [X, Y] = vista.paraTela(c.x, c.y);
   const { a, b } = boca(c);
-  const giro = redondo(c) ? 0 : vista.anguloNaTela(c.ang);
+  const giro = redondo(c) && !c.chato ? 0 : vista.anguloNaTela(c.ang);
   const forma = c.tipo === 'ima'
     ? `<circle r="${a.toFixed(2)}"></circle><circle class="ima" r="${(a * 0.55).toFixed(2)}"></circle>`
-    : c.tipo === 'pino'
+    : c.chato
+    ? desenhoEmD(a, a - (c.D / 2 - ladoChato(c.D)))
+    : redondo(c)
     ? `<circle r="${a.toFixed(2)}"></circle>`
     : `<rect x="${(-a).toFixed(2)}" y="${(-b).toFixed(2)}" width="${(2 * a).toFixed(2)}" height="${(2 * b).toFixed(2)}" rx="${Math.min(b, 1).toFixed(2)}"></rect>`;
   const texto = Math.max(2.2, Math.min(5, a * 0.5));
@@ -166,13 +174,18 @@ export function renderizarEncaixes(el, s) {
       <div class="segmentos pequenos" role="group" aria-label="Tipo do conector ${sel.n}">
         ${segmento('encaixe-tipo', 'biscoito', sel.tipo, 'Biscoito')}
         ${segmento('encaixe-tipo', 'pino', sel.tipo, 'Pino')}
+        ${segmento('encaixe-tipo', 'fio', sel.tipo, 'Filamento', 'Furo para um pedaço do próprio filamento de 1,75 mm: cabe onde o pino não cabe')}
         ${segmento('encaixe-tipo', 'ima', sel.tipo, 'Ímã')}
       </div>
       ${sel.tipo === 'ima'
         ? `<label class="campo-mm" title="Diâmetro do ímã"><span class="pre">Ø</span><input type="number" id="encaixe-tamanho" min="${DIAMETRO_IMA[0]}" max="${DIAMETRO_IMA[1]}" step="0.5" value="${sel.D}" inputmode="decimal"><span>mm</span></label>
         <label class="campo-mm" title="Altura do ímã"><span class="pre">↕</span><input type="number" id="encaixe-altura" min="${ALTURA_IMA[0]}" max="${ALTURA_IMA[1]}" step="0.5" value="${sel.H}" inputmode="decimal"><span>mm</span></label>`
         : sel.tipo === 'pino'
-        ? `<label class="campo-mm" title="Diâmetro do pino"><span class="pre">Ø</span><input type="number" id="encaixe-tamanho" min="${DIAMETRO_PINO[0]}" max="${DIAMETRO_PINO[1]}" step="0.5" value="${sel.D}" inputmode="decimal"><span>mm</span></label>`
+        ? `<label class="campo-mm" title="Diâmetro do pino"><span class="pre">Ø</span><input type="number" id="encaixe-tamanho" min="${DIAMETRO_PINO[0]}" max="${DIAMETRO_PINO[1]}" step="0.5" value="${sel.D}" inputmode="decimal"><span>mm</span></label>
+        <label class="interruptor" title="Furo e pino com um lado chato: a parte não gira"><input type="checkbox" id="encaixe-chato"${sel.chato ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Lado chato (não gira)</span></label>
+        ${sel.chato ? '<button type="button" class="botao" data-encaixe-girar="90" title="Virar o lado chato 90°">↻ 90°</button>' : ''}`
+        : sel.tipo === 'fio'
+        ? `<label class="campo-mm" title="Comprimento do pedaço de filamento"><span class="pre">↔</span><input type="number" id="encaixe-tamanho" min="${COMPRIMENTO_FIO[0]}" max="${COMPRIMENTO_FIO[1]}" step="1" value="${sel.L}" inputmode="decimal"><span>mm</span></label>`
         : `<label class="campo-mm" title="Comprimento do biscoito"><span class="pre">↔</span><input type="number" id="encaixe-tamanho" min="${COMPRIMENTO_BISCOITO[0]}" max="${COMPRIMENTO_BISCOITO[1]}" step="1" value="${sel.C}" inputmode="decimal"><span>mm</span></label>
         <button type="button" class="botao" data-encaixe-girar="-15" title="Girar 15° para a esquerda" aria-label="Girar 15° para a esquerda">↺ 15°</button>
         <button type="button" class="botao" data-encaixe-girar="15" title="Girar 15° para a direita" aria-label="Girar 15° para a direita">↻ 15°</button>

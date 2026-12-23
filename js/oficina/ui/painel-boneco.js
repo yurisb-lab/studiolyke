@@ -1,7 +1,7 @@
 // Painel "Dividir boneco" (7.1a): as partes achadas, cada uma com a cor da prévia, o tamanho
 // da emenda e o pino que cabe; a escolhida abre os ajustes. Mora no lugar do painel do Corte.
 
-import { LARGURA_PINO } from '../nucleo/boneco-cortes.js';
+import { LARGURA_PINO, LARGURA_FIO } from '../nucleo/boneco-cortes.js';
 import { PINO_PADRAO } from '../padroes.js';
 import { icone } from '../../base/ui/icones.js';
 
@@ -12,13 +12,14 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const fmt = (x, casas = 0) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
 const sinal = (x) => `${x > 0 ? '+' : '−'}${fmt(Math.abs(x))}`;
 
-const NOMES_ENCAIXE = { auto: 'Automático', biscoito: 'Biscoito', pinos: '2 pinos', pino: '1 pino', nenhum: 'Nenhum (só cola)' };
+const NOMES_ENCAIXE = { auto: 'Automático', biscoito: 'Biscoito', pinos: '2 pinos', pino: '1 pino', fio: 'Pino de filamento', nenhum: 'Nenhum (só cola)' };
 
 /** Que pino cabe nesta emenda (a largura vem da grade: é aproximada). */
 export function pinoQueCabe(largura) {
   const folga = LARGURA_PINO - 3;
   if (largura >= PINO_PADRAO.diametro + folga) return `cabe pino de ${fmt(PINO_PADRAO.diametro)} mm`;
   if (largura >= LARGURA_PINO) return `cabe pino de ${fmt(Math.floor(largura - folga))} mm`;
+  if (largura >= LARGURA_FIO) return 'cabe pino de filamento';
   return null;
 }
 
@@ -69,7 +70,7 @@ export function htmlBoneco({ boneco: s, corDaParte, nome, temMarca }) {
         <div class="boneco-linha"><span>Mover${a.mover ? ` (${sinal(a.mover)} mm)` : ''}</span><span class="faixa-mover">${passo(c, 'mover', -1, '−', 'Mover 1 mm para o lado do corpo')}${passo(c, 'mover', 1, '＋', 'Mover 1 mm para a ponta')}</span></div>
         <div class="boneco-linha"><span>Inclinar de frente${a.frente ? ` (${sinal(a.frente)}°)` : ''}</span><span class="faixa-mover">${passo(c, 'frente', -5, '↺', 'Inclinar 5 graus para um lado, visto de frente')}${passo(c, 'frente', 5, '↻', 'Inclinar 5 graus para o outro lado, visto de frente')}</span></div>
         <div class="boneco-linha"><span>Inclinar de lado${a.lado ? ` (${sinal(a.lado)}°)` : ''}</span><span class="faixa-mover">${passo(c, 'lado', -5, '↺', 'Inclinar 5 graus para um lado, visto de lado')}${passo(c, 'lado', 5, '↻', 'Inclinar 5 graus para o outro lado, visto de lado')}</span></div>
-        <label class="campo-linha" title="Automático: biscoito na junta grossa, 2 pinos na média, 1 pino na fina"><span>Encaixe</span><select data-boneco-encaixe="${c.id}" class="seletor-filamento">${Object.entries(NOMES_ENCAIXE).map(([v, t]) => `<option value="${v}"${v === (c.conector || 'auto') ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label class="campo-linha" title="Automático: biscoito na junta grossa, 2 pinos na média, 1 pino na fina, um pedaço de filamento na bem fina"><span>Encaixe</span><select data-boneco-encaixe="${c.id}" class="seletor-filamento">${Object.entries(NOMES_ENCAIXE).map(([v, t]) => `<option value="${v}"${v === (c.conector || 'auto') ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <button type="button" class="botao" data-boneco-marcar="${c.id}">Marcar à mão</button>
         ${mudou ? `<button type="button" class="botao discreto" data-boneco-voltar="${c.id}">Voltar ao que o app achou</button>` : ''}
       </div>` : '';
@@ -96,8 +97,8 @@ export function htmlBoneco({ boneco: s, corDaParte, nome, temMarca }) {
     <div class="boneco-linha"><span>Pinos de reserva</span><div class="segmentos pequenos" role="group" aria-label="Pinos de reserva de cada tamanho">
       ${[0, 1, 2].map((n) => `<button type="button" class="segmento${s.reserva === n ? ' ativo' : ''}" data-boneco-reserva="${n}" aria-pressed="${s.reserva === n}">${n}</button>`).join('')}
     </div></div>
-    <label class="interruptor" title="Grava o par de números nas duas faces de cada emenda, onde couber"><input type="checkbox" data-boneco-numeros${s.numeros ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Gravar o número nas emendas</span></label>
-    <p class="dica">Corta tudo de uma vez, com o encaixe que cabe em cada junta e a folga do seu filamento. Ctrl+Z desfaz.</p>
+    <label class="interruptor" title="Grava o par de números nas duas faces de cada emenda, onde couber, e a letra do lado: E de esquerdo, d de direito"><input type="checkbox" data-boneco-numeros${s.numeros ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Gravar o número e o lado (E ou d) nas emendas</span></label>
+    <p class="dica">Corta tudo de uma vez, com o encaixe que cabe em cada junta e a folga do seu filamento. Os pinos têm um lado chato: a parte não gira e não troca de lado. Ctrl+Z desfaz.</p>
     <div class="pe-painel">
     <button type="button" class="botao principal botao-cortar" data-boneco-dividir${ligados > 1 ? '' : ' disabled'}>${icone('tesoura')}Dividir boneco${ligados > 1 ? ` (${ligados} partes)` : ''}</button>
     ${fechar}

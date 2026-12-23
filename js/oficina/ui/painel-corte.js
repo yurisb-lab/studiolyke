@@ -61,6 +61,7 @@ function conectoresDaEmenda(e) {
   if (e.biscoitos) p.push(`${e.biscoitos} biscoito${e.biscoitos === 1 ? '' : 's'}`);
   if (e.pinos) p.push(`${e.pinos} pino${e.pinos === 1 ? '' : 's'}`);
   if (e.imas) p.push(`${e.imas} par${e.imas === 1 ? '' : 'es'} de ímãs`);
+  if (e.fios) p.push(`${e.fios} pino${e.fios === 1 ? '' : 's'} de filamento`);
   return p.length ? p.join(' e ') : 'sem encaixe (só cola)';
 }
 
@@ -85,6 +86,7 @@ function htmlFatia(e, f) {
     ${sugerirSoConector(e) && tamanho === 'emenda' ? `<p class="dica">A emenda tem ${medidas}: "Só em volta do conector" gasta bem menos filamento e cabe numa placa.</p>` : ''}
     ${!temConector ? '<p class="nota">Esta emenda não tem conector (só cola): a fatia pega a emenda inteira.</p>' : ''}
     ${e.imas ? '<p class="nota">Os ímãs não saem na fatia: teste com dois ímãs de verdade.</p>' : ''}
+    ${e.fios ? '<p class="nota">O pino é um pedaço de filamento de 1,75 mm: não sai impresso.</p>' : ''}
     <button type="button" class="botao principal" data-fatia-abrir title="Abre a fatia como um modelo novo (o trabalho atual fica guardado)">Abrir a fatia</button>
     <button type="button" class="botao discreto" data-fatia-fechar>Cancelar</button>
     <p class="dica">Abre como modelo novo; o trabalho atual fica guardado. Exporte, imprima e cole as duas fatias.</p>

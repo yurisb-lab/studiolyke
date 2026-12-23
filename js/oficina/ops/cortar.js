@@ -50,7 +50,10 @@
 //   boneco:    (opcional, "Dividir boneco" da etapa 7.1b, com caber) { corpo, reserva }: cada
 //              plano corta só a junta que tem o ponto dele (a mancha da seção), com a normal
 //              para a ponta, e tem "nome" (da parte que sai: "Braço esquerdo") e "conector"
-//              ('auto', 'biscoito', 'pinos', 'pino' ou 'nenhum'). O que fica se chama corpo.
+//              ('auto', 'biscoito', 'pinos', 'pino', 'fio' ou 'nenhum'). O que fica se chama
+//              corpo. Desde a 7.1c cada plano leva também "chato" (para onde olha o lado chato
+//              do pino em D) e "lado" ('E' ou 'D', gravado com o número), e boneco.fio liga o
+//              pino de filamento onde não cabe outro. Sem eles (projeto antigo), sai como antes.
 //              Peças que se atravessam na junta são fundidas antes. reserva (0 a 2): quantos
 //              conectores soltos a mais, de cada tamanho. Ver cortar-boneco.js.
 //   faixas:    (opcional, "Fatiar nas faixas" da etapa 2.8b) true: os objetos da receita são
@@ -195,7 +198,7 @@ export function cortarComPlanos(malha, p) {
   const noTamanho = (q) => (escala ? q.map((x, e) => centro[e] + escala.fator * (x - centro[e])) : q.map(Number));
   let semPedaco = 0;
   // dividir boneco (7.1b): as peças que se atravessam nas juntas viram um corpo só antes
-  const boneco = p.boneco && caber ? { corpo: String(p.boneco.corpo || 'Corpo'), reserva: Math.max(0, Math.min(2, Math.round(Number(p.boneco.reserva)) || 0)), vistos: new Set() } : null;
+  const boneco = p.boneco && caber ? { corpo: String(p.boneco.corpo || 'Corpo'), reserva: Math.max(0, Math.min(2, Math.round(Number(p.boneco.reserva)) || 0)), fio: !!p.boneco.fio, vistos: new Set() } : null;
   const movidos = [];
   const serve = (o) => !o._solto && (!alvo || alvo.has(o._origem));
   if (boneco) fundirParaCortar(m, planos.map((plano, ip) => ({ plano, ponto: noTamanho(p.planos[ip].ponto || p.planos[ip].origem) })), serve, avisos);
@@ -220,7 +223,7 @@ export function cortarComPlanos(malha, p) {
       tala,
       manuais: manuais ? manuais.filter((c) => c.plano === ip) : null,
       descartar: p.descartar || null,
-      boneco: boneco && { ...boneco, tipo: p.planos[ip].conector || 'auto', medidas: { biscoito: p.biscoito, pino: p.pino, folga }, nome: String(p.planos[ip].nome || `Parte ${ip + 1}`), ip },
+      boneco: boneco && { ...boneco, tipo: p.planos[ip].conector || 'auto', medidas: { biscoito: p.biscoito, pino: p.pino, folga, chato: p.planos[ip].chato || null, fio: boneco.fio }, nome: String(p.planos[ip].nome || `Parte ${ip + 1}`), ip },
     };
     let r;
     if (boneco) {
@@ -286,7 +289,7 @@ export function cortarComPlanos(malha, p) {
     baixo: j.baixo.map(Number),
   })) : [];
   const pecas = caber
-    ? posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avisos, dicas, conectores, boneco && { corpo: boneco.corpo, nomes: painel.planos.map((q) => q.nome) })
+    ? posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avisos, dicas, conectores, boneco && { corpo: boneco.corpo, nomes: painel.planos.map((q) => q.nome), lados: p.planos.map((q) => (q.lado === 'E' || q.lado === 'D' ? q.lado : '')) })
     : posicionar(m, posicao, caixasOrig, nomesOrig, planos, p.descartar ? null : 'nomear', saida, avisos);
   // o que o app precisa para mudar o tamanho depois (2.1c): quais objetos foram cortados
   // (antes do corte), em volta de que ponto, e quais objetos saíram do corte
@@ -298,14 +301,15 @@ export function cortarComPlanos(malha, p) {
   if (malha.arquivo3mf) malha.arquivo3mf.ordemPreservada = false;
   if (malha.pinturaCor) atualizarResumo(malha);
   const dicaTala = painel.talas.length ? ' A emenda fica com a tala.' : ' Experimente a tala (marque "Tala por fora" no corte): uma plaquinha colada por fora, atravessando a emenda.';
-  if (boneco && !manuais) avisos.push(...avisosDasJuntas(painel.planos.map((q, ip) => { const l = conectores.filter((c) => c.plano === ip); return { nome: q.nome, cortou: resultados[ip].cortados > 0, tipo: p.planos[ip].conector || 'auto', conectores: l.length, pino: l.length === 1 && l[0].tipo === 'pino' }; })));
+  if (boneco && !manuais) avisos.push(...avisosDasJuntas(painel.planos.map((q, ip) => { const l = conectores.filter((c) => c.plano === ip); return { nome: q.nome, cortou: resultados[ip].cortados > 0, tipo: p.planos[ip].conector || 'auto', conectores: l.length, gira: l.length === 1 && ((l[0].tipo === 'pino' && !l[0].chato) || l[0].tipo === 'fio'), fio: l.filter((c) => c.tipo === 'fio').map((c) => c.L) }; })));
   if (manuais || boneco) { /* já avisou */ } else if (biscoito && !conectores.length) avisos.push(`Não coube nenhum biscoito nem pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do encaixe).${dicaTala}`);
   else if (pino && !conectores.length) avisos.push(`Não coube nenhum pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do furo).${dicaTala}`);
   else if (ima && !conectores.length) avisos.push(`Não coube nenhum ímã: a seção é pequena ou rasa demais (o furo precisa de 1,2 mm de parede em volta e no fundo).${dicaTala}`);
   const pinos = conectores.filter((c) => c.tipo === 'pino').length;
   const imas = conectores.filter((c) => c.tipo === 'ima').length;
+  const fios = conectores.filter((c) => c.tipo === 'fio').length;
   if (imas) avisos.push(AVISO_POLOS);
-  const r = { pecas, pinos, imas, biscoitos: conectores.length - pinos - imas, conectores, avisos, painel, perfis: painel.perfis.length, talas: painel.talas.length };
+  const r = { pecas, pinos, imas, fios, biscoitos: conectores.length - pinos - imas - fios, conectores, avisos, painel, perfis: painel.perfis.length, talas: painel.talas.length };
   if (saida.emendas) r.emendas = saida.emendas;
   // a receita guarda o corte onde ele ficou (refazer dá o mesmo resultado)
   if (movidos.length) {
@@ -388,7 +392,8 @@ function cortarMalha(m, plano, opcoes) {
 
 /**
  * (boneco, 7.1b) Corta uma junta. Se a tampa não fecha, ou se nenhum encaixe cabe ali, tenta
- * o plano 1 ou 2 mm para o lado. Devolve o que cortarMalha devolve, com { plano, andou (mm) }.
+ * o plano 1 ou 2 mm para o lado; o pino de filamento só fica se nem assim couber um melhor.
+ * Devolve o que cortarMalha devolve, com { plano, andou (mm) }.
  */
 function cortarJunta(m, plano0, ponto0, opcoes, serve) {
   const querEncaixe = !opcoes.manuais && opcoes.boneco.tipo !== 'nenhum';
@@ -407,11 +412,16 @@ function cortarJunta(m, plano0, ponto0, opcoes, serve) {
     }
     return null;
   };
-  let erro = null, serveAssim = null;
+  const soFio = (r) => r.conectores.every((c) => c.tipo === 'fio');
+  let erro = null, serveAssim = null, comFio = null;
   for (const andou of PASSOS_DA_JUNTA) {
     try {
       // no lugar pedido quase sempre dá: já corta (numa cópia rasa); os outros são só ensaio
       const copia = andou ? null : { ...m }, r = tentar(andou, !!andou, copia || m);
+      if (r.conectores.length && soFio(r) && opcoes.boneco.tipo !== 'fio') {
+        if (comFio == null) comFio = andou;
+        continue;
+      }
       if (!querEncaixe || r.conectores.length) {
         if (andou) return tentar(andou, false);
         Object.assign(m, copia);
@@ -423,6 +433,7 @@ function cortarJunta(m, plano0, ponto0, opcoes, serve) {
       if (!erro) erro = e;
     }
   }
+  if (comFio != null) serveAssim = comFio;
   if (serveAssim == null) throw erro;
   return tentar(serveAssim, false);
 }
@@ -1728,7 +1739,7 @@ function posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avi
   // o número nas emendas (2.4b): grava "2-3" nas duas faces e mede o mapa de montagem.
   // A malha é refeita, mas os objetos ficam nos mesmos índices.
   const chaves = [...grupos.keys()];
-  const gravacao = gravarEmendas(m, chaves.map((g) => ordens.get(g)), planos, conectores, { gravar: caber.numeros !== false, montar: montarResultado });
+  const gravacao = gravarEmendas(m, chaves.map((g) => ordens.get(g)), planos, conectores, { gravar: caber.numeros !== false, montar: montarResultado, ladoDe: boneco && ((o) => (o._boneco == null ? '' : boneco.lados[o._boneco])) });
   if (gravacao.semLugar) avisos.push(`${gravacao.semLugar === 1 ? 'Uma emenda ficou' : `${gravacao.semLugar} emendas ficaram`} sem o número gravado: a face é pequena demais (o número precisa de pelo menos 4 mm de altura e 1,2 mm de parede em volta). Confira pelo mapa de montagem.`);
   const emendasDe = new Map(chaves.map((g, k) => [g, gravacao.emendas[k]]));
   if (saida) saida.emendas = chaves.map((g) => ({ peca: nomesOrig[g], partes: ordens.get(g).length, emendas: emendasDe.get(g) })).filter((x) => x.partes > 1);
