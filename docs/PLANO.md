@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.62 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #50 estão juntados (até a 1.14e, v0.1.58); a **tela nova com abas (Bloco 1.15)** e os **pinos de boneco (7.1c)** estão prontos, esperando o PR.
+**Versões:** Oficina v0.1.63 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #51 estão juntados (até a 1.15c, v0.1.61, a tela nova com abas); os **pinos de boneco (7.1c, v0.1.62)** e a **cor lida na imagem (3.3a, v0.1.63)** estão prontos, esperando o PR.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -305,15 +305,15 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 | Ordem | Oficina | Balcão | Mapas e Estúdio |
 | --- | --- | --- | --- |
 | 1 | **7.1 Dividir boneco** (7.1a, 7.1b e 7.1c feitas; falta a 7.1d, o pescoço de bola, que espera o teste impresso) | **P1**: quadro de foto em camadas (a P5, caixa labirinto, está feita) | M3 Prédios |
-| 2 | 3.3 Textura para AMS (3.3a, 3.3b, 3.3c) | P3: luminária; depois os blocos B (frases e placas) e C (letras com argola, taça, porta-copos) | Estúdio básico (fase 4, item 6) |
+| 2 | 3.3 Textura para AMS (3.3a feita; 3.3b, 3.3c) | P3: luminária; depois os blocos B (frases e placas) e C (letras com argola, taça, porta-copos) | Estúdio básico (fase 4, item 6) |
 | 3 | Resto do "Preparar boneco": faixas maciças → destacar detalhe → base para os pés → aviso de partes no ar → botão único | 4.5c: aro, coração e 3MF da árvore | |
 | 4 | Purga e marchetaria (fase 3), depois a fase 5 | Bloco D: clicker (só com os switches na mão) | |
 
 **Varredura do app (23/12/2026):** os defeitos achados estão corrigidos (**Bloco 1.14**, 1.14a a 1.14e). Já dá para usar **mais de uma aba** da Oficina, menos com o mesmo projeto nas duas. As ideias de melhoria do fim do bloco continuam sem aprovação.
 
-**Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois, 3.3a na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
+**Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois, 3.3b na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
-**Sugestão de próximo passo:** a **3.3a** (cor lida direto da imagem), a primeira da 3.3. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
+**Sugestão de próximo passo:** a **3.3b** (menos cliques para transformar em filamentos), que continua a 3.3a, feita em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
 **3. Falta o Yuri mandar ou decidir**
 
@@ -331,7 +331,7 @@ Guardado como estava, pelos passos de conferência. Onde diz "próximo" ou "espe
 
 - **Depois do 2.10: bloco 7.1 "Dividir boneco"**, de volta ao plano a pedido do Yuri (22/12/2026). Prioridade dele desde 20/12/2026 ("quero essa etapa o quanto antes, assim que possível"). **Feito:** 7.1a, achar e mostrar as partes (v0.1.53, 22/12/2026), 7.1b, cortar tudo com pinos (v0.1.54, 23/12/2026), e 7.1c, pinos de boneco (v0.1.62, 23/12/2026). **Falta:** 7.1d, pescoço de bola, depois do teste impresso. Até lá, dá para separar à mão, uma parte por vez, com o ⊘ Separar isto e o conector Pino.
 
-- **Bloco 3.3 (textura para AMS), em andamento** a pedido do Yuri (22/12/2026: "Sola entra"). **Feito:** a face que vai para a mesa aparece esbranquiçada no Pôr de pé (v0.1.47). **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra: Corte → Pôr de pé, ver a face clara embaixo da peça. **Próximas fases sugeridas, depois do bloco 2.10:** 3.3a, 3.3b e 3.3c (detalhes na fase 3) e a **base para peças que não param em pé** (3.6). O modelo de teste é o Patrick do Tripo em GLB (150 MB, 4,9 milhões de triângulos, 7 partes): grande demais para o repositório.
+- **Bloco 3.3 (textura para AMS), em andamento** a pedido do Yuri (22/12/2026: "Sola entra"). **Feito:** a face que vai para a mesa aparece esbranquiçada no Pôr de pé (v0.1.47). **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra: Corte → Pôr de pé, ver a face clara embaixo da peça. **Feito também:** 3.3a, cor lida na imagem original (v0.1.63, 23/12/2026). **Próximas fases sugeridas:** 3.3b e 3.3c (detalhes na fase 3) e a **base para peças que não param em pé** (3.6). O modelo de teste é o Patrick do Tripo em GLB (150 MB, 4,9 milhões de triângulos, 7 partes): grande demais para o repositório.
 
 - **Bloco 3.2 (conta-gotas e trocar cor), feito** a pedido do Yuri (22/12/2026, "Faça o 3.2, opção c é dispensável"): **3.2a** conta-gotas (v0.1.45) e **3.2b** trocar uma cor por outra (v0.1.46). A paleta com os filamentos reais e o aviso acima de 4 cores (3.2c) foram **dispensados**. **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra. Próximo da fase 3: textura para AMS (3.3), só quando ele pedir.
 
@@ -641,7 +641,7 @@ Pronto quando: o OBJ do Patrick abre, fica com 1 milhão de triângulos, sai em 
    6. **Aviso de partes no ar:** pontas que nascem soltas e áreas sem apoio, antes de exportar.
    7. **Botão "Preparar boneco":** junta os itens 1 e 3 a 6 (se entra também o Dividir boneco, combinar no plano deste botão), com prévia antes de aplicar.
 
-   Os itens 3.3a, 3.3b e 3.3c (textura para AMS) esperavam o bloco 2.10, que ficou pronto: já podem ser feitos.
+   Os itens 3.3a, 3.3b e 3.3c (textura para AMS) esperavam o bloco 2.10, que ficou pronto: já podem ser feitos (3.3a feita em 23/12/2026).
 
 #### Bloco 2.10 — Encaixar peças separadas *(plano aprovado pelo Yuri em 22/12/2026)*
 
@@ -766,7 +766,12 @@ Pronto quando: o boneco smile sai em corpo, braços e pernas (e o cartoon boy, t
    - **3.2b (feita, v0.1.46):** trocar uma cor por outra, na pintura e no corpo da peça (modelo todo, só a peça ou só a seleção).
 3. Textura para AMS: modelo GLB/OBJ texturizado vira 3MF pintado (a leitura do modelo colorido e a varinha com tolerância chegam antes, na etapa 1.9 "Cor suave"); mesma projeção leva o desenho da sola para cor no pôr de pé.
    - [x] **Face da mesa no Pôr de pé** (v0.1.47): esbranquiçada, com contorno, vista através da peça (`face` em `analisarApoio`).
-   - [ ] **3.3a Cor lida direto da imagem:** ao transformar em filamentos, voltar à imagem original em vez de usar só a cor dos cantos dos triângulos. Medido no cubo com rosto: olhos com 4,0 % da área na imagem caem para 3,1 % com 5 mil triângulos e 2,1 % com 2 mil. A imagem só é carregada nessa hora; se a peça mudou demais, usa o jeito atual e avisa. Pronto quando: a 5 mil triângulos, olhos e boca ficam a até 10 % da imagem.
+   - [x] **3.3a Cor lida direto da imagem** (v0.1.63, feita em 23/12/2026): ao transformar em filamentos, voltar à imagem original em vez de usar só a cor dos cantos dos triângulos. Medido no cubo com rosto: olhos com 4,0 % da área na imagem caem para 3,1 % com 5 mil triângulos e 2,1 % com 2 mil. A imagem só é carregada nessa hora; se a peça mudou demais, usa o jeito atual e avisa. Pronto quando: a 5 mil triângulos, olhos e boca ficam a até 10 % da imagem.
+     - *Feito:* cada parte guarda de que arquivo veio e onde estava nele (`js/base/lugar-da-imagem.js`, `parte.imagem`); os movimentos continuam na posição do 3MF, que todas as operações já mantêm. Ao transformar em filamentos, o worker relê o arquivo sem dividir (`soImagem` nos leitores de GLB, OBJ e PLY), confere por 600 amostras se a superfície e as cores batem e lê a cor na imagem (`js/oficina/ops/cores-da-imagem.js`). A conta usa uma malha fina temporária; no fim cada triângulo da peça ganha a árvore de pintura do Bambu. A receita leva `imagem: true`; sem o campo (projetos antigos), refaz como antes.
+     - *Medido no cubo com rosto (imagem: olhos 4,03 %, boca 5,14 %):* com 5 mil triângulos, olhos 3,87 % e boca 5,06 % (antes 3,40 e 4,61); com 2 mil, 3,88 e 5,06 (antes 2,54 e 3,37); com 300, 4,03 e 5,14 (antes os dois sumiam).
+     - *Conferido:* girar, esticar, espelhar, desfazer, pôr de pé, cortar, duplicar, juntar, modelo adicionado, .zip com OBJ, 3MF de ida e volta, e refazer desde o arquivo. Tempo numa bola com arquivo de 576 mil triângulos e imagem de 2048 px: de 4 a 10 s no computador de teste (o PC de 4 GB deve levar mais).
+     - *Limites:* peça deformada (alisar forte, refazer por voxels muito diferente) cai no jeito de antes, com aviso. Acima de 1,5 milhão de triângulos a cor vem da malha, que já guarda a imagem. O 3MF não guarda a imagem: reaberto, usa a pintura que tem.
+     - *Falta:* o Yuri conferir no PC de 4 GB e no S23 Ultra, com um modelo do Tripo ou Meshy simplificado. *Próximas fases sugeridas:* (1) 3.3b, menos cliques; (2) 3.3c, desenho da sola em cor; (3) usar a mesma leitura da imagem na varinha por cor.
    - [ ] **3.3b Menos cliques:** botão "Transformar em filamentos" ao abrir modelo com textura, atalho "4 cores (AMS)" e juntar duas cores na prévia.
    - [ ] **3.3c Desenho da sola em cor:** no Pôr de pé, o desenho que o corte apagaria é pintado na face lisa, com o filamento escolhido.
 4. Otimizador de purga.

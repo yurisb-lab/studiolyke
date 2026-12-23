@@ -1,5 +1,12 @@
 # Mudanças
 
+## v0.1.63 — Cor lida na imagem original (23/12/2026)
+
+- **Olhos e boca do tamanho certo:** em "Cores do modelo para filamentos", o app volta à imagem do arquivo original (GLB, OBJ ou PLY com textura). Antes ele usava só a cor guardada na malha, e o desenho pequeno encolhia ou sumia no modelo simplificado.
+- Vale também depois de mover, girar, mudar o tamanho, espelhar, cortar, duplicar ou adicionar outro modelo.
+- Se a peça mudou demais, ou se o arquivo original não estiver mais guardado, o app usa o jeito de antes e avisa.
+- A malha da peça não muda, e os projetos antigos continuam iguais. Para usar a novidade neles, desfaça o passo das cores e aplique de novo.
+
 ## v0.1.62 — Pinos de boneco (23/12/2026)
 
 - **Pino que não gira:** no Dividir boneco, o furo e o pino têm um lado chato. A parte entra numa posição só. No painel de conectores, o interruptor **Lado chato (não gira)** faz o mesmo em qualquer corte.

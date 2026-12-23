@@ -9,6 +9,7 @@
 // (Conferido nos 3MF do Bambu de testes/modelos/: arco com 9 placas, smile com 3.)
 
 import { IMPRESSORA } from '../config.js';
+import { ganharPosicao } from './lugar-da-imagem.js';
 
 export const VAO_PLACAS = 1 / 5; // vão entre placas, em fração da mesa
 export const AFASTAMENTO = 3; // mm entre peças ao procurar lugar livre
@@ -130,6 +131,7 @@ export function levarParaPlaca(malha, mover = (io, d) => deslocarObjeto(malha, i
   sem.forEach((io, k) => {
     const c = caixas[k];
     mover(io, d);
+    ganharPosicao(malha.objetos[io], [(c.min[0] + c.max[0]) / 2, (c.min[1] + c.max[1]) / 2, c.min[2]]);
     malha.objetos[io].matriz = [1, 0, 0, 0, 1, 0, 0, 0, 1, (c.min[0] + c.max[0]) / 2 + d[0], (c.min[1] + c.max[1]) / 2 + d[1], c.min[2] + d[2]];
     feitos.push({ objeto: io, d, eraSemPosicao: true });
   });

@@ -17,21 +17,26 @@
 //      modelo tem ali (a cor dos cantos misturada): a borda segue o desenho da textura
 //      (listras lisas, letras do escudo) em vez de virar uma escadinha de triângulos.
 //      Só entram cores do próprio triângulo ou de um vizinho (pontinho solto não aparece).
+//   0. imagem (3.3a): com o arquivo original à mão, a cor é lida na imagem dele, e não nos
+//      cantos dos triângulos (ops/cores-da-imagem.js): o desenho pequeno não encolhe no
+//      modelo simplificado. A malha da peça não muda.
 // A cor do modelo continua guardada (dá para desfazer e comparar).
 //
 // Receita: { cores (0 = automático, 1…6, para todas as peças), porPeca: { índice: 0…6 },
 //            maximo (1…16), aberturas (pintar a parte de dentro com a cor da borda),
 //            fora: [números das aberturas que não são abertura], manchas (mm²),
-//            fino (detalhe fino na borda das cores; padrão: sim) }
+//            fino (detalhe fino na borda das cores; padrão: sim),
+//            imagem (ler a cor na imagem original; sem o campo, receita antiga: não) }
 
 import { ArrayCrescente } from '../../base/malha.js';
 import { LINEAR, paraSrgb, hexDe, labDe } from '../../base/cor-suave.js';
 import { atualizarResumo } from '../../base/pintura.js';
-import { folha, pintarPorRegiao, ESTADO_MAXIMO } from '../../base/io/pintura-bambu.js';
+import { folha, pintarPorRegiao, pintarDesenho, ESTADO_MAXIMO } from '../../base/io/pintura-bambu.js';
 import { parteEspelhada } from '../../base/pintura.js';
 import { todasAsPartes } from '../../base/projeto.js';
 import { vizinhanca, partePorTriangulo, sinalDasPartes } from '../nucleo/selecao.js';
 import { acharAberturas } from '../nucleo/aberturas.js';
+import { corDaImagem } from './cores-da-imagem.js';
 import { FICHAS } from '../fichas.js';
 import {
   CORES_POR_PECA_MAX, MAXIMO_FILAMENTOS_PADRAO, MAXIMO_FILAMENTOS, MANCHAS_PADRAO, MANCHAS_MAX,
@@ -56,8 +61,8 @@ const CAIXAS = 1 << (BITS * 3);
 export const coresFilamentos = {
   ...FICHAS['cores-filamentos'],
 
-  aplicar(malha, p) {
-    const info = coresParaFilamentos(malha, p);
+  aplicar(malha, p, { imagens = null } = {}) {
+    const info = coresParaFilamentos(malha, p, { imagens });
     return { volta: null, tela: 'refazer', info };
   },
 };
@@ -87,6 +92,7 @@ export function paramsDasCores(p = {}) {
     fora: Array.isArray(p.fora) ? [...new Set(p.fora.map(Number).filter((n) => Number.isInteger(n) && n >= 0))].sort((a, b) => a - b) : [],
     manchas: p.manchas != null && p.manchas !== '' && Number.isFinite(manchas) ? Math.min(MANCHAS_MAX, Math.max(0, manchas)) : MANCHAS_PADRAO,
     fino: p.fino !== false,
+    imagem: p.imagem === true,
   };
 }
 
@@ -95,10 +101,24 @@ export function paramsDasCores(p = {}) {
  * Devolve { cores: [{ filamento, cor, area, fracao }], pecas: [{ nome, cores, filamento }],
  *           aberturas: [{ numero, objeto, nome, area, fora }], manchas, frase, avisos }.
  */
-export function coresParaFilamentos(malha, pEntrada = {}, { aoProgresso = null } = {}) {
+export function coresParaFilamentos(modelo, pEntrada = {}, { aoProgresso = null, imagens = null } = {}) {
   const p = paramsDasCores(pEntrada);
-  if (!malha.corSuave) throw new ErroCores('Este modelo não tem cor própria (textura ou cor por ponto): não há cores para transformar em filamentos.');
+  if (!modelo.corSuave) throw new ErroCores('Este modelo não tem cor própria (textura ou cor por ponto): não há cores para transformar em filamentos.');
   const avisos = [];
+  // 0) a cor lida na imagem original (3.3a): a conta toda é feita numa malha mais fina, com os
+  // triângulos do modelo divididos onde a imagem muda; no fim cada triângulo ganha a árvore
+  let malha = modelo, inicioFina = null, paiDe = null;
+  if (p.imagem) {
+    const r = corDaImagem(modelo, imagens, { aoProgresso: aoProgresso && ((f) => aoProgresso(f * 0.5)) });
+    avisos.push(...r.avisos);
+    if (r.fina) {
+      malha = r.fina;
+      inicioFina = r.inicio;
+      paiDe = new Uint32Array(malha.indices.length / 3);
+      for (let t = 0; t + 1 < inicioFina.length; t++) paiDe.fill(t, inicioFina[t], inicioFina[t + 1]);
+      if (aoProgresso) { const antes = aoProgresso; aoProgresso = (f) => antes(0.5 + f * 0.5); }
+    }
+  }
   const P = malha.posicoes, I = malha.indices, cor = malha.corSuave;
   const nT = I.length / 3;
   const viz = vizinhanca(malha);
@@ -115,7 +135,14 @@ export function coresParaFilamentos(malha, pEntrada = {}, { aoProgresso = null }
   for (let t = 0; t < nT; t++) area[t] = areaT(P, I, t);
 
   // 1) aberturas
-  const ab = p.aberturas ? acharAberturas(malha, { viz, parteDe, sinal }) : { regiao: null, lista: [] };
+  // (sempre na malha do modelo: os números das aberturas são os mesmos do "tampar")
+  const ab = !p.aberturas ? { regiao: null, lista: [] }
+    : paiDe ? { ...acharAberturas(modelo, { viz: vizinhanca(modelo), parteDe: partePorTriangulo(modelo), sinal: sinalDasPartes(modelo) }) } : acharAberturas(malha, { viz, parteDe, sinal });
+  if (paiDe && ab.regiao) {
+    const regiao = new ab.regiao.constructor(nT);
+    for (let t = 0; t < nT; t++) regiao[t] = ab.regiao[paiDe[t]];
+    ab.regiao = regiao;
+  }
   const fora = new Set(p.fora);
   const naAbertura = (t) => ab.regiao && ab.regiao[t] >= 0 && !fora.has(ab.regiao[t]);
   if (aoProgresso) aoProgresso(0.3);
@@ -262,16 +289,16 @@ export function coresParaFilamentos(malha, pEntrada = {}, { aoProgresso = null }
   for (let t = 0; t < nT; t++) if (objDe[t] >= 0 && rot[t] <= 0) rot[t] = principal[objDe[t]];
 
   // 7) filamentos e pintura
-  const antigos = malha.filamentos || [];
+  const antigos = modelo.filamentos || [];
   const novos = [];
   for (let f = 1; f <= K; f++) {
     const c = final.cores[ordem[f - 1]];
     novos.push({ cor: hexDeLab(c.lab), tipo: 'PLA', perfil: '', marca: '', novo: true, definido: true });
   }
   for (let f = K; f < antigos.length; f++) novos.push(antigos[f]);
-  malha.filamentos = novos;
+  modelo.filamentos = novos;
   const pecas = [];
-  malha.objetos.forEach((o, io) => {
+  modelo.objetos.forEach((o, io) => {
     const normais = o.partes.filter((pt) => !pt.subtipo || pt.subtipo === 'normal_part');
     if (!normais.length || !grupoDaCaixa[io]) return;
     const F = principal[io];
@@ -281,32 +308,33 @@ export function coresParaFilamentos(malha, pEntrada = {}, { aoProgresso = null }
     for (let f = 1; f <= K; f++) if (areaPorPeca[io][f] > 0) n++;
     pecas.push({ nome: o.nome || `Peça ${io + 1}`, cores: n, filamento: F });
   });
-  const antiga = malha.pinturaCor;
-  const codigos = new ArrayCrescente(Uint8Array, nT + 16);
-  const inicio = new Uint32Array(nT + 1);
+  const antiga = modelo.pinturaCor, nM = modelo.indices.length / 3;
+  const codigos = new ArrayCrescente(Uint8Array, nM + 16);
+  const inicio = new Uint32Array(nM + 1);
   let perdeuPintura = false;
-  const fino = p.fino ? detalheFino(malha, { rot, rot0, objDe, viz, principal, rotuloDaCaixa: (io, c) => rotuloDaCaixa(io, c) }) : null;
+  const dados = { rot, rot0, objDe, viz, principal, rotuloDaCaixa };
+  const arvoreDe = paiDe ? desenhoFino(modelo, malha, inicioFina, area, dados, p.fino) : p.fino ? detalheFino(malha, dados) : null;
   let finos = 0;
-  for (let t = 0; t < nT; t++) {
+  for (let t = 0; t < nM; t++) {
     inicio[t] = codigos.tamanho;
-    const io = objDe[t];
+    const f = paiDe ? inicioFina[t] : t; // (um pedaço dele, quando a malha da conta é a fina)
+    const io = objDe[f];
     if (io < 0) {
       // modificadores e afins: a pintura que tinham fica
       if (antiga) for (let i = antiga.inicio[t]; i < antiga.inicio[t + 1]; i++) codigos.push1(antiga.codigos[i]);
       continue;
     }
     if (antiga && antiga.inicio[t + 1] > antiga.inicio[t]) perdeuPintura = true;
-    const F = rot[t];
-    const arvore = fino ? fino(t) : null;
+    const arvore = arvoreDe ? arvoreDe(t) : null;
     if (arvore) {
       for (const x of arvore) codigos.push1(x);
-      finos++;
-    } else if (F !== principal[io]) for (const x of folha(F)) codigos.push1(x);
+      if (arvore.length && (arvore[0] & 3) !== 0) finos++;
+    } else if (rot[f] !== principal[io]) for (const x of folha(rot[f])) codigos.push1(x);
   }
-  inicio[nT] = codigos.tamanho;
-  malha.pinturaCor = codigos.tamanho ? { codigos: codigos.final(), inicio, resumo: null } : null;
-  if (malha.pinturaCor) atualizarResumo(malha);
-  if (malha.arquivo3mf) malha.arquivo3mf.ordemPreservada = false;
+  inicio[nM] = codigos.tamanho;
+  modelo.pinturaCor = codigos.tamanho ? { codigos: codigos.final(), inicio, resumo: null } : null;
+  if (modelo.pinturaCor) atualizarResumo(modelo);
+  if (modelo.arquivo3mf) modelo.arquivo3mf.ordemPreservada = false;
   if (aoProgresso) aoProgresso(1);
 
   // resumo
@@ -321,8 +349,9 @@ export function coresParaFilamentos(malha, pEntrada = {}, { aoProgresso = null }
   const frase = `${K} ${K === 1 ? 'filamento' : 'filamentos'} para ${pecas.length} ${pecas.length === 1 ? 'peça' : 'peças'}`
     + (usadas ? `; ${usadas} ${usadas === 1 ? 'abertura pintada' : 'aberturas pintadas'} com a cor da borda` : '')
     + (manchas ? `; ${manchas.toLocaleString('pt-BR')} ${manchas === 1 ? 'manchinha limpa' : 'manchinhas limpas'}` : '')
+    + (paiDe ? '; cores lidas na imagem original' : '')
     + (finos ? `; borda das cores em detalhe fino (${finos.toLocaleString('pt-BR')} triângulos)` : '') + '.';
-  return { cores, pecas, aberturas: listaAberturas, manchas, finos, frase, avisos };
+  return { cores, pecas, aberturas: listaAberturas, manchas, finos, imagem: !!paiDe, frase, avisos };
 }
 
 // ---------------------------------------------------------------------------
@@ -514,20 +543,16 @@ export function hexDeLab([L, a, b]) {
 // detalhe fino na borda entre cores
 
 /**
- * Prepara o detalhe fino. Devolve fino(t): os nibbles da árvore do triângulo t (a borda
- * entre cores seguindo a cor do modelo dentro dele) ou null (fica de uma cor só).
- * Só ganha árvore o triângulo que não foi limpo (manchinha) nem é abertura e que tem
- * vizinho de outra cor; dentro dele só valem a cor dele e as dos vizinhos.
+ * A cor (filamento; 0 = o da peça) dentro de um triângulo, seguindo a cor do modelo nele.
+ * preparar(t) devolve se o triângulo pode ter mais de uma cor: só o que não foi limpo
+ * (manchinha) nem é abertura e que tem vizinho de outra cor; dentro dele só valem a cor dele e
+ * as dos vizinhos. corDe(u, v, w) = a cor no ponto de pesos (u, v, w) dos cantos 0, 1, 2.
  */
-function detalheFino(malha, { rot, rot0, objDe, viz, principal, rotuloDaCaixa }) {
-  const P = malha.posicoes, I = malha.indices, cor = malha.corSuave;
-  const partes = todasAsPartes(malha);
-  const espelhada = partes.map(({ objeto, parte }) => parteEspelhada(objeto, parte));
-  const parteDe = partePorTriangulo(malha);
+function corDentro(malha, { rot, rot0, objDe, viz, principal, rotuloDaCaixa }) {
+  const cor = malha.corSuave;
   const lin = new Float32Array(9);
   const permitidas = [0, 0, 0, 0];
   let nPerm = 0, F = 0, io = -1, base = 0;
-  // cor (filamento; 0 = o da peça) no ponto de pesos (u, v, w) dos cantos 0, 1, 2
   const corDe = (u, v, w) => {
     const r = paraSrgb(u * lin[0] + v * lin[3] + w * lin[6]);
     const g = paraSrgb(u * lin[1] + v * lin[4] + w * lin[7]);
@@ -538,11 +563,10 @@ function detalheFino(malha, { rot, rot0, objDe, viz, principal, rotuloDaCaixa })
     if (!ok) f = F;
     return f === base ? 0 : f;
   };
-  const A = [1, 0, 0], B = [0, 1, 0], C = [0, 0, 1];
-  return (t) => {
+  const preparar = (t) => {
     io = objDe[t];
     F = rot[t];
-    if (io < 0 || F <= 0 || rot0[t] !== F) return null;
+    if (io < 0 || F <= 0 || rot0[t] !== F) return false;
     nPerm = 0;
     permitidas[nPerm++] = F;
     for (let q = 0; q < 3; q++) {
@@ -552,10 +576,32 @@ function detalheFino(malha, { rot, rot0, objDe, viz, principal, rotuloDaCaixa })
       for (let i = 0; i < nPerm; i++) if (permitidas[i] === rot[u]) tem = true;
       if (!tem) permitidas[nPerm++] = rot[u];
     }
-    if (nPerm < 2) return null;
+    if (nPerm < 2) return false;
     base = principal[io];
-    const o = t * 9;
-    for (let k = 0; k < 9; k++) lin[k] = LINEAR[cor[o + k]];
+    for (let k = 0; k < 9; k++) lin[k] = LINEAR[cor[t * 9 + k]];
+    return true;
+  };
+  return { preparar, corDe };
+}
+
+/** A parte de cada triângulo está espelhada? (Ela guarda os cantos na ordem invertida.) */
+function espelhadas(malha) {
+  const e = todasAsPartes(malha).map(({ objeto, parte }) => parteEspelhada(objeto, parte));
+  const parteDe = partePorTriangulo(malha);
+  return (t) => e[parteDe[t]];
+}
+
+/**
+ * Prepara o detalhe fino. Devolve fino(t): os nibbles da árvore do triângulo t (a borda
+ * entre cores seguindo a cor do modelo dentro dele) ou null (fica de uma cor só).
+ */
+function detalheFino(malha, dados) {
+  const P = malha.posicoes, I = malha.indices;
+  const espelhada = espelhadas(malha);
+  const { preparar, corDe } = corDentro(malha, dados);
+  const A = [1, 0, 0], B = [0, 1, 0], C = [0, 0, 1];
+  return (t) => {
+    if (!preparar(t)) return null;
     // quantas divisões: até o pedaço ter PASSO_FINO mm
     let maior = 0;
     for (let k = 0; k < 3; k++) {
@@ -565,10 +611,109 @@ function detalheFino(malha, { rot, rot0, objDe, viz, principal, rotuloDaCaixa })
     if (!(maior > PASSO_FINO)) return null;
     const prof = Math.min(PROFUNDIDADE_FINA, Math.ceil(Math.log2(maior / PASSO_FINO)));
     // a parte espelhada guarda os cantos na ordem invertida: a árvore vai na ordem do arquivo
-    const nib = espelhada[parteDe[t]] ? pintarPorRegiao(A, C, B, corDe, prof) : pintarPorRegiao(A, B, C, corDe, prof);
+    const nib = espelhada(t) ? pintarPorRegiao(A, C, B, corDe, prof) : pintarPorRegiao(A, B, C, corDe, prof);
     // só vale a árvore se ela dividiu (uma cor só: fica como o triângulo inteiro)
     return nib.length && (nib[0] & 3) !== 0 ? nib : null;
   };
+}
+
+/**
+ * O desenho da imagem (3.3a) em cada triângulo do modelo: junta os pedaços da malha fina na
+ * árvore da pintura. fino = false: o triângulo fica inteiro com a cor que mais cobre ele.
+ * Devolve arvore(t): os nibbles (vazio = a cor da peça).
+ */
+function desenhoFino(modelo, fina, inicio, area, dados, fino) {
+  const { rot, objDe, principal } = dados;
+  const P = fina.posicoes, I = fina.indices, M = modelo.indices;
+  const espelhada = espelhadas(modelo);
+  const { preparar, corDe } = corDentro(fina, dados);
+  const nib = (f) => (f === 0 ? [] : folha(f));
+  const X = [0, 0, 0], Y = [0, 0, 0], O = [0, 0, 0];
+  let xy = new Float64Array(0), misto = new Uint8Array(0), f0 = 0;
+  // o triângulo do modelo no plano dele, em mm: canto 0 na origem, lado 0-1 no eixo x
+  const plano = (v) => {
+    const x = P[v * 3] - O[0], y = P[v * 3 + 1] - O[1], z = P[v * 3 + 2] - O[2];
+    return [x * X[0] + y * X[1] + z * X[2], x * Y[0] + y * Y[1] + z * Y[2], 0];
+  };
+  const pesos = (q, p) => {
+    const ax = xy[q], ay = xy[q + 1], bx = xy[q + 2] - ax, by = xy[q + 3] - ay, cx = xy[q + 4] - ax, cy = xy[q + 5] - ay;
+    const d = bx * cy - by * cx, x = p[0] - ax, y = p[1] - ay;
+    const v = d ? (x * cy - y * cx) / d : 0, w = d ? (bx * y - by * x) / d : 0;
+    return [1 - v - w, v, w];
+  };
+  const corDoPedaco = (i) => { const f = rot[f0 + i]; return f === principal[objDe[f0 + i]] ? 0 : f; };
+  const desenho = {
+    testar(a, b, c, lista) {
+      const tri = [a[0], a[1], b[0], b[1], c[0], c[1]];
+      const tocam = lista.filter((i) => encostam(tri, xy, i * 6));
+      if (!tocam.length) return { cor: this.corEm([(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3], lista) };
+      const cor = corDoPedaco(tocam[0]);
+      return tocam.every((i) => !misto[i] && corDoPedaco(i) === cor) ? { cor } : tocam;
+    },
+    corEm(p, lista) {
+      let m = lista[0], nota = -Infinity, w = null;
+      for (const i of lista) {
+        const q = pesos(i * 6, p), n = Math.min(q[0], q[1], q[2]);
+        if (n > nota) { nota = n; m = i; w = q; }
+      }
+      if (!misto[m] || !preparar(f0 + m)) return corDoPedaco(m);
+      const s = w.map((x) => Math.max(0, x)), soma = s[0] + s[1] + s[2];
+      return corDe(s[0] / soma, s[1] / soma, s[2] / soma);
+    },
+  };
+  return (t) => {
+    f0 = inicio[t];
+    const n = inicio[t + 1] - f0;
+    if (misto.length < n) { misto = new Uint8Array(n * 2); xy = new Float64Array(n * 12); }
+    let igual = true;
+    for (let i = 0; i < n; i++) {
+      misto[i] = fino && preparar(f0 + i) ? 1 : 0;
+      if (misto[i] || corDoPedaco(i) !== corDoPedaco(0)) igual = false;
+    }
+    if (igual) return nib(corDoPedaco(0));
+    if (!fino) {
+      const soma = new Float64Array(ESTADO_MAXIMO + 1);
+      for (let i = 0; i < n; i++) soma[corDoPedaco(i)] += area[f0 + i];
+      let m = 0;
+      for (let f = 1; f < soma.length; f++) if (soma[f] > soma[m]) m = f;
+      return nib(m);
+    }
+    const a = M[t * 3], b = M[t * 3 + 1], c = M[t * 3 + 2];
+    for (let e = 0; e < 3; e++) { O[e] = P[a * 3 + e]; X[e] = P[b * 3 + e] - O[e]; Y[e] = P[c * 3 + e] - O[e]; }
+    const lx = Math.hypot(X[0], X[1], X[2]) || 1;
+    for (let e = 0; e < 3; e++) X[e] /= lx;
+    const k = X[0] * Y[0] + X[1] * Y[1] + X[2] * Y[2];
+    for (let e = 0; e < 3; e++) Y[e] -= k * X[e];
+    const ly = Math.hypot(Y[0], Y[1], Y[2]);
+    if (!(ly > 1e-9)) return nib(corDoPedaco(0));
+    for (let e = 0; e < 3; e++) Y[e] /= ly;
+    const lista = [];
+    for (let i = 0; i < n; i++) {
+      lista.push(i);
+      for (let q = 0; q < 3; q++) { const p = plano(I[(f0 + i) * 3 + q]); xy[i * 6 + q * 2] = p[0]; xy[i * 6 + q * 2 + 1] = p[1]; }
+    }
+    const A = plano(a), B = plano(b), C = plano(c);
+    // a parte espelhada guarda os cantos na ordem invertida: a árvore vai na ordem do arquivo
+    return espelhada(t) ? pintarDesenho(A, C, B, desenho, lista, PASSO_FINO) : pintarDesenho(A, B, C, desenho, lista, PASSO_FINO);
+  };
+}
+
+/** Dois triângulos do plano (t: 6 números; xy a partir de q) se cobrem (não só encostam)? */
+function encostam(t, xy, q) {
+  for (let vez = 0; vez < 2; vez++) {
+    const L = vez ? xy : t, l = vez ? q : 0, S = vez ? t : xy, s = vez ? 0 : q;
+    for (let k = 0; k < 3; k++) {
+      const i = l + k * 2, j = l + ((k + 1) % 3) * 2, o = l + ((k + 2) % 3) * 2;
+      const nx = L[j + 1] - L[i + 1], ny = L[i] - L[j];
+      const dentro = (L[o] - L[i]) * nx + (L[o + 1] - L[i + 1]) * ny;
+      if (!dentro) continue;
+      const lado = dentro > 0 ? 1 : -1, folga = Math.abs(dentro) * 1e-4;
+      let fora = true;
+      for (let m = 0; m < 3 && fora; m++) if (((S[s + m * 2] - L[i]) * nx + (S[s + m * 2 + 1] - L[i + 1]) * ny) * lado > folga) fora = false;
+      if (fora) return false;
+    }
+  }
+  return true;
 }
 
 // ---------------------------------------------------------------------------

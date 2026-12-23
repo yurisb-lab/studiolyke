@@ -26,6 +26,8 @@ const MM_POR_METRO = 1000;
  *   obterDraco() -> Promise<módulo Draco>     obterMeshopt() -> Promise<MeshoptDecoder>
  *   orcamentoTextura: triângulos máximos depois de dividir pela textura
  *   aoProgresso(f)
+ *   soImagem: não divide nem lê a cor; devolve o que cores-da-imagem.js usa (3.3a):
+ *             { posicoes, indices, cores, tex, uv, texturas }, ou null (sem imagem)
  * }
  */
 export async function lerGltf(entrada, opcoes = {}) {
@@ -274,8 +276,10 @@ export async function lerGltf(entrada, opcoes = {}) {
   let idx = indices.final();
   let corSuave = null;
   let objs = objetos;
+  if (opcoes.soImagem && !temCor) return null;
   if (temCor) {
     const coresBase = cores.final();
+    if (opcoes.soImagem) return tex ? { posicoes, indices: idx, cores: coresBase, tex: tex.final(), uv: uv.final(), texturas } : null;
     if (tex) {
       const r = aplicarTextura({ posicoes, indices: idx, objetos, cores: coresBase, tex: tex.final(), uv: uv.final(), texturas }, {
         orcamento: Math.max(idx.length / 3, opcoes.orcamentoTextura || 2_000_000),
@@ -288,6 +292,7 @@ export async function lerGltf(entrada, opcoes = {}) {
   progresso(1);
   const malha = criarMalha({ posicoes, indices: idx, objetos: objs, avisos });
   malha.corSuave = corSuave;
+  if (tex) malha.temImagem = true;
   return malha;
 }
 

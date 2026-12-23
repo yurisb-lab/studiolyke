@@ -1169,10 +1169,11 @@ function montarMalha(trab, resultados, posicao) {
     emitirPeca(r, peca, para, mapaVert);
     const nT = T.tamanho / 3 - primeiro;
     // posição na placa: a do objeto de origem seguida do giro (a parte guarda as mesmas coordenadas locais)
-    let matriz = objeto.matriz || null;
-    if (matriz && R) {
+    let matriz = objeto.matriz || null, imagem = parte.imagem;
+    if (R) {
       const G = [R[0][0], R[1][0], R[2][0], R[0][1], R[1][1], R[2][1], R[0][2], R[1][2], R[2][2], desloc[0], desloc[1], desloc[2]];
-      matriz = multiplicar(matriz, G);
+      if (matriz) matriz = multiplicar(matriz, G);
+      else if (imagem) imagem = { ...imagem, giro: imagem.giro ? multiplicar(imagem.giro, G) : G };
     }
     // os pinos soltos (1.11c5) contam à parte: "… · pino 1"
     const chaveConta = peca.pino ? `pino|${indiceDe.get(objeto)}` : objeto;
@@ -1197,6 +1198,7 @@ function montarMalha(trab, resultados, posicao) {
         primeiroVertice: 0,
         numVertices: 0,
         matriz: parte.matriz,
+        ...(imagem ? { imagem } : {}),
         extrusora: para,
         config: (parte.config || []).map((x) => [...x]),
       }],

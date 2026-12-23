@@ -8,6 +8,8 @@
 // Receita: { objeto, normal (para baixo, unitária), corte (mm), nome }
 // Operação pesada: roda no worker; o histórico guarda só a receita.
 
+import { IDENTIDADE } from '../../base/projeto.js';
+import { andarSemPosicao } from '../../base/lugar-da-imagem.js';
 import { normalizar } from '../nucleo/corte.js';
 import { cortarComPlanos, comporMatriz } from './cortar.js';
 import { ErroRecorte, rotacaoParaBaixo } from './recortar.js';
@@ -76,6 +78,7 @@ export function porDePeMalha(malha, { objeto, normal, corte = 0 }) {
   const t = [(antes[0] + antes[3]) / 2 - (depois[0] + depois[3]) / 2, (antes[1] + antes[4]) / 2 - (depois[1] + depois[4]) / 2, -depois[2]];
   for (const v of verts) { p[v * 3] += t[0]; p[v * 3 + 1] += t[1]; p[v * 3 + 2] += t[2]; }
   if (o.matriz) o.matriz = comporMatriz(o.matriz, R, t);
+  else andarSemPosicao(o, comporMatriz(IDENTIDADE, R, t));
   if (malha.arquivo3mf) malha.arquivo3mf.ordemPreservada = false;
   const inclinacao = (Math.acos(Math.min(1, -nd[2])) * 180) / Math.PI;
   return { pecas: [{ nome: o.nome, filamento: o.extrusora, triangulos: o.numTriangulos }], corte: corteMm, inclinacao, avisos: [] };

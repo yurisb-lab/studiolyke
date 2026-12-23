@@ -132,13 +132,16 @@ export async function lerPly(entrada, opcoes = {}) {
   }
   // PLY (como o OBJ): v = 0 embaixo
   for (let i = 1; i < uv.length; i += 2) uv[i] = 1 - uv[i];
-  const r = aplicarTextura({ posicoes, indices: idx, objetos: malha.objetos, cores: base, tex: new Uint16Array(nTri).fill(1), uv, texturas: [textura] }, {
+  const comImagem = { posicoes, indices: idx, cores: base, tex: new Uint16Array(nTri).fill(1), uv, texturas: [textura] };
+  if (opcoes.soImagem) return comImagem;
+  const r = aplicarTextura({ ...comImagem, objetos: malha.objetos }, {
     orcamento: Math.max(nTri, opcoes.orcamentoTextura || 2_000_000),
     aoProgresso: (f) => prog(0.6 + 0.4 * f),
   });
   malha = criarMalha({ posicoes: r.posicoes, indices: r.indices, objetos: r.objetos.map((o) => ({ nome: o.nome, primeiroTriangulo: o.primeiroTriangulo, numTriangulos: o.numTriangulos })), avisos });
   if (r.noLimite) avisos.push(`A textura tem mais detalhe do que cabe neste aparelho: a superfície foi dividida até ${(r.indices.length / 3).toLocaleString('pt-BR')} triângulos e os traços mais finos podem ficar borrados.`);
   malha.corSuave = r.corSuave;
+  malha.temImagem = true;
   prog(1);
   return malha;
 }

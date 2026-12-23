@@ -67,7 +67,8 @@
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
 import { LevarCores } from '../../base/cor-suave.js';
-import { todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
+import { todasAsPartes, filamentoDaParte, IDENTIDADE } from '../../base/projeto.js';
+import { andarSemPosicao } from '../../base/lugar-da-imagem.js';
 import { corSimples, atualizarResumo } from '../../base/pintura.js';
 import { analisar, folha } from '../../base/io/pintura-bambu.js';
 import { criarContexto, vizinhanca } from '../nucleo/selecao.js';
@@ -365,7 +366,9 @@ function escalarObjetos(m, objetos, f, c) {
       feito[v] = 1;
       for (let e = 0; e < 3; e++) p[v * 3 + e] = c[e] + f * (p[v * 3 + e] - c[e]);
     }
-    if (o.matriz) o.matriz = multiplicar(o.matriz, [f, 0, 0, 0, f, 0, 0, 0, f, c[0] * (1 - f), c[1] * (1 - f), c[2] * (1 - f)]);
+    const T = [f, 0, 0, 0, f, 0, 0, 0, f, c[0] * (1 - f), c[1] * (1 - f), c[2] * (1 - f)];
+    if (o.matriz) o.matriz = multiplicar(o.matriz, T);
+    else andarSemPosicao(o, T);
   }
 }
 
@@ -1310,6 +1313,7 @@ export function moverObjeto(m, o, R, t) {
     p[v * 3] = x + t[0]; p[v * 3 + 1] = y + t[1]; p[v * 3 + 2] = z + t[2];
   }
   if (o.matriz) o.matriz = comporMatriz(o.matriz, R, t);
+  else andarSemPosicao(o, comporMatriz(IDENTIDADE, R, t));
 }
 
 /** Posição na placa depois de girar (R) e deslocar (t): vetor linha (3MF), primeiro a do objeto. */

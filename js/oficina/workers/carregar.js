@@ -5,6 +5,7 @@
 import { CDN } from '../../config.js';
 import { comCoresSuaves } from '../../base/cor-suave.js';
 import { garantirEstrutura, numerarPecas } from '../../base/projeto.js';
+import { marcarImagem } from '../../base/lugar-da-imagem.js';
 import { caixaDaMalha, caixasDosObjetos, transferiveis } from '../../base/malha.js';
 import { simplificarMalha } from '../../base/simplificar.js';
 import { prepararTela, atualizarResumo } from '../../base/pintura.js';
@@ -139,7 +140,7 @@ async function carregarBibliotecasDasOperacoes(receitas = []) {
 const avisar = (id, fase, fracao) => postMessage({ id, tipo: 'progresso', fase, fracao });
 
 /** Lê um modelo (STL, OBJ, 3MF, GLB, glTF, PLY ou .zip com eles) e devolve a malha compacta. */
-async function lerModelo(id, arquivo, ext, { limiteTextura = 2_000_000, ladoTextura = 4096 } = {}) {
+async function lerModelo(id, arquivo, ext, { limiteTextura = 2_000_000, ladoTextura = 4096, soImagem = false } = {}) {
   let malha = null;
   {
     let arquivos = null;
@@ -153,7 +154,9 @@ async function lerModelo(id, arquivo, ext, { limiteTextura = 2_000_000, ladoText
       obterDraco,
       obterMeshopt: obterMeshoptDecodificador,
       orcamentoTextura: limiteTextura,
+      soImagem,
     };
+    if (soImagem && !['obj', 'glb', 'gltf', 'ply'].includes(ext)) return null;
     if (ext === '3mf') {
       const { ler3mf } = await import('../../base/io/3mf.js');
       malha = await ler3mf(arquivo, await obterJSZip(), (f) => avisar(id, 'Lendo o 3MF…', f));
@@ -187,10 +190,63 @@ async function lerAnexos(id, receitas, anexos, opcoes) {
     const t = r.params.textura;
     const m = await lerModelo(id, blob, ext, t ? { limiteTextura: t.limite, ladoTextura: t.lado } : opcoes);
     garantirEstrutura(m);
+    marcar(m, r.params.chave, t ? t.lado : opcoes.ladoTextura, nome);
     if (m.pinturaCor) atualizarResumo(m);
     lidos[r.params.chave] = m;
   }
   return lidos;
+}
+
+/** O modelo lido tem imagem? Cada parte guarda de que arquivo veio (3.3a). */
+function marcar(malha, fonte, lado, arquivo) {
+  if (malha.temImagem) marcarImagem(malha, fonte, lado, arquivo);
+  delete malha.temImagem;
+}
+
+/**
+ * As imagens originais que a receita usa (3.3a), só na hora de transformar em filamentos:
+ * { fonte: { posicoes, indices, cores, tex, uv, texturas } }. arquivo = o modelo aberto; os
+ * adicionados vêm dos anexos ou do navegador. O que não der para ler fica de fora (a
+ * operação avisa e usa a cor da malha).
+ */
+async function lerImagens(id, malha, receita, arquivo, anexos) {
+  if (!receita || receita.tipo !== 'cores-filamentos' || !receita.params || receita.params.imagem !== true) return null;
+  const imagens = {};
+  for (const o of malha.objetos) {
+    for (const { imagem } of o.partes) {
+      if (!imagem || imagem.fonte in imagens) continue;
+      imagens[imagem.fonte] = null;
+      try {
+        const blob = imagem.fonte === 'modelo' ? arquivo : (anexos && anexos[imagem.fonte]) || await armazenamento.ler('arquivos', imagem.fonte, null);
+        if (!blob) continue;
+        avisar(id, 'Lendo a imagem original…', 0);
+        const ext = (/\.([a-z0-9]+)$/i.exec(blob.name || imagem.arquivo || '') || [])[1]?.toLowerCase();
+        imagens[imagem.fonte] = await lerModelo(id, blob, ext, { ladoTextura: imagem.lado, soImagem: true });
+      } catch (erro) {
+        console.warn('Não consegui ler a imagem original:', erro);
+      }
+    }
+  }
+  return imagens;
+}
+
+/** aplicarReceitas, parando antes de cada passo que lê a imagem original para carregar ela. */
+async function refazerReceitas(id, malha, receitas, arquivo, opcoes) {
+  const total = { falhas: [], voltas: [], paineis: [] };
+  for (let i = 0; i < receitas.length;) {
+    const imagens = await lerImagens(id, malha, receitas[i], arquivo, opcoes.blobs);
+    let fim = i + 1;
+    while (fim < receitas.length && receitas[fim].tipo !== 'cores-filamentos') fim++;
+    const r = aplicarReceitas(malha, receitas.slice(i, fim), {
+      guardarVolta: opcoes.guardarVolta, anexos: opcoes.anexos, imagens,
+      aoProgresso: (f) => avisar(id, 'Refazendo os passos…', (i + f * (fim - i)) / receitas.length),
+    });
+    for (const x of r.falhas) total.falhas.push({ ...x, indice: x.indice + i });
+    total.voltas.push(...r.voltas);
+    total.paineis.push(...r.paineis);
+    i = fim;
+  }
+  return total;
 }
 
 /**
@@ -234,6 +290,7 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
     malha = await lerModelo(id, arquivo, ext, { limiteTextura, ladoTextura });
     if (malha.indices.length === 0) throw new Error('O arquivo não tem nenhum triângulo.');
     garantirEstrutura(malha);
+    marcar(malha, 'modelo', ladoTextura, nome);
     trianguloOriginal = malha.indices.length / 3;
     if (simplificarPara && trianguloOriginal > simplificarPara) {
       avisar(id, 'Simplificando o modelo…', 0);
@@ -250,11 +307,7 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
   if (receitas && receitas.length) {
     await carregarBibliotecasDasOperacoes(receitas);
     const lidos = await lerAnexos(id, receitas, anexos, { limiteTextura, ladoTextura });
-    resultado = aplicarReceitas(malha, receitas, {
-      guardarVolta,
-      anexos: lidos,
-      aoProgresso: (f) => avisar(id, 'Refazendo os passos…', f),
-    });
+    resultado = await refazerReceitas(id, malha, receitas, arquivo, { guardarVolta, anexos: lidos, blobs: anexos });
   }
   const tela = await gerarTela(id, malha, limiteTela);
   malha.nome = nome;
@@ -363,7 +416,7 @@ async function previaConserto(id, { malha, itens, espessura, lado, fora, limiteT
  * Prévia de uma operação do conserto forte (fundir, alisar): faz numa cópia rasa e
  * devolve só o que a tela precisa, como a prévia do conserto. A malha volta igual.
  */
-async function previaOperacao(id, { malha, receita, limiteTela }) {
+async function previaOperacao(id, { malha, receita, limiteTela, arquivo = null }) {
   await carregarBibliotecasDasOperacoes([receita]);
   const { fundirMalha } = receita.tipo === 'fundir' ? await import('../ops/fundir.js') : {};
   const { alisarMalha } = receita.tipo === 'alisar' ? await import('../ops/alisar.js') : {};
@@ -374,11 +427,12 @@ async function previaOperacao(id, { malha, receita, limiteTela }) {
   const copia = copiaParaPrevia(malha);
   let r;
   try {
+    const imagens = await lerImagens(id, copia, receita, arquivo);
     const progresso = (f) => avisar(id, receita.texto || 'Preparando a prévia…', 0.05 + f * 0.75);
     if (receita.tipo === 'fundir') r = fundirMalha(copia, receita.params, { marcarMudancas: true, aoProgresso: progresso });
     else if (receita.tipo === 'alisar') r = alisarMalha(copia, receita.params, { marcarMudancas: true, aoProgresso: progresso });
     else if (receita.tipo === 'simplificar') r = simplificarModelo(copia, receita.params, { aoProgresso: progresso });
-    else if (receita.tipo === 'cores-filamentos') r = coresParaFilamentos(copia, receita.params, { aoProgresso: progresso });
+    else if (receita.tipo === 'cores-filamentos') r = coresParaFilamentos(copia, receita.params, { aoProgresso: progresso, imagens });
     else if (receita.tipo === 'tampar-aberturas') r = tamparAsAberturas(copia, receita.params, { aoProgresso: progresso });
     else throw new Error(`Sem prévia para "${receita.tipo}".`);
   } catch (erro) {
@@ -606,14 +660,15 @@ async function exportar(id, { malha, miniatura, conferir = 0 }) {
  * recorte), refaz a tela e devolve tudo. Se a operação falhar, a malha volta
  * como estava (as operações só mexem nela no fim), com o erro.
  */
-async function operar(id, { malha, receita, limiteTela, anexos = null, conferir = 0 }) {
+async function operar(id, { malha, receita, limiteTela, anexos = null, conferir = 0, arquivo = null }) {
   avisar(id, 'Preparando…', 0);
   await carregarBibliotecasDasOperacoes([receita]);
   let r;
   try {
     const lidos = await lerAnexos(id, [receita], anexos, {});
+    const imagens = await lerImagens(id, malha, receita, arquivo, anexos);
     avisar(id, receita.texto || 'Processando…', 0.1);
-    r = operacaoPronta(receita.tipo).aplicar(malha, receita.params, { guardarVolta: true, anexos: lidos, aoProgresso: (f) => avisar(id, receita.texto || 'Processando…', 0.1 + 0.8 * f) });
+    r = operacaoPronta(receita.tipo).aplicar(malha, receita.params, { guardarVolta: true, anexos: lidos, imagens, aoProgresso: (f) => avisar(id, receita.texto || 'Processando…', 0.1 + 0.8 * f) });
   } catch (erro) {
     postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));
     return;

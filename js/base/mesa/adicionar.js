@@ -13,6 +13,7 @@
 // continuam com o número que tinham no arquivo.
 
 import { IMPRESSORA } from '../../config.js';
+import { ganharPosicao } from '../lugar-da-imagem.js';
 import { levarParaPlaca, caixaDoObjeto, origemPlaca, acharLugar, deslocarObjeto } from '../placas.js';
 import { atualizarResumo } from '../pintura.js';
 import { garantirEstrutura } from '../projeto.js';
@@ -128,7 +129,9 @@ function colocarGrupo(malha, novos) {
     if (!o.matriz) {
       // a origem da peça no 3MF fica no centro de baixo dela (como levarParaPlaca)
       const c = caixas[k];
-      o.matriz = [1, 0, 0, 0, 1, 0, 0, 0, 1, (c.min[0] + c.max[0]) / 2, (c.min[1] + c.max[1]) / 2, c.min[2]];
+      const c0 = [(c.min[0] + c.max[0]) / 2, (c.min[1] + c.max[1]) / 2, c.min[2]];
+      ganharPosicao(o, c0);
+      o.matriz = [1, 0, 0, 0, 1, 0, 0, 0, 1, ...c0];
     }
     deslocarObjeto(malha, io, d);
   });
