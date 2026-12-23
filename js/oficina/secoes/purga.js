@@ -1,5 +1,5 @@
 // Seção: purga (3.4a). Mede no worker quanto filamento as trocas de cor jogam fora e mostra
-// no painel; a faixa de altura mais cara aparece na peça entre dois planos. Não muda o modelo.
+// no painel (e, na 3.4b, como gastar menos); a faixa de altura mais cara aparece na peça entre dois planos. Não muda o modelo.
 
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
 import { corDoFilamento, rotuloFilamento } from '../../base/projeto.js';
@@ -7,7 +7,13 @@ import * as corte from '../nucleo/corte.js';
 import { htmlPurga, placaDaVez, gramas } from '../ui/painel-purga.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
 import { analisarNoWorker, sairDoCorte } from './corte.js';
-import { ultimoPassoDoModelo } from './faixas.js';
+import { abrirFaixas, verMacicas, mudarOpcaoFaixas, ultimoPassoDoModelo } from './faixas.js';
+import { abrirDetalhes } from './detalhes.js';
+import { girarEscolha } from './girar-tamanho.js';
+import { ligarModoPecas, escolherPecas } from './pecas.js';
+import { aplicarOperacao } from './historico.js';
+import { aplicarPlacas } from './exportar.js';
+import { usarFerramenta, mostrarFerramenta } from './abas.js';
 
 /** A medida na tela ainda vale? Se o modelo mudou, ela sai. */
 function conferirValidade() {
@@ -15,7 +21,7 @@ function conferirValidade() {
   if (!s.analise || estado.ocupado) return;
   if (m && m.indices.length / 3 === s.nTri && ultimoPassoDoModelo() === s.ultimo) return;
   esconderFaixa();
-  Object.assign(s, { analise: null, placa: null, ultimo: null });
+  Object.assign(s, { analise: null, dicas: null, placa: null, ultimo: null });
 }
 
 export function renderizarPainelPurga() {
@@ -32,7 +38,7 @@ export async function medirPurga() {
   esconderFaixa();
   const r = await analisarNoWorker({ tipo: 'purga' }, 'Contando as trocas de cor…', 'Não consegui medir a purga');
   if (!r) return null;
-  Object.assign(estado.purga, { analise: r, placa: null, nTri: estado.malha.indices.length / 3, ultimo: ultimoPassoDoModelo() });
+  Object.assign(estado.purga, { analise: r, dicas: null, placa: null, nTri: estado.malha.indices.length / 3, ultimo: ultimoPassoDoModelo() });
   renderizarPainelPurga();
   return r;
 }
@@ -61,12 +67,59 @@ export function escolherPlacaDaPurga(placa) {
   if (estado.purga.faixa) mostrarFaixaCara(true); else renderizarPainelPurga();
 }
 
+/** "Como gastar menos" (3.4b): simula as opções da placa mostrada, no worker. */
+export async function procurarEconomia() {
+  const s = estado.purga;
+  if (!s.analise || estado.ocupado) return null;
+  const { placa } = placaDaVez(s);
+  const r = await analisarNoWorker({ tipo: 'economia', placa }, 'Procurando como gastar menos…', 'Não consegui procurar');
+  if (!r) return null;
+  s.dicas = r;
+  renderizarPainelPurga();
+  return r;
+}
+
+/** Usa uma opção da lista: faz na hora (girar, juntar, placas) ou leva à ferramenta. */
+export async function usarEconomia(i) {
+  const s = estado.purga, o = s.dicas && s.dicas.opcoes[i];
+  if (!o || estado.ocupado) return false;
+  const antes = s.analise.gramas, { objetos } = placaDaVez(s);
+  esconderFaixa();
+  if (o.tipo === 'detalhes') { await abrirDetalhes(); return true; }
+  if (o.tipo === 'faixas') {
+    if (!(await abrirFaixas(o.objeto))) return false;
+    mudarOpcaoFaixas({ retas: true });
+    verMacicas(true);
+    return true;
+  }
+  if (o.tipo === 'copias') { usarFerramenta('duplicar'); escolherPecas(objetos); return true; }
+  let ok = false;
+  if (o.tipo === 'girar') {
+    ligarModoPecas(true);
+    escolherPecas([o.objeto]);
+    ok = girarEscolha(o.eixo, o.graus);
+    ligarModoPecas(false);
+  } else if (o.tipo === 'placas') ok = aplicarPlacas({ acao: 'repartir', placa: s.dicas.placa, grupos: o.grupos });
+  else {
+    try { ok = !!aplicarOperacao('pintura-trocar', { de: o.de, para: o.para, parteIndice: null, base: true }).mudaram; } catch (erro) { avisar(erro.message, 'erro', 6000); }
+  }
+  if (!ok) return false;
+  mostrarFerramenta('purga');
+  const r = await medirPurga(); // mede de novo, para ver o resultado
+  if (r) avisar(`Pronto: a purga foi de ≈ ${gramas(antes)} para ≈ ${gramas(r.gramas)}. O Desfazer volta.`, 'ok', 6000);
+  return true;
+}
+
 export function ligarPurga() {
   const el = $('conteudo-purga');
   el.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-purga-medir], [data-purga-faixa]');
+    const b = e.target.closest('[data-purga-medir], [data-purga-faixa], [data-purga-dicas], [data-purga-usar]');
     if (!b || b.disabled) return;
-    if (b.dataset.purgaMedir !== undefined) medirPurga(); else mostrarFaixaCara();
+    const d = b.dataset;
+    if (d.purgaMedir !== undefined) medirPurga();
+    else if (d.purgaDicas !== undefined) procurarEconomia();
+    else if (d.purgaUsar !== undefined) usarEconomia(Number(d.purgaUsar));
+    else mostrarFaixaCara();
   });
   el.addEventListener('change', (e) => { if (e.target.id === 'purga-placa') escolherPlacaDaPurga(Number(e.target.value)); });
 }

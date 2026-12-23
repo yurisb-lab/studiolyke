@@ -4921,10 +4921,39 @@ async function principal() {
         r = await lerP(pagina);
         confere(r.faixa && r.planos === 2, `${nomeA}: a faixa mais cara aparece na peça entre dois planos`);
         await pagina.screenshot({ path: join(RESULTADOS, `purga-faixa-${nomeA.toLowerCase()}.png`) });
+        // como gastar menos (3.4b)
+        if (nomeA === 'S23') await tocar('#fita [data-ferramenta="purga"]');
+        await pagina.waitForTimeout(400);
+        await tocar('[data-purga-dicas]');
+        await livreP(pagina);
+        await pagina.waitForTimeout(300);
+        const lerE = () => pagina.evaluate(() => ({
+          opcoes: [...document.querySelectorAll('#purga-opcoes > li')].map((l) => `${l.dataset.tipo}: ${l.querySelector('.purga-opcao').textContent.replace(/\s+/g, ' ').trim()}`),
+          alturas: [...document.querySelectorAll('#purga-opcoes button')].map((b) => Math.round(b.getBoundingClientRect().height)),
+          detalhes: window.__fatiador.estado.detalhes.ativo, passos: window.__fatiador.estado.historico.posicao, gramas: window.__fatiador.estado.purga.analise && window.__fatiador.estado.purga.analise.gramas,
+        }));
+        let e = await lerE();
+        confere(/^detalhes: .*−\d+/.test(e.opcoes[0]) && e.opcoes.some((x) => /^copias/.test(x)) && e.alturas.every((h) => h >= 40), `${nomeA}: opções para gastar menos (${e.opcoes.join(' · ')})`, JSON.stringify(e));
+        await pagina.evaluate(() => document.querySelector('#purga-opcoes').scrollIntoView({ block: 'start' }));
+        await pagina.screenshot({ path: join(RESULTADOS, `purga-opcoes-${nomeA.toLowerCase()}.png`) });
         await tocar('#fita [data-ferramenta="incrustar"]');
         r = await lerP(pagina);
         confere(!r.faixa && r.planos === 0 && r.passos === 0, `${nomeA}: sair da ferramenta esconde a faixa, e o modelo não mudou`);
         if (nomeA === 'PC') {
+          // leva à ferramenta (Destacar detalhe) e faz na hora (juntar duas cores)
+          await pagina.evaluate(() => window.__fatiador.purga.usar(0));
+          await livreP(pagina);
+          e = await lerE();
+          confere(e.detalhes && e.passos === 0, 'PC: "Ver os detalhes" abre o Destacar detalhe, sem mudar o modelo', JSON.stringify(e));
+          await pagina.evaluate(async () => { const f = window.__fatiador; f.detalhes.fechar(); f.estado.malha.filamentos = [{ cor: '#FFFFFF', tipo: 'PLA' }, { cor: '#C12E1F', tipo: 'PLA' }, { cor: '#C5301F', tipo: 'PLA' }]; await f.purga.medir(); await f.purga.dicas(); });
+          const g0 = (await lerE()).gramas;
+          const feito = await pagina.evaluate(() => window.__fatiador.purga.usar(window.__fatiador.estado.purga.dicas.opcoes.findIndex((o) => o.tipo === 'juntar')));
+          await livreP(pagina);
+          e = await lerE();
+          confere(feito && e.passos === 1 && e.gramas < g0, `PC: juntar cores parecidas faz um passo e mede de novo (${Math.round(g0)} → ${Math.round(e.gramas)} g)`, JSON.stringify(e));
+          await pagina.evaluate(() => window.__fatiador.desfazer());
+          await livreP(pagina);
+          confere((await lerE()).passos === 0, 'PC: um Desfazer volta as cores');
           await pagina.evaluate(() => { window.__fatiador.pecas.ligar(true); window.__fatiador.pecas.todas(); window.__fatiador.pecas.escalar([0.8, 0.8, 0.8]); });
           await livreP(pagina);
           r = await lerP(pagina);

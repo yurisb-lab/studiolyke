@@ -45,16 +45,19 @@ export function configDoArquivo(malha) {
 /**
  * As cores de cada camada de um objeto: { usa: Uint32Array (um bit por filamento), altura (mm) }.
  * d: a direção que fica para cima na impressão (padrão: como está). O chão é o ponto mais baixo.
+ * mudar(filamento, x, y, z): troca a cor de um pedaço (para simular uma opção).
+ * maior: o filamento com mais contorno em cada camada.
  */
-export function coresPorCamada(malha, io, aj, d = [0, 0, 1]) {
+export function coresPorCamada(malha, io, aj, d = [0, 0, 1], mudar = null) {
   const o = malha.objetos[io], P = malha.posicoes, I = malha.indices, cor = malha.pinturaCor, h = aj.camada;
   const alt = (v) => P[v * 3] * d[0] + P[v * 3 + 1] * d[1] + P[v * 3 + 2] * d[2];
   const partes = o.partes.filter((p) => !p.subtipo || p.subtipo === 'normal_part');
   let lo = Infinity, hi = -Infinity;
   for (const p of partes) for (let k = p.primeiroTriangulo * 3; k < (p.primeiroTriangulo + p.numTriangulos) * 3; k++) { const z = alt(I[k]); if (z < lo) lo = z; if (z > hi) hi = z; }
-  if (!(hi > lo)) return { usa: new Uint32Array(0), altura: 0 };
+  if (!(hi > lo)) return { usa: new Uint32Array(0), maior: new Uint8Array(0), altura: 0 };
   const N = Math.max(1, Math.round((hi - lo) / h)), conta = new Float32Array(N * CORES);
   const por = (f, ax, ay, az, bx, by, bz, cx, cy, cz) => {
+    if (mudar) f = mudar(f, (ax + bx + cx) / 3, (ay + by + cy) / 3, (az + bz + cz) / 3);
     if (f >= CORES) return;
     const a = (ax * d[0] + ay * d[1] + az * d[2] - lo) / h, b = (bx * d[0] + by * d[1] + bz * d[2] - lo) / h, c = (cx * d[0] + cy * d[1] + cz * d[2] - lo) / h;
     const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
@@ -91,12 +94,17 @@ export function coresPorCamada(malha, io, aj, d = [0, 0, 1]) {
       por(base, P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], P[c], P[c + 1], P[c + 2]);
     }
   }
-  const usa = new Uint32Array(N);
-  for (let k = 0; k < N; k++) for (let f = 1; f < CORES; f++) if (conta[k * CORES + f] >= MIN_NA_CAMADA) usa[k] |= 1 << f;
-  return { usa, altura: hi - lo };
+  const usa = new Uint32Array(N), maior = new Uint8Array(N);
+  for (let k = 0; k < N; k++) for (let f = 1, m = 0; f < CORES; f++) {
+    const x = conta[k * CORES + f];
+    if (x < MIN_NA_CAMADA) continue;
+    usa[k] |= 1 << f;
+    if (x > m) { m = x; maior[k] = f; }
+  }
+  return { usa, maior, altura: hi - lo };
 }
 
-const lista = (mascara) => { const r = []; for (let f = 1; f < CORES; f++) if (mascara & (1 << f)) r.push(f); return r; };
+export const coresDaMascara = (mascara) => { const r = []; for (let f = 1; f < CORES; f++) if (mascara & (1 << f)) r.push(f); return r; };
 
 /** O caminho mais barato que passa uma vez por todas as cores do conjunto: custo[i][j] (começa em i, acaba em j). */
 function caminhos(cores, volume) {
@@ -126,7 +134,7 @@ function caminhos(cores, volume) {
  */
 export function contarPurga(usa, aj, { sem = 0, por = 0 } = {}) {
   const memo = new Map();
-  const dados = (m) => { let x = memo.get(m); if (!x) { const cores = lista(m); x = { cores, custo: caminhos(cores, aj.volume) }; memo.set(m, x); } return x; };
+  const dados = (m) => { let x = memo.get(m); if (!x) { const cores = coresDaMascara(m); x = { cores, custo: caminhos(cores, aj.volume) }; memo.set(m, x); } return x; };
   let antes = null, valor = null;
   const passos = [];
   for (let k = 0; k < usa.length; k++) {
@@ -197,7 +205,7 @@ export function medirPurga(malha, { cfg = null, aoProgresso = null } = {}) {
     const cam = objetos.map((io) => { const c = coresPorCamada(malha, io, aj); if (aoProgresso) aoProgresso(++feitos / total); return c; });
     const usa = juntarCamadas(cam.map((c) => c.usa)), altura = Math.max(0, ...cam.map((c) => c.altura));
     const conta = contarPurga(usa, aj);
-    const cores = lista(usa.reduce((s, m) => s | m, 0));
+    const cores = coresDaMascara(usa.reduce((s, m) => s | m, 0));
     const ultima = conta.camadas.length ? conta.camadas[conta.camadas.length - 1].k + 1 : 0;
     return {
       placa, objetos, altura, camadas: usa.length, camadasComTroca: conta.camadasComTroca, trocas: conta.trocas, gramas: conta.gramas,
@@ -211,4 +219,10 @@ export function medirPurga(malha, { cfg = null, aoProgresso = null } = {}) {
   });
   const soma = (k) => placas.reduce((s, p) => s + p[k], 0);
   return { camada: aj.camada, doArquivo: !!doArquivo, placas, trocas: soma('trocas'), gramas: soma('gramas'), torre: soma('torre'), minutos: soma('minutos'), corSuave: !!malha.corSuave && !malha.pinturaCor };
+}
+
+/** Gramas da torre que dá para poupar desligando ela: só quando toda camada tem uma cor só. */
+export function torreDispensavel(analise) {
+  const l = analise.placas.filter((p) => p.trocas);
+  return l.length && l.every((p) => p.umaCor) ? analise.torre : 0;
 }

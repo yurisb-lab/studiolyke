@@ -1,5 +1,12 @@
 # Mudanças
 
+## v0.1.69 — Como gastar menos purga (23/12/2026)
+
+- Em Cor › Purga, o botão **Como gastar menos** simula as opções na placa e mostra quantos gramas cada uma poupa, da maior para a menor: girar a peça, juntar duas cores parecidas, destacar os detalhes, faixas maciças, uma placa para cada cor e imprimir mais cópias de uma vez.
+- **Girar, juntar cores e separar em placas** são feitos na hora e a purga é medida de novo; as outras levam à ferramenta. Tudo volta com o Desfazer.
+- Se girar pouparia mas a peça ficaria mal apoiada, o app diz isso em vez de sugerir.
+- **Ao exportar**, o app avisa quando cada camada usa uma cor só e a torre de limpeza pode ser desligada no Bambu Studio.
+
 ## v0.1.68 — Medidor de purga (23/12/2026)
 
 - **Quanto vai para o lixo nas trocas de cor**, antes de fatiar: em Cor › **Purga**, o app mostra os gramas, o número de trocas, o tempo só trocando e a torre, placa por placa.

@@ -8,6 +8,7 @@ import { aparenciaDasPartes, faixasDasPartes, corDoFilamento, todasAsPartes, rot
 import * as armazenamento from '../../base/armazenamento.js';
 import { executar } from '../tarefas.js';
 import { avisar } from '../../base/ui/paineis.js';
+import { gramas } from '../ui/painel-purga.js';
 import { itensDoDiagnostico } from '../ui/painel-consertar.js';
 import { $, estado, visualizador } from '../estado.js';
 import { mostrarProgresso, esconderProgresso } from './abrir.js';
@@ -433,6 +434,7 @@ export async function exportar3mf(opcoes = {}) {
       : formatarMB(r.arquivo.size / MB);
     const tempo = seg >= 1 ? `, ${seg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s` : '';
     avisar(`Pronto: ${nome} (${tamanho}${tempo}). Abra no Bambu Studio.`, 'ok', 8000);
+    if (r.torre >= 0.5) avisar(`Dica: cada camada usa uma cor só. No Bambu Studio, dá para desligar a torre de limpeza (Prime tower, na aba Outros) e poupar ≈ ${gramas(r.torre)}.`, 'info', 12000);
     if (r.diagnostico) {
       definirDiagnostico(r.diagnostico);
       if (r.diagnostico.bambuPedeReparo) avisar('Atenção: o Bambu Studio vai pedir para consertar esta malha. Use "Consertar" aqui (a pintura vai junto) e exporte de novo.', 'aviso', 12000);

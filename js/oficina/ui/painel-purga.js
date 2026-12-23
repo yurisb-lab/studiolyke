@@ -32,6 +32,33 @@ function grafico(p) {
   <p class="dica purga-eixo">Altura em mm, com a mesa embaixo. Barra maior, mais purga.</p>`;
 }
 
+const seta = (g) => `<strong class="purga-poupa">−${gramas(g)}</strong>`;
+
+/** Cada opção de como gastar menos: título, explicação e o botão. */
+function textoDaOpcao(o, { corDe, nomeDe }) {
+  const bola = (c) => `<span class="bolinha" style="background:${esc(corDe(c))}"></span>`;
+  switch (o.tipo) {
+    case 'girar': return { titulo: `Girar "${esc(o.nome)}"`, texto: `${o.jeito.charAt(0).toUpperCase()}${o.jeito.slice(1)}. Assim ela apoia na mesa e as cores se misturam em menos camadas.`, botao: 'Girar' };
+    case 'juntar': return { titulo: `Juntar duas cores parecidas ${bola(o.de)}${bola(o.para)}`, texto: `Tudo que é ${esc(nomeDe(o.de))} passa para ${esc(nomeDe(o.para))}, no modelo todo.`, botao: 'Juntar as cores' };
+    case 'detalhes': return { titulo: 'Destacar os detalhes', texto: `${o.quantos === 1 ? 'Um detalhe pintado vira uma peça' : `${o.quantos} detalhes pintados viram peças`} de uma cor só, impressas deitadas e encaixadas depois.`, botao: 'Ver os detalhes' };
+    case 'faixas': return { titulo: `Faixas maciças em "${esc(o.nome)}"`, texto: `${o.quantas} faixas retas: cada altura com uma cor só. A listra pode sair da marca em relevo.`, botao: 'Ver as faixas' };
+    case 'placas': return { titulo: 'Uma placa para cada cor', texto: `As peças vão para ${o.grupos.length} placas, separadas por cor.`, botao: 'Separar em placas' };
+    default: return { titulo: `Imprimir ${o.vezes} de uma vez`, texto: `A purga é quase a mesma para uma ou ${o.vezes} cópias: sai ≈ ${gramas(o.porPeca)} por cópia em vez de ${gramas(o.agora)}.`, botao: 'Fazer cópias' };
+  }
+}
+
+/** "Como gastar menos" (3.4b): o botão que procura, ou a lista já pronta. */
+function htmlDicas(p, d, nomes) {
+  if (!d || d.placa !== p.placa) return `<button type="button" class="botao principal" data-purga-dicas>${icone('sugerir')}Como gastar menos</button>`;
+  const notas = d.notas.map((n) => `<p class="dica">Girar "${esc(n.nome)}" (${n.jeito}) pouparia ≈ ${gramas(n.economia)}, mas ela ficaria mal apoiada ou pediria muito suporte.</p>`).join('');
+  return `<h4>Como gastar menos</h4>
+    ${d.opcoes.length ? `<ul class="purga-opcoes" id="purga-opcoes">${d.opcoes.map((o, i) => {
+    const t = textoDaOpcao(o, nomes);
+    return `<li data-tipo="${o.tipo}"><div class="purga-opcao"><span>${t.titulo}</span>${o.economia > 0 ? seta(o.economia) : ''}</div><p class="dica">${t.texto}</p><button type="button" class="botao" data-purga-usar="${i}">${t.botao}</button></li>`;
+  }).join('')}</ul>${d.opcoes.length > 1 ? '<p class="dica">Cada economia é daquela opção sozinha: elas não se somam.</p>' : ''}` : '<p class="dica" id="purga-sem-opcao">Não achei nada que poupe bem nesta placa.</p>'}
+    ${notas}`;
+}
+
 /** @param {{ purga: object (estado.purga), corDe, nomeDe }} s */
 export function htmlPurga({ purga: s, corDe, nomeDe }) {
   const an = s.analise;
@@ -49,7 +76,8 @@ export function htmlPurga({ purga: s, corDe, nomeDe }) {
     ${an.placas.length > 1 ? `<label class="campo-linha"><span>Placa</span><select id="purga-placa" class="seletor-filamento">${an.placas.map((x) => `<option value="${x.placa}"${x === p ? ' selected' : ''}>${nomeDaPlaca(x)}: ${x.trocas ? gramas(x.gramas) : 'sem troca'}</option>`).join('')}</select></label>` : ''}
     <p class="purga-numero" id="purga-numero"><strong>≈ ${gramas(p.gramas)}</strong> <span>de purga</span></p>
     <p class="dica" id="purga-resumo">${vezes(p.trocas)}${p.minutos >= 1 ? ` · cerca de ${tempo(p.minutos)} só trocando` : ''}${p.torre ? ` · torre: ≈ ${gramas(p.torre)}` : ''}</p>
-    ${p.trocas ? `
+    ${p.umaCor && p.torre ? `<p class="dica" id="purga-torre">Cada camada usa uma cor só: no Bambu Studio dá para desligar a torre de limpeza (Prime tower, na aba Outros).</p>` : ''}
+    ${p.trocas ? `${htmlDicas(p, s.dicas, { corDe, nomeDe })}
     <h4>Onde gasta</h4>
     ${grafico(p)}
     <button type="button" class="botao" data-purga-faixa aria-pressed="${!!s.faixa}">${icone('camada')}${s.faixa ? 'Esconder na peça' : `Mostrar na peça: ${fmt(p.alturas.cara.z0, 0)} a ${fmt(p.alturas.cara.z1, 0)} mm`}</button>

@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.68 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #55 estão juntados (até o Destacar detalhe, v0.1.67).
+**Versões:** Oficina v0.1.69 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #55 estão juntados (até o Destacar detalhe, v0.1.67).
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -819,7 +819,12 @@ A purga pode passar do peso da peça. Girar ajuda em algumas e piora em outras, 
   - *Feito:* em Cor › Purga (`nucleo/purga.js`). Em cada camada, as cores que aparecem no contorno das peças da placa (topo e fundo pintados ocupam as camadas de casca); a melhor ordem das cores sai de uma conta exata. Mostra gramas, trocas, tempo de troca, torre, gráfico por altura, o custo de cada cor e o de cada peça.
   - *Conferido:* a conta bate com a força bruta em 20 casos sorteados; smile em 2 s; PC de 4 GB e S23 simulados.
   - *Limites:* não conta suporte, purga no preenchimento nem camada de altura variável. A torre é aproximada (medida num teste só). *Falta:* comparar com um smile fatiado no Bambu Studio e acertar a conta, se precisar.
-- [ ] **3.4b Como gastar menos:** lista de opções com a economia de cada uma, da maior para a menor: girar a peça, juntar duas cores parecidas, Destacar detalhe, Faixas maciças, separar por cor e imprimir mais cópias de uma vez. Cada uma leva à ferramenta pronta. Ao exportar, sugere desligar a torre quando cada camada tiver uma cor só.
+- [x] **3.4b Como gastar menos** (v0.1.69, feita em 23/12/2026): lista de opções com a economia de cada uma, da maior para a menor: girar a peça, juntar duas cores parecidas, Destacar detalhe, Faixas maciças, separar por cor e imprimir mais cópias de uma vez. Cada uma leva à ferramenta pronta. Ao exportar, sugere desligar a torre quando cada camada tiver uma cor só.
+  - *Feito:* `nucleo/economia.js` simula cada opção na placa mostrada e mede a purga de novo com ela. Girar, juntar cores (a pintura e as partes, num passo só) e repartir em placas são feitos na hora; Destacar detalhe, Faixas maciças e Duplicar abrem a ferramenta.
+  - *Mudou do plano:* "Separar por cor" (a casquinha encaixada) não poupa nada, porque as cores continuam na mesma camada. No lugar entrou "Uma placa para cada cor", que poupa quando as peças já são de uma cor só.
+  - *Medido (estimativa):* Tripo 4c068b38, placa 1: faixas maciças retas poupam 114 dos 153 g; camisa do 22b41b5c: 38 dos 147 g; smile: nenhuma opção boa além das cópias, porque deitar pouparia 39 g mas a peça fica mal apoiada. Conta em 2 a 5 s.
+  - *Conferido:* a economia de girar bate com a peça girada de verdade (diferença menor que 0,5 g); juntar cores e repartir desfazem igual.
+  - *Limites:* só giros de 90° e 180°, das três peças que mais gastam; as economias não se somam. *Próximas fases sugeridas:* achar o melhor ângulo livre e juntar com o aviso de suporte da 7.2b.
 - [ ] **7.2a Proporções:** cabeça, braços, pernas, mãos e pés, achados pelo Dividir boneco, cada um de **25 a 300 %**, com botões de 50, 75, 125, 150 e **200 %** e valor digitado. Três jeitos: tamanho todo, só comprimento ou só grossura. Os dois lados mudam juntos (dá para soltar). A junta fica lisa, sem corte, e os pés voltam para a mesa. A pintura vai junto. Avisa parede com menos de 1,2 mm e peça maior que a A1. Vale também para a parte marcada na Seleção.
 - [ ] **7.2b Pose e partes no ar:** girar cabeça, braços e pernas nas juntas, com prévia. Mostra as partes que nasceriam soltas e as áreas sem apoio, porque um braço levantado pode ficar no ar.
 

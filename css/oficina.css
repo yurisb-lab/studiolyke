@@ -798,6 +798,13 @@ kbd {
 .purga-lista li { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .purga-lista li > span:not(.bolinha) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .purga-lista strong { white-space: nowrap; }
+.purga-opcoes { list-style: none; margin: 4px 0 6px; padding: 0; display: grid; gap: 8px; }
+.purga-opcoes li { border: 1px solid var(--borda); border-radius: var(--raio); padding: 10px; }
+.purga-opcoes .botao { width: 100%; }
+.purga-opcao { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; font-weight: 600; }
+.purga-opcao > span { min-width: 0; overflow-wrap: anywhere; }
+.purga-opcao .bolinha { width: 14px; height: 14px; display: inline-block; vertical-align: -2px; margin-left: 4px; }
+.purga-poupa { white-space: nowrap; }
 .purga-lista .bolinha { width: 14px; height: 14px; }
 .detalhe-item { grid-template-columns: auto 1fr; margin-left: calc(var(--nivel, 0) * 16px); }
 .detalhe-marca { display: grid; place-items: center; cursor: pointer; }
