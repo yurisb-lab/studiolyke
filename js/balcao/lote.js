@@ -149,15 +149,28 @@ export function arrumarEmPlacas(tamanhos, { margem = MARGEM_LOTE, folga = FOLGA_
   return { lugares: saida, placas: Math.max(1, placas.length), grandes };
 }
 
+/** Cada peça sozinha no meio da placa dela (mesma saída de arrumarEmPlacas). */
+function umaPorPlaca(tamanhos) {
+  const sozinhas = tamanhos.map((t) => arrumarEmPlacas([t]));
+  return {
+    lugares: sozinhas.map((s, i) => ({ ...s.lugares[0], placa: i })),
+    placas: tamanhos.length,
+    grandes: tamanhos.map((_, i) => i).filter((i) => sozinhas[i].grandes.length),
+  };
+}
+
 /**
  * Junta as peças (cada uma uma malha com um objeto, como gerarChaveiro devolve) numa malha
  * só, arrumada nas placas da A1: cada objeto ganha a posição dele na placa (como os 3MF
  * do Bambu) e as placas listam os objetos.
  * pecas: [{ malha, nome? }] (nome troca o nome do objeto).
+ * separadas: cada peça na sua placa (peças altas de cores diferentes na mesma placa fariam
+ * o AMS trocar de filamento em toda camada).
  */
-export function montarMesa(pecas) {
+export function montarMesa(pecas, { separadas = false } = {}) {
   const caixas = pecas.map((p) => caixaDaMalha(p.malha));
-  const { lugares, placas: nPlacas, grandes } = arrumarEmPlacas(caixas.map((c) => ({ largura: c.max[0] - c.min[0], altura: c.max[1] - c.min[1] })));
+  const tamanhos = caixas.map((c) => ({ largura: c.max[0] - c.min[0], altura: c.max[1] - c.min[1] }));
+  const { lugares, placas: nPlacas, grandes } = separadas ? umaPorPlaca(tamanhos) : arrumarEmPlacas(tamanhos);
   let nv = 0, nt = 0;
   for (const p of pecas) { nv += p.malha.posicoes.length / 3; nt += p.malha.indices.length / 3; }
   const posicoes = new Float32Array(nv * 3);

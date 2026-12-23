@@ -16,15 +16,23 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | 22/12/2026 | **A2.** Nome no lápis e teste de furo | Balcão v0.0.11 |
 | 22/12/2026 | **A3.** Letra grande + nome, para parede ou mesa | Balcão v0.0.12 |
 | 22/12/2026 | **A4.** Topo de bolo | Balcão v0.0.13 (PR #40) |
+| 23/12/2026 | **P5a.** Labirinto (três dificuldades, número que repete) e o pote | Balcão v0.0.14 (PR #48) |
+| 23/12/2026 | **P5b.** Capa com pino, nome na tampa e anel de teste | Balcão v0.0.15 (PR #48) |
+| 23/12/2026 | **P5c.** Tela da caixa labirinto e imagem da solução | Balcão v0.0.16 (PR #48) |
 
 **Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
+
+**Falta para fechar a P5 (caixa labirinto):** o Yuri imprimir o anel de teste, acertar a folga e imprimir uma caixa.
 
 ## Próximas fases sugeridas
 
 1. **Imprimir as amostras do bloco A:** primeiro o teste de furo do lápis, depois uma tag, um letreiro e um topo de 15 cm. Corrigir as medidas que a impressão mostrar.
-2. **Bloco B, frases e placas (F5):** é a mais barata agora, porque a base comum já faz fonte, espaço, guardados e exportação.
-3. **Bloco C, pequenos com nome (F6 e F7):** letras com argola, marcador de taça e porta-copos.
-4. **Bloco D, clicker com nome (M3):** o mais repetido nos posts, mas só depois de comprar e medir os switches.
+2. **Imprimir o anel de teste da caixa labirinto** (58 min, 16,5 g) e, com a folga certa, uma caixa.
+3. **P1, quadro de foto em camadas:** a próxima das pesadas pedidas pelo Yuri em 23/12/2026. Começa pela placa de teste dos filamentos (P1a). Plano em "Bloco P".
+4. **P3, luminária:** depois da P1, quando o Yuri disser qual LED vai usar.
+5. **Bloco B, frases e placas (F5):** é a mais barata agora, porque a base comum já faz fonte, espaço, guardados e exportação.
+6. **Bloco C, pequenos com nome (F6 e F7):** letras com argola, marcador de taça e porta-copos.
+7. **Bloco D, clicker com nome (M3):** o mais repetido nos posts, mas só depois de comprar e medir os switches.
 
 A tabela completa está em "Ordem sugerida". Nada começa sem o Yuri pedir.
 
@@ -121,7 +129,8 @@ Cada bloco é uma sessão, com um PR. Nada começa sem o Yuri pedir.
 | **F. Empresas e eventos** | M5, M8 | 🟡 | Quando houver um cliente interessado |
 | **G. Ceará** | M9 | 🟡 | Antes das férias de julho |
 | **H. Natal 2027** | M11 | 🟡 | Setembro ou outubro |
-| **Depois** | M6, M10, M12 e as pesadas | 🟡 / 🔴 | Uma por vez, com pedido de cliente |
+| **P. Pesadas** | P5, P1 e P3, uma por sessão | 🔴 | Pedido em 23/12/2026; P5 feita (falta imprimir), P1 é a próxima |
+| **Depois** | M6, M10, M12, P2, P4 e P6 | 🟡 / 🔴 | Uma por vez, com pedido de cliente |
 
 **Como gastar menos tokens:** no bloco A, fazer primeiro uma base comum para produto plano (campos, prévia, lote, exportar). Assim cada produto fácil seguinte vira quase só uma lista de medidas, em vez de uma tela nova.
 
@@ -201,6 +210,64 @@ Rebaixo para NFC, desenhos temáticos no letreiro (dinossauro, flores), lote de 
 - [ ] Os quatro 3MF abrem no Bambu Studio sem aviso, com as cores certas.
 - [ ] O Yuri confere no PC de 4 GB e no S23 Ultra.
 - [ ] Impressos: uma tag, o teste de furos do lápis, um letreiro e um topo de 15 cm.
+
+## Bloco P: as pesadas, plano detalhado *(23/12/2026: P5 feita, falta imprimir; P1 e P3 esperam o Yuri pedir)*
+
+O Yuri pediu em 23/12/2026 para adiantar a P1 (foto em camadas), a P3 (luminária) e a P5 (caixa labirinto). São três produtos do Balcão, **um por sessão, cada um com o seu PR**, porque cada um precisa de impressão de teste no meio.
+
+**Ordem proposta:** labirinto → foto → luminária. O labirinto não depende de comprar nem de medir nada antes. A foto depende de uma placa de teste impressa. A luminária depende do LED escolhido e aproveita a leitura de imagem feita na foto.
+
+**O que já existe e serve:** formulário, prévia, guardados e exportação dos produtos planos; texto em contornos; perfis de folga; gramas por cor; exportação 3MF.
+
+**Ajustes do Bambu por produto (feito na P5):** o projeto padrão da A1 que vai no 3MF sai com **suporte ligado**, camada de 0,16 mm e preenchimento de 15%. Agora cada produto pode mandar os próprios ajustes (`ajustes`), sem mexer nos dos outros.
+
+### P5. Caixa-presente labirinto — código feito em 23/12/2026
+
+Duas peças: o **pote**, com o labirinto cavado por fora, e a **capa**, com um pino por dentro que corre no caminho. Para abrir, é preciso achar a saída girando e puxando.
+
+- **P5a. Labirinto e pote:** gerador com três dificuldades. Mesmo número, mesmo labirinto, para poder repetir um pedido. Sempre com solução, conferida pelo app. Canal com o teto inclinado a 45°, para sair sem suporte, e parede mínima de 1,2 mm atrás dele.
+- **P5b. Capa, pino e nome:** pino em cone, folga própria para girar (começa em 0,3 mm por lado, maior que a de encaixe) e nome do cliente na tampa, em outra cor. Sai junto um **anel de teste** pequeno, para acertar a folga antes da caixa inteira.
+- **P5c. Tela:** tamanho por dentro (começa em 40 mm de diâmetro × 70 mm de altura), prévia aberta e fechada, e a imagem da solução para guardar.
+
+**Como ficou:**
+
+- **Encaixe:** canais de 2,2 mm de fundura; o pino chega a 0,3 mm do fundo. A folga da capa não muda a força da trava, porque o pino cresce junto.
+- **Fechada, não abre puxando:** da partida nunca se sobe direto; é preciso girar primeiro.
+- **Uma placa por cor:** pote e capa de cores diferentes saem em placas separadas. Na mesma placa o AMS trocaria de filamento em toda camada. Na mesma cor, vão juntos.
+- **Anel de teste:** um anel de dentro e três de fora, com 1, 2 e 3 riscos (folga escolhida − 0,1, a escolhida e + 0,1 mm).
+- **Lado de fora:** canelado, facetado ou liso.
+- **Número do labirinto:** repete o pedido se o tamanho e a dificuldade forem os mesmos.
+- **Fatiado no Bambu Studio 02.08.02.61, sem avisos e sem suporte:** caixa de 40 × 70 mm = 5h44 e 71,5 g (pote 2h37 e 32,8 g; capa 3h07 e 38,7 g, com 5 trocas de cor). O app mostra 63 g, porque não conta a purga nem a torre.
+
+**Pronto quando:**
+
+- [x] As duas peças fechadas e sem suporte, e a prova de que a capa percorre o caminho inteiro sem encostar no pote (conferida com as malhas de verdade).
+- [ ] O Yuri confere no PC de 4 GB e no S23 Ultra e abre o 3MF no Bambu Studio.
+- [ ] Anel de teste impresso e folga acertada.
+- [ ] Uma caixa impressa que abre e fecha.
+
+### P1. Quadro de foto em camadas de cor
+
+A foto vira um relevo baixo. Cada altura tem uma cor só, e a cor de baixo aparece um pouco através da de cima.
+
+- **P1a. Placa de teste dos filamentos:** uma escadinha de cada cor sobre preto e branco. O Yuri olha em que degrau o fundo some e digita o número. Fica guardado por filamento.
+- **P1b. Foto e simulação:** abrir a foto, recortar, ajustar claro, escuro e contraste. O app calcula a cor de cada altura e mostra como o quadro deve ficar. A foto não sai do aparelho.
+- **P1c. Peça:** até 4 cores, com no máximo 3 trocas na impressão inteira, camada de 0,08 mm e preenchimento de 100%. Moldura e pé opcionais. Começa em 100 × 130 mm.
+- **Limite:** com 4 cores a foto não sai igual ao original. Rosto de perto, com bom contraste, funciona melhor que foto de grupo.
+- **Pronto quando:** o quadro impresso fica parecido com a simulação, nos dois aparelhos de teste.
+
+### P3. Luminária com medidas ajustáveis
+
+Base com lugar para o LED e cúpula que encaixa nela.
+
+- **P3a. Base e cúpula lisa:** redonda, quadrada ou sextavada; altura e largura livres; passagem do fio e saída de ar.
+- **P3b. Desenhos:** cúpula vazada (listras, colmeia, estrelas), com **nome**, ou com **foto que aparece quando acende** (usa a leitura de imagem da P1).
+- **LED:** começar com LED USB de 5 V, que esquenta pouco. O PLA amolece perto de 55 a 60 °C, então nada de lâmpada incandescente ou halógena. O encaixe sai da medida real do LED.
+- **Pronto quando:** uma luminária impressa fica acesa por 4 horas sem amolecer nem deformar.
+
+### Falta o Yuri decidir
+
+- **Luminária:** qual LED vai usar, com diâmetro e altura. Não atrasa a foto.
 
 ## O que o Yuri precisa decidir
 

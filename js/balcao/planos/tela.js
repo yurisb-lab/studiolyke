@@ -5,6 +5,7 @@
 
 import * as armazenamento from '../../base/armazenamento.js';
 import { avisar } from '../../base/ui/paineis.js';
+import { baixar, nomeSeguro } from '../../base/ui/baixar.js';
 import { FONTES, carregarFonte, fichaDaFonte } from '../../base/fontes.js';
 import { lerPerfis, perfilPadrao } from '../../base/perfis-folga.js';
 import { montarFontes, montarSlots, montarFormas, desenharIcones, familiaCss } from '../campos.js';
@@ -282,9 +283,28 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       const textos = Object.fromEntries(campos.filter((c) => c.tipo === 'texto').map((c) => [c.k, r[c.k]]));
       trocarReceita(textos);
     } else if (b.dataset.plano === 'guardar') guardar().catch((x) => avisar(`Não consegui guardar: ${x.message}`, 'erro', 0));
+    else if (produto.imagens && produto.imagens[b.dataset.plano]) baixarImagem(produto.imagens[b.dataset.plano](r)).catch((x) => avisar(`Não consegui fazer a imagem: ${x.message}`, 'erro', 0));
     else if (b.dataset.plano) trocarReceita(produto.acoes[b.dataset.plano](r));
     else if (b.dataset.chave) abrirGuardado(b.dataset.chave);
     else if (b.dataset.apagar) apagarGuardado(b.dataset.apagar);
+  }
+
+  /** O desenho (SVG) vira uma imagem PNG, que abre em qualquer celular. */
+  async function baixarImagem({ svg, largura, altura, arquivo }) {
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    try {
+      const img = new Image();
+      await new Promise((ok, falha) => { img.onload = ok; img.onerror = () => falha(new Error('o desenho não abriu.')); img.src = url; });
+      const f = Math.min(2, 4000 / Math.max(largura, altura)), tela = document.createElement('canvas');
+      tela.width = Math.round(largura * f);
+      tela.height = Math.round(altura * f);
+      tela.getContext('2d').drawImage(img, 0, 0, tela.width, tela.height);
+      const png = await new Promise((ok) => tela.toBlob(ok, 'image/png'));
+      if (!png) throw new Error('faltou memória.');
+      const nome = nomeSeguro(`${arquivo}.png`);
+      baixar(png, nome);
+      avisar(`Pronto: ${nome}.`, 'ok', 5000);
+    } finally { URL.revokeObjectURL(url); }
   }
 
   // --- prévia ----------------------------------------------------------------------
