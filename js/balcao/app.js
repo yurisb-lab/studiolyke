@@ -395,18 +395,20 @@ function erroPingentes(texto) {
   ligarBotoes(false);
 }
 
-// --- produtos planos (bloco A: tag, lápis, letreiro, topo) ------------------------------
+// --- produtos planos (tag, lápis, letreiro, topo) e a caixa labirinto ------------------------------
 
 function mostrarPlano(res) {
   if (estado.produto !== res.produto.id) return;
-  if (res.placas) mostrarNaMesa(res.malha, res.placas, res.produto.id);
+  if (res.previa) mostrarSozinha(res.previa, `${res.produto.id}:${res.receita.ver}`); // montada, só para ver
+  else if (res.placas) mostrarNaMesa(res.malha, res.placas, res.produto.id);
   else mostrarSozinha(res.malha, res.produto.id);
   const m = res.medidas;
   const titulo = res.quantos
     ? `<strong>${res.quantos} ${res.quantos === 1 ? 'peça' : res.produto.plural}</strong>`
     : `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong>`;
   const mesa = res.placas ? ` · ${res.placas} ${res.placas === 1 ? 'placa' : 'placas'} da A1` : '';
-  $('medidas').innerHTML = `${titulo}${mesa} · ${textoGramas(gramasDaMalha(res.malha))}`;
+  const detalhe = res.detalhe ? ` · ${res.detalhe}` : '';
+  $('medidas').innerHTML = `${titulo}${detalhe}${mesa} · ${textoGramas(gramasDaMalha(res.malha))}`;
   mostrarAvisos(res.avisos, [], null, `avisos-${res.produto.id}`);
   ligarBotoes(true);
 }
@@ -553,7 +555,8 @@ async function gerar3mfPlano(tela) {
   const { gravar3mf } = await import('../base/io/3mf-gravar.js');
   let miniatura = null;
   try { miniatura = (await estado.visualizador.capturarMiniatura(512)) || null; } catch { /* sem miniatura */ }
-  const g = await gravar3mf(res.malha, { miniatura, modeloProjeto: await configuracaoDaA1() });
+  const { comAjustes } = await import('../base/io/projeto-bambu.js');
+  const g = await gravar3mf(res.malha, { miniatura, modeloProjeto: comAjustes(await configuracaoDaA1(), res.produto.ajustes) });
   return { blob: new Blob(g.pedacos, { type: 'model/3mf' }), nome: nomeSeguro(`${res.arquivo}.3mf`) };
 }
 

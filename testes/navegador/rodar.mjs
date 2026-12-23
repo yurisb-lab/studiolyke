@@ -1175,6 +1175,46 @@ async function principal() {
       await conferirNoCelular('topo');
     }
 
+    console.log('\n[plano: caixa labirinto]');
+    if (rodar('plano: caixa labirinto')) {
+      const { contexto, pagina, erros, pronto, baixarPlano, f } = await abrirPlano(APARELHOS.pc4gb, 'labirinto');
+      confere(/labirinto de 15 × 6/.test(await pagina.textContent('#medidas')), 'abre pelo endereço #labirinto, com a caixa montada', await pagina.textContent('#medidas'));
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-labirinto-pc.png') });
+      await f('label:has(input[name="ver"][value="fechada"])').click();
+      await pronto('r.receita.ver === "fechada"');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-labirinto-fechada.png') });
+      await f('label:has(input[name="ver"][value="mesa"])').click();
+      await pronto('r.receita.ver === "mesa" && !r.previa');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-labirinto-mesa.png') });
+      await f('label:has(input[name="ver"][value="aberta"])').click();
+      await pronto('r.receita.ver === "aberta"');
+      const l = await baixarPlano();
+      confere(l.m.objetos.length === 2 && l.m.placas.length === 2 && l.m.objetos[1].partes.map((p) => p.nome).join('|') === 'Capa|Nome', `pote e capa, cada cor na sua placa (${l.nome})`);
+      const cfg = JSON.parse(await (await JSZip.loadAsync(await readFile(join(RESULTADOS, l.nome)))).file('Metadata/project_settings.config').async('string'));
+      confere(cfg.enable_support === '0' && cfg.wall_loops === '3', '3MF sem suporte e com 3 paredes', `${cfg.enable_support}, ${cfg.wall_loops}`);
+      await f('[data-plano="sortear"]').click();
+      await pronto('r.receita.numero !== 1');
+      const [png] = await Promise.all([pagina.waitForEvent('download', { timeout: 30000 }), f('[data-plano="solucao"]').click()]);
+      await png.saveAs(join(RESULTADOS, 'plano-labirinto-solucao.png'));
+      const bytes = await readFile(join(RESULTADOS, 'plano-labirinto-solucao.png'));
+      confere(/^Solucao_labirinto_\d+_Maria_Clara\.png$/.test(png.suggestedFilename()) && bytes.readUInt32BE(0) === 0x89504e47 && bytes.length > 10000, `solução em PNG (${png.suggestedFilename()}, ${Math.round(bytes.length / 1024)} KB)`);
+      await f('input[name="texto"]').fill('');
+      await pronto('r.receita.texto === ""');
+      confere(!(await f('[data-grupo="letras"]').isVisible()), 'sem nome, os ajustes de letra somem');
+      await f('[data-plano="guardar"]').click();
+      await pagina.waitForFunction(() => window.__planos.labirinto.guardados.length === 1);
+      confere(/Sem nome · nº \d+/.test(await f('.abrir-guardado strong').textContent()), 'guarda pelo número mesmo sem nome');
+      await f('label:has(input[name="fazer"][value="teste"])').click();
+      await pronto('r.folgas');
+      confere(!(await f('input[name="altura"]').isVisible()) && !(await f('input[name="numero"]').isVisible()), 'no anel de teste, os campos da caixa somem');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-labirinto-teste.png') });
+      const t = await baixarPlano();
+      confere(t.m.objetos.length === 4 && t.nome === 'Teste_caixa_labirinto_40mm.3mf', `anel de teste exportado (${t.nome})`);
+      confere(erros.length === 0, 'sem erros no console (labirinto)', erros.join(' | '));
+      await contexto.close();
+      await conferirNoCelular('labirinto');
+    }
+
     // ---------------- Balcão: chaveiro com nome (etapa 4.1a) ----------------
     console.log('\n[balcão]');
     if (rodar('balcão')) {

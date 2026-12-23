@@ -16,16 +16,23 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | 22/12/2026 | **A2.** Nome no lápis e teste de furo | Balcão v0.0.11 |
 | 22/12/2026 | **A3.** Letra grande + nome, para parede ou mesa | Balcão v0.0.12 |
 | 22/12/2026 | **A4.** Topo de bolo | Balcão v0.0.13 (PR #40) |
+| 23/12/2026 | **P5a.** Labirinto (três dificuldades, número que repete) e o pote | Balcão v0.0.14 |
+| 23/12/2026 | **P5b.** Capa com pino, nome na tampa e anel de teste | Balcão v0.0.15 |
+| 23/12/2026 | **P5c.** Tela da caixa labirinto e imagem da solução | Balcão v0.0.16 |
 
 **Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
+
+**Falta para fechar a P5 (caixa labirinto):** o Yuri imprimir o anel de teste, acertar a folga e imprimir uma caixa.
 
 ## Próximas fases sugeridas
 
 1. **Imprimir as amostras do bloco A:** primeiro o teste de furo do lápis, depois uma tag, um letreiro e um topo de 15 cm. Corrigir as medidas que a impressão mostrar.
-2. **Bloco P, as pesadas (P5, P1 e P3):** pedido do Yuri em 23/12/2026, passa na frente dos blocos B, C e D. Plano detalhado em "Bloco P"; espera o OK dele.
-3. **Bloco B, frases e placas (F5):** é a mais barata agora, porque a base comum já faz fonte, espaço, guardados e exportação.
-4. **Bloco C, pequenos com nome (F6 e F7):** letras com argola, marcador de taça e porta-copos.
-5. **Bloco D, clicker com nome (M3):** o mais repetido nos posts, mas só depois de comprar e medir os switches.
+2. **Imprimir o anel de teste da caixa labirinto** (58 min, 16,5 g) e, com a folga certa, uma caixa.
+3. **P1, quadro de foto em camadas:** a próxima das pesadas pedidas pelo Yuri em 23/12/2026. Começa pela placa de teste dos filamentos (P1a). Plano em "Bloco P".
+4. **P3, luminária:** depois da P1, quando o Yuri disser qual LED vai usar.
+5. **Bloco B, frases e placas (F5):** é a mais barata agora, porque a base comum já faz fonte, espaço, guardados e exportação.
+6. **Bloco C, pequenos com nome (F6 e F7):** letras com argola, marcador de taça e porta-copos.
+7. **Bloco D, clicker com nome (M3):** o mais repetido nos posts, mas só depois de comprar e medir os switches.
 
 A tabela completa está em "Ordem sugerida". Nada começa sem o Yuri pedir.
 
@@ -122,7 +129,7 @@ Cada bloco é uma sessão, com um PR. Nada começa sem o Yuri pedir.
 | **F. Empresas e eventos** | M5, M8 | 🟡 | Quando houver um cliente interessado |
 | **G. Ceará** | M9 | 🟡 | Antes das férias de julho |
 | **H. Natal 2027** | M11 | 🟡 | Setembro ou outubro |
-| **P. Pesadas** | P5, P1 e P3, uma por sessão | 🔴 | Pedido em 23/12/2026; espera o OK do plano |
+| **P. Pesadas** | P5, P1 e P3, uma por sessão | 🔴 | Pedido em 23/12/2026; P5 feita (falta imprimir), P1 é a próxima |
 | **Depois** | M6, M10, M12, P2, P4 e P6 | 🟡 / 🔴 | Uma por vez, com pedido de cliente |
 
 **Como gastar menos tokens:** no bloco A, fazer primeiro uma base comum para produto plano (campos, prévia, lote, exportar). Assim cada produto fácil seguinte vira quase só uma lista de medidas, em vez de uma tela nova.
@@ -204,7 +211,7 @@ Rebaixo para NFC, desenhos temáticos no letreiro (dinossauro, flores), lote de 
 - [ ] O Yuri confere no PC de 4 GB e no S23 Ultra.
 - [ ] Impressos: uma tag, o teste de furos do lápis, um letreiro e um topo de 15 cm.
 
-## Bloco P: as pesadas, plano detalhado *(proposta de 23/12/2026; esperando o OK do Yuri)*
+## Bloco P: as pesadas, plano detalhado *(23/12/2026: P5 feita, falta imprimir; P1 e P3 esperam o Yuri pedir)*
 
 O Yuri pediu em 23/12/2026 para adiantar a P1 (foto em camadas), a P3 (luminária) e a P5 (caixa labirinto). São três produtos do Balcão, **um por sessão, cada um com o seu PR**, porque cada um precisa de impressão de teste no meio.
 
@@ -212,16 +219,32 @@ O Yuri pediu em 23/12/2026 para adiantar a P1 (foto em camadas), a P3 (luminári
 
 **O que já existe e serve:** formulário, prévia, guardados e exportação dos produtos planos; texto em contornos; perfis de folga; gramas por cor; exportação 3MF.
 
-**O que muda para os três:** o projeto padrão da A1 que vai no 3MF sai com **suporte ligado**, camada de 0,16 mm e preenchimento de 15%. Cada produto precisa mandar os próprios ajustes, sem mexer nos dos outros.
+**Ajustes do Bambu por produto (feito na P5):** o projeto padrão da A1 que vai no 3MF sai com **suporte ligado**, camada de 0,16 mm e preenchimento de 15%. Agora cada produto pode mandar os próprios ajustes (`ajustes`), sem mexer nos dos outros.
 
-### P5. Caixa-presente labirinto (primeira)
+### P5. Caixa-presente labirinto — código feito em 23/12/2026
 
 Duas peças: o **pote**, com o labirinto cavado por fora, e a **capa**, com um pino por dentro que corre no caminho. Para abrir, é preciso achar a saída girando e puxando.
 
 - **P5a. Labirinto e pote:** gerador com três dificuldades. Mesmo número, mesmo labirinto, para poder repetir um pedido. Sempre com solução, conferida pelo app. Canal com o teto inclinado a 45°, para sair sem suporte, e parede mínima de 1,2 mm atrás dele.
 - **P5b. Capa, pino e nome:** pino em cone, folga própria para girar (começa em 0,3 mm por lado, maior que a de encaixe) e nome do cliente na tampa, em outra cor. Sai junto um **anel de teste** pequeno, para acertar a folga antes da caixa inteira.
 - **P5c. Tela:** tamanho por dentro (começa em 40 mm de diâmetro × 70 mm de altura), prévia aberta e fechada, e a imagem da solução para guardar.
-- **Pronto quando:** as duas peças saem fechadas e sem suporte, o app prova que o pino percorre o caminho sem bater, e uma caixa impressa abre e fecha.
+
+**Como ficou:**
+
+- **Encaixe:** canais de 2,2 mm de fundura; o pino chega a 0,3 mm do fundo. A folga da capa não muda a força da trava, porque o pino cresce junto.
+- **Fechada, não abre puxando:** da partida nunca se sobe direto; é preciso girar primeiro.
+- **Uma placa por cor:** pote e capa de cores diferentes saem em placas separadas. Na mesma placa o AMS trocaria de filamento em toda camada. Na mesma cor, vão juntos.
+- **Anel de teste:** um anel de dentro e três de fora, com 1, 2 e 3 riscos (folga escolhida − 0,1, a escolhida e + 0,1 mm).
+- **Lado de fora:** canelado, facetado ou liso.
+- **Número do labirinto:** repete o pedido se o tamanho e a dificuldade forem os mesmos.
+- **Fatiado no Bambu Studio 02.08.02.61, sem avisos e sem suporte:** caixa de 40 × 70 mm = 5h44 e 71,5 g (pote 2h37 e 32,8 g; capa 3h07 e 38,7 g, com 5 trocas de cor). O app mostra 63 g, porque não conta a purga nem a torre.
+
+**Pronto quando:**
+
+- [x] As duas peças fechadas e sem suporte, e a prova de que a capa percorre o caminho inteiro sem encostar no pote (conferida com as malhas de verdade).
+- [ ] O Yuri confere no PC de 4 GB e no S23 Ultra e abre o 3MF no Bambu Studio.
+- [ ] Anel de teste impresso e folga acertada.
+- [ ] Uma caixa impressa que abre e fecha.
 
 ### P1. Quadro de foto em camadas de cor
 
@@ -244,8 +267,7 @@ Base com lugar para o LED e cúpula que encaixa nela.
 
 ### Falta o Yuri decidir
 
-1. **OK para começar pela P5** com as medidas acima.
-2. **Luminária:** qual LED vai usar, com diâmetro e altura. Não atrasa as outras duas.
+- **Luminária:** qual LED vai usar, com diâmetro e altura. Não atrasa a foto.
 
 ## O que o Yuri precisa decidir
 

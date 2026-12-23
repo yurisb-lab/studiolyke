@@ -32,6 +32,12 @@ O tempo estimado varia um pouco a cada fatiamento **do mesmo arquivo** (no arco,
 - `unidade/encaixar-pino-tamanho.test.mjs`: a 2.10c: pino, parede fina, partes soltas, 1 metro exato, e o tamanho a 80 % e 120 % (com o Patrick).
 - Navegador: `SO=encaixar node testes/navegador/rodar.mjs` (PC de 4 GB e S23; `SO="encaixar pino"` roda só a 2.10c).
 
+## Caixa labirinto (Balcão, bloco P)
+
+- `unidade/labirinto-pote.test.mjs`: torno, labirinto (um caminho só, número que repete, dificuldade), pote fechado e sem suporte, pino andando pelo caminho e paredes que seguram.
+- `unidade/labirinto-caixa.test.mjs`: capa, nome, folga, anel de teste, placas por cor, ajustes do Bambu, 3MF ida e volta, solução, e a capa cruzada com o pote (manifold-3d) em todo o caminho.
+- Navegador: `SO="plano: caixa" node testes/navegador/rodar.mjs`.
+
 ## Dividir boneco (bloco 7.1)
 
 - `modelos-boneco.mjs`: o boneco de formas simples e os de `modelos/` juntados numa peça só. `cortar-boneco-comum.mjs`: as conferências do corte.

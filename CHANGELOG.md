@@ -1,5 +1,11 @@
 # Mudanças
 
+## Balcão v0.0.16 — Caixa labirinto na tela (23/12/2026)
+
+- Produto novo no Balcão: **Caixa labirinto**. Escolha nome, dificuldade, tamanho por dentro, lado de fora (canelado, facetado ou liso) e cores. Veja aberta, fechada ou na mesa.
+- **Sortear outro labirinto** e **Baixar a solução (imagem)**.
+- O 3MF deste produto já vai com o suporte desligado e 3 paredes.
+
 ## Balcão v0.0.15 — Caixa labirinto: a capa, o nome e o anel de teste (23/12/2026)
 
 - Capa com o pino por dentro, folga própria para girar (0,3 mm por lado) e o nome na tampa, em outra cor.
