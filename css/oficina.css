@@ -774,6 +774,11 @@ kbd {
 .faixa-marca { display: flex; align-items: center; gap: 6px; min-width: 0; cursor: pointer; }
 .faixa-marca input { width: 18px; height: 18px; margin: 0; flex: none; }
 .faixa-mover { display: flex; gap: 4px; }
+/* faixas maciças (2.11): a peça em pé, cada faixa com a altura dela */
+.macicas { list-style: none; margin: 8px 0; padding: 0; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; }
+.macicas li { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: center; min-height: max(24px, calc(var(--parte) * 180px)); font-size: 13px; }
+.macicas li + li { border-top: 1px solid var(--borda); }
+.macica-cor { align-self: stretch; background: var(--cor); }
 /* encaixar peças (2.10) */
 .encontro-item { grid-template-columns: 1fr auto; }
 .encontro-item .auto-info { grid-column: 1 / 3; }

@@ -15,7 +15,7 @@ import { filamentoDaParte } from '../../base/projeto.js';
 import { ArrayCrescente } from '../../base/malha.js';
 
 /** Troca a pintura dos triângulos de "novos" (Map t → array de nibbles) e devolve a pintura nova. */
-function regravar(cor, nTri, novos) {
+export function regravar(cor, nTri, novos) {
   const codigos = new ArrayCrescente(Uint8Array, cor.codigos.length + novos.size * 2 + 16);
   const inicio = new Uint32Array(nTri + 1);
   for (let t = 0; t < nTri; t++) {
@@ -33,14 +33,14 @@ function regravar(cor, nTri, novos) {
   return { codigos: codigos.final(), inicio, resumo: null };
 }
 
-const mapaUm = (de, para) => {
+export const mapaUm = (de, para) => {
   const mapa = new Array(ESTADO_MAXIMO + 1).fill(null);
   mapa[de] = para;
   return mapa;
 };
 
 /** As partes normais dos objetos da lista: [{ parte, objeto }]. */
-function partesNormais(m, objetos) {
+export function partesNormais(m, objetos) {
   const r = [];
   for (const o of objetos) for (const parte of o.partes) if (!parte.subtipo || parte.subtipo === 'normal_part') r.push({ parte, objeto: o });
   return r;

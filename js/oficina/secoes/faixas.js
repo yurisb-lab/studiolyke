@@ -1,13 +1,16 @@
 // Seção: dividir por cor em faixas (bloco 2.8). A análise (no worker) acha as bordas
 // retas entre cores da peça; o painel mostra cada uma com os planos desenhados na peça;
 // "Endireitar a pintura" (2.8a) pinta cada cor até a linha reta; "Fatiar nas faixas"
-// (2.8b) corta a peça nessas linhas, cada faixa na cor dela e com encaixe.
+// (2.8b) corta a peça nessas linhas, cada faixa na cor dela e com encaixe; "Faixas maciças"
+// (2.11) deixa a peça inteira, com cada faixa de uma cor só por dentro e por fora.
 
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
 import { corDoFilamento, rotuloFilamento } from '../../base/projeto.js';
 import * as corte from '../nucleo/corte.js';
 import { planoDaBorda, bordasParaReceita } from '../nucleo/faixas.js';
-import { htmlFaixas, bordasParaCortar } from '../ui/painel-faixas.js';
+import { bordasMacicas, marcarMacicas } from '../nucleo/macicas.js';
+import { superficies, linhasNaMalha } from '../nucleo/marcas.js';
+import { htmlFaixas, bordasParaCortar, planoDasMacicas } from '../ui/painel-faixas.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
 import { analisarNoWorker, renderizarPainelCorte, sairDoCorte } from './corte.js';
 import { executarPesada, segundos } from './recortar.js';
@@ -15,6 +18,7 @@ import { fecharAutomatico, paramsDoConector } from './automatico.js';
 import { fecharEncontros } from './encontros.js';
 import { fecharBoneco } from './boneco.js';
 import { mostrarFerramenta } from './abas.js';
+import { faixasNaTela } from './dividir.js';
 
 /** O último passo de modelo do histórico (as seleções não contam). */
 export function ultimoPassoDoModelo() {
@@ -88,7 +92,7 @@ export async function abrirFaixas(objeto = null, { manter = false } = {}) {
   const r = await analisarNoWorker({ tipo: 'faixas', objeto: io }, `Procurando as faixas de "${m.objetos[io].nome}"…`, 'Não consegui achar as faixas');
   if (!r) return null;
   Object.assign(f, {
-    ativo: true, analise: r, objeto: io, deslocar: {}, ver: null,
+    ativo: true, analise: r, objeto: io, deslocar: {}, ver: null, macicas: false,
     nTri: estado.malha.indices.length / 3, ultimo: ultimoPassoDoModelo(),
     marcadas: new Set(r.bordas.filter((b) => b.sugerida).map((b) => b.id)),
     alinhar: antes ? antes.alinhar : true,
@@ -111,7 +115,7 @@ function mostrarSecao() {
 export function fecharFaixas({ redesenhar = true } = {}) {
   const f = estado.faixas;
   if (!f.ativo) return;
-  Object.assign(f, { ativo: false, analise: null, marcadas: new Set(), deslocar: {}, ver: null, ultimo: null });
+  Object.assign(f, { ativo: false, analise: null, marcadas: new Set(), deslocar: {}, ver: null, ultimo: null, macicas: false });
   if (!estado.corte.ativo) visualizador.limparCorte();
   if (redesenhar) renderizarPainelCorte();
 }
@@ -121,16 +125,26 @@ export function mostrarPreviaFaixas() {
   const f = estado.faixas, m = estado.malha;
   if (!f.ativo || !m) return;
   const planos = [];
-  for (const b of f.analise.bordas) {
+  let segmentos = null;
+  const cx = corte.caixaDeObjetos(m, [f.objeto]);
+  if (f.macicas) {
+    // as trocas de cor: as linhas que seguem a marca, ou planos deitados que atravessam a peça
+    const { cortes } = planoDasMacicas(f);
+    if (!cortes.length) { f.macicas = false; f.marcadas = f.antes || f.marcadas; } // desmarcou tudo: volta para a lista
+    else if (cx && !f.retas) {
+      const [x, y] = cx.centro, [a, b] = cx.tamanho, t = estado.tela || m;
+      segmentos = linhasNaMalha(t.posicoes || m.posicoes, t.indices, faixasNaTela(f.objeto), superficies(cortes, [x - a / 2, y - b / 2, x + a / 2, y + b / 2]));
+    } else if (cx) for (const c of cortes) { const o = [cx.centro[0], cx.centro[1], c.z]; planos.push({ origem: o, normal: [0, 0, 1], centro: o, lado: Math.max(10, Math.hypot(cx.tamanho[0], cx.tamanho[1]) * 0.85) }); }
+  }
+  if (!f.macicas) for (const b of f.analise.bordas) {
     if (!f.marcadas.has(b.id)) continue;
     const pl = planoDaBorda(b, f.alinhar);
     const dz = Number(f.deslocar[b.id]) || 0;
     const mover = (q) => q.map((x, e) => x + pl.normal[e] * dz);
     planos.push({ origem: mover(pl.origem), normal: pl.normal, centro: mover(pl.origem), lado: Math.max(10, pl.raio * 2.4) });
   }
-  const cx = corte.caixaDeObjetos(m, [f.objeto]);
-  if (!planos.length || !cx) visualizador.limparCorte();
-  else visualizador.mostrarCorte({ planos, centro: cx.centro, tamanho: Math.hypot(...cx.tamanho), alca: false });
+  if ((!planos.length && !segmentos) || !cx) visualizador.limparCorte();
+  else visualizador.mostrarCorte({ planos, segmentos, centro: cx.centro, tamanho: Math.hypot(...cx.tamanho), alca: false });
 }
 
 /** Marca ou desmarca uma borda. */
@@ -200,6 +214,58 @@ export async function endireitarFaixas() {
   return res;
 }
 
+/** Prévia das faixas maciças: as trocas de cor desenhadas na peça e a lista das faixas. */
+export function verMacicas(sim) {
+  const f = estado.faixas;
+  if (!f.ativo || f.aplicando) return;
+  if (!!sim === f.macicas || (sim && !planoDasMacicas(f).cortes.length)) return;
+  // na prévia, marca também as bordas curvas que dão a volta; "Voltar" devolve as de antes
+  if (sim) { f.antes = f.marcadas; f.marcadas = marcarMacicas(f.analise, f.marcadas); }
+  else { f.marcadas = f.antes || f.marcadas; f.antes = null; }
+  f.macicas = !!sim;
+  mostrarPreviaFaixas();
+  renderizarPainelCorte();
+  $('corpo-painel').scrollTop = 0;
+}
+
+/** "Fazer as faixas maciças": um passo do histórico; a peça continua uma só. */
+export async function fazerMacicas() {
+  const f = estado.faixas;
+  if (!f.ativo || !estado.malha || estado.ocupado || f.aplicando) return null;
+  const plano = planoDasMacicas(f);
+  if (!plano.cortes.length) {
+    avisar('Marque pelo menos uma borda que dê a volta deitada.', 'aviso');
+    return null;
+  }
+  const io = f.objeto, nome = estado.malha.objetos[io].nome;
+  const bordas = bordasMacicas(f.analise, { marcadas: f.marcadas, deslocar: f.deslocar, seguir: !f.retas });
+  if (modoGaveta()) paineis.fechar();
+  visualizador.limparCorte();
+  f.aplicando = true;
+  let res;
+  try {
+    res = await executarPesada('faixas-macicas', { objeto: io, bordas, nome }, `Fazendo ${plano.faixas.length} faixas maciças em "${nome}"…`);
+  } finally {
+    f.aplicando = false;
+  }
+  if (!res) return null;
+  if (res.erro) {
+    avisar(`Não consegui fazer as faixas maciças: ${res.erro}`, 'erro', 0);
+    mostrarPreviaFaixas();
+    renderizarPainelCorte();
+    return res;
+  }
+  fecharFaixas({ redesenhar: false });
+  const i = res.info;
+  const mm = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
+  avisar(`Pronto em ${segundos(res.segundos)} s: ${i.faixas.length} faixas maciças, ${i.trocas} troca${i.trocas === 1 ? '' : 's'} de cor entre elas. ${i.misturadas
+    ? `Em ${mm(i.misturadas)} dos ${mm(i.altura)} mm de altura ainda há mais de uma cor na camada (${f.retas ? 'desenhos pintados' : 'marcas que sobem e descem, e desenhos pintados'}).`
+    : 'Cada camada tem uma cor só: se ela for sozinha na placa, dá para desligar a torre de purga no Bambu Studio.'} Ctrl+Z desfaz.`, 'ok', 12000);
+  for (const a of i.avisos || []) avisar(a, 'aviso', 10000);
+  renderizarPainelCorte();
+  return res;
+}
+
 /** Peças pintadas para o menu (segurar ou botão direito sobre uma delas). */
 export function temFaixasParaAbrir() {
   return !!(estado.malha && estado.malha.pinturaCor);
@@ -212,12 +278,15 @@ export { bordasParaCortar };
 export function ligarFaixas() {
   const el = $('conteudo-corte');
   el.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-faixas-abrir], [data-faixas-endireitar], [data-faixas-fatiar], [data-faixas-sair], [data-faixa-mover]');
+    const b = e.target.closest('[data-faixas-abrir], [data-faixas-endireitar], [data-faixas-fatiar], [data-faixas-sair], [data-faixa-mover], [data-faixas-macicas], [data-faixas-macicas-fazer], [data-faixas-macicas-voltar]');
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.faixasAbrir !== undefined) abrirFaixas(d.faixasAbrir === '' ? null : Number(d.faixasAbrir));
     else if (d.faixasEndireitar !== undefined) endireitarFaixas();
     else if (d.faixasFatiar !== undefined && FATIAR_PRONTO) fatiarNasFaixas();
+    else if (d.faixasMacicas !== undefined) verMacicas(true);
+    else if (d.faixasMacicasVoltar !== undefined) verMacicas(false);
+    else if (d.faixasMacicasFazer !== undefined) fazerMacicas();
     else if (d.faixasSair !== undefined) fecharFaixas();
     else if (d.faixaMover !== undefined) moverFaixa(Number(d.faixaMover), Number(d.passo));
   });
@@ -230,6 +299,7 @@ export function ligarFaixas() {
     const t = e.target;
     if (!estado.faixas.ativo) return;
     if (t.dataset.faixaMarcar !== undefined) marcarFaixa(Number(t.dataset.faixaMarcar), t.checked);
+    else if (t.id === 'faixas-retas') mudarOpcaoFaixas({ retas: !!t.value });
     else if (t.id === 'faixas-alinhar') mudarOpcaoFaixas({ alinhar: t.checked });
     else if (t.id === 'faixas-conector') mudarOpcaoFaixas({ conector: t.value });
     else if (t.id === 'faixas-numeros') mudarOpcaoFaixas({ numeros: t.checked });

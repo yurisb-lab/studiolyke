@@ -1245,7 +1245,7 @@ export class Visualizador {
    */
   mostrarCorte({ planos, centro, tamanho, segmentos = null, face = null, cor = this.cores.corte, alca = true }) {
     this.limparCorte();
-    if (!planos || !planos.length) return;
+    if (!planos || (!planos.length && !(segmentos && segmentos.length))) return;
     if (!this._geoPlano) {
       this._geoPlano = new THREE.PlaneGeometry(1, 1);
       this._geoBordaPlano = new THREE.EdgesGeometry(this._geoPlano);

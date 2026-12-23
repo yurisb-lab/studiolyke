@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.65 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #54 estão juntados (até a 3.3c, v0.1.65, desenho da sola em cor).
+**Versões:** Oficina v0.1.66 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #54 estão juntados (até a 3.3c, v0.1.65, desenho da sola em cor). As faixas maciças (v0.1.66) estão feitas, no PR seguinte.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -306,14 +306,14 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 | --- | --- | --- | --- |
 | 1 | **7.1 Dividir boneco** (7.1a, 7.1b e 7.1c feitas; falta a 7.1d, o pescoço de bola, que espera o teste impresso) | **P1**: quadro de foto em camadas (a P5, caixa labirinto, está feita) | M3 Prédios |
 | 2 | 3.3 Textura para AMS (feita: 3.3a, 3.3b e 3.3c) | P3: luminária; depois os blocos B (frases e placas) e C (letras com argola, taça, porta-copos) | Estúdio básico (fase 4, item 6) |
-| 3 | Resto do "Preparar boneco": faixas maciças → destacar detalhe → base para os pés → aviso de partes no ar → botão único | 4.5c: aro, coração e 3MF da árvore | |
+| 3 | Resto do "Preparar boneco": faixas maciças (feitas) → **destacar detalhe** (o próximo, já pedido) → base para os pés → aviso de partes no ar → botão único | 4.5c: aro, coração e 3MF da árvore | |
 | 4 | Purga e marchetaria (fase 3), depois a fase 5 | Bloco D: clicker (só com os switches na mão) | |
 
 **Varredura do app (23/12/2026):** os defeitos achados estão corrigidos (**Bloco 1.14**, 1.14a a 1.14e). Já dá para usar **mais de uma aba** da Oficina, menos com o mesmo projeto nas duas. As ideias de melhoria do fim do bloco continuam sem aprovação.
 
-**Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois, as faixas maciças na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
+**Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois, o Destacar detalhe na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
-**Sugestão de próximo passo:** as **faixas maciças**, o próximo da ordem "Preparar boneco" aprovada pelo Yuri (item 10 da fase 2), com o plano a combinar antes. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
+**Próximo passo:** **Destacar detalhe**, o item 4 da ordem "Preparar boneco" (item 10 da fase 2). O Yuri pediu em 23/12/2026 para começar sem esperar confirmação, logo depois das faixas maciças (prontas na v0.1.66). A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
 **3. Falta o Yuri mandar ou decidir**
 
@@ -635,7 +635,12 @@ Pronto quando: o OBJ do Patrick abre, fica com 1 milhão de triângulos, sai em 
 10. **Preparar boneco** *(ordem aprovada pelo Yuri em 22/12/2026: "Sim, registre a ordem"; nasceu do teste do Patrick feito fora do app: "é o que eu quero que meu app faça")*. Um bloco por vez, cada um com o plano combinado antes:
    1. **Encaixar peças separadas** (bloco 2.10, plano abaixo).
    2. **Dividir boneco inteiro** (bloco 7.1, plano abaixo): cabeça, tronco, braços, pernas e pés, já com pinos. *(Incluído aqui a pedido do Yuri em 22/12/2026.)*
-   3. **Faixas maciças:** roupa listrada em faixas retas, uma cor só por camada por dentro e por fora, com as costas seguindo a frente (continua o 2.8).
+   3. [x] **Faixas maciças** (bloco 2.11, v0.1.66, feito em 23/12/2026): roupa listrada em que cada faixa é de uma cor só, por dentro e por fora, com a peça inteira (continua o 2.8).
+      - *Correção do Yuri durante a etapa (23/12/2026):* a troca de cor **segue a marca que já está na peça** (o sulco da camisa sobe e desce); não é um corte reto por cima dela. Vale sobre o "reta" escrito no teste do boneco de camisa listrada.
+      - *Feito:* em Cortar › Por faixas, botão **Faixas maciças**, com prévia das trocas desenhadas na peça e a altura de cada faixa. "Troca de cor": **Seguir as marcas** (padrão) ou **Reta, deitada** (uma altura só, a da frente; as costas seguem a frente). A peça vira um objeto com uma parte por faixa. Por dentro (`nucleo/marcas.js`): a linha da pintura é alisada e encostada no sulco, vira uma superfície curva, a peça é entortada para ela ficar plana, cortada com o corte de sempre e desentortada; as duas tampas usam os mesmos triângulos. `nucleo/macicas.js` escolhe as trocas; `ops/faixas-macicas.js` faz.
+      - *Conferido:* na camisa do Tripo (937 mil triângulos), 5 faixas fechadas em cerca de 8 s, volume igual ao da peça (sem fresta entre as faixas), com a troca no sulco na frente, nas costas e dos lados; escudo, bico da gola, mangas e punho no lugar. Ida e volta do 3MF. PC de 4 GB e S23 simulados.
+      - *Limites:* seguindo a marca, nas camadas em que ela sobe ou desce as duas cores aparecem, e a torre de purga continua precisa ali; o app diz em quantos mm de altura. Só para listras que dão a volta mais ou menos deitadas (até cerca de 25° de inclinação): listra em pé continua pintada. Marca que passa de um lado para o outro com degrau vira uma rampa.
+      - *Falta:* o Yuri conferir na peça dele, no PC de 4 GB e no S23 Ultra, e imprimir uma. *Próximas fases sugeridas:* ao exportar, sugerir desligar a torre quando cada camada tiver uma cor só (hoje o aviso sai ao fazer as faixas retas).
    4. **Destacar detalhe:** olhos, pupilas, sobrancelhas e brasão viram peças de uma cor só, com rebaixo na peça de baixo.
    5. **Base com encaixe para os pés** (item 6 da fase 3): redonda, octogonal, escudo e outras formas.
    6. **Aviso de partes no ar:** pontas que nascem soltas e áreas sem apoio, antes de exportar.

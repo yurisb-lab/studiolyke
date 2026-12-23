@@ -149,6 +149,16 @@ export const FICHAS = {
     },
     carregar: () => import('./ops/endireitar.js').then((m) => m.endireitar),
   },
+  'faixas-macicas': {
+    tipo: 'faixas-macicas',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo(p = {}) {
+      return `Faixas maciças${p.nome ? ` em ${p.nome}` : ''}`;
+    },
+    carregar: () => import('./ops/faixas-macicas.js').then((m) => m.faixasMacicas),
+  },
   consertar: {
     tipo: 'consertar',
     editavel: false,

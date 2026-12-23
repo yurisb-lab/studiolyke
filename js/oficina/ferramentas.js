@@ -89,7 +89,7 @@ export const ABAS = [
     ], [
       f('a1', 'Caber na A1', 'caber', 'Divide a peça grande em partes que cabem na mesa.', { agora: 'Veja as partes e corte', secao: 'corte', busca: 'grande dividir mesa 256' }),
       f('auto', 'Automático', 'auto', 'Separa as cores e divide tudo seguindo uma receita pronta.', { agora: 'Escolha a receita, confira a lista e aplique', secao: 'corte', busca: 'receita tudo de uma vez' }),
-      f('faixas', 'Por faixas', 'faixas', 'Corta nas bordas retas entre as cores, uma peça por listra.', { agora: 'Marque as faixas que quer cortar', secao: 'corte', busca: 'listras endireitar pintura cor' }),
+      f('faixas', 'Por faixas', 'faixas', 'Listras: uma peça por faixa, ou a peça inteira com faixas maciças.', { agora: 'Marque as bordas das faixas', secao: 'corte', busca: 'listras endireitar pintura cor maciça camisa roupa torre purga' }),
       f('boneco', 'Boneco', 'boneco', 'Acha cabeça, tronco, braços e pernas e mostra onde cortar.', { agora: 'Confira as partes achadas e divida', secao: 'corte', busca: 'cabeça tronco braço perna personagem' }),
     ]],
   },

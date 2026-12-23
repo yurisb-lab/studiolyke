@@ -1,5 +1,13 @@
 # Mudanças
 
+## v0.1.66 — Faixas maciças (23/12/2026)
+
+- **Roupa listrada sem cortar a peça:** em Cortar › Por faixas, o botão **Faixas maciças** deixa cada listra de uma cor só, por dentro e por fora. A peça continua inteira, sem cola, e vai para o Bambu Studio como um objeto com uma parte por faixa.
+- **Segue as marcas da peça:** a troca de cor acompanha o sulco em relevo (ou a pintura, quando não há sulco), na frente e nas costas, mesmo quando ele sobe e desce.
+- **Reta, deitada:** a outra opção. A troca de cor fica numa altura só, a da frente, e cada camada tem uma cor só.
+- Escudo, gola, punho e outros desenhos continuam pintados por cima.
+- A prévia desenha as trocas na peça e mostra a altura de cada faixa. Ctrl+Z desfaz.
+
 ## v0.1.65 — Desenho da sola em cor (23/12/2026)
 
 - **Pôr de pé não apaga mais o desenho da sola:** quando há corte embaixo, o painel mostra **Desenho da sola**, com uma miniatura da face que vai para a mesa.
