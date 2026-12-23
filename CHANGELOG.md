@@ -1,5 +1,14 @@
 # Mudanças
 
+## v0.1.70 — Proporções do boneco (23/12/2026)
+
+- **Cabeça, braços, mãos, pernas e pés maiores ou menores**, de 25 a 300 %, sem cortar a peça: em Mesa › **Proporções**, com botões de 50, 75, 125, 150 e 200 %, régua e valor digitado.
+- **Três jeitos:** o tamanho todo, só o comprimento ou só a grossura. Os dois lados mudam juntos, e dá para soltar.
+- A peça muda na tela enquanto você arrasta. A junta fica lisa, a pintura vai junto e os pés voltam para a mesa.
+- Avisa quando uma parte fica fina demais, entra no corpo ou a peça passa do tamanho da A1. Diz também qual membro está colado no corpo e não muda sozinho.
+- **Boneco que vem em várias peças montadas:** um botão junta tudo e já acha as partes.
+- Se você exportar sem aplicar a mudança, o app avisa.
+
 ## v0.1.69 — Como gastar menos purga (23/12/2026)
 
 - Em Cor › Purga, o botão **Como gastar menos** simula as opções na placa e mostra quantos gramas cada uma poupa, da maior para a menor: girar a peça, juntar duas cores parecidas, destacar os detalhes, faixas maciças, uma placa para cada cor e imprimir mais cópias de uma vez.

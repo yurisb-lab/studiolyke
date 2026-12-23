@@ -25,7 +25,10 @@ import { fecharEncontros } from './encontros.js';
 import { fecharFaixas, ultimoPassoDoModelo } from './faixas.js';
 import { fecharDetalhes } from './detalhes.js';
 import { mostrarFerramenta } from './abas.js';
+import { htmlDoModo, comecarProporcoes, mostrarPreviaProporcoes, soltarProporcoes, tocarNaParte } from './proporcoes.js';
 
+/** A cor de cada parte (a mesma nas três ferramentas). */
+export { corDaParte };
 const LIMITE_MOVER = 30, LIMITE_GRAUS = 45;
 const AJUSTE_ZERO = { mover: 0, frente: 0, lado: 0 };
 
@@ -44,13 +47,14 @@ export function bonecoValido() {
 
 export function renderizarBoneco(el) {
   if (!estado.malha) return; // cortando: a malha está no worker
+  if (estado.boneco.modo !== 'boneco' && estado.boneco.marcando == null) { el.innerHTML = htmlDoModo(); return; }
   el.innerHTML = htmlBoneco({ boneco: estado.boneco, corDaParte, nome: estado.malha.objetos[estado.boneco.objeto].nome, temMarca: !!estado.sel.mascara });
 }
 
 /** A barra por cima da peça (só onde o painel é gaveta). */
 export function renderizarBarraBoneco(el) {
   const s = estado.boneco;
-  el.hidden = !modoGaveta() || !s.rep || s.marcando != null;
+  el.hidden = !modoGaveta() || !s.rep || s.marcando != null || s.modo !== 'boneco';
   if (!el.hidden) el.innerHTML = htmlBarraBoneco(s, corDaParte);
 }
 
@@ -64,12 +68,12 @@ function pecaDoBoneco(pedida) {
   return melhor;
 }
 
-/** Em quantas peças que se encontram este boneco já vem (0 = é uma peça só). */
+/** As peças que se encontram e formam este boneco: { n (0 = é uma peça só), montadas: [índices] ou null (espalhadas) }. */
 async function jaVemEmPecas(io) {
   const m = estado.malha;
-  if (m.objetos.length < 2) return 0;
+  if (m.objetos.length < 2) return { n: 0 };
   const { posicoesDeMontagem } = await import('../nucleo/encontros.js'); // código pesado: só aqui
-  if (posicoesDeMontagem(m)) return m.objetos.length;
+  if (posicoesDeMontagem(m)) return { n: m.objetos.length, montadas: null };
   // as que se encontram com ela, direto ou por outra peça
   const caixas = m.objetos.map((o, i) => (o.pino ? null : corte.caixaDeObjetos(m, [i]))), juntas = new Set([io]);
   for (const k of juntas) {
@@ -78,7 +82,7 @@ async function jaVemEmPecas(io) {
       if (a && b && !juntas.has(i) && [0, 1, 2].every((e) => a.min[e] < b.max[e] - 0.05 && b.min[e] < a.max[e] - 0.05)) juntas.add(i);
     });
   }
-  return juntas.size > 1 ? juntas.size : 0;
+  return juntas.size > 1 ? { n: juntas.size, montadas: [...juntas].sort((a, b) => a - b) } : { n: 0 };
 }
 
 function abrirPainel(dados) {
@@ -87,16 +91,16 @@ function abrirPainel(dados) {
   if (estado.boneco.analise) refazer(); else renderizarPainelCorte();
   renderizarPainelSelecao();
   // no celular, com as partes achadas, a peça fica à vista (a lista abre pela barra)
-  if (modoGaveta() && estado.boneco.analise) paineis.fechar();
+  if (modoGaveta() && estado.boneco.analise && estado.boneco.modo === 'boneco') paineis.fechar();
   else mostrarSecao();
 }
 
 function mostrarSecao() {
-  mostrarFerramenta('boneco');
+  mostrarFerramenta(estado.boneco.modo);
 }
 
 /** "Dividir boneco": acha as partes (no worker) e mostra. Devolve a análise ou null. */
-export async function abrirBoneco(objeto = null, { forcar = false } = {}) {
+export async function abrirBoneco(objeto = null, { forcar = false, modo = 'boneco' } = {}) {
   const m = estado.malha;
   if (!m || estado.ocupado) return null;
   const io = pecaDoBoneco(objeto), s = estado.boneco;
@@ -109,10 +113,11 @@ export async function abrirBoneco(objeto = null, { forcar = false } = {}) {
   if (estado.encontros.ativo) fecharEncontros({ redesenhar: false });
   if (estado.detalhes.ativo) fecharDetalhes({ redesenhar: false });
   if (s.ativo) fecharBoneco({ redesenhar: false });
-  const n = forcar ? 0 : await jaVemEmPecas(io);
+  s.modo = modo;
+  const { n, montadas } = forcar ? { n: 0 } : await jaVemEmPecas(io);
   if (estado.malha !== m || estado.ocupado) return null;
   if (n) {
-    abrirPainel({ emPecas: n, objeto: io });
+    abrirPainel({ emPecas: n, montadas, objeto: io });
     return null;
   }
   const t0 = performance.now(), controle = { cancelar: null, cancelou: false };
@@ -133,14 +138,15 @@ export async function abrirBoneco(objeto = null, { forcar = false } = {}) {
   const cortes = r.cortes.map((c) => ({ ...c, base: { origem: c.origem, normal: c.normal }, ajuste: { ...AJUSTE_ZERO }, achado: { origem: c.origem, normal: c.normal, ponta: c.ponta } }));
   abrirPainel({ analise: r, objeto: io, grade: prepararGrade(r.grade), cortes });
   const k = cortes.filter((c) => c.ligado).length;
-  avisar(k ? `Pronto em ${segundos((performance.now() - t0) / 1000)} s: achei ${k + 1} partes. Confira as cores na peça.` : 'Não achei onde dividir sozinho. Dá para marcar cada parte à mão.', k ? 'ok' : 'aviso', 8000);
+  avisar(modo !== 'boneco' && k ? 'Partes achadas. Escolha uma na lista ou toque no nome dela na peça.' : k ? `Pronto em ${segundos((performance.now() - t0) / 1000)} s: achei ${k + 1} partes. Confira as cores na peça.` : 'Não achei onde dividir sozinho. Dá para marcar cada parte à mão.', k ? 'ok' : 'aviso', 8000);
   return r;
 }
 
 export function fecharBoneco({ redesenhar = true } = {}) {
   const s = estado.boneco;
   if (!s.ativo) return;
-  Object.assign(s, { ativo: false, emPecas: 0, analise: null, objeto: null, grade: null, cortes: [], rep: null, ver: null, marcando: null, tela: null, ultimo: null });
+  soltarProporcoes();
+  Object.assign(s, { ativo: false, modo: 'boneco', emPecas: 0, montadas: null, analise: null, objeto: null, grade: null, cortes: [], rep: null, ver: null, marcando: null, tela: null, ultimo: null });
   visualizador.limparDivisao();
   if (!estado.corte.ativo) visualizador.limparCorte();
   visualizador.modoLaco(desenhaNaPeca());
@@ -157,6 +163,7 @@ function refazer() {
   for (const c of s.cortes) Object.assign(c, planoAjustado(c.base, c.ajuste, s.analise.lateral));
   s.rep = repartir(s.grade, s.analise.tronco, s.cortes);
   if (m.pinturaCor) avisarPintura(s, m);
+  if (s.modo !== 'boneco') comecarProporcoes();
   mostrarPreviaBoneco();
   renderizarPainelCorte();
 }
@@ -260,6 +267,7 @@ function avisarPintura(s, m) {
 export function mostrarPreviaBoneco() {
   const s = estado.boneco, m = estado.malha;
   if (!s.analise || !m) return;
+  if (s.modo !== 'boneco' && s.marcando == null) { mostrarPreviaProporcoes(); return; }
   const cx = corte.caixaDeObjetos(m, [s.objeto]);
   const planos = s.cortes.filter((c) => c.ligado || c.id === s.ver).map((c) => {
     const i = s.rep.cortes.get(c.id);
@@ -365,6 +373,7 @@ export function marcarParte(id) {
 
 export function pararDeMarcar() {
   estado.boneco.marcando = null;
+  if (estado.boneco.modo !== 'boneco') mostrarSecao();
   definirSelecao(null);
   visualizador.modoLaco(desenhaNaPeca());
   refazer();
@@ -407,7 +416,8 @@ export async function usarMarcacao() {
   }
   s.ver = c.id;
   pararDeMarcar();
-  if (s.rep.cortes.get(c.id).solta) avisar(`Corte de "${c.nome}" no lugar marcado. Confira na peça.`, 'ok', 5000);
+  if (s.modo !== 'boneco') avisar(s.rep.cortes.get(c.id).solta ? `"${c.nome}" está na lista.` : `"${c.nome}" encosta no corpo em outro lugar: assim ela não muda sozinha.`, 'info', 6000);
+  else if (s.rep.cortes.get(c.id).solta) avisar(`Corte de "${c.nome}" no lugar marcado. Confira na peça.`, 'ok', 5000);
   else avisar(`Um corte reto ali não solta "${c.nome}": ela encosta no corpo em outro lugar. Fica junto por enquanto.`, 'aviso', 9000);
   return c;
 }
@@ -416,6 +426,7 @@ export async function usarMarcacao() {
 export function tocarNoBoneco(t) {
   const s = estado.boneco;
   if (!s.ativo || s.emPecas || s.marcando != null || !bonecoValido()) return false;
+  if (s.modo !== 'boneco') { tocarNaParte(t); return true; }
   const a = objetoNoPonto(t.x, t.y);
   if (a && a.objeto === s.objeto) {
     const p = s.rep.partes.find((x) => x.numero === s.rep.numero[celulaPerto(s.grade, a.ponto)]);
@@ -443,7 +454,7 @@ export function ligarBoneco() {
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.bonecoAbrir !== undefined) abrirBoneco();
-    else if (d.bonecoForcar !== undefined) abrirBoneco(estado.boneco.objeto, { forcar: true });
+    else if (d.bonecoForcar !== undefined) abrirBoneco(estado.boneco.objeto, { forcar: true, modo: estado.boneco.modo });
     else if (d.bonecoSair !== undefined) fecharBoneco();
     else if (d.bonecoVer !== undefined) verParte(Number(d.bonecoVer));
     else if (d.bonecoAjuste !== undefined) ajustarCorte(Number(d.id), d.bonecoAjuste, Number(d.passo));

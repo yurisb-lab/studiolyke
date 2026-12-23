@@ -1682,3 +1682,15 @@ body:has(#barra-tinta:not([hidden])) .aviso-malha:not(.previa) { display: none; 
 .grupo-tinta { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .barra-tinta .chip-tinta { padding: 0 8px; }
 @media (pointer: fine) { .barra-tinta .chip-sel { padding: 0 7px; } }
+
+/* Proporções do boneco (7.2a) */
+.pe-painel.prop-pe { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+.prop-pe .principal { grid-column: 1 / -1; }
+@media (max-width: 760px) { .pe-painel.prop-pe { grid-template-columns: 2fr 1.3fr 1fr; } .prop-pe .principal { grid-column: auto; } .prop-pe .botao { padding: 0 6px; } }
+.prop-prontos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.prop-prontos .botao { padding: 0 2px; font-size: 12.5px; justify-content: center; }
+.prop-prontos .botao.ativo { border-color: var(--destaque); background: var(--destaque-2); color: var(--destaque); }
+.boneco-ajustes input[type="range"] { width: 100%; margin: 4px 0; }
+.boneco-ajustes .dica { margin: 0; }
+.boneco-ajustes .segmentos .segmento { font-size: 12px; padding: 0 4px; }
+@media (pointer: coarse) { .boneco-ajustes input[type="range"] { min-height: var(--toque); } }

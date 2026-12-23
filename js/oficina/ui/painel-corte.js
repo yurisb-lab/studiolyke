@@ -193,7 +193,7 @@ function htmlSola(s) {
 
 const NO_PLANO = 'plano sugerir comando';
 const NO_CORTE = `${NO_PLANO} a1`;
-const SEM_FOLGA = `${NO_CORTE} pe auto faixas detalhe boneco conectores encontros montada fatia`;
+const SEM_FOLGA = `${NO_CORTE} pe auto faixas detalhe boneco proporcoes conectores encontros montada fatia`;
 
 /** O botão que começa uma ferramenta, no pé do painel, com uma frase do que ela faz. */
 const comecar = (f, dica, botao) => `<div class="grupo-f" data-f="${f}">
@@ -323,6 +323,7 @@ export function renderizarCorte(el, s) {
     ${comecar('faixas', 'Acha as bordas retas entre as cores (listras), endireita a pintura nelas e corta a peça em faixas, cada uma da cor dela, ou deixa a peça inteira com as faixas maciças.', '<button type="button" class="botao principal" data-faixas-abrir>Achar as faixas</button>')}
     ${comecar('detalhe', 'Olho, pupila, sobrancelha ou brasão pintado vira uma peça solta de uma cor só, com o rebaixo na peça de baixo.', '<button type="button" class="botao principal" data-detalhes-abrir>Achar os detalhes</button>')}
     ${comecar('boneco', 'Para boneco inteiro numa peça só: acha cabeça, tronco, braços e pernas e mostra onde cortar cada um.', '<button type="button" class="botao principal" data-boneco-abrir>Achar as partes</button>')}
+    ${comecar('proporcoes', 'Para boneco inteiro numa peça só: aumente ou diminua a cabeça, os braços, as pernas, as mãos ou os pés, de 25 a 300 %, sem cortar.', '<button type="button" class="botao principal" data-prop-abrir="proporcoes">Achar as partes</button>')}
     ${comecar('encontros', 'Para modelo que já vem em peças: mostra onde elas se encontram, quem entra em quem e se dá para montar.', '<button type="button" class="botao principal" data-encontros-abrir>Achar os encontros</button>')}
     ${plano}
     <div class="grupo-f" data-f="comando">

@@ -96,7 +96,7 @@ export const estado = {
   encontros: { ativo: false, analise: null, ver: null, trocados: new Set(), escolhas: new Map(), chanfro: true, resultado: null, aplicando: false, nTri: 0, ultimo: null }, // encaixar peças (2.10)
   purga: { analise: null, dicas: null, placa: null, faixa: false, nTri: 0, ultimo: null }, // medidor de purga (3.4a)
   detalhes: { ativo: false, analise: null, marcados: new Set(), ver: null, profundidade: 0, aplicando: false, nTri: 0, ultimo: null }, // destacar detalhe (2.12)
-  boneco: { ativo: false, emPecas: 0, analise: null, objeto: null, grade: null, cortes: [], rep: null, ver: null, marcando: null, controle: null, tela: null, nTri: 0, ultimo: null, reserva: 1, numeros: true, aplicando: false }, // dividir boneco (7.1)
+  boneco: { ativo: false, modo: 'boneco', prop: null, emPecas: 0, montadas: null, analise: null, objeto: null, grade: null, cortes: [], rep: null, ver: null, marcando: null, controle: null, tela: null, nTri: 0, ultimo: null, reserva: 1, numeros: true, aplicando: false }, // dividir boneco (7.1)
   auto: { ativo: false, analise: null, corpo: null, acoes: [], receita: null, receitas: null, aplicando: false, cancelar: false, ver: null, nTri: 0 },
   pecas: {
     ativo: false, // modo Peças: o toque escolhe a peça inteira e arrastar move

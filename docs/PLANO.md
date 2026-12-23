@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.69 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #55 estão juntados (até o Destacar detalhe, v0.1.67).
+**Versões:** Oficina v0.1.70 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #55 estão juntados (até o Destacar detalhe, v0.1.67).
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -825,7 +825,11 @@ A purga pode passar do peso da peça. Girar ajuda em algumas e piora em outras, 
   - *Medido (estimativa):* Tripo 4c068b38, placa 1: faixas maciças retas poupam 114 dos 153 g; camisa do 22b41b5c: 38 dos 147 g; smile: nenhuma opção boa além das cópias, porque deitar pouparia 39 g mas a peça fica mal apoiada. Conta em 2 a 5 s.
   - *Conferido:* a economia de girar bate com a peça girada de verdade (diferença menor que 0,5 g); juntar cores e repartir desfazem igual.
   - *Limites:* só giros de 90° e 180°, das três peças que mais gastam; as economias não se somam. *Próximas fases sugeridas:* achar o melhor ângulo livre e juntar com o aviso de suporte da 7.2b.
-- [ ] **7.2a Proporções:** cabeça, braços, pernas, mãos e pés, achados pelo Dividir boneco, cada um de **25 a 300 %**, com botões de 50, 75, 125, 150 e **200 %** e valor digitado. Três jeitos: tamanho todo, só comprimento ou só grossura. Os dois lados mudam juntos (dá para soltar). A junta fica lisa, sem corte, e os pés voltam para a mesa. A pintura vai junto. Avisa parede com menos de 1,2 mm e peça maior que a A1. Vale também para a parte marcada na Seleção.
+- [x] **7.2a Proporções** (v0.1.70, feita em 23/12/2026): cabeça, braços, pernas, mãos e pés, achados pelo Dividir boneco, cada um de **25 a 300 %**, com botões de 50, 75, 125, 150 e **200 %** e valor digitado. Três jeitos: tamanho todo, só comprimento ou só grossura. Os dois lados mudam juntos (dá para soltar). A junta fica lisa, sem corte, e os pés voltam para a mesa. A pintura vai junto. Avisa parede com menos de 1,2 mm e peça maior que a A1. Vale também para a parte marcada na Seleção.
+  - *Feito:* em Mesa › Proporções (`nucleo/proporcoes.js`, operação `proporcoes`). Cada parte tem um peso que vai de 0 no corpo a 1 na parte, com uma passagem lisa na junta; só as posições dos pontos mudam, então pintura, cores e partes ficam iguais. A prévia muda a peça na hora, sem tocar na de verdade; "Aplicar" é um passo só no histórico. As duas pernas crescem do mesmo lugar, para os pés continuarem na mesma altura.
+  - *Acrescentado:* boneco que vem em peças montadas (o cartoon boy vem em 9) ganha o botão "Juntar e achar as partes". A câmera se afasta quando a peça cresce para fora da tela. Exportar sem aplicar avisa antes.
+  - *Conferido:* cabeça do cartoon boy e braços do smile a 200 % e a 50 %, sem abrir emenda e com a pintura igual; a passagem não se dobra de 60 a 300 % (a 25 %, até 3 % da junta); PC de 4 GB e S23 simulados. *Falta:* o Yuri conferir nos aparelhos dele e imprimir uma.
+  - *Limites:* o cartoon boy tem os braços colados (mãos no bolso), então só a cabeça e as pernas mudam. No smile, a mão muda junto com o braço. *Próximas fases sugeridas:* escolher a altura da junta com o dedo; guardar proporções prontas ("chibi", "cabeção") para usar em outro boneco.
 - [ ] **7.2b Pose e partes no ar:** girar cabeça, braços e pernas nas juntas, com prévia. Mostra as partes que nasceriam soltas e as áreas sem apoio, porque um braço levantado pode ficar no ar.
 
 *Limites previstos:* membro colado no corpo (mão no bolso, braço junto do tronco) não muda sozinho, e o app diz qual. Pose é para giros pequenos e médios: giro grande amassa a axila e a virilha, e aí o app sugere cortar e encaixar. Peça já cortada com pinos: mudar as proporções antes do corte.

@@ -21,6 +21,7 @@ import { mudarOpcaoSelecao, ajustarSelecao } from './selecao.js';
 import { fecharAutomatico } from './automatico.js';
 import { fecharFaixas } from './faixas.js';
 import { fecharBoneco } from './boneco.js';
+import { MODOS_DO_BONECO, mudarModoDoBoneco } from './proporcoes.js';
 import { fecharEncontros } from './encontros.js';
 import { fecharDetalhes } from './detalhes.js';
 import { esconderFaixa } from './purga.js';
@@ -210,7 +211,7 @@ export function levarAte(alvo) {
 function fecharAnalises(menos = '') {
   const aberta = estado.encontros.ativo || estado.boneco.ativo || estado.faixas.ativo || estado.detalhes.ativo;
   if (estado.encontros.ativo && menos !== 'encontros') fecharEncontros({ redesenhar: false });
-  if (estado.boneco.ativo && menos !== 'boneco') fecharBoneco({ redesenhar: false });
+  if (estado.boneco.ativo && !MODOS_DO_BONECO.has(menos)) fecharBoneco({ redesenhar: false });
   if (estado.faixas.ativo && menos !== 'faixas') fecharFaixas({ redesenhar: false });
   if (estado.detalhes.ativo && menos !== 'detalhe') fecharDetalhes({ redesenhar: false });
   if (estado.auto.ativo && !estado.auto.aplicando && menos !== 'auto') fecharAutomatico();
@@ -255,6 +256,7 @@ function ligarModo(f) {
     const doCorte = ['sugerir', 'comando', 'a1'].includes(f.id) && estado.corte.ativo && estado.corte.modo === 'plano';
     if (!doCorte && !['folga', 'teste'].includes(f.id)) soltarModos();
     fecharAnalises(f.id);
+    if (MODOS_DO_BONECO.has(f.id) && estado.boneco.ativo) mudarModoDoBoneco(f.id); // as mesmas partes, outra ferramenta
   }
 }
 

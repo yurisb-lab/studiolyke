@@ -383,6 +383,11 @@ export async function exportar3mf(opcoes = {}) {
     avisar('Aplique ou cancele o conserto antes de exportar.', 'aviso');
     return;
   }
+  // proporções mudadas só na prévia: sairiam no tamanho antigo
+  const pr = estado.boneco.prop;
+  if (pr && !opcoes.semPerguntar && [...pr.ajustes.values()].some((a) => a.pct !== 100 || a.giro.some((x) => x))) {
+    if (await confirmar('A mudança que está na tela ainda não foi aplicada. Sem aplicar, a peça sai no formato antigo.', 'Voltar e aplicar', { titulo: 'Mudança não aplicada', nao: 'Exportar assim' })) return;
+  }
   // o Bambu Studio pediria para consertar: avisa antes (pode consertar aqui, com a pintura)
   if (cs.diag && cs.valido && cs.diag.bambuPedeReparo && !opcoes.semPerguntar) {
     const lista = itensDoDiagnostico(cs.diag).filter((i) => i.importante).map((i) => i.texto).slice(0, 3).join(', ');
