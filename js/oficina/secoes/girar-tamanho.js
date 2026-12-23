@@ -17,6 +17,7 @@ import { juntarEscolha, separarEscolha, ocultosNaMalha, esconderEscolha, mostrar
 import { numero, objetoDoTriangulo, normalDoTriangulo } from './corte.js';
 import { tamanhoNoCorte, refazerCorteNoTamanho } from './encaixes.js';
 import { mudarTamanhoDoEncaixe } from './encontros.js';
+import { copiadasAgora } from './lembrar-pecas.js';
 
 // --- girar, tamanho, espelhar e deitar (etapa 1.10b) -------------------------------
 
@@ -266,7 +267,6 @@ export async function excluirEscolha() {
     return r;
   }
   estado.pecas.escolhidas = [];
-  estado.pecas.copiadas = null; // os números das peças mudaram
   mostrarPecasNaTela();
   renderizarPainelPecas();
   avisar(`${nome[0].toUpperCase()}${nome.slice(1)} excluída${lista.length > 1 ? 's' : ''}. Ctrl+Z (ou Desfazer) traz de volta.`, 'ok', 3500);
@@ -276,20 +276,19 @@ export async function excluirEscolha() {
 export function copiarEscolha() {
   const lista = escolhaValida();
   if (!lista.length) return false;
-  estado.pecas.copiadas = { objetos: [...lista], n: estado.malha.objetos.length };
+  estado.pecas.copiadas = { uids: lista.map((io) => estado.malha.objetos[io].uid) };
   avisar(`${lista.length === 1 ? 'Peça copiada' : `${lista.length} peças copiadas`}. Ctrl+V (ou Colar) cola.`, 'ok', 2500);
   renderizarPainelPecas();
   return true;
 }
 
 export function podeColar() {
-  const c = estado.pecas.copiadas, m = estado.malha;
-  return !!(c && m && c.objetos.every((io) => io < m.objetos.length));
+  return !!copiadasAgora();
 }
 
 export function colarPecas() {
-  if (!podeColar()) return null;
-  return duplicarEscolha(1, estado.pecas.copiadas.objetos);
+  const lista = copiadasAgora();
+  return lista ? duplicarEscolha(1, lista) : null;
 }
 
 export function renomearEscolha(nome) {

@@ -37,7 +37,7 @@ export function ligarModoPecas(ligar = true) {
 export function escolhaValida() {
   const m = estado.malha;
   const p = estado.pecas;
-  if (!m) { p.escolhidas = []; return p.escolhidas; }
+  if (!m) return []; // (o modelo está emprestado ao worker: a escolha vale quando ele voltar)
   p.escolhidas = p.escolhidas.filter((io) => io >= 0 && io < m.objetos.length);
   return p.escolhidas;
 }

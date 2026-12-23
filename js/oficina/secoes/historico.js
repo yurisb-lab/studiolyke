@@ -4,8 +4,8 @@ import { operacao, carregarOperacoes } from '../operacoes.js';
 import * as projetos from '../../base/projetos.js';
 import { renderizarHistorico, lerEditor } from '../../base/ui/painel-historico.js';
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
-import { $, estado, paineis } from '../estado.js';
-import { carregar, avisarFalhas, refazerTelaSePreciso } from './abrir.js';
+import { $, estado, paineis, visualizador } from '../estado.js';
+import { carregar, avisarFalhas, refazerTelaSePreciso, semPonto } from './abrir.js';
 import { moverNaTela, transformarNaTela, recolorir, confirmar } from './exportar.js';
 import { aplicarSelecaoDoHistorico } from './selecao.js';
 import { invalidarConserto, sairDaPrevia } from './consertar.js';
@@ -13,6 +13,8 @@ import { corteDepoisDeMudarModelo } from './corte.js';
 import { atualizarTelaPintada } from './tela-pintada.js';
 import { agendarSalvamento } from './projetos.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
+import { mostrarPecasNaTela } from './girar-tamanho.js';
+import { lembrarPecas } from './lembrar-pecas.js';
 
 // --- histórico ----------------------------------------------------------------
 
@@ -117,6 +119,7 @@ export async function irPara(alvo) {
         avisar(`O passo "${passo.rotulo}" não deu certo: ${erro.message}`, 'aviso', 8000);
       }
     }
+    h.irPara(plano.alvo); // (o modelo já está lá, se a tela precisar recuperar)
     if (refazerATela) await refazerTelaSePreciso(true);
     else if (remendos.length) atualizarTelaPintada(...remendos);
   }
@@ -128,29 +131,96 @@ export async function irPara(alvo) {
   depoisDeMudar();
 }
 
-/** Reabre o original (ou o ponto de restauração) e refaz as receitas até "alvo". */
-export async function reabrirAte(alvo) {
-  estado.sel.ctx = null; // os triângulos podem ser outros (recorte)
+/**
+ * Reabre o original (ou o ponto de restauração) e refaz as receitas até "alvo". Se não
+ * der, o modelo volta como estava antes: na posição atual, com a foto do histórico (foto,
+ * de antes de editar ou apagar um passo). Devolve se chegou ao alvo.
+ */
+export async function reabrirAte(alvo, { foto = null } = {}) {
+  const h = estado.historico;
   if (!estado.arquivoBase) {
+    if (foto) h.voltarFoto(foto);
     avisar('O arquivo original não está mais disponível. Abra o modelo de novo.', 'erro', 0);
     return false;
   }
+  try {
+    await refazerDoArquivo(alvo, { lembradas: lembrarPecas(), editou: !!foto });
+    return true;
+  } catch (erro) {
+    if (foto) h.voltarFoto(foto);
+    await recuperarModelo({ motivo: `Não consegui refazer os passos: ${semPonto(erro.message)}.`, tipo: 'erro', duracao: 0 });
+    return false;
+  }
+}
+
+/** Refaz o modelo até "alvo": pelo ponto de restauração mais perto e, se ele falhar, desde o original. */
+async function refazerDoArquivo(alvo, { lembradas = null, editou = false } = {}) {
   const h = estado.historico;
-  const { ponto, receitas, passos } = h.receitasAte(alvo);
-  const r = await carregar({
-    arquivo: estado.arquivoBase,
-    simplificarPara: estado.projeto && estado.projeto.base.simplificarPara,
-    textura: estado.projeto && estado.projeto.base.textura,
-    receitas,
-    ponto,
-    guardarVolta: true,
-    novo: false,
-    texto: 'Refazendo os passos…',
-  });
-  if (!r) return false;
-  h.depoisDeReabrir(passos, r);
-  avisarFalhas(r.falhas);
-  return true;
+  estado.sel.ctx = null; // os triângulos podem ser outros (recorte)
+  estado.ocupado = true;
+  try {
+    await estado.guardandoBase; // (os modelos de um .lyke podem ainda estar sendo guardados)
+    // um ponto que sumiu do navegador não atrapalha: o caminho é outro mais antigo ou o original
+    if (h.pontos.size) h.manterPontos(await projetos.pontosGuardados().catch(() => new Set()));
+  } finally {
+    estado.ocupado = false;
+  }
+  const tentar = async (semPonto) => {
+    const { ponto, receitas, passos } = h.receitasAte(alvo, { semPonto });
+    try {
+      const r = await carregar({
+        arquivo: estado.arquivoBase,
+        simplificarPara: estado.projeto && estado.projeto.base.simplificarPara,
+        textura: estado.projeto && estado.projeto.base.textura,
+        receitas,
+        ponto,
+        guardarVolta: true,
+        novo: false,
+        texto: 'Refazendo os passos…',
+        lembradas,
+        editou,
+      });
+      h.depoisDeReabrir(passos, r);
+      avisarFalhas(r.falhas);
+    } catch (erro) {
+      if (!ponto) throw erro;
+      await tentar(true);
+    }
+  };
+  await tentar(false);
+}
+
+/**
+ * O modelo saiu da memória no meio de um processo (arquivo ruim, falta de memória, passo
+ * que não refez): refaz sozinho o trabalho, na posição em que o histórico está.
+ *   motivo  o que aconteceu (começo do aviso); depois: o que dizer quando voltou
+ *   vista   câmera para voltar (quando a tela foi limpa)
+ * Devolve se voltou.
+ */
+export async function recuperarModelo({
+  motivo = 'O processo parou no meio (pode ter faltado memória).', depois = 'O modelo voltou como estava antes.', vista = null, tipo = 'aviso', duracao = 9000,
+} = {}) {
+  const h = estado.historico;
+  if (estado.projeto && estado.arquivoBase) {
+    try {
+      await refazerDoArquivo(h.posicao);
+      invalidarConserto();
+      if (vista) visualizador.aplicarVista(vista);
+      aplicarSelecaoDoHistorico();
+      recolorir();
+      mostrarPecasNaTela();
+      depoisDeMudar();
+      avisar(`${motivo} ${depois}`, tipo, duracao);
+      return true;
+    } catch (erro) {
+      console.warn('Não deu para voltar ao trabalho:', erro);
+    }
+  }
+  visualizador.limpar();
+  estado.tela = null;
+  avisar(`${motivo} O modelo saiu da memória. O trabalho está guardado: recarregue a página e escolha "Continuar".`, 'erro', 0);
+  atualizarPaineis();
+  return false;
 }
 
 export function ligarHistorico() {
@@ -199,15 +269,16 @@ export async function editarPasso(i, params, { avisarOk = true } = {}) {
   const h = estado.historico;
   const passo = h.passos[i];
   if (!passo || estado.ocupado) return false;
+  const foto = h.foto();
   const pontos = h.editar(i, params);
-  projetos.apagarPontos(pontos).catch(() => {});
   estado.editando = null;
   let ok = true;
   if (i < h.posicao) {
     // o modelo é refeito pelas receitas, já com o passo editado
-    ok = await reabrirAte(h.posicao);
+    ok = await reabrirAte(h.posicao, { foto });
     if (ok && avisarOk) avisar(`Passo ${i + 1} editado: ${passo.rotulo}.`, 'ok');
   }
+  if (ok) projetos.apagarPontos(pontos).catch(() => {});
   depoisDeMudar();
   return ok;
 }
@@ -217,12 +288,14 @@ export async function editarPassos(lista) {
   const h = estado.historico;
   if (!lista.length || estado.ocupado || lista.some(({ i }) => !h.passos[i])) return false;
   let refazer = false;
+  const foto = h.foto(), pontos = [];
   for (const { i, params } of lista) {
-    projetos.apagarPontos(h.editar(i, params)).catch(() => {});
+    pontos.push(...h.editar(i, params));
     if (i < h.posicao) refazer = true;
   }
   estado.editando = null;
-  const ok = refazer ? await reabrirAte(h.posicao) : true;
+  const ok = refazer ? await reabrirAte(h.posicao, { foto }) : true;
+  if (ok) projetos.apagarPontos(pontos).catch(() => {});
   depoisDeMudar();
   return ok;
 }
@@ -236,10 +309,11 @@ export async function apagarPasso(i) {
     const ok = await confirmar(`Apagar o passo ${i + 1} ("${passo.rotulo}")? O app refaz os passos seguintes sem ele.`, 'Apagar passo');
     if (!ok) return;
   }
+  const foto = h.foto();
   const r = h.apagar(i);
-  projetos.apagarPontos(r.pontos).catch(() => {});
   if (estado.editando != null) estado.editando = null;
-  if (noModelo) await reabrirAte(h.posicao);
+  const ok = noModelo ? await reabrirAte(h.posicao, { foto }) : true;
+  if (ok) projetos.apagarPontos(r.pontos).catch(() => {});
   depoisDeMudar();
 }
 

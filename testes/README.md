@@ -38,6 +38,11 @@ O tempo estimado varia um pouco a cada fatiamento **do mesmo arquivo** (no arco,
 - `unidade/labirinto-caixa.test.mjs`: capa, nome, folga, anel de teste, placas por cor, ajustes do Bambu, 3MF ida e volta, solução, e a capa cruzada com o pote (manifold-3d) em todo o caminho.
 - Navegador: `SO="plano: caixa" node testes/navegador/rodar.mjs`.
 
+## Não perder trabalho (etapa 1.14a)
+
+- `unidade/nao-perder-trabalho.test.mjs`: rascunho e pontos de restauração por aba, limpeza que respeita as outras abas (com travas de mentira), número fixo das peças, foto do histórico.
+- Navegador: `SO="não perder" node testes/navegador/rodar.mjs` (duas abas, arquivo ruim e worker que cai no PC e no S23, peças escondidas e copiadas, textura, arquivo do disco trocado).
+
 ## Dividir boneco (bloco 7.1)
 
 - `modelos-boneco.mjs`: o boneco de formas simples e os de `modelos/` juntados numa peça só. `cortar-boneco-comum.mjs`: as conferências do corte.

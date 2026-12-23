@@ -6,9 +6,7 @@ import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS } from './config.js';
 import * as armazenamento from './base/armazenamento.js';
 import { iniciarTema } from './base/tema.js';
 import { listarCaixa, endereco } from './base/caixa-entrada.js';
-
-/** Mesma chave de RASCUNHO em js/base/projetos.js (um teste confere). */
-export const CHAVE_RASCUNHO = '__rascunho';
+import { rascunhoParaContinuar } from './base/rascunhos.js';
 
 const NOMES_APPS = { oficina: 'Oficina', mapas: 'Mapas', balcao: 'Balcão', estudio: 'Estúdio', chat: 'chat' };
 
@@ -19,9 +17,10 @@ function quandoTexto(ms) {
 }
 
 async function mostrarContinuar() {
-  const r = await armazenamento.ler('projetos', CHAVE_RASCUNHO, null);
-  if (!r || !r.base || !r.base.chaveArquivo) return;
-  if (!((r.passos && r.passos.length) || (r.selecoes && r.selecoes.length) || r.id)) return;
+  // o mesmo trabalho que a Oficina abre com ?continuar (o aberto em outra aba não entra)
+  const rascunho = await rascunhoParaContinuar();
+  if (!rascunho) return;
+  const r = rascunho.registro;
   const n = (r.passos || []).length;
   $('continuar-texto').textContent =
     `"${r.nome}" (${r.base.nome}), com ${n} passo${n === 1 ? '' : 's'}, mexido em ${quandoTexto(r.alterado)}.`;

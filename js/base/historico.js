@@ -203,11 +203,12 @@ export class Historico {
    * O que reaplicar para chegar em "alvo" a partir do original (ou do ponto de
    * restauração mais próximo): { ponto, receitas, passos }.
    * passos[i] é o passo de cada receita (para marcar falhas e guardar voltas).
+   * semPonto: desde o original, mesmo havendo ponto de restauração.
    */
-  receitasAte(alvo = this.posicao) {
+  receitasAte(alvo = this.posicao, { semPonto = false } = {}) {
     const modelo = this.passos.slice(0, alvo).filter(ehModelo);
     let inicio = 0, ponto = null;
-    for (let k = modelo.length - 1; k >= 0; k--) {
+    for (let k = modelo.length - 1; k >= 0 && !semPonto; k--) {
       const chave = this.pontos.get(modelo[k].id);
       if (chave) { ponto = chave; inicio = k + 1; break; }
     }
@@ -278,6 +279,33 @@ export class Historico {
       }
     }
     return removidos;
+  }
+
+  /**
+   * Foto do histórico, para voltar se uma mudança não der certo (editar ou apagar um passo e
+   * o modelo não refazer, abrir um projeto que não abre).
+   */
+  foto() {
+    return {
+      passos: this.passos.map((p) => ({ passo: p, params: p.params, rotulo: p.rotulo, quando: p.quando, erro: p.erro, painel: p.painel })),
+      posicao: this.posicao,
+      pontos: new Map(this.pontos),
+      selecaoInicial: this.selecaoInicial,
+    };
+  }
+
+  /** Volta ao que era na foto (as voltas rápidas soltas no meio continuam soltas). */
+  voltarFoto({ passos, posicao, pontos, selecaoInicial }) {
+    this.passos = passos.map(({ passo, ...campos }) => Object.assign(passo, campos));
+    this.posicao = posicao;
+    this.pontos = new Map(pontos);
+    this.selecaoInicial = selecaoInicial;
+    this.versao++;
+  }
+
+  /** Esquece os pontos de restauração que não existem mais (os outros caminhos continuam). */
+  manterPontos(guardados) {
+    for (const [id, chave] of this.pontos) if (!guardados.has(chave)) this.pontos.delete(id);
   }
 
   /** Para o projeto salvo: só as receitas do modelo (as voltas e seleções do histórico ficam de fora). */

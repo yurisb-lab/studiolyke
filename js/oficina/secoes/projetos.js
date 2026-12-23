@@ -3,13 +3,15 @@
 import { VERSAO } from '../../config.js';
 import * as projetos from '../../base/projetos.js';
 import { gravarPacote } from '../../base/pacote.js';
+import { Historico } from '../../base/historico.js';
+import { protegerGuardados } from '../../base/armazenamento.js';
 import { lerDaCaixa, tirarDaCaixa, idNoEndereco } from '../../base/caixa-entrada.js';
 import { renderizarHistorico } from '../../base/ui/painel-historico.js';
 import { renderizarProjetos } from '../../base/ui/dialogo-projetos.js';
 import * as sel from '../nucleo/selecao.js';
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
-import { abrirArquivo, carregar, avisarFalhas } from './abrir.js';
+import { abrirArquivo, carregar, avisarFalhas, trabalhoDeAgora, naoAbriu } from './abrir.js';
 import { confirmar, nomeSeguro, baixar } from './exportar.js';
 import { depoisDeMudar } from './historico.js';
 import { aplicarSelecaoDoHistorico } from './selecao.js';
@@ -62,15 +64,25 @@ export async function salvarAgora() {
   }
 }
 
-/** Guarda o arquivo original no navegador (para reabrir o projeto depois). */
-export function guardarBase(arquivo) {
+/**
+ * Guarda o arquivo original no navegador (para reabrir o projeto depois).
+ * anexos: os modelos adicionados que vieram num .lyke ({ chave: Blob }), com a mesma chave.
+ */
+export function guardarBase(arquivo, anexos = null) {
   const projeto = estado.projeto;
-  estado.guardandoBase = projetos.guardarArquivo(arquivo)
-    .then((chave) => {
-      projeto.base.chaveArquivo = chave;
-      return projetos.gravarRascunho({ ...projeto, ...estado.historico.paraSalvar() });
-    })
+  estado.guardandoBase = projetos.usandoArquivos(async () => {
+    for (const [chave, blob] of Object.entries(anexos || {})) await projetos.guardarArquivoComChave(chave, blob);
+    projeto.base.chaveArquivo = await projetos.guardarArquivo(arquivo);
+    if (estado.projeto !== projeto) return;
+    await projetos.gravarRascunho({ ...projeto, ...estado.historico.paraSalvar() });
+    // daqui em diante o desfazer relê a cópia guardada: o arquivo do disco pode mudar (exportar
+    // por cima, por exemplo) e aí o navegador não deixa mais ler
+    const copia = await projetos.lerArquivo(projeto.base.chaveArquivo);
+    if (copia && estado.projeto === projeto) estado.arquivoBase = copia instanceof File ? copia : new File([copia], arquivo.name);
+  })
+    .then(() => projetos.arrumarRascunhos())
     .then(() => projetos.limparArquivos())
+    .then(() => { protegerGuardados(); })
     .catch((erro) => {
       console.warn('Não guardou o original', erro);
       avisar('Não deu para guardar o original no navegador (pode estar sem espaço). O desfazer funciona, mas o projeto não fica salvo.', 'aviso', 8000);
@@ -78,15 +90,22 @@ export function guardarBase(arquivo) {
   return estado.guardandoBase;
 }
 
-/** Antes de abrir outro modelo: trabalho sem nome com passos vira um projeto "não salvo". */
-export async function guardarTrabalhoAnterior() {
-  if (!estado.projeto || !estado.malha) return;
+/**
+ * Antes de abrir outro modelo: grava o rascunho. Trabalho sem nome com passos: devolve o
+ * registro, para virar um projeto "não salvo" quando o outro abrir (guardarAnterior).
+ */
+export async function trabalhoAnterior() {
+  if (!estado.projeto || !estado.malha) return null;
+  await salvarAgora();
+  return !estado.projeto.id && estado.historico.numModelo > 0 && estado.projeto.base.chaveArquivo ? montarRegistro() : null;
+}
+
+/** O outro modelo abriu: o trabalho sem nome de antes vira um projeto "não salvo". */
+export async function guardarAnterior(registro) {
+  if (!registro) return;
   try {
-    await salvarAgora();
-    if (!estado.projeto.id && estado.historico.numModelo > 0 && estado.projeto.base.chaveArquivo) {
-      await projetos.guardarAutomatico(montarRegistro());
-      avisar(`O trabalho em "${estado.projeto.nome}" ficou em Projetos salvos (não salvo).`, 'info', 6000);
-    }
+    await projetos.guardarAutomatico(registro);
+    avisar(`O trabalho em "${registro.nome}" ficou em Projetos salvos (não salvo).`, 'info', 6000);
   } catch (erro) {
     console.warn('Não guardou o trabalho anterior', erro);
   }
@@ -110,6 +129,7 @@ export async function salvarProjetoAgora({ silencioso = false } = {}) {
     estado.projeto.auto = false;
     await projetos.gravarRascunho(montarRegistro());
     estado.salvoEm = Date.now();
+    protegerGuardados();
     if (!silencioso) avisar(`Projeto "${estado.projeto.nome}" salvo neste navegador. Daqui em diante ele se salva sozinho.`, 'ok', 6000);
     atualizarPaineis();
     return true;
@@ -187,34 +207,42 @@ export async function abrirProjetoSalvo(id) {
   await abrirRegistro(r);
 }
 
-/** Abre um registro (projeto salvo ou rascunho): original + receitas. */
-export async function abrirRegistro(registro) {
+/**
+ * Abre um registro (projeto salvo ou rascunho): original + receitas.
+ * chaveRascunho: o rascunho de onde ele veio (de uma aba que fechou).
+ */
+export async function abrirRegistro(registro, { chaveRascunho = null } = {}) {
   if (estado.ocupado) return;
   const blob = await projetos.lerArquivo(registro.base && registro.base.chaveArquivo);
   if (!blob) {
     avisar(`O modelo original de "${registro.nome}" não está mais no navegador.`, 'erro', 0);
     return;
   }
-  if (!estado.projeto || estado.projeto.id !== registro.id) await guardarTrabalhoAnterior();
+  const anterior = !estado.projeto || estado.projeto.id !== registro.id ? await trabalhoAnterior() : null;
   const arquivo = blob instanceof File ? blob : new File([blob], registro.base.nome);
-  const h = estado.historico;
-  h.carregar(registro);
-  const { receitas, passos } = h.receitasAte();
-  const r = await carregar({
-    arquivo,
-    simplificarPara: registro.base.simplificarPara,
-    textura: registro.base.textura || null,
-    receitas,
-    guardarVolta: true,
-    novo: true,
-    texto: `Abrindo "${registro.nome}"…`,
-  });
-  if (!r) {
-    h.limpar();
-    atualizarPaineis();
+  const emOutraAba = await projetos.abertoEmOutraAba(registro.id).catch(() => false);
+  // o histórico do trabalho atual só sai quando o outro abrir de verdade
+  const doRegistro = new Historico();
+  doRegistro.carregar(registro);
+  const antes = trabalhoDeAgora();
+  let r;
+  try {
+    r = await carregar({
+      arquivo,
+      simplificarPara: registro.base.simplificarPara,
+      textura: registro.base.textura || null,
+      receitas: doRegistro.receitasAte().receitas,
+      guardarVolta: true,
+      novo: true,
+      texto: `Abrindo "${registro.nome}"…`,
+    });
+  } catch (erro) {
+    await naoAbriu(registro.nome, erro, antes);
     return;
   }
-  h.depoisDeReabrir(passos, r);
+  const h = estado.historico;
+  h.carregar(registro);
+  h.depoisDeReabrir(h.receitasAte().passos, r);
   h.selecaoInicial = registro.selecaoAtual || null;
   estado.arquivoBase = arquivo;
   estado.projeto = { ...registro, passos: undefined, posicao: undefined, selecoes: registro.selecoes || [] };
@@ -224,8 +252,14 @@ export async function abrirRegistro(registro) {
   if (registro.vista) visualizador.aplicarVista(registro.vista);
   avisarFalhas(r.falhas);
   avisar(`Projeto "${registro.nome}" aberto (${h.passos.length} passos).`, 'ok');
+  if (emOutraAba) avisar(`"${registro.nome}" também está aberto em outra aba. Mexa em uma só: a última que salvar é a que fica.`, 'aviso', 12000);
   document.body.classList.add('com-modelo');
   depoisDeMudar();
+  await projetos.usandoArquivos(async () => {
+    // o rascunho passa a ser desta aba; o de onde o trabalho veio não precisa mais ficar
+    if (await salvarAgora() && chaveRascunho) await projetos.descartarRascunho(chaveRascunho).catch(() => {});
+    await guardarAnterior(anterior);
+  });
 }
 
 export async function baixarProjetoAtual() {
@@ -289,18 +323,18 @@ export async function abrirDoEndereco() {
 }
 
 export async function oferecerContinuar({ semPerguntar = false } = {}) {
-  let r;
+  let rascunho;
   try {
-    r = await projetos.lerRascunho();
+    rascunho = await projetos.rascunhoParaContinuar();
   } catch {
     return;
   }
-  if (!r || !r.base || !r.base.chaveArquivo) return;
-  if (!((r.passos && r.passos.length) || (r.selecoes && r.selecoes.length) || r.id)) return;
+  if (!rascunho) return;
+  const r = rascunho.registro;
   const blob = await projetos.lerArquivo(r.base.chaveArquivo);
   if (!blob || estado.malha) return;
   if (semPerguntar) {
-    await abrirRegistro(r);
+    await abrirRegistro(r, { chaveRascunho: rascunho.chave });
     return;
   }
   const quando = new Date(r.alterado).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -310,5 +344,5 @@ export async function oferecerContinuar({ semPerguntar = false } = {}) {
     'Continuar',
     { titulo: 'Continuar de onde parou?', nao: 'Agora não' },
   );
-  if (ok) await abrirRegistro(r);
+  if (ok) await abrirRegistro(r, { chaveRascunho: rascunho.chave });
 }

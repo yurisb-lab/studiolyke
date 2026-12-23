@@ -1,5 +1,14 @@
 # Mudanças
 
+## v0.1.55 — Não perder trabalho (23/12/2026)
+
+- **Duas abas da Oficina ao mesmo tempo:** cada uma guarda o próprio trabalho. Abrir outra peça numa aba não estraga mais o desfazer da outra. O mesmo projeto aberto nas duas: o app avisa.
+- **Arquivo ruim não apaga mais a tela:** o app avisa e volta sozinho ao trabalho aberto, com os passos, as peças escondidas e a câmera. O mesmo se um desfazer ou uma operação pesada falhar no meio.
+- **Peça escondida ou copiada continua a mesma** depois do desfazer. Outro projeto não herda peças escondidas.
+- **Modelo adicionado com textura grande** volta igual ao reabrir o projeto, e a pintura feita nele não se perde.
+- Exportar por cima do arquivo aberto não atrapalha mais o desfazer.
+- O app pede ao navegador para não apagar os projetos quando o disco encher.
+
 ## Balcão v0.0.16 — Caixa labirinto na tela (23/12/2026)
 
 - Produto novo no Balcão: **Caixa labirinto**. Escolha nome, dificuldade, tamanho por dentro, lado de fora (canelado, facetado ou liso) e cores. Veja aberta, fechada ou na mesa.

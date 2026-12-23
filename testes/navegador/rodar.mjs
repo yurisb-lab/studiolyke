@@ -8,14 +8,15 @@
 // Uso: npm test   (ou  node testes/navegador/rodar.mjs)
 
 import { createServer } from 'node:http';
-import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
+import { readFile, readdir, mkdir, writeFile, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import JSZip from 'jszip';
 import { gerarTodos, esfera } from '../gerar-modelos.mjs';
-import { gerarColoridos } from '../modelos-cor.mjs';
+import { gerarColoridos, montarGlb, cuboTexturizado } from '../modelos-cor.mjs';
 import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS } from '../../js/config.js';
 import { gravarPng } from '../png.mjs';
 import { doMundo } from '../../js/mapas/geo.js';
@@ -953,9 +954,8 @@ async function principal() {
   const arq = await gerarTodos();
   const srv = await servidor();
   const base = `http://127.0.0.1:${srv.address().port}/`;
-  const navegador = await chromium.launch({
-    args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--enable-precise-memory-info'],
-  });
+  const ARGS_NAVEGADOR = ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--enable-precise-memory-info'];
+  const navegador = await chromium.launch({ args: ARGS_NAVEGADOR });
   const triEsfera = esfera(20, 48, 96).indices.length / 3;
 
   try {
@@ -2423,6 +2423,252 @@ async function principal() {
       await cel.pagina.screenshot({ path: join(RESULTADOS, 'historico-celular.png') });
       confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
       await cel.contexto.close();
+    }
+
+    // ---------------- não perder trabalho (etapa 1.14a) ----------------
+    console.log('\n[não perder trabalho]');
+    // um worker de mentira que falha nas tarefas pedidas (window.__falhar = { abrir: 2 } falha duas vezes)
+    const workerQueFalha = () => {
+      const Original = window.Worker;
+      window.Worker = class extends Original {
+        postMessage(m, t) {
+          const f = window.__falhar;
+          if (f && m && f[m.tipo] > 0) {
+            f[m.tipo]--;
+            super.postMessage({ id: -1, tipo: 'nada', dados: {} }, t || []); // a malha emprestada vai junto e não volta
+            setTimeout(() => this.onerror && this.onerror({ message: 'faltou memória (teste)' }), 20);
+            return;
+          }
+          super.postMessage(m, t || []);
+        }
+      };
+    };
+    const tresCubos = (arquivo) => gravarModeloDeTeste(juntarObjetos(['A', 'B', 'C'].map((nome, i) => ({ geo: cuboGrade(20, 3, [40 * i, 0, 0]), nome }))), arquivo);
+    const pecasAgora = (pg) => pg.evaluate(() => {
+      const e = window.__fatiador.estado, m = e.malha;
+      return { nomes: m ? m.objetos.map((o) => o.nome) : null, ocultas: [...e.ocultos].map((io) => m.objetos[io].nome), escolhidas: e.pecas.escolhidas.map((io) => m.objetos[io].nome), posicao: e.historico.posicao, passos: e.historico.passos.length, modelo: m && m.nome };
+    });
+    const avisosAgora = (pg) => pg.evaluate(() => [...document.querySelectorAll('.aviso-rapido')].map((x) => x.textContent).join(' | '));
+    const limparAvisos = (pg) => pg.evaluate(() => document.querySelectorAll('.aviso-rapido').forEach((x) => x.remove()));
+    if (rodar('não perder: abas')) {
+      const { contexto, pagina: A, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(A, await tresCubos('perder_tres.3mf'));
+      for (const io of [2, 1]) await A.evaluate(async (i) => { window.__fatiador.pecas.escolher([i]); await window.__fatiador.pecas.excluir(); }, io);
+      await esperarLivre(A);
+      await A.waitForTimeout(1000); // salvamento automático
+      confere(await A.evaluate(async () => { const a = await import('./js/base/armazenamento.js'); return (await a.listar('pontos-restauracao')).length; }) === 2, 'aba A: dois pontos de restauração');
+      // segunda aba: outro trabalho
+      const B = await contexto.newPage();
+      const errosB = [];
+      B.on('pageerror', (e) => errosB.push(String(e)));
+      await B.goto(base + 'oficina.html');
+      await B.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
+      await B.waitForTimeout(500);
+      confere(await B.locator('#dialogo-confirmar[open]').count() === 0, 'a segunda aba não oferece o trabalho que está aberto na primeira');
+      await abrirModelo(B, arq.esferaStl);
+      await B.selectOption('.seletor-filamento[data-objeto="0"][data-parte="0"]', '3');
+      await B.waitForTimeout(1000);
+      const guardado = await A.evaluate(async () => {
+        const a = await import('./js/base/armazenamento.js');
+        return { pontos: (await a.listar('pontos-restauracao')).length, original: !!(await a.ler('arquivos', window.__fatiador.estado.projeto.base.chaveArquivo, null)), rascunhos: (await a.listar('projetos')).filter((k) => k.startsWith('__rascunho:')).length };
+      });
+      confere(guardado.pontos === 2 && guardado.original && guardado.rascunhos === 2, 'abrir outro modelo na segunda aba não mexe nos pontos, no original nem no rascunho da primeira', JSON.stringify(guardado));
+      await A.keyboard.press('Control+z');
+      await esperarLivre(A);
+      confere((await pecasAgora(A)).nomes.join() === 'A,B', 'desfazer na primeira aba funciona com a segunda aberta');
+      // ponto de restauração que sumiu: refaz pelo original, sem reclamar
+      await A.evaluate(async () => { const a = await import('./js/base/armazenamento.js'); for (const k of await a.listar('pontos-restauracao')) await a.apagar('pontos-restauracao', k); });
+      await A.keyboard.press('Control+y');
+      await esperarLivre(A);
+      confere((await pecasAgora(A)).nomes.join() === 'A', 'sem os pontos de restauração, refaz pelo original', await avisosAgora(A));
+      // as duas recarregam: cada uma oferece o próprio trabalho
+      await A.waitForTimeout(1000);
+      for (const [pg, nome, texto] of [[A, 'primeira', /perder_tres/], [B, 'segunda', /1 passo\)?,/]]) {
+        await pg.reload();
+        await pg.waitForSelector('#dialogo-confirmar[open]', { timeout: 30000 });
+        const t = await pg.textContent('#dialogo-confirmar');
+        confere(texto.test(t), `ao recarregar, a ${nome} aba oferece o trabalho dela`, t);
+        await pg.click('#confirmar-sim');
+        await esperarLivre(pg);
+      }
+      confere((await pecasAgora(A)).nomes.join() === 'A' && (await pecasAgora(B)).passos === 1, 'e cada uma continua de onde parou');
+      // o mesmo projeto nas duas: avisa
+      const id = await A.evaluate(async () => { const m = await import('./js/oficina/secoes/projetos.js'); await m.salvarProjetoAgora({ silencioso: true }); return window.__fatiador.estado.projeto.id; });
+      await B.evaluate(async (i) => { const m = await import('./js/oficina/secoes/projetos.js'); await m.abrirProjetoSalvo(i); }, id);
+      confere(/também está aberto em outra aba/.test(await avisosAgora(B)), 'o mesmo projeto aberto em duas abas: avisa', await avisosAgora(B));
+      // a primeira fecha: o trabalho dela aparece na tela inicial
+      await B.close();
+      await A.evaluate(() => window.__fatiador.salvarAgora());
+      await A.close();
+      const C = await contexto.newPage();
+      await C.goto(base);
+      await C.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
+      confere(await C.isVisible('#continuar') && /perder_tres/.test(await C.textContent('#continuar-texto')), 'fechadas as abas, a tela inicial oferece continuar');
+      confere(erros.length === 0 && errosB.length === 0, 'sem erros no console', [...erros, ...errosB].join(' | '));
+      await contexto.close();
+    }
+    if (rodar('não perder: arquivo ruim')) {
+      const ruim = join(RESULTADOS, 'perder_ruim.stl');
+      await writeFile(ruim, 'isto não é um STL');
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const contexto = await navegador.newContext({ ...aparelho.contexto, serviceWorkers: 'block' });
+        await contexto.route('https://cdn.jsdelivr.net/**', rotaCdn);
+        await contexto.addInitScript(scriptAparelho(aparelho.sim));
+        await contexto.addInitScript(workerQueFalha);
+        await contexto.addInitScript(() => { window.__pediuParaManter = 0; navigator.storage.persisted = async () => false; navigator.storage.persist = async () => { window.__pediuParaManter++; return true; }; });
+        const pagina = await contexto.newPage();
+        await pagina.goto(base + 'oficina.html');
+        await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
+        // sem nada aberto: só o erro
+        await pagina.setInputFiles('#entrada-arquivo', ruim);
+        await pagina.waitForSelector('.aviso-rapido.erro');
+        confere(/Não consegui abrir "perder_ruim\.stl"/.test(await avisosAgora(pagina)) && !/continua aberto/.test(await avisosAgora(pagina)), `${aparelho.nome}: arquivo ruim sem nada aberto só avisa`);
+        await limparAvisos(pagina);
+        await abrirModelo(pagina, await tresCubos('perder_volta.3mf'));
+        await pagina.waitForTimeout(400);
+        confere(await pagina.evaluate(() => window.__pediuParaManter) === 1, `${aparelho.nome}: pede ao navegador para não apagar os projetos`);
+        await pagina.evaluate(async () => { window.__fatiador.pecas.escolher([1]); await window.__fatiador.pecas.excluir(); window.__fatiador.pecas.escolher([0]); window.__fatiador.pecas.ocultar(1); });
+        const vista = () => pagina.evaluate(() => JSON.stringify(window.__fatiador.visualizador.vista(), (k, v) => (typeof v === 'number' ? +v.toFixed(4) : v)));
+        const projetosSalvos = () => pagina.evaluate(async () => (await (await import('./js/base/projetos.js')).listarProjetos()).length);
+        const antes = { pecas: JSON.stringify(await pecasAgora(pagina)), vista: await vista(), passos: await pagina.textContent('#lista-historico') };
+        await limparAvisos(pagina);
+        await pagina.setInputFiles('#entrada-arquivo', ruim);
+        await pagina.waitForSelector('.aviso-rapido.erro');
+        await esperarLivre(pagina);
+        const texto = await avisosAgora(pagina);
+        confere(JSON.stringify(await pecasAgora(pagina)) === antes.pecas && await vista() === antes.vista && await pagina.textContent('#lista-historico') === antes.passos,
+          `${aparelho.nome}: arquivo ruim com trabalho aberto: volta com os passos, a peça escondida e a câmera`, JSON.stringify(await pecasAgora(pagina)));
+        confere(/perder_ruim\.stl.*"perder_volta" continua aberto/.test(texto) && await pagina.evaluate(() => !!window.__fatiador.visualizador.peca), `${aparelho.nome}: diz o que houve e que o trabalho continua ("${texto}")`);
+        await pagina.screenshot({ path: join(RESULTADOS, `perder-ruim-${aparelho === APARELHOS.s23 ? 's23' : 'pc'}.png`) });
+        confere(await projetosSalvos() === 0, `${aparelho.nome}: e não cria um projeto "não salvo" à toa`);
+        // desfazer que falha (o worker cai): o modelo fica no passo em que estava
+        await limparAvisos(pagina);
+        await pagina.evaluate(() => { window.__falhar = { abrir: 1 }; return window.__fatiador.desfazer(); });
+        await esperarLivre(pagina);
+        let p = await pecasAgora(pagina);
+        confere(p.nomes.join() === 'A,C' && p.posicao === 1 && /Não consegui refazer os passos.*voltou como estava/.test(await avisosAgora(pagina)), `${aparelho.nome}: desfazer que falha não perde o modelo`, `${JSON.stringify(p)} ${await avisosAgora(pagina)}`);
+        await pagina.evaluate(() => window.__fatiador.desfazer());
+        await esperarLivre(pagina);
+        p = await pecasAgora(pagina);
+        confere(p.nomes.join() === 'A,B,C' && p.posicao === 0 && p.ocultas.join() === 'C', `${aparelho.nome}: na segunda vez desfaz, e a escondida continua sendo a C`, JSON.stringify(p));
+        // operação pesada que cai no meio (falta de memória)
+        await limparAvisos(pagina);
+        await pagina.evaluate(async () => { window.__falhar = { operar: 1 }; window.__fatiador.pecas.escolher([0]); await window.__fatiador.pecas.duplicar(1); });
+        await esperarLivre(pagina);
+        p = await pecasAgora(pagina);
+        confere(p.nomes.join() === 'A,B,C' && p.passos === 1 && /O modelo voltou como estava antes/.test(await avisosAgora(pagina)), `${aparelho.nome}: operação que cai no meio devolve o modelo`, `${JSON.stringify(p)} ${await avisosAgora(pagina)}`);
+        // apagar um passo que não refaz: o passo volta para a lista
+        await pagina.evaluate(async () => { await window.__fatiador.refazer(); });
+        await esperarLivre(pagina);
+        await pagina.evaluate(() => { window.__falhar = { abrir: 1 }; import('./js/oficina/secoes/historico.js').then((m) => m.apagarPasso(0)); });
+        await pagina.waitForSelector('#dialogo-confirmar[open]');
+        await pagina.click('#confirmar-sim');
+        await pagina.waitForTimeout(300);
+        await esperarLivre(pagina);
+        p = await pecasAgora(pagina);
+        confere(p.nomes.join() === 'A,C' && p.passos === 1 && p.posicao === 1, `${aparelho.nome}: apagar um passo que não refaz deixa tudo como estava`, JSON.stringify(p));
+        await contexto.close();
+      }
+    }
+    if (rodar('não perder: disco')) {
+      // o arquivo do disco mudou (exportado por cima) com ele aberto: o desfazer usa a cópia guardada.
+      // Precisa de um perfil de verdade: na aba anônima o navegador não copia o arquivo.
+      const perfil = await mkdtemp(join(tmpdir(), 'fatiador-perfil-'));
+      const contexto = await chromium.launchPersistentContext(perfil, { ...APARELHOS.pc4gb.contexto, serviceWorkers: 'block', args: ARGS_NAVEGADOR });
+      try {
+        await contexto.route('https://cdn.jsdelivr.net/**', rotaCdn);
+        const pagina = await contexto.newPage();
+        await pagina.goto(base + 'oficina.html');
+        await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
+        await abrirModelo(pagina, await tresCubos('perder_disco.3mf'));
+        await pagina.evaluate(async () => { window.__fatiador.pecas.escolher([1]); await window.__fatiador.pecas.excluir(); });
+        await pagina.waitForTimeout(1100);
+        await tresCubos('perder_disco.3mf');
+        await pagina.evaluate(() => window.__fatiador.desfazer());
+        await pagina.waitForTimeout(100);
+        await pagina.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 20000 });
+        confere((await pecasAgora(pagina)).posicao === 0 && (await pecasAgora(pagina)).nomes?.join() === 'A,B,C', 'arquivo do disco trocado com ele aberto: o desfazer continua funcionando', await avisosAgora(pagina));
+      } finally {
+        await contexto.close();
+        await rm(perfil, { recursive: true, force: true });
+      }
+    }
+    if (rodar('não perder: peças')) {
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, await tresCubos('perder_pecas.3mf'));
+      await pagina.evaluate(() => window.__fatiador.pecas.ligar(true));
+      // exclui a A, copia a B, desfaz e cola
+      await pagina.evaluate(async () => { const p = window.__fatiador.pecas; p.escolher([0]); await p.excluir(); p.escolher([0]); p.copiar(); p.ocultar(1); });
+      let p = await pecasAgora(pagina);
+      confere(p.nomes.join() === 'B,C' && p.ocultas.join() === 'C' && p.escolhidas.join() === 'B', 'A excluída, B copiada e C escondida', JSON.stringify(p));
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
+      p = await pecasAgora(pagina);
+      confere(p.nomes.join() === 'A,B,C' && p.ocultas.join() === 'C' && p.escolhidas.join() === 'B', 'depois do desfazer, a escondida é a C e a escolhida é a B', JSON.stringify(p));
+      await pagina.keyboard.press('Control+v');
+      await pagina.waitForFunction(() => window.__fatiador.estado.malha && window.__fatiador.estado.malha.objetos.length === 4);
+      await esperarLivre(pagina);
+      p = await pecasAgora(pagina);
+      confere(/^B/.test(p.nomes[3]), `Colar cola a B ("${p.nomes[3]}")`, p.nomes.join());
+      // copiar, excluir outra e colar continua valendo; excluir a copiada, não
+      await pagina.evaluate(async () => { const q = window.__fatiador.pecas; q.escolher([2]); q.copiar(); q.escolher([0]); await q.excluir(); await q.colar(); });
+      await esperarLivre(pagina);
+      p = await pecasAgora(pagina);
+      confere(/^C/.test(p.nomes[p.nomes.length - 1]), 'excluir outra peça não troca a copiada', p.nomes.join());
+      const colou = await pagina.evaluate(async () => { const q = window.__fatiador.pecas; q.escolher([0]); q.copiar(); await q.excluir(); return q.colar(); });
+      confere(colou === null, 'excluir a própria peça copiada: não há o que colar');
+      // outro projeto não herda nada
+      await pagina.evaluate(async () => { const m = await import('./js/oficina/secoes/projetos.js'); window.__fatiador.pecas.ocultar(0); await m.salvarProjetoAgora({ silencioso: true }); await m.abrirProjetoSalvo(window.__fatiador.estado.projeto.id); });
+      await esperarLivre(pagina);
+      p = await pecasAgora(pagina);
+      confere(p.ocultas.length === 0 && p.escolhidas.length === 0 && await pagina.evaluate(() => window.__fatiador.estado.pecas.copiadas === null), 'abrir um projeto não herda peças escondidas, escolhidas nem copiadas', JSON.stringify(p));
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+    }
+    if (rodar('não perder: textura')) {
+      // um desenho fino numa face: divide a superfície até o limite do aparelho
+      const L = 2048, rgba = new Uint8Array(L * L * 4);
+      for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+        const o = (y * L + x) * 4, preto = Math.hypot(x - L / 2, y - L / 2) < 500 && ((x / 5 | 0) + (y / 5 | 0)) % 2;
+        rgba.set(preto ? [20, 20, 20, 255] : [250, 205, 40, 255], o);
+      }
+      const glb = join(RESULTADOS, 'perder_textura.glb');
+      await writeFile(glb, Buffer.from(montarGlb({ malhas: [{ nome: 'cubo', ...cuboTexturizado(30), material: 0 }], materiais: [{ fator: [1, 1, 1, 1], textura: 0 }], imagens: [gravarPng(L, L, rgba)] })));
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, arq.esferaStl);
+      // limites pequenos: o teste fica rápido e o limite do aparelho manda no resultado
+      await pagina.evaluate(() => Object.assign(window.__fatiador.estado.perfil, { limiteTextura: 60000, ladoTextura: 1024 }));
+      await pagina.setInputFiles('#entrada-adicionar', glb);
+      await pagina.waitForFunction(() => window.__fatiador.estado.malha && window.__fatiador.estado.malha.objetos.length === 2, null, { timeout: 60000 });
+      await esperarLivre(pagina);
+      const total = () => pagina.evaluate(() => window.__fatiador.estado.malha.indices.length / 3);
+      const n1 = await total();
+      const receita = await pagina.evaluate(() => window.__fatiador.estado.historico.passos[0].params.textura);
+      confere(receita && receita.limite === 60000 && receita.lado === 1024, 'o detalhe da textura fica anotado no passo "Adicionar"', JSON.stringify(receita));
+      const erroPintar = await pagina.evaluate(async () => {
+        const { executarPesada } = await import('./js/oficina/secoes/recortar.js');
+        const s = await import('./js/oficina/nucleo/selecao.js');
+        const m = window.__fatiador.estado.malha, o = m.objetos[1];
+        const mascara = new Uint8Array(m.indices.length / 3);
+        mascara.fill(s.INTEIRO, o.primeiroTriangulo, o.primeiroTriangulo + 2000);
+        const r = await executarPesada('pintar', { selecao: s.compactar(mascara), filamento: 2 }, 'Pintando…');
+        return r && r.erro;
+      });
+      await esperarLivre(pagina);
+      const pintura = await assinaturaPintura(pagina), n2 = await total();
+      // reabre num aparelho com outro limite
+      await pagina.evaluate(async () => {
+        const m = await import('./js/oficina/secoes/projetos.js');
+        await m.salvarProjetoAgora({ silencioso: true });
+        Object.assign(window.__fatiador.estado.perfil, { limiteTextura: 30000, ladoTextura: 512 });
+        await m.abrirProjetoSalvo(window.__fatiador.estado.projeto.id);
+      });
+      await esperarLivre(pagina);
+      const passos = await pagina.evaluate(() => window.__fatiador.estado.historico.passos.map((x) => x.erro));
+      confere(!erroPintar && n1 > 20000 && await total() === n2 && await assinaturaPintura(pagina) === pintura && passos.every((x) => !x),
+        `modelo com textura adicionado e pintado reabre igual (${n1} triângulos ao adicionar)`, JSON.stringify({ erroPintar, n1, n2, n3: await total(), passos }));
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
     }
 
     // ---------------- seleção (etapa 1.5) ----------------

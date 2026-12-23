@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.54 · Balcão v0.0.16 · Mapas v0.0.7 · Estúdio ainda não começou. Todos os PRs até o #46 estão juntados (até a 7.1a, v0.1.53); a 7.1b (v0.1.54) vai no PR seguinte.
+**Versões:** Oficina v0.1.55 · Balcão v0.0.16 · Mapas v0.0.7 · Estúdio ainda não começou. Todos os PRs até o #48 estão juntados (até a 7.1b, v0.1.54, e a caixa labirinto); a 1.14a (v0.1.55) está pronta e espera o PR.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -298,7 +298,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 | 6 | Um relevo pequeno | Mapas | Fecha os blocos M1 e M2 |
 | 7 | Um boneco dividido (7.1b): primeiro a fatia de teste de uma junta, depois um braço e o corpo | Oficina | Se o pino fino segura, e o que a 7.1c precisa resolver |
 
-Só na tela, no PC de 4 GB e no S23 Ultra: **Dividir boneco (7.1a e 7.1b)**, Encaixar peças (com o menino do Tripo: Fechar cada peça → Aplicar → Encaixar), face da mesa no Pôr de pé, pintura (3.1 e 3.2, com a S Pen), cores e aberturas do Tripo (2.9), faixas de cor (2.8), Caber na A1 e Dividir automático (2.4 e 2.6), palavras nos galhos (4.5b). Os passos de cada um estão no registro antigo, abaixo.
+Só na tela, no PC de 4 GB e no S23 Ultra: **não perder trabalho (1.14a: duas abas e arquivo ruim)**, **Dividir boneco (7.1a e 7.1b)**, Encaixar peças (com o menino do Tripo: Fechar cada peça → Aplicar → Encaixar), face da mesa no Pôr de pé, pintura (3.1 e 3.2, com a S Pen), cores e aberturas do Tripo (2.9), faixas de cor (2.8), Caber na A1 e Dividir automático (2.4 e 2.6), palavras nos galhos (4.5b). Os passos de cada um estão no registro antigo, abaixo.
 
 **2. Próximos blocos de código**
 
@@ -309,7 +309,7 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **Dividir boneco (7.1a e 7.1b)**, Enc
 | 3 | Resto do "Preparar boneco": faixas maciças → destacar detalhe → base para os pés → aviso de partes no ar → botão único | 4.5c: aro, coração e 3MF da árvore | |
 | 4 | Purga e marchetaria (fase 3), depois a fase 5 | Bloco D: clicker (só com os switches na mão) | |
 
-**Varredura do app (23/12/2026), feita:** só diagnóstico, nenhum código mudou. Os defeitos e a ordem sugerida estão no **Bloco 1.14**. **Próximas fases sugeridas:** 1.14a (não perder trabalho) antes de qualquer função nova; depois 1.14c (Balcão), 1.14d (Mapas e internet ruim), 1.14b (atalhos) e 1.14e (leitura de arquivos). A ordem é sugestão, não decisão; cada uma só começa quando o Yuri pedir. Até a 1.14a, usar **uma aba só** da Oficina.
+**Varredura do app (23/12/2026):** os defeitos e a ordem estão no **Bloco 1.14**. **Feita:** a 1.14a, não perder trabalho (v0.1.55). Já dá para usar **mais de uma aba** da Oficina, menos com o mesmo projeto nas duas. **Próximas fases sugeridas:** 1.14c (Balcão: dois clientes com o mesmo nome), 1.14d (Mapas e internet ruim), 1.14b (atalhos) e 1.14e (leitura de arquivos). A ordem é sugestão, não decisão; cada uma só começa quando o Yuri pedir.
 
 **Sugestão de próximo passo:** a 7.1c (pino que não gira, letra E/D e pino de filamento), depois de o Yuri conferir a 7.1b. No smile os pinos saíram finos (3 e 4 mm), um por junta, e o braço esquerdo ficou sem pino: é bem o que a 7.1c resolve. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
@@ -344,7 +344,7 @@ Guardado como estava, pelos passos de conferência. Onde diz "próximo" ou "espe
 - **Bloco 2.8 (dividir por cor em faixas) completo** a pedido do Yuri (18/12/2026, "faça tudo"): 2.8a endireitar as faixas (v0.1.33) e 2.8b fatiar nas faixas (v0.1.34). **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra: abrir o 3MF da camisa do Tripo ("Abrir completo"), botão direito (ou segurar) na camisa → Dividir por cor (faixas), conferir os planos, ✂ Fatiar nas faixas, ver as 5 fatias em azul e vermelho com biscoitos, exportar e abrir no Bambu Studio (cada fatia com o filamento dela), Ctrl+Z; e imprimir duas fatias para ver o encaixe. Esperando a conferência e o PR.
 
 - **Árvore de palavras (bloco 4.5), em andamento:** 4.5a (Balcão v0.0.5) e **4.5b (Balcão v0.0.6, palavras nos galhos)** feitas em 17/12/2026. **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra: Balcão → Árvore de palavras, digitar nomes, trocar Valores/Família, fonte, tamanho, folhagem e variação, ver os avisos. **Próximo: 4.5c** (aro, coração, nome na base, base de encaixe e 3MF), só quando ele pedir.
-- **Última versão:** Oficina v0.1.54 (Dividir boneco: cortar com pinos, falta conferir; a v0.1.53, achar as partes, também; a v0.1.52, folga onde o pino não cabe, a v0.1.51, correções do Encaixar peças, a v0.1.50, parede fina, pino e tamanho no Encaixar peças, falta conferir; a v0.1.49, encaixe no formato da peça, a v0.1.48, lista de encontros, a v0.1.47, face da mesa no Pôr de pé, também), **Balcão v0.0.13** e Mapas v0.0.7. **Etapa 2.7 (fatia de teste da emenda) feita** (17/12/2026, v0.1.32): é a última etapa programada da fase 2. **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra: dividir o arco ou o smile aumentado, tocar em "Fatia de teste" numa emenda do mapa de montagem, abrir, exportar, **imprimir e colar** as duas fatias. Se encaixar e ficar alinhado, a fase 2 fecha e o app passa para **v0.2**. Antes: **Correção v0.1.28** (17/12/2026, achada na conferência do Yuri): o 3MF de modelos que não vieram do Bambu (placa de teste, STL, OBJ, GLB) sai com a configuração da A1 (antes o Bambu abria "só a geometria", com as peças fora da placa); e separar uma região da cor da própria peça pergunta o filamento da camada (antes ia sozinha para o 1, o preto). **Falta o Yuri conferir:** exportar a placa de teste e abrir no Bambu Studio sem o aviso laranja e com as peças na placa 1; separar o sorriso branco do smile azul e branco e escolher a cor.
+- **Última versão:** Oficina v0.1.55 (não perder trabalho, falta conferir; a v0.1.54, Dividir boneco: cortar com pinos, falta conferir; a v0.1.53, achar as partes, também; a v0.1.52, folga onde o pino não cabe, a v0.1.51, correções do Encaixar peças, a v0.1.50, parede fina, pino e tamanho no Encaixar peças, falta conferir; a v0.1.49, encaixe no formato da peça, a v0.1.48, lista de encontros, a v0.1.47, face da mesa no Pôr de pé, também), **Balcão v0.0.13** e Mapas v0.0.7. **Etapa 2.7 (fatia de teste da emenda) feita** (17/12/2026, v0.1.32): é a última etapa programada da fase 2. **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra: dividir o arco ou o smile aumentado, tocar em "Fatia de teste" numa emenda do mapa de montagem, abrir, exportar, **imprimir e colar** as duas fatias. Se encaixar e ficar alinhado, a fase 2 fecha e o app passa para **v0.2**. Antes: **Correção v0.1.28** (17/12/2026, achada na conferência do Yuri): o 3MF de modelos que não vieram do Bambu (placa de teste, STL, OBJ, GLB) sai com a configuração da A1 (antes o Bambu abria "só a geometria", com as peças fora da placa); e separar uma região da cor da própria peça pergunta o filamento da camada (antes ia sozinha para o 1, o preto). **Falta o Yuri conferir:** exportar a placa de teste e abrir no Bambu Studio sem o aviso laranja e com as peças na placa 1; separar o sorriso branco do smile azul e branco e escolher a cor.
 - **Conferência do Yuri em 17/12/2026 (roteiro de testes):** parte 1 toda ok (tela inicial e 4 cartões, tema claro/escuro guardado, smile e arco abrindo, gestos, Apps e "Continuar de onde parou", app instalado abrindo sem internet); parte 2 ok (varinha no olho, pincel, desfazer/refazer; falta a S Pen); "Sugerir cortes" no smile azul e branco ok (as duas pernas acima dos tênis e um pulso). Faltam as partes 3 a 7 do roteiro (corte e conectores, Caber na A1, Bambu Studio, Balcão e impressões). **Bloco 2.4 completo** (2.4a dividir para caber na A1 e 2.4b numeração das partes, 17/12/2026); esperando a conferência do Yuri e o PR. **Bloco 1.13 (visual novo e modo claro) completo** (1.13a modo claro e 1.13b visual novo, 16/12/2026), pedido pelo Yuri antes da etapa 2.4; esperando a conferência dele e o PR. **Blocos 2.1, 2.2 e 2.3 completos** (o 2.3 juntado no PR #22). Feitos: fase 1, blocos 1.10 (arrumar a mesa), 1.11 (consertar malha) e 1.12 (arrumação em apps, PR #17 juntado em 16/12/2026). **Bloco 4.1 (chaveiro com nome no Balcão) adiantado a pedido do Yuri e feito** (4.1a e 4.1b).
 - **Falta o Yuri conferir o bloco 1.13** no PC de 4 GB e no S23 Ultra: tudo abre claro, o sol troca para o escuro e volta igual ao reabrir, a letra nova aparece (também sem internet, com o app instalado), o carimbo da peça no canto, e cortar, selecionar, pintar e exportar funcionando como antes.
 - **Falta o Yuri conferir o bloco 2.3** no PC de 4 GB e no S23 Ultra (com a S Pen): sugerir cortes no smile e no arco, marcar várias e cortar, pincel (B, tamanho, pressão, círculo), "Separar isto" numa perna ou braço, só esse contorno cortado, desfazer.
@@ -487,19 +487,22 @@ Pronto quando: o app abre claro no PC de 4 GB e no S23 Ultra, o sol troca para o
 
    **Bloco 1.13 completo na v0.1.22 (Balcão v0.0.4)** (16/12/2026). Falta a conferência do Yuri no PC e no S23 Ultra.
 
-### Bloco 1.14 — Correções da varredura (pedida pelo Yuri em 23/12/2026; correções esperando o OK)
+### Bloco 1.14 — Correções da varredura (pedida pelo Yuri em 23/12/2026; 1.14a feita, as outras esperando o OK)
 
-O Yuri pediu "uma varredura completa no app, e pesquise por bugs, problemas, e veja como ele pode melhorar". **Só diagnóstico: nenhum código mudou.** Os testes automáticos passaram: 605 de unidade e 1.118 conferências no navegador. Uma falhou, "projeto guardado abre igual" (boneco), por pressa do próprio teste: ele procura o botão Continuar antes de o botão aparecer. O app abriu certo ao repetir. Os defeitos abaixo são de situações que os testes ainda não cobrem.
+O Yuri pediu "uma varredura completa no app, e pesquise por bugs, problemas, e veja como ele pode melhorar". A varredura foi só diagnóstico. Os testes automáticos passaram: 605 de unidade e 1.118 conferências no navegador. Uma falhou, "projeto guardado abre igual" (boneco), por pressa do próprio teste: ele procura o botão Continuar antes de o botão aparecer. O app abriu certo ao repetir. Os defeitos abaixo são de situações que os testes ainda não cobrem.
 
 Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[código]** = só lido no código, falta provar.
 
-**1.14a — Não perder trabalho (Oficina)**
+**1.14a — Não perder trabalho (Oficina)** (v0.1.55, feita em 23/12/2026; pedido: "Começar a 1.14a")
 
-- [ ] [visto] **Duas abas da Oficina:** abrir outra peça na segunda aba apaga os pontos de restauração e o arquivo original da primeira. Desfazer na primeira aba some com o modelo. Cada aba precisa dos próprios pontos e rascunho, e a limpeza não pode tocar no que outra aba usa.
-- [ ] [visto] **Arquivo ruim com trabalho aberto:** a peça some da tela e só fica o erro. Voltar sozinho ao trabalho de antes; o mesmo se um desfazer falhar.
-- [ ] [visto] **Adicionar modelo com textura grande:** entra com 1.792.056 triângulos e, ao reabrir o projeto no PC de 4 GB, volta com 1.200.000. A pintura feita por seleção é pulada (com aviso) e se perde. Usar o mesmo limite nas duas vezes.
-- [ ] [visto] **Peça escondida ou copiada troca de número:** depois de desfazer uma exclusão, Colar cola a peça errada e outra peça fica escondida. As escondidas também passam para outro projeto aberto.
-- [ ] [código] Pedir ao navegador para não apagar os projetos quando o disco encher (`navigator.storage.persist`).
+- [x] **Duas abas da Oficina:** cada aba tem o próprio rascunho e os próprios pontos de restauração. A limpeza só leva o que é de aba fechada. "Continuar de onde parou" oferece só o trabalho de aba que fechou; ao recarregar, cada aba volta ao dela. Trabalhos de abas fechadas: os 2 mais novos esperam o Continuar, e os outros sem nome viram projeto "não salvo". O **mesmo projeto** em duas abas: o app avisa, porque a última que salvar é a que fica.
+- [x] **Arquivo ruim com trabalho aberto:** o app avisa e volta sozinho ao trabalho, com os passos, as peças escondidas e a câmera. O mesmo se um desfazer, uma edição de passo ou uma operação pesada cair no meio. Se o ponto de restauração sumiu ou estragou, ele refaz pelo original.
+- [x] **Adicionar modelo com textura grande:** o limite da textura fica anotado no passo "Adicionar", então o modelo volta igual em qualquer aparelho e a pintura não se perde. Vale para o que for adicionado daqui em diante: projeto antigo que já perdeu a pintura não a recupera.
+- [x] **Peça escondida ou copiada troca de número:** cada peça tem um número fixo. Depois do desfazer, a escondida, a escolhida e a copiada são as mesmas. Outro projeto não herda nada.
+- [x] O app pede ao navegador para não apagar os projetos quando o disco encher. Quem decide é o navegador; com o app instalado, a chance de ele aceitar é maior.
+- [x] Achado no caminho: exportar **por cima do arquivo aberto** fazia o desfazer falhar, porque o app relia o arquivo do disco. Agora ele usa a cópia guardada no navegador (na aba anônima, não).
+
+**Falta o Yuri conferir a 1.14a:** (1) abrir a Oficina em duas abas, com peças diferentes, excluir ou cortar na primeira, abrir outra peça na segunda e dar Ctrl+Z na primeira; (2) com uma peça aberta, tentar abrir um arquivo que não é modelo (renomear uma foto para .stl) e ver o trabalho continuar.
 
 **1.14b — Atalhos (Oficina)**
 
@@ -528,7 +531,7 @@ Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[c
 - [ ] [visto] STL de texto, OBJ e PLY com número inválido ("nan") passam sem aviso; STL baixado pela metade diz só "não tem nenhum triângulo".
 - [ ] [código] A miniatura do 3MF continua a do arquivo original depois de cortar ou pintar.
 - [ ] [visto] A tela vazia diz "STL, OBJ ou 3MF", mas o app também abre GLB e PLY. No S23, a versão encosta no sol e o botão Apps tem 34 px de largura (o mínimo do projeto é 44).
-- [ ] Testes novos para cada defeito acima, e o teste do boneco esperando o botão Continuar.
+- [ ] Testes novos para cada defeito acima (os da 1.14a estão feitos), e o teste do boneco esperando o botão Continuar.
 
 **Ideias de melhoria (fora das correções, só se o Yuri quiser):** quantidade por nome no lote ("Ana 2x"); guardados do Balcão com busca e nome do cliente; botão para baixar uma cópia de segurança de todos os projetos (até o Google Drive entrar).
 

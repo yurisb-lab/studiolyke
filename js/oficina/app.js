@@ -8,6 +8,7 @@ import * as armazenamento from '../base/armazenamento.js';
 import { iniciarTema } from '../base/tema.js';
 import { Historico } from '../base/historico.js';
 import * as projetos from '../base/projetos.js';
+import { entrarNaAba } from '../base/abas.js';
 import * as corte from './nucleo/corte.js';
 import { Visualizador } from '../base/ui/visualizador.js';
 import { ligarGestos } from '../base/ui/gestos.js';
@@ -41,6 +42,7 @@ async function iniciar() {
   iniciarTema().catch((e) => console.warn('Tema:', e));
   document.querySelectorAll('[data-versao]').forEach((el) => { el.textContent = VERSAO; });
 
+  await entrarNaAba(); // antes de tudo: as outras abas precisam saber que esta está aberta
   estado.capacidade = medirCapacidade();
   estado.preferenciaLeve = await armazenamento.ler('preferencias', 'modoLeve', 'auto');
   estado.ondeSalva = await armazenamento.onde();
@@ -281,8 +283,8 @@ async function iniciar() {
   };
   document.documentElement.dataset.pronto = 'sim';
 
-  // Pontos de restauração só valem enquanto o app está aberto.
-  projetos.apagarTodosOsPontos().catch(() => {});
+  // Pontos de restauração só valem enquanto a aba está aberta.
+  projetos.apagarPontosSemAba().catch(() => {});
   await abrirDoEndereco();
 }
 

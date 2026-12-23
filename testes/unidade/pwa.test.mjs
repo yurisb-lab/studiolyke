@@ -50,9 +50,10 @@ test('tela inicial, Oficina, Balcão e Mapas: páginas certas no service worker 
   const inicio = ler('js/inicio.js');
   assert.ok(!/three|app\.js|historico|ops\//.test(inicio.replace(/^\s*\/\/.*$/gm, '')), 'inicio.js não importa coisas da Oficina');
   assert.ok(!/importmap|three/.test(ler('index.html')), 'a tela inicial não carrega o three.js');
-  // a chave do rascunho é a mesma dos projetos
-  const chave = /CHAVE_RASCUNHO = '([^']+)'/.exec(inicio)[1];
-  assert.match(ler('js/base/projetos.js'), new RegExp(`RASCUNHO = '${chave}'`));
+  // a tela inicial e a Oficina escolhem o trabalho para continuar pela mesma função
+  assert.match(inicio, /import \{ rascunhoParaContinuar \} from '\.\/base\/rascunhos\.js'/);
+  assert.match(ler('js/oficina/secoes/projetos.js'), /projetos\.rascunhoParaContinuar\(\)/);
+  assert.ok(!/projetos\.js|historico/.test(ler('js/base/rascunhos.js').match(/^import .*$/gm).join()), 'rascunhos.js é leve');
 });
 
 test('service worker guarda todos os arquivos do app (para funcionar offline)', () => {

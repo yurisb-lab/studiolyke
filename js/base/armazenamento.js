@@ -6,7 +6,7 @@
 //
 // Coleções previstas:
 //   preferencias        ajustes do app (ex.: modo leve)
-//   projetos            projetos salvos e o rascunho automático (js/base/projetos.js)
+//   projetos            projetos salvos (js/base/projetos.js) e os rascunhos (js/base/rascunhos.js)
 //   arquivos            arquivos originais dos projetos (Blob), por chave
 //   pontos-restauracao  modelo pronto depois de uma operação pesada (histórico)
 //   perfis              perfis de folga, filamentos, preços e receitas de divisão
@@ -109,6 +109,36 @@ export async function listar(colecao) {
 
 export async function onde() {
   return (await obterAdaptador()).nome;
+}
+
+/**
+ * Pede ao navegador para não apagar o que está guardado quando o disco do aparelho encher
+ * (sem isso ele pode apagar os projetos sem avisar). Pede uma vez por visita, em silêncio;
+ * devolve se ficou protegido.
+ */
+let pedido = null;
+export function protegerGuardados() {
+  if (!pedido) {
+    pedido = (async () => {
+      try {
+        const s = typeof navigator !== 'undefined' ? navigator.storage : null;
+        if (!s || !s.persist) return false;
+        return (await s.persisted()) || (await s.persist());
+      } catch {
+        return false;
+      }
+    })();
+  }
+  return pedido;
+}
+
+/** Valor pequeno que vale só para esta aba (some quando ela fecha). */
+export function lerDaAba(chave) {
+  try { return sessionStorage.getItem(chave); } catch { return null; }
+}
+
+export function gravarNaAba(chave, valor) {
+  try { sessionStorage.setItem(chave, valor); } catch { /* sem sessionStorage: só não lembra ao recarregar */ }
 }
 
 /** Para os testes ou para trocar pelo Drive no futuro. */

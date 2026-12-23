@@ -11,13 +11,14 @@ import { avisar } from '../../base/ui/paineis.js';
 import { estado, visualizador } from '../estado.js';
 import { mostrarProgresso, esconderProgresso } from './abrir.js';
 import { aparencia, mostrarModelo, telaParaMostrar, temPintura, nomeDaParte, atualizarBotoes, escolherFilamento } from './exportar.js';
-import { depoisDeMudar } from './historico.js';
+import { depoisDeMudar, recuperarModelo } from './historico.js';
 import { contextoSelecao, mostrarDestaque } from './selecao.js';
 import { OPS_DE_CONSERTO, limiteConferir, definirDiagnostico, invalidarConserto, mostrarMarcasDoConserto, sairDaPrevia } from './consertar.js';
 import { corteDepoisDeMudarModelo, atualizarPreviaCorte, oferecerCorteReto } from './corte.js';
 import { perfilDoCorte } from './folga.js';
 import { FOLGA } from '../padroes.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
+import { lembrarPecas, reencontrarPecas } from './lembrar-pecas.js';
 
 // --- recortar pela cor (etapa 1.6) ---------------------------------------------
 
@@ -108,11 +109,7 @@ export async function verLinhaDoCorte() {
     return r;
   } catch (erro) {
     console.error(erro);
-    if (!estado.malha) {
-      avisar('O modelo se perdeu no processo. Abra o arquivo de novo.', 'erro', 0);
-      visualizador.limpar();
-      estado.tela = null;
-    }
+    if (!estado.malha) await recuperarModelo();
     return null;
   } finally {
     estado.ocupado = false;
@@ -283,6 +280,7 @@ export async function executarPesada(tipo, params, texto, anexos = null) {
   atualizarBotoes();
   mostrarProgresso(texto, 0);
   const t0 = performance.now();
+  const lembradas = lembrarPecas();
   // A malha vai emprestada ao worker (transferida, sem cópia) e volta junto com a tela nova.
   estado.malha = null;
   try {
@@ -312,8 +310,8 @@ export async function executarPesada(tipo, params, texto, anexos = null) {
     estado.sel.resumo = null;
     estado.sel.ctx = null;
     estado.editando = null;
-    estado.ocultos.clear(); // os números das peças podem ter mudado
-    estado.pecas.escolhidas = [];
+    // os números das peças podem ter mudado: as escondidas voltam e nada fica escolhido
+    reencontrarPecas({ ...lembradas, ocultos: [], escolhidas: [] });
     visualizador.limparSelecao();
     mostrarModelo(telaParaMostrar(), r.caixa, aparencia());
     if (params.posicao === 'deitada' || tipo === 'por-de-pe') visualizador.enquadrar();
@@ -330,11 +328,7 @@ export async function executarPesada(tipo, params, texto, anexos = null) {
     return { info: r.info || { pecas: [], avisos: [] }, segundos: (performance.now() - t0) / 1000 };
   } catch (erro) {
     console.error(erro);
-    if (!estado.malha) {
-      avisar('O modelo se perdeu no processo. Abra o arquivo de novo (ou o projeto salvo).', 'erro', 0);
-      visualizador.limpar();
-      estado.tela = null;
-    }
+    if (!estado.malha) await recuperarModelo();
     return { erro: erro.message };
   } finally {
     estado.ocupado = false;
