@@ -165,7 +165,7 @@ test('receita do corte com a folga do perfil: rasgo maior, biscoito igual; troca
 
 // ---------- placa de teste de folga (etapa 2.2b) ----------
 
-test('placa de teste: 5 rasgos e 5 furos de 0,10 a 0,30 mm, números, biscoito e pino soltos; malha fechada e sem conserto', async () => {
+test('placa de teste: 5 rasgos e 5 furos de 0,10 a 0,30 mm, números, os encaixes de boneco e as peças soltas; malha fechada e sem conserto', async () => {
   const { criarPlacaDeFolga, FOLGAS_TESTE, BISCOITO_TESTE, PINO_TESTE, centesimos } = await import('../../js/oficina/ops/placa-folga.js');
   const { diagnosticar } = await import('../../js/oficina/nucleo/diagnostico.js');
   const { gravar3mf } = await import('../../js/base/io/3mf-gravar.js');
@@ -174,10 +174,10 @@ test('placa de teste: 5 rasgos e 5 furos de 0,10 a 0,30 mm, números, biscoito e
   assert.deepEqual([...FOLGAS_TESTE], [0.1, 0.15, 0.2, 0.25, 0.3]);
   assert.deepEqual(FOLGAS_TESTE.map(centesimos), ['10', '15', '20', '25', '30']);
   const { malha: m, colunas, medidas } = criarPlacaDeFolga({ nome: 'Multifila' });
-  assert.deepEqual(medidas, { largura: 70, profundidade: 46, espessura: 8 });
+  assert.deepEqual(medidas, { largura: 70, profundidade: 69, espessura: 8 });
   assert.equal(colunas.length, 5);
-  assert.ok(colunas.every((c) => c.biscoito.cabe && c.pino.cabe));
-  assert.deepEqual(m.objetos.map((o) => o.nome), ['Placa de teste de folga · Multifila', `Biscoito ${BISCOITO_TESTE.C} × ${BISCOITO_TESTE.t} mm`, `Pino Ø${PINO_TESTE.D} × ${PINO_TESTE.L} mm`]);
+  assert.ok(colunas.every((c) => c.biscoito.cabe && c.pino.cabe && c.pinoD.cabe && c.fio.cabe && c.bola.cabe));
+  assert.deepEqual(m.objetos.map((o) => o.nome), ['Placa de teste de folga · Multifila', `Biscoito ${BISCOITO_TESTE.C} × ${BISCOITO_TESTE.t} mm`, `Pino Ø${PINO_TESTE.D} × ${PINO_TESTE.L} mm`, 'Pino em D Ø4 × 10 mm', 'Bola do pescoço Ø8 mm']);
   assert.deepEqual(m.objetos[0].partes.map((p) => p.nome), ['Placa', 'Números']);
   // cada objeto fechado (cada aresta com o par no outro sentido)
   for (const o of m.objetos) {
@@ -212,6 +212,18 @@ test('placa de teste: 5 rasgos e 5 furos de 0,10 a 0,30 mm, números, biscoito e
       r = Math.max(r, Math.hypot(p[k] - c.x, p[k + 1] - 36.5));
     }
     assert.ok(r >= 2.5 + c.folga - 1e-3 && r < 2.5 + c.folga + 0.05, `furo de ${c.folga}: raio ${r}`);
+  }
+  // 7.1c: o furo do filamento (1,75 + 2 × folga), o lado chato do furo em D e a boca da bola
+  const pontos = [];
+  for (let t = o.primeiroTriangulo * 3; t < (o.primeiroTriangulo + o.numTriangulos) * 3; t++) { const k = m.indices[t] * 3; pontos.push([p[k], p[k + 1], p[k + 2]]); }
+  for (const c of colunas) {
+    const perto = (y, r, z0, z1) => pontos.filter((q) => q[2] > z0 && q[2] < z1 && Math.hypot(q[0] - c.x, q[1] - y) < r).map((q) => [q[0] - c.x, q[1] - y]);
+    const fio = Math.max(...perto(52, 2, 0.5, 7.7).map((q) => Math.hypot(...q)));
+    assert.ok(Math.abs(fio - (0.875 + c.folga)) < 2e-3, `filamento ${c.folga}: raio ${fio}`);
+    const d = perto(45, 4, 0.5, 7.7), chato = Math.min(...[[0, 1], [0, -1], [1, 0], [-1, 0]].map(([a, b]) => Math.max(...d.map((q) => q[0] * a + q[1] * b))));
+    assert.ok(Math.abs(chato - (1.2 + c.folga)) < 2e-3, `lado chato ${c.folga}: ${chato}`);
+    const boca = Math.max(...perto(61, 4.6, 7.55, 7.65).map((q) => Math.hypot(...q)));
+    assert.ok(Math.abs(boca - 3.9) < 2e-3, `boca da bola ${c.folga}: ${boca}`);
   }
   // números em relevo (0,6 mm em cima da placa de 8 mm), um por coluna
   const nums = m.objetos[0].partes[1];
@@ -250,7 +262,7 @@ test('placa de teste exportada leva a configuração da A1 (o Bambu não abre "s
   // as peças continuam na placa 1, dentro da mesa
   const volta = await ler3mf(bytes, JSZip);
   assert.equal(volta.placas.length, 1);
-  assert.deepEqual(volta.placas[0].objetos, [0, 1, 2]);
+  assert.deepEqual(volta.placas[0].objetos, [0, 1, 2, 3, 4]);
   assert.equal(temConfiguracaoDoProjeto(volta), true);
   assert.equal(precisaConfiguracaoDaA1(volta), false, 'reaberto, já tem a dele');
   // 3MF que veio do Bambu: fica com a configuração original (a da A1 não entra no lugar)

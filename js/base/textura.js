@@ -205,8 +205,12 @@ export function aplicarTextura(entrada, { orcamento = 2_000_000, aoProgresso = n
   return { posicoes: pos.final(), indices, objetos, corSuave, divididos: nT - nTriInicial, noLimite };
 }
 
-/** Uma rodada de divisão: cada triângulo vira 1 a 4, conforme os lados marcados. */
-function dividir(pos, indices, cores, tex, uv, objetos, marcados, chave) {
+/**
+ * Uma rodada de divisão: cada triângulo vira 1 a 4, conforme os lados marcados. Os pedaços
+ * de um triângulo saem seguidos, na ordem dele. tex: um número por triângulo, que passa para
+ * os pedaços; uv: pode ser null.
+ */
+export function dividir(pos, indices, cores, tex, uv, objetos, marcados, chave) {
   const nT = indices.length / 3;
   const meios = new Map(); // chave do lado -> vértice do meio
   const meioDe = (a, b) => {
@@ -231,8 +235,8 @@ function dividir(pos, indices, cores, tex, uv, objetos, marcados, chave) {
   }
   const I = new Uint32Array(total * 3);
   const C = new Uint8Array(total * 9);
-  const X = new Uint16Array(total);
-  const U = new Float32Array(total * 6);
+  const X = new tex.constructor(total);
+  const U = uv ? new Float32Array(total * 6) : null;
   const novos = new Uint8Array(total);
   const novoInicio = new Uint32Array(nT + 1);
   // cantos de trabalho: 6 possíveis (3 cantos + 3 meios), com vértice, cor e uv
@@ -247,9 +251,11 @@ function dividir(pos, indices, cores, tex, uv, objetos, marcados, chave) {
       C[o * 9 + 3 + e] = Math.round(CR[j * 3 + e]);
       C[o * 9 + 6 + e] = Math.round(CR[k * 3 + e]);
     }
-    U[o * 6] = UV[i * 2]; U[o * 6 + 1] = UV[i * 2 + 1];
-    U[o * 6 + 2] = UV[j * 2]; U[o * 6 + 3] = UV[j * 2 + 1];
-    U[o * 6 + 4] = UV[k * 2]; U[o * 6 + 5] = UV[k * 2 + 1];
+    if (U) {
+      U[o * 6] = UV[i * 2]; U[o * 6 + 1] = UV[i * 2 + 1];
+      U[o * 6 + 2] = UV[j * 2]; U[o * 6 + 3] = UV[j * 2 + 1];
+      U[o * 6 + 4] = UV[k * 2]; U[o * 6 + 5] = UV[k * 2 + 1];
+    }
     X[o] = tex[t];
     o++;
   };
@@ -264,7 +270,7 @@ function dividir(pos, indices, cores, tex, uv, objetos, marcados, chave) {
     for (let k = 0; k < 3; k++) {
       V[k] = indices[t * 3 + k];
       for (let e = 0; e < 3; e++) CR[k * 3 + e] = cores[t * 9 + k * 3 + e];
-      UV[k * 2] = uv[t * 6 + k * 2]; UV[k * 2 + 1] = uv[t * 6 + k * 2 + 1];
+      if (uv) { UV[k * 2] = uv[t * 6 + k * 2]; UV[k * 2 + 1] = uv[t * 6 + k * 2 + 1]; }
     }
     if (filhos[t] === 1) { emitir(t, 0, 1, 2); continue; }
     const marca = [false, false, false];

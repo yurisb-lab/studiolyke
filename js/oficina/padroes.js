@@ -10,6 +10,14 @@ export const CHANFRO = 0.4; // mm de chanfro na entrada do furo e nas pontas do 
 export const PINO_PADRAO = Object.freeze({ diametro: 5, comprimento: 12, quantos: 'auto', folga: FOLGA });
 export const DIAMETRO_MINIMO = 3;
 
+// pinos de boneco (etapa 7.1c)
+export const LADO_CHATO = 0.6; // pino em D: o lado chato fica a 0,6 do raio (não gira e imprime deitado sem suporte)
+export const FIO = 1.75; // mm: pino feito de um pedaço do próprio filamento
+export const COMPRIMENTOS_FIO = Object.freeze([12, 10, 8, 6]); // mm do pedaço, do maior ao menor
+// bola do pescoço (medidas propostas, só na placa de teste até o Yuri aprovar): a boca do
+// encaixe é um pouco menor que a bola, para ela entrar com um clique
+export const BOLA_PESCOCO = Object.freeze({ D: 8, haste: 5, clique: 0.1 });
+
 // biscoito em arco (etapa 2.1): lente chata solta, impressa deitada, metade em cada peça
 export const BISCOITO_PADRAO = Object.freeze({ comprimento: 'auto', espessura: 3, quantos: 'auto', folga: FOLGA });
 export const COMPRIMENTOS_BISCOITO = Object.freeze([40, 35, 30, 25, 20, 16, 12]); // mm, do maior ao menor

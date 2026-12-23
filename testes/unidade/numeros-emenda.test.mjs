@@ -107,7 +107,7 @@ async function idaEVolta(m) {
 // os algarismos
 
 test('algarismos de sete traços: um contorno cada, ilhas no 0, 6, 8 e 9, área igual à das células', () => {
-  const ilhas = { 0: 1, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 1, 7: 0, 8: 2, 9: 1, '-': 0 };
+  const ilhas = { 0: 1, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 1, 7: 0, 8: 2, 9: 1, E: 0, D: 1, '-': 0 };
   for (const d of [...Object.keys(TRACOS), '-']) {
     const g = { ...gradeDoAlgarismo(0, 0, 4.8, 8, 1.2), cheia: celulasDoAlgarismo(d) };
     const lacos = bordasDaGrade(g);

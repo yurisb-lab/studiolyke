@@ -289,6 +289,7 @@ export async function executarPesada(tipo, params, texto, anexos = null) {
       receita: { tipo, params, texto },
       limiteTela: estado.perfil.limiteTela,
       anexos,
+      arquivo: estado.arquivoBase, // (para ler a imagem original, 3.3a)
       // depois do conserto, confere de novo (mostra "Malha ok")
       conferir: OPS_DE_CONSERTO.has(tipo) ? limiteConferir() : 0,
     }, transferiveis(m), mostrarProgresso);

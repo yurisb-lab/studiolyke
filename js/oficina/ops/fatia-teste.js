@@ -28,7 +28,7 @@ import { levarParaPlaca, deslocarObjeto } from '../../base/placas.js';
 import { gruposDeMontagem, voltaParaMontagem } from '../nucleo/montagem.js';
 import { baseDoPlano } from '../nucleo/membrana.js';
 import { casco2d, cabeNoQuadrado, ladoUtil } from '../nucleo/divisao.js';
-import { boca, nomeDoConector } from '../nucleo/encaixes.js';
+import { boca, nomeDoConector, saiSolto } from '../nucleo/encaixes.js';
 import { cortarComPlanos } from './cortar.js';
 import { ErroRecorte, novoTrabalho, rotacaoParaBaixo } from './recortar.js';
 import { criarSolto } from './conectores.js';
@@ -190,13 +190,15 @@ export function criarFatiaDeTeste(m, { grupo, a, b, espessura = ESPESSURA_FATIA,
   const fil = m.objetos[partes[0]].extrusora || 1;
   const usados = soConector ? [maiorConector(e)] : e.conectores || [];
   for (const c of usados) {
-    if (!c || c.tipo === 'ima') continue;
+    if (!c || !saiSolto(c)) continue;
     const solto = malhaDoSolto(c, fil);
     if (!solto) continue;
     juntarMalhas(nova, solto);
     info.soltos.push(solto.objetos[0].nome);
   }
   if (usados.some((c) => c && c.tipo === 'ima')) avisos.push('Os ímãs não saem na fatia: use dois ímãs de verdade para testar (antes, junte os dois e marque as faces de fora).');
+  const fios = usados.filter((c) => c && c.tipo === 'fio');
+  if (fios.length) avisos.push(`O pino é de filamento: corte ${fios.length === 1 ? 'um pedaço' : `${fios.length} pedaços`} de ${fmt(fios[0].L)} mm do próprio filamento de 1,75 mm.`);
   // a malha nova: filamentos e configuração da peça, tudo na placa 1
   nova.filamentos = (m.filamentos || []).map((f) => ({ ...f }));
   // do arquivo da peça só vai a configuração do projeto (impressora, filamentos); as

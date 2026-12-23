@@ -351,6 +351,7 @@ export async function cortarAgora() {
   if (info.biscoitos) soltos.push(`${info.biscoitos} biscoito${info.biscoitos === 1 ? '' : 's'}`);
   if (info.pinos) soltos.push(`${info.pinos} pino${info.pinos === 1 ? '' : 's'}`);
   if (info.imas) soltos.push(`${info.imas} par${info.imas === 1 ? '' : 'es'} de furos de ímã`);
+  if (info.fios) soltos.push(`${info.fios} furo${info.fios === 1 ? '' : 's'} de pino de filamento`);
   if (info.talas) soltos.push(`${info.talas} tala${info.talas === 1 ? '' : 's'}`);
   let pinos = soltos.length ? ` e ${soltos.join(' e ')}` : '';
   if (info.perfis) pinos = ` com ${params.emenda.tipo === 'andorinha' ? 'rabo de andorinha' : 'degrau'}${pinos}`;

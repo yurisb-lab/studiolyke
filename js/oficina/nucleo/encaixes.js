@@ -11,15 +11,34 @@
 import {
   FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO,
   BISCOITO_PADRAO, BISCOITO_FUNDO, BISCOITO_FUNDO_MAX, ESPESSURA_BISCOITO,
-  IMA_PADRAO, COLA_IMA, DIAMETRO_IMA, ALTURA_IMA,
+  IMA_PADRAO, COLA_IMA, DIAMETRO_IMA, ALTURA_IMA, LADO_CHATO, FIO, COMPRIMENTOS_FIO, BOLA_PESCOCO,
 } from '../padroes.js';
 
 export const COMPRIMENTO_BISCOITO = Object.freeze([12, 40]); // mm (mín., máx.)
 export const DIAMETRO_PINO = Object.freeze([DIAMETRO_MINIMO, 12]); // mm
 export { DIAMETRO_IMA, ALTURA_IMA };
 
-/** Conector de furo redondo (pino ou ímã): boca e contas iguais. */
-export const redondo = (c) => c.tipo === 'pino' || c.tipo === 'ima';
+/** Conector de furo redondo (pino, em D ou não, ímã, filamento, bola): boca e contas iguais. */
+export const redondo = (c) => c.tipo !== 'biscoito';
+
+/** O conector sai impresso, solto? (o ímã é comprado e o pino de filamento é cortado do rolo) */
+export const saiSolto = (c) => c.tipo !== 'ima' && c.tipo !== 'fio';
+
+/** Comprimento do pedaço de filamento (mín., máx.), mm. */
+export const COMPRIMENTO_FIO = Object.freeze([6, 30]);
+
+/** Do centro do pino até o lado chato (mm), com a folga (furo) ou sem (pino). */
+export const ladoChato = (D, folga = 0) => (D / 2) * LADO_CHATO + folga;
+
+/**
+ * Encaixe da bola do pescoço: raio, profundidade do centro (depois do chanfro), raio da
+ * boca (menor que a bola: o clique) e o fundo.
+ */
+export function medidasDaBola(D, folga = FOLGA) {
+  const R = D / 2 + folga, boca = D / 2 - BOLA_PESCOCO.clique;
+  const centro = CHANFRO + Math.sqrt(Math.max(0, R * R - boca * boca));
+  return { R, boca, centro, fundo: centro + R };
+}
 
 const fmt = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
@@ -59,7 +78,16 @@ export function normalizarConector(c, folga = FOLGA) {
   if (c.tipo === 'pino') {
     const D = Math.min(DIAMETRO_PINO[1], Math.max(DIAMETRO_PINO[0], Number(c.D) || PINO_PADRAO.diametro));
     const L = Math.min(40, Math.max(2 * D, Number(c.L) || PINO_PADRAO.comprimento));
-    return { ...base, tipo: 'pino', ang: 0, D, L, rh: D / 2 + f, h: L / 2 + COLA };
+    const furo = { D, L, rh: D / 2 + f, h: L / 2 + COLA };
+    return c.chato ? { ...base, tipo: 'pino', chato: true, ang: Number(c.ang) || 0, ...furo } : { ...base, tipo: 'pino', ang: 0, ...furo };
+  }
+  if (c.tipo === 'fio') {
+    const L = Math.min(COMPRIMENTO_FIO[1], Math.max(COMPRIMENTO_FIO[0], Number(c.L) || COMPRIMENTOS_FIO[0]));
+    return { ...base, tipo: 'fio', ang: 0, D: FIO, L, rh: FIO / 2 + f, h: L / 2 + COLA };
+  }
+  if (c.tipo === 'bola') {
+    const D = Number(c.D) || BOLA_PESCOCO.D, md = medidasDaBola(D, f);
+    return { ...base, tipo: 'bola', ang: 0, D, rh: md.R, h: md.fundo };
   }
   if (c.tipo === 'ima') {
     const D = Math.min(DIAMETRO_IMA[1], Math.max(DIAMETRO_IMA[0], Number(c.D) || IMA_PADRAO.diametro));
@@ -75,7 +103,9 @@ export function normalizarConector(c, folga = FOLGA) {
 export function paraReceita(c) {
   const r2 = (v) => Math.round(v * 100) / 100;
   const r = { plano: c.plano || 0, tipo: c.tipo, x: r2(c.x), y: r2(c.y) };
-  if (c.tipo === 'pino') Object.assign(r, { D: c.D, L: c.L });
+  if (c.tipo === 'pino') Object.assign(r, { D: c.D, L: c.L }, c.chato ? { chato: true, ang: Math.round(c.ang * 1e4) / 1e4 } : {});
+  else if (c.tipo === 'fio') r.L = c.L;
+  else if (c.tipo === 'bola') r.D = c.D;
   else if (c.tipo === 'ima') Object.assign(r, { D: c.D, H: c.H });
   else Object.assign(r, { ang: Math.round(c.ang * 1e4) / 1e4, C: c.C, t: c.t });
   if (Number.isFinite(c.folga)) r.folga = c.folga;
@@ -85,13 +115,15 @@ export function paraReceita(c) {
 /** Nome do conector (e da peça solta; o ímã não tem peça solta). */
 export function nomeDoConector(c) {
   if (c.tipo === 'ima') return `Ímã Ø${fmt(c.D)} × ${fmt(c.H)} mm`;
-  return c.tipo === 'pino' ? `Pino Ø${fmt(c.D)} × ${fmt(c.L)} mm` : `Biscoito ${fmt(c.C)} × ${fmt(c.t)} mm`;
+  if (c.tipo === 'fio') return `Pino de filamento de ${fmt(c.L)} mm`;
+  if (c.tipo === 'bola') return `Bola do pescoço Ø${fmt(c.D)} mm`;
+  return c.tipo === 'pino' ? `Pino${c.chato ? ' em D' : ''} Ø${fmt(c.D)} × ${fmt(c.L)} mm` : `Biscoito ${fmt(c.C)} × ${fmt(c.t)} mm`;
 }
 
 /** Meias medidas da boca na face (com o chanfro): { a (comprimento), b (largura) }. */
 export function boca(c) {
   if (redondo(c)) {
-    const r = (Number.isFinite(c.rh) ? c.rh : c.D / 2 + (c.folga ?? FOLGA)) + CHANFRO;
+    const r = (Number.isFinite(c.rh) ? c.rh : (c.tipo === 'fio' ? FIO : c.D) / 2 + (c.folga ?? FOLGA)) + CHANFRO;
     return { a: r, b: r };
   }
   const md = medidasDoBiscoito(c.C, c.t, c.folga ?? FOLGA);

@@ -1,6 +1,8 @@
-// Placa de teste de folga (etapa 2.2b). Uma placa pequena com cinco rasgos de biscoito e
-// cinco furos de pino, cada coluna com uma folga (0,10 a 0,30 mm), o número da folga em
-// relevo (em centésimos: 10, 15, 20…) e um biscoito e um pino soltos, iguais aos do corte.
+// Placa de teste de folga (etapa 2.2b). Uma placa pequena com cinco colunas, cada uma com
+// uma folga (0,10 a 0,30 mm) e o número dela em relevo (em centésimos: 10, 15, 20…). De
+// baixo para cima: rasgo do biscoito, número, furo do pino e, desde a 7.1c, furo do pino em
+// D, furo do pino de filamento (1,75 mm) e o encaixe da bola do pescoço. Do lado, soltos: um
+// biscoito, um pino, um pino em D e a bola (o de filamento é um pedaço do rolo).
 // Imprime com o filamento do perfil; o rasgo/furo que encaixa melhor diz a folga certa.
 //
 // Os rasgos e furos saem do próprio corte (cortarComPlanos com os conectores postos à
@@ -14,26 +16,29 @@ import { criarMalha, ArrayCrescente } from '../../base/malha.js';
 import { IDENTIDADE } from '../../base/projeto.js';
 import { novaMontagem } from '../../base/extrudar.js';
 import { cortarComPlanos } from './cortar.js';
+import { BOLA_PESCOCO } from '../padroes.js';
 import { celulasDoAlgarismo, gradeDoAlgarismo } from '../nucleo/algarismos.js';
 
 export const FOLGAS_TESTE = Object.freeze([0.1, 0.15, 0.2, 0.25, 0.3]);
 export const BISCOITO_TESTE = Object.freeze({ C: 16, t: 3 });
 export const PINO_TESTE = Object.freeze({ D: 5, L: 10 });
+export const PINO_D_TESTE = Object.freeze({ D: 4, L: 10 }); // o tamanho comum nos bonecos
+export const FIO_TESTE = Object.freeze({ L: 10 });
 
 const ESPESSURA = 8; // mm da placa (o rasgo do biscoito de 16 mm tem ~4,6 mm de fundo)
 const PASSO = 14; // mm entre as colunas
 const MARGEM = 7; // mm da borda até o centro da primeira coluna
-const LARGURA_Y = 46; // mm
-const Y_BISCOITO = 15, Y_NUMEROS = 25.6, Y_PINO = 36.5; // centros, mm
+const LARGURA_Y = 69; // mm
+const Y_BISCOITO = 15, Y_NUMEROS = 25.6, Y_PINO = 36.5, Y_PINO_D = 45, Y_FIO = 52, Y_BOLA = 61; // centros, mm
 const ALTURA_NUMERO = 4.6, LARGURA_DIGITO = 2.8, TRACO = 0.8, ESPACO_DIGITOS = 0.8, RELEVO = 0.6;
 
 /** Texto da folga em centésimos de mm ("10", "15", "20"…). */
 export const centesimos = (f) => String(Math.round(f * 100));
 
 /**
- * A placa como malha (objetos: a placa com os números, o biscoito e o pino soltos).
+ * A placa como malha (objetos: a placa com os números, o biscoito, os pinos e a bola soltos).
  * nome = nome do perfil (vai no nome do objeto). Devolve { malha, colunas }.
- * colunas = [{ folga, x, biscoito: { cabe }, pino: { cabe } }].
+ * colunas = [{ folga, x, biscoito: { cabe }, pino, pinoD, fio, bola }].
  */
 export function criarPlacaDeFolga({ nome = '', folgas = FOLGAS_TESTE } = {}) {
   const lista = [...folgas];
@@ -48,6 +53,9 @@ export function criarPlacaDeFolga({ nome = '', folgas = FOLGAS_TESTE } = {}) {
     const x = MARGEM + k * PASSO;
     conectores.push({ plano: 0, tipo: 'biscoito', x: -Y_BISCOITO, y: x, ang: 0, C: BISCOITO_TESTE.C, t: BISCOITO_TESTE.t, folga });
     conectores.push({ plano: 0, tipo: 'pino', x: -Y_PINO, y: x, D: PINO_TESTE.D, L: PINO_TESTE.L, folga });
+    conectores.push({ plano: 0, tipo: 'pino', chato: true, ang: 0, x: -Y_PINO_D, y: x, D: PINO_D_TESTE.D, L: PINO_D_TESTE.L, folga });
+    conectores.push({ plano: 0, tipo: 'fio', x: -Y_FIO, y: x, L: FIO_TESTE.L, folga });
+    conectores.push({ plano: 0, tipo: 'bola', x: -Y_BOLA, y: x, D: BOLA_PESCOCO.D, folga });
   });
   const r = cortarComPlanos(base, {
     planos: [{ origem: [0, 0, ESPESSURA], normal: [0, 0, 1] }],
@@ -57,12 +65,11 @@ export function criarPlacaDeFolga({ nome = '', folgas = FOLGAS_TESTE } = {}) {
   });
   const colunas = lista.map((folga, k) => ({
     folga, x: MARGEM + k * PASSO,
-    biscoito: { cabe: r.painel.conectores[2 * k].cabe },
-    pino: { cabe: r.painel.conectores[2 * k + 1].cabe },
+    ...Object.fromEntries(['biscoito', 'pino', 'pinoD', 'fio', 'bola'].map((q, i) => [q, { cabe: r.painel.conectores[5 * k + i].cabe }])),
   }));
-  if (colunas.some((c) => !c.biscoito.cabe || !c.pino.cabe)) throw new Error('A placa de teste não fechou: algum rasgo ficou de fora.');
+  if (r.painel.conectores.some((c) => !c.cabe)) throw new Error('A placa de teste não fechou: algum rasgo ficou de fora.');
 
-  // a montagem final: a placa (metade de baixo) + os números + um biscoito + um pino
+  // a montagem final: a placa (metade de baixo) + os números + um de cada solto
   const m = base;
   const pos = new ArrayCrescente(Float64Array, 1 << 16);
   const tri = new ArrayCrescente(Uint32Array, 1 << 16);
@@ -82,8 +89,7 @@ export function criarPlacaDeFolga({ nome = '', folgas = FOLGAS_TESTE } = {}) {
     return { t0, n: tri.tamanho / 3 - t0 };
   };
   const placa = m.objetos[0];
-  const biscoito = m.objetos.find((o) => /^Biscoito/.test(o.nome));
-  const pino = m.objetos.find((o) => /^Pino/.test(o.nome));
+  const soltos = [/^Biscoito/, /^Pino Ø/, /^Pino em D/, /^Bola/].map((q) => m.objetos.find((o) => q.test(o.nome)));
   const pPlaca = copiar(placa);
   // números em relevo em cima da placa, um por coluna
   const numeros = novaMontagem();
@@ -94,8 +100,8 @@ export function criarPlacaDeFolga({ nome = '', folgas = FOLGAS_TESTE } = {}) {
     const cx = caixaDe(m, o);
     return copiar(o, largura + 6 - cx.min[0], y - cx.min[1]);
   };
-  const pBis = lado(biscoito, 4);
-  const pPin = lado(pino, 4 + caixaDe(m, biscoito).tamanho[1] + 6);
+  let y = 4;
+  const pSoltos = soltos.map((o) => { const p = lado(o, y); y += caixaDe(m, o).tamanho[1] + 6; return p; });
 
   const posicoes = Float32Array.from(pos.final());
   const indices = tri.final();
@@ -109,8 +115,7 @@ export function criarPlacaDeFolga({ nome = '', folgas = FOLGAS_TESTE } = {}) {
     posicoes, indices,
     objetos: [
       objeto(titulo, [parte('Placa', pPlaca), parte('Números', pNum)]),
-      objeto(biscoito.nome, [parte(biscoito.nome, pBis)]),
-      objeto(pino.nome, [parte(pino.nome, pPin)]),
+      ...soltos.map((o, i) => objeto(o.nome, [parte(o.nome, pSoltos[i])])),
     ],
   });
   malha.nome = titulo;

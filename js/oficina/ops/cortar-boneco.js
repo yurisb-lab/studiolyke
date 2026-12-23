@@ -13,7 +13,7 @@ import { temBiblioteca } from '../../base/bibliotecas.js';
 import { PINO_PADRAO, BISCOITO_PADRAO, BISCOITO_NORMAL, FOLGA, PAREDE } from '../padroes.js';
 
 /** Conector de cada junta: 'auto' escolhe pelo tamanho. */
-export const CONECTORES_DA_JUNTA = Object.freeze(['auto', 'biscoito', 'pinos', 'pino', 'nenhum']);
+export const CONECTORES_DA_JUNTA = Object.freeze(['auto', 'biscoito', 'pinos', 'pino', 'fio', 'nenhum']);
 export const LARGURA_BISCOITO = 25; // mm: junta mais larga que isto (cintura, pescoço grosso) leva biscoito
 const FUNDIR_ATE = 8e5; // triângulos
 const PERTO = 1; // mm: casca a menos disso encosta
@@ -110,19 +110,28 @@ export function larguraDaRegiao(R) {
 
 /**
  * Os conectores de uma junta. tipo: 'auto' (grossa: biscoito; média: 2 pinos, que não giram;
- * fina: 1 pino), 'biscoito', 'pinos' (2), 'pino' (1) ou 'nenhum'.
+ * fina: 1 pino), 'biscoito', 'pinos' (2), 'pino' (1), 'fio' (de filamento) ou 'nenhum'.
+ * chato (7.1c): para onde olha o lado chato dos pinos ([x, y, z]); sem ele (receita antiga),
+ * pino redondo. fio: onde não cabe nenhum pino, tenta o de filamento.
  * medidas: { biscoito, pino } da receita (folga e tamanhos).
  */
-export function conectoresDaJunta(trab, geo, L, regMenos, regMais, { tipo = 'auto', biscoito, pino, folga = FOLGA }, nome, avisos) {
+export function conectoresDaJunta(trab, geo, L, regMenos, regMais, { tipo = 'auto', biscoito, pino, folga = FOLGA, chato = null, fio = false }, nome, avisos) {
   if (tipo === 'nenhum') return [];
   const maior = regMenos.reduce((a, b) => (Math.abs(b.fora.area) > Math.abs(a.fora.area) ? b : a)), regs = [maior];
-  const P = { ...PINO_PADRAO, folga, ...(pino || {}) }, B = { ...BISCOITO_PADRAO, folga, ...(biscoito || {}) };
+  const noPlano = (d) => chato.reduce((s, x, e) => s + x * d[e], 0);
+  const giro = Array.isArray(chato) ? { chato: Math.atan2(noPlano(geo.base.v), noPlano(geo.base.u)) } : {};
+  const P = { ...PINO_PADRAO, folga, ...(pino || {}), ...giro }, B = { ...BISCOITO_PADRAO, folga, ...(biscoito || {}) };
   const pele = peleDaJunta(trab, geo, L, maior, Math.max(P.comprimento, 12) + 4);
   const tenta = (op) => escolherConectores(trab, geo, pele, regs, regMais, op, nome, []);
   const pinos = (quantos) => {
     if (quantos === 2) { const r = tenta({ pino: { ...P, quantos: 2, insistir: true } }); if (r.length) return r; }
     return tenta({ pino: { ...P, quantos: 1, insistir: true } });
   };
+  const deFio = () => {
+    const F = { folga: P.folga, fio: true, insistir: true }, r = tenta({ pino: { ...F, quantos: 2 } });
+    return r.length ? r : tenta({ pino: { ...F, quantos: 1 } });
+  };
+  if (tipo === 'fio') return deFio();
   const largura = larguraDaRegiao(maior);
   if (tipo === 'biscoito' || (tipo === 'auto' && largura >= LARGURA_BISCOITO)) {
     const r = tenta({ biscoito: B, pino: { ...P, quantos: 2 } }).filter((c) => c.tipo === 'biscoito');
@@ -130,15 +139,16 @@ export function conectoresDaJunta(trab, geo, L, regMenos, regMais, { tipo = 'aut
     if (tipo === 'biscoito') avisos.push(`Em "${nome}" o biscoito não coube: usei pino.`);
   }
   const r = pinos(tipo === 'pino' ? 1 : 2);
-  return r;
+  return r.length || !fio ? r : deFio();
 }
 
-/** Os avisos dos pinos, juntando as partes: juntas = [{ nome, cortou, tipo, conectores (quantos) }]. */
+/** Os avisos dos pinos, juntando as partes: juntas = [{ nome, cortou, tipo, conectores (quantos), gira, fio: [mm] }]. */
 export function avisosDasJuntas(juntas) {
   const cortadas = juntas.filter((j) => j.cortou), nomes = (l) => l.map((j) => j.nome).join(', ');
-  const semPino = cortadas.filter((j) => j.tipo !== 'nenhum' && !j.conectores), um = cortadas.filter((j) => j.tipo !== 'pino' && j.conectores === 1 && j.pino), r = [];
+  const semPino = cortadas.filter((j) => j.tipo !== 'nenhum' && !j.conectores), um = cortadas.filter((j) => j.gira && (j.tipo !== 'pino' || (j.fio && j.fio.length))), fio = cortadas.filter((j) => j.fio && j.fio.length), r = [];
   if (semPino.length) r.push(`Não coube pino em: ${nomes(semPino)} (junta fina demais, ou com pouco fundo: o furo precisa de ${PAREDE.toLocaleString('pt-BR')} mm de parede). Sai só para colar.`);
   if (um.length) r.push(`Só coube 1 pino em: ${nomes(um)}. A parte ainda gira no pino: acerte a posição antes de a cola secar.`);
+  if (fio.length) r.push(`Pino de filamento em: ${fio.map((j) => `${j.nome} (${j.fio.length === 1 ? '1 pedaço' : `${j.fio.length} pedaços`} de ${j.fio[0].toLocaleString('pt-BR')} mm)`).join(', ')}. Ali não cabe pino impresso, ou você escolheu assim: corte os pedaços do próprio filamento de 1,75 mm e cole nos furos.`);
   return r;
 }
 

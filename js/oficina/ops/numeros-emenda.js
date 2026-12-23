@@ -13,6 +13,9 @@
 // parede e fundo (as células da grade de sete traços, nucleo/algarismos.js) e o miolo
 // do 0, 6, 8, 9 e 4 vira uma ilha da tampa. Sem operações booleanas.
 //
+// Nas partes do boneco que têm par (7.1c), o número leva a letra do lado: "2-3E" (esquerdo)
+// ou "2-3d" (direito); se não couber, tenta só a letra e depois só o número.
+//
 // Também mede o mapa de montagem: que partes se colam, com quantos conectores.
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
@@ -38,7 +41,7 @@ export function medidasDoNumero(H) {
   return { H, s, L: H * 0.6, Ld: H * 0.45, vao: s };
 }
 
-/** Largura do texto (só algarismos e "-") na altura H. */
+/** Largura do texto (algarismos, "E", "D" e "-") na altura H. */
 export function larguraDoTexto(texto, H) {
   const md = medidasDoNumero(H);
   let w = 0;
@@ -582,10 +585,11 @@ const mesmoPlano = (a, b) => {
  * Grava o número nas emendas e mede o mapa de montagem.
  * grupos: [[índices dos objetos na ordem dos números]] (cada peça dividida).
  * planos: [{ n, off }] (os do corte). conectores: [{ tipo, x, y, plano }] (na base do plano).
+ * ladoDe(objeto): 'E', 'D' ou '' (a parte do boneco e o lado dela).
  * gravar: false só mede o mapa. montar: a função que remonta a malha (a do corte).
- * Devolve { emendas: [[{ a, b, biscoitos, pinos, imas, gravado, altura }]] (por grupo), semLugar }.
+ * Devolve { emendas: [[{ a, b, biscoitos, pinos, imas, fios, letra, texto, gravado, altura }]] (por grupo), semLugar }.
  */
-export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, montar } = {}) {
+export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, montar, ladoDe = null } = {}) {
   const earcut = biblioteca('earcut');
   const trab = novoTrabalho(m);
   const emendas = grupos.map(() => new Map());
@@ -626,7 +630,8 @@ export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, mo
       for (const { A, B } of pares) {
         const a = Math.min(A.numero, B.numero), b = Math.max(A.numero, B.numero);
         const chave = `${a}-${b}`;
-        const e = emendas[ig].get(chave) || { a, b, biscoitos: 0, pinos: 0, imas: 0, gravado: false, altura: 0, pares: [], conectores: [] };
+        const e = emendas[ig].get(chave) || { a, b, biscoitos: 0, pinos: 0, imas: 0, fios: 0, gravado: false, altura: 0, pares: [], conectores: [] };
+        if (ladoDe) e.letra = ladoDe(m.objetos[A.io]) || ladoDe(m.objetos[B.io]) || '';
         e.pares.push({ A, B, n, base, ip });
         todos.push({ ip, A, B, e });
         emendas[ig].set(chave, e);
@@ -644,21 +649,25 @@ export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, mo
       if (d < dm) { dm = d; melhor = par; }
     }
     if (melhor) {
-      if (c.tipo === 'pino') melhor.e.pinos++; else if (c.tipo === 'ima') melhor.e.imas++; else melhor.e.biscoitos++;
+      if (c.tipo === 'pino') melhor.e.pinos++; else if (c.tipo === 'ima') melhor.e.imas++; else if (c.tipo === 'fio') melhor.e.fios++; else melhor.e.biscoitos++;
       melhor.e.conectores.push({ ...encaixeDaEmenda(c), plano: c.plano });
     }
   }
   // o número de cada emenda, no par de faces onde cabe maior
   if (gravar) {
     for (const mapa of emendas) {
-      for (const [texto, e] of mapa) {
-        let melhor = null;
-        for (const par of e.pares) {
-          const l = lugarDoNumero(par.A, par.B, texto);
-          if (l && (!melhor || l.H > melhor.l.H)) melhor = { l, par };
+      for (const [numero, e] of mapa) {
+        let melhor = null, texto = numero;
+        for (texto of e.letra ? [numero + e.letra, e.letra, numero] : [numero]) {
+          for (const par of e.pares) {
+            const l = lugarDoNumero(par.A, par.B, texto);
+            if (l && (!melhor || l.H > melhor.l.H)) melhor = { l, par };
+          }
+          if (melhor) break;
         }
         if (!melhor) { semLugar++; continue; }
         e.gravado = true;
+        e.texto = texto;
         e.altura = melhor.l.H;
         e.lugar = { ip: melhor.par.ip, x: melhor.l.x, y: melhor.l.y, ang: melhor.l.ang, H: melhor.l.H, L: larguraDoTexto(texto, melhor.l.H) };
         // a face pode ter mais de uma emenda (toca duas partes): junta os números dela
@@ -682,7 +691,7 @@ export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, mo
         const g = gravarNaFace(m, trab, F, F.lado, pf.base, pf.n, textos, earcut);
         if (g) { feitos.set(F, { n: textos.length, ...g }); continue; }
         feitos.delete(F);
-        for (const e of pf.emendas) if (e.gravado) { e.gravado = false; e.altura = 0; semLugar++; }
+        for (const e of pf.emendas) if (e.gravado) { e.gravado = false; e.altura = 0; delete e.texto; semLugar++; }
         falhou = true;
       }
       if (!falhou) break;
@@ -709,7 +718,7 @@ export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, mo
 /** O que fica de um conector na emenda (2.7): tipo, lugar no plano, medidas e o fundo do furo. */
 function encaixeDaEmenda(c) {
   const r = { tipo: c.tipo, x: c.x, y: c.y, ang: c.ang || 0, folga: c.folga };
-  if (c.tipo === 'biscoito') { r.C = c.C; r.t = c.t; r.fundo = medidasDoBiscoito(c.C, c.t, c.folga).fundo; } else if (c.tipo === 'ima') { r.D = c.D; r.H = c.H; r.fundo = c.h; } else { r.D = c.D; r.L = c.L; r.fundo = c.h; }
+  if (c.tipo === 'biscoito') { r.C = c.C; r.t = c.t; r.fundo = medidasDoBiscoito(c.C, c.t, c.folga).fundo; } else if (c.tipo === 'ima') { r.D = c.D; r.H = c.H; r.fundo = c.h; } else { r.D = c.D; r.L = c.L; r.fundo = c.h; if (c.chato) r.chato = true; }
   return r;
 }
 

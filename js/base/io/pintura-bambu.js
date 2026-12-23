@@ -315,6 +315,29 @@ function sobre(no, a, b, c, regiao, ctx, estado, passo, prof) {
   return iguais ? { e: cor } : { lados, esp, filhos };
 }
 
+/**
+ * Cria o código de um triângulo a partir de um desenho (etapa 3.3a), dividindo primeiro os
+ * lados compridos. desenho: {
+ *   testar(a, b, c, contexto) -> { cor } (o pedaço é todo de uma cor) ou o contexto dos filhos,
+ *   corEm(p, contexto) -> a cor no ponto }
+ * passo = maior lado dos pedaços na borda. Devolve os nibbles (vazio = sem pintura).
+ */
+export function pintarDesenho(a, b, c, desenho, contexto, passo) {
+  const no = desenhar(a, b, c, desenho, contexto, passo, 0);
+  return no.e === 0 ? [] : escreverArvore(no, []);
+}
+
+function desenhar(a, b, c, desenho, contexto, passo, prof) {
+  const r = desenho.testar(a, b, c, contexto);
+  if (r.cor !== undefined) return { e: r.cor };
+  const l = [dist3(a, b), dist3(b, c), dist3(c, a)], maior = Math.max(l[0], l[1], l[2]);
+  if (maior <= passo || prof >= PROFUNDIDADE_PINCEL) return { e: desenho.corEm([(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3], r) };
+  const [lados, esp] = divisao(l, maior * 0.55);
+  const r0 = esp === 0 ? a : esp === 1 ? b : c, r1 = esp === 0 ? b : esp === 1 ? c : a, r2 = esp === 0 ? c : esp === 1 ? a : b;
+  const filhos = filhosGeom3(lados, r0, r1, r2).map((t) => desenhar(t[0], t[1], t[2], desenho, r, passo, prof + 1));
+  return filhos.every((f) => f.e !== undefined && f.e === filhos[0].e) ? { e: filhos[0].e } : { lados, esp, filhos };
+}
+
 const PROFUNDIDADE_PINCEL = 24;
 const dist3 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 const meio3 = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2];

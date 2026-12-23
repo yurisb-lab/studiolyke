@@ -38,7 +38,7 @@ export function htmlDaPlaca(f) {
   }).join('');
   return `
     <div class="placa-de-teste" id="placa-de-teste">
-      <p class="dica">Uma placa pequena (70 × 46 × 8 mm) com 5 rasgos de biscoito e 5 furos de pino, cada coluna com uma folga (o número em cima, em centésimos: 10 = 0,10 mm), e um biscoito e um pino soltos. Imprima com o filamento do perfil.</p>
+      <p class="dica">Uma placa (70 × 69 × 8 mm) com 5 colunas, cada uma com uma folga (o número é em centésimos: 10 = 0,10 mm). Em cada coluna: rasgo de biscoito, furo de pino, furo de pino em D, furinho para um pedaço de 10 mm do próprio filamento e o encaixe da bola do pescoço. As peças de testar saem soltas do lado. Imprima com o filamento do perfil.</p>
       <div class="linha-folga">
         <select id="placa-perfil" aria-label="Perfil da placa de teste">${dados.perfis.map((p) => `<option value="${esc(p.id)}"${p.id === id ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>
         <button type="button" class="botao" data-placa-abrir title="Abre a placa como um modelo novo (o trabalho atual fica guardado)">Abrir a placa</button>
@@ -46,6 +46,7 @@ export function htmlDaPlaca(f) {
       <div class="campo-rotulo" id="rotulo-placa-resultado">Depois de imprimir: qual encaixou melhor?</div>
       <div class="segmentos" role="group" aria-labelledby="rotulo-placa-resultado">${botoes}</div>
       <p class="dica">O certo entra com a pressão do dedo, não fica jogando e não cai com a placa de cabeça para baixo. Ficou entre dois? Ponha o meio (ex.: 0,175) no campo da folga do perfil (Folgas).</p>
+      <p class="dica">A bola do pescoço (Ø8 mm) ainda é só teste: ela deve entrar com um clique e segurar a cabeça. Anote o número da coluna em que ela ficou melhor.</p>
     </div>`;
 }
 

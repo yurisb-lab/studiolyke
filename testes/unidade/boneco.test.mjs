@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { acharBoneco } from '../../js/oficina/nucleo/boneco.js';
-import { prepararGrade, repartir, planoAjustado, celulasDosTriangulos, triangulosDasPartes, pinturaNoCorte, planoDaMarca, LARGURA_PINO } from '../../js/oficina/nucleo/boneco-cortes.js';
+import { prepararGrade, repartir, planoAjustado, celulasDosTriangulos, triangulosDasPartes, pinturaNoCorte, planoDaMarca, LARGURA_PINO, LARGURA_FIO } from '../../js/oficina/nucleo/boneco-cortes.js';
 import { celulaPerto } from '../../js/oficina/nucleo/esqueleto.js';
 import { pinoQueCabe } from '../../js/oficina/ui/painel-boneco.js';
 import { bonecoSimples, bonecoDoArquivo } from '../modelos-boneco.mjs';
@@ -93,7 +93,8 @@ test('corte que passa por pintura e pino que cabe', async () => {
   assert.equal(pinturaNoCorte(m, faixas, c, i.centro, i.lado, () => 1), false);
   assert.equal(pinturaNoCorte(m, faixas, c, i.centro, i.lado, (t) => 1 + (t % 2)), true);
   assert.equal(pinturaNoCorte(m, faixas, c, i.centro, i.lado, () => -1), true);
-  assert.equal(pinoQueCabe(LARGURA_PINO - 0.1), null);
+  assert.equal(pinoQueCabe(LARGURA_FIO - 0.1), null);
+  assert.match(pinoQueCabe(LARGURA_PINO - 0.1), /filamento/);
   assert.match(pinoQueCabe(6), /3 mm/);
   assert.match(pinoQueCabe(20), /5 mm/);
 });

@@ -11,7 +11,7 @@ import { prepararGrade, repartir, receitaDoBoneco } from '../js/oficina/nucleo/b
 import { distanciaABorda } from '../js/oficina/nucleo/encaixes.js';
 import { gruposDeMontagem } from '../js/oficina/nucleo/montagem.js';
 import { criarFatiaDeTeste } from '../js/oficina/ops/fatia-teste.js';
-import { PAREDE } from '../js/oficina/padroes.js';
+import { PAREDE, FIO } from '../js/oficina/padroes.js';
 
 registrarBiblioteca('earcut', earcut);
 const W = await Manifold();
@@ -53,10 +53,10 @@ export const tudoFechado = (m) => { for (const o of m.objetos) assert.ok(fechado
 /** Todo furo tem 1,2 mm de parede em volta, na face da emenda. */
 export function conferirParede(r) {
   let n = 0;
-  for (const c of r.painel.conectores.filter((x) => x.tipo === 'pino' && x.cabe)) {
+  for (const c of r.painel.conectores.filter((x) => (x.tipo === 'pino' || x.tipo === 'fio') && x.cabe)) {
     const d = Math.max(...r.painel.planos[c.plano].regioes.map((R) => distanciaABorda(R, c.x, c.y)));
-    assert.ok(d >= c.D / 2 + c.folga + PAREDE - 0.05, `parede do pino ${c.n}: ${(d - c.D / 2 - c.folga).toFixed(2)} mm`);
-    n++;
+    assert.ok(d >= (c.D || FIO) / 2 + c.folga + PAREDE - 0.05, `parede do pino ${c.n}: ${(d - (c.D || FIO) / 2 - c.folga).toFixed(2)} mm`);
+    if (c.tipo === 'pino') n++;
   }
   return n;
 }

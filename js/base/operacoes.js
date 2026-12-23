@@ -92,7 +92,7 @@ export function numerarDepoisDe(tipo, malha) {
  * Com guardarVolta, voltas[i] = { volta, voltaBytes } de cada receita (para o desfazer rápido).
  * @param {{tipo:string, params:object}[]} receitas
  */
-export function aplicarReceitas(malha, receitas, { guardarVolta = false, aoProgresso = null, anexos = null } = {}) {
+export function aplicarReceitas(malha, receitas, { guardarVolta = false, aoProgresso = null, anexos = null, imagens = null } = {}) {
   const falhas = [];
   const voltas = [];
   numerarPecas(malha);
@@ -100,7 +100,7 @@ export function aplicarReceitas(malha, receitas, { guardarVolta = false, aoProgr
   receitas.forEach((r, i) => {
     if (aoProgresso) aoProgresso(i / Math.max(1, receitas.length));
     try {
-      const res = operacaoPronta(r.tipo).aplicar(malha, r.params, { guardarVolta, anexos });
+      const res = operacaoPronta(r.tipo).aplicar(malha, r.params, { guardarVolta, anexos, imagens });
       numerarDepoisDe(r.tipo, malha);
       voltas.push(guardarVolta && res.volta ? { volta: res.volta, voltaBytes: res.voltaBytes || 0 } : null);
       paineis.push((res.info && res.info.painel) || null);

@@ -286,10 +286,12 @@ export async function lerObjColorido(entrada, opcoes = {}) {
     }
   }
   if (!tex) {
+    if (opcoes.soImagem) return null;
     malha.corSuave = cores;
     prog(1);
     return malha;
   }
+  if (opcoes.soImagem) return { posicoes: malha.posicoes, indices: idx, cores, tex, uv, texturas };
   const r = aplicarTextura({ posicoes: malha.posicoes, indices: idx, objetos: malha.objetos, cores, tex, uv, texturas }, {
     orcamento: Math.max(nTri, opcoes.orcamentoTextura || 2_000_000),
     aoProgresso: (f) => prog(0.5 + 0.5 * f),
@@ -297,6 +299,7 @@ export async function lerObjColorido(entrada, opcoes = {}) {
   const final = criarMalha({ posicoes: r.posicoes, indices: r.indices, objetos: r.objetos.map((o) => ({ nome: o.nome, primeiroTriangulo: o.primeiroTriangulo, numTriangulos: o.numTriangulos })), avisos: malha.avisos });
   if (r.noLimite) final.avisos.push(`A textura tem mais detalhe do que cabe neste aparelho: a superfície foi dividida até ${(r.indices.length / 3).toLocaleString('pt-BR')} triângulos e os traços mais finos podem ficar borrados.`);
   final.corSuave = r.corSuave;
+  final.temImagem = true;
   return final;
 }
 

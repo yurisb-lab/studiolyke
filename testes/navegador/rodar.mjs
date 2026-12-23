@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import JSZip from 'jszip';
 import { gerarTodos, esfera } from '../gerar-modelos.mjs';
-import { gerarColoridos, montarGlb, cuboTexturizado } from '../modelos-cor.mjs';
+import { gerarColoridos, montarGlb, cuboTexturizado, fracoesRosto } from '../modelos-cor.mjs';
 import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS } from '../../js/config.js';
 import { gravarPng } from '../png.mjs';
 import { doMundo } from '../../js/mapas/geo.js';
@@ -958,6 +958,74 @@ async function testarCores(pagina, nome, arquivos, { toque = false } = {}) {
   await esperarLivre(pagina);
   const volta = await pagina.evaluate(() => { const m = window.__fatiador.estado.malha; return { cor: !!m.corSuave, fil: (m.filamentos || []).length, pint: !!m.pinturaCor }; });
   confere(JSON.stringify(volta) === JSON.stringify(antes), `${nome}: desfazer volta à cor do modelo`, JSON.stringify(volta));
+}
+
+/**
+ * Cor lida na imagem original (3.3a): o cubo com o rosto simplificado para ~5 mil triângulos,
+ * movido, e com um segundo modelo adicionado (.zip com OBJ e imagem). Os olhos ficam a até
+ * 10 % da imagem, a prévia e o Aplicar dão o mesmo, e refazer desde o arquivo também.
+ */
+async function testarCorDaImagem(pagina) {
+  const pasta = join(RAIZ, 'testes', 'gerados', 'cor-da-imagem');
+  await mkdir(pasta, { recursive: true });
+  const col = await gerarColoridos();
+  for (const n of ['rosto.glb', 'rosto-obj.zip']) await writeFile(join(pasta, n), col[n]);
+  await abrirModelo(pagina, join(pasta, 'rosto.glb'));
+  const fazer = async (tipo, params) => {
+    const r = await pagina.evaluate(async ([t, p]) => { const x = await (await import('./js/oficina/secoes/recortar.js')).executarPesada(t, p, 'Teste…'); return { erro: x && x.erro }; }, [tipo, params]);
+    await esperarLivre(pagina);
+    if (r.erro) throw new Error(`${tipo}: ${r.erro}`);
+  };
+  // área dos olhos (o filamento escuro) sobre a do cubo de 30 mm, contando a pintura por dentro
+  const olhos = () => pagina.evaluate(() => {
+    const m = window.__fatiador.estado.malha, escuro = m.filamentos.findIndex((f) => [1, 3, 5].every((i) => parseInt(f.cor.slice(i, i + 2), 16) < 70)) + 1;
+    return { fracoes: m.pinturaCor.resumo.partes.map((p) => p.areas[escuro] / (6 * 30 * 30)), nibbles: m.pinturaCor.codigos.length, soma: m.pinturaCor.codigos.reduce((a, b) => (a * 31 + b) % 1000003, 7), tri: m.indices.length / 3, imagem: m.objetos.map((o) => o.partes[0].imagem.fonte.slice(0, 4)) };
+  });
+  const daImagem = fracoesRosto().olho, bate = (f) => Math.abs(f / daImagem - 1) < 0.1;
+  await fazer('simplificar', { alvo: 5000, desvio: 1 });
+  await fazer('transformar', { objetos: [0], matriz: [0, 1, 0, -1, 0, 0, 0, 0, 1, 40, 5, 0] });
+  await pagina.locator('#cores-previa').scrollIntoViewIfNeeded().catch(() => {});
+  const previa = async () => {
+    await pagina.evaluate(async () => { await (await import('./js/oficina/secoes/conserto-forte.js')).previaCores(); });
+    await esperarLivre(pagina);
+    return pagina.evaluate(() => (document.getElementById('conserto-feito') || {}).textContent || '');
+  };
+  let feito = await previa();
+  confere(/3 filamentos/.test(feito) && /cores lidas na imagem original/.test(feito), `a prévia lê a cor na imagem original ("${feito.trim()}")`);
+  await pagina.screenshot({ path: join(RESULTADOS, 'cor-da-imagem-previa.png') });
+  await pagina.locator('#aviso-malha [data-conserto="aplicar"]').click();
+  await esperarLivre(pagina);
+  const a = await olhos();
+  confere(a.tri <= 6500 && a.fracoes.length === 1 && bate(a.fracoes[0]), `${a.tri} triângulos: olhos com ${(a.fracoes[0] * 100).toFixed(2)} % (na imagem, ${(daImagem * 100).toFixed(2)} %)`, JSON.stringify(a));
+  // desde o arquivo (sem os pontos de restauração): igual
+  await pagina.evaluate(async () => { const h = window.__fatiador.estado.historico; h.pontos.clear(); await (await import('./js/oficina/secoes/historico.js')).reabrirAte(h.passos.length); });
+  await esperarLivre(pagina);
+  const b = await olhos();
+  confere(b.nibbles === a.nibbles && b.soma === a.soma, 'refazer os passos desde o arquivo dá a mesma pintura', JSON.stringify([a, b]));
+  await pagina.evaluate(() => window.__fatiador.desfazer());
+  await esperarLivre(pagina);
+  // um segundo modelo, com a imagem dentro do .zip
+  await pagina.setInputFiles('#entrada-adicionar', join(pasta, 'rosto-obj.zip'));
+  await pagina.waitForFunction(() => { const e = window.__fatiador.estado; return e.malha && e.malha.objetos.length === 2 && !e.ocupado; }, null, { timeout: 60000 });
+  feito = await previa();
+  const avisos = await pagina.evaluate(() => (document.getElementById('conserto-avisos') || {}).textContent || '');
+  confere(/cores lidas na imagem original/.test(feito) && !/original de|Mudou demais/.test(avisos), 'o modelo adicionado também usa a imagem do arquivo dele', `${feito} ${avisos}`);
+  await pagina.locator('#aviso-malha [data-conserto="aplicar"]').click();
+  await esperarLivre(pagina);
+  const c = await olhos();
+  confere(c.fracoes.length === 2 && c.fracoes.every(bate) && /mode,arq-/.test(c.imagem.join()), `os dois rostos com os olhos do tamanho certo (${c.fracoes.map((x) => (x * 100).toFixed(2)).join(' e ')} %)`, JSON.stringify(c));
+  await pagina.screenshot({ path: join(RESULTADOS, 'cor-da-imagem.png') });
+  // o arquivo adicionado guardado sem nome (como vem de um .lyke): o formato vem do nome anotado na peça
+  await pagina.evaluate(async () => {
+    const A = await import('./js/base/armazenamento.js');
+    const chave = window.__fatiador.estado.historico.passos.find((x) => x.tipo === 'adicionar').params.chave;
+    await A.gravar('arquivos', chave, new Blob([await (await A.ler('arquivos', chave, null)).arrayBuffer()]));
+    await window.__fatiador.desfazer();
+  });
+  await esperarLivre(pagina);
+  feito = await previa();
+  const semNome = await pagina.evaluate(() => (document.getElementById('conserto-avisos') || {}).textContent || '');
+  confere(/cores lidas na imagem original/.test(feito) && !/original de|Mudou demais/.test(semNome), 'arquivo guardado sem nome também abre', `${feito} ${semNome}`);
 }
 
 /**
@@ -3517,6 +3585,26 @@ async function principal() {
       await esperarLivre(pagina);
       r = await estadoEncaixes(pagina);
       confere(r.lista[0].tipo === 'pino' && r.objetos.some((o) => /^Pino Ø5/.test(o)) && r.fechados.every(Boolean), 'trocar o 1 para pino', JSON.stringify(r.objetos));
+      // lado chato: o pino vira em D e pode ser girado (etapa 7.1c)
+      await pagina.click('#ajustes-encaixe label.interruptor:has(#encaixe-chato)');
+      await esperarLivre(pagina);
+      r = await estadoEncaixes(pagina);
+      confere(r.lista[0].chato === true && r.objetos.some((o) => /^Pino em D Ø5/.test(o)) && r.fechados.every(Boolean), 'lado chato: furo e pino em D, fechados', JSON.stringify(r.objetos));
+      await pagina.click('#ajustes-encaixe [data-encaixe-girar="90"]');
+      await esperarLivre(pagina);
+      r = await estadoEncaixes(pagina);
+      confere(Math.abs(r.lista[0].ang - Math.PI / 2) < 1e-3 && r.painel[0].cabe && r.fechados.every(Boolean), 'virar o lado chato 90°', JSON.stringify(r.lista));
+      await pagina.locator('#ajustes-encaixe').scrollIntoViewIfNeeded();
+      await pagina.screenshot({ path: join(RESULTADOS, 'encaixe-em-d-pc.png') });
+      // pino de filamento: só o furo, nada para imprimir; e volta ao pino redondo
+      await pagina.click('#ajustes-encaixe [data-encaixe-tipo="fio"]');
+      await esperarLivre(pagina);
+      r = await estadoEncaixes(pagina);
+      confere(r.lista[0].tipo === 'fio' && r.lista[0].L === 12 && r.objetos.length === 2 && r.fechados.every(Boolean), 'pino de filamento: dois furos e nenhuma peça solta', JSON.stringify([r.lista, r.objetos]));
+      await pagina.click('#ajustes-encaixe [data-encaixe-tipo="pino"]');
+      await esperarLivre(pagina);
+      r = await estadoEncaixes(pagina);
+      confere(r.lista[0].tipo === 'pino' && !r.lista[0].chato && r.objetos.some((o) => /^Pino Ø5/.test(o)), 'e volta ao pino redondo', JSON.stringify(r.objetos));
       // pôr mais um e tirar
       await pagina.click('#conteudo-encaixes [data-encaixe-por]');
       await esperarLivre(pagina);
@@ -3913,9 +4001,9 @@ async function principal() {
         const a = document.getElementById('aviso-malha');
         return { objetos: m.objetos.map((o) => o.nome), partes: m.objetos[0].partes.map((p) => p.nome), fechados, aviso: a && !a.hidden ? a.textContent.trim().slice(0, 120) : '' };
       });
-      confere(placa.objetos.length === 3 && placa.objetos[0] === 'Placa de teste de folga · Voolt3D' && /Biscoito 16/.test(placa.objetos[1]) && /Pino Ø5/.test(placa.objetos[2])
+      confere(placa.objetos.length === 5 && placa.objetos[0] === 'Placa de teste de folga · Voolt3D' && /Biscoito 16/.test(placa.objetos[1]) && /^Pino Ø5/.test(placa.objetos[2]) && /^Pino em D Ø4/.test(placa.objetos[3]) && /^Bola do pescoço Ø8/.test(placa.objetos[4])
         && placa.partes.join() === 'Placa,Números' && placa.fechados.every(Boolean) && !placa.aviso,
-      '"Abrir a placa": placa de teste do Voolt3D com números, biscoito e pino soltos, malha fechada e sem aviso', JSON.stringify(placa));
+      '"Abrir a placa": placa de teste do Voolt3D com números, biscoito, pino, pino em D e bola do pescoço soltos, malha fechada e sem aviso', JSON.stringify(placa));
       await pagina.screenshot({ path: join(RESULTADOS, 'folga-placa-pc.png') });
       // qual encaixou melhor: 0,20 vai para o perfil, com a data do teste
       if (!(await pagina.locator('#perfis-folga').count())) await pagina.click('#conteudo-corte [data-folga-perfis]');
@@ -4825,6 +4913,7 @@ async function principal() {
       await pagina.click(`[data-boneco-ver="${cab}"]`);
       await pagina.selectOption(`[data-boneco-encaixe="${cab}"]`, 'nenhum');
       confere(/só cola/.test(await pagina.textContent(`[data-boneco-item="${cab}"] .auto-info`)), 'encaixe da cabeça: nenhum (só cola)');
+      confere(await pagina.locator(`[data-boneco-encaixe="${cab}"] option[value="fio"]`).count() === 1, 'dá para escolher o pino de filamento');
       await pagina.selectOption(`[data-boneco-encaixe="${cab}"]`, 'auto');
       await pagina.click('[data-boneco-reserva="2"]');
       confere(await pagina.getAttribute('[data-boneco-reserva="2"]', 'aria-pressed') === 'true', 'pinos de reserva: 2');
@@ -4948,6 +5037,8 @@ async function principal() {
       await livreC(s.pagina);
       r = await estadoC(s.pagina);
       confere(doBoneco(r) === 5 && r.fechados, `smile: ${doBoneco(r)} partes em ${((Date.now() - t0) / 1000).toFixed(0)} s`, JSON.stringify(r.nomes));
+      const avisoFio = await s.pagina.textContent('#avisos');
+      confere(r.nomes.some((n) => /^Pino em D/.test(n)) && !r.nomes.some((n) => /filamento/i.test(n)) && /Pino de filamento em: Braço esquerdo \(1 pedaço de 6 mm\)/.test(avisoFio), 'smile: pinos em D, e o braço fino com um pedaço de filamento, avisado', avisoFio.slice(0, 400));
       await s.pagina.screenshot({ path: join(RESULTADOS, 'boneco-smile-cortado-pc.png') });
       confere(s.erros.length === 0, 'sem erros no console', s.erros.join(' | '));
       await s.contexto.close();
@@ -6050,6 +6141,15 @@ async function principal() {
 
     // ---------------- tablet ----------------
     console.log('\n[tablet]');
+    // ---------------- cor lida na imagem original (etapa 3.3a) ----------------
+    if (rodar('cor da imagem')) {
+      console.log('\n[cor da imagem]');
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await testarCorDaImagem(pagina);
+      confere(erros.length === 0, 'cor da imagem: sem erros no console', erros.join(' | '));
+      await contexto.close();
+    }
+
     // ---------------- cor suave (etapa 1.9) ----------------
     console.log('\n[cor suave: modelos coloridos]');
     if (rodar('cor suave')) {

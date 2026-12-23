@@ -9,6 +9,7 @@
 
 import { IMPRESSORA } from '../config.js';
 import { multiplicar, determinante } from './io/3mf.js';
+import { ganharPosicao } from './lugar-da-imagem.js';
 import { origemPlaca, verticesDoObjeto, caixaDoObjeto, planoParaPlaca } from './placas.js';
 
 export const IDENTIDADE_T = Object.freeze([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]);
@@ -226,6 +227,7 @@ export function transformarVertices(malha, objetos, T, marca) {
   const espelha = determinante(T) < 0;
   for (const io of objetos) {
     const o = malha.objetos[io];
+    if (!o.matriz) ganharPosicao(o, null);
     o.matriz = multiplicar(o.matriz || IDENTIDADE_T, T);
     o.montagem = null; // a montagem guardada era da posição antiga
     if (espelha) o.origem = null;

@@ -1,6 +1,7 @@
 // Seção: conserto forte (fundir ou refazer por voxels) e alisar a superfície.
 
 import { transferiveis } from '../../base/malha.js';
+import { temImagem } from '../../base/lugar-da-imagem.js';
 import * as sel from '../nucleo/selecao.js';
 import { executar } from '../tarefas.js';
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
@@ -60,7 +61,7 @@ export async function previaOperacao(receita) {
   mostrarProgresso(receita.texto, 0);
   estado.malha = null;
   try {
-    const r = await executar('previa-operacao', { malha: m, receita, limiteTela: estado.perfil.limiteTela }, transferiveis(m), mostrarProgresso);
+    const r = await executar('previa-operacao', { malha: m, receita, limiteTela: estado.perfil.limiteTela, arquivo: estado.arquivoBase }, transferiveis(m), mostrarProgresso);
     estado.malha = r.malha;
     if (r.erro) {
       if (!estado.tela || !estado.tela.posicoes) {
@@ -143,6 +144,7 @@ function paramsDasCoresDaTela() {
   const params = { cores: x.cores, maximo: x.maximo, manchas: x.manchas, aberturas: x.aberturas, fino: x.fino !== false };
   if (Object.keys(x.porPeca).length) params.porPeca = { ...x.porPeca };
   if (x.aberturas && x.fora.length) params.fora = x.fora.slice();
+  if (temImagem(estado.malha)) params.imagem = true; // a cor vem da imagem do arquivo original (3.3a)
   return params;
 }
 

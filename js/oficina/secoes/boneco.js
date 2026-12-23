@@ -168,7 +168,7 @@ const encaixesDoBoneco = (objetos) => {
 /** Conta no aviso o que saiu: "6 partes, com 7 pinos e 1 biscoito". */
 export function resumoDoBoneco(info) {
   const conta = (n, um, varios) => (n ? [`${n} ${n === 1 ? um : varios}`] : []);
-  const e = [...conta(info.pinos, 'pino', 'pinos'), ...conta(info.biscoitos, 'biscoito', 'biscoitos')];
+  const e = [...conta(info.pinos, 'pino', 'pinos'), ...conta(info.biscoitos, 'biscoito', 'biscoitos'), ...conta(info.fios, 'pino de filamento', 'pinos de filamento')];
   return `${info.juntas.filter((j) => j.cortou).length + 1} partes${e.length ? `, com ${e.join(' e ')}` : ''}`;
 }
 
@@ -205,7 +205,7 @@ export async function dividirBoneco() {
   return res;
 }
 
-/** Encaixe de uma parte: 'auto' | 'biscoito' | 'pinos' | 'pino' | 'nenhum'. */
+/** Encaixe de uma parte: 'auto' | 'biscoito' | 'pinos' | 'pino' | 'fio' | 'nenhum'. */
 export function mudarEncaixe(id, conector) {
   const c = corteDe(id);
   if (c) c.conector = conector;

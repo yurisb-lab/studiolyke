@@ -13,6 +13,10 @@
 // cola), igual nas duas faces; não sai peça solta. Se o tamanho pedido não couber,
 // tenta os outros tamanhos (mais baixos); não troca por pino (o ímã é para soltar).
 //
+// Pinos de boneco (etapa 7.1c): o pino em D (chato: true) tem um lado chato no furo e no
+// pino, então a parte não gira; "ang" é a direção para onde o lado chato olha. O pino de
+// filamento ('fio') é um furo para um pedaço do próprio filamento de 1,75 mm: não sai peça.
+//
 // Tudo aqui é feito com triângulos diretos (sem operações booleanas): o furo é uma
 // pilha de "anéis" (polígonos em profundidades crescentes) ligados entre si.
 //
@@ -23,11 +27,11 @@ import { coord, criarVertice } from './recortar.js';
 import {
   FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO,
   BISCOITO_PADRAO, COMPRIMENTOS_BISCOITO, BISCOITO_NORMAL, ESPESSURA_BISCOITO,
-  IMA_PADRAO, TAMANHOS_IMA, COLA_IMA,
+  IMA_PADRAO, TAMANHOS_IMA, COLA_IMA, FIO, COMPRIMENTOS_FIO, BOLA_PESCOCO,
 } from '../padroes.js';
 import {
   medidasDoBiscoito, nomeDoConector, dentro, naRegiao, distanciaABorda,
-  problemaNoPlano, encostam, redondo, normalizarConector,
+  problemaNoPlano, encostam, redondo, normalizarConector, saiSolto, ladoChato, medidasDaBola,
 } from '../nucleo/encaixes.js';
 
 export { medidasDoBiscoito, nomeDoConector, dentro, naRegiao, distanciaABorda };
@@ -145,8 +149,9 @@ export function conectoresManuais(trab, geo, L, regMenos, regMais, lista) {
 // ---------------------------------------------------------------------------
 // pinos
 
-/** Tamanhos a tentar: o pedido e, se não couber, menores (até Ø3 mm). */
+/** Tamanhos a tentar: o pedido e, se não couber, menores (até Ø3 mm). O de filamento só encurta. */
 function tamanhosDoPino(pino) {
+  if (pino.fio) return COMPRIMENTOS_FIO.map((L) => ({ D: FIO, L }));
   const D0 = Math.max(DIAMETRO_MINIMO, Number(pino.diametro) || PINO_PADRAO.diametro);
   const L0 = Math.max(2 * D0, Number(pino.comprimento) || PINO_PADRAO.comprimento);
   const r = [];
@@ -165,7 +170,7 @@ function escolherPinos(trab, geo, L, regMenos, regMais, pino, nome, avisos) {
   const tamanhos = tamanhosDoPino(pino);
   const r = [];
   for (const R of regMenos) {
-    const g = grade(R, regMais, DIAMETRO_MINIMO / 2 + folga + PAREDE);
+    const g = grade(R, regMais, (pino.fio ? FIO : DIAMETRO_MINIMO) / 2 + folga + PAREDE);
     if (!g || !g.pts.length) continue;
     const pts = g.pts;
     let aceito = null;
@@ -190,11 +195,13 @@ function escolherPinos(trab, geo, L, regMenos, regMais, pino, nome, avisos) {
       }
     }
     if (!aceito) continue;
+    if (pino.fio) { r.push(...aceito.map((q) => ({ tipo: 'fio', ang: 0, folga, ...q }))); continue; }
     const pedido = Math.max(DIAMETRO_MINIMO, Number(pino.diametro) || PINO_PADRAO.diametro);
     if (aceito[0].D < pedido - 1e-9 || aceito[0].L < (Number(pino.comprimento) || PINO_PADRAO.comprimento) - 1e-9) {
       avisos.push(`Em "${nome}" o pino pedido não cabia: ficou Ø${fmt(aceito[0].D)} × ${fmt(aceito[0].L)} mm.`);
     }
-    r.push(...aceito.map((q) => ({ tipo: 'pino', ang: 0, folga, ...q })));
+    const giro = Number.isFinite(pino.chato) ? { chato: true, ang: pino.chato } : { ang: 0 };
+    r.push(...aceito.map((q) => ({ tipo: 'pino', ...giro, folga, ...q })));
   }
   return r;
 }
@@ -593,14 +600,46 @@ export function aneisDoFuro(c) {
     return aneis;
   }
   const S = segmentosDoFuro(c.rh);
+  if (c.tipo === 'bola') return aneisDaBola(c, S);
+  if (c.chato) {
+    // em D: o arco vai de uma ponta do lado chato (em +a) à outra
+    const f = ladoChato(c.D, c.folga ?? FOLGA);
+    const anelD = (sobra, d) => {
+      const r = c.rh + sobra, t0 = Math.acos((f + sobra) / r);
+      return Array.from({ length: S }, (_, k) => { const t = t0 + ((2 * Math.PI - 2 * t0) * k) / (S - 1); return [r * Math.cos(t), r * Math.sin(t), d]; });
+    };
+    return [anelD(CHANFRO, 0), anelD(0, CHANFRO), anelD(0, c.h), Array.from({ length: S }, () => [0, 0, c.h])];
+  }
   const anel = (r, d) => Array.from({ length: S }, (_, k) => [r * Math.cos((2 * Math.PI * k) / S), r * Math.sin((2 * Math.PI * k) / S), d]);
   return [anel(c.rh + CHANFRO, 0), anel(c.rh, CHANFRO), anel(c.rh, c.h), anel(0, c.h)];
 }
 
-/** A peça solta (pino ou biscoito), deitada na mesa. Vértices novos no trab. O ímã não tem (null). */
+/** Encaixe da bola: chanfro, a boca (menor que a bola) e a esfera com a folga, até o fundo. */
+function aneisDaBola(c, S) {
+  const { R, boca, centro } = medidasDaBola(c.D, c.folga ?? FOLGA);
+  const anel = (r, d) => Array.from({ length: S }, (_, k) => [r * Math.cos((2 * Math.PI * k) / S), r * Math.sin((2 * Math.PI * k) / S), d]);
+  const t0 = Math.asin(Math.min(1, boca / R)), N = 14; // do ângulo da boca ao fundo da esfera
+  const aneis = [anel(boca + CHANFRO, 0)];
+  for (let j = 0; j < N; j++) { const t = t0 + ((Math.PI - t0) * j) / N; aneis.push(anel(R * Math.sin(t), centro - R * Math.cos(t))); }
+  aneis.push(Array.from({ length: S }, () => [0, 0, centro + R]));
+  return aneis;
+}
+
+/** A peça solta (pino, biscoito ou bola), deitada na mesa. Vértices novos no trab. Ímã e filamento não têm (null). */
 export function criarSolto(trab, c) {
-  if (c.tipo === 'ima') return null;
-  return c.tipo === 'biscoito' ? criarBiscoito(trab, c.C, c.t) : criarPino(trab, c.D, c.L);
+  if (!saiSolto(c)) return null;
+  if (c.tipo === 'bola') return criarBola(trab, c.D);
+  return c.tipo === 'biscoito' ? criarBiscoito(trab, c.C, c.t) : criarPino(trab, c.D, c.L, !!c.chato);
+}
+
+/** Bola do pescoço para testar: um pezinho de segurar, a haste e a bola, em pé. */
+function criarBola(trab, D) {
+  const S = 40, r = D / 2, h = BOLA_PESCOCO.haste / 2, pe = D / 2 + 2, alto = 4, vao = 2;
+  const centro = alto + vao + Math.sqrt(r * r - h * h), t0 = Math.asin(h / r), N = 18;
+  const perfil = [[pe - CHANFRO, 0], [pe, CHANFRO], [pe, alto], [h, alto]];
+  for (let j = 0; j < N; j++) { const t = t0 + ((Math.PI - t0) * j) / N; perfil.push([r * Math.sin(t), centro - r * Math.cos(t)]); }
+  const aneis = perfil.map(([x, z]) => Array.from({ length: S }, (_, k) => criarVertice(trab, x * Math.cos((2 * Math.PI * k) / S), x * Math.sin((2 * Math.PI * k) / S), z, false)));
+  return solido(trab, aneis, [criarVertice(trab, 0, 0, 0, false), criarVertice(trab, 0, 0, centro + r, false)]);
 }
 
 /** Liga anéis empilhados (mesmo número de pontos) e fecha as pontas com leques. */
@@ -635,12 +674,13 @@ function solido(trab, aneis, centros) {
 
 /**
  * Pino solto, deitado no eixo X, com um lado achatado embaixo (fica firme na mesa
- * e o achatado deixa a cola respirar) e chanfro nas pontas.
+ * e o achatado deixa a cola respirar) e chanfro nas pontas. chato (7.1c): o achatado é
+ * mais fundo e casa com o lado chato do furo em D.
  */
-function criarPino(trab, D, comp) {
+function criarPino(trab, D, comp, chato = false) {
   const r = D / 2;
   const ch = Math.min(CHANFRO, r * 0.25);
-  const yf = -0.8 * r; // altura do achatado
+  const yf = chato ? -ladoChato(D) : -0.8 * r; // altura do achatado
   const S = 32;
   const perfil = [];
   for (let k = 0; k < S; k++) {
