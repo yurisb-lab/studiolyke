@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.71 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #55 estão juntados (até o Destacar detalhe, v0.1.67).
+**Versões:** Oficina v0.1.71 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #56 estão juntados (até a Pose, v0.1.71).
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -314,7 +314,7 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 
 **Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois, o aviso de partes no ar na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
-**Último bloco:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, comparar a purga do smile com a do Bambu Studio e escolher o próximo. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
+**Último bloco:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, e comparar a purga do smile com a do Bambu Studio. **Próximo (proposto, esperando o OK do Yuri):** bloco 2.13, botão "Preparar boneco". As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
 **3. Falta o Yuri mandar ou decidir**
 
@@ -652,6 +652,37 @@ Pronto quando: o OBJ do Patrick abre, fica com 1 milhão de triângulos, sai em 
    7. **Botão "Preparar boneco":** junta os itens 1 e 3 a 6 (se entra também o Dividir boneco, combinar no plano deste botão), com prévia antes de aplicar.
 
    Os itens 3.3a, 3.3b e 3.3c (textura para AMS) esperavam o bloco 2.10, que ficou pronto: todos feitos em 23/12/2026.
+
+#### Bloco 2.13 — Botão "Preparar boneco" *(proposta de 23/12/2026; esperando o OK do Yuri)*
+
+Em Cortar › **Preparar boneco**. O app olha o boneco, mostra a lista do que dá para fazer, com o que achou em cada passo, e faz tudo com um toque. Usa as ferramentas prontas; nenhum corte novo. Cada passo tem uma chave (fazer ou pular) e "Ajustar", que abre a ferramenta dele e volta para a lista.
+
+**A ordem dos passos** (medida em 23/12/2026 com as ferramentas de hoje):
+
+1. **Malha:** conserta só se o Bambu Studio fosse pedir.
+2. **Cores:** a cor de textura vira até 4 filamentos.
+3. **De pé:** nivela pelas solas.
+4. **Proporções e pose:** desligado; só se o Yuri quiser mudar.
+5. **Faixas maciças:** se houver listra que dê a volta.
+6. **Dividir com pinos**, se o boneco é inteiro, ou **Encaixar as peças**, se já vem separado. O app escolhe sozinho.
+7. **Destacar detalhe:** olhos, pupilas, sobrancelhas e brasão.
+8. **Placas:** arruma tudo.
+9. **Conferência:** purga, o que fica no ar e a lista das peças. Só mostra, não muda nada.
+
+*O que as medições mostraram:*
+- Destacar **antes** de dividir estraga a divisão: no boneco simples pintado saíram 4 juntas das 5 e 2 pinos. Faixas, depois dividir, depois destacar: 5 juntas, 5 pinos e tudo fechado.
+- Faixas **depois** de dividir não funcionam: as partes já saíram deitadas.
+- No boneco que vem em peças (Tripo 22b41b5c, 11 peças), faixas e destacar apagam a posição de montagem, e os encontros caem de 12 para 9. Ali o encaixe tem que vir **antes** das faixas. *A confirmar na 2.13a:* faixas e detalhes numa peça já encaixada.
+
+Etapas (um PR só):
+
+- [ ] **2.13a A lista:** analisa o boneco no worker, passo por passo, e mostra o que achou, com prévia na peça. Ainda não muda nada.
+- [ ] **2.13b Fazer tudo:** roda os passos ligados na ordem, com "passo 3 de 7" e Cancelar. O que não der certo é pulado e explicado. Cada passo é um passo do histórico, e "Desfazer tudo" volta ao começo.
+- [ ] **2.13c Conferência e receita:** o resumo do fim (peças, pinos, purga, o que fica no ar) e as escolhas guardadas para o próximo boneco.
+
+*Limites previstos:* a prévia dos detalhes é do boneco inteiro; depois de dividir o app procura de novo, e um detalhe em cima da emenda pode ficar só pintado. Boneco pesado pode levar alguns minutos no PC de 4 GB. Não entram a base para os pés (não é urgente) nem o suporte (é do Bambu Studio).
+
+Pronto quando: o smile (inteiro) e o boneco do Tripo em 11 peças vão de aberto a pronto nas placas com um toque, com as malhas fechadas, a pintura no lugar e o 3MF abrindo no Bambu Studio; no PC de 4 GB e no S23 Ultra.
 
 #### Bloco 2.10 — Encaixar peças separadas *(plano aprovado pelo Yuri em 22/12/2026)*
 
