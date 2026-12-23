@@ -30,6 +30,7 @@ import { ligarEncaixes } from './secoes/encaixes.js';
 import { carregarPerfisDeFolga } from './secoes/folga.js';
 import { ligarModoCorte, sairDoCorte, tocarNoCorte, mudarEixoCorte, girarCorte, moverPlano, mudarOpcaoCorte, cortarAgora, aplicarComandoCorte, analisarPe, aplicarPe, ligarCorte } from './secoes/corte.js';
 import { escolherFatia, mudarFatia, abrirFatiaDeTeste } from './secoes/fatia.js';
+import { abrirBoneco, fecharBoneco, tocarNoBoneco, ligarBoneco, bonecoParaTeste } from './secoes/boneco.js';
 import { abrirFaixas, fecharFaixas, endireitarFaixas, marcarFaixa, moverFaixa, mudarOpcaoFaixas, ligarFaixas, fatiarNasFaixas } from './secoes/faixas.js';
 import { abrirEncontros, fecharEncontros, verEncontro, trocarEncontro, escolherEncontro, encaixar, ligarEncontros } from './secoes/encontros.js';
 import { abrirAutomatico, aplicarAutomatico, fecharAutomatico, verRegiao, mudarReceita, escolherReceita, salvarReceita, apagarReceitaAtual, cancelarAutomatico, ligarAutomatico } from './secoes/automatico.js';
@@ -79,6 +80,7 @@ async function iniciar() {
     ...(estado.sel.mascara ? [{ texto: 'Pintar a seleção', acao: pintarSelecao }, { texto: 'Recortar a seleção', acao: recortarSelecao }, { texto: 'Separar por cor (incrustação)', acao: () => incrustarSelecao() }] : []),
     ...(temPintura() ? [{ texto: 'Separar todas as cores', acao: () => incrustarSelecao(true) }] : []),
     ...(temPintura() ? [{ texto: 'Dividir por cor (faixas)', acao: () => abrirFaixas(estado.menuObjeto) }] : []),
+    ...(estado.malha ? [{ texto: 'Dividir boneco', acao: () => abrirBoneco(estado.menuObjeto) }] : []),
     ...(estado.malha ? (estado.pecas.ativo ? [
       ...(estado.pecas.escolhidas.length ? [
         { texto: 'Centralizar na placa', acao: centralizarEscolha },
@@ -139,6 +141,8 @@ async function iniciar() {
         tocarNaTinta(t);
         return;
       }
+      // dividir boneco: o toque escolhe a parte
+      if (tocarNoBoneco(t)) return;
       // toque rápido = varinha mágica (no pincel, o toque já pintou)
       if (estado.sel.opcoes.ferramenta === 'pincel') return;
       usarVarinha(t);
@@ -272,6 +276,7 @@ async function iniciar() {
     tinta: { ligar: ligarTinta, balde: usarBalde, tocar: tocarNaTinta, opcoes: mudarTinta },
     fatia: { escolher: escolherFatia, mudar: mudarFatia, abrir: abrirFatiaDeTeste },
     encontros: { abrir: abrirEncontros, fechar: fecharEncontros, ver: verEncontro, trocar: trocarEncontro, escolher: escolherEncontro, encaixar },
+    boneco: { abrir: abrirBoneco, fechar: fecharBoneco, ...bonecoParaTeste },
     faixas: { abrir: abrirFaixas, fechar: fecharFaixas, endireitar: endireitarFaixas, marcar: marcarFaixa, mover: moverFaixa, opcoes: mudarOpcaoFaixas, fatiar: fatiarNasFaixas },
   };
   document.documentElement.dataset.pronto = 'sim';
@@ -388,6 +393,7 @@ function ligarBotoes() {
   ligarCorte();
   ligarAutomatico();
   ligarFaixas();
+  ligarBoneco();
   ligarEncontros();
   ligarEncaixes();
   ligarPecas();

@@ -17,6 +17,7 @@ import { ITENS_PADRAO } from '../padroes.js';
 import { tamanhoNoEncaixe } from '../nucleo/encaixe-tamanho.js';
 import { fecharAutomatico } from './automatico.js';
 import { fecharFaixas, ultimoPassoDoModelo } from './faixas.js';
+import { fecharBoneco } from './boneco.js';
 
 /** A lista na tela ainda vale? (o modelo não mudou desde ela) */
 export function encontrosValidos() {
@@ -139,6 +140,7 @@ export async function abrirEncontros() {
   if (estado.corte.ativo) sairDoCorte();
   if (estado.auto.ativo) fecharAutomatico({ redesenhar: false });
   if (estado.faixas.ativo) fecharFaixas({ redesenhar: false });
+  if (estado.boneco.ativo) fecharBoneco({ redesenhar: false });
   if (estado.montagem.ver) estado.montagem.ver = false;
   const t0 = performance.now();
   const r = await analisarNoWorker({ tipo: 'encontros' }, 'Procurando onde as peças se encontram…', 'Não consegui medir os encontros');

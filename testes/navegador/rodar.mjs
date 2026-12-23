@@ -4214,6 +4214,172 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- dividir boneco: achar as partes (etapa 7.1a) ----------------
+    console.log('\n[boneco]');
+    if (rodar('boneco')) {
+      const { bonecoSimples } = await import('../modelos-boneco.mjs');
+      const livreB = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
+      const estadoB = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, s = f.estado.boneco;
+        return {
+          ativo: s.ativo, emPecas: s.emPecas, marcando: s.marcando, ver: s.ver,
+          ligadas: s.cortes.filter((c) => c.ligado).map((c) => c.nome).sort(), partes: s.rep ? s.rep.partes.length : 0,
+          cortes: s.cortes.map((c) => ({ id: c.id, nome: c.nome, tipo: c.tipo, origem: c.origem, normal: c.normal, solta: s.rep.cortes.get(c.id).solta, pintura: !!c.pintura, manual: !!c.manual })),
+          itens: document.querySelectorAll('#conteudo-corte [data-boneco-item]').length,
+          nomesNaTela: f.visualizador.contarDivisao(), planos: f.visualizador.planosNaTela(),
+          passos: f.estado.historico.passos.slice(0, f.estado.historico.posicao).filter((p) => p.tipo !== 'selecao').length,
+          nTri: f.estado.malha.indices.length / 3, objetos: f.estado.malha.objetos.length,
+          avisos: [...document.querySelectorAll('#conteudo-corte .aviso-corte')].map((x) => x.textContent),
+        };
+      });
+      const simples = await gravarModeloDeTeste(bonecoSimples(), 'boneco_simples.3mf');
+      const colado = await gravarModeloDeTeste(bonecoSimples({ bracos: 'colados' }), 'boneco_colado.3mf');
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, simples);
+      const c3 = await pagina.locator('#area-3d').boundingBox();
+      await pagina.mouse.click(c3.x + c3.width / 2, c3.y + c3.height / 2, { button: 'right' });
+      await pagina.getByRole('menuitem', { name: 'Dividir boneco' }).click();
+      await livreB(pagina);
+      let r = await estadoB(pagina);
+      const antesB = r;
+      confere(r.ativo && r.ligadas.join() === 'Braço direito,Braço esquerdo,Cabeça,Perna direita,Perna esquerda', `botão direito → Dividir boneco: ${r.ligadas.join(', ')}`, JSON.stringify(r));
+      confere(r.partes === 6 && r.nomesNaTela === 6 && r.planos === 5, `prévia: ${r.nomesNaTela} nomes e ${r.planos} cortes desenhados`);
+      confere(r.passos === 0 && r.objetos === 1, 'só mostra: a peça não muda');
+      await pagina.waitForTimeout(1500); // a rolagem é animada
+      const topo = await pagina.evaluate(() => document.getElementById('sec-corte').getBoundingClientRect().top);
+      confere(topo > -20 && topo < 200, `o painel rola até as partes (topo em ${Math.round(topo)} px)`);
+      await pagina.screenshot({ path: join(RESULTADOS, 'boneco-pc.png') });
+      // desligar e ligar uma parte
+      const cab = r.cortes.find((c) => c.nome === 'Cabeça').id;
+      await pagina.click(`[data-boneco-ligar="${cab}"]`);
+      r = await estadoB(pagina);
+      confere(r.partes === 5 && r.planos === 4, 'desmarcar a cabeça: ela fica com o tronco');
+      await pagina.click(`[data-boneco-ligar="${cab}"]`);
+      // ajustar: mover e inclinar, voltar, nome
+      await pagina.click(`[data-boneco-ver="${cab}"]`);
+      await pagina.click(`[data-boneco-ajuste="mover"][data-passo="1"]`);
+      await pagina.click(`[data-boneco-ajuste="mover"][data-passo="1"]`);
+      await pagina.click(`[data-boneco-ajuste="lado"][data-passo="5"]`);
+      r = await estadoB(pagina);
+      const z0 = antesB.cortes.find((c) => c.id === cab), z1 = r.cortes.find((c) => c.id === cab);
+      confere(Math.abs(z1.origem[2] - z0.origem[2] - 2) < 0.05 && Math.abs(Math.abs(z1.normal[1]) - Math.sin(Math.PI / 36)) < 0.02, 'mover 2 mm e inclinar 5°');
+      await pagina.screenshot({ path: join(RESULTADOS, 'boneco-ajuste-pc.png') });
+      await pagina.click('[data-boneco-voltar]');
+      r = await estadoB(pagina);
+      confere(Math.abs(r.cortes.find((c) => c.id === cab).origem[2] - z0.origem[2]) < 1e-6, 'voltar ao que o app achou');
+      await pagina.fill('[data-boneco-nome]', 'Cabeção');
+      await pagina.keyboard.press('Enter');
+      await pagina.waitForTimeout(100);
+      confere((await pagina.textContent(`[data-boneco-item="${cab}"] .auto-nome`)) === 'Cabeção', 'renomear a parte');
+      // quadril: liga e desliga as pernas
+      const quadril = r.cortes.find((c) => c.tipo === 'quadril').id;
+      await pagina.click(`[data-boneco-ligar="${quadril}"]`);
+      r = await estadoB(pagina);
+      confere(!r.ligadas.some((n) => /Perna /.test(n)) && r.partes === 5, 'pernas juntas num corte só');
+      await pagina.click(`[data-boneco-ligar="${quadril}"]`);
+      for (const c of r.cortes.filter((x) => x.tipo === 'perna')) await pagina.click(`[data-boneco-ligar="${c.id}"]`);
+      await pagina.click('[data-boneco-lados]');
+      r = await estadoB(pagina);
+      confere(r.cortes.find((c) => c.tipo === 'braco' && c.origem[0] > 128).nome === 'Braço direito', 'trocar esquerda e direita');
+      // toque na peça escolhe a parte
+      const pt = await pagina.evaluate(() => window.__fatiador.visualizador.pontoParaTela([128, 111, 101]));
+      await pagina.click(`[data-boneco-ver="${cab}"]`);
+      await pagina.mouse.click(pt.x ?? pt[0], pt.y ?? pt[1]);
+      await pagina.waitForTimeout(500);
+      r = await estadoB(pagina);
+      confere(r.ver === cab, 'tocar na cabeça abre os ajustes dela', `ver ${r.ver}`);
+      // marcar à mão: pinta metade de cima da cabeça e usa
+      await pagina.click(`[data-boneco-marcar="${cab}"]`);
+      r = await estadoB(pagina);
+      confere(r.marcando === cab && r.nomesNaTela === 0, 'marcar à mão: a peça de verdade aparece para pintar');
+      const marcar = (pg, zMin) => pg.evaluate((zm) => {
+        const f = window.__fatiador, m = f.estado.malha, n = m.indices.length / 3, k = new Uint8Array(n);
+        for (let t = 0; t < n; t++) if ((m.posicoes[m.indices[t * 3] * 3 + 2] + m.posicoes[m.indices[t * 3 + 1] * 3 + 2] + m.posicoes[m.indices[t * 3 + 2] * 3 + 2]) / 3 > zm) k[t] = 1;
+        f.estado.sel.mascara = k;
+      }, zMin);
+      await marcar(pagina, 95);
+      await pagina.evaluate(() => window.__fatiador.boneco.usarMarcacao());
+      await livreB(pagina);
+      r = await estadoB(pagina);
+      const mao = r.cortes.find((c) => c.id === cab);
+      confere(r.marcando === null && mao.solta && mao.manual && mao.origem[2] > 78 && mao.origem[2] < 97 && r.nomesNaTela === r.partes, `pintei a cabeça: o melhor corte reto que solta ela (z ${mao.origem[2].toFixed(1)})`, JSON.stringify(mao));
+      confere(r.passos === 0 && r.nTri === antesB.nTri, 'a malha continua a mesma');
+      // abrir o corte normal fecha o painel; fechar limpa a tela
+      await pagina.click('[data-boneco-sair]');
+      r = await estadoB(pagina);
+      confere(!r.ativo && r.nomesNaTela === 0 && r.planos === 0 && await pagina.locator('[data-boneco-abrir]').count() === 1, 'fechar limpa a prévia e volta ao painel do Corte');
+      // cancelar no meio: a malha volta e nada abre
+      await pagina.evaluate(() => { window.__fatiador.boneco.abrir(); });
+      await pagina.waitForFunction(() => !document.getElementById('progresso-cancelar').hidden, null, { timeout: 5000 });
+      await pagina.evaluate(() => document.getElementById('progresso-cancelar').click());
+      await livreB(pagina);
+      r = await estadoB(pagina);
+      confere(!r.ativo && r.nTri === antesB.nTri, 'Cancelar: para a procura e a peça continua aberta');
+      // braços colados: aviso
+      await abrirModelo(pagina, colado);
+      await pagina.click('[data-boneco-abrir]');
+      await livreB(pagina);
+      r = await estadoB(pagina);
+      confere(r.ligadas.length === 3 && r.avisos.some((x) => /braços/.test(x)), `braços colados: "${r.avisos[0]}"`);
+      // o smile de verdade: pintura e 650 mil triângulos
+      await abrirModelo(pagina, join(RAIZ, 'testes', 'modelos', 'boneco_smile_azul_branco.3mf'));
+      await pagina.click('[data-boneco-abrir]');
+      const t0 = Date.now();
+      await livreB(pagina);
+      r = await estadoB(pagina);
+      confere(r.ligadas.join() === 'Braço direito,Braço esquerdo,Perna direita,Perna esquerda', `smile: ${r.ligadas.join(', ')} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+      const tempo = await pagina.evaluate(() => { const t = performance.now(); window.__fatiador.boneco.ajustar(window.__fatiador.estado.boneco.cortes[0].id, 'mover', 1); return performance.now() - t; });
+      confere(tempo < 1500, `mover um corte refaz a prévia em ${Math.round(tempo)} ms`);
+      await pagina.waitForTimeout(400);
+      await pagina.screenshot({ path: join(RESULTADOS, 'boneco-smile-pc.png') });
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+
+      const cel = await abrirApp(navegador, base, APARELHOS.s23);
+      // boneco que já vem em peças: indica o Encaixar peças
+      await abrirModelo(cel.pagina, join(RAIZ, 'testes', 'modelos', 'cartoon boy 3d model(1).3mf'));
+      await cel.pagina.evaluate(() => window.__fatiador.boneco.abrir());
+      await livreB(cel.pagina);
+      r = await estadoB(cel.pagina);
+      confere(r.emPecas === 9 && await cel.pagina.locator('#conteudo-corte [data-encontros-abrir]').count() === 1, 'S23: boneco em 9 peças indica o Encaixar peças', JSON.stringify(r.emPecas));
+      await abrirModelo(cel.pagina, simples);
+      await cel.pagina.evaluate(() => window.__fatiador.boneco.abrir());
+      await livreB(cel.pagina);
+      r = await estadoB(cel.pagina);
+      confere(r.ligadas.length === 5, 'S23: acha as 5 partes');
+      const idB = r.cortes.find((c) => c.tipo === 'braco').id;
+      await cel.pagina.waitForTimeout(700);
+      const naBarra = await cel.pagina.evaluate(() => ({ texto: document.getElementById('barra-corte').innerText, visivel: !document.getElementById('barra-corte').hidden, folha: document.getElementById('painel-ferramentas').classList.contains('aberto') }));
+      confere(naBarra.visivel && !naBarra.folha && /6 partes/.test(naBarra.texto), 'S23: a peça à vista, com a barra das partes');
+      // toca no braço na peça: a barra mostra os ajustes dele e a peça continua à vista
+      const pb = await cel.pagina.evaluate((id) => { const f = window.__fatiador, s = f.estado.boneco; return f.visualizador.pontoParaTela(s.rep.partes.find((p) => p.corte === id).centro); }, idB);
+      await cel.pagina.touchscreen.tap(pb.x ?? pb[0], pb.y ?? pb[1]);
+      await cel.pagina.waitForTimeout(500);
+      confere((await estadoB(cel.pagina)).ver === idB, 'S23: tocar no braço escolhe ele');
+      const antesT = r.cortes.find((c) => c.id === idB).origem[0];
+      await cel.pagina.tap('#barra-corte [data-boneco-ajuste="mover"][data-passo="1"]');
+      const depoisT = (await estadoB(cel.pagina)).cortes.find((c) => c.id === idB).origem[0];
+      confere(Math.abs(Math.abs(depoisT - antesT) - 1) < 0.2, 'S23: ＋ da barra move o corte 1 mm');
+      const alvosBarra = await cel.pagina.evaluate(() => [...document.querySelectorAll('#barra-corte button')].map((b) => { const q = b.getBoundingClientRect(); return Math.round(Math.min(q.width, q.height)); }));
+      confere(alvosBarra.length === 5 && alvosBarra.every((x) => x >= 44), `S23: barra com 44 px (${alvosBarra.join(', ')})`);
+      await cel.pagina.screenshot({ path: join(RESULTADOS, 'boneco-peca-celular.png') });
+      await cel.pagina.tap('#barra-corte [data-boneco-lista]');
+      await cel.pagina.waitForTimeout(700);
+      const alvosB = await cel.pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button, #conteudo-corte .faixa-marca:has(input), #conteudo-corte input[type="text"]')].filter((b) => b.offsetParent).map((b) => { const q = b.getBoundingClientRect(); return Math.round(Math.min(q.width, q.height)); }));
+      confere(alvosB.length > 15 && alvosB.every((x) => x >= 44), `S23: botões com 44 px ou mais (menor ${Math.min(...alvosB)})`);
+      await cel.pagina.screenshot({ path: join(RESULTADOS, 'boneco-celular.png') });
+      // pinta com o dedo de verdade e usa o ⊘ da barra
+      await cel.pagina.tap(`[data-boneco-marcar="${idB}"]`);
+      await cel.pagina.waitForTimeout(700);
+      await marcar(cel.pagina, 95);
+      await cel.pagina.evaluate(() => window.__fatiador.boneco.usarMarcacao());
+      await livreB(cel.pagina);
+      r = await estadoB(cel.pagina);
+      confere(r.marcando === null && r.cortes.find((c) => c.id === idB).origem[2] > 90, 'S23: marcar à mão troca o corte daquela parte');
+      confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
+      await cel.contexto.close();
+    }
+
     // ---------------- encaixar peças: a lista de encontros e o encaixe (2.10a e 2.10b) ----------------
     console.log('\n[encaixar peças]');
     if (rodar('encaixar')) {

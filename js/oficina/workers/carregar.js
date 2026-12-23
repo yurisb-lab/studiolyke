@@ -485,7 +485,7 @@ async function tarefaEspessura(id, { malha }) {
  * junto com o resultado. Para o "separar", vem também a máscara da região marcada.
  */
 async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, deitadas, esconder, tamanho, fatia }) {
-  const texto = tipo === 'fatia' ? 'Montando a fatia de teste…' : tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : tipo === 'automatico' ? 'Analisando cores e tamanho…' : tipo === 'faixas' ? 'Procurando as faixas de cor…' : tipo === 'encontros' ? 'Procurando onde as peças se encontram…' : 'Procurando os pontos estreitos…';
+  const texto = tipo === 'fatia' ? 'Montando a fatia de teste…' : tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : tipo === 'automatico' ? 'Analisando cores e tamanho…' : tipo === 'faixas' ? 'Procurando as faixas de cor…' : tipo === 'encontros' ? 'Procurando onde as peças se encontram…' : tipo === 'boneco' ? 'Procurando as partes do boneco…' : 'Procurando os pontos estreitos…';
   avisar(id, texto, 0);
   const { sugerirCortes, planoParaSeparar } = await import('../nucleo/sugestoes.js');
   let resultado = null, erro = null;
@@ -510,6 +510,10 @@ async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, dei
       // encaixar peças (2.10a): os encontros entre as peças separadas
       const { acharEncontros } = await import('../nucleo/encontros.js');
       resultado = acharEncontros(malha, { aoProgresso });
+    } else if (tipo === 'boneco') {
+      // dividir boneco (7.1a): cabeça, tronco, braços e pernas. Entre um passo e outro ouve o Cancelar
+      const { acharBoneco } = await import('../nucleo/boneco.js');
+      resultado = await acharBoneco(malha, objeto, { aoProgresso, respirar: () => respirar(id) });
     } else if (tipo === 'separar') {
       const { vizinhanca } = await import('../nucleo/selecao.js');
       resultado = planoParaSeparar(malha, mascara, vizinhanca(malha), { aoProgresso });
@@ -520,6 +524,13 @@ async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, dei
     erro = e && e.message ? e.message : String(e);
   }
   postMessage({ id, tipo: 'pronto', malha, resultado, erro }, transferiveis(malha));
+}
+
+const cancelados = new Set();
+/** Deixa o worker ler o recado de Cancelar no meio de uma conta (a malha volta inteira). */
+async function respirar(id) {
+  await new Promise((r) => setTimeout(r, 0));
+  if (cancelados.has(id)) throw new Error('cancelado');
 }
 
 async function gerarTela(id, malha, limiteTela) {
@@ -615,7 +626,8 @@ async function operar(id, { malha, receita, limiteTela, anexos = null, conferir 
 self.onmessage = async (e) => {
   const { id, tipo, dados } = e.data;
   try {
-    if (tipo === 'abrir') await abrir(id, dados);
+    if (tipo === 'cancelar') cancelados.add(id);
+    else if (tipo === 'abrir') await abrir(id, dados);
     else if (tipo === 'tela') await refazerTela(id, dados);
     else if (tipo === 'exportar') await exportar(id, dados);
     else if (tipo === 'operar') await operar(id, dados);

@@ -10,6 +10,8 @@ const DESENHOS = {
   consertar: `<path d="M14.5 4.2a4.6 4.6 0 0 0-5.3 6.1L4 15.5a1.8 1.8 0 0 0 2.5 2.5l5.2-5.2a4.6 4.6 0 0 0 6.1-5.3l-2.7 2.7-2.4-.4-.4-2.4z" ${TRACO}/>`,
   // conserto forte: blocos juntos
   blocos: `<path d="M4 13h7v7H4zM13 13h7v7h-7zM8.5 4h7v7h-7z" ${TRACO}/>`,
+  // dividir boneco: a pessoa, com as partes separadas
+  boneco: `<circle cx="12" cy="5" r="2.6" ${TRACO}/><path d="M9.4 10h5.2v5H9.4zM6.6 10.6l-2.8 3M17.4 10.6l2.8 3M10.2 17.6L9 21M13.8 17.6L15 21" ${TRACO}/>`,
   // alisar: ondas ficando retas
   alisar: `<path d="M4 8c2-2.5 4-2.5 6 0s4 2.5 6 0 2.5-1.5 4-1M4 13c2-1.4 4-1.4 6 0s4 1.4 6 0 2.5-.8 4-.6M4 18h16" ${TRACO}/>`,
   // mapa de espessura: paquímetro

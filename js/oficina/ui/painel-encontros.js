@@ -59,7 +59,7 @@ function htmlEscolha(s, e, k) {
     const r = s.resultado.get(k);
     if (!r) return '<span class="auto-info">não encaixado</span>';
     return r.feito
-      ? `<span class="auto-info encontro-feito">✓ encaixada${r.pinos ? ` com ${r.pinos === 1 ? '1 pino solto' : `${r.pinos} pinos soltos`}` : ''}${r.recuou ? ' · raiz mais fina, para a parede ficar com 1,2 mm' : ''}${r.folga != null ? ` · folga medida: ${fmt(r.folga, 2)} mm por lado` : ''}${r.fina >= AREA_FINA ? `<span class="encontro-aviso">${icone('aviso')} parede fina na peça de fora (${fmt(r.fina, 0)} mm² com menos de 1,2 mm)</span>` : r.beirada >= AREA_FINA ? `<span class="encontro-aviso">${icone('aviso')} beirada fina junto da emenda (${fmt(r.beirada, 0)} mm²)</span>` : ''}</span>`
+      ? `<span class="auto-info encontro-feito">✓ ${r.semPino ? 'com folga' : 'encaixada'}${r.pinos ? ` com ${r.pinos === 1 ? '1 pino solto' : `${r.pinos} pinos soltos`}` : ''}${r.semPino ? ' · sem lugar para pino: abri a folga, cole direto' : ''}${r.recuou ? ' · raiz mais fina, para a parede ficar com 1,2 mm' : ''}${r.folga != null ? ` · folga medida: ${fmt(r.folga, 2)} mm por lado` : ''}${r.fina >= AREA_FINA ? `<span class="encontro-aviso">${icone('aviso')} parede fina na peça de fora (${fmt(r.fina, 0)} mm² com menos de 1,2 mm)</span>` : r.beirada >= AREA_FINA ? `<span class="encontro-aviso">${icone('aviso')} beirada fina junto da emenda (${fmt(r.beirada, 0)} mm²)</span>` : ''}</span>`
       : `<span class="auto-info"><span class="encontro-aviso">${icone('aviso')} ficou como estava: ${esc(r.motivo)}</span></span>`;
   }
   const c = escolhaDe(s, e);

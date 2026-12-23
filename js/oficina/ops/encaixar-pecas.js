@@ -104,7 +104,7 @@ function mudarTamanho(malha, { fator, objetos }, montagem) {
 /**
  * Encaixa as peças (muda a malha no fim; se der erro, ela fica como estava). Devolve { feitos, encontros: [{ entra, recebe
  * (nomes), feito, motivo, folga (medida, mm, do meio), folgaMin, afinou, recuou (a raiz afinou
- * pela parede), fina (mm² de parede fina), beirada
+ * pela parede), semPino (por que não coube pino: só abriu a folga), fina (mm² de parede fina), beirada
  * (mm² finos colados na emenda à vista), pontoFino (na posição montada), pinos }], frase, avisos }.
  */
 export function encaixarAsPecas(malha, pEntrada = {}, opcoes = {}) {
@@ -172,6 +172,7 @@ function encaixarTudo(malha, p, { aoProgresso = null } = {}) {
       encontros.push(r);
       umEncontro(wasm, { malha, par, p, A, B, sA: solidoDe(A), sB: solidoDe(B), r, raiosDe, pinos });
       if (!r.feito) avisos.push(`"${A.nome}" em "${B.nome}" ficou como estava: ${r.motivo}.`);
+      else if (r.semPino) avisos.push(`"${A.nome}" em "${B.nome}": ${r.semPino}. Abri a folga para elas assentarem: cole direto.`);
       else if (r.fina >= 5) avisos.push(`Em "${B.nome}", a parede em volta de "${A.nome}" ficou com menos de ${fmt(PAREDE)} mm em ${fmt(r.fina, 0)} mm²${r.semRecuo ? ' (afinar mais deixaria a raiz fraca)' : ''}: toque no encontro para ver onde. Confira no Bambu Studio antes de imprimir.`);
       else if (r.beirada >= 5) avisos.push(`Em "${B.nome}", a beirada junto da emenda com "${A.nome}" é fina (${fmt(r.beirada, 0)} mm² com menos de ${fmt(PAREDE)} mm). Ali não dá para afinar a raiz sem abrir uma fresta à vista.`);
     });
@@ -323,14 +324,22 @@ function umEncontro(wasm, { malha, par, p, A, B, sA, sB, r, raiosDe, pinos }) {
 /**
  * Pinos num encontro onde as peças quase só se encostam. Se elas se atravessam um pouco,
  * primeiro abre a folga (umEncontro sem raiz). O furo só vai onde há parede de 1,2 mm em volta
- * e no fundo, nas duas peças; não cabendo, tenta um pino mais fino e mais curto.
+ * e no fundo, nas duas peças; não cabendo, tenta um pino mais fino e mais curto. Sem lugar
+ * nenhum para o pino, a folga é aberta do mesmo jeito (r.semPino): uma dentro da outra, elas
+ * não assentariam nem com cola.
  */
 function comPinos(wasm, { malha, par, p, A, B, sA, sB, r, raiosDe, pinos, pontos }) {
+  const atravessa = pontos.filter((x) => x.enterrado).length * 20 > pontos.length;
+  const abrirFolga = () => umEncontro(wasm, { malha, par: { ...par, modo: 'folga' }, p, A, B, sA, sB, r, raiosDe, pinos });
+  const semPino = (motivo) => {
+    if (atravessa) abrirFolga();
+    if (r.feito) r.semPino = motivo; else r.motivo = `${motivo}: cole direto`;
+  };
   // para dentro da outra peça: a média das faces encostadas
   const soma = [0, 0, 0];
   for (const x of pontos) for (let e = 0; e < 3; e++) soma[e] += x.n[e];
   const l = Math.hypot(...soma);
-  if (l < 0.5 * pontos.length) { r.motivo = 'as faces encostadas são curvas demais para um pino: cole direto'; return; }
+  if (l < 0.5 * pontos.length) { semPino('as faces encostadas são curvas demais para um pino'); return; }
   const d = soma.map((x) => x / l);
   // o encontro no lugar de cada malha
   const local = (T, q, giro) => {
@@ -380,10 +389,10 @@ function comPinos(wasm, { malha, par, p, A, B, sA, sB, r, raiosDe, pinos, pontos
     return [];
   };
   const bons = acharLugares();
-  if (!bons.length) { r.motivo = `não cabe nem um pino de ${DIAMETRO_MINIMO} mm com ${fmt(PAREDE)} mm de parede em volta: cole direto`; return; }
+  if (!bons.length) { semPino(`não cabe nem um pino de ${DIAMETRO_MINIMO} mm com ${fmt(PAREDE)} mm de parede em volta`); return; }
   // elas se atravessam um pouco? abre a folga antes (sem isso, não assentariam)
-  if (pontos.filter((x) => x.enterrado).length * 20 > pontos.length) {
-    umEncontro(wasm, { malha, par: { ...par, modo: 'folga' }, p, A, B, sA, sB, r, raiosDe, pinos });
+  if (atravessa) {
+    abrirFolga();
     if (!r.feito) return;
   }
   for (const b of bons) {

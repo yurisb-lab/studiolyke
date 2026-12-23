@@ -1,5 +1,17 @@
 # Mudanças
 
+## v0.1.53 — Dividir boneco: achar as partes (22/12/2026)
+
+- **Dividir boneco** (Corte, ou botão direito/segurar na peça): acha cabeça, tronco, braços e pernas de um boneco inteiro. Cada parte aparece de uma cor, com o nome, e o lugar de cada corte desenhado. **Só mostra:** o corte com os pinos é a próxima etapa.
+- Dá para ligar e desligar cada parte, renomear, mover o corte de 1 em 1 mm, inclinar de 5 em 5 graus ou **marcar à mão** com o pincel. Pés, mãos e "Quadril (pernas juntas)" vêm desligados.
+- A lista mostra o tamanho aproximado da emenda e o pino que cabe, e avisa quando a emenda é pequena demais, quando o corte passa por mais de uma cor pintada ou quando um corte reto não solta a parte (mão no bolso, braço colado).
+- Boneco que já vem em peças: o app indica o Encaixar peças.
+- No celular, uma barra por cima da peça ajusta a parte tocada sem cobrir o boneco. A procura tem **Cancelar**.
+
+## v0.1.52 — Encaixar peças: folga onde o pino não cabe (22/12/2026)
+
+- Corrigido: quando não cabia pino e as peças se atravessavam um pouco, o app só dizia "cole direto" e deixava uma dentro da outra. Agora ele **abre a folga** antes, e as duas assentam para colar (visto no rosto e na camisa do cartoon boy).
+
 ## v0.1.51 — Etapa 2.10d: correções do Encaixar peças (22/12/2026)
 
 - Corrigido: em alguns modelos, **Encaixar** nunca terminava (visto na cabeça do menino do Tripo).

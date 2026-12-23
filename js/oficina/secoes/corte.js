@@ -25,6 +25,7 @@ import { dividirParaCaber, divisaoAtiva, mostrarPreviaDivisao, limparPreviaDivis
 import { automaticoValido, renderizarAutomatico, fecharAutomatico } from './automatico.js';
 import { encontrosValidos, renderizarEncontros, fecharEncontros } from './encontros.js';
 import { faixasValidas, renderizarFaixas, fecharFaixas } from './faixas.js';
+import { bonecoValido, renderizarBoneco, renderizarBarraBoneco, fecharBoneco, usarMarcacao } from './boneco.js';
 import { gruposDeMontagem, atualizarMontagem, verMontada, montagemDepoisDeMudarModelo } from './montagem.js';
 import { escolherFatia, mudarFatia, abrirFatiaDeTeste } from './fatia.js';
 import { ESPESSURA_MIN, ESPESSURA_MAX } from '../nucleo/fatia.js';
@@ -53,6 +54,12 @@ export function renderizarPainelCorte() {
   if (encontrosValidos()) {
     if (!digitando) renderizarEncontros(el);
     renderizarBarraCorte($('barra-corte'), dados);
+    return;
+  }
+  // dividir boneco (7.1a): as partes achadas no lugar do corte
+  if (bonecoValido()) {
+    if (!digitando && (!estado.boneco.analise || estado.boneco.rep)) renderizarBoneco(el);
+    renderizarBarraBoneco($('barra-corte'));
     return;
   }
   // faixas de cor (2.8): o painel delas no lugar do corte
@@ -100,6 +107,7 @@ export function ligarModoCorte(modo = 'plano') {
   if (estado.auto.ativo && !estado.auto.aplicando) fecharAutomatico({ redesenhar: false });
   if (estado.faixas.ativo && !estado.faixas.aplicando) fecharFaixas({ redesenhar: false });
   if (estado.encontros.ativo) fecharEncontros({ redesenhar: false });
+  if (estado.boneco.ativo) fecharBoneco({ redesenhar: false });
   c.ativo = true;
   c.modo = modo;
   visualizador.modoLaco(false);
@@ -639,7 +647,7 @@ function limiteNoPlano() {
 }
 
 /** Manda a malha (emprestada) ao worker para uma análise e devolve o resultado (ou null). */
-export async function analisarNoWorker(dados, texto, textoErro = 'Não consegui analisar a peça') {
+export async function analisarNoWorker(dados, texto, textoErro = 'Não consegui analisar a peça', controle = null) {
   const m = estado.malha;
   if (!m || estado.ocupado) return null;
   estado.ocupado = true;
@@ -648,12 +656,13 @@ export async function analisarNoWorker(dados, texto, textoErro = 'Não consegui 
   estado.malha = null;
   try {
     const extras = dados.mascara ? [dados.mascara.buffer] : [];
-    const r = await executar('sugerir', { malha: m, ...dados }, [...transferiveis(m), ...extras], mostrarProgresso);
+    const r = await executar('sugerir', { malha: m, ...dados }, [...transferiveis(m), ...extras], mostrarProgresso, controle);
     estado.malha = r.malha;
     if (!estado.tela || !estado.tela.posicoes) {
       mostrarModelo(telaParaMostrar(), estado.caixa, aparencia());
       mostrarDestaque();
     }
+    if (controle && controle.cancelou) return null;
     if (r.erro) {
       avisar(`${textoErro}: ${r.erro}`, 'erro', 8000);
       return null;
@@ -749,6 +758,7 @@ export function ajustarSugestao(i) {
 export async function separarIsto() {
   const m = estado.malha;
   if (!m || estado.ocupado) return null;
+  if (estado.boneco.ativo && estado.boneco.marcando != null) return usarMarcacao(); // o corte do boneco (7.1a)
   const mascara = estado.sel.mascara;
   if (!mascara) {
     avisar('Separar isto: marque primeiro a parte que quer soltar (o pincel é o mais fácil: B).', 'aviso', 6000);

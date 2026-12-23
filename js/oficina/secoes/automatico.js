@@ -33,6 +33,7 @@ import { perfilDosObjetos } from './folga.js';
 import { aplicarPlacas } from './exportar.js';
 import { contextoSelecao, definirSelecao, enquadrarAgora } from './selecao.js';
 import { fecharFaixas } from './faixas.js';
+import { fecharBoneco } from './boneco.js';
 
 const MAX_VOLTAS_TAMANHO = 12;
 
@@ -104,6 +105,7 @@ export async function abrirAutomatico() {
   const receita = doProjeto ? normalizarReceita(doProjeto) : receitaPeloNome(a.receitas.escolhida);
   if (estado.corte.ativo) sairDoCorte();
   if (estado.faixas.ativo) fecharFaixas({ redesenhar: false });
+  if (estado.boneco.ativo) fecharBoneco({ redesenhar: false });
   if (estado.encontros.ativo) fecharEncontros({ redesenhar: false });
   const t0 = performance.now();
   const r = await analisarNoWorker({
@@ -288,7 +290,7 @@ const cabeNaA1 = (m, io) => {
 };
 const chaveDo = (o) => `${o.nome}#${o.numTriangulos}`;
 
-function mostrarCancelar(sim) {
+export function mostrarCancelar(sim) {
   const b = $('progresso-cancelar');
   if (!b) return;
   b.hidden = !sim;
