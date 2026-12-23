@@ -183,7 +183,7 @@ export async function carregar({ arquivo, simplificarPara = null, textura = null
   estado.tela = null;
   if (novo) {
     estado.caixa = null;
-    Object.assign(estado.conserto, { diag: null, valido: false, previa: null, ver: null, avisoFechado: false });
+    Object.assign(estado.conserto, { diag: null, valido: false, previa: null, ver: null, avisoFechado: false, avisoCorFechado: false });
     estado.sel.mascara = null;
     estado.sel.ctx = null;
     estado.sel.resumo = null;

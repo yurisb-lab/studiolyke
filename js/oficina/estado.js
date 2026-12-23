@@ -54,6 +54,7 @@ export const estado = {
     marcas: true, // marcas dos problemas na tela
     ver: null, // só um item marcado ("ver")
     avisoFechado: false,
+    avisoCorFechado: false, // o aviso "este modelo tem cor própria" (3.3b)
     espessura: ESPESSURA_FOLHA, // mm das folhas (1.11b)
     lado: 'dentro', // para que lado a folha engrossa
     fora: [], // peças (índices dos objetos) que ficam fora da proposta de partes
@@ -62,8 +63,9 @@ export const estado = {
     alisar: { intensidade: INTENSIDADE_PADRAO, limite: LIMITE_ALISAR, quina: QUINA_PADRAO, selecao: false }, // alisar (1.11c2)
     estimativa: null, // { chave, segundos } do refazer por voxels
     simplificar: { alvo: 0, desvio: DESVIO_SIMPLIFICAR, so: false }, // simplificar (2.9a): alvo 0 = o sugerido; so = só as peças escolhidas
-    // cores do modelo para filamentos (2.9b): cores 0 = automático; porPeca { índice: 0…6 }; fora = aberturas desmarcadas
-    cores: { cores: 0, maximo: MAXIMO_FILAMENTOS_PADRAO, manchas: MANCHAS_PADRAO, aberturas: true, fino: true, porPeca: {}, fora: [] },
+    // cores do modelo para filamentos (2.9b): cores 0 = automático; porPeca { índice: 0…6 }; fora = aberturas desmarcadas;
+    // juntas = grupos de tons que viram uma cor só; marcadas = tons marcados na prévia para juntar (3.3b)
+    cores: { cores: 0, maximo: MAXIMO_FILAMENTOS_PADRAO, manchas: MANCHAS_PADRAO, aberturas: true, fino: true, porPeca: {}, fora: [], juntas: [], marcadas: [] },
   },
   // modo Pintar (bloco 3.1)
   tinta: {

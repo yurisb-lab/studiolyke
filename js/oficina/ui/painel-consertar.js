@@ -270,6 +270,9 @@ function htmlCores(c, dis, s) {
       ${pecas}
       <div class="pe-painel"><button type="button" class="ferramenta principal" data-conserto="previa-cores" id="cores-previa"${dis}>
         ${icone('pincel')}<span>Prévia das cores</span>
+      </button>
+      <button type="button" class="ferramenta" data-conserto="quatro-cores" id="cores-quatro" title="Escolhe as 4 cores sozinho e mostra a prévia, sem mexer nas opções acima."${dis}>
+        ${icone('filamento')}<span>4 cores (AMS)</span>
       </button></div>
     </div>`;
 }
@@ -375,6 +378,18 @@ function htmlPrevia(c, dis) {
     </div>`;
 }
 
+/**
+ * O botão principal da prévia: Aplicar ou, com duas ou mais cores marcadas (3.3b), Juntar
+ * (no mesmo lugar: no celular a lista enche a folha, e o rodapé fica sempre à vista).
+ */
+function htmlBotaoDaPrevia(c, dis) {
+  const receita = c.previa.receita;
+  const quais = receita && receita.tipo === 'cores-filamentos' ? ((c.previa.info || {}).cores || []).filter((x) => c.cores.marcadas.includes(x.cor)) : [];
+  if (quais.length < 2) return `<button type="button" class="ferramenta principal" data-conserto="aplicar" id="conserto-aplicar"${dis}><span>Aplicar</span></button>`;
+  const maior = quais.reduce((a, x) => (x.fracao > a.fracao ? x : a));
+  return `<button type="button" class="ferramenta principal" data-conserto="juntar-cores" id="cores-juntar"${dis}><span>Juntar as ${quais.length} na cor ${maior.filamento}</span></button>`;
+}
+
 /** Prévia do conserto forte (e do alisar): o que muda, avisos, Aplicar e Cancelar. */
 function htmlPreviaOperacao(c, dis) {
   const r = c.previa.info || {};
@@ -408,20 +423,29 @@ function htmlPreviaOperacao(c, dis) {
     <div class="segmentos" role="group" aria-label="Antes ou depois" id="conserto-vendo">${seg('antes', 'Antes')}${seg('depois', 'Depois')}</div>
     <p class="dica" id="conserto-feito" data-tipo="${tipo}">${esc(feito.join('; '))}.</p>
     ${legenda}
-    ${tipo === 'cores-filamentos' ? htmlResultadoCores(r, dis) : ''}
+    ${tipo === 'cores-filamentos' ? htmlResultadoCores(r, dis, c.cores.marcadas) : ''}
     ${tipo === 'tampar-aberturas' ? htmlListaAberturas(r.aberturas || [], dis) : ''}
     ${avisos ? `<ul class="avisos-corte" id="conserto-avisos">${avisos}</ul>` : ''}
     <div class="pe-painel">
-      <button type="button" class="ferramenta principal" data-conserto="aplicar" id="conserto-aplicar"${dis}><span>Aplicar</span></button>
+      ${htmlBotaoDaPrevia(c, dis)}
       <button type="button" class="ferramenta" data-conserto="cancelar" id="conserto-cancelar"${dis}><span>Cancelar</span></button>
     </div>`;
 }
 
-/** Prévia das cores (2.9b): os filamentos, as peças e as aberturas (com caixinha). */
-function htmlResultadoCores(r, dis) {
-  const cores = (r.cores || []).map((c) => `<li><span class="bolinha" style="background:${esc(c.cor)}" aria-hidden="true"></span><span>${c.filamento}</span><span>${esc(c.cor)}</span><span class="num">${c.fracao < 0.01 ? '< 1' : Math.round(c.fracao * 100)} %</span></li>`).join('');
+/**
+ * Prévia das cores (2.9b): os filamentos (marcar duas ou mais e juntar, 3.3b), as peças e as
+ * aberturas (com caixinha).
+ */
+function htmlResultadoCores(r, dis, marcadas = []) {
+  const lista = r.cores || [];
+  const cores = lista.map((c) => {
+    const juntou = c.juntou && c.juntou.length > 1 ? c.juntou : null;
+    return `<li><label class="campo-check"><input type="checkbox" data-cor-marcada="${esc(c.cor)}"${marcadas.includes(c.cor) ? ' checked' : ''}${dis}${lista.length < 2 ? ' hidden' : ''}><span class="bolinha" style="background:${esc(c.cor)}" aria-hidden="true"></span><span>${c.filamento}</span><span>${esc(c.cor)}</span></label>${juntou ? `<button type="button" class="botao-ver" data-separar-cor="${esc(c.cor)}" title="Volta a ser ${juntou.length} filamentos"${dis}>Separar</button>` : ''}<span class="num">${c.fracao < 0.01 ? '< 1' : Math.round(c.fracao * 100)} %</span></li>`;
+  }).join('');
+  const juntar = lista.length < 2 ? '' : '<p class="dica" id="cores-juntar-dica">Duas cores são a mesma no carretel? Marque as duas (ou mais) para juntar.</p>';
   const pecas = (r.pecas || []).map((p) => `<li>${esc(p.nome)}: ${p.cores} ${p.cores === 1 ? 'cor' : 'cores'} (corpo no ${p.filamento})</li>`).join('');
-  return `<ul class="lista-cores-pintura" id="cores-resultado" data-cores="${(r.cores || []).length}">${cores}</ul>
+  return `<ul class="lista-cores-pintura" id="cores-resultado" data-cores="${lista.length}">${cores}</ul>
+    ${juntar}
     ${pecas ? `<details><summary>Cores de cada peça</summary><ul class="lista-simples">${pecas}</ul></details>` : ''}
     ${htmlListaAberturas(r.aberturas || [], dis)}`;
 }
@@ -449,22 +473,32 @@ export function renderizarAvisoMalha(el, s) {
         <div class="segmentos" role="group" aria-label="Antes ou depois">${seg('antes', 'Antes')}${seg('depois', 'Depois')}</div>
         <button type="button" class="botao principal" data-conserto="aplicar"${s.ocupado ? ' disabled' : ''}>Aplicar</button>
         <button type="button" class="botao" data-conserto="cancelar"${s.ocupado ? ' disabled' : ''}>Cancelar</button>
+        ${qual === 'das cores' && ((c.previa.info || {}).cores || []).length > 1 ? '<button type="button" class="botao so-gaveta" data-conserto="ver-cores">Juntar cores</button>' : ''}
       </div>`;
     return;
   }
   el.className = 'aviso-malha';
   const lista = c.diag && c.valido && !c.previa && !c.avisoFechado ? itensDoDiagnostico(c.diag).filter((i) => i.importante) : [];
-  if (!s.temModelo || !lista.length) {
+  const cor = s.temModelo && s.avisoCor;
+  if (!s.temModelo || (!lista.length && !cor)) {
     el.hidden = true;
     el.innerHTML = '';
     return;
   }
   const texto = lista.slice(0, 3).map((i) => i.texto).join(', ') + (lista.length > 3 ? '…' : '');
+  const dis = s.ocupado ? ' disabled' : '';
+  const fechar = '<button type="button" class="botao-icone fechar-aviso-malha" data-conserto="fechar-aviso" aria-label="Fechar o aviso">×</button>';
   el.hidden = false;
-  el.innerHTML = `<p><strong>A malha precisa de conserto:</strong> ${esc(texto)}.</p>
+  el.innerHTML = `${lista.length ? `<p><strong>A malha precisa de conserto:</strong> ${esc(texto)}.</p>
     <div class="linha-botoes">
       <button type="button" class="botao" data-conserto="ver-tudo">Ver</button>
-      <button type="button" class="botao principal" data-conserto="previa"${s.ocupado ? ' disabled' : ''}>Consertar tudo</button>
-      <button type="button" class="botao-icone fechar-aviso-malha" data-conserto="fechar-aviso" aria-label="Fechar o aviso">×</button>
-    </div>`;
+      <button type="button" class="botao principal" data-conserto="previa"${dis}>Consertar tudo</button>
+      ${fechar}
+    </div>` : ''}
+    ${cor ? `<p id="aviso-cor"><strong>Este modelo tem cor própria.</strong> Para imprimir em cores, ela precisa virar filamentos.</p>
+    <div class="linha-botoes">
+      <button type="button" class="botao${lista.length ? '' : ' principal'}" data-conserto="previa-cores" id="aviso-cor-transformar"${dis}>Transformar em filamentos</button>
+      <button type="button" class="botao" data-conserto="quatro-cores" id="aviso-cor-quatro"${dis}>4 cores (AMS)</button>
+      ${lista.length ? '' : fechar}
+    </div>` : ''}`;
 }

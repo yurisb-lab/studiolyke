@@ -1,5 +1,12 @@
 # Mudanças
 
+## v0.1.64 — Menos cliques para as cores (23/12/2026)
+
+- **Aviso ao abrir modelo com textura** (GLB, OBJ, PLY): **Transformar em filamentos** ou **4 cores (AMS)** levam direto à prévia. O × fecha o aviso até abrir outro modelo.
+- **4 cores (AMS)** também está em Consertar › Cores do AMS: escolhe sozinho até 4 cores no total.
+- **Juntar cores na prévia:** marque duas ou mais cores da lista e toque em **Juntar**. Elas viram um filamento só, com o tom da que cobre mais área. **Separar** desfaz.
+- No celular, a prévia tem o botão **Juntar cores**, que abre a lista.
+
 ## v0.1.63 — Cor lida na imagem original (23/12/2026)
 
 - **Olhos e boca do tamanho certo:** em "Cores do modelo para filamentos", o app volta à imagem do arquivo original (GLB, OBJ ou PLY com textura). Antes ele usava só a cor guardada na malha, e o desenho pequeno encolhia ou sumia no modelo simplificado.

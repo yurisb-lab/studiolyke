@@ -961,6 +961,76 @@ async function testarCores(pagina, nome, arquivos, { toque = false } = {}) {
 }
 
 /**
+ * Menos cliques (3.3b): ao abrir um modelo com textura, o aviso leva direto à prévia (com 4
+ * cores no máximo ou no automático); na prévia, juntar duas cores e separar de novo.
+ */
+async function testarMenosCliques(pagina, nome, arquivos, { toque = false } = {}) {
+  const clicar = async (sel) => {
+    const el = pagina.locator(sel).first();
+    await el.scrollIntoViewIfNeeded();
+    return toque ? el.tap() : el.click();
+  };
+  const cores = () => pagina.evaluate(() => {
+    const c = window.__fatiador.estado.conserto;
+    return c.previa && c.previa.info.cores ? c.previa.info.cores.map((x) => ({ cor: x.cor, fracao: x.fracao, juntou: x.juntou.length })) : null;
+  });
+  const temAviso = () => visivelNaTela(pagina, '#aviso-cor-transformar');
+  await abrirModelo(pagina, arquivos.rosto);
+  confere(await temAviso() && await visivelNaTela(pagina, '#aviso-cor-quatro'), `${nome}: ao abrir modelo com textura, o aviso oferece transformar em filamentos`);
+  await pagina.screenshot({ path: join(RESULTADOS, `aviso-cor-${nome}.png`) });
+  await clicar('#aviso-cor-quatro');
+  await esperarLivre(pagina);
+  const antes = await cores();
+  const c = await estadoConserto(pagina);
+  confere(c.previa && c.passos.length === 0 && antes && antes.length >= 3 && antes.length <= 4 && await pagina.evaluate(() => window.__fatiador.estado.conserto.cores.maximo) === 4,
+    `${nome}: "4 cores (AMS)" vai direto à prévia, sem mudar a peça (${antes && antes.length} cores)`);
+  // juntar as duas últimas
+  const verCores = async () => {
+    if (toque) await clicar('#aviso-malha [data-conserto="ver-cores"]');
+    else confere(!(await visivelNaTela(pagina, '#aviso-malha [data-conserto="ver-cores"]')), `${nome}: com o painel aberto, o aviso não repete "Juntar cores"`);
+    await pagina.waitForTimeout(500);
+  };
+  await verCores();
+  const par = antes.slice(-2);
+  confere(await visivelNaTela(pagina, `[data-cor-marcada="${par[0].cor}"]`) && !(await pagina.locator('#cores-juntar').count()), `${nome}: a lista das cores aparece para marcar`);
+  for (const x of par) await clicar(`label:has([data-cor-marcada="${x.cor}"])`);
+  await pagina.waitForTimeout(300);
+  confere(await pagina.evaluate(() => { const b = document.getElementById('cores-juntar'), r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }), `${nome}: marcadas duas, o botão de juntar aparece sem rolar`);
+  await pagina.screenshot({ path: join(RESULTADOS, `juntar-cores-${nome}.png`) });
+  await clicar('#cores-juntar');
+  await esperarLivre(pagina);
+  const depois = await cores();
+  const junta = depois && depois.find((x) => x.juntou === 2);
+  confere(depois && depois.length === antes.length - 1 && junta && Math.abs(junta.fracao - par[0].fracao - par[1].fracao) < 0.01, `${nome}: as duas cores viram uma, com a área das duas`, JSON.stringify([antes, depois]));
+  // separar volta ao que era; juntar de novo e aplicar
+  await verCores();
+  await pagina.screenshot({ path: join(RESULTADOS, `cores-juntadas-${nome}.png`) });
+  await clicar(`[data-separar-cor="${junta.cor}"]`);
+  await esperarLivre(pagina);
+  confere(JSON.stringify(await cores()) === JSON.stringify(antes), `${nome}: "Separar" volta às cores de antes`);
+  await verCores();
+  for (const x of par) await clicar(`label:has([data-cor-marcada="${x.cor}"])`);
+  await clicar('#cores-juntar');
+  await esperarLivre(pagina);
+  await clicar('#aviso-malha [data-conserto="aplicar"]');
+  await esperarLivre(pagina);
+  const fim = await pagina.evaluate(() => { const e = window.__fatiador.estado; return { fil: e.malha.filamentos.length, passos: e.historico.posicao, juntas: e.historico.passos[0].params.juntas }; });
+  confere(fim.fil === depois.length && fim.passos === 1 && fim.juntas.length === 1 && !(await temAviso()), `${nome}: aplicado com ${fim.fil} filamentos, e o aviso some`, JSON.stringify(fim));
+  await pagina.evaluate(async () => { const h = window.__fatiador.estado.historico; h.pontos.clear(); await (await import('./js/oficina/secoes/historico.js')).reabrirAte(1); });
+  await esperarLivre(pagina);
+  confere(await pagina.evaluate(() => window.__fatiador.estado.malha.filamentos.length) === fim.fil, `${nome}: refazer desde o arquivo mantém as cores juntas`);
+  // desfazer: o aviso volta; o × fecha e não volta mais
+  await pagina.evaluate(() => window.__fatiador.desfazer());
+  await esperarLivre(pagina);
+  confere(await temAviso(), `${nome}: desfazer traz o aviso de volta`);
+  await clicar('#aviso-malha .fechar-aviso-malha');
+  confere(!(await temAviso()), `${nome}: o × fecha o aviso`);
+  // modelo novo: as juntas do outro não valem, e modelo sem textura não tem o aviso
+  await abrirModelo(pagina, arquivos.pote);
+  confere(!(await temAviso()) && await pagina.evaluate(() => window.__fatiador.estado.conserto.cores.juntas.length) === 0, `${nome}: modelo sem textura abre sem o aviso`);
+}
+
+/**
  * Cor lida na imagem original (3.3a): o cubo com o rosto simplificado para ~5 mil triângulos,
  * movido, e com um segundo modelo adicionado (.zip com OBJ e imagem). Os olhos ficam a até
  * 10 % da imagem, a prévia e o Aplicar dão o mesmo, e refazer desde o arquivo também.
@@ -6337,6 +6407,25 @@ async function principal() {
       await cel.pagina.screenshot({ path: join(RESULTADOS, 'cor-rosto-celular.png') });
       confere(cel.erros.length === 0, 'S23: sem erros no console', cel.erros.join(' | '));
       await cel.contexto.close();
+    }
+
+    if (rodar('menos cliques')) {
+      console.log('\n[menos cliques: do modelo com textura aos filamentos]');
+      const pasta = join(RAIZ, 'testes', 'gerados', 'menos-cliques');
+      await mkdir(pasta, { recursive: true });
+      const rosto = join(pasta, 'rosto.glb');
+      await writeFile(rosto, (await gerarColoridos())['rosto.glb']);
+      const arquivos = { rosto, pote: await gravarModeloDeTeste(peca(pote(), 'Pote'), 'menos_cliques_pote.3mf') };
+      for (const [chave, toque] of [['pc4gb', false], ['s23', true]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS[chave]);
+        await testarMenosCliques(pagina, APARELHOS[chave].nome, arquivos, { toque });
+        if (toque) {
+          const pequenos = await alvosPequenos(pagina);
+          confere(pequenos.length === 0, 'S23: botões com 44 px ou mais', pequenos.join(', '));
+        }
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
     }
 
     if (rodar('consertar')) {

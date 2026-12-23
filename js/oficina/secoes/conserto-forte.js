@@ -12,7 +12,7 @@ import { estimarFundir } from '../nucleo/estimativa-voxels.js';
 import { LIMITE_MIN as LIMITE_ALISAR_MIN, LIMITE_MAX as LIMITE_ALISAR_MAX, RESOLUCAO_MIN, RESOLUCAO_MAX } from '../padroes.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
 import { mostrarProgresso, esconderProgresso } from './abrir.js';
-import { aparencia, mostrarModelo, telaParaMostrar, atualizarBotoes } from './exportar.js';
+import { aparencia, mostrarModelo, telaParaMostrar, atualizarBotoes, corDoModeloSemFilamentos } from './exportar.js';
 import { recuperarModelo } from './historico.js';
 import { mostrarDestaque } from './selecao.js';
 import { segundos, executarPesada } from './recortar.js';
@@ -20,7 +20,7 @@ import { limiteConferir, mapaLigado, alternarMapaDeEspessura, mostrarMarcasDoCon
 import { ligarMedida } from './organizar.js';
 import { sairDoCorte } from './corte.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
-import { sincronizar } from './abas.js';
+import { sincronizar, levarAte } from './abas.js';
 
 // --- conserto forte (etapa 1.11c) ------------------------------------------------
 
@@ -144,6 +144,7 @@ function paramsDasCoresDaTela() {
   const params = { cores: x.cores, maximo: x.maximo, manchas: x.manchas, aberturas: x.aberturas, fino: x.fino !== false };
   if (Object.keys(x.porPeca).length) params.porPeca = { ...x.porPeca };
   if (x.aberturas && x.fora.length) params.fora = x.fora.slice();
+  if (x.juntas.length) params.juntas = x.juntas.map((g) => g.slice());
   if (temImagem(estado.malha)) params.imagem = true; // a cor vem da imagem do arquivo original (3.3a)
   return params;
 }
@@ -151,7 +152,52 @@ function paramsDasCoresDaTela() {
 /** Prévia das cores do modelo para filamentos (2.9b). */
 export function previaCores() {
   if (!estado.malha || !estado.malha.corSuave) { avisar('Este modelo não tem cor própria para transformar em filamentos.', 'info'); return null; }
+  estado.conserto.cores.marcadas = [];
   return previaOperacao({ tipo: 'cores-filamentos', params: paramsDasCoresDaTela(), texto: 'Separando as cores (prévia)…' });
+}
+
+/** Atalho "4 cores (AMS)" (3.3b): automático, no máximo 4 no total, direto na prévia. */
+export function previaQuatroCores() {
+  if (estado.ocupado) return null;
+  Object.assign(estado.conserto.cores, { cores: 0, maximo: 4, porPeca: {}, juntas: [] });
+  return previaCores();
+}
+
+/** As cores da prévia aberta (vazio se a prévia não é a das cores). */
+function coresDaPrevia() {
+  const pv = estado.conserto.previa;
+  return pv && pv.receita && pv.receita.tipo === 'cores-filamentos' ? (pv.info.cores || []) : [];
+}
+
+/** Junta as cores marcadas na prévia numa só e refaz a prévia (3.3b). */
+export function juntarCoresMarcadas() {
+  const z = estado.conserto.cores;
+  if (estado.ocupado) return null;
+  const escolhidas = coresDaPrevia().filter((c) => z.marcadas.includes(c.cor));
+  if (escolhidas.length < 2) return null;
+  const tons = escolhidas.flatMap((c) => (c.juntou.length ? c.juntou : [c.cor]));
+  z.juntas = [...z.juntas.filter((g) => !g.some((h) => tons.includes(h))), tons];
+  return previaCores();
+}
+
+/** Desfaz a junção de uma cor da prévia (as cores dela voltam a ser filamentos separados). */
+export function separarCor(cor) {
+  const z = estado.conserto.cores;
+  if (estado.ocupado) return null;
+  const c = coresDaPrevia().find((x) => x.cor === cor);
+  if (!c) return null;
+  z.juntas = z.juntas.filter((g) => !g.some((h) => c.juntou.includes(h)));
+  return previaCores();
+}
+
+// passos de preparo: depois deles o aviso da cor continua valendo; com outro passo, sai da frente
+const PREPARO = new Set(['escalar', 'simplificar', 'consertar', 'fundir', 'alisar', 'tampar-aberturas']);
+
+/** Mostrar o aviso "este modelo tem cor própria" sobre a peça? (3.3b) */
+function mostrarAvisoDaCor() {
+  if (estado.conserto.avisoCorFechado || !corDoModeloSemFilamentos()) return false;
+  const h = estado.historico;
+  return h.passos.slice(0, h.posicao).every((x) => PREPARO.has(x.tipo));
 }
 
 /** Prévia de tampar as aberturas (2.9c); as desmarcadas (nas cores ou aqui) ficam. */
@@ -195,6 +241,7 @@ export function renderizarPainelConsertar() {
     temSelecao: temSelecaoParaAlisar(),
     simplificar: pecasDoSimplificar(),
     cores: dadosDasCores(),
+    avisoCor: mostrarAvisoDaCor(),
   };
   renderizarConsertar($('conteudo-consertar'), dados);
   renderizarAvisoMalha($('aviso-malha'), dados);
@@ -203,8 +250,9 @@ export function renderizarPainelConsertar() {
 
 export function ligarConsertar() {
   const tratar = (e) => {
-    const b = e.target.closest('[data-conserto], [data-conserto-ver], [data-conserto-vendo]');
+    const b = e.target.closest('[data-conserto], [data-conserto-ver], [data-conserto-vendo], [data-separar-cor]');
     if (!b || b.disabled) return;
+    if (b.dataset.separarCor) return separarCor(b.dataset.separarCor);
     if (b.dataset.consertoVer) return verItemDoConserto(b.dataset.consertoVer);
     if (b.dataset.consertoVendo) return mostrarLadoDoConserto(b.dataset.consertoVendo);
     switch (b.dataset.conserto) {
@@ -217,6 +265,9 @@ export function ligarConsertar() {
       case 'previa-alisar': return previaAlisar();
       case 'previa-simplificar': return previaSimplificar();
       case 'previa-cores': return previaCores();
+      case 'quatro-cores': return previaQuatroCores();
+      case 'juntar-cores': return juntarCoresMarcadas();
+      case 'ver-cores': return void levarAte('#cores-resultado');
       case 'previa-aberturas': return previaTampar();
       case 'ver-tudo':
         estado.conserto.marcas = true;
@@ -226,6 +277,7 @@ export function ligarConsertar() {
         return renderizarPainelConsertar();
       case 'fechar-aviso':
         estado.conserto.avisoFechado = true;
+        estado.conserto.avisoCorFechado = true;
         return renderizarPainelConsertar();
       default:
     }
@@ -286,6 +338,10 @@ export function ligarConsertar() {
       const io = Number(x.dataset.coresPeca);
       if (x.value === '') delete c.cores.porPeca[io];
       else c.cores.porPeca[io] = Math.round(Number(x.value)) || 0;
+      renderizarPainelConsertar();
+    } else if (x.dataset.corMarcada) {
+      const z = c.cores, cor = x.dataset.corMarcada;
+      z.marcadas = x.checked ? [...new Set([...z.marcadas, cor])] : z.marcadas.filter((h) => h !== cor);
       renderizarPainelConsertar();
     } else if (x.dataset.abertura !== undefined) {
       // na prévia (cores ou tampar): desmarcar uma abertura refaz a prévia sem ela.
