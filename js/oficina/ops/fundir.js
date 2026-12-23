@@ -50,9 +50,11 @@ export const fundir = {
  * Funde a malha (muda-a no fim). Devolve
  * { objetos: [{ nome, jeito, partes, antes, depois }], coresNovas, avisos, novos? }.
  * Com marcarMudancas, novos = Uint32Array dos triângulos (na malha nova) que não são
- * cópia exata de um de antes (para a prévia).
+ * cópia exata de um de antes (para a prévia). Com somente (índice), funde só esse objeto
+ * (e nele só as partes de "quais", índices; as outras ficam como estão),
+ * e também as cascas de uma parte que se atravessam (corte do boneco, 7.1b).
  */
-export function fundirMalha(malha, p = {}, { marcarMudancas = false, aoProgresso = null } = {}) {
+export function fundirMalha(malha, p = {}, { marcarMudancas = false, aoProgresso = null, somente = null, quais = null } = {}) {
   const modo = MODOS_FUNDIR.includes(p.modo) ? p.modo : 'auto';
   const h = Number(p.resolucao) || RESOLUCAO_PADRAO;
   if (modo === 'voxels' && !(h >= RESOLUCAO_MIN - 1e-9 && h <= RESOLUCAO_MAX + 1e-9)) throw new ErroFundir('A resolução vai de 0,1 a 0,3 mm.');
@@ -62,7 +64,12 @@ export function fundirMalha(malha, p = {}, { marcarMudancas = false, aoProgresso
   const coresNovas = darCoresAsPartes(malha, p.cores === undefined ? 'auto' : p.cores);
 
   // 2. conserto leve (fecha, junta as peças que se encostam, costura os pedaços)
-  const leve = consertarMalha(malha, {});
+  // (só um objeto: tenta a união antes; o conserto entra se as peças não forem fechadas)
+  if (somente != null && modo === 'uniao' && temBiblioteca('manifold')) {
+    const direto = unirDireto(malha, somente, quais);
+    if (direto) return direto;
+  }
+  const leve = consertarMalha(malha, somente == null ? {} : { partes: false, costurar: false, folhas: false }, { somente });
   for (const a of leve.avisos || []) if (!/1\.11c/.test(a)) avisos.push(a);
   if (aoProgresso) aoProgresso(0.15);
 
@@ -72,11 +79,11 @@ export function fundirMalha(malha, p = {}, { marcarMudancas = false, aoProgresso
   const resultados = new Map(); // índice do objeto -> { V, T, origem, pecas, jeito }
   const relatorio = [];
   malha.objetos.forEach((o, io) => {
-    const normais = o.partes.filter((pt) => !pt.subtipo || pt.subtipo === 'normal_part');
-    if (!normais.length) return;
-    const querUniao = modo !== 'voxels' && normais.length > 1;
+    const normais = paraFundir(o, quais);
+    if (!normais.length || (somente != null && io !== somente)) return;
+    const querUniao = modo !== 'voxels' && (normais.length > 1 || somente != null);
     if (!querUniao && modo !== 'voxels') return;
-    const pecas = normais.map((pt) => pecaDaParte(malha, o, pt));
+    const pecas = normais.flatMap((pt) => { const q = pecaDaParte(malha, o, pt); return somente == null ? [q] : porCasca(q); });
     let r = null, jeito = null, motivo = '';
     if (querUniao) {
       if (!Wasm) motivo = 'a biblioteca da união não carregou';
@@ -98,7 +105,7 @@ export function fundirMalha(malha, p = {}, { marcarMudancas = false, aoProgresso
       jeito = 'voxels';
       if (querUniao) avisos.push(`"${o.nome}" não deu para fundir pela união (${motivo}): a malha foi refeita por voxels de ${fmt(h)} mm.`);
     }
-    resultados.set(io, { ...r, pecas, jeito });
+    resultados.set(io, { ...r, pecas, jeito, quais });
     // a união não desfaz uma parte que atravessa ela mesma (mão no bolso costurada na calça)
     if (jeito === 'uniao') {
       const n = cruzamentosDe(r.V, r.T);
@@ -118,11 +125,44 @@ export function fundirMalha(malha, p = {}, { marcarMudancas = false, aoProgresso
 
   // 5. conserto leve de novo: a união pode deixar lasquinhas soltas onde as partes se
   // cruzavam, e a simplificação dos voxels pode encostar duas cascas numa aresta
-  consertarMalha(malha, { partes: false, costurar: false, folhas: false });
+  consertarMalha(malha, { partes: false, costurar: false, folhas: false }, { somente });
   if (relatorio.some((r) => r.jeito === 'voxels')) {
     avisos.push(`Na malha refeita por voxels, detalhes menores que uns ${fmt(2 * h)} mm (fios, rachinhas, bordas finas) podem ter sumido ou engrossado. Confira na prévia.`);
   }
   return { objetos: relatorio, coresNovas, avisos, novos: novos || undefined };
+}
+
+/** As partes que viram uma só (quais: índices; null = todas as normais). */
+const paraFundir = (o, quais) => o.partes.filter((pt, i) => (!pt.subtipo || pt.subtipo === 'normal_part') && (!quais || quais.has(i)));
+
+/** A união sem conserto nenhum (peças já fechadas): leve de memória. null = não dá. */
+function unirDireto(malha, io, quais) {
+  const o = malha.objetos[io], normais = paraFundir(o, quais);
+  const pecas = normais.flatMap((pt) => porCasca(pecaDaParte(malha, o, pt)));
+  let r;
+  try { r = unirComManifold(biblioteca('manifold'), pecas); } catch (e) {
+    if (!(e instanceof ErroFundir)) throw e;
+    return null;
+  }
+  tirarSujeira(r);
+  montar(malha, new Map([[io, { ...r, pecas, jeito: 'uniao', quais }]]), {});
+  return { objetos: [{ nome: o.nome, jeito: 'uniao', partes: normais.length, antes: o.numTriangulos, depois: r.T.length / 3 }], coresNovas: 0, avisos: [] };
+}
+
+/** Tira as lasquinhas soltas que a união deixa onde duas peças quase coincidem. */
+function tirarSujeira(r) {
+  const fora = new Uint8Array(r.T.length / 3);
+  let n = 0;
+  for (const c of cascas({ V: r.V, T: r.T }).lista) if (ehSujeira(c) || Math.abs(c.volume) < 0.05) for (const t of c.tris) { fora[t] = 1; n++; }
+  if (!n) return;
+  const total = fora.length - n, T = new Uint32Array(total * 3), pedaco = new Int32Array(total), tri = new Int32Array(total);
+  let k = 0;
+  for (let t = 0; t < fora.length; t++) {
+    if (fora[t]) continue;
+    for (let e = 0; e < 3; e++) T[k * 3 + e] = r.T[t * 3 + e];
+    pedaco[k] = r.pedaco[t]; tri[k++] = r.tri[t];
+  }
+  Object.assign(r, { T, pedaco, tri });
 }
 
 /** Quantos pares de cascas da malha (V, T) se atravessam. */
@@ -191,6 +231,32 @@ function pecaDaParte(malha, objeto, parte) {
     }
   }
   return { V: V.final(), T, glob, fil: filamentoDaParte(parte, objeto), espelhada: parteEspelhada(objeto, parte), parte };
+}
+
+/** A peça separada nas cascas dela (o vão de dentro fica com a casca que o contém). */
+function porCasca(peca) {
+  const { lista } = cascas({ V: peca.V, T: peca.T });
+  const cheias = lista.filter((c) => c.volume > 0), vaos = lista.filter((c) => !(c.volume > 0));
+  if (cheias.length < 2) return [peca];
+  const grupos = cheias.map((c) => ({ c, tris: [...c.tris] }));
+  for (const v of vaos) {
+    let dona = null;
+    for (const g of grupos) if ([0, 1, 2].every((e) => v.min[e] >= g.c.min[e] - 1e-6 && v.max[e] <= g.c.max[e] + 1e-6) && (!dona || g.c.volume < dona.c.volume)) dona = g;
+    if (dona) for (const t of v.tris) dona.tris.push(t);
+  }
+  return grupos.map(({ tris }) => {
+    const mapa = new Map(), V = [], T = new Uint32Array(tris.length * 3), glob = new Uint32Array(tris.length);
+    tris.forEach((t, i) => {
+      glob[i] = peca.glob[t];
+      for (let k = 0; k < 3; k++) {
+        const v = peca.T[t * 3 + k];
+        let j = mapa.get(v);
+        if (j === undefined) { j = mapa.size; mapa.set(v, j); V.push(peca.V[v * 3], peca.V[v * 3 + 1], peca.V[v * 3 + 2]); }
+        T[i * 3 + k] = j;
+      }
+    });
+    return { ...peca, V: Float32Array.from(V), T, glob };
+  });
 }
 
 function juntarPecas(pecas) {
@@ -299,7 +365,7 @@ function montar(malha, resultados, { marcarMudancas }) {
       novo.numTriangulos = tri.tamanho / 3 - novo.primeiroTriangulo;
       return novo;
     }
-    const normais = o.partes.filter((pt) => !pt.subtipo || pt.subtipo === 'normal_part');
+    const normais = paraFundir(o, r.quais);
     const primeira = normais[0];
     const espOut = parteEspelhada(o, primeira);
     // cor de cada triângulo que sai: [peça, triângulo de antes, exato?]
@@ -423,9 +489,9 @@ function montar(malha, resultados, { marcarMudancas }) {
       primeiroVertice: primeiroV,
       numVertices: V.length / 3,
     });
-    if (o.partes.filter((pt) => !pt.subtipo || pt.subtipo === 'normal_part').length >= 1) novo.extrusora = F;
-    // modificadores, partes negativas…: ficam como estavam
-    for (const pt of o.partes) if (pt.subtipo && pt.subtipo !== 'normal_part') novo.partes.push(copiarParte(pt));
+    novo.extrusora = F;
+    // modificadores, partes negativas, as que não entraram: ficam como estavam (com o filamento delas)
+    for (const pt of o.partes) if (!normais.includes(pt)) novo.partes.push(pt.subtipo && pt.subtipo !== 'normal_part' ? copiarParte(pt) : { ...copiarParte(pt), extrusora: filamentoDaParte(pt, o) });
     novo.numTriangulos = tri.tamanho / 3 - novo.primeiroTriangulo;
     return novo;
   });

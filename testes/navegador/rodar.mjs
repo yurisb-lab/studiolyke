@@ -4380,6 +4380,191 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- dividir boneco: cortar com pinos (etapa 7.1b) ----------------
+    console.log('\n[cortar boneco]');
+    if (rodar('cortar-boneco')) {
+      const { bonecoSimples } = await import('../modelos-boneco.mjs');
+      const livreC = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado && !window.__fatiador.estado.auto.aplicando, null, { timeout: 240000 }); };
+      const estadoC = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, h = f.estado.historico;
+        const fechado = (o) => {
+          const l = new Map();
+          for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) for (let k = 0; k < 3; k++) {
+            const a = m.indices[t * 3 + k], b = m.indices[t * 3 + (k + 1) % 3], q = a < b ? a * 2 ** 26 + b : b * 2 ** 26 + a;
+            l.set(q, (l.get(q) || 0) + (a < b ? 1 : -1));
+          }
+          return [...l.values()].every((n) => !n);
+        };
+        return {
+          nomes: m.objetos.map((o) => o.nome), fechados: m.objetos.every(fechado), nTri: m.indices.length / 3, painel: f.estado.boneco.ativo,
+          passos: h.passos.slice(0, h.posicao).filter((p) => p.tipo !== 'selecao').map((p) => p.rotulo),
+          emendas: [...document.querySelectorAll('#caixa-montagem li[data-emenda]')].map((l) => [...l.querySelectorAll('.nome-da-parte')].map((x) => x.textContent).join(' + ')),
+          placas: m.objetos.every((_, io) => m.placas.some((pl) => pl.objetos.includes(io))),
+        };
+      });
+      const doBoneco = (r) => r.nomes.filter((n) => !/^(Pino|Biscoito)/.test(n)).length;
+      const simples = await gravarModeloDeTeste(bonecoSimples(), 'boneco_simples.3mf');
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, simples);
+      const antes = await estadoC(pagina);
+      await pagina.click('[data-boneco-abrir]');
+      await livreC(pagina);
+      // encaixe de uma parte, reserva e o botão
+      const cab = await pagina.evaluate(() => window.__fatiador.estado.boneco.cortes.find((c) => c.nome === 'Cabeça').id);
+      await pagina.click(`[data-boneco-ver="${cab}"]`);
+      await pagina.selectOption(`[data-boneco-encaixe="${cab}"]`, 'nenhum');
+      confere(/só cola/.test(await pagina.textContent(`[data-boneco-item="${cab}"] .auto-info`)), 'encaixe da cabeça: nenhum (só cola)');
+      await pagina.selectOption(`[data-boneco-encaixe="${cab}"]`, 'auto');
+      await pagina.click('[data-boneco-reserva="2"]');
+      confere(await pagina.getAttribute('[data-boneco-reserva="2"]', 'aria-pressed') === 'true', 'pinos de reserva: 2');
+      const textoBotao = await pagina.textContent('#conteudo-corte [data-boneco-dividir]');
+      confere(/6 partes/.test(textoBotao), `botão "${textoBotao.trim()}"`);
+      await pagina.locator('#conteudo-corte [data-boneco-dividir]').scrollIntoViewIfNeeded();
+      await pagina.screenshot({ path: join(RESULTADOS, 'boneco-dividir-pc.png') });
+      await pagina.click('#conteudo-corte [data-boneco-dividir]');
+      await livreC(pagina);
+      let r = await estadoC(pagina);
+      const cortado = r;
+      confere(doBoneco(r) === 6 && r.nomes.includes('Boneco · Braço esquerdo') && r.fechados && r.placas, `cortado: ${r.nomes.join(', ')}`, JSON.stringify(r));
+      confere(r.nomes.filter((n) => /reserva/.test(n)).length === 2, '2 pinos de reserva');
+      confere(r.passos.length === 1 && /6 partes \(boneco\), com encaixes/.test(r.passos[0]) && !r.painel, `um passo só: "${r.passos.join(' | ')}"`);
+      confere(r.emendas.length === 5 && r.emendas.every((e) => /Tronco/.test(e)), `mapa: ${r.emendas.join('; ')}`);
+      await pagina.click('[data-ver-montada]');
+      await pagina.waitForTimeout(600);
+      await pagina.locator('#caixa-montagem').scrollIntoViewIfNeeded();
+      await pagina.screenshot({ path: join(RESULTADOS, 'boneco-montado-pc.png') });
+      await pagina.click('[data-ver-montada]');
+      const abas = await pagina.evaluate(() => [...document.querySelectorAll('[data-encaixe-plano]')].map((b) => b.textContent.trim()));
+      confere(abas.length === 5 && abas.includes('Cabeça'), `painel de conectores com o nome das partes: ${abas.join(', ')}`);
+      // desfazer, refazer e reabrir o projeto
+      await pagina.keyboard.press('Control+z');
+      await livreC(pagina);
+      r = await estadoC(pagina);
+      confere(r.nomes.length === 1 && r.nTri === antes.nTri, 'Ctrl+Z volta o boneco inteiro');
+      await pagina.keyboard.press('Control+y');
+      await livreC(pagina);
+      r = await estadoC(pagina);
+      confere(r.nomes.join() === cortado.nomes.join() && r.nTri === cortado.nTri, 'Ctrl+Y corta de novo, igual');
+      // conector tirado à mão: o corte é refeito com a lista
+      const semUm = await pagina.evaluate(async () => {
+        const f = window.__fatiador, i = f.estado.historico.posicao - 1, p = f.estado.historico.passos[i];
+        const { paraReceita } = await import('./js/oficina/nucleo/encaixes.js');
+        const { editarPasso } = await import('./js/oficina/secoes/historico.js');
+        const n = p.painel.conectores.length;
+        const ok = await editarPasso(i, { conectores: p.painel.conectores.slice(1).map((c) => paraReceita(c)) });
+        return { ok, n, depois: f.estado.historico.passos[i].painel.conectores.filter((c) => c.cabe).length };
+      });
+      await livreC(pagina);
+      r = await estadoC(pagina);
+      confere(semUm.ok && semUm.depois === semUm.n - 1 && doBoneco(r) === 6 && r.fechados, `tirar um pino refaz o corte (${semUm.n} → ${semUm.depois})`, JSON.stringify(semUm));
+      // nada para cortar: aviso, a peça não muda
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      // guarda e abre de novo
+      const guardado = r;
+      await pagina.waitForTimeout(3500);
+      await pagina.reload();
+      await pagina.waitForFunction(() => window.__fatiador && !window.__fatiador.estado.ocupado, null, { timeout: 60000 });
+      const continuar = pagina.getByRole('button', { name: /Continuar/ }).first();
+      if (await continuar.count()) await continuar.click();
+      await pagina.waitForFunction(() => window.__fatiador.estado.malha, null, { timeout: 60000 }).catch(() => {});
+      await livreC(pagina);
+      r = await pagina.evaluate(() => !!window.__fatiador.estado.malha) ? await estadoC(pagina) : { nomes: [] };
+      confere(r.nomes.join() === guardado.nomes.join() && r.nTri === guardado.nTri, 'projeto guardado abre igual', JSON.stringify(r.nomes));
+      await contexto.close();
+
+      // ✦ Dividir automático: cores, corpo e placas
+      const a = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(a.pagina, simples);
+      await a.pagina.click('#conteudo-corte [data-auto-abrir]');
+      await livreC(a.pagina);
+      const corpo = await a.pagina.textContent('#conteudo-corte [data-auto-corpo]').catch(() => '');
+      confere(/Tronco/.test(corpo) && /Braço esquerdo/.test(corpo), `automático acha o corpo: ${corpo.replace(/\s+/g, ' ').trim()}`);
+      await a.pagina.screenshot({ path: join(RESULTADOS, 'automatico-corpo-pc.png') });
+      // desligar e ligar o corpo nos ajustes
+      await a.pagina.click('#conteudo-corte .auto-ajustes summary');
+      const chave = a.pagina.locator('#conteudo-corte label.interruptor:has(#auto-corpo)');
+      await chave.click();
+      confere(await a.pagina.locator('[data-auto-corpo]').count() === 0 && await a.pagina.locator('[data-auto-aplicar][disabled]').count() === 1, 'corpo desligado: nada para fazer');
+      await chave.click();
+      confere(await a.pagina.locator('[data-auto-corpo]').count() === 1, 'ligado de novo: o corpo volta');
+      // receita sem o corpo ao abrir: ligar procura na hora
+      await a.pagina.selectOption('#auto-receita', 'Só cores');
+      await a.pagina.click('#conteudo-corte [data-auto-sair]');
+      await a.pagina.click('#conteudo-corte [data-auto-abrir]');
+      await livreC(a.pagina);
+      confere(await a.pagina.locator('[data-auto-corpo]').count() === 0, '"Só cores" não procura o corpo');
+      await a.pagina.selectOption('#auto-receita', 'Boneco padrão');
+      await livreC(a.pagina);
+      confere(await a.pagina.locator('[data-auto-corpo]').count() === 1, 'trocar para "Boneco padrão" procura o corpo na hora');
+      await a.pagina.click('#conteudo-corte [data-auto-aplicar]');
+      await livreC(a.pagina);
+      r = await estadoC(a.pagina);
+      confere(doBoneco(r) === 6 && r.fechados && r.passos.some((p) => /boneco\), automático/.test(p)), `automático: ${r.passos.join(' · ')}`, JSON.stringify(r.nomes));
+      confere(a.erros.length === 0, 'sem erros no console', a.erros.join(' | '));
+      await a.contexto.close();
+
+      const cel = await abrirApp(navegador, base, APARELHOS.s23);
+      await abrirModelo(cel.pagina, simples);
+      await cel.pagina.evaluate(() => window.__fatiador.boneco.abrir());
+      await livreC(cel.pagina);
+      await cel.pagina.waitForTimeout(700);
+      const alvos = await cel.pagina.evaluate(() => [...document.querySelectorAll('#barra-corte button')].map((b) => { const q = b.getBoundingClientRect(); return [Math.round(Math.min(q.width, q.height)), q.left >= 0 && q.right <= innerWidth]; }));
+      confere(alvos.length === 2 && alvos.every(([t, dentro]) => t >= 44 && dentro), `S23: "✂ Dividir" na barra, com 44 px (${alvos.map((x) => x[0]).join(', ')})`);
+      await cel.pagina.tap('#barra-corte [data-boneco-lista]');
+      await cel.pagina.waitForTimeout(700);
+      await cel.pagina.tap('#conteudo-corte [data-boneco-ver]');
+      const alvosP = await cel.pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button, #conteudo-corte select, #conteudo-corte label.interruptor')].filter((b) => b.offsetParent).map((b) => { const q = b.getBoundingClientRect(); return [Math.round(Math.min(q.width, q.height)), (b.textContent || '').trim().slice(0, 20)]; }));
+      confere(alvosP.every(([t]) => t >= 44), `S23: painel com 44 px (menor ${Math.min(...alvosP.map((x) => x[0]))})`, JSON.stringify(alvosP.filter(([t]) => t < 44)));
+      await cel.pagina.locator('#conteudo-corte [data-boneco-dividir]').scrollIntoViewIfNeeded();
+      await cel.pagina.screenshot({ path: join(RESULTADOS, 'boneco-dividir-celular.png') });
+      await cel.pagina.tap('#conteudo-corte [data-boneco-dividir]');
+      await livreC(cel.pagina);
+      r = await estadoC(cel.pagina);
+      confere(doBoneco(r) === 6 && r.fechados && r.nomes.some((n) => /reserva/.test(n)), `S23: cortado em ${doBoneco(r)} partes, com pino de reserva`);
+      const baixado = await exportar(cel.pagina, () => cel.pagina.evaluate(() => { window.__fatiador.exportar3mf(); }));
+      const volta = baixado && baixado.buffer ? await ler3mf(baixado.buffer, JSZip) : { objetos: [] };
+      confere(volta.objetos.map((o) => o.nome).sort().join() === [...r.nomes].sort().join(), `S23: 3MF com uma peça por parte (${volta.objetos.length})`);
+      confere(cel.erros.length === 0, 'sem erros no console', cel.erros.join(' | '));
+      await cel.contexto.close();
+
+      // o smile de verdade no "PC de 4 GB"
+      const s = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(s.pagina, join(RAIZ, 'testes', 'modelos', 'boneco_smile_azul_branco.3mf'));
+      await s.pagina.click('[data-boneco-abrir]');
+      await livreC(s.pagina);
+      const t0 = Date.now();
+      await s.pagina.click('#conteudo-corte [data-boneco-dividir]');
+      await livreC(s.pagina);
+      r = await estadoC(s.pagina);
+      confere(doBoneco(r) === 5 && r.fechados, `smile: ${doBoneco(r)} partes em ${((Date.now() - t0) / 1000).toFixed(0)} s`, JSON.stringify(r.nomes));
+      await s.pagina.screenshot({ path: join(RESULTADOS, 'boneco-smile-cortado-pc.png') });
+      confere(s.erros.length === 0, 'sem erros no console', s.erros.join(' | '));
+      await s.contexto.close();
+    }
+
+    // ---------------- dividir automático num boneco pintado: as cores e depois o corpo (etapa 7.1b) ----------------
+    console.log('\n[cores e corpo]');
+    if (rodar('cores e corpo (boneco)')) {
+      const { bonecoDeOlhos } = await import('../modelos-boneco.mjs');
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      const livre = async () => { await pagina.waitForTimeout(150); await pagina.waitForFunction(() => !window.__fatiador.estado.ocupado && !window.__fatiador.estado.auto.aplicando, null, { timeout: 400000 }); };
+      await abrirModelo(pagina, await gravarModeloDeTeste(bonecoDeOlhos(), 'boneco_de_olhos.3mf'));
+      await pagina.click('#conteudo-corte [data-auto-abrir]');
+      await livre();
+      const previa = await pagina.evaluate(() => ({ acoes: window.__fatiador.estado.auto.acoes, corpo: window.__fatiador.estado.auto.corpo && window.__fatiador.estado.auto.corpo.partes }));
+      confere(previa.acoes.join() === 'incrustar,incrustar' && previa.corpo && previa.corpo.length === 5, `boneco pintado no automático: ${previa.acoes.length} cores (${[...new Set(previa.acoes)].join(', ')}) e o corpo em ${previa.corpo ? previa.corpo.length + 1 : 0} partes`);
+      await pagina.click('#conteudo-corte [data-auto-aplicar]');
+      await livre();
+      const r = await pagina.evaluate(() => {
+        const f = window.__fatiador, h = f.estado.historico;
+        return { nomes: f.estado.malha.objetos.map((o) => o.nome), olhos: f.estado.malha.objetos.filter((o) => o.nome.endsWith('Cabeça')).flatMap((o) => o.partes.map((p) => p.extrusora || o.extrusora)), passos: h.passos.slice(0, h.posicao).filter((p) => p.tipo !== 'selecao').map((p) => p.rotulo), avisos: [...document.querySelectorAll('.aviso, .toast')].map((x) => x.textContent.trim()).slice(0, 8) };
+      });
+      confere(['Tronco', 'Cabeça', 'Perna esquerda', 'Perna direita', 'Braço esquerdo', 'Braço direito'].every((p) => r.nomes.some((n) => n.endsWith(`· ${p}`))), `cores e corpo: ${r.passos.join(' · ')}`, JSON.stringify(r));
+      confere(r.passos.length === 3 && r.olhos.filter((x) => x === 2).length >= 1, `os olhos continuam na cabeça, no filamento deles (${r.olhos.join(', ')})`);
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+    }
+
     // ---------------- encaixar peças: a lista de encontros e o encaixe (2.10a e 2.10b) ----------------
     console.log('\n[encaixar peças]');
     if (rodar('encaixar')) {

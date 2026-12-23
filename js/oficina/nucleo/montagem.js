@@ -12,7 +12,7 @@ export function gruposDeMontagem(m) {
     const md = o.montada;
     if (!md || !md.id) return;
     if (!grupos.has(md.id)) grupos.set(md.id, { id: md.id, peca: md.peca, total: md.total, gravou: md.gravou !== false, emendas: md.emendas || [], partes: [] });
-    grupos.get(md.id).partes.push({ io, numero: md.numero, nome: o.nome });
+    grupos.get(md.id).partes.push({ io, numero: md.numero, nome: o.nome, parte: md.parte || null });
   });
   return [...grupos.values()].map((g) => ({ ...g, partes: g.partes.sort((a, b) => a.numero - b.numero) })).sort((a, b) => a.id - b.id);
 }

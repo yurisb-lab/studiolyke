@@ -17,6 +17,7 @@ export function contarPassos(auto) {
   const a = auto.acoes;
   let n = a.includes('incrustar') ? 1 : 0;
   n += a.filter((x) => x === 'separar' || x === 'recortar').length;
+  if (r.corpo && auto.corpo) n++;
   if (r.caber) n += (auto.analise.tamanho || []).filter((t) => !t.cabe).length;
   if (r.arrumar && n) n++;
   return n;
@@ -69,6 +70,8 @@ export function htmlAutomatico(s) {
       <label class="campo-linha"><span>Partes maciças</span><select id="auto-macicas" class="seletor-filamento">${opcoes(ACOES, r.macicas, NOMES_ACAO)}</select></label>
       <label class="campo-linha"><span>Conector delas</span><select id="auto-conector-macicas" class="seletor-filamento">${opcoes(CONECTORES, r.conectorMacicas, NOMES_CONECTOR)}</select></label>
       ${regras ? `<p class="rotulo-pequeno">Regra por filamento (opcional):</p><div class="auto-regras">${regras}</div>` : ''}
+      <h4>Corpo</h4>
+      ${interruptor('auto-corpo', r.corpo, 'Dividir o corpo do boneco', 'Se a peça for um boneco inteiro: separa cabeça, tronco, braços e pernas, com pinos')}
       <h4>Tamanho</h4>
       ${interruptor('auto-caber', r.caber, 'Dividir o que não cabe na A1')}
       <div class="segmentos" role="group" aria-label="Prioridade da divisão">
@@ -90,6 +93,10 @@ export function htmlAutomatico(s) {
     <button type="button" class="botao" data-faixas-abrir="${l.objeto}">≡ Fatiar nas faixas: ${esc(l.nome)}</button>`).join('')}
     <h4>Cores${an.regioes.length ? ` (${an.regioes.length})` : ''}</h4>
     ${an.regioes.length ? `<div class="auto-lista">${itens}</div>` : '<p class="dica">Nenhuma mancha de outra cor para separar.</p>'}
+    ${r.corpo && a.corpo ? `<h4>Corpo (${a.corpo.partes.length + 1} partes)</h4>
+    <div class="auto-lista"><div class="auto-item" data-auto-corpo><span class="bolinha" style="background:var(--destaque)"></span><span class="auto-nome">${esc(a.corpo.nome)}</span><span></span>
+      <span class="auto-info">${esc([a.corpo.corpo, ...a.corpo.partes].join(', '))}: com pinos ou biscoito, o que couber</span></div></div>
+    <p class="dica">Para mover um corte ou escolher o encaixe, use "Dividir boneco".</p>` : ''}
     <h4>Tamanho</h4>
     ${grandes ? `<div class="auto-lista">${grandes}</div><p class="dica">A divisão no tamanho é refeita na hora de aplicar, depois das cores (as peças separadas mudam o tamanho do que sobra).</p>` : '<p class="dica">Cada peça cabe na mesa da A1.</p>'}
     ${(an.avisos || []).map((x) => `<p class="aviso-corte">${esc(x)}</p>`).join('')}

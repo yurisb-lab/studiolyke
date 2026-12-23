@@ -48,9 +48,10 @@ export function itensDe(itens = {}) {
  * { furos, tampas, furosGrandes, viradas, avesso, sujeira, leques, soldados, achatados,
  *   repetidos, oca, costurados, fechada, bordasDepois, avisos, novos?, virados? }
  * Com marcarMudancas, devolve também novos/virados: Uint32Array dos triângulos (na malha
- * nova) criados e desvirados (para o "depois" da prévia).
+ * nova) criados e desvirados (para o "depois" da prévia). Com somente (índice de um
+ * objeto), os outros ficam como estão.
  */
-export function consertarMalha(malha, itensEntrada = {}, { marcarMudancas = false, espessura = ESPESSURA_FOLHA, lado = 'dentro', fora = [] } = {}) {
+export function consertarMalha(malha, itensEntrada = {}, { marcarMudancas = false, espessura = ESPESSURA_FOLHA, lado = 'dentro', fora = [], somente = null } = {}) {
   if (!(espessura >= 0.4 && espessura <= 5)) throw new Error('A espessura das folhas vai de 0,4 a 5 mm.');
   if (!LADOS_FOLHA.includes(lado)) throw new Error(`Lado da espessura desconhecido: ${lado}`);
   const itens = itensDe(itensEntrada);
@@ -69,7 +70,7 @@ export function consertarMalha(malha, itensEntrada = {}, { marcarMudancas = fals
     }
   }
   const { unidades, absorvidas, grupos } = planejarUnidades(malha, itens, partes, emendas);
-  const unidadeDe = new Map(unidades.map((u) => [u.alvo, u]));
+  const unidadeDe = new Map(unidades.filter((u) => somente == null || objDe(u.alvo) === somente).map((u) => [u.alvo, u]));
 
   const idx = malha.indices, P = malha.posicoes;
   const nV0 = P.length / 3;

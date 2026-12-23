@@ -47,6 +47,12 @@
 //              que vai para a mesa de cada parte (a que tem o ponto) entra nas opções.
 //              Com caber, cada plano também pode ter o próprio "limite" ({ ponto, lado }):
 //              corta só o contorno que passa pelo ponto (etapa 2.8b).
+//   boneco:    (opcional, "Dividir boneco" da etapa 7.1b, com caber) { corpo, reserva }: cada
+//              plano corta só a junta que tem o ponto dele (a mancha da seção), com a normal
+//              para a ponta, e tem "nome" (da parte que sai: "Braço esquerdo") e "conector"
+//              ('auto', 'biscoito', 'pinos', 'pino' ou 'nenhum'). O que fica se chama corpo.
+//              Peças que se atravessam na junta são fundidas antes. reserva (0 a 2): quantos
+//              conectores soltos a mais, de cada tamanho. Ver cortar-boneco.js.
 //   faixas:    (opcional, "Fatiar nas faixas" da etapa 2.8b) true: os objetos da receita são
 //              cortados nas bordas das cores e cada parte ganha o filamento da cor que cobre
 //              mais área dela (as tampas e os furos ficam dessa cor). Precisa da pintura.
@@ -85,6 +91,7 @@ import { emendaDaReceita, escolherPerfil, cortarComPerfil, nomeDaEmenda, FAIXA_E
 import { talaDaReceita, escolherTala, rebaixar, criarTala, nomeDaTala } from './tala.js';
 import { ErroBooleana } from './booleana.js';
 import { explicitarPintura, colorirPorFaixa } from './cores-faixas.js';
+import { objetoDaJunta, fundirParaCortar, conectoresDaJunta, repartirCascas, avisosDasJuntas } from './cortar-boneco.js';
 
 export { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO, BISCOITO_PADRAO };
 export { medidasDoBiscoito } from './conectores.js';
@@ -102,6 +109,10 @@ export const AVISO_POLOS = 'Ímãs: antes de colar, junte os dois (eles grudam) 
 
 /** Erro que pode sumir com o plano um tiquinho deslocado (tampa que não fechou). */
 class ErroTampa extends Error {}
+/** (boneco) A parte encosta no corpo fora da junta. */
+class ErroPresa extends ErroRecorte {}
+const PASSOS_DA_JUNTA = [0, 1, -1, 2, -2]; // mm
+const ALCANCES = [0, 1, 2, 4]; // mm: até onde a junta procura outros contornos da mesma emenda
 
 export const cortar = {
   ...FICHAS['cortar'],
@@ -183,11 +194,16 @@ export function cortarComPlanos(malha, p) {
   const caber = p.caber && !p.descartar ? p.caber : null;
   const noTamanho = (q) => (escala ? q.map((x, e) => centro[e] + escala.fator * (x - centro[e])) : q.map(Number));
   let semPedaco = 0;
+  // dividir boneco (7.1b): as peças que se atravessam nas juntas viram um corpo só antes
+  const boneco = p.boneco && caber ? { corpo: String(p.boneco.corpo || 'Corpo'), reserva: Math.max(0, Math.min(2, Math.round(Number(p.boneco.reserva)) || 0)), vistos: new Set() } : null;
+  const movidos = [];
+  const serve = (o) => !o._solto && (!alvo || alvo.has(o._origem));
+  if (boneco) fundirParaCortar(m, planos.map((plano, ip) => ({ plano, ponto: noTamanho(p.planos[ip].ponto || p.planos[ip].origem) })), serve, avisos);
   planos.forEach((plano, ip) => {
     // "Caber na A1" (2.4a): o plano corta só o pedaço que tem o ponto
     let alvoDoPlano = (o) => !alvo || alvo.has(o._origem);
     const ponto = p.planos[ip].ponto;
-    if (ponto) {
+    if (ponto && !boneco) {
       const q = escala ? ponto.map((x, e) => centro[e] + escala.fator * (x - centro[e])) : ponto.map(Number);
       const k = objetoDoPonto(m, q, alvo);
       const escolhido = k >= 0 ? m.objetos[k] : null;
@@ -195,7 +211,7 @@ export function cortarComPlanos(malha, p) {
       alvoDoPlano = (o) => o === escolhido;
     }
     // limite de cada plano (2.8b): só o contorno da borda de cor
-    const lp = caber && p.planos[ip].limite && p.planos[ip].limite.ponto ? { ponto: noTamanho(p.planos[ip].limite.ponto), lado: p.planos[ip].limite.lado || 1 } : null;
+    const lp = caber && !boneco && p.planos[ip].limite && p.planos[ip].limite.ponto ? { ponto: noTamanho(p.planos[ip].limite.ponto), lado: p.planos[ip].limite.lado || 1 } : null;
     const opcoes = {
       limite: lp || limite,
       alvo: alvoDoPlano,
@@ -204,9 +220,24 @@ export function cortarComPlanos(malha, p) {
       tala,
       manuais: manuais ? manuais.filter((c) => c.plano === ip) : null,
       descartar: p.descartar || null,
+      boneco: boneco && { ...boneco, tipo: p.planos[ip].conector || 'auto', medidas: { biscoito: p.biscoito, pino: p.pino, folga }, nome: String(p.planos[ip].nome || `Parte ${ip + 1}`), ip },
     };
     let r;
-    if (faixas) {
+    if (boneco) {
+      // um corte que não dá certo fica de fora (os outros continuam)
+      const nome = opcoes.boneco.nome;
+      try {
+        r = cortarJunta(m, plano, noTamanho(ponto || p.planos[ip].origem), opcoes, serve);
+        if (r.andou) {
+          plano = planos[ip] = r.plano;
+          movidos.push({ ip, nome, andou: r.andou });
+        }
+      } catch (e) {
+        if (!(e instanceof ErroRecorte)) throw e;
+        avisos.push(`"${nome}" ficou junto do corpo: ${e.message}`);
+        r = { cortados: 0, conectores: [], avisos: [], regioes: [], lista: [], perfis: [], talas: [] };
+      }
+    } else if (faixas) {
       // nas faixas, um corte que não dá certo fica de fora (os outros continuam)
       try { r = cortarMalha(m, plano, opcoes); } catch (e) {
         if (!(e instanceof ErroRecorte)) throw e;
@@ -220,8 +251,8 @@ export function cortarComPlanos(malha, p) {
     for (const t of r.talas || []) painel.talas.push({ ...t, plano: ip });
     for (const a of r.avisos) if (!avisos.includes(a)) avisos.push(a);
     resultados.push(r);
-    painel.planos.push({ origem: [...plano.origem], normal: [...plano.n], regioes: r.regioes });
-    if (caber && r.cortados) separarCascas(m);
+    painel.planos.push({ origem: [...plano.origem], normal: [...plano.n], regioes: r.regioes, ...(boneco ? { nome: opcoes.boneco.nome } : {}) });
+    if (caber && !boneco && r.cortados) separarCascas(m);
   });
   if (semPedaco) avisos.push(`${semPedaco === 1 ? 'Um corte não achou' : `${semPedaco} cortes não acharam`} o pedaço dele e ficou de fora. Confira as partes.`);
   if (manuais) {
@@ -236,6 +267,8 @@ export function cortarComPlanos(malha, p) {
   } else {
     conectores.forEach((c, i) => painel.conectores.push({ ...paraReceita(c), n: i + 1, cabe: true, motivo: null, parte: c.parte }));
   }
+  if (movidos.length) avisos.push(`Movi um pouco o corte de: ${movidos.map((x) => `${x.nome} (${fmt(Math.abs(x.andou))} mm)`).join(', ')}. Ali a emenda fecha e o encaixe cabe melhor.`);
+  if (!cortados && boneco) throw new ErroRecorte(`Não deu para soltar nenhuma parte. ${avisos.join(' ')}`);
   if (!cortados) throw new ErroRecorte('O plano não atravessa a peça: não há nada para cortar. Mova o plano para dentro dela.');
   let cores = null;
   if (faixas) {
@@ -253,7 +286,7 @@ export function cortarComPlanos(malha, p) {
     baixo: j.baixo.map(Number),
   })) : [];
   const pecas = caber
-    ? posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avisos, dicas, conectores)
+    ? posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avisos, dicas, conectores, boneco && { corpo: boneco.corpo, nomes: painel.planos.map((q) => q.nome) })
     : posicionar(m, posicao, caixasOrig, nomesOrig, planos, p.descartar ? null : 'nomear', saida, avisos);
   // o que o app precisa para mudar o tamanho depois (2.1c): quais objetos foram cortados
   // (antes do corte), em volta de que ponto, e quais objetos saíram do corte
@@ -265,7 +298,8 @@ export function cortarComPlanos(malha, p) {
   if (malha.arquivo3mf) malha.arquivo3mf.ordemPreservada = false;
   if (malha.pinturaCor) atualizarResumo(malha);
   const dicaTala = painel.talas.length ? ' A emenda fica com a tala.' : ' Experimente a tala (marque "Tala por fora" no corte): uma plaquinha colada por fora, atravessando a emenda.';
-  if (manuais) { /* já avisou */ } else if (biscoito && !conectores.length) avisos.push(`Não coube nenhum biscoito nem pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do encaixe).${dicaTala}`);
+  if (boneco && !manuais) avisos.push(...avisosDasJuntas(painel.planos.map((q, ip) => { const l = conectores.filter((c) => c.plano === ip); return { nome: q.nome, cortou: resultados[ip].cortados > 0, tipo: p.planos[ip].conector || 'auto', conectores: l.length, pino: l.length === 1 && l[0].tipo === 'pino' }; })));
+  if (manuais || boneco) { /* já avisou */ } else if (biscoito && !conectores.length) avisos.push(`Não coube nenhum biscoito nem pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do encaixe).${dicaTala}`);
   else if (pino && !conectores.length) avisos.push(`Não coube nenhum pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do furo).${dicaTala}`);
   else if (ima && !conectores.length) avisos.push(`Não coube nenhum ímã: a seção é pequena ou rasa demais (o furo precisa de 1,2 mm de parede em volta e no fundo).${dicaTala}`);
   const pinos = conectores.filter((c) => c.tipo === 'pino').length;
@@ -273,6 +307,12 @@ export function cortarComPlanos(malha, p) {
   if (imas) avisos.push(AVISO_POLOS);
   const r = { pecas, pinos, imas, biscoitos: conectores.length - pinos - imas, conectores, avisos, painel, perfis: painel.perfis.length, talas: painel.talas.length };
   if (saida.emendas) r.emendas = saida.emendas;
+  // a receita guarda o corte onde ele ficou (refazer dá o mesmo resultado)
+  if (movidos.length) {
+    const f = escala ? escala.fator : 1, andar = (q, x) => q.map((c, e) => c + (planos[x.ip].n[e] * x.andou) / f);
+    r.receita = { ...p, planos: p.planos.map((q, ip) => { const x = movidos.find((y) => y.ip === ip); return x ? { ...q, origem: andar(q.origem, x), ponto: andar(q.ponto || q.origem, x) } : q; }) };
+  }
+  if (boneco) r.juntas = painel.planos.map((q, ip) => ({ nome: q.nome, cortou: resultados[ip].cortados > 0, conectores: conectores.filter((c) => c.plano === ip).map(nomeDoConector) }));
   if (cores) r.cores = cores.map((c) => ({ nome: c.objeto.nome, filamento: c.filamento, parte: Math.round(c.parte * 100) / 100, limpos: c.limpos }));
   return r;
 }
@@ -346,10 +386,51 @@ function cortarMalha(m, plano, opcoes) {
   throw new ErroRecorte(ultimo.message);
 }
 
+/**
+ * (boneco, 7.1b) Corta uma junta. Se a tampa não fecha, ou se nenhum encaixe cabe ali, tenta
+ * o plano 1 ou 2 mm para o lado. Devolve o que cortarMalha devolve, com { plano, andou (mm) }.
+ */
+function cortarJunta(m, plano0, ponto0, opcoes, serve) {
+  const querEncaixe = !opcoes.manuais && opcoes.boneco.tipo !== 'nenhum';
+  const tentar = (andou, ensaio, alvo = m) => {
+    const n = plano0.n, anda = (q) => q.map((x, e) => x + andou * n[e]);
+    const plano = andou ? { n, off: plano0.off + andou, origem: anda(plano0.origem) } : plano0;
+    const a = objetoDaJunta(m, plano, anda(ponto0), serve);
+    if (!a) throw new ErroRecorte('o corte não passa pela peça.');
+    for (const alcance of ALCANCES) {
+      const limite = { junta: alcance ? a.junta.alargar(alcance) : a.junta, lado: 1 };
+      try {
+        return { ...cortarMalha(alvo, plano, { ...opcoes, limite, ensaio, alvo: (o) => o === a.objeto }), plano, andou };
+      } catch (e) {
+        if (!(e instanceof ErroPresa) || alcance === ALCANCES[ALCANCES.length - 1]) throw e;
+      }
+    }
+    return null;
+  };
+  let erro = null, serveAssim = null;
+  for (const andou of PASSOS_DA_JUNTA) {
+    try {
+      // no lugar pedido quase sempre dá: já corta (numa cópia rasa); os outros são só ensaio
+      const copia = andou ? null : { ...m }, r = tentar(andou, !!andou, copia || m);
+      if (!querEncaixe || r.conectores.length) {
+        if (andou) return tentar(andou, false);
+        Object.assign(m, copia);
+        return r;
+      }
+      if (serveAssim == null) serveAssim = andou;
+    } catch (e) {
+      if (!(e instanceof ErroRecorte)) throw e;
+      if (!erro) erro = e;
+    }
+  }
+  if (serveAssim == null) throw erro;
+  return tentar(serveAssim, false);
+}
+
 // ---------------------------------------------------------------------------
 // um plano
 
-function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar, limite = null, emenda = null, tala = null }) {
+function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar, limite = null, emenda = null, tala = null, boneco = null, ensaio = false }) {
   const { n, off } = plano;
   const earcut = biblioteca('earcut');
   const trab = novoTrabalho(m);
@@ -359,7 +440,8 @@ function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar, limite = n
   const dv = (v) => (v < nV0 ? dist0[v] : coord(trab, v, 0) * n[0] + coord(trab, v, 1) * n[1] + coord(trab, v, 2) * n[2] - off);
   const sg = (v) => { const d = dv(v); return d > TOL ? 1 : d < -TOL ? -1 : 0; };
   const geo = { plano, n, off, base: baseDoPlano(n), dv, sg, limite: null };
-  if (limite) {
+  if (limite && limite.junta) geo.limite = limite; // a junta do boneco (7.1b)
+  else if (limite) {
     const { u, v } = geo.base, q = limite.ponto;
     geo.limite = { x: q[0] * u[0] + q[1] * u[1] + q[2] * u[2], y: q[0] * v[0] + q[1] * v[1] + q[2] * v[2], lado: limite.lado || 1 };
   }
@@ -367,7 +449,7 @@ function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar, limite = n
   const porParte = new Array(partes.length).fill(null);
   const cortado = new Uint8Array(m.objetos.length);
   const lista = manuais ? manuais.map((c) => ({ c, feito: false, motivo: null })) : null;
-  const comum = { ctx: null, earcut, conector, lista, avisos: [], soltos: [], regioes: [], emenda, perfis: [], tala, talas: [] };
+  const comum = { ctx: null, earcut, conector, lista, avisos: [], soltos: [], regioes: [], emenda, perfis: [], tala, talas: [], boneco, pedacos: [], novos: new Set() };
 
   partes.forEach(({ parte, objeto, indiceObjeto }, k) => {
     porParte[k] = { lado: ladoDaParte(parte, idx, dv, sg) };
@@ -376,9 +458,34 @@ function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar, limite = n
   let cortados = 0;
   partes.forEach(({ indiceObjeto }, k) => {
     if (!cortado[indiceObjeto]) return;
-    if (porParte[k].lado === 'ambos') porParte[k] = cortarParte(trab, geo, partes, k, comum);
+    if (porParte[k].lado === 'ambos' || (boneco && ehNormal(partes[k].parte))) porParte[k] = cortarParte(trab, geo, partes, k, comum);
   });
-  if (geo.limite) {
+  if (boneco) {
+    if (!comum.regioes.length) throw new ErroTampa('não achei a junta neste plano.');
+    if (ensaio) return { cortados: 1, conectores: comum.soltos, avisos: [], regioes: [], lista: [], perfis: [], talas: [] };
+    repartirCascas(trab, geo, comum.pedacos, geo.limite.lado);
+    // o que não foi cortado entra no lado dele; parte inteira de um lado vai como estava
+    const caixa = caixaVazia();
+    for (const { L, nL, lab, origDe, estDe, r, k } of comum.pedacos) {
+      let n1 = 0, n0 = 0;
+      for (let i = 0; i < nL; i++) if (lab[i] === 1) n1++; else if (lab[i] === -1) n0++;
+      if (!r.menos.n && !r.mais.n && (!n1 || !n0)) porParte[k] = { lado: n1 ? '+' : '-' };
+      else for (let i = 0; i < nL; i++) if (lab[i] === 1 || lab[i] === -1) (lab[i] > 0 ? r.mais : r.menos).push(L[i * 3], L[i * 3 + 1], L[i * 3 + 2], origDe(i), estDe(i));
+      for (let i = 0; i < nL; i++) if (lab[i] === geo.limite.lado) for (let e = 0; e < 3; e++) crescerCaixa(caixa, trab, L[i * 3 + e]);
+    }
+    partes.forEach(({ parte, indiceObjeto }, k) => {
+      if (!cortado[indiceObjeto] || ehNormal(parte)) return;
+      const junto = porParte[k].lado === '+' && centroDaParte(m, parte).every((x, e) => x >= caixa.min[e] - 0.5 && x <= caixa.max[e] + 0.5);
+      porParte[k] = { lado: junto ? '+' : '-' };
+    });
+    // de reserva: um ou dois conectores a mais de cada tamanho
+    for (const c of [...comum.soltos]) {
+      const nome = nomeDoConector(c);
+      if (!c.lado || boneco.vistos.has(nome) || comum.novos.has(nome)) continue;
+      comum.novos.add(nome);
+      for (let i = 0; i < boneco.reserva; i++) comum.soltos.push({ ...c, lado: criarSolto(trab, c), nome: `${nome} (reserva)`, reserva: true });
+    }
+  } else if (geo.limite) {
     // só neste contorno: as outras partes dos objetos cortados vão inteiras, com a
     // parte solta se estiverem dentro da caixa dela, senão com o resto
     if (!comum.limbo) throw new ErroTampa('Não achei o contorno escolhido neste plano. Marque a parte de novo e toque em "Separar isto".');
@@ -392,11 +499,18 @@ function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar, limite = n
   }
   for (const c of cortado) cortados += c;
   if (!cortados) return { cortados: 0, conectores: [], avisos: [], regioes: [], lista: lista || [], perfis: [], talas: [] };
+  const antes = m.objetos.length;
   montarResultado(m, trab, porParte, cortado, [...comum.soltos, ...comum.talas], descartar);
-  const conectores = comum.soltos.map(({ lado, fil, objeto, nomeParte, ...c }) => ({ ...c, parte: nomeParte }));
+  if (boneco) {
+    m.objetos[antes]._boneco = boneco.ip; // a parte que saiu
+    for (const x of comum.novos) boneco.vistos.add(x);
+  }
+  const conectores = comum.soltos.filter((c) => !c.reserva).map(({ lado, fil, objeto, nomeParte, ...c }) => ({ ...c, parte: nomeParte }));
   const talas = comum.talas.map(({ lado, fil, objeto, nomeParte, ...t }) => ({ ...t, parte: nomeParte }));
   return { cortados, conectores, avisos: comum.avisos, regioes: comum.regioes, lista: lista || [], perfis: comum.perfis, talas };
 }
+
+const ehNormal = (parte) => !parte.subtipo || parte.subtipo === 'normal_part';
 
 /** '+', '−' ou 'ambos' (modificadores e partes negativas vão inteiros para o lado do centro). */
 function ladoDaParte(parte, idx, dv, sg) {
@@ -422,7 +536,8 @@ function ladoDaParte(parte, idx, dv, sg) {
 function cortarParte(trab, geo, partes, k, comum) {
   const m = trab.malha;
   const { parte, objeto } = partes[k];
-  const nome = objeto.partes.length > 1 ? `${objeto.nome} › ${parte.nome}` : objeto.nome;
+  const junta = geo.limite && geo.limite.junta;
+  const nome = junta ? comum.boneco.nome : objeto.partes.length > 1 ? `${objeto.nome} › ${parte.nome}` : objeto.nome;
   const cor = m.pinturaCor;
   const idx = m.indices;
   const { dv, sg, n } = geo;
@@ -442,7 +557,9 @@ function cortarParte(trab, geo, partes, k, comum) {
   // 1. a pintura fina cortada vira os pedaços reais (o corte segue o desenho)
   let L, O = null, E = null;
   let finos = null;
-  if (cor) for (let t = t0; t < t1; t++) if (cruza(t) && corSimples(cor, t) === -1) (finos || (finos = [])).push(t);
+  // (boneco: só os da junta, os outros ficam com a pintura inteira)
+  const longe = junta ? longeDaJunta(m, geo, junta) : null;
+  if (cor) for (let t = t0; t < t1; t++) if (cruza(t) && !(longe && longe(t)) && corSimples(cor, t) === -1) (finos || (finos = [])).push(t);
   if (finos) {
     if (!comum.ctx) comum.ctx = criarContexto(m);
     const mascara = new Uint8Array(idx.length / 3);
@@ -537,8 +654,8 @@ function cortarParte(trab, geo, partes, k, comum) {
   let { menos, mais } = dividir(null);
 
   // 3. bordas do corte e regiões (contorno + furos)
-  let regMenos = regioes(trab, geo, lacosDoLado(menos, dv, nome), nome);
-  let regMais = regioes(trab, geo, lacosDoLado(mais, dv, nome), nome);
+  let regMenos = regioes(trab, geo, lacosDoLado(menos, dv, nome, !!junta), nome, !!junta);
+  let regMais = regioes(trab, geo, lacosDoLado(mais, dv, nome, !!junta), nome, !!junta);
 
   // 3a. emenda com perfil (etapa 2.5b): degrau ou rabo de andorinha, pelo manifold
   if (comum.emenda && !geo.limite && regMenos.length && regMais.length) {
@@ -560,7 +677,24 @@ function cortarParte(trab, geo, partes, k, comum) {
   }
 
   // 3b. só neste contorno (etapa 2.3b): fica só a região do ponto escolhido
-  if (geo.limite) {
+  if (junta) {
+    const daJunta = (regs) => { const r = regs.filter((R) => junta.pega(R.fora.xy)); r.miudos = regs.miudos.filter((l) => junta.pega(l.xy)); return r; };
+    regMenos = daJunta(regMenos);
+    regMais = daJunta(regMais);
+    const anel = new Set();
+    if (regMenos.length && regMais.length) {
+      for (const rs of [regMenos, regMais]) for (const l of [...rs.flatMap((R) => [R.fora, ...R.furos]), ...rs.miudos]) for (const id of l.ids) anel.add(id);
+    } else regMenos = regMais = [];
+    const d2 = dividir(anel);
+    menos = d2.menos; mais = d2.mais;
+    const viz = vizinhanca({ posicoes: { length: (trab.nV0 + trab.novos.tamanho / 3) * 3 }, indices: L });
+    const { lab, vazou } = rotularInteiros(L, nL, d2.noAnel, sg, viz);
+    if (vazou) throw new ErroPresa('encosta no corpo em outro lugar, e um corte reto não solta. Mova o corte ou deixe esta parte desligada.');
+    for (let i = 0; i < nL; i++) if (d2.noAnel[i]) lab[i] = 2;
+    const r = { lado: 'ambos', menos, mais };
+    comum.pedacos.push({ L, nL, lab, viz, origDe, estDe, r, k });
+    if (!regMenos.length) return r;
+  } else if (geo.limite) {
     const rm = regiaoPerto(regMenos, geo.limite), rM = regiaoPerto(regMais, geo.limite);
     if (!rm || !rM) return { lado: 'inteira' };
     const outras = regMenos.length > 1 || regMais.length > 1 || (regMenos.miudos || []).length || (regMais.miudos || []).length;
@@ -582,6 +716,8 @@ function cortarParte(trab, geo, partes, k, comum) {
   let conectores = [];
   if (comum.lista && regMenos.length && regMais.length) {
     conectores = conectoresManuais(trab, geo, L, regMenos, regMais, comum.lista);
+  } else if (junta) {
+    if (parte === junta.principal) conectores = conectoresDaJunta(trab, geo, L, regMenos, regMais, { ...comum.boneco.medidas, tipo: comum.boneco.tipo }, nome, comum.avisos);
   } else if (comum.conector && regMenos.length && regMais.length) {
     conectores = escolherConectores(trab, geo, L, regMenos, regMais, comum.conector, nome, comum.avisos);
   }
@@ -677,27 +813,8 @@ function centroDaParte(m, parte) {
 function juntarInteiros(trab, L, nL, d2, sg, nome, ladoLimbo, origDe, estDe) {
   const viz = vizinhanca({ posicoes: { length: (trab.nV0 + trab.novos.tamanho / 3) * 3 }, indices: L });
   const { noAnel, inteiros, menos, mais } = d2;
-  const lab = new Int8Array(nL);
-  const fila = new Int32Array(nL);
-  let fim = 0, vazou = false;
-  const marcar = (w, s) => {
-    if (lab[w] === 0) { lab[w] = s; fila[fim++] = w; } else if (lab[w] !== s) vazou = true;
-  };
-  for (let i = 0; i < nL; i++) {
-    if (!noAnel[i]) continue;
-    for (let e = 0; e < 3; e++) {
-      const sa = sg(L[i * 3 + e]), sb = sg(L[i * 3 + (e + 1) % 3]);
-      if (sa * sb < 0) continue;
-      const s = sa || sb;
-      const w = viz[i * 3 + e];
-      if (!s || w < 0 || noAnel[w]) continue;
-      marcar(w, s);
-    }
-  }
-  for (let ini = 0; ini < fim && !vazou; ini++) {
-    const i = fila[ini];
-    for (let e = 0; e < 3; e++) { const w = viz[i * 3 + e]; if (w >= 0 && !noAnel[w]) marcar(w, lab[i]); }
-  }
+  const { lab, fila, vazou } = rotularInteiros(L, nL, noAnel, sg, viz);
+  let fim = 0;
   if (vazou) throw new ErroRecorte(`A parte escolhida de "${nome}" encosta no resto da peça em outro lugar, então um corte só neste contorno não a solta. Corte a peça inteira ou use o "Recortar seleção".`);
   // caixa da parte solta: os triângulos dela e os do contorno
   const caixa = caixaVazia();
@@ -727,8 +844,51 @@ function juntarInteiros(trab, L, nL, d2, sg, nome, ladoLimbo, origDe, estDe) {
   return caixa;
 }
 
+/**
+ * De que lado fica cada triângulo que o corte não tocou, andando pela pele a partir do
+ * contorno cortado: { lab (±1; 0 = casca que não encosta no corte), vazou (os dois lados se
+ * encontram em outro lugar), fila (rascunho) }.
+ */
+function rotularInteiros(L, nL, noAnel, sg, viz) {
+  const lab = new Int8Array(nL);
+  const fila = new Int32Array(nL);
+  let fim = 0, vazou = false;
+  const marcar = (w, s) => {
+    if (lab[w] === 0) { lab[w] = s; fila[fim++] = w; } else if (lab[w] !== s) vazou = true;
+  };
+  for (let i = 0; i < nL; i++) {
+    if (!noAnel[i]) continue;
+    for (let e = 0; e < 3; e++) {
+      const sa = sg(L[i * 3 + e]), sb = sg(L[i * 3 + (e + 1) % 3]);
+      if (sa * sb < 0) continue;
+      const s = sa || sb;
+      const w = viz[i * 3 + e];
+      if (!s || w < 0 || noAnel[w]) continue;
+      marcar(w, s);
+    }
+  }
+  for (let ini = 0; ini < fim && !vazou; ini++) {
+    const i = fila[ini];
+    for (let e = 0; e < 3; e++) { const w = viz[i * 3 + e]; if (w >= 0 && !noAnel[w]) marcar(w, lab[i]); }
+  }
+  return { lab, fila, vazou };
+}
+
+/** (boneco) O triângulo da malha fica fora do quadro da junta? */
+function longeDaJunta(m, { base: { u, v } }, { caixa: [x0, y0, x1, y1] }) {
+  const p = m.posicoes, idx = m.indices;
+  return (t) => {
+    let a0 = Infinity, b0 = Infinity, a1 = -Infinity, b1 = -Infinity;
+    for (let k = 0; k < 3; k++) {
+      const q = idx[t * 3 + k] * 3, a = p[q] * u[0] + p[q + 1] * u[1] + p[q + 2] * u[2], b = p[q] * v[0] + p[q + 1] * v[1] + p[q + 2] * v[2];
+      a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b);
+    }
+    return a1 < x0 || a0 > x1 || b1 < y0 || b0 > y1;
+  };
+}
+
 /** Laços da borda do corte num lado (cada um no sentido da borda dos triângulos). */
-function lacosDoLado(lado, dv, nome) {
+function lacosDoLado(lado, dv, nome, tolerante = false) {
   const T = lado.T.dados, nT = lado.n;
   const zero = (v) => Math.abs(dv(v)) <= TOL;
   const lados = new Set();
@@ -754,23 +914,24 @@ function lacosDoLado(lado, dv, nome) {
     while (lista.length) {
       const laco = [a0];
       let atual = lista.pop();
-      let guarda = 0;
+      let guarda = 0, aberto = false;
       while (atual !== a0) {
         laco.push(atual);
         const prox = saidas.get(atual);
         if (!prox || !prox.length || ++guarda > nb) {
+          if (tolerante) { aberto = true; break; } // (longe da junta, não importa)
           throw new ErroRecorte(`A malha de "${nome}" tem furos perto do corte (não é fechada). Conserte a malha (por exemplo, no Bambu Studio) e tente de novo.`);
         }
         atual = prox.pop();
       }
-      if (laco.length >= 3) lacos.push(laco);
+      if (laco.length >= 3 && !aberto) lacos.push(laco);
     }
   }
   return lacos;
 }
 
 /** Laços em regiões { fora, furos } (cada laço já no sentido da tampa, com xy e área). */
-function regioes(trab, geo, lacos, nome) {
+function regioes(trab, geo, lacos, nome, orientadas = false) {
   const { u, v } = geo.base;
   const L = lacos.map((ids0) => {
     const ids = ids0.slice().reverse();
@@ -795,6 +956,18 @@ function regioes(trab, geo, lacos, nome) {
     if (a < AREA_MIUDA || (a < 1 && !poligonoSimples(L[i].xy))) miudos.push(...L.splice(i, 1));
   }
   L.sort((a, b) => Math.abs(b.area) - Math.abs(a.area));
+  if (orientadas) {
+    // cascas que se atravessam (7.1b): contorno no mesmo sentido do maior é outra casca, não furo
+    const s = L.length ? Math.sign(L[0].area) : 1;
+    const r = L.filter((l) => l.area * s > 0).map((l) => ({ fora: l, furos: [] }));
+    for (const l of L) {
+      if (l.area * s > 0) continue;
+      const dona = r.filter((q) => Math.abs(q.fora.area) > Math.abs(l.area) && dentro(q.fora.xy, l.xy[0], l.xy[1])).pop();
+      if (dona) dona.furos.push(l);
+    }
+    r.miudos = miudos;
+    return r;
+  }
   const prof = new Int32Array(L.length);
   const pai = new Int32Array(L.length).fill(-1);
   for (let i = 0; i < L.length; i++) {
@@ -1535,7 +1708,7 @@ function pontosDeReferencia(m, o) {
 /** Parte menor que isto (mm³) numa divisão é um pedacinho solto: vale avisar. */
 const PEDACINHO = 2000;
 
-function posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avisos, dicas = [], conectores = []) {
+function posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avisos, dicas = [], conectores = [], boneco = null) {
   const L = ladoUtil();
   const grupos = new Map();
   m.objetos.forEach((o, io) => {
@@ -1580,10 +1753,11 @@ function posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avi
     ordem.forEach((it, k) => {
       const o = it.o;
       if (ordem.length > 1) {
-        o.nome = `${nomesOrig[g]} · ${k + 1}`;
+        const parte = boneco ? (o._boneco == null ? boneco.corpo : boneco.nomes[o._boneco]) : null;
+        o.nome = `${nomesOrig[g]} · ${parte || k + 1}`;
         o.partes[0].nome = o.nome;
         // onde a parte fica montada (só para a tela: "Ver montada")
-        o.montada = { id, peca: nomesOrig[g], numero: k + 1, total: ordem.length, refs: pontosDeReferencia(m, o), emendas: emendasDe.get(g), gravou: caber.numeros !== false };
+        o.montada = { id, peca: nomesOrig[g], numero: k + 1, total: ordem.length, refs: pontosDeReferencia(m, o), emendas: emendasDe.get(g), gravou: caber.numeros !== false, ...(parte ? { parte } : {}) };
       }
       const j = melhorJeito(m, o, planos, L, dicaDe.get(o), o._facetas || null);
       if (j) moverObjeto(m, o, j.R, [0, 0, 0]);
@@ -1591,14 +1765,14 @@ function posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avi
       if (j && caber.deitadas && !j.deitada) avisos.push(`"${o.nome}" só cabe em pé.`);
       const cx = caixaGirada(m, o, null);
       const vol = volumeDoObjeto(m, o);
-      if (ordem.length > 1 && vol < PEDACINHO) miudas.push(o.nome);
+      if (ordem.length > 1 && vol < PEDACINHO && !boneco) miudas.push(o.nome);
       deInfo.set(o, info.length);
       info.push({
         nome: o.nome, numero: k + 1, filamento: o.extrusora, triangulos: o.numTriangulos,
         deitada: !!(j && j.deitada), diagonal: !!(j && j.diagonal), cabe: !!j,
         medidas: cx.tamanho.map((x) => Math.round(x * 10) / 10),
         volume: Math.round(vol / 100) / 10, // cm³
-        miuda: ordem.length > 1 && vol < PEDACINHO,
+        miuda: ordem.length > 1 && vol < PEDACINHO && !boneco,
       });
     });
   }
@@ -1611,7 +1785,7 @@ function posicionarParaCaber(m, caixasOrig, nomesOrig, planos, saida, caber, avi
   // as partes vão para as placas na ordem dos números (a primeira na placa da peça; o que
   // não couber vai para placa nova; o que é pequeno preenche o lugar que sobrou)
   const mover = (io, d) => deslocarObjeto(m, io, d);
-  for (const o of m.objetos) { delete o._origem; delete o._cortado; delete o._solto; delete o._v0; delete o._v1; delete o._facetas; }
+  for (const o of m.objetos) { delete o._origem; delete o._cortado; delete o._solto; delete o._v0; delete o._v1; delete o._facetas; delete o._boneco; }
   levarParaPlaca(m, mover);
   for (const fila of filas) {
     const lista = fila.map((o) => m.objetos.indexOf(o)).filter((io) => io >= 0);

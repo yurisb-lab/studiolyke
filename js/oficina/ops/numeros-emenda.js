@@ -572,6 +572,12 @@ function devolverAlinhados(tris, lacos) {
 
 // ---------------------------------------------------------------------------
 
+/** As duas pernas podem ser cortadas no mesmo plano (boneco, 7.1b). */
+const mesmoPlano = (a, b) => {
+  const d = a.n[0] * b.n[0] + a.n[1] * b.n[1] + a.n[2] * b.n[2];
+  return Math.abs(d) > 0.999999 && Math.abs(a.off - Math.sign(d) * b.off) < 1e-2;
+};
+
 /**
  * Grava o número nas emendas e mede o mapa de montagem.
  * grupos: [[índices dos objetos na ordem dos números]] (cada peça dividida).
@@ -594,7 +600,7 @@ export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, mo
       const faces = [];
       lista.forEach((io, k) => {
         const o = m.objetos[io];
-        const tampas = tampasNoPlano(m, o, n, pl.off, planos.filter((q) => q !== pl));
+        const tampas = tampasNoPlano(m, o, n, pl.off, planos.filter((q) => q !== pl && !mesmoPlano(q, pl)));
         for (const lado of [1, -1]) {
           if (!tampas[lado].length) continue;
           const fs = facesDasTampas(m, tampas[lado], lado, base, n);

@@ -1321,6 +1321,7 @@ h3 {
 .lista-emendas { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 40vh; overflow: auto; }
 .lista-emendas li { display: flex; align-items: center; gap: 6px; padding: 4px 2px; font-variant-numeric: tabular-nums; }
 .lista-emendas .bola { flex: none; width: 24px; height: 24px; border-radius: 50%; color: #fff; font-weight: 700; display: grid; place-items: center; font-size: .85em; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--borda); }
+.lista-emendas .parte-no-mapa { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .lista-emendas .liga { color: var(--texto-3); }
 .lista-emendas .aviso-num { color: var(--atencao-texto); }
 /* fatia de teste da emenda (2.7) */

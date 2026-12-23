@@ -43,6 +43,7 @@ export function normalizarReceita(r = {}) {
     macicas: escolha(r.macicas, ACOES, 'separar'),
     conectorMacicas: escolha(r.conectorMacicas, CONECTORES, 'pino'),
     porFilamento,
+    corpo: r.corpo === true, // dividir o boneco em cabeça, tronco, braços e pernas (7.1b)
     caber: r.caber !== false,
     prioridade: r.prioridade === 'emendas' ? 'emendas' : 'partes',
     deitadas: !!r.deitadas,
@@ -55,7 +56,7 @@ export function normalizarReceita(r = {}) {
 
 /** As receitas que já vêm no app. */
 export const RECEITAS_PRONTAS = Object.freeze([
-  normalizarReceita({ nome: 'Boneco padrão', pronta: true }),
+  normalizarReceita({ nome: 'Boneco padrão', pronta: true, corpo: true }),
   normalizarReceita({ nome: 'Só cores', pronta: true, caber: false, arrumar: false }),
   normalizarReceita({ nome: 'Só caber na A1', pronta: true, cores: false }),
 ]);

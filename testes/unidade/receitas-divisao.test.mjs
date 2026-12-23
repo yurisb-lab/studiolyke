@@ -19,6 +19,9 @@ test('receitas: normalizar, ação por tipo e por filamento', () => {
   assert.equal(R.acaoDaRegiao(macica, { porFilamento: { 2: 'pintada' } }), 'pintada');
   assert.equal(R.acaoDaRegiao(macica, { cores: false }), 'pintada', '"Só caber na A1"');
   assert.deepEqual(R.RECEITAS_PRONTAS.map((x) => x.nome), ['Boneco padrão', 'Só cores', 'Só caber na A1']);
+  // dividir o corpo (7.1b): ligado só na "Boneco padrão"; receita guardada antes não muda
+  assert.deepEqual(R.RECEITAS_PRONTAS.map((x) => x.corpo), [true, false, false]);
+  assert.equal(R.normalizarReceita({ nome: 'Antiga' }).corpo, false);
 });
 
 test('receitas: guardar, trocar, apagar e ler pela camada de armazenamento', async () => {

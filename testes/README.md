@@ -31,3 +31,10 @@ O tempo estimado varia um pouco a cada fatiamento **do mesmo arquivo** (no arco,
 - `unidade/encaixar-pecas.test.mjs`: o encaixe (2.10b): peças fechadas, sem invasão, folga, saída reta, chanfro, profundidade, cores, receita repetida, 3MF ida e volta e o Patrick.
 - `unidade/encaixar-pino-tamanho.test.mjs`: a 2.10c: pino, parede fina, partes soltas, 1 metro exato, e o tamanho a 80 % e 120 % (com o Patrick).
 - Navegador: `SO=encaixar node testes/navegador/rodar.mjs` (PC de 4 GB e S23; `SO="encaixar pino"` roda só a 2.10c).
+
+## Dividir boneco (bloco 7.1)
+
+- `modelos-boneco.mjs`: o boneco de formas simples e os de `modelos/` juntados numa peça só. `cortar-boneco-comum.mjs`: as conferências do corte.
+- `unidade/boneco.test.mjs`: achar as partes (7.1a).
+- `unidade/cortar-boneco.test.mjs`: cortar com pinos (7.1b): partes fechadas, parede de 1,2 mm, reserva, nomes, fatia de teste, receita repetida, folga, conectores à mão, tamanho e 3MF ida e volta. `cortar-boneco-modelos.test.mjs`: o mesmo no smile (com a pintura), no cartoon boy e no Patrick.
+- Navegador: `SO=boneco node testes/navegador/rodar.mjs` (`SO=cortar-boneco` roda só o corte).

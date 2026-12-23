@@ -3,7 +3,7 @@
 // a cópia guardada quando estiver sem internet.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.53'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.1.54'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.13'; // idem
 const VERSAO_MAPAS = 'v0.0.7'; // idem
 const CACHE_APP = `fatiador-app-${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
@@ -102,6 +102,7 @@ const ARQUIVOS_APP = [
   'js/oficina/nucleo/esqueleto.js',
   'js/oficina/nucleo/boneco.js',
   'js/oficina/nucleo/boneco-cortes.js',
+  'js/oficina/nucleo/boneco-junta.js',
   'js/oficina/nucleo/encontros.js',
   'js/oficina/nucleo/encaixe-formato.js',
   'js/oficina/nucleo/encaixe-tamanho.js',
@@ -148,6 +149,7 @@ const ARQUIVOS_APP = [
   'js/base/mesa/adicionar.js',
   'js/oficina/ops/consertar.js',
   'js/oficina/ops/cortar.js',
+  'js/oficina/ops/cortar-boneco.js',
   'js/oficina/ops/numeros-emenda.js',
   'js/oficina/ops/fatia-teste.js',
   'js/oficina/ops/conectores.js',
