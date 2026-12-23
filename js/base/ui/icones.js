@@ -80,6 +80,8 @@ const RISCOS = {
   auto: 'M4 12h5M15 6h5M15 12h5M15 18h5M9 12l6-6M9 12l6 6',
   purga: 'M4 17a8 8 0 1 1 16 0M12 17l4-5M4 17h2M18 17h2M12 9v1.5',
   detalhe: 'M4 12s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 3h5M15 3h5',
+  certo: 'M5 12.5l4.5 4.5L19 7.5',
+  preparar: 'M4 6l1.5 1.5L8 5M11 6.5h9M4 12l1.5 1.5L8 11M11 12.5h9M4 18l1.5 1.5L8 17M11 18.5h9',
   faixas: 'M5 4h14v16H5zM5 9h14M5 14.5h14',
   montagem: 'M4 4h7v7H4zM13 13h7v7h-7zM14 4h6v6M4 14v6h6M11 11l2 2',
   fatia: 'M4 9h16v2.5H4zM4 14h16v2.5H4zM10 5h4v2h-4z',

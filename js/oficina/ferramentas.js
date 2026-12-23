@@ -91,6 +91,7 @@ export const ABAS = [
       f('sugerir', 'Sugerir', 'sugerir', 'Procura os pontos estreitos (pescoço, cintura) e sugere onde cortar.', { agora: 'Marque os cortes que quer usar', secao: 'corte', busca: 'pescoço cintura tornozelo estreito' }),
       f('comando', 'Por comando', 'comando', 'Escreva o corte: Z = 40, 3 partes, metade.', { agora: 'Escreva o corte e veja o plano na peça', secao: 'corte', busca: 'digitar metade partes iguais frente e trás' }),
     ], [
+      f('preparar', 'Preparar boneco', 'preparar', 'Olha o boneco e mostra, na ordem certa, tudo o que falta para imprimir.', { agora: 'Confira a lista: ligue, desligue ou ajuste cada passo', secao: 'corte', busca: 'tudo de uma vez um toque pronto automático personagem lista passos conferir' }),
       f('a1', 'Caber na A1', 'caber', 'Divide a peça grande em partes que cabem na mesa.', { agora: 'Veja as partes e corte', secao: 'corte', busca: 'grande dividir mesa 256' }),
       f('auto', 'Automático', 'auto', 'Separa as cores e divide tudo seguindo uma receita pronta.', { agora: 'Escolha a receita, confira a lista e aplique', secao: 'corte', busca: 'receita tudo de uma vez' }),
       f('faixas', 'Por faixas', 'faixas', 'Listras: uma peça por faixa, ou a peça inteira com faixas maciças.', { agora: 'Marque as bordas das faixas', secao: 'corte', busca: 'listras endireitar pintura cor maciça camisa roupa torre purga' }),
@@ -152,6 +153,7 @@ export function ferramentaLigada(s) {
   if (s.faixas.ativo) return 'faixas';
   if (s.detalhes.ativo) return 'detalhe';
   if (s.auto.ativo) return 'auto';
+  if (s.preparo && s.preparo.ativo) return 'preparar';
   return { laco: 'laco', pincel: 'marcador' }[s.sel.opcoes.ferramenta] || 'varinha';
 }
 

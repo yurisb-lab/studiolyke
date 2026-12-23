@@ -18,15 +18,32 @@ export function numaPeca(m) {
   return m;
 }
 
+/** Cada triângulo em 4, "vezes" vezes (os pontos do meio são os mesmos dos dois lados da aresta). */
+function repartir4(g, vezes) {
+  if (!vezes) return g;
+  const P = [...g.posicoes], I = [], meios = new Map();
+  const meio = (a, b) => {
+    const k = a < b ? `${a},${b}` : `${b},${a}`;
+    if (!meios.has(k)) { meios.set(k, P.length / 3); for (let e = 0; e < 3; e++) P.push((P[a * 3 + e] + P[b * 3 + e]) / 2); }
+    return meios.get(k);
+  };
+  for (let t = 0; t < g.indices.length; t += 3) {
+    const [a, b, c] = g.indices.slice(t, t + 3), ab = meio(a, b), bc = meio(b, c), ca = meio(c, a);
+    I.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
+  }
+  return repartir4({ posicoes: Float64Array.from(P), indices: Uint32Array.from(I) }, vezes - 1);
+}
+
 /**
  * Boneco em pé, olhando para −Y, centro em (128, 128): pernas até z 40, tronco 38 a 80,
  * pescoço 80 a 86, cabeça em volta de 100. bracos: 'abertos' (saem em x ±15, z 70) ou
- * 'colados' (dentro do tronco); juntas: pernas numa base só.
+ * 'colados' (dentro do tronco); juntas: pernas numa base só; fino: quantas vezes repartir os
+ * triângulos do tronco em 4 (para pintar listras).
  */
-export function bonecoSimples({ bracos = 'abertos', juntas = false } = {}) {
+export function bonecoSimples({ bracos = 'abertos', juntas = false, fino = 0 } = {}) {
   const cx = 128, cy = 128, pecas = [];
   const p = (nome, tris) => pecas.push([nome, tris]);
-  p('tronco', caixa([cx - 16, cy - 10, 38], [cx + 16, cy + 10, 80]));
+  p('tronco', repartir4(caixa([cx - 16, cy - 10, 38], [cx + 16, cy + 10, 80]), fino));
   for (const s of [-1, 1]) {
     p('perna', cano([cx + s * 9, cy], 5, 0, 40));
     p('pe', caixa([cx + s * 9 - 6, cy - 14, 0], [cx + s * 9 + 6, cy + 7, 8]));
@@ -78,3 +95,9 @@ export function pintarBoneco(m, corDe) {
 
 /** O boneco simples com dois olhos pintados no filamento 2. */
 export const bonecoDeOlhos = () => pintarBoneco(bonecoSimples(), ([x, y, z]) => (y < 118 && z > 98 && z < 110 && Math.abs(Math.abs(x - 128) - 7) < 4 ? 2 : 0));
+
+/** O boneco simples de camisa listrada (filamentos 2 e 3) e olhos pintados (4), numa peça só. */
+export const bonecoListrado = () => pintarBoneco(bonecoSimples({ fino: 4 }), ([x, y, z]) => {
+  if (z > 98 && z < 106 && y < 120 && Math.abs(Math.abs(x - 128) - 6) < 3) return 4;
+  return z > 42 && z < 63 && Math.abs(x - 128) < 19 ? (Math.floor((z - 42) / 7) % 2 ? 2 : 3) : 0;
+});

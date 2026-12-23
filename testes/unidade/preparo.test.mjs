@@ -1,0 +1,123 @@
+// Bloco 2.13: "Preparar boneco". A lista do que dá para fazer, a ordem dos passos e a corrente
+// inteira (cada passo com a receita que a lista montou), com a malha fechada no fim.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import earcut from 'earcut';
+import JSZip from 'jszip';
+import { fechado, volume } from '../cortar-boneco-comum.mjs'; // (liga o manifold e o earcut)
+import { bonecoSimples, bonecoListrado, bonecoDoArquivo } from '../modelos-boneco.mjs';
+import { caixa, modelo } from '../modelos-encontros.mjs';
+import { ler3mf } from '../../js/base/io/3mf.js';
+import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
+import { filamentoDaParte } from '../../js/base/projeto.js';
+import { diagnosticar } from '../../js/oficina/nucleo/diagnostico.js';
+import { planejarPasso, formaDoBoneco, filamentosUsados, CORTE_SOZINHO, GIRO_SOZINHO } from '../../js/oficina/nucleo/preparo.js';
+import { passosDoPreparo } from '../../js/oficina/nucleo/preparo-passos.js';
+import { carregarOperacoes, operacaoPronta } from '../../js/oficina/operacoes.js';
+
+const diagnostico = (m) => diagnosticar(m, { earcut });
+const planejar = (m, passo, mais = {}) => planejarPasso(m, passo, { diagnostico, ...mais });
+const ENCAIXES = { biscoito: { comprimento: 'auto', quantos: 'auto', folga: 0.15 }, pino: { diametro: 5, comprimento: 12, quantos: 'auto', folga: 0.15 } };
+
+/** Faz o que a página faz em "Fazer tudo": planeja cada passo no modelo de agora e aplica. */
+async function fazerTudo(m, fora = []) {
+  const feitos = [];
+  for (const { id, conta } of passosDoPreparo(formaDoBoneco(m).emPecas)) {
+    if (!conta || fora.includes(id)) continue;
+    const r = await planejar(m, id);
+    if (r.estado !== 'fazer') continue;
+    for (const op of r.ops) {
+      await carregarOperacoes([op.tipo]);
+      const params = { ...op.params, ...(op.folga ? { folga: 0.15, perfil: 'multifila' } : {}), ...(op.encaixes ? ENCAIXES : {}) };
+      feitos.push({ id, tipo: op.tipo, info: (await operacaoPronta(op.tipo).aplicar(m, params)).info });
+    }
+  }
+  return feitos;
+}
+const cores = (m) => { const r = {}; for (const o of m.objetos) for (const p of o.partes) { const f = filamentoDaParte(p, o); r[f] = (r[f] || 0) + volume(m, p); } return r; };
+const tudoFechado = (m) => m.objetos.filter((o) => !fechado(m, o)).map((o) => o.nome);
+
+test('a ordem: inteiro faz as faixas antes de dividir; em peças, encaixa antes das faixas', () => {
+  const ids = (x) => passosDoPreparo(x).map((p) => p.id).join();
+  assert.equal(ids(false), 'malha,cores,pe,prop,faixas,dividir,detalhes,placas');
+  assert.equal(ids(true), 'malha,cores,pe,prop,dividir,faixas,detalhes,placas');
+  assert.equal(passosDoPreparo(true).find((p) => p.id === 'dividir').nome, 'Encaixar as peças');
+});
+
+test('boneco inteiro: a lista diz o que achou e não muda a malha', async () => {
+  const m = bonecoListrado(), antes = [m.posicoes.slice(), m.indices.slice(), m.objetos.length];
+  const r = {};
+  for (const id of ['malha', 'cores', 'pe', 'faixas', 'dividir', 'detalhes']) r[id] = await planejar(m, id);
+  assert.equal(r.dividir.forma.emPecas, false);
+  assert.equal(r.faixas.estado, 'fazer');
+  assert.ok(r.faixas.previa.trocas[0].cortes.length >= 2, 'as trocas de cor para desenhar na peça');
+  assert.equal(r.dividir.estado, 'fazer');
+  assert.match(r.dividir.texto, /^6 partes: .*Cabeça/);
+  assert.equal(r.dividir.previa.planos.length, 5);
+  assert.equal(r.detalhes.estado, 'fazer');
+  assert.equal(r.cores.estado, 'nada');
+  assert.deepEqual(filamentosUsados(m), [1, 2, 3, 4]);
+  assert.deepEqual([m.posicoes, m.indices, m.objetos.length], antes);
+});
+
+test('fazer tudo no boneco inteiro: faixas, 5 juntas com pino e olhos; tudo fechado e o 3MF volta igual', async () => {
+  const m = bonecoListrado(), feitos = await fazerTudo(m);
+  const de = (id) => feitos.filter((x) => x.id === id);
+  assert.deepEqual(feitos.map((x) => x.id).filter((x, i, l) => l.indexOf(x) === i).filter((x) => ['faixas', 'dividir', 'detalhes'].includes(x)), ['faixas', 'dividir', 'detalhes']);
+  assert.ok(de('dividir')[0].info.juntas.every((j) => j.cortou) && de('dividir')[0].info.juntas.length === 5);
+  assert.ok(de('dividir')[0].info.pinos >= 5, `${de('dividir')[0].info.pinos} pinos`);
+  assert.equal(de('detalhes')[0].info.pecas.length, 2, 'os dois olhos');
+  assert.deepEqual(tudoFechado(m), []);
+  const c = cores(m);
+  assert.ok(c[2] > 1000 && c[3] > 1000 && c[4] > 50, JSON.stringify(c));
+  const g = await gravar3mf(m), v = await ler3mf(Buffer.concat(g.pedacos.map((x) => Buffer.from(x.buffer, x.byteOffset, x.length))), JSZip);
+  assert.equal(v.objetos.length, m.objetos.length);
+  // de novo: o boneco já dividido conta como em peças, e não há mais o que encaixar
+  assert.equal(formaDoBoneco(m).emPecas, true);
+  assert.equal((await planejar(m, 'dividir')).estado, 'nada');
+  assert.equal((await planejar(m, 'detalhes')).estado, 'nada');
+});
+
+test('boneco que já vem em peças: encaixa, e o Pôr de pé fica de fora', async () => {
+  const m = modelo([['corpo', caixa([108, 118, 0], [148, 138, 50])], ['cabeca', caixa([118, 120, 44], [138, 136, 80])]]);
+  assert.equal(formaDoBoneco(m).emPecas, true);
+  assert.equal((await planejar(m, 'pe')).estado, 'nada');
+  const r = await planejar(m, 'dividir');
+  assert.equal(r.estado, 'fazer', r.texto);
+  assert.deepEqual(r.ops.map((o) => o.tipo), ['encaixar-pecas']);
+  await fazerTudo(m);
+  assert.deepEqual(tudoFechado(m), []);
+  assert.equal((await planejar(m, 'dividir')).estado, 'nada', 'já encaixado');
+});
+
+test('Pôr de pé: sozinho só até o limite; mais que isso vem desligado', async () => {
+  const medir = async (m) => { const r = await planejar(m, 'pe'), p = r.ops[0].params; return { r, corte: p.corte, giro: (Math.acos(Math.min(1, -p.normal[2])) * 180) / Math.PI }; };
+  const muito = await medir(bonecoSimples());
+  assert.ok(muito.corte > CORTE_SOZINHO);
+  assert.equal(muito.r.estado, 'pode', muito.r.texto);
+  assert.match(muito.r.avisos[0], /desligado/);
+  const pouco = await medir(await bonecoDoArquivo('cartoon boy 3d model(1).3mf'));
+  assert.ok(pouco.corte <= CORTE_SOZINHO && pouco.giro <= GIRO_SOZINHO);
+  assert.equal(pouco.r.estado, 'fazer', pouco.r.texto);
+});
+
+test('cor de textura: as cores vêm primeiro, até 4, e faixas e detalhes ficam para depois', async () => {
+  const m = bonecoSimples();
+  m.corSuave = { cores: new Uint8Array(m.indices.length) };
+  const r = await planejar(m, 'cores');
+  assert.equal(r.ops[0].params.maximo, 4);
+  assert.equal((await planejar(m, 'faixas')).estado, 'depois');
+  assert.equal((await planejar(m, 'detalhes')).estado, 'depois');
+});
+
+test('mais cores que o AMS: avisa, e não junta sozinho', async () => {
+  const m = bonecoListrado();
+  m.objetos[0].partes[0].extrusora = 5; m.objetos[0].partes[1].extrusora = 6;
+  const r = await planejar(m, 'cores');
+  assert.equal(r.estado, 'nada');
+  assert.match(r.avisos[0], /4 cores/);
+});
+
+test('cancelar no meio da procura para mesmo', async () => {
+  await assert.rejects(planejar(bonecoSimples(), 'dividir', { respirar: async () => { throw new Error('cancelado'); } }), /cancelado/);
+});

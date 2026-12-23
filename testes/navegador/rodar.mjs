@@ -5130,6 +5130,73 @@ async function principal() {
       }
     }
 
+    if (rodar('preparar boneco')) {
+      const livreP = async (pg) => { await pg.waitForTimeout(200); await pg.waitForFunction(() => { const e = window.__fatiador.estado; return !e.ocupado && !e.preparo.procurando; }, null, { timeout: 180000 }); };
+      const { bonecoListrado } = await import('../modelos-boneco.mjs');
+      const listrado = await gravarModeloDeTeste(bonecoListrado(), 'boneco_listrado.3mf');
+      const lerP = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, x = f.estado.preparo, h = f.estado.historico;
+        return {
+          ativo: x.ativo, volta: !document.querySelector('#volta-preparo').hidden, ligados: f.preparo.ligados(), planos: f.visualizador.planosNaTela(), linhas: f.visualizador.segmentosNaTela(),
+          itens: Object.fromEntries([...document.querySelectorAll('#lista-preparo .preparo-passo')].map((l) => [l.dataset.passo, `${l.className} | ${l.textContent.replace(/\s+/g, ' ').trim()}`])),
+          objetos: m.objetos.length, tris: m.indices.length / 3, passos: h.passos.slice(0, h.posicao).map((p) => p.rotulo), ferramenta: document.querySelector('#gaveta').dataset.ferramenta,
+        };
+      });
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const tocar = (sel) => (nomeA === 'S23' ? pagina.tap(sel) : pagina.click(sel));
+        await abrirModelo(pagina, listrado);
+        const antes = await lerP(pagina);
+        await pagina.evaluate(() => { window.__fatiador.tela.usar('preparar'); });
+        await pagina.waitForTimeout(300);
+        await tocar('#conteudo-corte [data-preparo-abrir]');
+        await livreP(pagina);
+        await pagina.waitForTimeout(700);
+        let r = await lerP(pagina);
+        confere(r.ativo && r.ferramenta === 'preparar' && Object.keys(r.itens).join() === 'malha,cores,pe,prop,faixas,dividir,detalhes,placas', `${nomeA}: a lista vem na ordem de fazer`, JSON.stringify(r));
+        confere(r.ligados.join() === 'faixas,dividir,detalhes,placas' && /desligado/.test(r.itens.pe) && /8 mm/.test(r.itens.pe), `${nomeA}: liga o que dá para fazer sozinho e deixa desligado o corte de 8 mm (${r.ligados.join()})`, JSON.stringify(r.itens));
+        confere(/6 partes/.test(r.itens.dividir) && /5 faixas/.test(r.itens.faixas) && /2 detalhes/.test(r.itens.detalhes), `${nomeA}: diz o que achou em cada passo`, JSON.stringify(r.itens));
+        confere(r.planos === 5 && r.linhas > 60, `${nomeA}: 5 cortes, faixas e olhos desenhados na peça`, `${r.planos} ${r.linhas}`);
+        confere(r.objetos === antes.objetos && r.tris === antes.tris && r.passos.length === 0, `${nomeA}: nada mudou na peça`);
+        const alvos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button, #conteudo-corte label')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height)));
+        if (nomeA === 'S23') confere(alvos.every((h) => h >= 44), `S23: botões com 44 px ou mais (${alvos.join(', ')})`);
+        await pagina.screenshot({ path: join(RESULTADOS, `preparar-lista-${nomeA.toLowerCase()}.png`) });
+        // desligar um passo tira ele da peça; "Ver" mostra só um
+        await tocar('.preparo-nome:has([data-preparo-ligar="dividir"])');
+        r = await lerP(pagina);
+        confere(!r.ligados.includes('dividir') && r.planos === 0 && r.linhas > 60, `${nomeA}: desligar a divisão tira os cortes da prévia`, JSON.stringify(r.ligados));
+        await tocar('.preparo-nome:has([data-preparo-ligar="dividir"])');
+        await tocar('[data-preparo-ver="dividir"]');
+        await pagina.waitForTimeout(700);
+        r = await lerP(pagina);
+        confere(r.planos === 5 && r.linhas === 0, `${nomeA}: "Ver" mostra só os cortes`, `${r.planos} ${r.linhas}`);
+        await pagina.screenshot({ path: join(RESULTADOS, `preparar-ver-${nomeA.toLowerCase()}.png`) });
+        await pagina.evaluate(() => { window.__fatiador.preparo.ver('dividir'); window.__fatiador.tela.lado('ajustes'); });
+        if (nomeA === 'S23') await pagina.evaluate(() => { const p = document.querySelector('#abrir-painel'); if (p.getAttribute('aria-expanded') !== 'true') p.click(); });
+        await pagina.waitForTimeout(500);
+        // "Ajustar" abre a ferramenta; "Voltar" traz a mesma lista na hora
+        await tocar('[data-preparo-ajustar="detalhes"]');
+        await livreP(pagina);
+        await pagina.waitForTimeout(400);
+        r = await lerP(pagina);
+        confere(!r.ativo && r.volta && r.ferramenta === 'detalhe', `${nomeA}: Ajustar abre o Destacar detalhe, com o botão de voltar`, JSON.stringify(r));
+        await pagina.screenshot({ path: join(RESULTADOS, `preparar-ajustar-${nomeA.toLowerCase()}.png`) });
+        await tocar('#volta-preparo .botao');
+        await pagina.waitForTimeout(300);
+        r = await lerP(pagina);
+        confere(r.ativo && !r.volta && r.ligados.join() === 'faixas,dividir,detalhes,placas' && r.planos === 5, `${nomeA}: Voltar traz a lista de antes, sem procurar de novo`, JSON.stringify(r));
+        // cancelar no meio
+        await pagina.evaluate(() => { const f = window.__fatiador; f.estado.preparo.completo = false; f.preparo.abrir(); });
+        await pagina.waitForFunction(() => !document.querySelector('#progresso-cancelar').hidden, null, { timeout: 20000 });
+        await pagina.evaluate(() => document.querySelector('#progresso-cancelar').click());
+        await livreP(pagina);
+        r = await lerP(pagina);
+        confere(!r.ativo && r.tris === antes.tris, `${nomeA}: Cancelar para a procura e nada muda`);
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     if (rodar('destacar detalhe')) {
       const livreD = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
       const { esferaFechada, pintada, corDaCara } = await import('../modelos-recorte.mjs');

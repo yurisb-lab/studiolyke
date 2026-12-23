@@ -6,7 +6,8 @@
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
 import { todasAsPartes } from '../../base/projeto.js';
 import { corDaParte } from '../nucleo/divisao.js';
-import { htmlEncontros, papeis, escolhaDe, COR_ENTRA, COR_RECEBE } from '../ui/painel-encontros.js';
+import { htmlEncontros, COR_ENTRA, COR_RECEBE } from '../ui/painel-encontros.js';
+import { papeis, escolhaDe, paresDosEncontros } from '../nucleo/encontros-escolha.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
 import { analisarNoWorker, renderizarPainelCorte, sairDoCorte } from './corte.js';
 import { segundos, executarPesada } from './recortar.js';
@@ -54,15 +55,7 @@ function perfilDoEncaixe() {
 export async function encaixar() {
   const s = estado.encontros;
   if (!encontrosValidos() || s.resultado || estado.ocupado) return null;
-  const an = s.analise, de = (i) => [an.pecas[i].objeto, an.pecas[i].parte];
-  const quais = [], pares = [];
-  an.encontros.forEach((e, k) => {
-    const c = escolhaDe(s, e);
-    if (c.modo === 'nenhum') return;
-    const p = papeis(e, s.trocados);
-    quais.push(k);
-    pares.push({ entra: de(p.entra), recebe: de(p.recebe), modo: c.modo, direcao: e.medidas[p.entra].direcao, profundidade: c.modo === 'formato' ? c.profundidade : null });
-  });
+  const an = s.analise, { quais, pares } = paresDosEncontros(s);
   if (!pares.length) { avisar('Escolha pelo menos um encontro para encaixar.', 'aviso', 5000); return null; }
   const perfil = perfilDoEncaixe();
   const p0 = papeis(an.encontros[quais[0]], s.trocados);

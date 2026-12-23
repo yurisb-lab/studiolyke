@@ -5,7 +5,8 @@
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
 import { corDoFilamento, rotuloFilamento } from '../../base/projeto.js';
 import * as corte from '../nucleo/corte.js';
-import { htmlDetalhes, sugeridos, marcar } from '../ui/painel-detalhes.js';
+import { htmlDetalhes } from '../ui/painel-detalhes.js';
+import { sugeridos, marcar } from '../nucleo/detalhes-marcas.js';
 import { DETALHE } from '../padroes.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
 import { analisarNoWorker, renderizarPainelCorte, sairDoCorte } from './corte.js';

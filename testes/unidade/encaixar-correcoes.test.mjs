@@ -9,7 +9,8 @@ import { EncaixeNoFormato } from '../../js/oficina/nucleo/encaixe-formato.js';
 import { acharEncontros } from '../../js/oficina/nucleo/encontros.js';
 import { consertarMalha } from '../../js/oficina/ops/consertar.js';
 import { semLascas } from '../../js/oficina/ops/encaixar-pecas.js';
-import { escolhaDe, htmlEncontros } from '../../js/oficina/ui/painel-encontros.js';
+import { htmlEncontros } from '../../js/oficina/ui/painel-encontros.js';
+import { escolhaDe } from '../../js/oficina/nucleo/encontros-escolha.js';
 import { caixa, modelo } from '../modelos-encontros.mjs';
 
 const wasm = await Manifold();

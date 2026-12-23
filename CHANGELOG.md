@@ -1,5 +1,13 @@
 # Mudanças
 
+## v0.1.72 — Preparar boneco: a lista (23/12/2026)
+
+- **Cortar › Preparar boneco** olha o boneco e mostra, na ordem certa, o que falta para imprimir: malha, cores, ficar de pé, faixas maciças, dividir com pinos (ou encaixar, se já vem em peças), destacar olhos e detalhes, e as placas.
+- Cada passo diz o que achou e já vem ligado ou desligado. Os cortes, as trocas de cor e as bordas dos detalhes aparecem desenhados na peça, e **Ver** mostra um passo só.
+- **Ajustar** abre a ferramenta do passo; o botão **Voltar ao Preparar boneco** traz a lista de volta como estava.
+- O que mexe muito na peça vem desligado: cortar mais de 2 mm embaixo ou girar mais de 10° para ficar de pé.
+- Nesta versão a lista só mostra. O botão que faz tudo vem na próxima.
+
 ## v0.1.71 — Pose e partes no ar (23/12/2026)
 
 - **Gire a cabeça, os braços e as pernas do boneco** na junta, sem cortar: em Mesa › **Pose**. Para a frente ou para trás, levantar ou abaixar, e torcer, até 60°.

@@ -541,8 +541,8 @@ async function tarefaEspessura(id, { malha }) {
  * Sugestões de corte (2.3a) e "separar isto" (2.3b): a malha vem emprestada e volta
  * junto com o resultado. Para o "separar", vem também a máscara da região marcada.
  */
-async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, deitadas, esconder, tamanho, fatia, placa }) {
-  const texto = tipo === 'fatia' ? 'Montando a fatia de teste…' : tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : tipo === 'automatico' ? 'Analisando cores e tamanho…' : tipo === 'faixas' ? 'Procurando as faixas de cor…' : tipo === 'detalhes' ? 'Procurando os detalhes pintados…' : tipo === 'economia' ? 'Procurando como gastar menos…' : tipo === 'purga' ? 'Contando as trocas de cor…' : tipo === 'encontros' ? 'Procurando onde as peças se encontram…' : tipo === 'boneco' ? 'Procurando as partes do boneco…' : 'Procurando os pontos estreitos…';
+async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, deitadas, esconder, tamanho, fatia, placa, passo, texto: pedido }) {
+  const texto = pedido ? pedido : tipo === 'fatia' ? 'Montando a fatia de teste…' : tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : tipo === 'automatico' ? 'Analisando cores e tamanho…' : tipo === 'faixas' ? 'Procurando as faixas de cor…' : tipo === 'detalhes' ? 'Procurando os detalhes pintados…' : tipo === 'economia' ? 'Procurando como gastar menos…' : tipo === 'purga' ? 'Contando as trocas de cor…' : tipo === 'encontros' ? 'Procurando onde as peças se encontram…' : tipo === 'boneco' ? 'Procurando as partes do boneco…' : 'Procurando os pontos estreitos…';
   avisar(id, texto, 0);
   const { sugerirCortes, planoParaSeparar } = await import('../nucleo/sugestoes.js');
   let resultado = null, erro = null;
@@ -575,6 +575,12 @@ async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, dei
       // destacar detalhe (2.12): olho, pupila, sobrancelha, brasão
       const { acharDetalhes } = await import('../nucleo/detalhes.js');
       resultado = acharDetalhes(malha, { aoProgresso });
+    } else if (tipo === 'preparo') {
+      // preparar boneco (2.13): o que um passo faria. O resultado leva só o que a lista usa
+      const { planejarPasso } = await import('../nucleo/preparo.js');
+      const { diagnosticar } = await moduloDiagnostico();
+      if (passo === 'malha') await carregarBibliotecasDasOperacoes();
+      resultado = await planejarPasso(malha, passo, { aoProgresso, respirar: () => respirar(id), diagnostico: (m) => diagnosticar(m, { earcut: biblioteca('earcut'), aoProgresso }) });
     } else if (tipo === 'encontros') {
       // encaixar peças (2.10a): os encontros entre as peças separadas
       const { acharEncontros } = await import('../nucleo/encontros.js');

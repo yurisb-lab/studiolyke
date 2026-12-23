@@ -8,7 +8,8 @@ import JSZip from 'jszip';
 import { ler3mf } from '../../js/base/io/3mf.js';
 import { transformarVertices } from '../../js/base/pecas.js';
 import { acharEncontros, conselho, posicoesDeMontagem } from '../../js/oficina/nucleo/encontros.js';
-import { papeis, textoDoEncontro, htmlEncontros } from '../../js/oficina/ui/painel-encontros.js';
+import { textoDoEncontro, htmlEncontros } from '../../js/oficina/ui/painel-encontros.js';
+import { papeis } from '../../js/oficina/nucleo/encontros-escolha.js';
 import { caixa, cano, bola, modelo } from '../modelos-encontros.mjs';
 
 const MODELOS = join(dirname(fileURLToPath(import.meta.url)), '..', 'modelos');
