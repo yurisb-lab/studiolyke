@@ -78,6 +78,8 @@ export const ABAS = [
     ], [
       f('pintar', 'Pintar seleção', 'pintar', 'Pinta de uma vez a parte marcada.', { tecla: 'G', agora: 'Marque a parte e pinte com o filamento', secao: 'selecao', busca: 'colorir marcação filamento' }),
       f('incrustar', 'Separar por cor', 'camada', 'A cor vira uma camada encaixada no corpo, pronta para o AMS.', { tecla: 'Ctrl Shift X', agora: 'Marque a cor, ou separe todas de uma vez', secao: 'selecao', busca: 'incrustar incrustação camada AMS profundidade' }),
+    ], [
+      f('purga', 'Purga', 'purga', 'Conta as trocas de cor e mostra quanto filamento vai para o lixo, e onde.', { agora: 'Veja quanto se gasta nas trocas de cor', secao: 'purga', busca: 'lixo desperdício gasto troca torre gramas economia otimizar poop' }),
     ]],
   },
   {

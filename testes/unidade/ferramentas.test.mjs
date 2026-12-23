@@ -48,7 +48,7 @@ test('toda marca data-f dos painéis é de uma ferramenta que existe, e toda fer
       usadas.add(id);
     }
   }
-  for (const x of FERRAMENTAS.filter((y) => !y.acao && !['tinta', 'medir'].includes(y.secao))) assert.ok(usadas.has(x.id), `${x.id}: nenhum bloco do painel é dela`);
+  for (const x of FERRAMENTAS.filter((y) => !y.acao && !['tinta', 'medir', 'purga'].includes(y.secao))) assert.ok(usadas.has(x.id), `${x.id}: nenhum bloco do painel é dela`);
 });
 
 test('cada seção do painel pertence às ferramentas dela', () => {

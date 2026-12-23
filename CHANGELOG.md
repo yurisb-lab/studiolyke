@@ -1,5 +1,12 @@
 # Mudanças
 
+## v0.1.68 — Medidor de purga (23/12/2026)
+
+- **Quanto vai para o lixo nas trocas de cor**, antes de fatiar: em Cor › **Purga**, o app mostra os gramas, o número de trocas, o tempo só trocando e a torre, placa por placa.
+- **Onde gasta:** um gráfico da purga por altura, e um botão que mostra na peça a faixa que mais gasta.
+- **O que cada cor custa:** quanto a placa deixaria de gastar sem aquela cor.
+- Usa a tabela de purga e a altura de camada do seu 3MF; sem elas, as da sua A1. É estimativa: o número certo aparece no Bambu Studio depois de fatiar.
+
 ## v0.1.67 — Destacar detalhe (23/12/2026)
 
 - **Olho, pupila, sobrancelha ou brasão pintado vira uma peça solta** de uma cor só, em Cortar › Destacar detalhe. A peça de baixo ganha o rebaixo dela, com a folga do seu filamento e um espaço para a cola.

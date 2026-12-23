@@ -4886,6 +4886,55 @@ async function principal() {
 
     // ---------------- faixas maciças (bloco 2.11) ----------------
     console.log('\n[faixas maciças]');
+    if (rodar('purga')) {
+      const livreP = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
+      const { esferaFechada, pintada, corDaCara } = await import('../modelos-recorte.mjs');
+      const rostoP = await gravarModeloDeTeste(pintada(esferaFechada(20, 128, 96), corDaCara, 3), 'rosto_purga.3mf');
+      const lerP = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, x = f.estado.purga;
+        return {
+          an: x.analise && { trocas: x.analise.trocas, gramas: x.analise.gramas, doArquivo: x.analise.doArquivo, camada: x.analise.camada },
+          faixa: x.faixa, planos: f.visualizador.planosNaTela(), numero: (document.querySelector('#purga-numero') || {}).textContent || '',
+          barras: document.querySelectorAll('#purga-alturas li').length, caras: document.querySelectorAll('#purga-alturas .cara').length,
+          cores: [...document.querySelectorAll('#purga-cores li')].map((l) => l.textContent.trim()), passos: f.estado.historico.posicao,
+        };
+      });
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const tocar = (sel) => (nomeA === 'S23' ? pagina.tap(sel) : pagina.click(sel));
+        await abrirModelo(pagina, rostoP);
+        await tocar('#aba-cor');
+        await tocar('#fita [data-ferramenta="purga"]');
+        await pagina.waitForTimeout(300);
+        await tocar('[data-purga-medir]');
+        await livreP(pagina);
+        await pagina.waitForTimeout(500);
+        let r = await lerP(pagina);
+        confere(r.an && r.an.trocas > 40 && r.an.gramas > 10 && /g de purga/.test(r.numero), `${nomeA}: mediu a purga do rosto (${r.numero.trim()}, ${r.an && r.an.trocas} trocas)`, JSON.stringify(r));
+        confere(r.barras >= 8 && r.caras >= 1 && r.cores.length >= 2, `${nomeA}: gráfico por altura (${r.barras} barras) e custo de cada cor (${r.cores.join(' · ')})`);
+        const alvos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-purga button, #conteudo-purga select')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height)));
+        if (nomeA === 'S23') confere(alvos.every((h) => h >= 44), `S23: botões com 44 px ou mais (${alvos.join(', ')})`);
+        await pagina.evaluate(() => document.querySelectorAll('.aviso button, .toast button').forEach((b) => b.click()));
+        await pagina.screenshot({ path: join(RESULTADOS, `purga-${nomeA.toLowerCase()}.png`) });
+        await tocar('[data-purga-faixa]');
+        await pagina.waitForTimeout(600);
+        r = await lerP(pagina);
+        confere(r.faixa && r.planos === 2, `${nomeA}: a faixa mais cara aparece na peça entre dois planos`);
+        await pagina.screenshot({ path: join(RESULTADOS, `purga-faixa-${nomeA.toLowerCase()}.png`) });
+        await tocar('#fita [data-ferramenta="incrustar"]');
+        r = await lerP(pagina);
+        confere(!r.faixa && r.planos === 0 && r.passos === 0, `${nomeA}: sair da ferramenta esconde a faixa, e o modelo não mudou`);
+        if (nomeA === 'PC') {
+          await pagina.evaluate(() => { window.__fatiador.pecas.ligar(true); window.__fatiador.pecas.todas(); window.__fatiador.pecas.escalar([0.8, 0.8, 0.8]); });
+          await livreP(pagina);
+          r = await lerP(pagina);
+          confere(!r.an && r.passos === 1, 'PC: mudou o modelo, a medida antiga sai do painel');
+        }
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     if (rodar('destacar detalhe')) {
       const livreD = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
       const { esferaFechada, pintada, corDaCara } = await import('../modelos-recorte.mjs');
