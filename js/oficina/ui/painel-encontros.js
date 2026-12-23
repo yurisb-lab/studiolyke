@@ -95,23 +95,24 @@ export function htmlEncontros({ encontros: s, perfil = null, grande = false }) {
   const quantos = s.resultado ? 0 : an.encontros.filter((e) => escolhaDe(s, e).modo !== 'nenhum').length;
   const rodape = s.resultado
     ? `<p class="nota" id="encontros-feito">Encaixado. As peças continuam no lugar${[...s.resultado.values()].some((r) => r.pinos) ? ' e os pinos ficam deitados ao lado' : ''}: use "Arrumar todas", nas placas, para separar e exporte. Ctrl+Z desfaz.</p>`
-    : `${perfil ? `<p class="dica" id="encontros-folga">Folga: <strong>${fmt(perfil.folga, 3)} mm</strong> por lado (${esc(perfil.nome)}). Para mudar, feche e toque em Folga, no Corte.</p>` : ''}
+    : `${perfil ? `<p class="dica" id="encontros-folga">Folga: <strong>${fmt(perfil.folga, 3)} mm</strong> por lado (${esc(perfil.nome)}). Para mudar, use Encaixar › Folgas.</p>` : ''}
     <label class="interruptor" title="Abre 0,4 mm a boca do encaixe: entra mais fácil, mas aparece como um risco em volta da emenda"><input type="checkbox" data-encontros-chanfro${s.chanfro === false ? '' : ' checked'}><span class="chave" aria-hidden="true"></span><span>Chanfro na entrada (deixa um risco fino na emenda)</span></label>
-    ${grande ? '<p class="aviso-corte" id="encontros-grande">Modelo com mais de 1 milhão de triângulos: neste aparelho pode faltar memória. Use "Simplificar" antes.</p>' : ''}
-    <button type="button" class="botao principal" data-encontros-encaixar${quantos ? '' : ' disabled'}>Encaixar${quantos ? ` (${quantos})` : ''}</button>`;
+    ${grande ? '<p class="aviso-corte" id="encontros-grande">Modelo com mais de 1 milhão de triângulos: neste aparelho pode faltar memória. Use "Simplificar" antes.</p>' : ''}`;
   const ps = an.partesSoltas || [];
   const espalhadas = !n && nomes.length > 1;
   return `
-    <h3>Encaixar peças</h3>
     <p class="dica">Onde as peças do modelo se encontram. Toque num encontro para ver as duas peças: a <strong style="color:${COR_ENTRA}">laranja</strong> entra na <strong style="color:${COR_RECEBE}">azul</strong>.</p>
     ${an.montagem ? '<p class="nota" id="encontros-montagem">As peças estão espalhadas nas placas: medi na posição montada, guardada no arquivo. As placas não mudam.</p>' : ''}
     <h4>Encontros${n ? ` (${n})` : ''}</h4>
-    ${n ? `<div class="auto-lista" id="lista-encontros">${itens}</div>` : `<p class="dica" id="encontros-nenhum">${espalhadas ? 'Nenhuma peça toca em outra. Se elas estão espalhadas nas placas, abra o arquivo original, com o boneco montado.' : 'O modelo é uma peça só: separe antes com "✂ Plano" ou com "Recortar pela cor".'}</p>`}
+    ${n ? `<div class="auto-lista" id="lista-encontros">${itens}</div>` : `<p class="dica" id="encontros-nenhum">${espalhadas ? 'Nenhuma peça toca em outra. Se elas estão espalhadas nas placas, abra o arquivo original, com o boneco montado.' : 'O modelo é uma peça só: separe antes com "Plano" ou com "Recortar pela cor".'}</p>`}
     ${n && an.soltas.length ? `<p class="aviso-corte" id="encontros-soltas">Não encosta${an.soltas.length > 1 ? 'm' : ''} em nenhuma outra: ${lista(an.soltas)}. Impressa junto, cairia solta.</p>` : ''}
     ${ps.length ? `<p class="aviso-corte" id="encontros-partes-soltas">${ps.length === 1 ? '1 parte solta' : `${ps.length} partes soltas`} dentro de ${[...new Set(ps.map((x) => x.nome))].map((x) => `<strong>${esc(x)}</strong>`).join(', ')} (${ps.slice(0, 3).map((x) => `${fmt(x.lado, 0)} mm`).join(', ')}${ps.length > 3 ? '…' : ''}): não encosta${ps.length === 1 ? '' : 'm'} no resto. Impressa${ps.length === 1 ? ', cairia' : 's, cairiam'}.</p>
     <button type="button" class="botao" data-encontros-partes>Ver onde</button>` : ''}
     ${nomes.length > 1 && abertas.length ? `<p class="aviso-corte" id="encontros-abertas">Com abertura na malha: ${lista(abertas)}. O encaixe precisa da peça fechada; fechadas, podem aparecer mais encontros.</p>
     <button type="button" class="botao" data-encontros-fechar-pecas>Fechar cada peça</button>` : ''}
     ${n ? rodape : ''}
-    <button type="button" class="botao discreto" data-encontros-sair>Fechar</button>`;
+    <div class="pe-painel">
+    ${s.resultado ? '' : `<button type="button" class="botao principal" data-encontros-encaixar${quantos ? '' : ' disabled'}>Encaixar${quantos ? ` (${quantos})` : ''}</button>`}
+    <button type="button" class="botao discreto" data-encontros-sair>Fechar</button>
+    </div>`;
 }

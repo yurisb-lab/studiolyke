@@ -16,6 +16,7 @@ import { renderizarPainelConsertar } from './conserto-forte.js';
 import { ocultosNaMalha } from './organizar.js';
 import { separarIsto } from './corte.js';
 import { ligarTinta } from './tinta.js';
+import { sincronizar } from './abas.js';
 
 // --- seleção ------------------------------------------------------------------
 
@@ -250,6 +251,7 @@ export function usarSelecaoSalva(i, modo = 'nova') {
 }
 
 export function renderizarPainelSelecao() {
+  sincronizar();
   const dados = {
     opcoes: estado.sel.opcoes,
     resumo: estado.sel.resumo,
@@ -269,12 +271,6 @@ export function renderizarPainelSelecao() {
   renderizarBarraSelecao($('barra-selecao'), dados);
   if (estado.corte.ativo || estado.pecas.ativo || estado.medida.ativo || estado.tinta.ativo || vendoBoneco()) $('barra-selecao').hidden = true;
 }
-
-const TEXTO_FERRAMENTA = {
-  varinha: 'Varinha: toque na peça.',
-  laco: 'Laço: desenhe um contorno na peça.',
-  pincel: 'Pincel: pinte na peça (com a S Pen, a pressão afina o traço). [ e ] mudam o tamanho.',
-};
 
 export function ligarSelecao() {
   const clique = (e) => {
@@ -309,7 +305,6 @@ export function ligarSelecao() {
     else if (d.selFerramenta) {
       mudarOpcaoSelecao({ ferramenta: d.selFerramenta });
       if (d.selFerramenta !== 'varinha' && modoGaveta()) paineis.fechar();
-      avisar(TEXTO_FERRAMENTA[d.selFerramenta] || TEXTO_FERRAMENTA.varinha, 'info', 2500);
     } else if (d.selModo) mudarOpcaoSelecao({ modo: d.selModo });
     else if (d.selCombinar) {
       mudarOpcaoSelecao({ combinar: d.selCombinar });

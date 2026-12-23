@@ -1,0 +1,162 @@
+// As abas e as ferramentas da Oficina (bloco 1.15), numa tabela só. Dela saem as abas de
+// cima, a fita de ícones, o que aparece no painel "Ajustes", as dicas, e a busca.
+// Só dados: quem liga e desliga cada coisa é js/oficina/secoes/abas.js.
+//
+// Cada ferramenta:
+//   id, nome, icone    como aparece na fita
+//   dica, tecla        o que faz e o atalho do teclado
+//   agora              a frase sobre a peça: o que fazer com a ferramenta ligada
+//   secao              qual seção do painel Ajustes tem as opções dela
+//   modo               o que fica ligado na peça ('' = nada: o toque continua sendo a varinha)
+//   precisa            o que falta para usar: 'modelo', 'selecao', 'peca', 'duas', 'cor' ou ''
+//   acao               true = faz na hora, sem abrir opções
+//   busca              outras palavras para achar na busca
+
+const f = (id, nome, icone, dica, extra = {}) => ({ id, nome, icone, dica, tecla: '', agora: '', secao: '', modo: '', precisa: 'modelo', acao: false, busca: '', ...extra });
+const M = 'Clique numa peça e ';
+
+export const ABAS = [
+  {
+    id: 'mesa', nome: 'Mesa', icone: 'mesa', dica: 'Mover, girar, dar tamanho e arrumar as peças na placa.',
+    grupos: [[
+      f('mover', 'Mover', 'mover', 'Arrasta a peça na mesa ou move por medida.', { tecla: 'M', agora: `${M}arraste para mover`, secao: 'pecas', modo: 'pecas', busca: 'posição centralizar baixar mesa esconder mostrar renomear nome' }),
+      f('girar', 'Girar', 'girar', 'Gira a peça pelas argolas na tela ou pelo ângulo.', { tecla: 'R', agora: `${M}puxe uma argola para girar`, secao: 'pecas', modo: 'argolas', busca: 'rodar virar graus rotação' }),
+      f('tamanho', 'Tamanho', 'tamanho', 'Muda o tamanho por porcentagem ou digitando a medida.', { agora: `${M}digite a medida que quer`, secao: 'pecas', modo: 'pecas', busca: 'escala aumentar diminuir medida mm altura largura gramas peso' }),
+      f('espelhar', 'Espelhar', 'espelhar', 'Vira a peça como num espelho.', { agora: `${M}escolha a direção do espelho`, secao: 'pecas', modo: 'pecas', busca: 'espelho inverter lado' }),
+    ], [
+      f('deitar', 'Deitar face', 'deitar', 'Toque numa face e ela vai para a mesa.', { tecla: 'F', agora: 'Toque na face que vai encostar na mesa', secao: 'pecas', modo: 'deitar', busca: 'apoiar base virar baixo' }),
+      f('pe', 'Pôr de pé', 'pe', 'Nivela pelas solas e corta o mínimo para o boneco ficar firme.', { agora: 'Confira a firmeza e aplique', secao: 'corte', modo: 'pe', busca: 'ficar em pé firme tombar sola equilíbrio' }),
+      f('caber', 'Caber na mesa', 'caber', 'Diminui a peça até caber nos 256 mm da A1.', { agora: `${M}ajuste o tamanho dela`, secao: 'pecas', modo: 'pecas', busca: 'grande diminuir A1' }),
+    ], [
+      f('arrumar', 'Arrumar', 'placa', 'Espalha as peças na placa sem encostar uma na outra.', { agora: 'Escolha o que arrumar: esta placa ou todas', secao: 'pecas', modo: 'pecas', busca: 'organizar placas espalhar' }),
+      f('juntar', 'Juntar', 'juntar', 'Junta as peças escolhidas num objeto só.', { agora: 'Escolha duas ou mais peças para juntar', secao: 'pecas', modo: 'pecas', busca: 'unir montar objeto' }),
+      f('separar', 'Separar', 'separar', 'Separa as partes de um objeto em peças soltas.', { agora: `${M}separe as partes dela`, secao: 'pecas', modo: 'pecas', busca: 'dividir partes cascas' }),
+      f('duplicar', 'Duplicar', 'copiar', 'Faz cópias da peça escolhida.', { tecla: 'Ctrl C, Ctrl V', agora: `${M}diga quantas cópias quer`, secao: 'pecas', modo: 'pecas', busca: 'copiar colar cópia' }),
+      f('excluir', 'Excluir', 'lixo', 'Tira da mesa a peça escolhida. O Desfazer traz de volta.', { tecla: 'Delete', precisa: 'peca', acao: true, busca: 'apagar remover tirar' }),
+    ], [
+      f('medir', 'Medir', 'regua', 'Mostra a distância entre dois pontos da peça.', { agora: 'Toque em dois pontos da peça', secao: 'medir', modo: 'medir', busca: 'régua distância paquímetro' }),
+    ]],
+  },
+  {
+    id: 'consertar', nome: 'Consertar', icone: 'consertar', dica: 'Achar e corrigir defeitos da malha antes de cortar.',
+    grupos: [[
+      f('conferir', 'Conferir', 'conferir', 'Procura furos, pedaços soltos e faces viradas.', { agora: 'Confira a malha antes de cortar ou exportar', secao: 'consertar', busca: 'erro defeito furo buraco malha reparar consertar tudo' }),
+      f('mapa', 'Espessura', 'espessura', 'Pinta a peça mostrando onde a parede é fina demais.', { agora: 'Vermelho é fino demais para o bico 0,4', secao: 'consertar', busca: 'parede fina mapa bico' }),
+    ], [
+      f('forte', 'Conserto forte', 'blocos', 'Junta partes que se atravessam num corpo só, sem perder detalhe.', { agora: 'Escolha o jeito e veja a prévia', secao: 'consertar', busca: 'fundir voxels unir corpo só refazer' }),
+      f('alisar', 'Alisar', 'alisar', 'Tira o ruído da superfície sem encolher a peça. As quinas ficam.', { agora: 'Escolha a força e veja a prévia', secao: 'consertar', busca: 'suavizar liso ruído ondinhas' }),
+      f('simplificar', 'Simplificar', 'simplificar', 'Tira triângulos sem mudar a forma. A peça fica leve.', { agora: 'Escolha com quantos triângulos ficar', secao: 'consertar', busca: 'leve triângulos pesado diminuir malha' }),
+      f('tampar', 'Tampar', 'tampar', 'Fecha as bacias escondidas dos modelos em peças (Tripo).', { agora: 'Veja a prévia antes de aplicar', secao: 'consertar', busca: 'aberturas pescoço mangas cintura fechar' }),
+    ], [
+      f('cores', 'Cores do AMS', 'filamento', 'Transforma as cores do modelo em filamentos do AMS.', { agora: 'Escolha quantas cores usar e veja a prévia', secao: 'consertar', precisa: 'cor', busca: 'textura filamentos converter cor' }),
+    ]],
+  },
+  {
+    id: 'selecionar', nome: 'Selecionar', icone: 'varinha', dica: 'Marcar uma parte da peça para pintar, recortar ou separar.',
+    grupos: [[
+      f('varinha', 'Varinha', 'varinha', 'Um toque marca a região da mesma cor ou até a quina.', { tecla: 'W', agora: 'Toque na peça para marcar uma região', secao: 'selecao', modo: 'varinha', busca: 'mágica cor ângulo casca tolerância' }),
+      f('laco', 'Laço', 'laco', 'Desenhe em volta da parte que quer marcar.', { tecla: 'L', agora: 'Desenhe em volta da parte que quer marcar', secao: 'selecao', modo: 'laco', busca: 'contorno desenhar' }),
+      f('marcador', 'Pincel', 'pincel', 'Passe por cima para marcar aos poucos. As teclas [ e ] mudam o tamanho.', { tecla: 'B', agora: 'Passe o pincel na parte que quer marcar', secao: 'selecao', modo: 'marcador', busca: 'marcar pintar seleção' }),
+    ], [
+      f('tudo', 'Tudo', 'tudo', 'Marca a peça inteira.', { tecla: 'Ctrl A', acao: true, busca: 'selecionar tudo' }),
+      f('inverter', 'Inverter', 'inverter', 'Marca o que não estava marcado.', { tecla: 'Ctrl I', acao: true, busca: 'trocar seleção' }),
+      f('limpar', 'Limpar', 'limpar', 'Tira a marcação.', { tecla: 'Ctrl D', precisa: 'selecao', acao: true, busca: 'desmarcar apagar seleção' }),
+    ], [
+      f('isto', 'Separar isto', 'isolar', 'Acha o melhor corte reto para soltar a parte marcada (um braço, um tênis).', { agora: 'Marque a parte e clique em Separar isto', secao: 'selecao', busca: 'braço perna soltar corte reto' }),
+      f('recortar', 'Recortar', 'recortar', 'A parte marcada sai maciça, cortada na linha onde a cor muda.', { tecla: 'Ctrl X', agora: 'Marque a parte e recorte', secao: 'selecao', busca: 'tirar cor maciça pino linha' }),
+      f('salvas', 'Salvas', 'salvas', 'Guarda a marcação com um nome para usar de novo.', { agora: 'Marque uma parte e dê um nome para ela', secao: 'selecao', busca: 'guardar seleção salvar nome' }),
+    ]],
+  },
+  {
+    id: 'cor', nome: 'Cor', icone: 'pincel', dica: 'Pintar a peça e separar as cores para o AMS.',
+    grupos: [[
+      f('pincel', 'Pincel', 'pincel', 'Pinta com o filamento escolhido, com mouse, dedo ou S Pen.', { tecla: 'T', agora: 'Passe o pincel na peça. O botão direito mexe na vista', secao: 'tinta', modo: 'pincel', busca: 'pintar tinta espelho quina caneta' }),
+      f('balde', 'Balde', 'balde', 'Um toque enche a região com a cor.', { tecla: 'K', agora: 'Toque na região para encher de cor', secao: 'tinta', modo: 'balde', busca: 'encher preencher pintar' }),
+      f('borracha', 'Borracha', 'borracha', 'Volta para a cor original da peça.', { tecla: 'E', agora: 'Passe por cima para apagar a tinta', secao: 'tinta', modo: 'borracha', busca: 'apagar tinta' }),
+      f('gotas', 'Conta-gotas', 'gotas', 'Pega a cor tocada para você continuar pintando com ela.', { tecla: 'I', agora: 'Toque numa cor da peça', secao: 'tinta', modo: 'gotas', busca: 'pegar cor' }),
+      f('trocar', 'Trocar cor', 'trocar', 'Troca uma cor por outra na peça toda.', { agora: 'Escolha a cor nova e toque na que vai sair', secao: 'tinta', modo: 'trocar', busca: 'substituir filamento mudar cor' }),
+    ], [
+      f('pintar', 'Pintar seleção', 'pintar', 'Pinta de uma vez a parte marcada.', { tecla: 'G', agora: 'Marque a parte e pinte com o filamento', secao: 'selecao', busca: 'colorir marcação filamento' }),
+      f('incrustar', 'Separar por cor', 'camada', 'A cor vira uma camada encaixada no corpo, pronta para o AMS.', { tecla: 'Ctrl Shift X', agora: 'Marque a cor, ou separe todas de uma vez', secao: 'selecao', busca: 'incrustar incrustação camada AMS profundidade' }),
+    ]],
+  },
+  {
+    id: 'cortar', nome: 'Cortar', icone: 'tesoura', dica: 'Dividir a peça em partes que cabem na A1 e se encaixam.',
+    grupos: [[
+      f('plano', 'Plano', 'plano', 'Corte reto. Toque na peça e arraste o plano até o lugar.', { tecla: 'C', agora: 'Toque na peça e arraste o plano até onde quer cortar', secao: 'corte', modo: 'plano', busca: 'cortar conector biscoito pino ímã emenda degrau andorinha tala reto' }),
+      f('sugerir', 'Sugerir', 'sugerir', 'Procura os pontos estreitos (pescoço, cintura) e sugere onde cortar.', { agora: 'Marque os cortes que quer usar', secao: 'corte', busca: 'pescoço cintura tornozelo estreito' }),
+      f('comando', 'Por comando', 'comando', 'Escreva o corte: Z = 40, 3 partes, metade.', { agora: 'Escreva o corte e veja o plano na peça', secao: 'corte', busca: 'digitar metade partes iguais frente e trás' }),
+    ], [
+      f('a1', 'Caber na A1', 'caber', 'Divide a peça grande em partes que cabem na mesa.', { agora: 'Veja as partes e corte', secao: 'corte', busca: 'grande dividir mesa 256' }),
+      f('auto', 'Automático', 'auto', 'Separa as cores e divide tudo seguindo uma receita pronta.', { agora: 'Escolha a receita, confira a lista e aplique', secao: 'corte', busca: 'receita tudo de uma vez' }),
+      f('faixas', 'Por faixas', 'faixas', 'Corta nas bordas retas entre as cores, uma peça por listra.', { agora: 'Marque as faixas que quer cortar', secao: 'corte', busca: 'listras endireitar pintura cor' }),
+      f('boneco', 'Boneco', 'boneco', 'Acha cabeça, tronco, braços e pernas e mostra onde cortar.', { agora: 'Confira as partes achadas e divida', secao: 'corte', busca: 'cabeça tronco braço perna personagem' }),
+    ]],
+  },
+  {
+    id: 'encaixar', nome: 'Encaixar', icone: 'encaixe', dica: 'Fazer as partes se encaixarem e testar a folga.',
+    grupos: [[
+      f('conectores', 'Conectores', 'conector', 'Mostra os conectores do último corte para mudar o tipo, o tamanho e o lugar.', { agora: 'Arraste os conectores no desenho da face', secao: 'corte', busca: 'biscoito pino ímã mover girar tirar pôr' }),
+      f('encontros', 'Encaixar peças', 'encaixe', 'Para modelo que já vem em peças: mostra quem entra em quem.', { agora: 'Confira cada encontro e encaixe', secao: 'corte', busca: 'montar peças prontas encontro' }),
+    ], [
+      f('montada', 'Ver montada', 'montagem', 'Mostra as partes juntas, como ficam depois de coladas.', { agora: 'Junte as faces com o mesmo número', secao: 'corte', busca: 'montagem emendas números colar' }),
+      f('fatia', 'Fatia de teste', 'fatia', 'Imprime só um pedacinho da emenda para ver se encaixa.', { agora: 'Escolha a emenda que quer testar', secao: 'corte', busca: 'testar emenda' }),
+    ], [
+      f('folga', 'Folgas', 'folga', 'A folga de cada marca de filamento, usada em todo encaixe.', { agora: 'Uma folga para cada marca de filamento', secao: 'corte', precisa: '', busca: 'perfil Multifila Voolt3D espaço aperto' }),
+      f('teste', 'Placa de teste', 'teste', 'Peça com vários encaixes para achar a melhor folga.', { agora: 'Imprima e diga qual encaixou melhor', secao: 'corte', precisa: '', busca: 'folga calibrar perfil' }),
+    ]],
+  },
+];
+
+/** As abas da direita. "ajustes" mostra só as opções da ferramenta em uso. */
+export const LADO = [
+  { id: 'ajustes', nome: 'Ajustes', icone: 'ajustes', dica: 'As opções da ferramenta que você está usando, e só elas.' },
+  { id: 'pecas', nome: 'Peças', icone: 'pecas', dica: 'Lista de peças e placas. Esconder, dar nome e trocar de placa.' },
+  { id: 'filamentos', nome: 'Filamentos', icone: 'filamento', dica: 'As cores do AMS e quanto cada uma pinta.' },
+  { id: 'historico', nome: 'Histórico', icone: 'hist', dica: 'Todos os passos. Clique num deles para voltar.' },
+  { id: 'modelo', nome: 'Modelo', icone: 'info', dica: 'Medidas, triângulos, memória e modo leve.' },
+  { id: 'ajuda', nome: 'Ajuda', icone: 'ajuda', dica: 'Os atalhos do teclado e os gestos, num lugar só.' },
+];
+
+/** Todas as ferramentas, cada uma com a aba dela. */
+export const FERRAMENTAS = ABAS.flatMap((a) => a.grupos.flat().map((x) => ({ ...x, aba: a.id, nomeAba: a.nome })));
+
+const PELO_ID = new Map(FERRAMENTAS.map((x) => [x.id, x]));
+export const ferramenta = (id) => PELO_ID.get(id) || null;
+
+/** As ferramentas que usam uma seção do painel Ajustes (para o CSS mostrar só ela). */
+export const daSecao = (secao) => FERRAMENTAS.filter((x) => x.secao === secao).map((x) => x.id);
+
+/**
+ * O que está ligado na peça agora, como id de ferramenta (o "s" é o estado da Oficina).
+ * A ordem é a de quem manda no toque: prévia do conserto, corte, régua, tinta, peças,
+ * as análises (que dividem o painel do corte) e, sem nada disso, a seleção.
+ */
+export function ferramentaLigada(s) {
+  if (s.conserto.previa) {
+    const tipo = s.conserto.previa.receita && s.conserto.previa.receita.tipo;
+    return { fundir: 'forte', alisar: 'alisar', simplificar: 'simplificar', 'cores-filamentos': 'cores', 'tampar-aberturas': 'tampar' }[tipo] || 'conferir';
+  }
+  const c = s.corte;
+  if (c.ativo) return c.modo === 'pe' ? 'pe' : c.divisao ? 'a1' : c.sugestoes ? 'sugerir' : 'plano';
+  if (s.medida.ativo) return 'medir';
+  if (s.tinta.ativo) return s.tinta.ferramenta;
+  if (s.pecas.ativo) return s.pecas.deitar ? 'deitar' : s.pecas.argolas ? 'girar' : 'mover';
+  if (s.encontros.ativo) return 'encontros';
+  if (s.boneco.ativo) return 'boneco';
+  if (s.faixas.ativo) return 'faixas';
+  if (s.auto.ativo) return 'auto';
+  return { laco: 'laco', pincel: 'marcador' }[s.sel.opcoes.ferramenta] || 'varinha';
+}
+
+export const SO_SELECAO = new Set(['varinha', 'laco', 'marcador']);
+const CORTE = new Set(['plano', 'sugerir', 'comando', 'a1']); // o mesmo plano, com opções diferentes
+
+/** A ferramenta mostrada combina com o que está ligado? (ex.: Tamanho com o modo Peças) */
+export function combinam(ligada, mostrada) {
+  if (ligada === mostrada) return true;
+  const a = ferramenta(ligada), b = ferramenta(mostrada);
+  if (!a || !b) return false;
+  if (a.modo === 'pecas' && b.modo === 'pecas') return true;
+  return ligada !== 'a1' && CORTE.has(ligada) && CORTE.has(mostrada) && mostrada !== 'a1';
+}

@@ -17,6 +17,7 @@ import { aplicarOperacaoDaPrevia, renderizarPainelConsertar } from './conserto-f
 import { ligarMedida } from './organizar.js';
 import { sairDoCorte } from './corte.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
+import { mostrarFerramenta, levarAte } from './abas.js';
 
 // --- consertar malha (etapa 1.11a) -------------------------------------------------
 
@@ -189,26 +190,15 @@ export function verItemDoConserto(item) {
   }
 }
 
-/** Mostra a seção Consertar (abre a gaveta no tablet/celular). */
+/** Mostra o Consertar › Conferir (abre o painel no tablet/celular). */
 export function abrirSecaoConsertar() {
-  const sec = $('sec-consertar');
-  if (modoGaveta() && !$('painel-ferramentas').classList.contains('aberto')) paineis.abrir('painel-ferramentas');
-  if (sec) sec.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  mostrarFerramenta('conferir');
 }
 
-/**
- * Leva a um bloco da seção Consertar (atalho do painel de propriedades): fecha a gaveta
- * da direita no tablet/celular, abre a das ferramentas e rola até o bloco, que pisca.
- */
+/** Leva às opções de uma ferramenta do Consertar (atalho da aba Modelo ou Filamentos); o bloco pisca. */
 export function irParaBloco(qual) {
   const id = { simplificar: 'conserto-simplificar', 'cores-filamentos': 'conserto-cores', aberturas: 'conserto-aberturas' }[qual];
-  if (modoGaveta() && !$('painel-ferramentas').classList.contains('aberto')) paineis.abrir('painel-ferramentas');
-  const el = id && document.getElementById(id);
-  if (!el) { abrirSecaoConsertar(); return; }
-  el.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  el.classList.remove('piscar');
-  void el.offsetWidth;
-  el.classList.add('piscar');
+  if (!id || !levarAte(`#${id}`)) abrirSecaoConsertar();
 }
 
 /** Confere a malha agora (no worker; a malha vai e volta sem cópia). */
@@ -234,7 +224,7 @@ export async function conferirMalhaAgora() {
     definirDiagnostico(r.diagnostico);
     if (!temProblemaImportante(r.diagnostico)) avisar('Malha ok: fechada, sem furos nem faces viradas.', 'ok', 4000);
     const soltas = r.diagnostico.total.soltas;
-    if (soltas) avisar(`${soltas === 1 ? '1 parte solta não encosta no resto da peça: impressa, cairia' : `${soltas} partes soltas não encostam no resto da peça: impressas, cairiam`}. Toque em "ver", na seção Consertar, para saber onde.`, 'aviso', 9000);
+    if (soltas) avisar(`${soltas === 1 ? '1 parte solta não encosta no resto da peça: impressa, cairia' : `${soltas} partes soltas não encostam no resto da peça: impressas, cairiam`}. Toque em "ver", em Consertar › Conferir, para saber onde.`, 'aviso', 9000);
     return r.diagnostico;
   } catch (erro) {
     console.error(erro);

@@ -48,9 +48,9 @@ const TIPOS = {
   '.woff2': 'font/woff2',
 };
 
-// Rodar só algumas partes: SO="histórico" node testes/navegador/rodar.mjs
+// Rodar só algumas partes: SO="histórico" ou SO="seleção|corte" node testes/navegador/rodar.mjs
 const SO = (process.env.SO || '').toLowerCase();
-const rodar = (nome) => !SO || nome.toLowerCase().includes(SO);
+const rodar = (nome) => !SO || SO.split('|').some((s) => nome.toLowerCase().includes(s));
 
 // ---------- mini-asserções ----------
 let falhas = 0, passou = 0;
@@ -266,6 +266,45 @@ async function abrirApp(navegador, base, aparelho, pagina0 = 'oficina.html') {
   await pagina.goto(base + pagina0, { waitUntil: 'load' });
   await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim' || (document.getElementById('erro-inicio') && !document.getElementById('erro-inicio').hidden), null, { timeout: 30000 });
   return { contexto, pagina, erros };
+}
+
+/**
+ * Desde o bloco 1.15 cada controle mora na ferramenta (aba de cima) ou na aba da direita
+ * dele. Os testes de cada função continuam tocando no controle de verdade: se ele estiver
+ * em outra aba, o app o mostra antes (o mesmo caminho dos atalhos "ver" e "simplificar").
+ * Quem testa a navegação com cliques, aba por aba, é a parte "abas".
+ */
+const NO_CONTROLE = ['click', 'tap', 'fill', 'check', 'uncheck', 'selectOption', 'press', 'focus', 'scrollIntoViewIfNeeded'];
+const mostrarEscondido = (els) => {
+  const el = els[0], tela = window.__fatiador && window.__fatiador.tela;
+  if (!el || !tela || el.getClientRects().length || !el.closest('#gaveta, #menu-arquivo, #fita')) return;
+  tela.mostrar(el);
+};
+async function mostrarAntesDeTocar(navegador) {
+  const contexto = await navegador.newContext();
+  const pagina = await contexto.newPage();
+  const daPagina = Object.getPrototypeOf(pagina), doLocator = Object.getPrototypeOf(pagina.locator('body'));
+  await contexto.close();
+  const revelar = (loc) => loc.evaluateAll(mostrarEscondido).catch(() => {});
+  for (const nome of NO_CONTROLE) {
+    const antes = daPagina[nome], antesL = doLocator[nome];
+    if (antes) daPagina[nome] = async function comAba(seletor, ...resto) { await revelar(this.locator(seletor)); return antes.call(this, seletor, ...resto); };
+    doLocator[nome] = async function comAba(...resto) { await revelar(this); return antesL.apply(this, resto); };
+  }
+}
+
+/** Tablet e celular: abre o painel na aba Ajustes, com o dedo (se já não estiver nela). */
+async function abrirAjustes(pagina) {
+  if (await visivelNaTela(pagina, '#abrir-painel') && await pagina.getAttribute('#abrir-painel', 'aria-expanded') === 'false') await pagina.locator('#abrir-painel').tap();
+  if (!(await visivelNaTela(pagina, '#painel-ferramentas'))) await pagina.locator('#trilho [data-lado="ajustes"]').tap();
+  await pagina.waitForTimeout(350);
+}
+
+/** Abre uma aba da direita com o dedo. */
+async function abrirLado(pagina, lado) {
+  if (await visivelNaTela(pagina, '#abrir-painel') && await pagina.getAttribute('#abrir-painel', 'aria-expanded') === 'false') await pagina.locator('#abrir-painel').tap();
+  const b = pagina.locator(`#trilho [data-lado="${lado}"]`);
+  if (await b.getAttribute('aria-pressed') !== 'true') await b.tap();
 }
 
 async function abrirModelo(pagina, caminho, { esperarDialogo = false } = {}) {
@@ -714,7 +753,7 @@ async function testarPartesEEspessura(pagina, nome, arquivos, { toque = false } 
   // mapa de espessura numa placa de 0,3 mm
   await abrirModelo(pagina, arquivos.placa);
   // no celular o botão fica na gaveta de ferramentas
-  if (toque && !(await visivelNaTela(pagina, '#painel-ferramentas'))) await clicar('.barra-inferior [data-abre="painel-ferramentas"]');
+  if (toque) await abrirAjustes(pagina);
   await clicar('#conserto-mapa');
   await esperarLivre(pagina);
   await pagina.waitForTimeout(300);
@@ -737,7 +776,7 @@ async function testarConsertoForte(pagina, nome, arquivos, { toque = false } = {
   let c = await estadoConserto(pagina);
   // no celular a seção fica na gaveta de ferramentas
   const mostrarBloco = async () => {
-    if (toque && !(await visivelNaTela(pagina, '#painel-ferramentas'))) await clicar('.barra-inferior [data-abre="painel-ferramentas"]');
+    if (toque) await abrirAjustes(pagina);
     await pagina.waitForTimeout(400);
     await pagina.locator('#forte-previa').scrollIntoViewIfNeeded();
   };
@@ -799,7 +838,7 @@ function bolaComRuido() {
 async function testarAlisar(pagina, nome, arquivos, { toque = false } = {}) {
   const clicar = (sel) => (toque ? pagina.locator(sel).first().tap() : pagina.locator(sel).first().click());
   await abrirModelo(pagina, arquivos.aspera);
-  if (toque && !(await visivelNaTela(pagina, '#painel-ferramentas'))) await clicar('.barra-inferior [data-abre="painel-ferramentas"]');
+  if (toque) await abrirAjustes(pagina);
   await pagina.waitForTimeout(400);
   await pagina.locator('#alisar-previa').scrollIntoViewIfNeeded();
   confere(await visivelNaTela(pagina, '#alisar-previa'), `${nome}: o bloco "Alisar a superfície" aparece na seção Consertar`);
@@ -843,7 +882,7 @@ async function testarSimplificar(pagina, nome, arquivos, { toque = false } = {})
     await pagina.waitForTimeout(700);
     confere(await visivelNaTela(pagina, '#simplificar-previa'), `${nome}: o atalho "simplificar" das propriedades leva ao bloco Simplificar`);
   } else {
-    if (!(await visivelNaTela(pagina, '#painel-ferramentas'))) await clicar('.barra-inferior [data-abre="painel-ferramentas"]');
+    await abrirAjustes(pagina);
     await pagina.waitForTimeout(400);
     await pagina.locator('#simplificar-previa').scrollIntoViewIfNeeded();
   }
@@ -884,7 +923,7 @@ async function testarCores(pagina, nome, arquivos, { toque = false } = {}) {
   const antes = await pagina.evaluate(() => { const m = window.__fatiador.estado.malha; return { cor: !!m.corSuave, fil: (m.filamentos || []).length, pint: !!m.pinturaCor }; });
   if (!toque) {
     // v0.1.38: exportar com a cor do modelo que não virou filamento avisa antes
-    await pagina.click('.painel [data-acao="exportar"]');
+    await pagina.click('.topo .botao-exportar');
     const aviso = await pagina.waitForSelector('#dialogo-confirmar[open]', { timeout: 10000 }).then(() => pagina.textContent('#confirmar-titulo')).catch(() => '');
     confere(/cores não vão para o Bambu/.test(aviso), `${nome}: exportar sem transformar as cores avisa ("${aviso}")`);
     if (aviso) await pagina.click('#confirmar-sim');
@@ -895,7 +934,7 @@ async function testarCores(pagina, nome, arquivos, { toque = false } = {}) {
     await pagina.waitForTimeout(700);
     confere(await visivelNaTela(pagina, '#cores-previa'), `${nome}: "Transformar em filamentos" (Cor do modelo) leva ao bloco das cores`);
   } else {
-    if (!(await visivelNaTela(pagina, '#painel-ferramentas'))) await clicar('.barra-inferior [data-abre="painel-ferramentas"]');
+    await abrirAjustes(pagina);
     await pagina.waitForTimeout(400);
     await pagina.locator('#cores-previa').scrollIntoViewIfNeeded();
   }
@@ -930,7 +969,7 @@ async function testarTampar(pagina, nome, arquivos, { toque = false } = {}) {
   const clicar = (sel) => (toque ? pagina.locator(sel).first().tap() : pagina.locator(sel).first().click());
   await abrirModelo(pagina, arquivos.pote);
   const total = await pagina.evaluate(() => window.__fatiador.estado.malha.indices.length / 3);
-  if (toque && !(await visivelNaTela(pagina, '#painel-ferramentas'))) await clicar('.barra-inferior [data-abre="painel-ferramentas"]');
+  if (toque) await abrirAjustes(pagina);
   await pagina.waitForTimeout(400);
   await pagina.locator('#aberturas-previa').scrollIntoViewIfNeeded();
   await clicar('#aberturas-previa');
@@ -962,6 +1001,7 @@ async function principal() {
   const base = `http://127.0.0.1:${srv.address().port}/`;
   const ARGS_NAVEGADOR = ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--enable-precise-memory-info'];
   const navegador = await chromium.launch({ args: ARGS_NAVEGADOR });
+  await mostrarAntesDeTocar(navegador);
   const triEsfera = esfera(20, 48, 96).indices.length / 3;
 
   try {
@@ -995,7 +1035,8 @@ async function principal() {
       confere(urlOficina.pathname.endsWith('/oficina.html') && !urlOficina.search && resto === 0, 'o item abre na Oficina, sai da caixa e o endereço fica limpo');
       // um passo: vira rascunho; a tela inicial oferece continuar
       await pagina.selectOption('.seletor-filamento[data-objeto="0"][data-parte="0"]', '3');
-      confere(await pagina.locator('#botao-apps').boundingBox().then((b) => b.width >= 44 && b.height >= 44), 'botão Apps na Oficina com 44 px');
+      await pagina.click('#botao-arquivo');
+      confere(await pagina.locator('#botao-apps').boundingBox().then((b) => b.width >= 44 && b.height >= 44), '"Voltar aos apps", no menu Arquivo da Oficina, com 44 px');
       // sai logo depois do passo (antes do salvamento automático): o botão grava antes de sair
       await pagina.click('#botao-apps');
       await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim' && document.querySelector('.cartoes'));
@@ -1034,7 +1075,8 @@ async function principal() {
       await cel.pagina.screenshot({ path: join(RESULTADOS, 'tela-inicial-s23.png') });
       await cel.pagina.click('#app-oficina');
       await cel.pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim' && window.__fatiador, null, { timeout: 30000 });
-      confere(await cel.pagina.isVisible('#botao-apps'), 'S23 Ultra: a Oficina abre pelo cartão e mostra o botão Apps');
+      await cel.pagina.click('#botao-arquivo');
+      confere(await cel.pagina.isVisible('#botao-apps'), 'S23 Ultra: a Oficina abre pelo cartão e tem "Voltar aos apps" no menu Arquivo');
       confere(cel.erros.length === 0, 'sem erros no console (S23)', cel.erros.join(' | '));
       await cel.contexto.close();
     }
@@ -2211,12 +2253,11 @@ async function principal() {
     if (rodar('PC de 4 GB')) {
       const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
       confere(await pagina.textContent('#versao') === VERSAO, `mostra a versão ${VERSAO}`);
-      confere(await pagina.isDisabled('.painel [data-acao="exportar"]'), 'Exportar 3MF desligado sem modelo');
+      confere(await pagina.isDisabled('.topo .botao-exportar'), 'Exportar 3MF desligado sem modelo');
       let e = await estado(pagina);
       confere(e.modoLeve === true && e.limiteTela === 300000, 'modo leve liga sozinho com 4 GB', JSON.stringify(e));
-      confere(await pagina.textContent('#chip-modo-leve') === 'Modo leve', 'chip "Modo leve" no topo');
-      confere(await visivelNaTela(pagina, '#painel-ferramentas') && await visivelNaTela(pagina, '#painel-propriedades'), 'ferramentas à esquerda e propriedades à direita');
-      confere(!(await visivelNaTela(pagina, '.barra-inferior')), 'sem barra inferior no computador');
+      confere(await pagina.textContent('#chip-modo-leve') === 'Modo leve', 'chip "Modo leve" à vista');
+      confere(await visivelNaTela(pagina, '#abas') && await visivelNaTela(pagina, '#fita') && await visivelNaTela(pagina, '#painel-ferramentas') && await visivelNaTela(pagina, '#trilho'), 'abas em cima, painel à direita');
       confere(/MB/.test(await pagina.textContent('#medidor .texto')), 'medidor de memória mostra MB');
 
       await abrirModelo(pagina, arq.esferaStl);
@@ -2261,7 +2302,7 @@ async function principal() {
       await pagina.click('#confirmar-sim');
       e = await estado(pagina);
       confere(!e.pintura.partes[0].pintada && e.pintura.partes[1].pintada, 'apagar a pintura do primeiro cubo (com confirmação)');
-      const baixadoP = await exportar(pagina, () => pagina.click('.painel [data-acao="exportar"]'));
+      const baixadoP = await exportar(pagina, () => pagina.click('.topo .botao-exportar'));
       const voltaP = await ler3mf(baixadoP.buffer, JSZip);
       {
         const c = voltaP.pinturaCor;
@@ -2289,8 +2330,8 @@ async function principal() {
       cores = await coresNaTela(pagina);
       confere(trocou === 4 && !cores.includes('#D9C49A'), 'trocar o filamento do olho muda a cor na tela', cores.join(' '));
       await pagina.check('#mostrar-pintura');
-      confere(!(await pagina.isDisabled('.painel [data-acao="exportar"]')), 'Exportar 3MF ligado com modelo');
-      let baixado = await exportar(pagina, () => pagina.click('.painel [data-acao="exportar"]'));
+      confere(!(await pagina.isDisabled('.topo .botao-exportar')), 'Exportar 3MF ligado com modelo');
+      let baixado = await exportar(pagina, () => pagina.click('.topo .botao-exportar'));
       confere(baixado.nome === 'projeto-bambu_fatiador.3mf', `botão Exportar baixa "${baixado.nome}"`);
       let volta = await ler3mf(baixado.buffer, JSZip);
       confere(volta.objetos.length === 4 && volta.objetos[0].partes.length === 3 && volta.placas.length === 2, 'arquivo exportado tem os mesmos objetos, partes e placas');
@@ -2436,7 +2477,7 @@ async function principal() {
       e = await estado(pagina);
       confere(e.pintura.estados.join() === '2' && await pagina.evaluate(() => window.__fatiador.estado.malha.objetos[0].partes[0].extrusora) === 3, 'tocar no último passo refaz tudo');
       await pagina.screenshot({ path: join(RESULTADOS, 'historico.png') });
-      const exportado = await exportar(pagina, () => pagina.click('.painel [data-acao="exportar"]'));
+      const exportado = await exportar(pagina, () => pagina.click('.topo .botao-exportar'));
       const volta = await ler3mf(exportado.buffer, JSZip);
       confere(volta.objetos[0].partes[0].extrusora === 3 && !volta.pinturaCor.codigos.includes(3 << 2), 'o 3MF exportado sai com os passos do histórico');
       // salvar projeto com nome
@@ -2445,6 +2486,7 @@ async function principal() {
       await pagina.fill('#nome-valor', 'Conferência de pintura');
       await pagina.press('#nome-valor', 'Enter');
       await pagina.waitForFunction(() => window.__fatiador.estado.projeto.id, null, { timeout: 10000 });
+      await pagina.waitForFunction(() => document.getElementById('info-historico').textContent.includes('Conferência de pintura'), null, { timeout: 5000 }).catch(() => {});
       confere((await pagina.textContent('#info-historico')).includes('Conferência de pintura'), 'Ctrl+S salva o projeto com nome');
       // recarregar: oferece continuar de onde parou
       await pagina.reload();
@@ -2465,7 +2507,7 @@ async function principal() {
       await pagina.keyboard.press('Control+y');
       await esperarLivre(pagina);
       // lista de projetos e .lyke
-      await pagina.click('.painel [data-acao="projetos"]');
+      await pagina.click('#menu-arquivo [data-acao="projetos"]');
       await pagina.waitForSelector('#dialogo-projetos[open]');
       confere(await pagina.locator('.lista-projetos li').count() === 1, 'Projetos salvos lista o projeto');
       const [dl] = await Promise.all([pagina.waitForEvent('download'), pagina.click('[data-baixar-projeto]')]);
@@ -2478,7 +2520,7 @@ async function principal() {
       await pagina.selectOption('.seletor-filamento[data-objeto="0"][data-parte="0"]', '2');
       await pagina.waitForTimeout(900);
       await abrirModelo(pagina, arq.esferaStl);
-      await pagina.click('.painel [data-acao="projetos"]');
+      await pagina.click('#menu-arquivo [data-acao="projetos"]');
       await pagina.waitForSelector('#dialogo-projetos[open]');
       confere(await pagina.locator('.lista-projetos li').count() === 2 && (await pagina.textContent('#lista-projetos')).includes('não salvo'), 'trabalho sem nome não se perde ao abrir outro modelo');
       await pagina.click('[data-abrir-projeto]:first-of-type');
@@ -2495,9 +2537,9 @@ async function principal() {
       await esperarCarregar(cel.pagina);
       e = await estado(cel.pagina);
       confere(e.pintura && e.pintura.estados.join() === '2' && await cel.pagina.evaluate(() => window.__fatiador.estado.historico.passos.length) === 2, 'o .lyke abre no S23 com os mesmos passos');
-      await cel.pagina.locator('.barra-inferior [data-acao="desfazer"]').tap();
+      await cel.pagina.locator('.topo [data-acao="desfazer"]').tap();
       await esperarLivre(cel.pagina);
-      await cel.pagina.locator('.barra-inferior [data-acao="desfazer"]').tap();
+      await cel.pagina.locator('.topo [data-acao="desfazer"]').tap();
       await esperarLivre(cel.pagina);
       confere(await assinaturaPintura(cel.pagina) === original, 'no celular, Desfazer da barra de baixo volta ao original');
       await cel.pagina.screenshot({ path: join(RESULTADOS, 'historico-celular.png') });
@@ -2766,7 +2808,7 @@ async function principal() {
       await clicarNaPeca(pagina, topo1.x, topo1.y);
       let s = await infoSelecao(pagina);
       confere(s.triangulos === 12 && s.destacados > 0, `varinha (casca): clique no cubo pega o cubo inteiro (${s.triangulos} triângulos, ${s.destacados} destacados)`);
-      confere(await pagina.isVisible('#barra-selecao') && (await pagina.textContent('#barra-selecao')).includes('12'), 'barrinha da seleção mostra quanto está selecionado');
+      confere(await pagina.isVisible('#info-selecao') && (await pagina.textContent('#info-selecao')).includes('12') && (await pagina.textContent('#barra-selecao')).includes('12'), 'o painel e a barrinha da seleção mostram quanto está selecionado');
       // Shift soma o outro cubo
       await pagina.keyboard.down('Shift');
       await clicarNaPeca(pagina, topo2.x, topo2.y);
@@ -2878,7 +2920,7 @@ async function principal() {
       await esperarTriangulosSelecionados(pg, 24);
       confere((await infoSelecao(pg)).triangulos === 24, 'S23: botão ＋ na barrinha soma');
       await pg.locator('#barra-selecao [data-sel-ajuste="limpar"]').tap();
-      await pg.locator('#barra-selecao [data-sel-ferramenta="laco"]').tap();
+      await pg.locator('#fita [data-ferramenta="laco"]').tap();
       const cdp = await cel.contexto.newCDPSession(pg);
       const c1 = await caixaNaTela(pg, 0);
       const camA = await camera(pg);
@@ -2895,7 +2937,7 @@ async function principal() {
       await arrastarDedos(cdp, [[c1.x0, 300], [c1.x1, 300]], [[c1.x0 - 80, 300], [c1.x1 + 80, 300]]);
       confere((await camera(pg)).d < camA.d * 0.95, 'S23: com o laço ligado, a pinça ainda dá zoom');
       await pg.screenshot({ path: join(RESULTADOS, 'selecao-celular.png') });
-      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await abrirAjustes(pg);
       await pg.waitForTimeout(350);
       await pg.locator('#sec-selecao').scrollIntoViewIfNeeded();
       pequenos = await alvosPequenos(pg);
@@ -3178,7 +3220,7 @@ async function principal() {
       r = await resumo(pg);
       confere(r.partes === '4,2' && r.fechadas.every(Boolean), 'S23: toque no olho + ◧ separa por cor', JSON.stringify(r));
       await pg.screenshot({ path: join(RESULTADOS, 'incrustacao-celular.png') });
-      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await abrirAjustes(pg);
       await pg.waitForTimeout(350);
       await pg.locator('#sec-selecao [data-incrustar-todas]').scrollIntoViewIfNeeded();
       pequenos = await alvosPequenos(pg);
@@ -3372,11 +3414,11 @@ async function principal() {
       const pg = cel.pagina;
       await abrirModelo(pg, arq.pernaSapato);
       await pg.evaluate(() => window.__fatiador.visualizador.enquadrar('frente'));
-      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await abrirAjustes(pg);
       await pg.waitForTimeout(400);
       await pg.locator('#conteudo-corte [data-corte-modo="plano"]').tap();
       await pg.waitForTimeout(400);
-      confere(!(await visivelNaTela(pg, '#painel-ferramentas')), 'S23: "✂ Plano" fecha a folha para tocar na peça');
+      confere(!(await visivelNaTela(pg, '#painel-ferramentas')), 'S23: "Pôr o plano" fecha a folha para tocar na peça');
       const m2 = await naTela(pg, await frente(pg, 20.3));
       await pg.touchscreen.tap(m2.x, m2.y);
       await pg.waitForTimeout(200);
@@ -3554,17 +3596,17 @@ async function principal() {
       const cel = await abrirApp(navegador, base, APARELHOS.s23);
       const pg = cel.pagina;
       await abrirModelo(pg, arq.esferaStl);
-      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await abrirAjustes(pg);
       await pg.waitForTimeout(400);
       await pg.locator('#conteudo-corte [data-corte-comando="metade"]').tap();
       await pg.waitForTimeout(300);
-      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await abrirAjustes(pg);
       await pg.waitForTimeout(400);
       await pg.locator('#conteudo-corte [data-corte-conector="biscoito"]').tap();
       await pg.locator('#conteudo-corte [data-corte-aplicar]').tap();
       await esperarLivre(pg);
       if (!(await visivelNaTela(pg, '#painel-ferramentas'))) {
-        await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+        await abrirAjustes(pg);
         await pg.waitForTimeout(400);
       }
       await pg.locator('#desenho-encaixes').scrollIntoViewIfNeeded();
@@ -3697,11 +3739,11 @@ async function principal() {
       const cel = await abrirApp(navegador, base, APARELHOS.s23);
       const pg = cel.pagina;
       await abrirModelo(pg, arq.esferaStl);
-      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await abrirAjustes(pg);
       await pg.waitForTimeout(400);
       await pg.evaluate(() => document.querySelector('#conteudo-corte [data-corte-comando="metade"]').click());
       await pg.waitForTimeout(300);
-      if (!(await visivelNaTela(pg, '#painel-ferramentas'))) { await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap(); await pg.waitForTimeout(400); }
+      await abrirAjustes(pg);
       await pg.locator('#conteudo-corte [data-corte-emenda="andorinha"]').tap();
       await pg.waitForTimeout(200);
       const caixas = await pg.evaluate(() => [...document.querySelectorAll('#conteudo-corte [data-corte-emenda], #conteudo-corte [data-corte-emenda-girar]')].map((el) => { const b = el.getBoundingClientRect(); return { l: b.left, r: b.right, h: b.height, w: innerWidth }; }));
@@ -3750,11 +3792,11 @@ async function principal() {
       const cel = await abrirApp(navegador, base, APARELHOS.s23);
       const pg = cel.pagina;
       await abrirModelo(pg, arq.placaFina);
-      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await abrirAjustes(pg);
       await pg.waitForTimeout(400);
       await pg.evaluate(() => document.querySelector('#conteudo-corte [data-corte-comando="metade"]').click());
       await pg.waitForTimeout(300);
-      if (!(await visivelNaTela(pg, '#painel-ferramentas'))) { await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap(); await pg.waitForTimeout(400); }
+      await abrirAjustes(pg);
       await pg.locator('.campo-tala').scrollIntoViewIfNeeded();
       await pg.locator('.campo-tala').tap();
       await pg.waitForTimeout(200);
@@ -3849,10 +3891,12 @@ async function principal() {
       await pagina.waitForSelector('#dialogo-confirmar[open]', { state: 'detached', timeout: 30000 });
       if (!(await pagina.locator('#conteudo-corte [data-folga-perfis]').count())) await pagina.evaluate(() => window.__fatiador.corte.sair && window.__fatiador.corte.sair());
       await pagina.waitForTimeout(150);
-      confere(await pagina.locator('#conteudo-corte [data-folga-perfis]').count() === 1, 'a linha "Folga" e os perfis aparecem no painel do corte mesmo sem cortar');
-      if (!(await pagina.locator('#perfis-folga').count())) await pagina.click('#conteudo-corte [data-folga-perfis]');
-      await pagina.selectOption('#perfis-folga #placa-perfil', 'voolt3d');
-      await pagina.click('#perfis-folga [data-placa-abrir]');
+      await pagina.click('#aba-encaixar');
+      await pagina.click('#fita [data-ferramenta="folga"]');
+      confere(await pagina.isVisible('#perfis-folga'), 'os perfis de folga aparecem em Encaixar › Folgas mesmo sem peça aberta');
+      await pagina.click('#fita [data-ferramenta="teste"]');
+      await pagina.selectOption('#placa-de-teste #placa-perfil', 'voolt3d');
+      await pagina.click('#placa-de-teste [data-placa-abrir]');
       await esperarCarregar(pagina, 'Placa_de_teste_de_folga_Voolt3D.3mf');
       await esperarLivre(pagina);
       const placa = await pagina.evaluate(() => {
@@ -3875,7 +3919,7 @@ async function principal() {
       await pagina.screenshot({ path: join(RESULTADOS, 'folga-placa-pc.png') });
       // qual encaixou melhor: 0,20 vai para o perfil, com a data do teste
       if (!(await pagina.locator('#perfis-folga').count())) await pagina.click('#conteudo-corte [data-folga-perfis]');
-      await pagina.click('#perfis-folga [data-placa-resultado="0.2"]');
+      await pagina.click('#placa-de-teste [data-placa-resultado="0.2"]');
       await pagina.waitForTimeout(100);
       d = await perfis(pagina);
       confere(d.perfis[1].folga === 0.2 && d.perfis[1].testado > 0 && /testado na placa em/.test(await pagina.textContent('#perfis-folga')) && /Voolt3D: folga de 0,20 mm, testada na placa/.test(await pagina.textContent('#avisos')),
@@ -3894,11 +3938,11 @@ async function principal() {
       const cel = await abrirApp(navegador, base, APARELHOS.s23);
       const pg = cel.pagina;
       await abrirModelo(pg, arq.esferaStl);
-      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await abrirAjustes(pg);
       await pg.waitForTimeout(400);
       await pg.locator('#conteudo-corte [data-corte-comando="metade"]').tap();
       await pg.waitForTimeout(300);
-      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await abrirAjustes(pg);
       await pg.waitForTimeout(400);
       await pg.locator('#conteudo-corte [data-folga-perfis]').tap();
       await pg.waitForTimeout(200);
@@ -4016,7 +4060,7 @@ async function principal() {
       confere(r.selecao > 0 && r.passos.filter((p) => /Pincel/.test(p)).length === 2, `dois traços do pincel: ${r.selecao} triângulos, dois passos no histórico`);
       const pegouOutra = await pagina.evaluate(() => { const f = window.__fatiador, m = f.estado.malha, s = f.estado.sel.mascara; let lo = Infinity; for (let v = 0; v < m.posicoes.length / 3; v++) lo = Math.min(lo, m.posicoes[v * 3]); for (let t = 0; t < s.length; t++) if (s[t]) { for (let e = 0; e < 3; e++) if (m.posicoes[m.indices[t * 3 + e] * 3] > lo + 12) return true; } return false; });
       confere(!pegouOutra, 'o pincel não pegou a outra perna nem atravessou a peça');
-      await pagina.click('#barra-selecao [data-separar-isto]');
+      await pagina.click('#conteudo-selecao [data-separar-isto]');
       await pagina.waitForTimeout(100);
       await esperarLivre(pagina);
       r = await estadoCorte(pagina);
@@ -4039,10 +4083,9 @@ async function principal() {
       await abrirModelo(pg, arq.calca);
       await pg.evaluate(() => { window.__fatiador.visualizador.enquadrar('frente'); window.__fatiador.mudarOpcaoSelecao ? 0 : 0; });
       await pg.waitForTimeout(150);
-      await pg.evaluate(() => document.querySelector('#barra-selecao [data-sel-ferramenta]').click());
-      await pg.evaluate(() => document.querySelector('#barra-selecao [data-sel-ferramenta]').click());
+      await pg.locator('#fita [data-ferramenta="marcador"]').tap();
       r = await estadoCorte(pg);
-      confere(r.ferramenta === 'pincel', 'S23: o botão da barrinha troca para o pincel (varinha → laço → pincel)');
+      confere(r.ferramenta === 'pincel', 'S23: o botão da fita troca para o pincel');
       const cdp = await cel.contexto.newCDPSession(pg);
       const caneta = (type, p, force = 0, buttons = 0) => cdp.send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, pointerType: 'pen', force, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: type === 'mouseMoved' ? 0 : 1 });
       const lo2 = await pg.evaluate(() => { const m = window.__fatiador.estado.malha, p = m.posicoes; let lo = [Infinity, Infinity, Infinity]; for (let v = 0; v < p.length / 3; v++) for (let e = 0; e < 3; e++) lo[e] = Math.min(lo[e], p[v * 3 + e]); return lo; });
@@ -4717,7 +4760,7 @@ async function principal() {
       confere(r.ligadas.length === 5, 'S23: acha as 5 partes');
       const idB = r.cortes.find((c) => c.tipo === 'braco').id;
       await cel.pagina.waitForTimeout(700);
-      const naBarra = await cel.pagina.evaluate(() => ({ texto: document.getElementById('barra-corte').innerText, visivel: !document.getElementById('barra-corte').hidden, folha: document.getElementById('painel-ferramentas').classList.contains('aberto') }));
+      const naBarra = await cel.pagina.evaluate(() => ({ texto: document.getElementById('barra-corte').innerText, visivel: !document.getElementById('barra-corte').hidden, folha: !document.getElementById('app').classList.contains('fechado') }));
       confere(naBarra.visivel && !naBarra.folha && /6 partes/.test(naBarra.texto), 'S23: a peça à vista, com a barra das partes');
       // toca no braço na peça: a barra mostra os ajustes dele e a peça continua à vista
       const pb = await cel.pagina.evaluate((id) => { const f = window.__fatiador, s = f.estado.boneco; return f.visualizador.pontoParaTela(s.rep.partes.find((p) => p.corte === id).centro); }, idB);
@@ -4973,8 +5016,8 @@ async function principal() {
         await pagina.waitForTimeout(700);
         await pagina.screenshot({ path: join(RESULTADOS, `encaixar-${nome}.png`) });
         if (nome === 'celular') {
-          confere(!(await pagina.evaluate(() => document.getElementById('painel-ferramentas').classList.contains('aberto'))), 'S23: a folha fecha para mostrar as peças');
-          await pagina.tap('.barra-inferior [data-abre="painel-ferramentas"]');
+          confere(!(await pagina.evaluate(() => !document.getElementById('app').classList.contains('fechado'))), 'S23: a folha fecha para mostrar as peças');
+          await abrirAjustes(pagina);
           await pagina.waitForTimeout(700);
         }
         await tocar('#conteudo-corte [data-encontro-trocar="0"]');
@@ -5387,7 +5430,7 @@ async function principal() {
       const centro2 = await pagina.evaluate(() => window.__fatiador.visualizador.centroDaPlaca(1).toArray());
       confere(Math.hypot(alvoVer[0] - centro2[0], alvoVer[1] - centro2[1]) < 1, '"Ver" centraliza a placa 2');
       // exportar com 2 placas e reabrir
-      const baixado = await exportar(pagina, () => pagina.click('.painel [data-acao="exportar"]'));
+      const baixado = await exportar(pagina, () => pagina.click('.topo .botao-exportar'));
       const relido = await ler3mf(baixado.buffer, JSZip);
       confere(relido.placas.length === 2 && relido.placas[1].objetos.map((i) => relido.objetos[i].nome).join() === 'Cubo pequeno',
         'o 3MF sai com 2 placas e o cubo pequeno na placa 2', JSON.stringify(relido.placas.map((p) => p.objetos)));
@@ -5480,7 +5523,7 @@ async function principal() {
       await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('iso'));
       await pagina.keyboard.press('m');
       let i = await info();
-      confere(i.ativo && await visivelNaTela(pagina, '#barra-pecas') && !(await visivelNaTela(pagina, '#barra-selecao')), 'M liga o modo Peças (barrinha das peças no lugar da seleção)');
+      confere(i.ativo && await pagina.getAttribute('#fita [data-ferramenta="mover"]', 'aria-pressed') === 'true' && await pagina.getAttribute('#aba-mesa', 'aria-selected') === 'true', 'M liga o modo Peças (aba Mesa, ferramenta Mover)');
       // clicar no cubo pequeno escolhe a peça inteira (não a varinha)
       let t = await topoDe(1);
       await clicarNaPeca(pagina, t.x, t.y);
@@ -5586,7 +5629,7 @@ async function principal() {
       // exportar: posições e nomes no 3MF
       const pos = [];
       for (let k = 0; k < 7; k++) pos.push((await caixa(k)).min);
-      const baixado = await exportar(pagina, () => pagina.click('.painel [data-acao="exportar"]'));
+      const baixado = await exportar(pagina, () => pagina.click('.topo .botao-exportar'));
       const relido = await ler3mf(baixado.buffer, JSZip);
       let iguais = relido.objetos.length === 7 && relido.objetos[0].nome === 'Base da caixa';
       for (let k = 0; k < 7 && iguais; k++) {
@@ -5786,7 +5829,7 @@ async function principal() {
       const pg = s23.pagina;
       await abrirModelo(pg, arq.cubosObj);
       await pg.evaluate(() => window.__fatiador.visualizador.enquadrar('iso'));
-      await pg.locator('.barra-inferior [data-abre="painel-ferramentas"]').tap();
+      await abrirAjustes(pg);
       await pg.waitForTimeout(350);
       await pg.locator('[data-pecas-modo]').first().tap();
       await pg.waitForTimeout(350);
@@ -5910,7 +5953,7 @@ async function principal() {
       i = await info();
       const pego = await pagina.evaluate(([x, y]) => { const r = window.__fatiador.pecas.objetoNoPonto(x, y); return r && r.objeto; }, [topo.x, topo.y]);
       confere(JSON.stringify(i.ocultos) === '[0]' && pego !== 0 && (await pagina.textContent('#conteudo-modelo')).includes('Mostrar todas (1)'), '"Esconder" tira a peça da tela (e o toque passa por ela)');
-      const baixado1 = await exportar(pagina, () => pagina.click('.painel [data-acao="exportar"]'));
+      const baixado1 = await exportar(pagina, () => pagina.click('.topo .botao-exportar'));
       const relido1 = await ler3mf(baixado1.buffer, JSZip);
       confere(relido1.objetos.length === 2 + nConf, 'a peça escondida continua no 3MF');
       await pagina.click('[data-mostrar-todas]');
@@ -5955,7 +5998,7 @@ async function principal() {
       await pagina.click('[data-placa-arrumar="1"]');
       await pagina.waitForTimeout(50);
       confere(await avisosSem(['encosta', 'fora']) === 0, '"Arrumar" a placa: nenhuma peça encostando nem fora da mesa');
-      const baixado2 = await exportar(pagina, () => pagina.click('.painel [data-acao="exportar"]'));
+      const baixado2 = await exportar(pagina, () => pagina.click('.topo .botao-exportar'));
       const relido2 = await ler3mf(baixado2.buffer, JSZip);
       confere(relido2.placas.length === 2 && relido2.placas[0].nome === 'Cubo sozinho', 'o 3MF sai com o nome da placa');
 
@@ -5984,7 +6027,7 @@ async function principal() {
       await pagina.screenshot({ path: join(RESULTADOS, 'organizar-pc.png') });
 
       // .lyke com o modelo adicionado: abre em outro navegador (contexto limpo) igual
-      const [dl] = await Promise.all([pagina.waitForEvent('download'), pagina.click('.painel [data-acao="baixar-projeto"]')]);
+      const [dl] = await Promise.all([pagina.waitForEvent('download'), pagina.click('#menu-arquivo [data-acao="baixar-projeto"]')]);
       const caminhoLyke = join(RESULTADOS, `organizar-${dl.suggestedFilename()}`);
       await dl.saveAs(caminhoLyke);
       const nFinal = (await info()).n;
@@ -6062,6 +6105,7 @@ async function principal() {
       await pagina.waitForTimeout(150);
 
       // varinha com tolerância (1.9b): toque no meio do degradê da faixa, de frente
+      await pagina.click('#trilho [data-lado="ajustes"]');
       confere(await pagina.isVisible('#sel-tolerancia'), 'régua de tolerância aparece no modelo colorido');
       await pagina.fill('#sel-tolerancia', '36');
       await pagina.dispatchEvent('#sel-tolerancia', 'change');
@@ -6108,7 +6152,7 @@ async function principal() {
       confere(Math.abs(pintado.area2 - areaSel) < areaSel * 0.01 && pintado.filamentos.length === 2 && /Pintar/.test(pintado.passo) && pintado.faixas2 > 0,
         `"Pintar seleção": vira pintura no filamento 2 (novo, ${pintado.filamentos[1]}) com a área da seleção`, JSON.stringify({ ...pintado, areaSel }));
       await pagina.screenshot({ path: join(RESULTADOS, 'cor-pintada.png') });
-      const baixado = await exportar(pagina, () => pagina.click('.painel [data-acao="exportar"]'));
+      const baixado = await exportar(pagina, () => pagina.click('.topo .botao-exportar'));
       const zip3mf = await JSZip.loadAsync(baixado.buffer);
       const cfg = JSON.parse(await zip3mf.file('Metadata/project_settings.config').async('string'));
       const xml = await zip3mf.file('3D/3dmodel.model').async('string');
@@ -6279,12 +6323,14 @@ async function principal() {
       await pagina.keyboard.press('t');
       await pagina.waitForTimeout(400);
       r = await estadoTinta(pagina);
-      confere(await pagina.evaluate(() => document.getElementById('barra-tinta').getBoundingClientRect().height < 60), 'a barra do Pintar cabe numa linha no PC');
+      await pagina.click('#recolher-painel');
+      confere(await visivelNaTela(pagina, '#barra-tinta') && await pagina.evaluate(() => document.getElementById('barra-tinta').getBoundingClientRect().height < 60), 'painel recolhido no PC: a barra do Pintar aparece e cabe numa linha');
+      await pagina.click('#trilho [data-lado="ajustes"]');
       confere(r.ativo && r.barra && !r.barraSel && r.ferramenta === 'pincel', 'T liga o modo Pintar: barra do Pintar no lugar da barra da seleção');
       confere(r.filamento === 2, `já vem num filamento que não é o da peça (${r.filamento})`);
       const lo = await pagina.evaluate(() => window.__fatiador.estado.caixa.min);
       const pt = (x, z, y = 0) => naTela(pagina, [lo[0] + x, lo[1] + y, lo[2] + z]);
-      await pagina.click('#barra-tinta [data-tinta-filamento="3"]');
+      await pagina.click('#conteudo-tinta [data-tinta-filamento="3"]');
       const cam0 = r.camera;
       const meio = await tracoMouse(pagina, [await pt(3, 5), await pt(7, 5)], () => estadoTinta(pagina));
       r = await estadoTinta(pagina);
@@ -6350,8 +6396,8 @@ async function principal() {
       await abrirModelo(pagina, arq.cuboTexto);
       await pagina.evaluate(() => { const f = window.__fatiador; f.visualizador.enquadrar('frente'); return f.tinta.ligar(true); });
       await pagina.keyboard.press('k');
-      await pagina.click('#barra-tinta [data-tinta-filamento="2"]');
-      await pagina.click('#barra-tinta [data-tinta-alcance="quina"]');
+      await pagina.click('#conteudo-tinta [data-tinta-filamento="2"]');
+      await pagina.click('#conteudo-tinta [data-tinta-alcance="quina"]');
       const centro = await pt(5, 5);
       await pagina.evaluate(() => document.querySelectorAll('.aviso-rapido').forEach((x) => x.remove()));
       await pagina.mouse.move(centro.x, centro.y);
@@ -6366,14 +6412,14 @@ async function principal() {
       confere(Math.abs((r.areas[2] || 0) - 100) < 0.01 && /Balde, filamento 2/.test(r.passos[0]), `balde até a quina enche a face (${r.areas[2]} mm²)`);
       destaque = await pagina.evaluate(() => window.__fatiador.visualizador.triangulosDestacados());
       confere(destaque === 0, 'o destaque some depois de pintar');
-      await pagina.click('#barra-tinta [data-tinta-filamento="4"]');
-      await pagina.click('#barra-tinta [data-tinta-alcance="cor"]');
+      await pagina.click('#conteudo-tinta [data-tinta-filamento="4"]');
+      await pagina.click('#conteudo-tinta [data-tinta-alcance="cor"]');
       await pagina.mouse.click(centro.x, centro.y);
       await pagina.waitForTimeout(150);
       await esperarLivre(pagina);
       r = await estadoTinta(pagina);
       confere(!r.areas[2] && Math.abs(r.areas[4] - 100) < 0.01, 'balde na mesma cor troca só a região daquela cor');
-      await pagina.click('#barra-tinta [data-tinta-alcance="solta"]');
+      await pagina.click('#conteudo-tinta [data-tinta-alcance="solta"]');
       await pagina.mouse.click(centro.x, centro.y);
       await pagina.waitForTimeout(150);
       await esperarLivre(pagina);
@@ -6394,28 +6440,28 @@ async function principal() {
       // --- conta-gotas (3.2a) ---
       const tocar = async (p) => { await pagina.mouse.click(p.x, p.y); await pagina.waitForTimeout(150); await esperarLivre(pagina); };
       await pagina.keyboard.press('b');
-      await pagina.click('#barra-tinta [data-tinta-filamento="3"]');
+      await pagina.click('#conteudo-tinta [data-tinta-filamento="3"]');
       await tracoMouse(pagina, [await pt(3, 5)]);
-      await pagina.click('#barra-tinta [data-tinta-filamento="2"]');
+      await pagina.click('#conteudo-tinta [data-tinta-filamento="2"]');
       await pagina.keyboard.press('i');
       r = await estadoTinta(pagina);
-      confere(r.ferramenta === 'gotas' && await pagina.evaluate(() => !document.querySelector('#barra-tinta [data-tinta-espelho]')), 'I liga o conta-gotas (sem as opções do pincel)');
+      confere(r.ferramenta === 'gotas' && await pagina.evaluate(() => !document.querySelector('#conteudo-tinta #tinta-espelho')), 'I liga o conta-gotas (sem as opções do pincel)');
       await pagina.screenshot({ path: join(RESULTADOS, 'pintar-gotas.png') });
       await tocar(await pt(3, 5));
       r = await estadoTinta(pagina);
       confere(r.filamento === 3 && r.ferramenta === 'pincel' && r.posicao === 1, `conta-gotas na pintura pega o filamento 3 e volta para o pincel, sem criar passo (${r.filamento}, ${r.ferramenta})`);
       await pagina.keyboard.press('k');
-      await pagina.click('#barra-tinta [data-tinta-ferramenta="gotas"]');
+      await pagina.click('#fita [data-ferramenta="gotas"]');
       await tocar(await pt(8, 8));
       r = await estadoTinta(pagina);
       confere(r.filamento === 1 && r.ferramenta === 'balde' && r.posicao === 1, 'conta-gotas fora da pintura pega a cor da peça e volta para o balde');
-      await pagina.click('#barra-tinta [data-tinta-filamento="2"]');
+      await pagina.click('#conteudo-tinta [data-tinta-filamento="2"]');
       await pagina.keyboard.press('Control+z');
       await esperarLivre(pagina);
       await pagina.keyboard.press('b');
 
       // --- trocar cor (3.2b) ---
-      await pagina.click('#barra-tinta [data-tinta-filamento="2"]');
+      await pagina.click('#conteudo-tinta [data-tinta-filamento="2"]');
       await tracoMouse(pagina, [await pt(3, 5)]);
       const bola = (await estadoTinta(pagina)).areas[2];
       const corpo = () => pagina.evaluate(async () => {
@@ -6423,7 +6469,7 @@ async function principal() {
         return todasAsPartes(window.__fatiador.estado.malha).map(({ parte, objeto }) => filamentoDaParte(parte, objeto)).join();
       });
       await pagina.keyboard.press('r');
-      await pagina.click('#barra-tinta [data-tinta-filamento="4"]');
+      await pagina.click('#conteudo-tinta [data-tinta-filamento="4"]');
       const dentro = await pt(3, 5), fora = await pt(8, 8);
       await pagina.evaluate(() => document.querySelectorAll('.aviso-rapido').forEach((x) => x.remove()));
       await pagina.mouse.move(dentro.x, dentro.y);
@@ -6434,7 +6480,7 @@ async function principal() {
       await tocar(dentro);
       r = await estadoTinta(pagina);
       confere(!r.areas[2] && Math.abs(r.areas[4] - bola) < 1e-6 && await corpo() === '1' && /Trocar cor: filamento 2 → 4/.test(r.passos[1]), 'trocar cor: a pintura 2 vira 4 e o corpo fica');
-      await pagina.click('#barra-tinta [data-tinta-filamento="3"]');
+      await pagina.click('#conteudo-tinta [data-tinta-filamento="3"]');
       await tocar(fora);
       r = await estadoTinta(pagina);
       const c3 = await pagina.evaluate(async () => { const p = await import('./js/base/projeto.js'), m = window.__fatiador.estado.malha; return [p.corDoFilamento(m, 3), p.corDoFilamento(m, 4), p.corDoFilamento(m, 1), p.corDoFilamento(m, 2)]; });
@@ -6448,7 +6494,7 @@ async function principal() {
       r = await estadoTinta(pagina);
       confere(await corpo() === '3' && Math.abs(r.areas[4] - bola) < 1e-6 && r.cores.includes(c3[0]) && r.cores.includes(c3[1]), 'Ctrl+Y refaz as duas');
       // só na seleção: a face da frente
-      confere(await pagina.evaluate(() => document.querySelector('#barra-tinta [data-tinta-onde="selecao"]').disabled), 'sem seleção, "Só a seleção" fica desligado');
+      confere(await pagina.evaluate(() => document.querySelector('#conteudo-tinta [data-tinta-onde="selecao"]').disabled), 'sem seleção, "Só a seleção" fica desligado');
       await pagina.evaluate(async () => { const f = window.__fatiador; await f.irPara(1); f.tinta.ligar(false); });
       await esperarLivre(pagina);
       await pagina.evaluate(async () => {
@@ -6459,7 +6505,7 @@ async function principal() {
         await f.tinta.ligar(true);
         f.tinta.opcoes({ ferramenta: 'trocar', filamento: 4 });
       });
-      await pagina.click('#barra-tinta [data-tinta-onde="selecao"]');
+      await pagina.click('#conteudo-tinta [data-tinta-onde="selecao"]');
       await tocar(fora);
       r = await estadoTinta(pagina);
       confere(await corpo() === '1' && Math.abs(r.areas[4] - (100 - bola)) < 0.05 && Math.abs(r.areas[2] - bola) < 1e-6, `trocar só na seleção: a face da frente (${r.areas[4] && r.areas[4].toFixed(1)} mm²)`);
@@ -6484,8 +6530,8 @@ async function principal() {
       });
       await abrirModelo(pagina, arq.esferaStl);
       await pagina.evaluate(() => { const f = window.__fatiador; f.visualizador.enquadrar('frente'); return f.tinta.ligar(true); });
-      await pagina.click('#barra-tinta [data-tinta-ferramenta="pincel"]');
-      await pagina.click('#barra-tinta [data-tinta-espelho]');
+      await pagina.evaluate(() => { const f = window.__fatiador; if (f.estado.tinta.ferramenta !== 'pincel') f.tela.usar('pincel'); });
+      await pagina.click('label:has(#tinta-espelho)');
       confere(await pagina.evaluate(() => !!window.__fatiador.visualizador.espelho && !!document.getElementById('tinta-desloca')), 'espelho: o plano aparece no meio da peça');
       const cE = await pagina.evaluate(() => { const q = window.__fatiador.estado.caixa; return [0, 1, 2].map((e) => (q.min[e] + q.max[e]) / 2); });
       const olho = await naTela(pagina, [cE[0] - 7, cE[1] - 17.7, cE[2] + 6]);
@@ -6588,7 +6634,7 @@ async function principal() {
       }, [c.x, c.y]);
       await esperarLivre(pagina);
       confere(/Trocar cor/.test(troca.rotulo) && troca.ms < 4000, `modelo pesado: trocar a cor do corpo em ${troca.ms} ms`);
-      await pagina.click('#barra-tinta [data-tinta-sair]');
+      await pagina.click('#conteudo-tinta [data-tinta-sair]');
       await esperarLivre(pagina);
       r = await estadoTinta(pagina);
       confere(!r.ativo && r.remendo === 0 && r.cores.length > 1, 'ao parar de pintar, a malha leve é refeita com a pintura');
@@ -6722,16 +6768,15 @@ async function principal() {
       const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.tablet);
       const e = await estado(pagina);
       confere(!e.modoLeve, 'tablet forte não liga o modo leve');
-      confere(!(await visivelNaTela(pagina, '#painel-propriedades')), 'propriedades escondidas (gaveta)');
-      await pagina.click('.topo [data-abre="painel-propriedades"]');
+      confere(!(await visivelNaTela(pagina, '#gaveta')) && await visivelNaTela(pagina, '#trilho'), 'painel recolhido, com as abas da direita à vista');
+      await pagina.click('#trilho [data-lado="modelo"]');
       await pagina.waitForTimeout(350);
-      confere(await visivelNaTela(pagina, '#painel-propriedades'), 'botão abre a gaveta de propriedades');
-      await pagina.mouse.click(60, 600);
+      confere(await visivelNaTela(pagina, '#conteudo-aparelho'), 'tocar na aba Modelo abre o painel');
+      await pagina.click('#recolher-painel');
+      confere(!(await visivelNaTela(pagina, '#gaveta')), 'as setinhas recolhem o painel');
+      await pagina.click('#trilho [data-lado="ajustes"]');
       await pagina.waitForTimeout(350);
-      confere(!(await visivelNaTela(pagina, '#painel-propriedades')), 'tocar fora fecha a gaveta');
-      await pagina.click('.topo [data-abre="painel-ferramentas"]');
-      await pagina.waitForTimeout(350);
-      confere(await visivelNaTela(pagina, '#painel-ferramentas'), 'gaveta de ferramentas abre');
+      confere(await visivelNaTela(pagina, '#painel-ferramentas'), 'a aba Ajustes abre com as opções da ferramenta');
       const pequenos = await alvosPequenos(pagina);
       confere(pequenos.length === 0, 'alvos de toque com 44 px ou mais', pequenos.join(', '));
       await pagina.screenshot({ path: join(RESULTADOS, 'tablet.png') });
@@ -6745,8 +6790,9 @@ async function principal() {
       const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.s23);
       let e = await estado(pagina);
       confere(!e.modoLeve && e.nivel === 'forte' && e.limiteTela === 1500000, 'S23 Ultra: aparelho forte, modo leve desligado', JSON.stringify(e));
-      confere(await visivelNaTela(pagina, '.barra-inferior'), 'barra de ferramentas embaixo');
-      confere(!(await visivelNaTela(pagina, '#painel-propriedades')) && !(await visivelNaTela(pagina, '#painel-ferramentas')), 'peça em tela cheia (painéis fechados)');
+      const caixaAbas = await pagina.locator('#abas').boundingBox();
+      confere(caixaAbas.y > 700 && await visivelNaTela(pagina, '#fita'), 'abas e ferramentas embaixo');
+      confere(!(await visivelNaTela(pagina, '#painel-propriedades')), 'peça em tela cheia (painel fechado)');
       const largura = await pagina.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
       confere(largura[0] <= largura[1], 'sem rolagem para o lado', JSON.stringify(largura));
       let pequenos = await alvosPequenos(pagina);
@@ -6756,7 +6802,7 @@ async function principal() {
       e = await estado(pagina);
       let cores = await coresNaTela(pagina);
       confere(e.pedacosNaTela > 500 && cores.includes('#1B2A6B') && cores.includes('#D9C49A'), `S23: pintura fina na tela (${e.pedacosNaTela} pedaços)`);
-      await pagina.locator('.barra-inferior [data-abre="painel-propriedades"]').tap();
+      await abrirLado(pagina, 'filamentos');
       await pagina.waitForTimeout(350);
       await pagina.locator('#sec-modelo h3', { hasText: 'Pintura' }).scrollIntoViewIfNeeded();
       pequenos = await alvosPequenos(pagina);
@@ -6766,19 +6812,19 @@ async function principal() {
       confere(!cores.includes('#1B2A6B'), 'S23: tocar em "Mostrar pintura" esconde a pintura');
       await pagina.screenshot({ path: join(RESULTADOS, 's23-pintura.png') });
       await pagina.locator('#mostrar-pintura').tap();
-      await pagina.locator('.barra-inferior [data-abre="painel-propriedades"]').tap();
+      await pagina.locator('#recolher-painel').tap();
       await pagina.waitForTimeout(350);
 
       await abrirModelo(pagina, arq.projeto);
-      const baixado = await exportar(pagina, () => pagina.locator('.barra-inferior [data-acao="exportar"]').tap());
+      const baixado = await exportar(pagina, () => pagina.locator('.topo .botao-exportar').tap());
       const volta = await ler3mf(baixado.buffer, JSZip);
-      confere(volta.objetos.length === 4 && volta.trianguloPintados === 19, `"Exportar" na barra de baixo baixa o 3MF (${baixado.nome})`);
-      await pagina.locator('.barra-inferior [data-abre="painel-propriedades"]').tap();
+      confere(volta.objetos.length === 4 && volta.trianguloPintados === 19, `"Exportar" no topo baixa o 3MF (${baixado.nome})`);
+      await abrirLado(pagina, 'pecas');
       await pagina.waitForTimeout(350);
       pequenos = await alvosPequenos(pagina);
       confere(pequenos.length === 0, 'seletores de filamento com 44 px ou mais', pequenos.join(', '));
       await pagina.screenshot({ path: join(RESULTADOS, 's23-placas.png') });
-      await pagina.locator('.barra-inferior [data-abre="painel-propriedades"]').tap();
+      await pagina.locator('#recolher-painel').tap();
       await pagina.waitForTimeout(350);
 
       const ms = await abrirModelo(pagina, arq.pesado);
@@ -6833,11 +6879,11 @@ async function principal() {
       await pagina.getByRole('menuitem', { name: 'Enquadrar a peça' }).tap();
       confere(!(await visivelNaTela(pagina, '#menu-contexto')), 'menu fecha depois de escolher');
 
-      await pagina.locator('.barra-inferior [data-abre="painel-propriedades"]').tap();
+      await abrirLado(pagina, 'modelo');
       await pagina.waitForTimeout(350);
-      confere(await visivelNaTela(pagina, '#painel-propriedades'), 'Info abre a folha deslizante');
+      confere(await visivelNaTela(pagina, '#painel-propriedades'), 'a aba Modelo abre na folha deslizante');
       await pagina.screenshot({ path: join(RESULTADOS, 's23-info.png') });
-      const alca = await pagina.locator('#painel-propriedades .alca').boundingBox();
+      const alca = await pagina.locator('#gaveta .alca').boundingBox();
       await arrastarDedos(cdp, [[alca.x + alca.width / 2, alca.y + 10]], [[alca.x + alca.width / 2, alca.y + 220]]);
       await pagina.waitForTimeout(350);
       confere(!(await visivelNaTela(pagina, '#painel-propriedades')), 'arrastar a alça para baixo fecha a folha');
@@ -6858,6 +6904,276 @@ async function principal() {
       await contexto.close();
     }
 
+    // ---------------- dicas, busca e frase sobre a peça (etapa 1.15b) ----------------
+    if (rodar('dicas')) {
+      console.log('\n[dicas, busca e frase]');
+      const dica = (pagina) => pagina.evaluate(() => { const d = document.getElementById('dica'); return d.hidden ? '' : [...d.children].map((p) => p.textContent).join(' | '); });
+      const frase = (pagina) => pagina.evaluate(() => { const d = document.getElementById('agora'); return d.getClientRects().length ? d.textContent : ''; });
+      const usando = (pagina) => pagina.evaluate(() => window.__fatiador.estado.telaAbas.ferramenta);
+      {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+        const passar = async (q) => { await pagina.hover(q, { force: true }); await pagina.waitForTimeout(600); return dica(pagina); };
+        await pagina.click('#aba-mesa');
+        let d = await passar('#fita [data-ferramenta="mover"]');
+        confere(/^MoverM \| Arrasta a peça/.test(d) && /Abra uma peça primeiro/.test(d), 'dica: nome, atalho, o que faz e por que está apagado', d);
+        confere(await pagina.getAttribute('#fita [data-ferramenta="mover"]', 'title') === '', 'com a dica na tela, o navegador não mostra a dele junto');
+        d = await passar('[data-acao="desfazer"]');
+        confere(/^DesfazerCtrl Z \| Nada foi feito/.test(d), 'botão apagado do topo também explica', d);
+        confere(/Arrasta a peça/.test(await pagina.getAttribute('#fita [data-ferramenta="mover"]', 'title')), 'e o texto volta para o botão depois');
+        confere(await frase(pagina) === '', 'sem peça aberta não há frase');
+        await abrirModelo(pagina, arq.calca);
+        await pagina.click('#fita [data-ferramenta="mover"]');
+        confere(/Clique numa peça e arraste/.test(await frase(pagina)), 'frase: o que fazer com o Mover', await frase(pagina));
+        await pagina.evaluate(() => window.__fatiador.pecas.todas());
+        await pagina.waitForTimeout(100);
+        confere(/Arraste a peça/.test(await frase(pagina)), 'frase muda quando há peça escolhida', await frase(pagina));
+        await pagina.click('#aba-cortar');
+        await pagina.keyboard.press('Escape');
+        await pagina.waitForTimeout(100);
+        confere(/Clique em Plano/.test(await frase(pagina)), 'depois do Esc, a frase diz como voltar', await frase(pagina));
+        await pagina.click('#aba-selecionar');
+        await pagina.click('#fita [data-ferramenta="recortar"]');
+        d = await passar('#conteudo-selecao .pe-painel [data-recortar]');
+        confere(/Ctrl X \| Marque uma parte/.test(d), 'botão apagado do painel explica o motivo', d);
+        // busca
+        await pagina.keyboard.press('Control+k');
+        await pagina.keyboard.type('buraco');
+        confere(await pagina.locator('#achados strong').first().textContent() === 'Conferir', 'busca: "buraco" acha Conferir');
+        await pagina.keyboard.press('Enter');
+        await pagina.waitForTimeout(150);
+        confere(await usando(pagina) === 'conferir' && !(await pagina.evaluate(() => document.getElementById('busca').open)), 'Enter abre a ferramenta e fecha a busca');
+        await pagina.click('#abrir-busca');
+        await pagina.keyboard.type('zzzz');
+        confere(/Nada com esse nome/.test(await pagina.textContent('#achados')), 'busca sem resultado diz isso');
+        await pagina.keyboard.press('Escape');
+        await pagina.keyboard.press('Control+k');
+        await pagina.keyboard.type('plano');
+        await pagina.keyboard.press('Enter');
+        await pagina.waitForTimeout(150);
+        confere(await pagina.evaluate(() => window.__fatiador.estado.corte.ativo), 'busca liga a ferramenta igual ao clique na fita');
+        // a frase desliga na aba Ajuda, e o app volta na última aba
+        await pagina.click('#trilho [data-lado="ajuda"]');
+        await pagina.click('label:has(#mostrar-frase)');
+        confere(await frase(pagina) === '', 'a frase desliga na aba Ajuda');
+        await pagina.waitForTimeout(700);
+        await pagina.reload();
+        await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
+        const g = await pagina.evaluate(() => ({ ...window.__fatiador.estado.telaAbas, frase: document.getElementById('mostrar-frase').checked }));
+        confere(g.aba === 'cortar' && g.ferramenta === 'plano' && g.lado === 'ajuda' && g.ultimas.selecionar === 'recortar' && !g.frase, 'recarregou: mesma aba, mesma ferramenta e a frase continua desligada', JSON.stringify(g));
+        confere(erros.length === 0, 'sem erros no console (PC)', erros.join(' | '));
+        await contexto.close();
+      }
+      {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.s23);
+        await abrirModelo(pagina, arq.calca);
+        const cdp = await contexto.newCDPSession(pagina);
+        const antes = await pagina.evaluate(() => window.__fatiador.estado.telaAbas.aba);
+        const b = await pagina.locator('#aba-cor').boundingBox();
+        const dedo = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+        await dedo('touchStart', [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }]);
+        await pagina.waitForTimeout(650);
+        const d = await dica(pagina);
+        await dedo('touchEnd', []);
+        await pagina.waitForTimeout(200);
+        confere(/^Cor \| Pintar/.test(d) && await pagina.evaluate(() => window.__fatiador.estado.telaAbas.aba) === antes, 'S23: segurar o dedo mostra a dica e não aperta o botão', d);
+        await pagina.tap('#aba-cor');
+        await pagina.waitForTimeout(200);
+        confere(await pagina.evaluate(() => window.__fatiador.estado.telaAbas.aba) === 'cor' && /Dois dedos/.test(await frase(pagina)), 'S23: depois, o toque normal funciona e a frase fala de dedos', await frase(pagina));
+        const area = await pagina.locator('#area-3d').boundingBox();
+        await pagina.touchscreen.tap(area.x + area.width / 2, area.y + area.height / 2);
+        await pagina.waitForTimeout(200);
+        confere(await frase(pagina) === '', 'S23: a frase sai da frente quando a pessoa toca na peça', await frase(pagina));
+        // vista: no celular os botões abrem num só (etapa 1.15c)
+        const olhar = () => pagina.evaluate(() => { const v = window.__fatiador.visualizador, d = v.camera.position.clone().sub(v.controles.target).normalize(); return d.z; });
+        confere(!(await visivelNaTela(pagina, '#vistas')), 'S23: as vistas começam guardadas');
+        await pagina.tap('#botao-vistas');
+        const bv = await pagina.locator('#vistas [data-acao="vista-cima"]').boundingBox();
+        await pagina.tap('#vistas [data-acao="vista-cima"]');
+        await pagina.waitForTimeout(700);
+        confere(bv.height >= 44 && await olhar() > 0.98, 'S23: botão Vista mostra a peça de cima', String(await olhar()));
+        const p0 = await pagina.locator('#area-3d').boundingBox();
+        await pagina.touchscreen.tap(p0.x + 20, p0.y + p0.height * 0.6);
+        confere(!(await visivelNaTela(pagina, '#vistas')), 'S23: tocar fora guarda as vistas');
+        // barrinhas numa linha só, sem repetir a fita
+        for (const [id, barra, max] of [['varinha', '#barra-selecao', 60], ['plano', '#barra-corte', 60], ['mover', '#barra-pecas', 60], ['pincel', '#barra-tinta', 110]]) {
+          await pagina.evaluate((i) => { const t = window.__fatiador; if (t.estado.telaAbas.ferramenta !== i) t.tela.usar(i); }, id);
+          await pagina.waitForTimeout(150);
+          const q = await pagina.locator(barra).boundingBox();
+          confere(q && q.height <= max && q.x >= 0 && q.x + q.width <= 384, `S23: ${barra} cabe em ${max} px de altura`, JSON.stringify(q));
+        }
+        await pagina.tap('#abrir-busca');
+        await pagina.keyboard.type('girar');
+        await pagina.screenshot({ path: join(RESULTADOS, 'busca-celular.png') });
+        const alto = await pagina.locator('.achado').first().boundingBox();
+        await pagina.tap('.achado >> nth=0');
+        await pagina.waitForTimeout(200);
+        confere(alto.height >= 44 && await usando(pagina) === 'girar', 'S23: busca com alvos de 44 px abre Girar');
+        confere(erros.length === 0, 'sem erros no console (S23)', erros.join(' | '));
+        await contexto.close();
+      }
+      {
+        // tablet: as abas cabem em cima, e o que fica sobre a peça não vai para baixo do painel
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.tablet);
+        await abrirModelo(pagina, arq.calca);
+        await pagina.evaluate(() => window.__fatiador.tela.usar('forte'));
+        await pagina.waitForTimeout(500);
+        const l = await pagina.evaluate(() => {
+          const q = (s) => document.querySelector(s).getBoundingClientRect(), a = document.getElementById('abas');
+          return { sobra: a.scrollWidth - a.clientWidth, painel: q('#gaveta').left, vistas: q('#vistas').right, frase: q('#agora').right };
+        });
+        confere(!(await visivelNaTela(pagina, '#botao-vistas')) && await visivelNaTela(pagina, '#vistas'), 'tablet: vistas à mostra, sem o botão do celular');
+        confere(l.sobra <= 0 && l.vistas > 0 && l.vistas <= l.painel && l.frase <= l.painel, 'tablet: abas inteiras; vistas e frase ao lado do painel aberto', JSON.stringify(l));
+        confere(erros.length === 0, 'sem erros no console (tablet)', erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
+    // ---------------- abas, fita e painel da direita (bloco 1.15) ----------------
+    if (rodar('abas')) {
+      console.log('\n[abas, fita e painel]');
+      const tela = (pagina) => pagina.evaluate(() => {
+        const e = window.__fatiador.estado, ve = (el) => !!el && el.getClientRects().length > 0;
+        const corpo = document.getElementById('corpo-painel');
+        return {
+          aba: document.querySelector('#abas [aria-selected="true"]').dataset.aba, titulo: document.getElementById('titulo-painel').textContent, lado: e.telaAbas.lado,
+          acesas: [...document.querySelectorAll('#fita [aria-pressed="true"]')].map((b) => b.dataset.ferramenta).join(), aberto: ve(document.getElementById('gaveta')),
+          texto: ve(corpo) ? corpo.innerText.trim() : '', sobra: corpo.scrollWidth - corpo.clientWidth, area: document.getElementById('area-3d').clientWidth,
+          principais: [...corpo.querySelectorAll('.pe-painel')].filter(ve).length,
+          pecas: e.pecas.ativo, corte: e.corte.ativo ? e.corte.modo : '', tinta: e.tinta.ativo, medir: e.medida.ativo,
+        };
+      });
+      const FERRAMENTAS = (await import('../../js/oficina/ferramentas.js')).FERRAMENTAS;
+      {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+        const clicar = (q) => pagina.click(q);
+        let t = await tela(pagina);
+        confere(t.aberto && t.titulo === 'Varinha' && t.lado === 'ajustes', 'PC: começa com o painel aberto nos ajustes');
+        await clicar('#aba-encaixar');
+        await clicar('#fita [data-ferramenta="folga"]');
+        confere((await tela(pagina)).texto.includes('Multifila'), 'Folgas funciona sem peça aberta');
+        await abrirModelo(pagina, arq.pernaSapato);
+        // cada aba e cada ferramenta, com o mouse
+        const ruins = [];
+        let aba = '';
+        for (const x of FERRAMENTAS.filter((y) => !y.acao && y.precisa !== 'cor')) {
+          if (x.aba !== aba) { aba = x.aba; await clicar(`#aba-${aba}`); }
+          t = await tela(pagina);
+          if (!t.acesas.split(',').includes(x.id) || !x.modo) await clicar(`#fita [data-ferramenta="${x.id}"]`);
+          await esperarLivre(pagina);
+          t = await tela(pagina);
+          const certo = t.aba === x.aba && t.titulo === x.nome && t.lado === 'ajustes' && t.texto.length > 8 && t.sobra <= 0 && t.principais <= 1 && t.acesas === x.id;
+          if (!certo) ruins.push(`${x.id}: ${JSON.stringify({ ...t, texto: t.texto.slice(0, 60) })}`);
+        }
+        confere(!ruins.length, `PC: as ${FERRAMENTAS.length} ferramentas abrem as opções delas, sem sobrar para o lado`, ruins.join('\n'));
+        // nenhuma função da tela antiga ficou sem lugar
+        await abrirModelo(pagina, arq.projeto);
+        await pagina.evaluate(() => window.__fatiador.tela.usar('varinha'));
+        const perdidos = await pagina.evaluate(() => {
+          const f = window.__fatiador;
+          const lista = ['#pecas-x', '[data-pecas-mover="0,1"]', '#pecas-giro', '#pecas-escala', '[data-pecas-todas]', '[data-placa-nova]', '[data-placa-arrumar="todas"]', '#conserto-conferir', '#conserto-mapa',
+            '[data-conserto="previa-forte"]', '[data-conserto="previa-alisar"]', '#conserto-simplificar', '[data-conserto="previa-aberturas"]', '[data-sel-modo="cor"]', '#sel-visivel', '[data-pintar]', '[data-separar-isto]',
+            '[data-recortar]', '[data-incrustar]', '#form-comando-corte', '[data-corte-comando="metade"]', '[data-corte-comando="caber na A1"]', '[data-corte-modo="plano"]', '[data-corte-modo="pe"]', '[data-corte-sugerir]',
+            '[data-auto-abrir]', '[data-faixas-abrir]', '[data-boneco-abrir]', '[data-encontros-abrir]', '#corte-perfil-folga', '[data-perfil-novo]', '[data-placa-abrir]', '[data-tinta-ligar]', '[data-acao="medir"]',
+            '#lista-filamentos', '#info-medidas', '[data-modo-leve="auto"]', '#conteudo-memoria', '#conteudo-historico', '[data-acao="projetos"]', '[data-acao="baixar-projeto"]', '[data-acao="tema"]', '#botao-apps', '#versao'];
+          return lista.filter((q) => {
+            const el = [...document.querySelectorAll(q)].find((x) => x.closest('#gaveta, #menu-arquivo'));
+            if (!el) return true;
+            f.tela.mostrar(el);
+            return !el.getClientRects().length;
+          });
+        });
+        confere(!perdidos.length, 'PC: as funções da tela antiga têm lugar na nova', perdidos.join(', '));
+        await pagina.keyboard.press('Escape');
+        await pagina.keyboard.press('Escape');
+        // atalhos trocam a aba; Esc deixa as opções à vista
+        await pagina.keyboard.press('c');
+        await pagina.waitForTimeout(100);
+        t = await tela(pagina);
+        confere(t.aba === 'cortar' && t.titulo === 'Plano' && t.acesas === 'plano' && t.corte === 'plano', 'C liga o corte e mostra Cortar › Plano', JSON.stringify(t));
+        await pagina.keyboard.press('Escape');
+        await pagina.waitForTimeout(100);
+        t = await tela(pagina);
+        confere(!t.corte && t.titulo === 'Plano' && t.acesas === '', 'Esc sai do corte e as opções continuam à vista', JSON.stringify(t));
+        await pagina.keyboard.press('t');
+        await pagina.keyboard.press('k');
+        await pagina.waitForTimeout(100);
+        t = await tela(pagina);
+        confere(t.aba === 'cor' && t.titulo === 'Balde' && t.tinta, 'T e K mostram Cor › Balde');
+        await clicar('#fita [data-ferramenta="balde"]');
+        await pagina.waitForTimeout(100);
+        t = await tela(pagina);
+        confere(!t.tinta && t.titulo === 'Balde', 'clicar de novo na ferramenta ligada desliga');
+        await clicar('#aba-mesa');
+        await clicar('#fita [data-ferramenta="tamanho"]');
+        t = await tela(pagina);
+        confere(t.pecas && t.acesas === 'tamanho', 'Tamanho liga o modo de escolher a peça');
+        await clicar('#aba-cor');
+        confere((await tela(pagina)).titulo === 'Balde', 'a aba volta na última ferramenta usada nela');
+        // recolher e abrir
+        t = await tela(pagina);
+        await clicar('#recolher-painel');
+        const largo = await tela(pagina);
+        confere(!largo.aberto && largo.area > t.area + 250, `as setinhas recolhem o painel e a peça ganha espaço (${t.area} → ${largo.area} px)`);
+        await clicar('#trilho [data-lado="pecas"]');
+        confere((await tela(pagina)).titulo === 'Peças', 'clicar numa aba da direita abre o painel nela');
+        await clicar('#trilho [data-lado="pecas"]');
+        confere(!(await tela(pagina)).aberto, 'clicar de novo na aba aberta recolhe');
+        for (const [lado, texto] of [['historico', /Modelo aberto/], ['modelo', /Medidas/], ['ajuda', /Ctrl Z/], ['filamentos', /./]]) {
+          await clicar(`#trilho [data-lado="${lado}"]`);
+          t = await tela(pagina);
+          confere(t.lado === lado && texto.test(t.texto) && t.sobra <= 0, `aba "${t.titulo}" mostra o conteúdo dela`, t.texto.slice(0, 80));
+        }
+        // teclado: setas andam entre as abas e o menu Arquivo fecha com Esc
+        await pagina.focus('#aba-cor');
+        await pagina.keyboard.press('ArrowRight');
+        await pagina.keyboard.press('Enter');
+        confere((await tela(pagina)).aba === 'cortar', 'setas e Enter trocam de aba pelo teclado');
+        await clicar('#botao-arquivo');
+        confere(await visivelNaTela(pagina, '#menu-arquivo'), 'o menu Arquivo abre');
+        await pagina.keyboard.press('Escape');
+        confere(!(await visivelNaTela(pagina, '#menu-arquivo')), 'Esc fecha o menu Arquivo');
+        await pagina.screenshot({ path: join(RESULTADOS, 'abas-pc.png') });
+        confere(erros.length === 0, 'PC: sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+      for (const aparelho of [APARELHOS.tablet, APARELHOS.s23]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const nome = aparelho.nome;
+        await abrirModelo(pagina, arq.pernaSapato);
+        await pagina.tap('#aba-cortar');
+        await pagina.waitForTimeout(300);
+        let t = await tela(pagina);
+        confere(t.aba === 'cortar' && t.corte === 'plano' && !t.aberto, `${nome}: tocar em Cortar liga o plano e deixa a peça à vista`, JSON.stringify(t));
+        await pagina.tap('#fita [data-ferramenta="plano"]');
+        await pagina.waitForTimeout(300);
+        t = await tela(pagina);
+        confere(t.aberto && t.titulo === 'Plano' && t.sobra <= 0, `${nome}: tocar de novo abre as opções`);
+        const miudos = await alvosPequenos(pagina);
+        confere(!miudos.length, `${nome}: opções com 44 px ou mais`, miudos.join(', '));
+        await pagina.tap('#fita [data-ferramenta="plano"]');
+        await pagina.waitForTimeout(300);
+        confere(!(await tela(pagina)).aberto, `${nome}: e mais uma vez fecha`);
+        const ruins = [];
+        let aba = '';
+        for (const x of FERRAMENTAS.filter((y) => !y.acao && y.precisa !== 'cor')) {
+          if (x.aba !== aba) { aba = x.aba; await pagina.tap(`#aba-${aba}`); await esperarLivre(pagina); }
+          const b = pagina.locator(`#fita [data-ferramenta="${x.id}"]`);
+          if (!(await tela(pagina)).acesas.split(',').includes(x.id)) { await b.scrollIntoViewIfNeeded(); await b.tap(); }
+          await esperarLivre(pagina);
+          await pagina.evaluate(() => window.__fatiador.tela.lado('ajustes'));
+          t = await tela(pagina);
+          const peq = (await alvosPequenos(pagina)).filter((q) => !/ 18x18$/.test(q)); // a caixinha: quem recebe o toque é a linha inteira
+          if (t.titulo !== x.nome || t.sobra > 0 || t.texto.length < 9 || peq.length) ruins.push(`${x.id}: ${JSON.stringify({ titulo: t.titulo, sobra: t.sobra, texto: t.texto.length, peq })}`);
+        }
+        confere(!ruins.length, `${nome}: todas as ferramentas cabem na folha, com alvos de 44 px`, ruins.join('\n'));
+        const rolagem = await pagina.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+        confere(rolagem[0] <= rolagem[1], `${nome}: sem rolagem para o lado`);
+        await pagina.screenshot({ path: join(RESULTADOS, `abas-${aparelho === APARELHOS.s23 ? 's23' : 'tablet'}.png`) });
+        confere(erros.length === 0, `${nome}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     // ---------------- atalhos com o foco num controle (etapa 1.14b) ----------------
     if (rodar('atalhos')) {
       const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
@@ -6873,6 +7189,7 @@ async function principal() {
       await esperarLivre(pagina);
       const semUma = await foto();
       const caixinha = await pagina.evaluate(() => {
+        window.__fatiador.tela.mostrar('#mostrar-pintura');
         const el = [...document.querySelectorAll('input[type="checkbox"]')].find((c) => c.closest('label')?.getClientRects().length);
         el.focus();
         return document.activeElement === el ? el.id || el.name || 'sem nome' : '';
@@ -6895,7 +7212,7 @@ async function principal() {
       confere(baixado.buffer.length > 500, 'Ctrl+E exporta com o foco num campo de número');
       // lista de escolha no foco: a seta troca a opção e a peça fica parada
       await pagina.evaluate(() => window.__fatiador.pecas.escolher([0]));
-      const lista = pagina.locator('select:visible').first();
+      const lista = pagina.locator('#conserto-forte select').first();
       await lista.focus();
       const antes = await foto(), v0 = await lista.evaluate((el) => { window.__lista = el; return el.selectedIndex; });
       await pagina.keyboard.press(v0 > 0 ? 'ArrowUp' : 'ArrowDown');
@@ -6951,11 +7268,14 @@ async function principal() {
       for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
         const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
         confere(/GLB/.test(await pagina.textContent('#vazio')) && /PLY/.test(await pagina.textContent('#vazio')), `${aparelho.nome}: a tela vazia diz que também abre GLB e PLY`);
+        await pagina.click('#botao-arquivo');
         const topo = await pagina.evaluate(() => {
-          const c = (q) => document.querySelector(q).getBoundingClientRect();
-          return { apps: c('#botao-apps').width, versao: c('#versao').right, tema: c('.botao-tema').left };
+          const c = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { w: r.width, h: r.height, x1: r.right, y1: r.bottom }; };
+          return { apps: c('#botao-apps'), versao: c('#versao'), tema: c('#menu-arquivo .botao-tema'), w: innerWidth, h: innerHeight };
         });
-        confere(topo.apps >= 44 - (aparelho === APARELHOS.s23 ? 0 : 4) && topo.versao <= topo.tema, `${aparelho.nome}: botão Apps com ${topo.apps} px e versão sem encostar no sol`, JSON.stringify(topo));
+        confere(topo.apps.h >= (aparelho === APARELHOS.s23 ? 44 : 38) && [topo.apps, topo.versao, topo.tema].every((c) => c.w > 0 && c.x1 <= topo.w && c.y1 <= topo.h), `${aparelho.nome}: o menu Arquivo mostra Apps, a versão e o tema, inteiros na tela`, JSON.stringify(topo));
+        await pagina.keyboard.press('Escape');
+        confere(!(await visivelNaTela(pagina, '#menu-arquivo')), `${aparelho.nome}: Esc fecha o menu Arquivo`);
         await abrirModelo(pagina, caminho3mf);
         await pagina.waitForTimeout(200);
         const cores = await pagina.evaluate(async () => {
@@ -7121,7 +7441,7 @@ async function principal() {
       await abrirModelo(pagina, arq.bambu);
       const e = await estado(pagina);
       confere(e.objetos.length === 2, 'sem internet ainda abre 3MF (worker e JSZip guardados)');
-      const baixado = await exportar(pagina, () => pagina.click('.painel [data-acao="exportar"]'));
+      const baixado = await exportar(pagina, () => pagina.click('.topo .botao-exportar'));
       confere(baixado.buffer.length > 500, 'sem internet também exporta 3MF');
       // o Balcão também abre sem internet (página, fontes e bibliotecas guardadas)
       await pagina.goto(base + 'balcao.html');
@@ -7200,7 +7520,7 @@ async function principal() {
           const original = await ler3mf(readFileSync(join(pastaModelos, nome)), JSZip);
           const t0 = Date.now();
           const baixado = await exportar(pagina, async () => {
-            await pagina.click('.painel [data-acao="exportar"]');
+            await pagina.click('.topo .botao-exportar');
             // malha com problema ou peça fora da placa (ex.: o cartoon boy): o app pergunta
             // antes (uma pergunta de cada vez); aqui é o teste de ida e volta: "Exportar assim"
             for (let k = 0; k < 3; k++) {

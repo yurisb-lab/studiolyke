@@ -19,6 +19,7 @@ import { limiteConferir, mapaLigado, alternarMapaDeEspessura, mostrarMarcasDoCon
 import { ligarMedida } from './organizar.js';
 import { sairDoCorte } from './corte.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
+import { sincronizar } from './abas.js';
 
 // --- conserto forte (etapa 1.11c) ------------------------------------------------
 
@@ -182,6 +183,7 @@ export async function aplicarOperacaoDaPrevia() {
 }
 
 export function renderizarPainelConsertar() {
+  sincronizar();
   const dados = {
     temModelo: !!estado.malha,
     conserto: estado.conserto,

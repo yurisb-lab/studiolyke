@@ -109,20 +109,20 @@ export function renderizarConsertar(el, s) {
     el.innerHTML = htmlPrevia(c, dis);
     return;
   }
-  if (!c.diag || !c.valido) {
-    const nota = c.diag && !c.valido
-      ? 'A peça mudou depois da última conferência.'
-      : s.grande ? 'Modelo grande: a conferência não roda sozinha neste aparelho.' : 'Confere furos, faces viradas, peça oca, folhas sem espessura, pedaços soltos e partes se atravessando.';
-    el.innerHTML = `<p class="dica">${esc(nota)}</p>
-      <button type="button" class="ferramenta principal" data-conserto="conferir" id="conserto-conferir"${dis}>
-        ${icone('conferir')}<span>Conferir a malha</span>
-      </button>
-      ${htmlMapa(c, dis)}
+  const outros = `${htmlMapa(c, dis)}
       ${htmlForte(c, dis, s)}
       ${htmlAlisar(c, dis, s)}
       ${htmlSimplificar(c, dis, s)}
       ${htmlCores(c, dis, s)}
       ${htmlTampar(c, dis, s)}`;
+  const conferir = (texto, classe = '') => `<button type="button" class="ferramenta${classe}" data-conserto="conferir" id="conserto-conferir"${dis}>${icone('conferir')}<span>${texto}</span></button>`;
+  if (!c.diag || !c.valido) {
+    const nota = c.diag && !c.valido
+      ? 'A peça mudou depois da última conferência.'
+      : s.grande ? 'Modelo grande: a conferência não roda sozinha neste aparelho.' : 'Confere furos, faces viradas, peça oca, folhas sem espessura, pedaços soltos e partes se atravessando.';
+    el.innerHTML = `<div class="grupo-f" data-f="conferir"><p class="dica">${esc(nota)}</p>
+      <div class="pe-painel">${conferir('Conferir a malha', ' principal')}</div></div>
+      ${outros}`;
     return;
   }
   const lista = itensDoDiagnostico(c.diag);
@@ -131,34 +131,26 @@ export function renderizarConsertar(el, s) {
     const extra = lista.length
       ? `<ul class="lista-conserto" id="lista-conserto">${lista.map((i) => htmlItem(i, c, dis)).join('')}</ul>`
       : '';
-    el.innerHTML = `<p class="malha-ok" id="malha-ok" data-ok="sim">Malha ok ✓ <span>fechada, sem furos nem faces viradas</span></p>
+    el.innerHTML = `<div class="grupo-f" data-f="conferir"><p class="malha-ok" id="malha-ok" data-ok="sim">Malha ok ✓ <span>fechada, sem furos nem faces viradas</span></p>
       ${extra}
       ${lista.some((i) => i.temMarca) ? htmlMarcasLigadas(c, dis) : ''}
-      <button type="button" class="ferramenta" data-conserto="conferir" id="conserto-conferir"${dis}><span>Conferir de novo</span></button>
-      ${htmlMapa(c, dis)}
-      ${htmlForte(c, dis, s)}
-      ${htmlAlisar(c, dis, s)}
-      ${htmlSimplificar(c, dis, s)}
-      ${htmlCores(c, dis, s)}
-      ${htmlTampar(c, dis, s)}`;
+      <div class="pe-painel">${conferir('Conferir de novo')}</div></div>
+      ${outros}`;
     return;
   }
   const algum = consertaveis.some((i) => c.itens[i.chave] !== false);
-  el.innerHTML = `
+  el.innerHTML = `<div class="grupo-f" data-f="conferir">
     <p class="dica" id="conserto-resumo" data-problemas="${consertaveis.length}">${c.diag.bambuPedeReparo ? 'O Bambu Studio pediria para consertar esta malha.' : 'Detalhes que valem consertar:'}</p>
     <ul class="lista-conserto" id="lista-conserto">${lista.map((i) => htmlItem(i, c, dis)).join('')}</ul>
     ${lista.some((i) => i.temMarca) ? htmlMarcasLigadas(c, dis) : ''}
+    <p class="dica">Mostra o antes e o depois; só muda a peça quando você tocar em Aplicar. A pintura e as cores vão junto.</p>
+    <div class="pe-painel">
     <button type="button" class="ferramenta principal" data-conserto="previa" id="conserto-previa"${algum ? dis : ' disabled'}>
       ${icone('consertar')}<span>Consertar tudo</span>
     </button>
-    <p class="dica">Mostra o antes e o depois; só muda a peça quando você tocar em Aplicar. A pintura e as cores vão junto.</p>
-    <button type="button" class="ferramenta" data-conserto="conferir" id="conserto-conferir"${dis}><span>Conferir de novo</span></button>
-    ${htmlMapa(c, dis)}
-    ${htmlForte(c, dis, s)}
-      ${htmlAlisar(c, dis, s)}
-      ${htmlSimplificar(c, dis, s)}
-      ${htmlCores(c, dis, s)}
-      ${htmlTampar(c, dis, s)}`;
+    ${conferir('Conferir de novo')}
+    </div></div>
+    ${outros}`;
 }
 
 /** Jeitos do conserto forte (valor da receita -> texto). */
@@ -178,8 +170,7 @@ function htmlForte(c, dis, s) {
     const tempo = seg < 60 ? `uns ${Math.max(1, Math.round(seg))} s` : `uns ${Math.round(seg / 60)} min`;
     estimativa = `<p class="dica" id="forte-estimativa" data-segundos="${Math.round(seg)}">Deve levar ${tempo} neste aparelho. Detalhes menores que ${fmt(2 * f.resolucao, 2)} mm (fios, rachinhas, bordas finas) podem sumir ou engrossar.</p>`;
   }
-  return `<div class="bloco-forte" id="conserto-forte">
-      <h4>Conserto forte</h4>
+  return `<div class="bloco-forte" id="conserto-forte" data-f="forte">
       <p class="dica">${voxels
     ? 'Refaz a casca da peça inteira: resolve malha muito quebrada e partes que entram umas nas outras.'
     : 'Junta as partes de cada objeto num corpo só, sem perder detalhe (partes que se atravessam, pedaços do gerador). Se a malha não deixar, refaz por voxels.'}</p>
@@ -187,9 +178,9 @@ function htmlForte(c, dis, s) {
       ${voxels ? `<label>Resolução <input type="number" inputmode="decimal" min="0.1" max="0.3" step="0.05" value="${f.resolucao}" data-forte-campo="resolucao" id="forte-resolucao"${dis}> mm</label>` : ''}
       ${estimativa}
       <label class="campo-check" title="Antes de juntar, cada parte do gerador ganha um filamento (uma cor). A linha entre elas (camisa e manga) continua na peça como pintura, para recortar depois."><input type="checkbox" data-forte-campo="cores" id="forte-cores"${f.cores ? ' checked' : ''}${dis}> Cada parte vira uma cor (quando estão todas iguais)</label>
-      <button type="button" class="ferramenta" data-conserto="previa-forte" id="forte-previa"${dis}>
+      <div class="pe-painel"><button type="button" class="ferramenta principal" data-conserto="previa-forte" id="forte-previa"${dis}>
         ${icone('blocos')}<span>Prévia do conserto forte</span>
-      </button>
+      </button></div>
     </div>`;
 }
 
@@ -197,16 +188,15 @@ function htmlForte(c, dis, s) {
 function htmlAlisar(c, dis, s) {
   const a = c.alisar;
   const temSel = !!s.temSelecao;
-  return `<div class="bloco-forte" id="conserto-alisar">
-      <h4>Alisar a superfície</h4>
+  return `<div class="bloco-forte" id="conserto-alisar" data-f="alisar">
       <p class="dica">Tira o ruído e as ondinhas do gerador sem encolher a peça. Cada ponto anda só um pouquinho, para dentro ou para fora; quinas ficam no lugar. A pintura vai junto.</p>
       <label>Intensidade <input type="range" min="1" max="10" step="1" value="${a.intensidade}" data-alisar-campo="intensidade" id="alisar-intensidade" aria-valuetext="${a.intensidade} de 10"${dis}> <output id="alisar-intensidade-valor">${a.intensidade}</output></label>
       <label title="Nenhum ponto anda mais que isso do lugar de antes.">Andar no máximo <input type="number" inputmode="decimal" min="0.02" max="0.5" step="0.01" value="${a.limite}" data-alisar-campo="limite" id="alisar-limite"${dis}> mm</label>
       <label title="Onde as faces se dobram mais que este ângulo é quina: fica no lugar.">Quina a partir de <input type="number" inputmode="numeric" min="10" max="90" step="5" value="${a.quina}" data-alisar-campo="quina" id="alisar-quina"${dis}> °</label>
       <label class="campo-check"><input type="checkbox" data-alisar-campo="selecao" id="alisar-selecao"${a.selecao && temSel ? ' checked' : ''}${temSel ? '' : ' disabled'}${dis}> Só na seleção${temSel ? '' : ' (selecione antes)'}</label>
-      <button type="button" class="ferramenta" data-conserto="previa-alisar" id="alisar-previa"${dis}>
+      <div class="pe-painel"><button type="button" class="ferramenta principal" data-conserto="previa-alisar" id="alisar-previa"${dis}>
         ${icone('alisar')}<span>Prévia do alisar</span>
-      </button>
+      </button></div>
     </div>`;
 }
 
@@ -238,16 +228,15 @@ function htmlSimplificar(c, dis, s) {
   const op = opcoes.map((a) => `<option value="${a}"${a === alvo ? ' selected' : ''}>${textoTriangulos(a)}</option>`).join('');
   const temEscolha = info.escolhidas > 0;
   const so = x.so && temEscolha;
-  return `<div class="bloco-forte" id="conserto-simplificar">
-      <h4>Simplificar</h4>
+  return `<div class="bloco-forte" id="conserto-simplificar" data-f="simplificar">
       <p class="dica">Tira triângulos sem mudar a forma (o modelo fica leve para o app e o Bambu Studio). As cores e a pintura vão junto; a linha entre as cores fica no lugar.</p>
       <p class="dica" id="simplificar-agora" data-total="${total}">${so ? esc(info.nome || 'As peças escolhidas') : 'O modelo'} tem <strong>${textoTriangulos(total)}</strong> triângulos.</p>
       ${opcoes.length ? `<label>Deixar com <select data-simplificar-campo="alvo" id="simplificar-alvo"${dis}>${op}</select> triângulos</label>
       <label title="Nenhum ponto da superfície sai mais que isso do lugar. Maior = tira mais triângulos.">Pode mudar até <input type="number" inputmode="decimal" min="${DESVIO_SIMPLIFICAR_MIN}" max="${DESVIO_SIMPLIFICAR_MAX}" step="0.01" value="${x.desvio}" data-simplificar-campo="desvio" id="simplificar-desvio"${dis}> mm</label>
-      <label class="campo-check"><input type="checkbox" data-simplificar-campo="so" id="simplificar-so"${so ? ' checked' : ''}${temEscolha ? '' : ' disabled'}${dis}> Só as peças escolhidas${temEscolha ? ` (${info.escolhidas})` : ' (escolha no modo Peças)'}</label>
-      <button type="button" class="ferramenta" data-conserto="previa-simplificar" id="simplificar-previa"${dis}>
+      <label class="campo-check"><input type="checkbox" data-simplificar-campo="so" id="simplificar-so"${so ? ' checked' : ''}${temEscolha ? '' : ' disabled'}${dis}> Só as peças escolhidas${temEscolha ? ` (${info.escolhidas})` : ' (escolha com Mesa › Mover)'}</label>
+      <div class="pe-painel"><button type="button" class="ferramenta principal" data-conserto="previa-simplificar" id="simplificar-previa"${dis}>
         ${icone('blocos')}<span>Prévia do simplificar</span>
-      </button>` : '<p class="dica">Já está leve: nada a simplificar.</p>'}
+      </button></div>` : '<p class="dica">Já está leve: nada a simplificar.</p>'}
     </div>`;
 }
 
@@ -271,8 +260,7 @@ function htmlCores(c, dis, s) {
         <ul class="lista-simples">${info.pecas.map((p) => `<li><label>${esc(p.nome)} <select data-cores-peca="${p.io}"${dis}>${opcoesCores(p.io in x.porPeca ? x.porPeca[p.io] : '', true)}</select></label></li>`).join('')}</ul>
       </details>`
     : '';
-  return `<div class="bloco-forte" id="conserto-cores">
-      <h4>Cores do modelo para filamentos</h4>
+  return `<div class="bloco-forte" id="conserto-cores" data-f="cores">
       <p class="dica">A cor do modelo (textura) vira pintura do Bambu: cada peça fica com poucas cores, e as cores parecidas de peças diferentes viram um filamento só.</p>
       <label>Cores por peça <select data-cores-campo="cores" id="cores-por-peca-todas"${dis}>${opcoesCores(x.cores, false)}</select></label>
       <label title="Somando todas as peças. Acima de 4, o Bambu Studio pede troca de carretel no meio da impressão.">No máximo <select data-cores-campo="maximo" id="cores-maximo"${dis}>${maximos.join('')}</select> no total</label>
@@ -280,21 +268,20 @@ function htmlCores(c, dis, s) {
       <label class="campo-check" title="Na borda entre duas cores o triângulo é dividido em pedaços de até 0,2 mm (pintura fina do Bambu): listras lisas, letras e desenhos pequenos ficam."><input type="checkbox" data-cores-campo="fino" id="cores-fino"${x.fino !== false ? ' checked' : ''}${dis}> Detalhe fino na borda das cores (letras, listras, escudos)</label>
       <label class="campo-check"><input type="checkbox" data-cores-campo="aberturas" id="cores-aberturas"${x.aberturas ? ' checked' : ''}${dis}> Pintar a parte de dentro das aberturas (pescoço, mangas, cintura) com a cor da borda</label>
       ${pecas}
-      <button type="button" class="ferramenta" data-conserto="previa-cores" id="cores-previa"${dis}>
+      <div class="pe-painel"><button type="button" class="ferramenta principal" data-conserto="previa-cores" id="cores-previa"${dis}>
         ${icone('pincel')}<span>Prévia das cores</span>
-      </button>
+      </button></div>
     </div>`;
 }
 
 /** Tampar as aberturas (2.9c): a parte de dentro do pescoço, mangas, cintura vira tampa. */
 function htmlTampar(c, dis, s) {
   if (!s.temModelo) return '';
-  return `<div class="bloco-forte" id="conserto-aberturas">
-      <h4>Tampar as aberturas</h4>
+  return `<div class="bloco-forte" id="conserto-aberturas" data-f="tampar">
       <p class="dica">Nos modelos em peças (Tripo e parecidos), onde uma peça encaixa na outra fica uma bacia (pescoço, mangas, cintura). Aqui a bacia vira uma tampa na cor da borda: a peça fica maciça e sem as cores sujas de dentro.</p>
-      <button type="button" class="ferramenta" data-conserto="previa-aberturas" id="aberturas-previa"${dis}>
+      <div class="pe-painel"><button type="button" class="ferramenta principal" data-conserto="previa-aberturas" id="aberturas-previa"${dis}>
         ${icone('consertar')}<span>Prévia das aberturas tampadas</span>
-      </button>
+      </button></div>
     </div>`;
 }
 
@@ -302,22 +289,23 @@ function htmlTampar(c, dis, s) {
 function htmlMapa(c, dis) {
   const m = c.mapa;
   const ligado = !!(m && m.ligado);
-  const botao = `<button type="button" class="ferramenta${ligado ? ' ativa' : ''}" data-conserto="mapa" id="conserto-mapa" aria-pressed="${ligado}"${dis}>
+  const botao = `<button type="button" class="ferramenta${ligado ? ' ativa' : ' principal'}" data-conserto="mapa" id="conserto-mapa" aria-pressed="${ligado}"${dis}>
       ${icone('espessura')}<span>${ligado ? 'Esconder o mapa de espessura' : 'Mapa de espessura'}</span>
     </button>`;
-  if (!ligado) return botao;
+  const pe = `<div class="pe-painel" data-f="mapa">${botao}</div>`;
+  if (!ligado) return `<p class="dica" data-f="mapa">Pinta a peça pela espessura da parede. O que ficar vermelho é fino demais para o bico de 0,4 mm e pode não sair na impressão.</p>${pe}`;
   const r = m.resumo;
   const cm2 = (mm2) => fmt(mm2 / 100, mm2 < 100 ? 2 : 1);
   let resumo;
   if (r.areaFina > 0.5) resumo = `<p class="aviso-espessura fino" id="mapa-resumo" data-nivel="fino">${cm2(r.areaFina)} cm² com menos de ${fmt(FINO)} mm: o bico não imprime.${r.areaAlerta > 0.5 ? ` E ${cm2(r.areaAlerta)} cm² entre ${fmt(FINO)} e ${fmt(ALERTA)} mm (fraco).` : ''}</p>`;
   else if (r.areaAlerta > 0.5) resumo = `<p class="aviso-espessura alerta" id="mapa-resumo" data-nivel="alerta">${cm2(r.areaAlerta)} cm² entre ${fmt(FINO)} e ${fmt(ALERTA)} mm: imprime, mas fica fraco (uma linha só).</p>`;
   else resumo = `<p class="aviso-espessura ok" id="mapa-resumo" data-nivel="ok">Nenhuma parede fina: tudo com ${fmt(ALERTA)} mm ou mais.</p>`;
-  return `${botao}
+  return `${pe}<div class="grupo-f" data-f="mapa">
     <div class="legenda-espessura" id="mapa-legenda">
       <div class="barra" style="background:${gradienteDaLegenda()}"></div>
       <div class="marcas-legenda"><span>0</span><span style="left:${(FINO / MAXIMO_MAPA) * 100}%">${fmt(FINO)}</span><span style="left:${(ALERTA / MAXIMO_MAPA) * 100}%">${fmt(ALERTA)}</span><span style="left:100%">${fmt(MAXIMO_MAPA)}+ mm</span></div>
     </div>
-    ${resumo}`;
+    ${resumo}</div>`;
 }
 
 function htmlMarcasLigadas(c, dis) {
@@ -381,7 +369,7 @@ function htmlPrevia(c, dis) {
     <p class="dica" id="conserto-feito">${feito.length ? `${esc(feito.join(', '))}.` : 'Nada a mudar.'} ${r.fechada ? '<strong>Fica fechada.</strong>' : ''}</p>
     <p class="dica"><i class="cor-marca" style="background:${CORES_MARCAS.novos}" aria-hidden="true"></i> novo &nbsp; <i class="cor-marca" style="background:${CORES_MARCAS.virados}" aria-hidden="true"></i> desvirado</p>
     ${avisos ? `<ul class="avisos-corte" id="conserto-avisos">${avisos}</ul>` : ''}
-    <div class="linha-botoes">
+    <div class="pe-painel">
       <button type="button" class="ferramenta principal" data-conserto="aplicar" id="conserto-aplicar"${dis}><span>Aplicar</span></button>
       <button type="button" class="ferramenta" data-conserto="cancelar" id="conserto-cancelar"${dis}><span>Cancelar</span></button>
     </div>`;
@@ -423,7 +411,7 @@ function htmlPreviaOperacao(c, dis) {
     ${tipo === 'cores-filamentos' ? htmlResultadoCores(r, dis) : ''}
     ${tipo === 'tampar-aberturas' ? htmlListaAberturas(r.aberturas || [], dis) : ''}
     ${avisos ? `<ul class="avisos-corte" id="conserto-avisos">${avisos}</ul>` : ''}
-    <div class="linha-botoes">
+    <div class="pe-painel">
       <button type="button" class="ferramenta principal" data-conserto="aplicar" id="conserto-aplicar"${dis}><span>Aplicar</span></button>
       <button type="button" class="ferramenta" data-conserto="cancelar" id="conserto-cancelar"${dis}><span>Cancelar</span></button>
     </div>`;

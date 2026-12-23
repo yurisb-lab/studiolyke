@@ -1,5 +1,29 @@
 # Mudanças
 
+## v0.1.61 — Ajustes finos no celular e no tablet (23/12/2026)
+
+- **Celular: botão Vista**, para ver de cima, de frente, de lado ou em 3D.
+- **Menos coisa em cima da peça:** as barrinhas não repetem mais as ferramentas da fita e cabem numa linha; no Pintar, em duas. Com as opções abertas, a barrinha some.
+- **Tablet:** todas as abas cabem em cima, e as vistas e a frase ficam ao lado do painel aberto, não embaixo dele.
+
+## v0.1.60 — Dicas, busca e frase de ajuda (23/12/2026)
+
+- **Dica nos botões:** pare o mouse em cima e aparece o que o botão faz e o atalho. No celular, segure o dedo.
+- **Botão apagado explica o motivo** na própria dica ("Marque uma parte da peça primeiro").
+- **Procurar (Ctrl+K):** escreva o que quer fazer ("ímã", "buraco", "aumentar") e o app acha a ferramenta.
+- **Frase em cima da peça** dizendo o que fazer agora. Dá para desligar na aba Ajuda.
+- **O app lembra** a última aba e a última ferramenta de cada aba.
+- Os botões apagados do painel agora parecem apagados.
+
+## v0.1.59 — Tela nova, com abas (23/12/2026)
+
+- **Abas em cima:** Mesa, Consertar, Selecionar, Cor, Cortar e Encaixar. Cada uma abre uma fita de ferramentas, com ícone e nome.
+- **Abas à direita:** Ajustes, Peças, Filamentos, Histórico, Modelo e Ajuda. Em Ajustes aparecem só as opções da ferramenta em uso, com o botão principal sempre embaixo.
+- **Mais espaço para a peça:** o painel da esquerda saiu, e o da direita recolhe nas setinhas ou clicando de novo na aba.
+- **Menu Arquivo:** abrir, adicionar, projetos salvos, baixar o projeto, exportar, tema e voltar aos apps.
+- **Celular:** abas e ferramentas embaixo; as opções sobem numa folha.
+- **Ajuda:** os atalhos do teclado estão todos num lugar só. Nenhum atalho mudou.
+
 ## v0.1.58 — Leitura de arquivos (23/12/2026)
 
 - **3MF colorido de outros programas** abre com as cores, prontas para virar filamentos.

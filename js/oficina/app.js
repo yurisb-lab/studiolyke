@@ -38,6 +38,10 @@ import { abrirEncontros, fecharEncontros, verEncontro, trocarEncontro, escolherE
 import { abrirAutomatico, aplicarAutomatico, fecharAutomatico, verRegiao, mudarReceita, escolherReceita, salvarReceita, apagarReceitaAtual, cancelarAutomatico, ligarAutomatico } from './secoes/automatico.js';
 import { timerSalvar, salvarAgora, salvarProjetoAgora, ligarProjetos, abrirListaProjetos, baixarProjetoAtual, abrirDoEndereco } from './secoes/projetos.js';
 import { atualizarPaineis, atualizarMedidor, mostrarAvisoAparelho } from './secoes/paineis.js';
+import { ligarAbas, atualizarAbas, lembrarTela, usarFerramenta, abrirAba, mostrarFerramenta, mostrarLado, mostrar, levarAte } from './secoes/abas.js';
+import { renderizarAjuda } from './secoes/ajuda.js';
+import { ligarDicasDaOficina } from './secoes/dicas.js';
+import { ligarBusca, abrirBusca } from './secoes/busca.js';
 
 async function iniciar() {
   iniciarTema().catch((e) => console.warn('Tema:', e));
@@ -67,7 +71,12 @@ async function iniciar() {
     aoPerderContexto: () => avisar('A placa de vídeo pediu uma pausa. Se a peça sumir, recarregue a página.', 'aviso', 0),
   }) });
 
-  definirTela({ paineis: iniciarPaineis() });
+  await lembrarTela();
+  definirTela({ paineis: iniciarPaineis({ aoMudar: () => atualizarAbas() }) });
+  ligarAbas();
+  renderizarAjuda();
+  ligarBusca();
+  await ligarDicasDaOficina();
   definirTela({ menu: criarMenuContexto(() => [
     ...(caixaDaSelecao() ? [{ texto: 'Enquadrar a seleção', acao: () => enquadrarAgora() }] : []),
     { texto: 'Enquadrar a peça', acao: () => enquadrarAgora({ peca: true }) },
@@ -277,6 +286,7 @@ async function iniciar() {
       receita: mudarReceita, escolher: escolherReceita, salvar: salvarReceita, apagar: apagarReceitaAtual,
       cancelar: cancelarAutomatico,
     },
+    tela: { usar: usarFerramenta, aba: abrirAba, ferramenta: mostrarFerramenta, lado: mostrarLado, mostrar, buscar: abrirBusca },
     tinta: { ligar: ligarTinta, balde: usarBalde, tocar: tocarNaTinta, opcoes: mudarTinta },
     fatia: { escolher: escolherFatia, mudar: mudarFatia, abrir: abrirFatiaDeTeste },
     encontros: { abrir: abrirEncontros, fechar: fecharEncontros, ver: verEncontro, trocar: trocarEncontro, escolher: escolherEncontro, encaixar },
@@ -344,7 +354,10 @@ function ligarBotoes() {
     // só os botões: a própria página (<html data-modo-leve>) também tem esse atributo
     const b = e.target.closest('button[data-modo-leve]');
     if (b) mudarModoLeve(b.dataset.modoLeve);
-    // atalhos para um bloco da seção Consertar (simplificar, cores para filamentos)
+    // de um painel para outra ferramenta (ex.: do corte para Ver montada)
+    const usar = e.target.closest('button[data-usar]');
+    if (usar) usarFerramenta(usar.dataset.usar);
+    // atalhos para o Consertar (simplificar, cores para filamentos)
     const ir = e.target.closest('button[data-ir]');
     if (ir) irParaBloco(ir.dataset.ir);
   });
@@ -410,9 +423,13 @@ function ligarBotoes() {
   });
   $('barra-medida').addEventListener('click', (e) => { if (e.target.closest('[data-medida-sair]')) ligarMedida(false); });
   $('chip-modo-leve').addEventListener('click', () => mudarModoLeve(estado.perfil.modoLeve ? 'desligado' : 'ligado'));
+  // celular: as vistas abrem num botão (no resto, ficam sempre à mostra)
+  const vistas = (sim) => { $('vistas').classList.toggle('abertas', sim); $('botao-vistas').setAttribute('aria-expanded', String(sim)); };
+  $('botao-vistas').addEventListener('click', () => vistas(!$('vistas').classList.contains('abertas')));
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#vistas, #botao-vistas')) vistas(false); });
   $('medidor').addEventListener('click', () => {
-    if (modoGaveta()) paineis.abrir('painel-propriedades');
-    $('sec-memoria').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    mostrarLado('modelo');
+    levarAte('#sec-memoria');
   });
 }
 

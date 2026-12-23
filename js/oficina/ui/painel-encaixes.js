@@ -114,7 +114,6 @@ function htmlDosPerfis(p, ip, pl, vista, vb) {
     </div>` : '';
   const face = caminho(pl.regioes, vista);
   return `
-    <h3>Emenda do corte</h3>
     <p class="dica">Sem conectores: o formato da emenda trava as partes. A faixa escura é ${meus.some((q) => q.tipo === 'degrau') ? 'a metade mais alta do degrau' : 'o dente (na parte de baixo)'}. Para mudar a altura ou girar, desfaça o corte e corte de novo.</p>
     ${planos}
     <svg class="desenho-encaixes" id="desenho-encaixes" data-plano="${ip}" viewBox="${vb.map((x) => x.toFixed(2)).join(' ')}" role="img" aria-label="Face do corte ${ip + 1} com a emenda">
@@ -181,7 +180,6 @@ export function renderizarEncaixes(el, s) {
       <button type="button" class="botao discreto" data-encaixe-tirar>Tirar o ${sel.n}</button>
     </div>` : '';
   el.innerHTML = `
-    <h3>Conectores do corte</h3>
     <p class="dica">${p.manual ? 'Postos à mão.' : 'Escolhidos sozinhos.'} Arraste um conector no desenho para mudar de lugar; toque para escolher. A face aparece vista de cima do corte.</p>
     ${planos}
     <svg class="desenho-encaixes" id="desenho-encaixes" data-plano="${ip}" viewBox="${vb.map((x) => x.toFixed(2)).join(' ')}" role="group" aria-label="Face do corte ${ip + 1} com ${meus.length} conector${meus.length === 1 ? '' : 'es'}">

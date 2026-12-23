@@ -1,6 +1,6 @@
 // Seção: dividir boneco (etapa 7.1a). A análise (no worker) acha cabeça, tronco, braços e
 // pernas; aqui a pessoa confere na peça (cada parte de uma cor, com o nome), liga e desliga
-// partes, move e inclina cada corte ou marca à mão. "✂ Dividir boneco" (7.1b) corta tudo
+// partes, move e inclina cada corte ou marca à mão. "Dividir boneco" (7.1b) corta tudo
 // num passo só, com o encaixe que cabe em cada junta.
 
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
@@ -23,6 +23,7 @@ import { ligarTinta } from './tinta.js';
 import { fecharAutomatico, mostrarCancelar, paramsDoConector } from './automatico.js';
 import { fecharEncontros } from './encontros.js';
 import { fecharFaixas, ultimoPassoDoModelo } from './faixas.js';
+import { mostrarFerramenta } from './abas.js';
 
 const LIMITE_MOVER = 30, LIMITE_GRAUS = 45;
 const AJUSTE_ZERO = { mover: 0, frente: 0, lado: 0 };
@@ -90,9 +91,7 @@ function abrirPainel(dados) {
 }
 
 function mostrarSecao() {
-  if (modoGaveta() && !$('painel-ferramentas').classList.contains('aberto')) paineis.abrir('painel-ferramentas');
-  const sec = $('sec-corte');
-  if (sec) sec.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  mostrarFerramenta('boneco');
 }
 
 /** "Dividir boneco": acha as partes (no worker) e mostra. Devolve a análise ou null. */
@@ -173,7 +172,7 @@ export function resumoDoBoneco(info) {
   return `${info.juntas.filter((j) => j.cortou).length + 1} partes${e.length ? `, com ${e.join(' e ')}` : ''}`;
 }
 
-/** "✂ Dividir boneco" (7.1b): corta todas as partes marcadas, num passo só do histórico. */
+/** "Dividir boneco" (7.1b): corta todas as partes marcadas, num passo só do histórico. */
 export async function dividirBoneco() {
   const s = estado.boneco, m = estado.malha;
   if (!bonecoValido() || !s.rep || s.marcando != null || estado.ocupado || s.aplicando) return null;
@@ -214,7 +213,7 @@ export function mudarEncaixe(id, conector) {
 }
 
 /**
- * (✦ Dividir automático) A maior peça é um boneco inteiro? Só com as duas pernas e mais
+ * (Dividir automático) A maior peça é um boneco inteiro? Só com as duas pernas e mais
  * cabeça ou braço, para não cortar um chaveiro. Devolve { nome, corpo, partes: [nomes], params, planos (prévia) } ou null.
  */
 export async function acharCorpo() {
@@ -359,7 +358,7 @@ export function marcarParte(id) {
   mostrarPreviaBoneco();
   renderizarPainelCorte();
   if (modoGaveta()) paineis.fechar();
-  avisar(`Pinte ${id === 'nova' ? 'a parte que quer soltar' : `a parte "${corteDe(id).nome}"`} com o pincel, até onde deve ser o corte, e toque em "Separar isto" (⊘).`, 'info', 9000);
+  avisar(`Pinte ${id === 'nova' ? 'a parte que quer soltar' : `a parte "${corteDe(id).nome}"`} com o pincel, até onde deve ser o corte, e toque em "Separar isto".`, 'info', 9000);
 }
 
 export function pararDeMarcar() {

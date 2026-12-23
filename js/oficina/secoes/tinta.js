@@ -30,6 +30,7 @@ import {
   PINCEL_MIN, PINCEL_MAX, andarAte, contextoSelecao, desenhaNaPeca, distanciaAoTriangulo, esconderCursor, mostrarCursor, mostrarDestaque,
   pontoDaPeca, raioDoPincel, renderizarPainelSelecao, vistaSelecao,
 } from './selecao.js';
+import { sincronizar } from './abas.js';
 
 const PERTO = 0.5; // mm: o ponto da tela (malha leve) pode ficar um pouco fora da malha completa
 
@@ -63,7 +64,6 @@ export async function ligarTinta(ligar = true) {
   if (!ligar) return;
   if (modoGaveta()) paineis.fechar();
   if (!estado.mostrarPintura) mudarMostrarPintura(true);
-  avisar('Pintar: escolha o filamento e passe na peça. Dois dedos (ou o botão direito) mexem na vista.', 'info', 3500);
   try {
     await carregarOperacoes(['pincel-cor', 'balde-cor', 'trocar-cor']);
   } catch (erro) {
@@ -100,6 +100,7 @@ export function mudarTamanhoTinta(sinal) {
 }
 
 export function renderizarPainelTinta() {
+  sincronizar();
   const m = estado.malha;
   const dados = {
     opcoes: estado.tinta,
@@ -121,7 +122,6 @@ export function ligarPainelTinta() {
     const d = b.dataset;
     if (d.tintaLigar !== undefined) ligarTinta(true);
     else if (d.tintaSair !== undefined) pararDePintar();
-    else if (d.tintaFerramenta) mudarTinta({ ferramenta: d.tintaFerramenta });
     else if (d.tintaEspelho !== undefined) mudarTinta({ espelho: !estado.tinta.espelho });
     else if (d.tintaEixo) mudarTinta({ espelhoEixo: d.tintaEixo });
     else if (d.tintaMeio !== undefined) mudarTinta({ espelhoDesloca: 0 });

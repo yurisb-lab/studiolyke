@@ -29,7 +29,7 @@ export function pinoQueCabe(largura) {
 export function htmlBarraBoneco(s, corDaParte) {
   const c = s.cortes.find((x) => x.id === s.ver), lista = '<button type="button" class="chip-sel" data-boneco-lista aria-label="Ver a lista de partes">Lista</button>';
   const n = s.rep.partes.length;
-  if (!c) return `<span class="conta-sel">${n} partes: toque numa delas</span>${lista}<button type="button" class="chip-sel ativo" data-boneco-dividir${n > 1 ? '' : ' disabled'} aria-label="Dividir boneco em ${n} partes">✂ Dividir</button>`;
+  if (!c) return `<span class="conta-sel">${n} partes: toque numa delas</span>${lista}<button type="button" class="chip-sel ativo" data-boneco-dividir${n > 1 ? '' : ' disabled'} aria-label="Dividir boneco em ${n} partes">${icone('tesoura')}Dividir</button>`;
   const b = (oque, p, texto, titulo) => `<button type="button" class="chip-sel" data-boneco-ajuste="${oque}" data-id="${c.id}" data-passo="${p}" aria-label="${titulo}">${texto}</button>`;
   return `<span class="conta-sel"><span class="bolinha" style="background:${corDaParte(c.id)}"></span> ${esc(c.nome)}</span>
     ${b('mover', -1, '−', 'Mover o corte 1 mm para o lado do corpo')}${b('mover', 1, '＋', 'Mover o corte 1 mm para a ponta')}
@@ -40,19 +40,20 @@ export function htmlBarraBoneco(s, corDaParte) {
 export function htmlBoneco({ boneco: s, corDaParte, nome, temMarca }) {
   const fechar = '<button type="button" class="botao discreto" data-boneco-sair>Fechar</button>';
   if (s.emPecas) {
-    return `<h3>${icone('boneco')} Dividir boneco</h3>
-    <p class="aviso-corte">Este boneco já vem em ${s.emPecas} peças. Para montar e colar, use o Encaixar peças.</p>
+    return `<p class="aviso-corte">Este boneco já vem em ${s.emPecas} peças. Para montar e colar, use o Encaixar peças.</p>
     <button type="button" class="botao principal" data-encontros-abrir>⧉ Encaixar peças</button>
     <button type="button" class="botao" data-boneco-forcar>Dividir só "${esc(nome)}"</button>
-    <p class="dica">Para dividir tudo de outro jeito, junte as peças antes: modo Peças, escolha todas e "Juntar num objeto".</p>
-    ${fechar}`;
+    <p class="dica">Para dividir tudo de outro jeito, junte as peças antes: Mesa › Juntar, com todas escolhidas.</p>
+    <div class="pe-painel">${fechar}</div>`;
   }
   if (s.marcando != null) {
     const c = s.cortes.find((x) => x.id === s.marcando);
-    return `<h3>${icone('boneco')} Marcar à mão</h3>
+    return `<h3>Marcar à mão</h3>
     <p class="dica">Pinte ${c ? `"${esc(c.nome)}"` : 'a parte que quer soltar'} com o pincel, até onde deve ser o corte. O app acha o corte reto que solta o que você pintou.</p>
-    <button type="button" class="botao principal" data-boneco-usar${temMarca ? '' : ' disabled'}>⊘ Usar o que pintei</button>
-    <button type="button" class="botao discreto" data-boneco-parar>Cancelar</button>`;
+    <div class="pe-painel">
+    <button type="button" class="botao principal" data-boneco-usar${temMarca ? '' : ' disabled'}>Usar o que pintei</button>
+    <button type="button" class="botao discreto" data-boneco-parar>Cancelar</button>
+    </div>`;
   }
   const an = s.analise, info = s.rep.cortes, ligados = s.rep.partes.length;
   const passo = (c, oque, p, texto, titulo) => `<button type="button" class="botao pequeno" data-boneco-ajuste="${oque}" data-id="${c.id}" data-passo="${p}" aria-label="${titulo}" title="${titulo}">${texto}</button>`;
@@ -81,8 +82,7 @@ export function htmlBoneco({ boneco: s, corDaParte, nome, temMarca }) {
     </div>`;
   }).join('');
   const lados = s.cortes.some((c) => c.lado);
-  return `<h3>${icone('boneco')} Dividir boneco</h3>
-    <p class="dica">Peça: <strong>${esc(nome)}</strong>. Cada cor é uma parte; o que estiver desmarcado fica junto da vizinha.</p>
+  return `<p class="dica">Peça: <strong>${esc(nome)}</strong>. Cada cor é uma parte; o que estiver desmarcado fica junto da vizinha.</p>
     <h4>Partes (${ligados})</h4>
     <div class="auto-lista">
       <div class="auto-item faixa-item"><span class="faixa-marca"><span class="bolinha" style="background:${COR_DO_CORPO}"></span><span class="auto-nome">${esc(an.corpo)}</span></span>
@@ -97,7 +97,9 @@ export function htmlBoneco({ boneco: s, corDaParte, nome, temMarca }) {
       ${[0, 1, 2].map((n) => `<button type="button" class="segmento${s.reserva === n ? ' ativo' : ''}" data-boneco-reserva="${n}" aria-pressed="${s.reserva === n}">${n}</button>`).join('')}
     </div></div>
     <label class="interruptor" title="Grava o par de números nas duas faces de cada emenda, onde couber"><input type="checkbox" data-boneco-numeros${s.numeros ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Gravar o número nas emendas</span></label>
-    <button type="button" class="botao principal botao-cortar" data-boneco-dividir${ligados > 1 ? '' : ' disabled'}>✂ Dividir boneco${ligados > 1 ? ` (${ligados} partes)` : ''}</button>
+    <p class="dica">Corta tudo de uma vez, com o encaixe que cabe em cada junta e a folga do seu filamento. Ctrl+Z desfaz.</p>
+    <div class="pe-painel">
+    <button type="button" class="botao principal botao-cortar" data-boneco-dividir${ligados > 1 ? '' : ' disabled'}>${icone('tesoura')}Dividir boneco${ligados > 1 ? ` (${ligados} partes)` : ''}</button>
     ${fechar}
-    <p class="dica">Corta tudo de uma vez, com o encaixe que cabe em cada junta e a folga do seu filamento. Ctrl+Z desfaz.</p>`;
+    </div>`;
 }

@@ -2,6 +2,7 @@
 // cada uma com as duas cores, a altura e quanto ondula; "Endireitar a pintura" (2.8a) e
 // "Fatiar nas faixas" (2.8b). Mora no lugar do painel do Corte, como o automático.
 
+import { icone } from '../../base/ui/icones.js';
 import { CONECTORES, NOMES_CONECTOR } from '../nucleo/receitas-divisao.js';
 import { planoDaBorda, bordasDoFatiar, FATIA_MIN } from '../nucleo/faixas.js';
 
@@ -54,10 +55,8 @@ export function htmlFaixas(s) {
     <h4>Fatiar nas faixas</h4>
     <p class="dica">Cada faixa vira uma peça da cor dela, com encaixe nas emendas, deitada na placa.</p>
     <label class="campo-linha"><span>Encaixe</span><select id="faixas-conector" class="seletor-filamento">${CONECTORES.map((v) => `<option value="${v}"${v === f.conector ? ' selected' : ''}>${esc(NOMES_CONECTOR[v])}</option>`).join('')}</select></label>
-    ${interruptor('faixas-numeros', f.numeros, 'Gravar o número nas emendas')}
-    <button type="button" class="botao principal botao-cortar" data-faixas-fatiar${cortes ? '' : ' disabled'}>✂ Fatiar nas faixas${cortes ? ` (${cortes} corte${cortes === 1 ? '' : 's'}, ${cortes + 1} peças)` : ''}</button>` : '';
+    ${interruptor('faixas-numeros', f.numeros, 'Gravar o número nas emendas')}` : '';
   return `
-    <h3>≡ Dividir por cor (faixas)</h3>
     <p class="dica">Peça: <strong>${esc(an.nome)}</strong>. Bordas de cor que seguem uma linha reta (listras).</p>
     ${interruptor('faixas-alinhar', f.alinhar, 'Reto no eixo (X, Y ou Z)', 'Borda quase reta no eixo fica exatamente reta: a troca de cor acontece numa altura só')}
     <h4>Bordas${an.bordas.length ? ` (${marcadas.length} de ${an.bordas.length})` : ''}</h4>
@@ -65,6 +64,9 @@ export function htmlFaixas(s) {
     ${(an.avisos || []).map((x) => `<p class="aviso-corte">${esc(x)}</p>`).join('')}
     <button type="button" class="botao${s.fatiar ? '' : ' principal'}" data-faixas-endireitar${marcadas.length ? '' : ' disabled'} title="Pinta cada cor até a linha reta: põe cor onde faltava e tira onde passava">Endireitar a pintura${marcadas.length ? ` (${marcadas.length} borda${marcadas.length === 1 ? '' : 's'})` : ''}</button>
     ${fatiar}
+    <p class="dica">Endireitar muda só a pintura perto de cada borda; as outras cores (gola, escudo) ficam como estão. Fica no histórico (Ctrl+Z desfaz).</p>
+    <div class="pe-painel">
+    ${s.fatiar ? `<button type="button" class="botao principal botao-cortar" data-faixas-fatiar${cortes ? '' : ' disabled'}>${icone('tesoura')}Fatiar nas faixas${cortes ? ` (${cortes} corte${cortes === 1 ? '' : 's'}, ${cortes + 1} peças)` : ''}</button>` : ''}
     <button type="button" class="botao discreto" data-faixas-sair>Fechar</button>
-    <p class="dica">Endireitar muda só a pintura perto de cada borda; as outras cores (gola, escudo) ficam como estão. Fica no histórico (Ctrl+Z desfaz).</p>`;
+    </div>`;
 }

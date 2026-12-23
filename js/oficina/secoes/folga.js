@@ -12,6 +12,7 @@ import { avisar } from '../../base/ui/paineis.js';
 import { folgaDaReceita, receitaComFolga, corteTemConector } from '../nucleo/encaixes.js';
 import { $, estado } from '../estado.js';
 import { editarPassos } from './historico.js';
+import { mostrarFerramenta } from './abas.js';
 
 /** Lê os perfis guardados (na abertura do app). */
 export async function carregarPerfisDeFolga() {
@@ -88,8 +89,8 @@ export function dadosDaFolga() {
   }
   const escolha = estado.corte.opcoes.perfilFolga && P.perfilPorId(d, estado.corte.opcoes.perfilFolga) ? estado.corte.opcoes.perfilFolga : 'filamento';
   return {
-    dados: d, atual: perfilPeloFilamento(), escolha, aberto: !!estado.corte.verPerfis,
-    filamentos, desatualizados: estado.corte.verPerfis ? cortesDesatualizados().length : 0,
+    dados: d, atual: perfilPeloFilamento(), escolha,
+    filamentos, desatualizados: cortesDesatualizados().length,
     placaPerfil: estado.corte.placaPerfil || null, folgasTeste: FOLGAS_DA_PLACA,
   };
 }
@@ -166,10 +167,8 @@ export function ligarFolga(opcoes) {
     const b = e.target.closest('[data-folga-perfis], [data-perfil-padrao], [data-perfil-apagar], [data-perfil-novo], [data-folga-atualizar], [data-placa-abrir], [data-placa-resultado]');
     if (!b || b.disabled) return;
     const d = b.dataset;
-    if (d.folgaPerfis !== undefined) {
-      estado.corte.verPerfis = !estado.corte.verPerfis;
-      redesenhar();
-    } else if (d.perfilPadrao) mudar((x) => P.definirPadrao(x, d.perfilPadrao));
+    if (d.folgaPerfis !== undefined) mostrarFerramenta('folga');
+    else if (d.perfilPadrao) mudar((x) => P.definirPadrao(x, d.perfilPadrao));
     else if (d.perfilApagar) {
       const p = P.perfilPorId(estado.folgas, d.perfilApagar);
       if (estado.corte.opcoes.perfilFolga === d.perfilApagar) mudarOpcao({ perfilFolga: 'filamento' });

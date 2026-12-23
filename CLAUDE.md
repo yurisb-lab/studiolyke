@@ -31,7 +31,8 @@ App web do Yuri (L.Y.K.E 3D, Pacatuba-CE) para dividir, conectar, pintar, textur
 
 ## Responsivo (desde a fase 1)
 
-- Funciona no computador, tablet e celular. Computador: ferramentas à esquerda, propriedades à direita. Tablet: painéis em gavetas. Celular: peça em tela cheia, barra de ferramentas embaixo, opções em folha deslizante, alvos de toque de pelo menos 44 px.
+- Funciona no computador, tablet e celular. Na Oficina (bloco 1.15): abas e fita de ferramentas em cima, painel com abas à direita (em "Ajustes", só as opções da ferramenta em uso). Tablet: o painel abre por cima da peça. Celular: peça em tela cheia, abas e ferramentas embaixo, opções em folha deslizante, alvos de toque de pelo menos 44 px.
+- **Ferramenta nova na Oficina** entra na tabela `js/oficina/ferramentas.js` (nome, ícone, dica, atalho), e as opções dela no painel levam `data-f="id"`.
 - Gestos: um dedo gira, pinça dá zoom, dois dedos arrastam; toque rápido = varinha; segurar = menu; pincel com dedo ou caneta (Pointer Events).
 - O modo leve e os avisos dependem da **capacidade medida do aparelho** (memória, WebGL/placa de vídeo, teste rápido de desempenho), não do tipo de aparelho. O celular do Yuri, um **Galaxy S23 Ultra**, tem mais memória que o PC dele e deve rodar tudo, inclusive operações pesadas. Só aparelhos fracos recebem o aviso "melhor em outro aparelho".
 - **Aparelhos de teste:** o PC de 4 GB de RAM e o S23 Ultra no Chrome para Android. Toda etapa deve funcionar nos dois.
@@ -72,8 +73,8 @@ js/base/     comum a todos os apps: malha, projeto, histórico, armazenamento, c
 js/base/io/  3MF, STL, OBJ, GLB, PLY, pintura do Bambu
 js/base/mesa/ operações da mesa (mover, girar, tamanho, placas, organizar, filamento…)
 js/base/ui/  visualizador, gestos, painéis, atalhos, painéis de peças e histórico
-js/oficina/  a Oficina: app.js, operacoes.js (registra as dela), nucleo/ (seleção,
-             corte, conserto…), ops/ (uma operação por arquivo), ui/, workers/
+js/oficina/  a Oficina: app.js, ferramentas.js (a tabela das abas e ferramentas),
+             operacoes.js (registra as dela), nucleo/ (seleção, corte, conserto…), ops/ (uma operação por arquivo), ui/, workers/
 js/balcao/   o Balcão: app.js, chaveiro.js, padroes.js
 js/mapas/, js/estudio/  os outros apps, quando começarem
 assets/      fontes livres, presets, logo
