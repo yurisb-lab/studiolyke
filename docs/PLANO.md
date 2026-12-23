@@ -312,7 +312,7 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 
 **Varredura do app (23/12/2026):** os defeitos achados estão corrigidos (**Bloco 1.14**, 1.14a a 1.14e). Já dá para usar **mais de uma aba** da Oficina, menos com o mesmo projeto nas duas. As ideias de melhoria do fim do bloco continuam sem aprovação.
 
-**Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois, o aviso de partes no ar na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
+**Próximas fases sugeridas (sugestão, não decisão):** da pesquisa em outros fatiadores (23/12/2026), a primeira sugestão é o bloco *Personalizar sem modelar*: furo, argola, ímã e texto em qualquer peça (tabela em "Ideias de outros fatiadores"). Antes dela, os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois, o aviso de partes no ar na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
 **Último bloco:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, e comparar a purga do smile com a do Bambu Studio. **Depois dele:** o bloco 2.13, botão "Preparar boneco"; pronto em 23/12/2026: lista (v0.1.72), Fazer tudo (v0.1.73), conferência e escolhas guardadas (v0.1.74). Falta o Yuri usar nos aparelhos dele e abrir o 3MF no Bambu Studio. **Depois veio a Marchetaria** (bloco 3.5, v0.1.75 e v0.1.76), também em 23/12/2026: com ela, a fase 3 só tem aberta a 3.6 (base), que não é urgente. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
@@ -974,6 +974,26 @@ O mapa colorido gasta trocas de filamento: o AMS troca em toda camada que tem ma
 ### Bloco M3 — Prédios (Mapas; depois do M2)
 
 - **Modo cidade:** área pequena (1 a 3 km de lado). Prédios do OpenStreetMap com a altura do mapa ou estimada pelos andares (ou pelo tipo), exagero da altura separado do relevo, apoiados no terreno; igrejas, praças e marcos com prioridade; o que for menor que o bico sai. Prédios com cor própria (numa cidade plana quase não gasta troca) ou na cor do terreno. Se a cidade tiver poucos prédios no OpenStreetMap (comum no interior), o app avisa; outra base aberta fica para depois. Pronto quando: um pedaço do centro de Fortaleza sai com os prédios em pé, legíveis, num 3MF que imprime sem suporte.
+
+### Ideias de outros fatiadores *(pesquisa de 23/12/2026, pedida pelo Yuri; nada aprovado ainda)*
+
+> Pedido: *"Pesquisa em fatiadores e veja quais funções interessantes posso adicionar ao meu, quero funções práticas e que me ajudem mesmo sem saber modelar"*.
+
+Olhei Bambu Studio, OrcaSlicer, PrusaSlicer, Cura, LuBan, MakerLab, Lychee/Chitubox e os substitutos do Meshmixer. A pesquisa foi pelos resumos da busca: as páginas dos fatiadores estavam bloqueadas na sessão. Servem só de inspiração, sem copiar código.
+
+| Ordem | Função | Como seria no app | De onde veio | Já estava no plano? | Tamanho |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **Furo, argola e ímã em qualquer peça** | Tocar na peça e escolher: furo de cordão, argola, lugar do ímã 8 × 3, furo de parafuso. Mostra se a parede fica com menos de 1,2 mm | Peça negativa do Bambu Studio e do PrusaSlicer | Furo e argola sim (módulo 6), sem etapa marcada | Médio |
+| 2 | **Texto na peça** | Tocar, escrever, escolher alto-relevo, gravado ou rente em outra cor. Primeiro em face plana, depois em curva | Texto do Bambu Studio e do PrusaSlicer | Sim (módulo 6), sem etapa marcada | Médio (curva: pesado) |
+| 3 | **Melhor posição** | Um botão testa várias posições e mostra as 3 melhores, com o motivo: menos partes no ar, base mais firme, menos purga | Orientação automática do Bambu Studio | Sim (módulo 10, fase 8) | Médio |
+| 4 | **Conferir antes de exportar** | A conferência do Preparar boneco para qualquer peça: no ar, parede fina, pedaço solto, tomba, não cabe, cores demais. Cada aviso leva à ferramenta que resolve | Conferência de impressão do Re:Form | Em parte (fase 2, item 6 do "Preparar boneco"; módulo 10) | Pequeno a médio |
+| 5 | **Orelhas contra descolar** | Discos finos nas pontas que costumam levantar da mesa, postos sozinhos; tocar tira ou põe. Saem com a mão depois | Orelhas de aba do Bambu Studio e do OrcaSlicer; TabAntiWarping do Cura | Não | Pequeno |
+| 6 | **Ímã escondido** | O lugar do ímã fica fechado dentro da peça e o 3MF já leva a pausa na camada certa | Pausa por camada do Bambu Studio | Não | Médio; confirmar antes se a pausa gravada pelo app funciona na A1 |
+| 7 | **Cortador de biscoito e carimbo** | Uma imagem ou um nome vira cortador ou carimbo (Balcão) | Cortador do LuBan; carimbo é ideia minha a partir dele | Só o carimbo de embalagem (M5 dos Produtos) | Médio; depende da leitura de logo (4.2) |
+
+**Ficam de fora:** pintar suporte, preenchimento, velocidade, altura de camada e calibração (o Bambu Studio já faz); peça oca agora (serve mais para resina; no PLA o preenchimento de 15 % já economiza; continua na fase 7); criar modelo por IA (fora do app, já decidido).
+
+**Blocos sugeridos:** *Personalizar sem modelar* (1 e 2, texto só em face plana) → *Imprimir sem erro* (3, 4 e 5) → ímã escondido (6) → cortador e carimbo (7, junto com o logo da 4.2).
 
 ### Fases 5 a 8
 
