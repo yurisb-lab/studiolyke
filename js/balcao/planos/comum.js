@@ -132,7 +132,8 @@ export const centroDe = (forma) => { const c = caixa(forma); return { x: (c.x0 +
 // malha
 
 /**
- * camadas: [{ nome, fil, fatias: [[forma, z0, z1], …] }], uma parte por camada (as vazias somem).
+ * camadas: [{ nome, fil, fatias: [[forma, z0, z1], …], solidos }], uma parte por camada (as
+ * vazias somem). solidos: funções que põem um sólido pronto na montagem (peças de torno).
  * Devolve { malha, medidas: { largura, altura, espessura } }.
  */
 export function montarPeca(nome, camadas) {
@@ -141,7 +142,8 @@ export function montarPeca(nome, camadas) {
   let t = 0;
   for (const c of camadas) {
     let n = 0;
-    for (const [forma, z0, z1] of c.fatias) if (forma && forma.length && z1 > z0) n += extrudar(m, poligonosParaExtrudar(forma), z0, z1);
+    for (const por of c.solidos || []) n += por(m);
+    for (const [forma, z0, z1] of c.fatias || []) if (forma && forma.length && z1 > z0) n += extrudar(m, poligonosParaExtrudar(forma), z0, z1);
     if (!n) continue;
     partes.push({ nome: c.nome, subtipo: 'normal_part', primeiroTriangulo: t, numTriangulos: n, matriz: IDENTIDADE, extrusora: c.fil, config: [] });
     t += n;

@@ -1,5 +1,11 @@
 # Mudanças
 
+## Balcão v0.0.15 — Caixa labirinto: a capa, o nome e o anel de teste (23/12/2026)
+
+- Capa com o pino por dentro, folga própria para girar (0,3 mm por lado) e o nome na tampa, em outra cor.
+- **Anel de teste:** um anel de dentro e três de fora, para achar a folga antes da caixa inteira.
+- Pote e capa de cores diferentes saem em placas separadas, para o AMS não trocar de cor em toda camada.
+
 ## Balcão v0.0.14 — Caixa labirinto: o labirinto e o pote (23/12/2026)
 
 - Gerador de labirintos em volta de um pote, com três dificuldades. O mesmo número dá sempre o mesmo labirinto, e o app confere que existe saída.

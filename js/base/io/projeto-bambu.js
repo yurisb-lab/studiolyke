@@ -172,6 +172,18 @@ export function ajustarFilamentos(cfg, filamentos) {
   return r;
 }
 
+/**
+ * A configuração com outros ajustes de impressão ({ enable_support: '0', … }). O Bambu só
+ * respeita o que está na lista de diferenças do processo: cada ajuste mudado entra nela.
+ * cfg não é alterado.
+ */
+export function comAjustes(cfg, ajustes) {
+  if (!ajustes || !Object.keys(ajustes).length) return cfg;
+  const d = Array.isArray(cfg.different_settings_to_system) ? [...cfg.different_settings_to_system] : [''];
+  d[0] = [...new Set([...String(d[0] || '').split(';').filter(Boolean), ...Object.keys(ajustes)])].sort().join(';');
+  return { ...cfg, ...ajustes, different_settings_to_system: d };
+}
+
 function tamanho(v, n) {
   if (v.length >= n) return v.slice(0, n);
   const r = [...v];
