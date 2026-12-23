@@ -229,7 +229,7 @@ export async function acharCorpo() {
   const m = estado.malha;
   if (!m || estado.ocupado) return null;
   const io = pecaDoBoneco(null), nome = m.objetos[io].nome;
-  if (await jaVemEmPecas(io)) return null;
+  if ((await jaVemEmPecas(io)).n) return null;
   if (estado.malha !== m || estado.ocupado) return null;
   const r = await analisarNoWorker({ tipo: 'boneco', objeto: io }, `Procurando as partes de "${nome}"…`, 'Não consegui achar as partes do boneco');
   if (!r) return null;
