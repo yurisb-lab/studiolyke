@@ -531,7 +531,7 @@ Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[c
 - [ ] [visto] STL de texto, OBJ e PLY com número inválido ("nan") passam sem aviso; STL baixado pela metade diz só "não tem nenhum triângulo".
 - [ ] [código] A miniatura do 3MF continua a do arquivo original depois de cortar ou pintar.
 - [ ] [visto] A tela vazia diz "STL, OBJ ou 3MF", mas o app também abre GLB e PLY. No S23, a versão encosta no sol e o botão Apps tem 34 px de largura (o mínimo do projeto é 44).
-- [ ] Testes novos para cada defeito acima (os da 1.14a estão feitos), e o teste do boneco esperando o botão Continuar.
+- [ ] Testes novos para cada defeito acima (os da 1.14a estão feitos). O teste do boneco já espera a pergunta "Continuar de onde parou?" (corrigido na 1.14a).
 
 **Ideias de melhoria (fora das correções, só se o Yuri quiser):** quantidade por nome no lote ("Ana 2x"); guardados do Balcão com busca e nome do cliente; botão para baixar uma cópia de segurança de todos os projetos (até o Google Drive entrar).
 

@@ -3764,7 +3764,9 @@ async function principal() {
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
 
       // ---- 2.2b: placa de teste de folga (sem modelo aberto) ----
+      await pagina.waitForSelector('#dialogo-confirmar[open]', { timeout: 30000 }); // "Continuar de onde parou?"
       await pagina.keyboard.press('Escape');
+      await pagina.waitForSelector('#dialogo-confirmar[open]', { state: 'detached', timeout: 30000 });
       if (!(await pagina.locator('#conteudo-corte [data-folga-perfis]').count())) await pagina.evaluate(() => window.__fatiador.corte.sair && window.__fatiador.corte.sair());
       await pagina.waitForTimeout(150);
       confere(await pagina.locator('#conteudo-corte [data-folga-perfis]').count() === 1, 'a linha "Folga" e os perfis aparecem no painel do corte mesmo sem cortar');
@@ -4750,8 +4752,8 @@ async function principal() {
       await pagina.waitForTimeout(3500);
       await pagina.reload();
       await pagina.waitForFunction(() => window.__fatiador && !window.__fatiador.estado.ocupado, null, { timeout: 60000 });
-      const continuar = pagina.getByRole('button', { name: /Continuar/ }).first();
-      if (await continuar.count()) await continuar.click();
+      await pagina.waitForSelector('#dialogo-confirmar[open]', { timeout: 30000 });
+      await pagina.click('#confirmar-sim');
       await pagina.waitForFunction(() => window.__fatiador.estado.malha, null, { timeout: 60000 }).catch(() => {});
       await livreC(pagina);
       r = await pagina.evaluate(() => !!window.__fatiador.estado.malha) ? await estadoC(pagina) : { nomes: [] };
