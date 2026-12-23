@@ -53,6 +53,10 @@ O tempo estimado varia um pouco a cada fatiamento **do mesmo arquivo** (no arco,
 - `unidade/rede.test.mjs`: limite de tempo, Cancelar, outro servidor, borda do relevo. `unidade/pwa.test.mjs`: o que fica guardado.
 - Navegador: `SO="mapas: internet ruim"` e `SO="versão nova"` (servidor que trava e que troca de versão).
 
+## Atalhos (etapa 1.14b)
+
+- `unidade/atalhos.test.mjs`: de quem é a tecla, do atalho ou do controle com o foco. Navegador: `SO="atalhos"`.
+
 ## Dividir boneco (bloco 7.1)
 
 - `modelos-boneco.mjs`: o boneco de formas simples e os de `modelos/` juntados numa peça só. `cortar-boneco-comum.mjs`: as conferências do corte.

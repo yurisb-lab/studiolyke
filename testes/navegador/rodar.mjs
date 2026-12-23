@@ -6858,6 +6858,77 @@ async function principal() {
       await contexto.close();
     }
 
+    // ---------------- atalhos com o foco num controle (etapa 1.14b) ----------------
+    if (rodar('atalhos')) {
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      const foto = () => pagina.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha;
+        return { objetos: m.objetos.length, passos: f.estado.historico.passos.filter((p) => !p.desfeito).length, indice: f.estado.historico.posicao, x: m.posicoes[m.indices[0] * 3], corte: f.estado.corte.ativo, foco: document.activeElement.id || document.activeElement.tagName };
+      });
+      await abrirModelo(pagina, arq.bambu);
+      const inicio = await foto();
+      await pagina.keyboard.press('m');
+      await pagina.evaluate(() => window.__fatiador.pecas.escolher([1]));
+      await pagina.keyboard.press('Delete');
+      await esperarLivre(pagina);
+      const semUma = await foto();
+      const caixinha = await pagina.evaluate(() => {
+        const el = [...document.querySelectorAll('input[type="checkbox"]')].find((c) => c.closest('label')?.getClientRects().length);
+        el.focus();
+        return document.activeElement === el ? el.id || el.name || 'sem nome' : '';
+      });
+      await pagina.keyboard.press('Space');
+      await pagina.keyboard.press('Control+z');
+      await esperarLivre(pagina);
+      confere(semUma.objetos === inicio.objetos - 1 && !!caixinha && (await foto()).objetos === inicio.objetos, `Ctrl+Z funciona com o foco numa caixinha (${caixinha})`, JSON.stringify([inicio, semUma, await foto()]));
+      // controle deslizante: a seta gira a peça, Ctrl+Z desfaz, Ctrl+S salva
+      await pagina.evaluate(() => window.__fatiador.pecas.escolher([0]));
+      await pagina.focus('#pecas-giro');
+      await pagina.keyboard.press('Control+s');
+      await pagina.waitForSelector('dialog[open]');
+      confere(true, 'Ctrl+S salva com o foco num controle deslizante');
+      await pagina.keyboard.press('Escape');
+      await pagina.waitForFunction(() => !document.querySelector('dialog[open]'));
+      // Ctrl+E num campo de número: exporta (e não abre a busca do navegador)
+      await pagina.focus('#pecas-x');
+      const baixado = await exportar(pagina, () => pagina.keyboard.press('Control+e'));
+      confere(baixado.buffer.length > 500, 'Ctrl+E exporta com o foco num campo de número');
+      // lista de escolha no foco: a seta troca a opção e a peça fica parada
+      await pagina.evaluate(() => window.__fatiador.pecas.escolher([0]));
+      const lista = pagina.locator('select:visible').first();
+      await lista.focus();
+      const antes = await foto(), v0 = await lista.evaluate((el) => { window.__lista = el; return el.selectedIndex; });
+      await pagina.keyboard.press(v0 > 0 ? 'ArrowUp' : 'ArrowDown');
+      await esperarLivre(pagina);
+      const v1 = await pagina.evaluate(() => window.__lista.selectedIndex);
+      confere((await foto()).x === antes.x && v1 !== v0, `seta com a lista no foco: troca a opção (${v0} → ${v1}) e a peça fica parada`, JSON.stringify([antes, await foto()]));
+      // corte: Enter no botão que recebeu o foco pelo Tab aciona o botão; clicado, corta
+      await pagina.keyboard.press('Escape');
+      await abrirModelo(pagina, arq.pernaSapato);
+      await pagina.evaluate(() => document.activeElement.blur());
+      await pagina.keyboard.press('c');
+      await pagina.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, p = m.posicoes;
+        const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+        for (let v = 0; v < p.length; v += 3) for (let e = 0; e < 3; e++) { lo[e] = Math.min(lo[e], p[v + e]); hi[e] = Math.max(hi[e], p[v + e]); }
+        f.corte.definirPlano({ origem: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2] + 20.3], normal: [0, 0, 1] });
+      });
+      const inteira = await foto();
+      await pagina.focus('#conteudo-corte [data-corte-conector="biscoito"]');
+      await pagina.keyboard.press('Tab');
+      const botao = await pagina.evaluate(() => document.activeElement.dataset.corteConector || '');
+      await pagina.keyboard.press('Enter');
+      await esperarLivre(pagina);
+      const depois = await foto();
+      confere(botao && depois.objetos === inteira.objetos && depois.corte && await pagina.evaluate((b) => window.__fatiador.estado.corte.opcoes.conector === b, botao), `corte: Enter no botão com o foco do Tab aciona o botão ("${botao}") e não corta`, JSON.stringify([inteira, depois]));
+      await pagina.click('#conteudo-corte [data-corte-conector="nenhum"]');
+      await pagina.keyboard.press('Enter');
+      await esperarLivre(pagina);
+      confere((await foto()).objetos === inteira.objetos + 1, 'corte: depois de clicar numa opção com o mouse, Enter corta', JSON.stringify([await foto(), await pagina.textContent('#avisos'), await pagina.evaluate(() => window.__fatiador.estado.corte.opcoes.conector)]));
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+    }
+
     // ---------------- Mapas: internet que não responde e guardados (etapa 1.14d) ----------------
     if (rodar('mapas: internet ruim')) {
       for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {

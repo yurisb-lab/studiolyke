@@ -504,11 +504,11 @@ Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[c
 
 **Falta o Yuri conferir a 1.14a:** (1) abrir a Oficina em duas abas, com peças diferentes, excluir ou cortar na primeira, abrir outra peça na segunda e dar Ctrl+Z na primeira; (2) com uma peça aberta, tentar abrir um arquivo que não é modelo (renomear uma foto para .stl) e ver o trabalho continuar.
 
-**1.14b — Atalhos (Oficina)**
+**1.14b — Atalhos (Oficina)** (v0.1.57, feita em 23/12/2026)
 
-- [ ] [visto] Ctrl+Z não funciona depois de clicar numa caixinha; pelo código, Ctrl+S e Ctrl+E também não, nem depois de mexer num controle deslizante.
-- [ ] [visto] Com uma lista de escolha aberta no foco, as setas movem a peça em vez de trocar a opção.
-- [ ] [código] No modo corte, Enter com o foco em outro botão corta a peça.
+- [x] Ctrl+Z, Ctrl+Y, Ctrl+S, Ctrl+E e Ctrl+O funcionam depois de clicar numa caixinha ou mexer num controle deslizante. Em campo de texto ou número, Ctrl+S e Ctrl+E também; o Ctrl+Z ali continua desfazendo só o que foi digitado.
+- [x] Com uma lista de escolha no foco, as setas trocam a opção e a peça fica parada.
+- [x] No modo corte, Enter num botão escolhido com o Tab (ou num item do menu) aciona o botão e não corta. Depois de clicar numa opção com o mouse, Enter continua cortando.
 
 **1.14c — Balcão** (v0.0.17, feita em 23/12/2026; pedido: "fazer tudo em blocos e no final de tudo faz um pr só")
 

@@ -1,5 +1,11 @@
 # Mudanças
 
+## v0.1.57 — Atalhos do teclado (23/12/2026)
+
+- **Ctrl+Z, Ctrl+S e Ctrl+E** funcionam também depois de clicar numa caixinha ou mexer num controle deslizante.
+- **Setas numa lista de escolha** trocam a opção, sem mover a peça.
+- **Corte:** Enter num botão escolhido com o Tab aciona o botão, sem cortar a peça.
+
 ## Mapas v0.0.8 e Oficina v0.1.56 — Internet ruim (23/12/2026)
 
 - **O app abre na hora**, mesmo com um Wi-Fi que não responde: usa sempre a cópia guardada no aparelho.
