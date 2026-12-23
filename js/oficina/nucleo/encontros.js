@@ -23,6 +23,7 @@ import { GradeRaios } from './raios.js';
 import { arestas } from './reparo.js';
 import { acharSoltas } from './soltas.js';
 import { PAREDE, FOLGA } from '../padroes.js';
+import { caixaDeObjetos } from './corte.js';
 
 export const PERTO = 0.3; // mm: vão até isso conta como peças encostadas
 export const FUNDO_MINIMO = 1.5; // mm: entra menos que isso = só encosta (pino ou cola)
@@ -105,6 +106,21 @@ export function posicoesDeMontagem(malha) {
     if (n < os.length / 2 && (!melhor || n < melhor.n)) melhor = { n, V };
   }
   return melhor && naMesa(malha, melhor.V);
+}
+
+/** As peças que se encontram e formam o boneco da peça io: { n (0 = é uma peça só), montadas: [índices] ou null (espalhadas) }. */
+export function pecasJuntas(malha, io) {
+  if (malha.objetos.length < 2) return { n: 0 };
+  if (posicoesDeMontagem(malha)) return { n: malha.objetos.length, montadas: null };
+  // as que se encontram com ela, direto ou por outra peça
+  const caixas = malha.objetos.map((o, i) => (o.pino ? null : caixaDeObjetos(malha, [i]))), juntas = new Set([io]);
+  for (const k of juntas) {
+    caixas.forEach((b, i) => {
+      const a = caixas[k];
+      if (a && b && !juntas.has(i) && [0, 1, 2].every((e) => a.min[e] < b.max[e] - 0.05 && b.min[e] < a.max[e] - 0.05)) juntas.add(i);
+    });
+  }
+  return juntas.size > 1 ? { n: juntas.size, montadas: [...juntas].sort((a, b) => a - b) } : { n: 0 };
 }
 
 /** O conjunto montado apoiado na mesa, no meio da placa 1 (só para a vista; as medidas não mudam). */

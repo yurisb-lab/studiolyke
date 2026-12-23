@@ -24,6 +24,7 @@ import { fecharAutomatico, mostrarCancelar, paramsDoConector } from './automatic
 import { fecharEncontros } from './encontros.js';
 import { fecharFaixas, ultimoPassoDoModelo } from './faixas.js';
 import { fecharDetalhes } from './detalhes.js';
+import { fecharMarchetaria } from './marchetaria.js';
 import { mostrarFerramenta } from './abas.js';
 import { htmlDoModo, comecarProporcoes, mostrarPreviaProporcoes, soltarProporcoes, tocarNaParte } from './proporcoes.js';
 
@@ -68,21 +69,11 @@ function pecaDoBoneco(pedida) {
   return melhor;
 }
 
-/** As peças que se encontram e formam este boneco: { n (0 = é uma peça só), montadas: [índices] ou null (espalhadas) }. */
+/** As peças que se encontram e formam este boneco (nucleo/encontros.js). */
 async function jaVemEmPecas(io) {
   const m = estado.malha;
   if (m.objetos.length < 2) return { n: 0 };
-  const { posicoesDeMontagem } = await import('../nucleo/encontros.js'); // código pesado: só aqui
-  if (posicoesDeMontagem(m)) return { n: m.objetos.length, montadas: null };
-  // as que se encontram com ela, direto ou por outra peça
-  const caixas = m.objetos.map((o, i) => (o.pino ? null : corte.caixaDeObjetos(m, [i]))), juntas = new Set([io]);
-  for (const k of juntas) {
-    caixas.forEach((b, i) => {
-      const a = caixas[k];
-      if (a && b && !juntas.has(i) && [0, 1, 2].every((e) => a.min[e] < b.max[e] - 0.05 && b.min[e] < a.max[e] - 0.05)) juntas.add(i);
-    });
-  }
-  return juntas.size > 1 ? { n: juntas.size, montadas: [...juntas].sort((a, b) => a - b) } : { n: 0 };
+  return (await import('../nucleo/encontros.js')).pecasJuntas(m, io); // código pesado: só aqui
 }
 
 function abrirPainel(dados) {
@@ -112,6 +103,7 @@ export async function abrirBoneco(objeto = null, { forcar = false, modo = 'bonec
   if (estado.faixas.ativo) fecharFaixas({ redesenhar: false });
   if (estado.encontros.ativo) fecharEncontros({ redesenhar: false });
   if (estado.detalhes.ativo) fecharDetalhes({ redesenhar: false });
+  if (estado.marchetaria.ativo) fecharMarchetaria({ redesenhar: false });
   if (s.ativo) fecharBoneco({ redesenhar: false });
   s.modo = modo;
   const { n, montadas } = forcar ? { n: 0 } : await jaVemEmPecas(io);
@@ -169,7 +161,7 @@ function refazer() {
 }
 
 /** Folga do perfil e tamanhos dos encaixes do corte do boneco (cada junta escolhe entre eles). */
-const encaixesDoBoneco = (objetos) => {
+export const encaixesDoBoneco = (objetos) => {
   const pino = paramsDoConector('pino', objetos);
   return { ...paramsDoConector('biscoito', objetos), ...pino, pino: { ...pino.pino, diametro: PINO_PADRAO.diametro, comprimento: PINO_PADRAO.comprimento } };
 };

@@ -9,6 +9,7 @@ import { $, estado, visualizador, paineis } from '../estado.js';
 import { analisarNoWorker, sairDoCorte } from './corte.js';
 import { abrirFaixas, verMacicas, mudarOpcaoFaixas, ultimoPassoDoModelo } from './faixas.js';
 import { abrirDetalhes } from './detalhes.js';
+import { abrirMarchetaria } from './marchetaria.js';
 import { girarEscolha } from './girar-tamanho.js';
 import { ligarModoPecas, escolherPecas } from './pecas.js';
 import { aplicarOperacao } from './historico.js';
@@ -86,6 +87,7 @@ export async function usarEconomia(i) {
   const antes = s.analise.gramas, { objetos } = placaDaVez(s);
   esconderFaixa();
   if (o.tipo === 'detalhes') { await abrirDetalhes(); return true; }
+  if (o.tipo === 'marchetaria') { await abrirMarchetaria(o.objeto); return true; }
   if (o.tipo === 'faixas') {
     if (!(await abrirFaixas(o.objeto))) return false;
     mudarOpcaoFaixas({ retas: true });

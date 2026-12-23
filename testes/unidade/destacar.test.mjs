@@ -153,7 +153,7 @@ test('salva e abre: as peças continuam com o filamento delas', async () => {
 });
 
 test('pintura de outra cor dentro do detalhe sai com aviso; marcar o olho marca a pupila', async () => {
-  const { marcar, sugeridos, emOrdem } = await import('../../js/oficina/ui/painel-detalhes.js');
+  const { marcar, sugeridos, emOrdem } = await import('../../js/oficina/nucleo/detalhes-marcas.js');
   const m = cara(), r = acharDetalhes(m), olho = r.detalhes.find((d) => d.cor === 2), pupila = r.detalhes.find((d) => d.dentro === olho.id);
   assert.equal(sugeridos(r).size, 6);
   assert.deepEqual(emOrdem(r).map((x) => x.nivel).sort(), [0, 0, 0, 0, 1, 1]);

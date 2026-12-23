@@ -5,7 +5,8 @@
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
 import { corDoFilamento, rotuloFilamento } from '../../base/projeto.js';
 import * as corte from '../nucleo/corte.js';
-import { htmlDetalhes, sugeridos, marcar } from '../ui/painel-detalhes.js';
+import { htmlDetalhes } from '../ui/painel-detalhes.js';
+import { sugeridos, marcar } from '../nucleo/detalhes-marcas.js';
 import { DETALHE } from '../padroes.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
 import { analisarNoWorker, renderizarPainelCorte, sairDoCorte } from './corte.js';
@@ -15,6 +16,7 @@ import { fecharAutomatico } from './automatico.js';
 import { fecharFaixas, ultimoPassoDoModelo } from './faixas.js';
 import { fecharEncontros } from './encontros.js';
 import { fecharBoneco } from './boneco.js';
+import { fecharMarchetaria } from './marchetaria.js';
 import { mostrarFerramenta } from './abas.js';
 
 const GRANDE = 1_000_000; // triângulos: no modo leve, pede para simplificar antes
@@ -61,6 +63,7 @@ export async function abrirDetalhes() {
   if (estado.faixas.ativo) fecharFaixas({ redesenhar: false });
   if (estado.encontros.ativo) fecharEncontros({ redesenhar: false });
   if (estado.boneco.ativo) fecharBoneco({ redesenhar: false });
+  if (estado.marchetaria.ativo) fecharMarchetaria({ redesenhar: false });
   const t0 = performance.now();
   const r = await analisarNoWorker({ tipo: 'detalhes' }, 'Procurando os detalhes pintados…', 'Não consegui achar os detalhes');
   if (!r) return null;

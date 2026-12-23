@@ -5130,6 +5130,171 @@ async function principal() {
       }
     }
 
+    if (rodar('preparar boneco')) {
+      const livreP = async (pg) => { await pg.waitForTimeout(200); await pg.waitForFunction(() => { const e = window.__fatiador.estado; return !e.ocupado && !e.preparo.procurando; }, null, { timeout: 180000 }); };
+      const { bonecoListrado } = await import('../modelos-boneco.mjs');
+      const listrado = await gravarModeloDeTeste(bonecoListrado(), 'boneco_listrado.3mf');
+      const lerP = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, x = f.estado.preparo, h = f.estado.historico;
+        return {
+          ativo: x.ativo, volta: !document.querySelector('#volta-preparo').hidden, ligados: f.preparo.ligados(), planos: f.visualizador.planosNaTela(), linhas: f.visualizador.segmentosNaTela(),
+          itens: Object.fromEntries([...document.querySelectorAll('#lista-preparo .preparo-passo')].map((l) => [l.dataset.passo, `${l.className} | ${l.textContent.replace(/\s+/g, ' ').trim()}`])),
+          objetos: m.objetos.length, tris: m.indices.length / 3, passos: h.passos.slice(0, h.posicao).map((p) => p.rotulo), ferramenta: document.querySelector('#gaveta').dataset.ferramenta,
+        };
+      });
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const tocar = (sel) => (nomeA === 'S23' ? pagina.tap(sel) : pagina.click(sel));
+        await abrirModelo(pagina, listrado);
+        const antes = await lerP(pagina);
+        await pagina.evaluate(() => { window.__fatiador.tela.usar('preparar'); });
+        await pagina.waitForTimeout(300);
+        await tocar('#conteudo-corte [data-preparo-abrir]');
+        await livreP(pagina);
+        await pagina.waitForTimeout(700);
+        let r = await lerP(pagina);
+        confere(r.ativo && r.ferramenta === 'preparar' && Object.keys(r.itens).join() === 'malha,cores,pe,prop,faixas,dividir,detalhes,placas', `${nomeA}: a lista vem na ordem de fazer`, JSON.stringify(r));
+        confere(r.ligados.join() === 'faixas,dividir,detalhes,placas' && /desligado/.test(r.itens.pe) && /8 mm/.test(r.itens.pe), `${nomeA}: liga o que dá para fazer sozinho e deixa desligado o corte de 8 mm (${r.ligados.join()})`, JSON.stringify(r.itens));
+        confere(/6 partes/.test(r.itens.dividir) && /5 faixas/.test(r.itens.faixas) && /2 detalhes/.test(r.itens.detalhes), `${nomeA}: diz o que achou em cada passo`, JSON.stringify(r.itens));
+        confere(r.planos === 5 && r.linhas > 60, `${nomeA}: 5 cortes, faixas e olhos desenhados na peça`, `${r.planos} ${r.linhas}`);
+        confere(r.objetos === antes.objetos && r.tris === antes.tris && r.passos.length === 0, `${nomeA}: nada mudou na peça`);
+        const alvos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button, #conteudo-corte label')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height)));
+        if (nomeA === 'S23') confere(alvos.every((h) => h >= 44), `S23: botões com 44 px ou mais (${alvos.join(', ')})`);
+        await pagina.screenshot({ path: join(RESULTADOS, `preparar-lista-${nomeA.toLowerCase()}.png`) });
+        // desligar um passo tira ele da peça; "Ver" mostra só um
+        await tocar('.preparo-nome:has([data-preparo-ligar="dividir"])');
+        r = await lerP(pagina);
+        confere(!r.ligados.includes('dividir') && r.planos === 0 && r.linhas > 60, `${nomeA}: desligar a divisão tira os cortes da prévia`, JSON.stringify(r.ligados));
+        await tocar('.preparo-nome:has([data-preparo-ligar="dividir"])');
+        await tocar('[data-preparo-ver="dividir"]');
+        await pagina.waitForTimeout(700);
+        r = await lerP(pagina);
+        confere(r.planos === 5 && r.linhas === 0, `${nomeA}: "Ver" mostra só os cortes`, `${r.planos} ${r.linhas}`);
+        await pagina.screenshot({ path: join(RESULTADOS, `preparar-ver-${nomeA.toLowerCase()}.png`) });
+        await pagina.evaluate(() => { window.__fatiador.preparo.ver('dividir'); window.__fatiador.tela.lado('ajustes'); });
+        if (nomeA === 'S23') await pagina.evaluate(() => { const p = document.querySelector('#abrir-painel'); if (p.getAttribute('aria-expanded') !== 'true') p.click(); });
+        await pagina.waitForTimeout(500);
+        // "Ajustar" abre a ferramenta; "Voltar" traz a mesma lista na hora
+        await tocar('[data-preparo-ajustar="detalhes"]');
+        await livreP(pagina);
+        await pagina.waitForTimeout(400);
+        r = await lerP(pagina);
+        confere(!r.ativo && r.volta && r.ferramenta === 'detalhe', `${nomeA}: Ajustar abre o Destacar detalhe, com o botão de voltar`, JSON.stringify(r));
+        await pagina.screenshot({ path: join(RESULTADOS, `preparar-ajustar-${nomeA.toLowerCase()}.png`) });
+        await tocar('#volta-preparo .botao');
+        await pagina.waitForTimeout(300);
+        r = await lerP(pagina);
+        confere(r.ativo && !r.volta && r.ligados.join() === 'faixas,dividir,detalhes,placas' && r.planos === 5, `${nomeA}: Voltar traz a lista de antes, sem procurar de novo`, JSON.stringify(r));
+        // cancelar no meio
+        await pagina.evaluate(() => { const f = window.__fatiador; f.estado.preparo.completo = false; f.preparo.abrir(); });
+        await pagina.waitForFunction(() => !document.querySelector('#progresso-cancelar').hidden, null, { timeout: 20000 });
+        await pagina.evaluate(() => document.querySelector('#progresso-cancelar').click());
+        await livreP(pagina);
+        r = await lerP(pagina);
+        confere(!r.ativo && r.tris === antes.tris, `${nomeA}: Cancelar para a procura e nada muda`);
+        // "Fazer tudo": cada passo é um passo do histórico; o resumo fica no painel
+        const fila = () => pagina.evaluate(() => (window.__fatiador.estado.preparo.fila || []).map((f) => `${f.id}:${f.estado} ${f.texto} ${f.avisos.join(' ')}`));
+        await pagina.evaluate(() => { window.__fatiador.preparo.abrir(); });
+        await livreP(pagina);
+        await tocar('[data-preparo-fazer]');
+        await pagina.waitForFunction(() => { const s = window.__fatiador.estado.preparo; return s.fila && !s.aplicando; }, null, { timeout: 180000 });
+        await pagina.waitForTimeout(900);
+        r = await lerP(pagina);
+        let q = await fila();
+        confere(q.length === 4 && q.every((x) => /:feito/.test(x)) && /6 partes, com \d+ pinos/.test(q[1]), `${nomeA}: fez os 4 passos (${q.join(' · ')})`, q.join(' | '));
+        confere(r.passos.length === 4 && r.objetos > 12, `${nomeA}: cada um é um passo do histórico (${r.passos.join(' · ')})`, JSON.stringify(r.passos));
+        const abertos = await pagina.evaluate(() => window.__fatiador.estado.malha.objetos.filter((o) => !o.partes.every((p) => { // toda aresta com o par dela?
+          const { posicoes: P, indices: I } = window.__fatiador.estado.malha, n = new Map(), k = (v) => `${P[v * 3].toFixed(4)},${P[v * 3 + 1].toFixed(4)},${P[v * 3 + 2].toFixed(4)}`;
+          for (let t = p.primeiroTriangulo * 3; t < (p.primeiroTriangulo + p.numTriangulos) * 3; t += 3) for (const e of [0, 1, 2]) { const a = k(I[t + e]), b = k(I[t + ((e + 1) % 3)]); if (a === b) continue; const id = a < b ? `${a}|${b}` : `${b}|${a}`; n.set(id, (n.get(id) || 0) + (a < b ? 1 : -1)); }
+          return [...n.values()].every((x) => x === 0);
+        })).map((o) => o.nome));
+        confere(abertos.length === 0, `${nomeA}: todas as peças fechadas`, abertos.join());
+        // a conferência do fim (2.13c)
+        const conf = () => pagina.evaluate(() => ({ linhas: Object.fromEntries([...document.querySelectorAll('#conferencia-preparo li')].map((l) => [l.dataset.confere, `${l.className} ${l.textContent.replace(/\s+/g, ' ').trim()}`])), vendo: !!window.__fatiador.visualizador.divisao, purga: !!window.__fatiador.estado.purga.analise }));
+        let c = await conf();
+        confere(/8 peças e 8 pinos \(3 de reserva\)/.test(c.linhas.pecas) && /certo/.test(c.linhas.fechadas) && /certo/.test(c.linhas.cabe) && /4 filamentos/.test(c.linhas.cores) && /purga/.test(c.linhas.purga) && c.purga, `${nomeA}: conferência no fim (${Object.values(c.linhas).join(' · ')})`, JSON.stringify(c));
+        await pagina.screenshot({ path: join(RESULTADOS, `preparar-pronto-${nomeA.toLowerCase()}.png`) });
+        await tocar('[data-preparo-ar]');
+        await pagina.waitForTimeout(1200);
+        c = await conf();
+        confere(c.vendo, `${nomeA}: "Ver" pinta na peça o que fica sem apoio`);
+        await pagina.screenshot({ path: join(RESULTADOS, `preparar-no-ar-${nomeA.toLowerCase()}.png`) });
+        await pagina.evaluate(() => { window.__fatiador.preparo.ar(); const p = document.querySelector('#abrir-painel'); if (p && p.offsetParent && p.getAttribute('aria-expanded') !== 'true') p.click(); });
+        await pagina.waitForTimeout(400);
+        confere(!(await conf()).vendo, `${nomeA}: de novo, tira o vermelho`);
+        if (nomeA === 'PC') {
+          const b = await exportar(pagina, () => pagina.evaluate(() => { window.__fatiador.exportar3mf(); }));
+          const v = b && b.buffer ? await ler3mf(b.buffer, JSZip) : { objetos: [] };
+          confere(v.objetos.length === r.objetos, `PC: 3MF de ida e volta com ${r.objetos} peças`, String(v.objetos.length));
+        }
+        await tocar('[data-preparo-desfazer]');
+        await livreP(pagina);
+        await pagina.waitForTimeout(500);
+        r = await lerP(pagina);
+        confere(r.passos.length === 0 && r.tris === antes.tris && r.objetos === antes.objetos && r.ativo && r.ligados.length === 4 && r.planos === 5, `${nomeA}: Desfazer tudo volta ao começo, com a lista pronta`, JSON.stringify(r));
+        // o que foi desligado continua desligado no próximo boneco; ligar de novo esquece
+        await pagina.evaluate(async () => { const f = window.__fatiador; f.preparo.ligar('detalhes', false); await f.preparo.fazer(); });
+        await livreP(pagina);
+        await pagina.evaluate(() => { document.querySelector('[data-preparo-desfazer]').click(); });
+        await livreP(pagina);
+        await pagina.reload();
+        await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim', null, { timeout: 30000 });
+        await abrirModelo(pagina, listrado);
+        await pagina.evaluate(() => { window.__fatiador.preparo.abrir(); });
+        await livreP(pagina);
+        r = await lerP(pagina);
+        confere(r.ligados.join() === 'faixas,dividir,placas' && /como da última vez/.test(r.itens.detalhes), `${nomeA}: o passo desligado continua desligado no próximo boneco`, JSON.stringify(r.itens));
+        await pagina.evaluate(() => { window.__fatiador.preparo.ligar('detalhes', true); });
+        // parar no meio: o que já foi feito fica, o resto espera
+        await pagina.evaluate(() => { const f = window.__fatiador; f.preparo.fazer(); const t = setInterval(() => { if (f.estado.preparo.fila[0].estado === 'feito') { clearInterval(t); document.querySelector('#progresso-cancelar').click(); } }, 5); });
+        await pagina.waitForFunction(() => { const s = window.__fatiador.estado.preparo; return s.fila && !s.aplicando; }, null, { timeout: 180000 });
+        await livreP(pagina);
+        q = await fila();
+        r = await lerP(pagina);
+        confere(/^faixas:feito/.test(q[0]) && /:espera/.test(q[3]) && r.passos.length >= 1 && r.passos.length < 4, `${nomeA}: Cancelar para entre um passo e outro (${r.passos.length} feito)`, q.join(' | '));
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
+    // os bonecos de verdade, de aberto a pronto nas placas com um toque (o "pronto quando" do bloco 2.13)
+    for (const [parte, arquivo, espera] of [
+      ['preparar o smile', 'boneco_smile_azul_branco.3mf', { emPecas: false, placas: 1 }],
+      ['preparar o tripo', 'tripo_convert_22b41b5c_fatiador.3mf', { emPecas: true, placas: 7 }],
+    ]) {
+      if (!rodar(parte) || !existsSync(join(RAIZ, 'testes', 'modelos', arquivo))) continue;
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, join(RAIZ, 'testes', 'modelos', arquivo));
+      const t0 = Date.now();
+      await pagina.evaluate(() => window.__fatiador.preparo.abrir());
+      const t1 = Date.now();
+      const lista = await pagina.evaluate(() => { const s = window.__fatiador.estado.preparo; return { forma: s.forma, planos: Object.entries(s.planos).map(([k, p]) => `${k}:${p.estado} ${p.texto} ${p.avisos.join(' ')}`) }; });
+      confere(lista.forma && lista.forma.emPecas === espera.emPecas, `${parte}: lista em ${Math.round((t1 - t0) / 1000)} s, boneco ${lista.forma && lista.forma.emPecas ? `em ${lista.forma.n} peças` : 'inteiro'} (${lista.planos.join(' · ')})`);
+      await pagina.screenshot({ path: join(RESULTADOS, `${parte.replace(/ /g, '-')}-lista.png`) });
+      const fim = await pagina.evaluate(async () => {
+        const f = window.__fatiador, fila = await f.preparo.fazer(), m = f.estado.malha;
+        const { posicoes: P, indices: I } = m, abertos = [];
+        for (const o of m.objetos) for (const p of o.partes) {
+          const n = new Map(), ids = new Map(), k = (v) => { const c = `${P[v * 3]},${P[v * 3 + 1]},${P[v * 3 + 2]}`; if (!ids.has(c)) ids.set(c, ids.size); return ids.get(c); };
+          for (let t = p.primeiroTriangulo * 3; t < (p.primeiroTriangulo + p.numTriangulos) * 3; t += 3) for (const e of [0, 1, 2]) { const a = k(I[t + e]), b = k(I[t + ((e + 1) % 3)]); if (a === b) continue; const id = a < b ? a * 4e6 + b : b * 4e6 + a; n.set(id, (n.get(id) || 0) + (a < b ? 1 : -1)); }
+          let ruins = 0; for (const x of n.values()) if (x) ruins++;
+          if (ruins) abertos.push(`${o.nome} (${ruins})`);
+        }
+        return { fila: fila.map((x) => `${x.id}:${x.estado} ${x.texto} ${x.avisos.join(' ')}`), falhou: fila.filter((x) => x.estado === 'falhou' || x.estado === 'espera').length, abertos, objetos: m.objetos.length, placas: m.placas.filter((p) => p.objetos.length).length, conf: [...document.querySelectorAll('#conferencia-preparo li')].map((l) => l.textContent.replace(/\s+/g, ' ').trim()) };
+      });
+      confere(fim.conf.length === 6 && /Todas fechadas/.test(fim.conf[1]), `${parte}: conferência (${fim.conf.join(' · ')})`);
+      confere(fim.placas === espera.placas, `${parte}: peças em ${fim.placas} placa(s)`);
+      confere(fim.falhou === 0, `${parte}: tudo feito em ${Math.round((Date.now() - t1) / 1000)} s (${fim.fila.join(' · ')})`);
+      confere(fim.abertos.length === 0, `${parte}: ${fim.objetos} peças, todas fechadas`, fim.abertos.join());
+      await pagina.waitForTimeout(900);
+      await pagina.screenshot({ path: join(RESULTADOS, `${parte.replace(/ /g, '-')}-pronto.png`) });
+      const b = await exportar(pagina, () => pagina.evaluate(() => { window.__fatiador.exportar3mf(); }));
+      const v = b && b.buffer ? await ler3mf(b.buffer, JSZip) : { objetos: [] };
+      confere(v.objetos.length === fim.objetos, `${parte}: 3MF de ida e volta com ${fim.objetos} peças`, String(v.objetos.length));
+      confere(erros.length === 0, `${parte}: sem erros no console`, erros.join(' | '));
+      await contexto.close();
+    }
+
     if (rodar('destacar detalhe')) {
       const livreD = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
       const { esferaFechada, pintada, corDaCara } = await import('../modelos-recorte.mjs');
@@ -5184,6 +5349,73 @@ async function principal() {
           await livreD(pagina);
           r = await lerD(pagina);
           confere(r.objetos.length === 1, 'Ctrl+Z volta o rosto pintado');
+        }
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
+    if (rodar('marchetaria')) {
+      const livreX = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
+      const { bandeira } = await import('../modelos-marchetaria.mjs');
+      const arquivo = await gravarModeloDeTeste(bandeira(), 'bandeira.3mf');
+      const lerX = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, x = f.estado.marchetaria, h = f.estado.historico;
+        return {
+          ativo: x.ativo, base: x.base, linhas: f.visualizador.segmentosNaTela(), ferramenta: document.querySelector('#conteudo-corte').dataset.f || '',
+          cores: [...document.querySelectorAll('.marchetaria-cor')].map((l) => l.textContent.replace(/\s+/g, ' ').trim()),
+          objetos: m.objetos.map((o) => ({ nome: o.nome, fil: o.partes[0].extrusora })), passos: h.passos.slice(0, h.posicao).map((p) => p.rotulo),
+        };
+      });
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const tocar = (sel) => (nomeA === 'S23' ? pagina.tap(sel) : pagina.click(sel));
+        await abrirModelo(pagina, arquivo);
+        await pagina.evaluate(() => window.__fatiador.marchetaria.abrir());
+        await livreX(pagina);
+        await pagina.waitForTimeout(700);
+        let r = await lerX(pagina);
+        confere(r.ativo && r.ferramenta === 'marchetaria' && r.cores.length === 3 && r.base === 1 && r.linhas > 100, `${nomeA}: achou a face com 3 cores e desenhou as bordas (${r.cores.join(' · ')})`, JSON.stringify(r));
+        const alvos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button, #conteudo-corte select, #conteudo-corte .marchetaria-cor, #conteudo-corte .interruptor')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height)));
+        if (nomeA === 'S23') confere(alvos.length >= 7 && alvos.every((h) => h >= 44), `S23: botões com 44 px ou mais (${alvos.join(', ')})`);
+        await pagina.screenshot({ path: join(RESULTADOS, `marchetaria-lista-${nomeA.toLowerCase()}.png`) });
+        await tocar('.marchetaria-cor:nth-child(3)');
+        r = await lerX(pagina);
+        confere(r.base === 3 && /fica na base/.test(r.cores[2]) && /vira peça/.test(r.cores[0]), `${nomeA}: tocar em outra cor troca a que fica na base`, JSON.stringify(r.cores));
+        await tocar('.marchetaria-cor:nth-child(1)');
+        await tocar('[data-marchetaria-fazer]');
+        await livreX(pagina);
+        r = await lerX(pagina);
+        confere(r.objetos.map((o) => o.fil).join() === '1,3,2,2' && !r.ativo && r.linhas === 0, `${nomeA}: a base e 3 peças, cada uma no filamento da cor dela`, JSON.stringify(r.objetos));
+        const placasX = await pagina.evaluate(() => window.__fatiador.estado.malha.placas.map((p) => p.objetos.length));
+        confere(placasX.join() === '1,1,2', `${nomeA}: a base na placa dela e uma placa nova para cada cor (${placasX.join(' · ')} peças)`);
+        confere(/^Marchetaria em /.test(r.passos[r.passos.length - 1] || ''), `${nomeA}: um passo no histórico: "${r.passos[r.passos.length - 1]}"`);
+        await pagina.waitForTimeout(900);
+        await pagina.screenshot({ path: join(RESULTADOS, `marchetaria-pronta-${nomeA.toLowerCase()}.png`) });
+        if (nomeA === 'PC') {
+          const b = await exportar(pagina, () => pagina.evaluate(() => { window.__fatiador.exportar3mf(); }));
+          const v = b && b.buffer ? await ler3mf(b.buffer, JSZip) : { objetos: [] };
+          confere(v.objetos.length === 4, '3MF de ida e volta: 4 objetos');
+          await pagina.keyboard.press('Control+z');
+          await livreX(pagina);
+          r = await lerX(pagina);
+          confere(r.objetos.length === 1, 'Ctrl+Z volta a placa pintada');
+          // pela Purga: "Como gastar menos" mostra a marchetaria e leva a ela
+          await pagina.evaluate(async () => { const f = window.__fatiador; await f.purga.medir(); await f.purga.dicas(); });
+          await livreX(pagina);
+          confere(await pagina.locator('#purga-opcoes [data-tipo="marchetaria"]').count() === 1, 'a Purga sugere a marchetaria');
+          await pagina.evaluate(() => document.querySelector('#purga-opcoes [data-tipo="marchetaria"] [data-purga-usar]').click());
+          await livreX(pagina);
+          r = await lerX(pagina);
+          confere(r.ativo && r.ferramenta === 'marchetaria', 'o botão da Purga abre a Marchetaria com as cores');
+          await pagina.evaluate(() => window.__fatiador.marchetaria.fechar());
+          // abrir outra análise fecha esta
+          await pagina.evaluate(() => window.__fatiador.marchetaria.abrir());
+          await livreX(pagina);
+          await pagina.evaluate(() => window.__fatiador.detalhes.abrir());
+          await livreX(pagina);
+          r = await lerX(pagina);
+          confere(!r.ativo && r.ferramenta === 'detalhe', 'abrir o Destacar detalhe fecha a Marchetaria', JSON.stringify(r));
         }
         confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
         await contexto.close();

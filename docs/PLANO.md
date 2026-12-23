@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.71 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #55 estão juntados (até o Destacar detalhe, v0.1.67).
+**Versões:** Oficina v0.1.76 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #56 estão juntados (até a Pose, v0.1.71).
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -307,14 +307,14 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 | --- | --- | --- | --- |
 | 1 | **7.1 Dividir boneco** (7.1a, 7.1b e 7.1c feitas; falta a 7.1d, o pescoço de bola, que espera o teste impresso) | **P1**: quadro de foto em camadas (a P5, caixa labirinto, está feita) | M3 Prédios |
 | 2 | 3.3 Textura para AMS (feita: 3.3a, 3.3b e 3.3c) | P3: luminária; depois os blocos B (frases e placas) e C (letras com argola, taça, porta-copos) | Estúdio básico (fase 4, item 6) |
-| 3 | Resto do "Preparar boneco": faixas maciças (feitas) → destacar detalhe (feito) → base para os pés (**não é urgente**, disse o Yuri) → **aviso de partes no ar** (o próximo sugerido) → botão único | 4.5c: aro, coração e 3MF da árvore | |
-| 4 | Purga e marchetaria (fase 3), depois a fase 5 | Bloco D: clicker (só com os switches na mão) | |
+| 3 | Resto do "Preparar boneco": faixas maciças (feitas) → destacar detalhe (feito) → base para os pés (**não é urgente**, disse o Yuri) → aviso de partes no ar (feito na 7.2b) → botão único (feito, 2.13) | 4.5c: aro, coração e 3MF da árvore | |
+| 4 | Purga e marchetaria (fase 3; feitas, 3.4 e 3.5), depois a fase 5 | Bloco D: clicker (só com os switches na mão) | |
 
 **Varredura do app (23/12/2026):** os defeitos achados estão corrigidos (**Bloco 1.14**, 1.14a a 1.14e). Já dá para usar **mais de uma aba** da Oficina, menos com o mesmo projeto nas duas. As ideias de melhoria do fim do bloco continuam sem aprovação.
 
 **Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois, o aviso de partes no ar na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
-**Último bloco:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, comparar a purga do smile com a do Bambu Studio e escolher o próximo. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
+**Último bloco:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, e comparar a purga do smile com a do Bambu Studio. **Depois dele:** o bloco 2.13, botão "Preparar boneco"; pronto em 23/12/2026: lista (v0.1.72), Fazer tudo (v0.1.73), conferência e escolhas guardadas (v0.1.74). Falta o Yuri usar nos aparelhos dele e abrir o 3MF no Bambu Studio. **Depois veio a Marchetaria** (bloco 3.5, v0.1.75 e v0.1.76), também em 23/12/2026: com ela, a fase 3 só tem aberta a 3.6 (base), que não é urgente. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
 **3. Falta o Yuri mandar ou decidir**
 
@@ -653,6 +653,51 @@ Pronto quando: o OBJ do Patrick abre, fica com 1 milhão de triângulos, sai em 
 
    Os itens 3.3a, 3.3b e 3.3c (textura para AMS) esperavam o bloco 2.10, que ficou pronto: todos feitos em 23/12/2026.
 
+#### Bloco 2.13 — Botão "Preparar boneco" *(plano aprovado pelo Yuri em 23/12/2026)*
+
+Em Cortar › **Preparar boneco**. O app olha o boneco, mostra a lista do que dá para fazer, com o que achou em cada passo, e faz tudo com um toque. Usa as ferramentas prontas; nenhum corte novo. Cada passo tem uma chave (fazer ou pular) e "Ajustar", que abre a ferramenta dele e volta para a lista.
+
+**A ordem dos passos** (medida em 23/12/2026 com as ferramentas de hoje):
+
+1. **Malha:** conserta só se o Bambu Studio fosse pedir.
+2. **Cores:** a cor de textura vira até 4 filamentos.
+3. **De pé:** nivela pelas solas.
+4. **Proporções e pose:** desligado; só se o Yuri quiser mudar.
+5. **Faixas maciças:** se houver listra que dê a volta.
+6. **Dividir com pinos**, se o boneco é inteiro, ou **Encaixar as peças**, se já vem separado. O app escolhe sozinho.
+7. **Destacar detalhe:** olhos, pupilas, sobrancelhas e brasão.
+8. **Placas:** arruma tudo.
+9. **Conferência:** purga, o que fica no ar e a lista das peças. Só mostra, não muda nada.
+
+*O que as medições mostraram:*
+- Destacar **antes** de dividir estraga a divisão: no boneco simples pintado saíram 4 juntas das 5 e 2 pinos. Faixas, depois dividir, depois destacar: 5 juntas, 5 pinos e tudo fechado.
+- Faixas **depois** de dividir não funcionam: as partes já saíram deitadas.
+- No boneco que vem em peças (Tripo 22b41b5c, 11 peças), faixas e destacar apagam a posição de montagem, e os encontros caem de 12 para 9. Ali o encaixe tem que vir **antes** das faixas. *A confirmar na 2.13a:* faixas e detalhes numa peça já encaixada.
+
+Etapas (um PR só):
+
+- [x] **2.13a A lista** (v0.1.72, feita em 23/12/2026): analisa o boneco no worker, passo por passo, e mostra o que achou, com prévia na peça. Ainda não muda nada.
+  - *Feito:* Cortar › Preparar boneco, com chave, "Ver" e "Ajustar" em cada passo e a volta para a mesma lista. Dá para cancelar no meio. As contas estão em `js/oficina/nucleo/preparo.js` e a ordem dos passos em `preparo-passos.js`.
+  - *Conferido:* no boneco listrado de teste (PC e S23, no navegador), no Tripo 4c068b38 e no cartoon boy. A corrente inteira com as receitas da lista: 5 juntas, pelo menos 5 pinos, 2 olhos, malhas fechadas e 3MF de ida e volta. Confirmado também que faixas e detalhes funcionam numa peça já encaixada (Tripo 22b41b5c).
+  - *Pôr de pé sozinho só até 2 mm de corte e 10° de giro.* Acima disso o passo vem desligado, com o número na tela.
+  - *Limites:* depois que a cor de textura vira filamento, faixas e detalhes são procurados de novo; antes disso a lista só avisa. Uma troca de cor só (calça e camisa) aparece, mas vem desligada.
+- [x] **2.13b Fazer tudo** (v0.1.73, feita em 23/12/2026): roda os passos ligados na ordem, com "passo 3 de 7" e Cancelar. O que não der certo é pulado e explicado. Cada passo é um passo do histórico, e "Desfazer tudo" volta ao começo.
+  - *Conferido no navegador, no aparelho simulado de 4 GB:* smile inteiro, lista em 13 s e tudo feito em 24 a 29 s: 5 partes, 3 pinos e 1 de filamento, 10 peças fechadas. Tripo 22b41b5c (11 peças), lista em 18 s e tudo feito em cerca de 2 minutos: 10 encaixes, 11 faixas, 4 detalhes, 15 peças fechadas. Os dois 3MF abrem de volta iguais no app. Falta abrir no Bambu Studio.
+  - *Boneco com cor de textura:* as cores viram filamento primeiro, e faixas, divisão e detalhes seguem a partir delas (teste automático).
+  - *Antes de cada passo o app procura de novo,* porque o passo anterior mudou a peça. É o que mais demora, e é o que mantém os cortes no lugar certo.
+  - *Corrigido na 2.11:* a mão ao lado da camisa ganhava a cor da listra. Parte solta do corpo naquela altura, sem nada da cor da faixa e numa cor que segue para cima ou para baixo, fica como está. *Limite:* mão encostada (fundida) na camisa ainda pode ganhar a cor.
+  - *Placas:* receita nova `arrumar` com `cada: true`, para não juntar o que já estava separado por cor.
+- [x] **2.13c Conferência e receita** (v0.1.74, feita em 23/12/2026): o resumo do fim (peças, pinos, purga, o que fica no ar) e as escolhas guardadas para o próximo boneco.
+  - *Feito:* depois do Fazer tudo o app confere no worker, em cerca de 2 segundos: peças e pinos (com os de reserva), malhas fechadas, tamanho, filamentos, o que nasce no ar, área virada para baixo e purga. "Ver" mostra por baixo, em vermelho; "Abrir" leva à Purga já medida. Contas em `nucleo/preparo-conferencia.js`.
+  - *Escolhas:* só fica guardado o que o Yuri **desligou**. Ligar um passo que o app achou grande demais (o corte de 8 mm, por exemplo) vale só para aquele boneco, para não cortar o próximo sem querer.
+  - *Conferido:* boneco listrado no PC e no S23 simulados, smile e Tripo de 11 peças; testes de malha aberta, peça grande demais e braço que nasce no ar.
+  - *Limites:* a área sem apoio conta o que está mais deitado que uns 45°, até o teto dos furos dos pinos, então quase todo boneco mostra alguma coisa. A purga usa os ajustes da A1 quando o arquivo não traz os dele.
+  - *Próximas fases sugeridas:* acertos depois de o Yuri usar num boneco dele.
+
+*Limites previstos:* a prévia dos detalhes é do boneco inteiro; depois de dividir o app procura de novo, e um detalhe em cima da emenda pode ficar só pintado. Boneco pesado pode levar alguns minutos no PC de 4 GB. Não entram a base para os pés (não é urgente) nem o suporte (é do Bambu Studio).
+
+Pronto quando: o smile (inteiro) e o boneco do Tripo em 11 peças vão de aberto a pronto nas placas com um toque, com as malhas fechadas, a pintura no lugar e o 3MF abrindo no Bambu Studio; no PC de 4 GB e no S23 Ultra.
+
 #### Bloco 2.10 — Encaixar peças separadas *(plano aprovado pelo Yuri em 22/12/2026)*
 
 **Para que serve:** o modelo do Tripo ou do Meshy já chega em peças (cabeça, camisa, braços), mas elas se atravessam ou só se encostam: impressas separadas, não montam. Hoje o app só faz encaixe na emenda de um corte. Aqui, a peça de dentro ganha uma **raiz** e a de fora ganha o **buraco no mesmo formato**, com folga.
@@ -793,7 +838,7 @@ Pronto quando: o boneco smile sai em corpo, braços e pernas (e o cartoon boy, t
      - *Limites:* sulco mais fundo que o corte não é apagado: continua sendo sulco, sem tinta. Só entra desenho com degrau de 0,15 mm ou mais, traço de até 8 mm e mancha de 1 mm² ou mais. Em modelo com textura, a cor precisa virar filamento antes (o painel avisa). Nenhum modelo de referência tem sola em relevo: o relevo foi testado só com solas feitas para o teste.
      - *Falta:* o Yuri conferir no PC de 4 GB e no S23 Ultra com um boneco de sola desenhada, e imprimir uma para ver a nitidez na primeira camada. *Próximas fases sugeridas:* as outras duas saídas do desenho da sola: corte raso que mantém o relevo e gravação de 0,4 mm.
 4. Otimizador de purga.
-5. Marchetaria.
+5. Marchetaria. **Feita em 23/12/2026** (v0.1.75 e v0.1.76; bloco 3.5).
 6. **Base para peças que não param em pé** *(pedida pelo Yuri em 22/12/2026)*: redonda, octogonal e outras formas, com o tamanho sugerido pela estabilidade e encaixe para os pés com a folga do perfil. Não é urgente (Yuri, 23/12/2026). Plano a combinar antes de fazer.
    - **Teste do boneco de camisa listrada (22/12/2026), feito fora do app:** 18 cm, 22 peças com encaixe, mais 6 pinos, em 2 arquivos 3MF. O que o Yuri corrigiu e vale para o app: as faixas de trás seguem as da frente, e **cada faixa é maciça e reta, de uma cor só por camada** (a blusa inteira troca de cor 7 vezes). **Falta o Yuri imprimir e conferir as folgas.**
    - **Segunda rodada do teste do boneco (22/12/2026), feita fora do app:** cabeça de boca aberta trocável no mesmo encaixe do pescoço (fundo da boca, língua, dente, olhos e sobrancelhas em peças de uma cor só), base em forma de escudo com encaixe para os pés e o brilho do olho saindo do próprio olho branco. **O que se aprendeu:** (1) a torre de purga gasta cerca de 15 min e 6 g no corpo da camisa, e com faixas maciças dá para desligar; a opção "purgar no preenchimento" do Bambu não diminuiu a purga nesta peça, pelo G-code; (2) roupa fina do Tripo fura quando se abre o encaixe: antes de abrir, medir a parede e afinar a peça de dentro. **Falta o Yuri imprimir e dizer se as folgas ficaram boas.**
@@ -838,6 +883,25 @@ A purga pode passar do peso da peça. Girar ajuda em algumas e piora em outras, 
 *Limites previstos:* membro colado no corpo (mão no bolso, braço junto do tronco) não muda sozinho, e o app diz qual. Pose é para giros pequenos e médios: giro grande amassa a axila e a virilha, e aí o app sugere cortar e encaixar. Peça já cortada com pinos: mudar as proporções antes do corte.
 
 Pronto quando: a purga estimada do smile fica a até 15 % da que o Bambu Studio mostra (o Yuri confere uma peça fatiada); a cabeça do cartoon boy e os braços do smile vão a 200 % e a 50 % com a malha fechada e a pintura no lugar; um braço gira 30° sem furar.
+
+### Bloco 3.5 — Marchetaria (Oficina; começado em 23/12/2026 a pedido do Yuri: "já comece o próximo passo")
+
+A pintura de uma **face plana** (placa, escudo, logo, bandeira, topo) vira um quebra-cabeça: a base ganha um rebaixo e cada cor sai como peça solta, impressa sozinha. Sem troca de cor, não há purga. É diferente do que já existe: o *Separar por cor* deixa as cores juntas na mesma peça (a purga continua), e o *Destacar detalhe* só tira mancha pequena cercada por outra cor.
+
+- [x] **3.5a Achar a face e fazer as peças** (v0.1.75, feita em 23/12/2026): o app acha as faces planas com duas cores ou mais, mostra as cores e sugere qual fica na base. As cores encostadas dividem a folga entre elas (0,15 mm no total), as que chegam na beirada saem com a lateral, e traço com menos de 1 mm fica pintado na base, com aviso. Peças deitadas na placa.
+- [x] **3.5b Placas e economia** (v0.1.76, feita em 23/12/2026): uma placa para cada cor, e a opção aparece em Cor › Purga › Como gastar menos, com os gramas que poupa.
+
+*Limites previstos:* só face plana (com relevo de até 1 mm); superfície curva continua no Destacar detalhe. Embaixo do rebaixo sobra pelo menos 1,2 mm.
+
+Pronto quando: uma placa pintada com cores encostadas, uma delas até a beirada, vira base e peças fechadas, que entram sem se atravessar, e a purga medida cai para zero com uma placa por cor.
+
+**Feito:** Cortar › Marchetaria. Análise em `js/oficina/nucleo/marchetaria.js`, corte em `js/oficina/ops/marchetaria.js` (contas em 2D com o manifold, sem biblioteca nova), tela em `secoes/marchetaria.js` e `ui/painel-marchetaria.js`.
+
+**Conferido:** testes de unidade (peças e base fechadas, folga de 0,08 a 0,16 mm entre todas, nenhuma atravessa outra, chanfro, relevo de 0,8 mm, face em pé, 3MF ida e volta, purga zero com uma placa por cor) e no navegador (PC e S23). Num escudo de 150 mm com 35 peças: 8 s com 160 mil triângulos e 13 s com 640 mil, no computador dos testes. Nos modelos de referência, ele recusa as superfícies curvas dos bonecos e aceita os cubos pintados. **Não conferido:** impressão de verdade e os aparelhos do Yuri.
+
+**Limites:** uma face por vez; superfície curva não entra; traço com menos de 1 mm não vira peça; desenho com muitas letrinhas dá muitas peças para colar; o *Ver montada* ainda não mostra as peças da marchetaria de volta na base.
+
+**Próximas fases sugeridas (sugestão, não decisão):** imprimir uma placa pequena para achar a folga boa entre as peças; *Ver montada* e número no verso das peças, que ajudam quando são muitas; escolher cor por cor o que vira peça e o que fica pintado.
 
 ### Fase 4 — Chaveiros, Biblioteca e Estúdio básico (Balcão e Estúdio, com versão própria; low poly na Oficina)
 

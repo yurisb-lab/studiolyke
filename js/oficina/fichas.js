@@ -170,6 +170,14 @@ export const FICHAS = {
     },
     carregar: () => import('./ops/destacar.js').then((m) => m.destacarDetalhe),
   },
+  marchetaria: {
+    tipo: 'marchetaria',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo: (p = {}) => `Marchetaria${p.nome ? ` em ${p.nome}` : ''}`,
+    carregar: () => import('./ops/marchetaria.js').then((m) => m.marchetaria),
+  },
   consertar: {
     tipo: 'consertar',
     editavel: false,

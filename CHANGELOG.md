@@ -1,5 +1,41 @@
 # Mudanças
 
+## v0.1.76 — Marchetaria: uma placa para cada cor (23/12/2026)
+
+- **Uma placa para cada cor:** as peças da marchetaria já saem separadas, com a base na placa dela. Cada placa imprime com uma cor só, sem purga. Dá para desligar.
+- **Cor › Purga › Como gastar menos** sugere a marchetaria quando ela poupa, com os gramas, e leva direto para ela.
+- **Corrigido:** ao separar peças em placas por cor, a que não cabia na placa nova ficava por cima das outras. Agora ela vai para mais uma placa.
+
+## v0.1.75 — Marchetaria (23/12/2026)
+
+- **Cortar › Marchetaria:** a pintura de uma face plana (placa, escudo, logo, bandeira) vira um quebra-cabeça. A base ganha um rebaixo e cada cor sai como peça solta, de uma cor só, deitada na placa.
+- O app acha as faces sozinho, desenha as bordas das cores na peça e sugere qual cor fica na base. Dá para trocar com um toque.
+- Cores encostadas dividem a folga entre elas, e a cor que chega na beirada sai com a lateral junto.
+- Traço com menos de 1 mm fica pintado na base, com aviso. **Base de uma cor só** pinta tudo dela (lados e traços também).
+- Se a peça for fina, as cores entram menos, para sobrar 1,2 mm embaixo.
+
+## v0.1.74 — Preparar boneco: conferência e escolhas guardadas (23/12/2026)
+
+- **Conferência no fim do Fazer tudo:** quantas peças e pinos, se está tudo fechado, se cabe na A1, se as cores cabem no AMS, o que fica no ar e quanto vai de purga. O que pede atenção vem com um triângulo vermelho.
+- **Ver** mostra as peças por baixo, com o que fica sem apoio em vermelho. **Abrir** leva à Purga, já medida.
+- **As escolhas ficam guardadas:** o passo que você desligar vem desligado no próximo boneco, com um aviso. Ligar de novo desfaz isso.
+
+## v0.1.73 — Preparar boneco: fazer tudo (23/12/2026)
+
+- **Um toque deixa o boneco pronto nas placas:** o botão **Fazer tudo** roda os passos ligados na ordem, com "Passo 2 de 4" na tela. O smile inteiro e o Tripo de 11 peças foram de aberto a prontos assim.
+- O que não der certo é pulado e explicado, e o resto continua. **Cancelar** para no fim do passo que está rodando.
+- No fim, um resumo do que cada passo fez. Cada um fica no histórico, e **Desfazer tudo** volta ao começo.
+- **As placas são respeitadas:** se as peças já estão separadas (uma placa por cor, por exemplo), cada placa é arrumada sozinha.
+- **Corrigido nas faixas maciças:** a mão ao lado da camisa, na cor da pele ou da calça, ganhava a cor da listra. Agora ela fica na cor dela.
+
+## v0.1.72 — Preparar boneco: a lista (23/12/2026)
+
+- **Cortar › Preparar boneco** olha o boneco e mostra, na ordem certa, o que falta para imprimir: malha, cores, ficar de pé, faixas maciças, dividir com pinos (ou encaixar, se já vem em peças), destacar olhos e detalhes, e as placas.
+- Cada passo diz o que achou e já vem ligado ou desligado. Os cortes, as trocas de cor e as bordas dos detalhes aparecem desenhados na peça, e **Ver** mostra um passo só.
+- **Ajustar** abre a ferramenta do passo; o botão **Voltar ao Preparar boneco** traz a lista de volta como estava.
+- O que mexe muito na peça vem desligado: cortar mais de 2 mm embaixo ou girar mais de 10° para ficar de pé.
+- Nesta versão a lista só mostra. O botão que faz tudo vem na próxima.
+
 ## v0.1.71 — Pose e partes no ar (23/12/2026)
 
 - **Gire a cabeça, os braços e as pernas do boneco** na junta, sem cortar: em Mesa › **Pose**. Para a frente ou para trás, levantar ou abaixar, e torcer, até 60°.

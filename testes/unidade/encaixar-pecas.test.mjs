@@ -14,7 +14,8 @@ import { folha, pintarPorRegiao } from '../../js/base/io/pintura-bambu.js';
 import { acharEncontros, posicoesDeMontagem, pecasDaMalha } from '../../js/oficina/nucleo/encontros.js';
 import { encaixarAsPecas, paramsDoEncaixe } from '../../js/oficina/ops/encaixar-pecas.js';
 import { paraManifold } from '../../js/oficina/ops/booleana.js';
-import { escolhaDe, htmlEncontros } from '../../js/oficina/ui/painel-encontros.js';
+import { htmlEncontros } from '../../js/oficina/ui/painel-encontros.js';
+import { escolhaDe } from '../../js/oficina/nucleo/encontros-escolha.js';
 import { carregarTodas, operacao, aplicarReceitas } from '../../js/oficina/operacoes.js';
 import { caixa, cano, bola, modelo } from '../modelos-encontros.mjs';
 

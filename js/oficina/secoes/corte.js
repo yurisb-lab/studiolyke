@@ -24,15 +24,17 @@ import { corSimples } from '../../base/pintura.js';
 import { todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
 import { dividirParaCaber, divisaoAtiva, mostrarPreviaDivisao, limparPreviaDivisao, paramsDaDivisao, girarParaCaber, replanejarSeAtiva } from './dividir.js';
-import { automaticoValido, renderizarAutomatico, fecharAutomatico } from './automatico.js';
-import { encontrosValidos, renderizarEncontros, fecharEncontros } from './encontros.js';
-import { detalhesValidos, renderizarDetalhes, fecharDetalhes } from './detalhes.js';
-import { faixasValidas, renderizarFaixas, fecharFaixas } from './faixas.js';
-import { bonecoValido, renderizarBoneco, renderizarBarraBoneco, fecharBoneco, usarMarcacao } from './boneco.js';
+import { automaticoValido, renderizarAutomatico } from './automatico.js';
+import { encontrosValidos, renderizarEncontros } from './encontros.js';
+import { detalhesValidos, renderizarDetalhes } from './detalhes.js';
+import { marchetariaValida, renderizarMarchetaria } from './marchetaria.js';
+import { faixasValidas, renderizarFaixas } from './faixas.js';
+import { bonecoValido, renderizarBoneco, renderizarBarraBoneco, usarMarcacao } from './boneco.js';
 import { gruposDeMontagem, atualizarMontagem, verMontada, montagemDepoisDeMudarModelo } from './montagem.js';
 import { escolherFatia, mudarFatia, abrirFatiaDeTeste } from './fatia.js';
 import { ESPESSURA_MIN, ESPESSURA_MAX } from '../nucleo/fatia.js';
-import { sincronizar } from './abas.js';
+import { preparoValido, renderizarPreparar } from './preparar.js';
+import { sincronizar, fecharAnalises } from './abas.js';
 
 // --- corte (etapa 1.7) ------------------------------------------------------------
 
@@ -58,10 +60,10 @@ export function renderizarPainelCorte() {
   const foco = document.activeElement;
   const digitando = el.contains(foco) && foco.type === 'text';
   // uma análise aberta toma o lugar das opções do corte, e só aparece na ferramenta dela
-  const analise = encontrosValidos() ? 'encontros' : bonecoValido() ? 'boneco' : faixasValidas() ? 'faixas' : detalhesValidos() ? 'detalhe' : automaticoValido() ? 'auto' : '';
+  const analise = encontrosValidos() ? 'encontros' : bonecoValido() ? 'boneco' : faixasValidas() ? 'faixas' : detalhesValidos() ? 'detalhe' : marchetariaValida() ? 'marchetaria' : automaticoValido() ? 'auto' : preparoValido() ? 'preparar' : '';
   if (analise) {
     el.dataset.f = analise === 'boneco' ? estado.boneco.modo : analise;
-    const desenhar = { encontros: renderizarEncontros, boneco: renderizarBoneco, faixas: renderizarFaixas, detalhe: renderizarDetalhes, auto: renderizarAutomatico }[analise];
+    const desenhar = { encontros: renderizarEncontros, boneco: renderizarBoneco, faixas: renderizarFaixas, detalhe: renderizarDetalhes, marchetaria: renderizarMarchetaria, auto: renderizarAutomatico, preparar: renderizarPreparar }[analise];
     if (!digitando && (analise !== 'boneco' || !estado.boneco.analise || estado.boneco.rep)) desenhar(el);
     if (analise === 'boneco') renderizarBarraBoneco($('barra-corte')); else renderizarBarraCorte($('barra-corte'), dados);
     return;
@@ -100,11 +102,7 @@ export function ligarModoCorte(modo = 'plano') {
   if (estado.pecas.ativo) ligarModoPecas(false);
   if (estado.medida.ativo) ligarMedida(false);
   if (estado.tinta.ativo) ligarTinta(false);
-  if (estado.auto.ativo && !estado.auto.aplicando) fecharAutomatico({ redesenhar: false });
-  if (estado.faixas.ativo && !estado.faixas.aplicando) fecharFaixas({ redesenhar: false });
-  if (estado.encontros.ativo) fecharEncontros({ redesenhar: false });
-  if (estado.detalhes.ativo) fecharDetalhes({ redesenhar: false });
-  if (estado.boneco.ativo) fecharBoneco({ redesenhar: false });
+  fecharAnalises('', { redesenhar: false });
   c.ativo = true;
   c.modo = modo;
   visualizador.modoLaco(false);

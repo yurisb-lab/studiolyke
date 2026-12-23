@@ -41,6 +41,7 @@ function textoDaOpcao(o, { corDe, nomeDe }) {
     case 'girar': return { titulo: `Girar "${esc(o.nome)}"`, texto: `${o.jeito.charAt(0).toUpperCase()}${o.jeito.slice(1)}. Assim ela apoia na mesa e as cores se misturam em menos camadas.`, botao: 'Girar' };
     case 'juntar': return { titulo: `Juntar duas cores parecidas ${bola(o.de)}${bola(o.para)}`, texto: `Tudo que é ${esc(nomeDe(o.de))} passa para ${esc(nomeDe(o.para))}, no modelo todo.`, botao: 'Juntar as cores' };
     case 'detalhes': return { titulo: 'Destacar os detalhes', texto: `${o.quantos === 1 ? 'Um detalhe pintado vira uma peça' : `${o.quantos} detalhes pintados viram peças`} de uma cor só, impressas deitadas e encaixadas depois.`, botao: 'Ver os detalhes' };
+    case 'marchetaria': return { titulo: `Marchetaria em "${esc(o.nome)}"`, texto: `As ${o.cores} cores da face plana viram um quebra-cabeça: a base e as peças, cada cor na placa dela. Depois você encaixa e cola.`, botao: 'Ver as cores' };
     case 'faixas': return { titulo: `Faixas maciças em "${esc(o.nome)}"`, texto: `${o.quantas} faixas retas: cada altura com uma cor só. A listra pode sair da marca em relevo.`, botao: 'Ver as faixas' };
     case 'placas': return { titulo: 'Uma placa para cada cor', texto: `As peças vão para ${o.grupos.length} placas, separadas por cor.`, botao: 'Separar em placas' };
     default: return { titulo: `Imprimir ${o.vezes} de uma vez`, texto: `A purga é quase a mesma para uma ou ${o.vezes} cópias: sai ≈ ${gramas(o.porPeca)} por cópia em vez de ${gramas(o.agora)}.`, botao: 'Fazer cópias' };

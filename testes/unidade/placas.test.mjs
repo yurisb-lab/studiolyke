@@ -176,3 +176,18 @@ test('rótulos do histórico', () => {
   assert.equal(op.rotulo({ acao: 'remover', placa: 2 }), 'Placa 3 removida (peças na placa 1)');
   assert.equal(op.rotulo({ acao: 'mover', placa: 1, nome: 'Olho' }), 'Olho → placa 2');
 });
+
+test('arrumar cada placa: nenhuma peça troca de placa, nada se encosta e o desfazer volta', async () => {
+  const m = await ler3mf(readFileSync(join(MODELOS, 'boneco_smile_conectores.3mf')), JSZip);
+  const antes = m.placas.map((p) => p.objetos.join()), pos = m.posicoes.slice(), p = { acao: 'arrumar', placa: null, cada: true };
+  assert.ok(antes.filter(Boolean).length > 1);
+  assert.equal(op.rotulo(p), 'Arrumar cada placa');
+  const { volta } = op.aplicar(m, p);
+  assert.deepEqual(m.placas.map((x) => x.objetos.join()), antes);
+  m.placas.forEach((pl, ip) => pl.objetos.forEach((io, k) => {
+    assert.ok(dentroDaPlaca(m, io, ip));
+    for (const outra of pl.objetos.slice(k + 1)) assert.ok(!sobrepoe(caixaDoObjeto(m, io), caixaDoObjeto(m, outra)));
+  }));
+  op.desfazer(m, p, volta);
+  assert.ok(m.posicoes.every((x, i) => Math.abs(x - pos[i]) < 1e-3));
+});
