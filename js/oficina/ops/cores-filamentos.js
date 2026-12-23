@@ -26,7 +26,9 @@
 //            maximo (1…16), aberturas (pintar a parte de dentro com a cor da borda),
 //            fora: [números das aberturas que não são abertura], manchas (mm²),
 //            fino (detalhe fino na borda das cores; padrão: sim),
-//            imagem (ler a cor na imagem original; sem o campo, receita antiga: não) }
+//            imagem (ler a cor na imagem original; sem o campo, receita antiga: não),
+//            juntas: [['#RRGGBB', …], …] (3.3b: cores que o Yuri mandou virar uma só, pelo tom
+//            que apareceu na prévia; fica o tom da que cobre mais área) }
 
 import { ArrayCrescente } from '../../base/malha.js';
 import { LINEAR, paraSrgb, hexDe, labDe } from '../../base/cor-suave.js';
@@ -93,12 +95,21 @@ export function paramsDasCores(p = {}) {
     manchas: p.manchas != null && p.manchas !== '' && Number.isFinite(manchas) ? Math.min(MANCHAS_MAX, Math.max(0, manchas)) : MANCHAS_PADRAO,
     fino: p.fino !== false,
     imagem: p.imagem === true,
+    juntas: juntasValidas(p.juntas),
   };
+}
+
+/** Grupos de cores para juntar: só tons '#RRGGBB' (maiúsculas), sem repetir, 2 ou mais por grupo. */
+function juntasValidas(juntas) {
+  if (!Array.isArray(juntas)) return [];
+  return juntas.slice(0, MAXIMO_FILAMENTOS).map((g) => (Array.isArray(g)
+    ? [...new Set(g.filter((h) => typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h)).map((h) => h.toUpperCase()))] : []))
+    .filter((g) => g.length >= 2);
 }
 
 /**
  * Faz a conversão na malha (muda pintura, filamentos das partes e lista de filamentos).
- * Devolve { cores: [{ filamento, cor, area, fracao }], pecas: [{ nome, cores, filamento }],
+ * Devolve { cores: [{ filamento, cor, area, fracao, juntou: [tons que viraram este] }], pecas: [{ nome, cores, filamento }],
  *           aberturas: [{ numero, objeto, nome, area, fora }], manchas, frase, avisos }.
  */
 export function coresParaFilamentos(modelo, pEntrada = {}, { aoProgresso = null, imagens = null } = {}) {
@@ -226,7 +237,7 @@ export function coresParaFilamentos(modelo, pEntrada = {}, { aoProgresso = null,
   if (aoProgresso) aoProgresso(0.45);
 
   // 4) juntar cores parecidas (entre peças) e respeitar o máximo
-  const final = juntar(grupos, p.maximo);
+  const final = juntarPedidas(juntar(grupos, p.maximo), p.juntas);
   // filamento de cada cor final: a que cobre mais área é o 1
   const ordem = final.cores.map((c, i) => i).sort((a, b) => final.cores[b].peso - final.cores[a].peso || a - b);
   const filamentoDaCor = new Int32Array(final.cores.length);
@@ -341,7 +352,7 @@ export function coresParaFilamentos(modelo, pEntrada = {}, { aoProgresso = null,
   let areaTotal = 0;
   const areaCor = new Float64Array(K + 1);
   for (let t = 0; t < nT; t++) if (objDe[t] >= 0) { areaCor[rot[t]] += area[t]; areaTotal += area[t]; }
-  const cores = novos.slice(0, K).map((f, i) => ({ filamento: i + 1, cor: f.cor, area: areaCor[i + 1], fracao: areaTotal > 0 ? areaCor[i + 1] / areaTotal : 0 }));
+  const cores = novos.slice(0, K).map((f, i) => ({ filamento: i + 1, cor: f.cor, area: areaCor[i + 1], fracao: areaTotal > 0 ? areaCor[i + 1] / areaTotal : 0, juntou: final.cores[ordem[i]].juntou || [] }));
   if (perdeuPintura) avisos.push('A pintura que o modelo já tinha foi trocada pelas cores novas.');
   if (K > 4) avisos.push(`São ${K} filamentos e o AMS tem 4 slots: o Bambu Studio vai pedir para trocar o carretel no meio da impressão (ou diminua o máximo de cores).`);
   if (final.forcadas) avisos.push(`Para caber em ${p.maximo} cores, ${final.forcadas} cor(es) parecida(s) foram juntadas.`);
@@ -508,6 +519,41 @@ function juntar(grupos, maximo) {
   const deGrupo = new Int32Array(grupos.length);
   cores.forEach((c, i) => { for (const g of c.membros) deGrupo[g] = i; });
   return { cores, deGrupo, forcadas };
+}
+
+/**
+ * Junta as cores que o Yuri marcou na prévia (3.3b). Cada tom pedido vale para a cor final
+ * mais parecida (ΔE < DE_JUNTAR): se a conta mudou e o tom não existe mais, o pedido dele é
+ * ignorado. Fica o tom da cor com mais área; "juntou" guarda os tons de antes (para separar).
+ */
+function juntarPedidas(final, juntas) {
+  if (!juntas.length) return final;
+  const n = final.cores.length, tmp = [0, 0, 0];
+  const pai = final.cores.map((_, i) => i);
+  const raiz = (i) => { while (pai[i] !== i) i = pai[i]; return i; };
+  for (const grupo of juntas) {
+    let antes = -1;
+    for (const h of grupo) {
+      labDe(parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16), tmp);
+      let m = -1, md = DE_JUNTAR * DE_JUNTAR;
+      for (let c = 0; c < n; c++) { const d = d2(tmp, final.cores[c].lab); if (d < md) { md = d; m = c; } }
+      if (m < 0) continue;
+      if (antes >= 0) pai[raiz(m)] = raiz(antes);
+      antes = m;
+    }
+  }
+  const cores = [], nova = new Map();
+  for (let c = 0; c < n; c++) {
+    const r = raiz(c);
+    if (!nova.has(r)) { nova.set(r, cores.length); cores.push({ lab: null, peso: 0, maior: -1, membros: [], juntou: [] }); }
+    const x = cores[nova.get(r)], y = final.cores[c];
+    if (y.peso > x.maior) { x.maior = y.peso; x.lab = y.lab; }
+    x.peso += y.peso;
+    x.membros.push(...y.membros);
+    x.juntou.push(hexDeLab(y.lab));
+  }
+  for (const x of cores) if (x.juntou.length < 2) x.juntou = [];
+  return { ...final, cores, deGrupo: Int32Array.from(final.deGrupo, (c) => nova.get(raiz(c))) };
 }
 
 function maisPerto(lab, caixa, centros) {

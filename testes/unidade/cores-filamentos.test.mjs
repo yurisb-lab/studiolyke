@@ -110,6 +110,54 @@ test('uma cor por peça e "no máximo" juntam as cores', () => {
   assert.ok(max.avisos.some((a) => a.includes('juntadas')));
 });
 
+/** A esfera em quatro faixas de altura (vermelho, laranja, amarelo e azul), sem ruído. */
+function esferaDeFaixas() {
+  const m = esferaColorida(), faixas = [[30, 90, 200], [250, 200, 30], [240, 120, 20], [200, 30, 40]];
+  for (let t = 0; t < m.indices.length / 3; t++) {
+    let z = 0;
+    for (let k = 0; k < 3; k++) z += m.posicoes[m.indices[t * 3 + k] * 3 + 2] / 3;
+    const c = faixas[z < 12 ? 0 : z < 18 ? 1 : z < 23 ? 2 : 3];
+    for (let k = 0; k < 9; k++) m.corSuave[t * 9 + k] = c[k % 3];
+  }
+  return m;
+}
+
+test('juntar cores da prévia (3.3b): viram um filamento só, com o tom da maior', () => {
+  const antes = coresParaFilamentos(esferaDeFaixas(), {});
+  assert.equal(antes.cores.length, 4, antes.cores.map((c) => c.cor).join(' '));
+  assert.ok(antes.cores.every((c) => c.juntou.length === 0));
+  const tom = (alvo) => antes.cores.find((c) => deltaE(c.cor, alvo) < 10);
+  const amarelo = tom('#FAC81E'), laranja = tom('#F07814'), vermelho = tom('#C81E28');
+  const perto = (a, b, msg) => assert.ok(Math.abs(a - b) < 0.005, `${msg}: ${a} e ${b}`);
+
+  const m = esferaDeFaixas();
+  const dois = coresParaFilamentos(m, { juntas: [[amarelo.cor, laranja.cor]] });
+  assert.equal(dois.cores.length, 3);
+  assert.equal(m.filamentos.length, 3);
+  const junta = dois.cores.find((c) => c.juntou.length);
+  assert.deepEqual([...junta.juntou].sort(), [amarelo.cor, laranja.cor].sort());
+  assert.equal(junta.cor, amarelo.fracao > laranja.fracao ? amarelo.cor : laranja.cor, 'fica o tom da maior');
+  perto(junta.fracao, amarelo.fracao + laranja.fracao, 'a área é a soma');
+  assert.ok(m.objetos[0].partes[0].extrusora <= 3 && Math.max(...m.pinturaCor.resumo.estados.map((e) => e.estado ?? e)) <= 3, 'a pintura só usa os filamentos que ficaram');
+
+  // dois grupos com uma cor em comum são um grupo só; a mesma receita dá a mesma pintura
+  const r = { juntas: [[amarelo.cor, laranja.cor], [laranja.cor, vermelho.cor]] };
+  const a = esferaDeFaixas(), b = esferaDeFaixas();
+  assert.equal(coresParaFilamentos(a, r).cores.length, 2);
+  coresParaFilamentos(b, JSON.parse(JSON.stringify(r)));
+  assert.deepEqual(a.pinturaCor.codigos, b.pinturaCor.codigos);
+  assert.deepEqual(a.filamentos, b.filamentos);
+
+  // tom que não existe mais: o pedido é ignorado, não junta a cor errada
+  assert.equal(coresParaFilamentos(esferaDeFaixas(), { juntas: [['#00FF00', amarelo.cor]] }).cores.length, 4);
+});
+
+test('receita das juntas: só tons válidos, sem repetir, grupos de 2 ou mais', () => {
+  assert.deepEqual(paramsDasCores({}).juntas, []);
+  assert.deepEqual(paramsDasCores({ juntas: 'x' }).juntas, []);
+  assert.deepEqual(paramsDasCores({ juntas: [['#aabbcc', '#AABBCC'], ['#112233', 'azul', '#445566'], 3] }).juntas, [['#112233', '#445566']]);
+});
+
 test('receita: limites e valores padrão', () => {
   const p = paramsDasCores({ cores: 99, maximo: 0, manchas: -1, porPeca: { 2: 9, x: 1 }, fora: [3, 1, 3, 'a'] });
   assert.equal(p.cores, 6);

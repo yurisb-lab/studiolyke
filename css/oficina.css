@@ -1513,8 +1513,12 @@ kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--borda); b
 .aviso-malha[hidden] { display: none; }
 .aviso-malha p { margin: 0; }
 .aviso-malha .linha-botoes .botao { min-height: 40px; padding: 0 14px; }
-.aviso-malha .fechar-aviso-malha { margin-left: auto; font-size: 20px; }
+.aviso-malha .fechar-aviso-malha { position: absolute; top: 0; right: 0; font-size: 20px; }
+.aviso-malha:not(.previa) p:first-child { padding-right: 32px; }
 .aviso-malha.previa { border-color: color-mix(in srgb, var(--ok) 50%, var(--borda)); }
+/* "Juntar cores" na prévia: só onde o painel (com a lista) fica fechado */
+@media (min-width: 1100px) { .aviso-malha .so-gaveta { display: none; } }
+.lista-cores-pintura .campo-check { display: flex; align-items: center; gap: 8px; margin: 0; flex: 1; min-width: 0; }
 .aviso-malha .segmentos { display: inline-grid; grid-template-columns: 1fr 1fr; min-width: 160px; }
 @media (pointer: coarse) { .aviso-malha .linha-botoes .botao { min-height: var(--toque); } }
 

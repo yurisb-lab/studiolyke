@@ -52,7 +52,7 @@ export function esquecerPecas() {
   estado.conserto.fora = [];
   // as escolhas das cores (2.9b) são de cada modelo: peças e aberturas pelo número
   estado.conserto.cores.porPeca = {};
-  estado.conserto.cores.fora = [];
+  Object.assign(estado.conserto.cores, { fora: [], juntas: [], marcadas: [] });
   Object.assign(estado.tinta, { espelhoObjeto: 0, espelhoDesloca: 0 });
 }
 
