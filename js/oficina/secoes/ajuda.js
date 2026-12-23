@@ -6,7 +6,7 @@ import { $ } from '../estado.js';
 const ATALHOS = [
   ['Arquivo e passos', [
     ['Ctrl O', 'Abrir um modelo ou projeto'], ['Ctrl S', 'Salvar o projeto'], ['Ctrl E', 'Exportar 3MF'],
-    ['Ctrl Z', 'Desfazer'], ['Ctrl Y', 'Refazer'],
+    ['Ctrl Z', 'Desfazer'], ['Ctrl Y', 'Refazer'], ['Ctrl K', 'Procurar uma ferramenta'],
   ]],
   ['Vista', [
     ['Z', 'Enquadrar a parte marcada (ou a peça)'], ['0', 'Em perspectiva'], ['1', 'De frente'], ['3', 'De lado'], ['7', 'De cima'],

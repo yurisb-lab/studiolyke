@@ -1,5 +1,14 @@
 # Mudanças
 
+## v0.1.60 — Dicas, busca e frase de ajuda (23/12/2026)
+
+- **Dica nos botões:** pare o mouse em cima e aparece o que o botão faz e o atalho. No celular, segure o dedo.
+- **Botão apagado explica o motivo** na própria dica ("Marque uma parte da peça primeiro").
+- **Procurar (Ctrl+K):** escreva o que quer fazer ("ímã", "buraco", "aumentar") e o app acha a ferramenta.
+- **Frase em cima da peça** dizendo o que fazer agora. Dá para desligar na aba Ajuda.
+- **O app lembra** a última aba e a última ferramenta de cada aba.
+- Os botões apagados do painel agora parecem apagados.
+
 ## v0.1.59 — Tela nova, com abas (23/12/2026)
 
 - **Abas em cima:** Mesa, Consertar, Selecionar, Cor, Cortar e Encaixar. Cada uma abre uma fita de ferramentas, com ícone e nome.

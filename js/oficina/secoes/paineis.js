@@ -49,8 +49,10 @@ export function atualizarMedidor() {
   medidor.querySelector('.texto').textContent = formatarMB(usado);
   medidor.querySelector('.barra > span').style.width = `${Math.min(100, Math.round(fracao * 100))}%`;
   medidor.dataset.nivel = fracao < 0.5 ? 'ok' : fracao < 0.8 ? 'atencao' : 'perigo';
-  medidor.title = `Memória em uso: ${formatarMB(usado)} de ${formatarMB(estado.perfil.orcamentoMB)} seguros neste aparelho`;
-  medidor.setAttribute('aria-label', medidor.title);
+  const titulo = `Memória em uso: ${formatarMB(usado)} de ${formatarMB(estado.perfil.orcamentoMB)} seguros neste aparelho`;
+  // com a dica na tela, o "title" está guardado (js/base/ui/dica.js)
+  if (medidor.dataset.titulo !== undefined) medidor.dataset.titulo = titulo; else medidor.title = titulo;
+  medidor.setAttribute('aria-label', titulo);
   renderizarMemoria($('conteudo-memoria'), uso, estado.perfil);
 }
 

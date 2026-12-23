@@ -59,6 +59,7 @@
       </div>
       <div class="abas" id="abas" role="tablist" aria-label="Etapas do trabalho"></div>
       <div class="topo-direita">
+        <button type="button" class="botao-busca" id="abrir-busca" title="Procurar uma ferramenta pelo nome ou pelo que ela faz (Ctrl+K)" aria-label="Procurar ferramenta" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12M15 15l5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Procurar</span></button>
         <button type="button" class="botao-exportar" data-acao="exportar" title="Exportar 3MF para o Bambu Studio (Ctrl+E)" aria-label="Exportar 3MF" disabled><svg aria-hidden="true"><use href="#i-exportar"/></svg><span>Exportar 3MF</span></button>
       </div>
       <nav class="menu-arquivo" id="menu-arquivo" aria-label="Arquivo" hidden>
@@ -76,7 +77,7 @@
             <span>Tema claro ou escuro</span>
           </button>
           <a href="./" id="botao-apps"><svg aria-hidden="true"><use href="#i-apps"/></svg><span>Voltar aos apps</span></a>
-          <p class="menu-rodape">Oficina L.Y.K.E 3D <span data-versao id="versao">v0.1.59</span></p>
+          <p class="menu-rodape">Oficina L.Y.K.E 3D <span data-versao id="versao">v0.1.60</span></p>
       </nav>
       <input type="file" id="entrada-adicionar" multiple hidden>
     </header>
@@ -121,6 +122,7 @@
             <div id="conteudo-memoria"></div>
           </section>
           <section id="sec-ajuda" data-l="ajuda" aria-label="Ajuda">
+            <label class="interruptor" title="A frase curta em cima da peça, que diz o que fazer com a ferramenta em uso"><input type="checkbox" id="mostrar-frase" checked><span class="chave" aria-hidden="true"></span><span>Mostrar o que fazer em cima da peça</span></label>
             <h3>Mexer na vista</h3>
             <p class="dica so-computador">Arrastar gira em volta do ponto clicado, a rodinha dá zoom, o botão direito (ou Shift) arrasta a vista. Duplo clique centraliza ali. Segurar o clique abre o menu da peça.</p>
             <p class="dica so-toque">Um dedo gira em volta do ponto tocado, a pinça dá zoom, dois dedos arrastam. Toque duplo centraliza ali. Segure o dedo para abrir o menu da peça.</p>
@@ -130,7 +132,7 @@
             <h3>Seu trabalho fica guardado</h3>
             <p class="dica">O trabalho é guardado sozinho a cada mudança. O projeto guarda o modelo original e os passos do histórico, não cópias do modelo.</p>
           </section>
-          <p class="rodape-painel" data-l="modelo ajuda">Fatiador L.Y.K.E 3D <span data-versao>v0.1.59</span></p>
+          <p class="rodape-painel" data-l="modelo ajuda">Fatiador L.Y.K.E 3D <span data-versao>v0.1.60</span></p>
         </div>
       </div>
       <div class="trilho" id="trilho" role="group" aria-label="Abas da direita"></div>
@@ -150,6 +152,7 @@
         <div class="progresso-trilho"><div id="progresso-barra"></div></div>
         <button type="button" id="progresso-cancelar" class="botao discreto progresso-cancelar" hidden>Cancelar</button>
       </div>
+      <p id="agora" class="agora" role="status" hidden></p>
       <div class="soltar" aria-hidden="true"><p>Solte o arquivo aqui</p></div>
       <div id="aviso-malha" class="aviso-malha" role="status" aria-live="polite" hidden></div>
       <div id="barra-selecao" class="barra-selecao" role="toolbar" aria-label="Seleção" hidden></div>
@@ -183,6 +186,11 @@
 
   <div id="menu-contexto" class="menu-contexto" role="menu" hidden></div>
   <div id="avisos" class="avisos" aria-live="polite"></div>
+
+  <dialog id="busca" class="busca" aria-label="Procurar ferramenta">
+    <input type="search" id="busca-texto" placeholder="O que você quer fazer?" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="achados" aria-label="O que você quer fazer?">
+    <div id="achados" class="achados" role="listbox" aria-label="Ferramentas achadas"></div>
+  </dialog>
 
   <dialog id="dialogo-grande" class="dialogo">
     <h2>Modelo grande para este aparelho</h2>

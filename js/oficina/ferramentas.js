@@ -56,7 +56,7 @@ export const ABAS = [
     grupos: [[
       f('varinha', 'Varinha', 'varinha', 'Um toque marca a região da mesma cor ou até a quina.', { tecla: 'W', agora: 'Toque na peça para marcar uma região', secao: 'selecao', modo: 'varinha', busca: 'mágica cor ângulo casca tolerância' }),
       f('laco', 'Laço', 'laco', 'Desenhe em volta da parte que quer marcar.', { tecla: 'L', agora: 'Desenhe em volta da parte que quer marcar', secao: 'selecao', modo: 'laco', busca: 'contorno desenhar' }),
-      f('marcador', 'Pincel', 'pincel', 'Passe por cima para marcar aos poucos.', { tecla: 'B', agora: 'Passe o pincel na parte que quer marcar', secao: 'selecao', modo: 'marcador', busca: 'marcar pintar seleção' }),
+      f('marcador', 'Pincel', 'pincel', 'Passe por cima para marcar aos poucos. As teclas [ e ] mudam o tamanho.', { tecla: 'B', agora: 'Passe o pincel na parte que quer marcar', secao: 'selecao', modo: 'marcador', busca: 'marcar pintar seleção' }),
     ], [
       f('tudo', 'Tudo', 'tudo', 'Marca a peça inteira.', { tecla: 'Ctrl A', acao: true, busca: 'selecionar tudo' }),
       f('inverter', 'Inverter', 'inverter', 'Marca o que não estava marcado.', { tecla: 'Ctrl I', acao: true, busca: 'trocar seleção' }),
@@ -70,7 +70,7 @@ export const ABAS = [
   {
     id: 'cor', nome: 'Cor', icone: 'pincel', dica: 'Pintar a peça e separar as cores para o AMS.',
     grupos: [[
-      f('pincel', 'Pincel', 'pincel', 'Pinta com o filamento escolhido, com mouse, dedo ou S Pen.', { tecla: 'T', agora: 'Passe o pincel na peça', secao: 'tinta', modo: 'pincel', busca: 'pintar tinta espelho quina caneta' }),
+      f('pincel', 'Pincel', 'pincel', 'Pinta com o filamento escolhido, com mouse, dedo ou S Pen.', { tecla: 'T', agora: 'Passe o pincel na peça. O botão direito mexe na vista', secao: 'tinta', modo: 'pincel', busca: 'pintar tinta espelho quina caneta' }),
       f('balde', 'Balde', 'balde', 'Um toque enche a região com a cor.', { tecla: 'K', agora: 'Toque na região para encher de cor', secao: 'tinta', modo: 'balde', busca: 'encher preencher pintar' }),
       f('borracha', 'Borracha', 'borracha', 'Volta para a cor original da peça.', { tecla: 'E', agora: 'Passe por cima para apagar a tinta', secao: 'tinta', modo: 'borracha', busca: 'apagar tinta' }),
       f('gotas', 'Conta-gotas', 'gotas', 'Pega a cor tocada para você continuar pintando com ela.', { tecla: 'I', agora: 'Toque numa cor da peça', secao: 'tinta', modo: 'gotas', busca: 'pegar cor' }),

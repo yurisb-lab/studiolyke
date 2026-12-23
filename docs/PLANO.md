@@ -561,6 +561,14 @@ Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[c
 - [x] A tabela única das ferramentas é `js/oficina/ferramentas.js`; quem liga cada uma é `js/oficina/secoes/abas.js`. No painel, `data-f` diz de quais ferramentas é cada bloco e `data-l`, de quais abas da direita.
 - [x] Teste no navegador que clica em todas as ferramentas, no PC, no tablet e no S23.
 
+**1.15b — Dicas, busca e frase de ajuda** (v0.1.60, feita em 23/12/2026)
+
+- [x] **Dica no botão** (`js/base/ui/dica.js`): nome, o que faz e atalho, com o mouse parado, com o foco do teclado ou com o dedo segurando. O texto é o `title` de cada botão.
+- [x] **Botão apagado explica o motivo.** As frases estão em `js/oficina/nucleo/motivos.js`; botão novo que pode apagar ganha uma linha ali.
+- [x] **Procurar (Ctrl+K):** acha ferramentas, abas da direita e ações do menu, também por outras palavras ("buraco", "aumentar").
+- [x] **Frase sobre a peça:** o que fazer agora, mudando com o andamento. Desliga na aba Ajuda; no celular, some ao tocar na peça.
+- [x] **Lembra a última aba** e a última ferramenta de cada aba.
+
 ### Fase 2 — Divisão e conectores (Oficina, v0.2)
 
 1. Painel de conectores após cada corte; biscoito em arco e pino com posicionamento automático. Vai em três partes (bloco 2.1, pedido inteiro pelo Yuri em 16/12/2026):

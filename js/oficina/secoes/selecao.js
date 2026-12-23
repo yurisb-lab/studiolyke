@@ -272,12 +272,6 @@ export function renderizarPainelSelecao() {
   if (estado.corte.ativo || estado.pecas.ativo || estado.medida.ativo || estado.tinta.ativo || vendoBoneco()) $('barra-selecao').hidden = true;
 }
 
-const TEXTO_FERRAMENTA = {
-  varinha: 'Varinha: toque na peça.',
-  laco: 'Laço: desenhe um contorno na peça.',
-  pincel: 'Pincel: pinte na peça (com a S Pen, a pressão afina o traço). [ e ] mudam o tamanho.',
-};
-
 export function ligarSelecao() {
   const clique = (e) => {
     const b = e.target.closest('[data-sel-ferramenta], [data-sel-modo], [data-sel-combinar], [data-sel-ajuste], [data-usar-salva], [data-somar-salva], [data-apagar-salva], [data-recortar], [data-pintar], [data-rec-posicao], [data-rec-encaixe], [data-ver-linha], [data-incrustar], [data-incrustar-todas], [data-inc-direcao], [data-inc-suavizar], [data-inc-juntar], [data-separar-isto]');
@@ -311,7 +305,6 @@ export function ligarSelecao() {
     else if (d.selFerramenta) {
       mudarOpcaoSelecao({ ferramenta: d.selFerramenta });
       if (d.selFerramenta !== 'varinha' && modoGaveta()) paineis.fechar();
-      avisar(TEXTO_FERRAMENTA[d.selFerramenta] || TEXTO_FERRAMENTA.varinha, 'info', 2500);
     } else if (d.selModo) mudarOpcaoSelecao({ modo: d.selModo });
     else if (d.selCombinar) {
       mudarOpcaoSelecao({ combinar: d.selCombinar });

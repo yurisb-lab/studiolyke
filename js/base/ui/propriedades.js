@@ -76,7 +76,7 @@ export function renderizarCarimbo(el, estado) {
   el.innerHTML = `
     <dt>peça</dt><dd title="${esc(m.nome || '')}">${esc(nome)}</dd>
     <dt>medidas</dt><dd>${mm(t[0])} × ${mm(t[1])} × ${mm(t[2])} mm</dd>
-    ${m.objetos && m.objetos.length > 1 ? `<dt>objetos</dt><dd>${formatarNumero(m.objetos.length)}</dd>` : ''}`;
+    ${m.objetos && m.objetos.length > 1 ? `<dt>objetos</dt><dd>${formatarNumero(m.objetos.length)} peças</dd>` : ''}`;
 }
 
 const MAX_OBJETOS = 200;

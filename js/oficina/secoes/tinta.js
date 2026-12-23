@@ -64,7 +64,6 @@ export async function ligarTinta(ligar = true) {
   if (!ligar) return;
   if (modoGaveta()) paineis.fechar();
   if (!estado.mostrarPintura) mudarMostrarPintura(true);
-  avisar('Pintar: escolha o filamento e passe na peça. Dois dedos (ou o botão direito) mexem na vista.', 'info', 3500);
   try {
     await carregarOperacoes(['pincel-cor', 'balde-cor', 'trocar-cor']);
   } catch (erro) {

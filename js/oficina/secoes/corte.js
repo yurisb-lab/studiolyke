@@ -102,7 +102,6 @@ export function ligarModoCorte(modo = 'plano') {
   c.modo = modo;
   visualizador.modoLaco(false);
   if (modo === 'pe') prepararPe();
-  else if (!c.plano && !c.planos) avisar('Corte: toque na peça onde quer cortar.', 'info', 3000);
   atualizarPreviaCorte();
   renderizarPainelSelecao();
 }

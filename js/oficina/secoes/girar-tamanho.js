@@ -179,7 +179,6 @@ export function deitarNoPonto(x, y) {
 export function ligarDeitar(sim = !estado.pecas.deitar) {
   if (sim && !estado.pecas.ativo) ligarModoPecas(true);
   estado.pecas.deitar = !!sim;
-  if (sim) avisar('Deitar pela face: toque na face da peça que vai ficar para baixo.', 'info', 3500);
   renderizarPainelPecas();
 }
 

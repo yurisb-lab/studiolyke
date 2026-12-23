@@ -72,7 +72,7 @@ test('carimbo da peça: nome sem extensão e medidas em mm', () => {
   renderizarCarimbo(el, { malha: { nome: 'boneco_smile.3mf', objetos: [{}, {}] }, caixa: { tamanho: [96, 54.25, 168] } });
   assert.match(el.innerHTML, /<dd[^>]*>boneco_smile<\/dd>/);
   assert.match(el.innerHTML, /96 × 54,3 × 168 mm/);
-  assert.match(el.innerHTML, /objetos<\/dt><dd>2</);
+  assert.match(el.innerHTML, /objetos<\/dt><dd>2 peças</);
   renderizarCarimbo(el, { malha: { nome: '<b>x</b>.stl', objetos: [{}] }, caixa: { tamanho: [1, 2, 3] } });
   assert.ok(!el.innerHTML.includes('<b>'), 'nome escapado');
   assert.ok(!el.innerHTML.includes('objetos'), 'um objeto só: sem a linha');

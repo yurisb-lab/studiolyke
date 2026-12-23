@@ -6905,6 +6905,97 @@ async function principal() {
       await contexto.close();
     }
 
+    // ---------------- dicas, busca e frase sobre a peça (etapa 1.15b) ----------------
+    if (rodar('dicas')) {
+      console.log('\n[dicas, busca e frase]');
+      const dica = (pagina) => pagina.evaluate(() => { const d = document.getElementById('dica'); return d.hidden ? '' : [...d.children].map((p) => p.textContent).join(' | '); });
+      const frase = (pagina) => pagina.evaluate(() => { const d = document.getElementById('agora'); return d.getClientRects().length ? d.textContent : ''; });
+      const usando = (pagina) => pagina.evaluate(() => window.__fatiador.estado.telaAbas.ferramenta);
+      {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+        const passar = async (q) => { await pagina.hover(q, { force: true }); await pagina.waitForTimeout(600); return dica(pagina); };
+        await pagina.click('#aba-mesa');
+        let d = await passar('#fita [data-ferramenta="mover"]');
+        confere(/^MoverM \| Arrasta a peça/.test(d) && /Abra uma peça primeiro/.test(d), 'dica: nome, atalho, o que faz e por que está apagado', d);
+        confere(await pagina.getAttribute('#fita [data-ferramenta="mover"]', 'title') === '', 'com a dica na tela, o navegador não mostra a dele junto');
+        d = await passar('[data-acao="desfazer"]');
+        confere(/^DesfazerCtrl Z \| Nada foi feito/.test(d), 'botão apagado do topo também explica', d);
+        confere(/Arrasta a peça/.test(await pagina.getAttribute('#fita [data-ferramenta="mover"]', 'title')), 'e o texto volta para o botão depois');
+        confere(await frase(pagina) === '', 'sem peça aberta não há frase');
+        await abrirModelo(pagina, arq.calca);
+        await pagina.click('#fita [data-ferramenta="mover"]');
+        confere(/Clique numa peça e arraste/.test(await frase(pagina)), 'frase: o que fazer com o Mover', await frase(pagina));
+        await pagina.evaluate(() => window.__fatiador.pecas.todas());
+        await pagina.waitForTimeout(100);
+        confere(/Arraste a peça/.test(await frase(pagina)), 'frase muda quando há peça escolhida', await frase(pagina));
+        await pagina.click('#aba-cortar');
+        await pagina.keyboard.press('Escape');
+        await pagina.waitForTimeout(100);
+        confere(/Clique em Plano/.test(await frase(pagina)), 'depois do Esc, a frase diz como voltar', await frase(pagina));
+        await pagina.click('#aba-selecionar');
+        await pagina.click('#fita [data-ferramenta="recortar"]');
+        d = await passar('#conteudo-selecao .pe-painel [data-recortar]');
+        confere(/Ctrl X \| Marque uma parte/.test(d), 'botão apagado do painel explica o motivo', d);
+        // busca
+        await pagina.keyboard.press('Control+k');
+        await pagina.keyboard.type('buraco');
+        confere(await pagina.locator('#achados strong').first().textContent() === 'Conferir', 'busca: "buraco" acha Conferir');
+        await pagina.keyboard.press('Enter');
+        await pagina.waitForTimeout(150);
+        confere(await usando(pagina) === 'conferir' && !(await pagina.evaluate(() => document.getElementById('busca').open)), 'Enter abre a ferramenta e fecha a busca');
+        await pagina.click('#abrir-busca');
+        await pagina.keyboard.type('zzzz');
+        confere(/Nada com esse nome/.test(await pagina.textContent('#achados')), 'busca sem resultado diz isso');
+        await pagina.keyboard.press('Escape');
+        await pagina.keyboard.press('Control+k');
+        await pagina.keyboard.type('plano');
+        await pagina.keyboard.press('Enter');
+        await pagina.waitForTimeout(150);
+        confere(await pagina.evaluate(() => window.__fatiador.estado.corte.ativo), 'busca liga a ferramenta igual ao clique na fita');
+        // a frase desliga na aba Ajuda, e o app volta na última aba
+        await pagina.click('#trilho [data-lado="ajuda"]');
+        await pagina.click('label:has(#mostrar-frase)');
+        confere(await frase(pagina) === '', 'a frase desliga na aba Ajuda');
+        await pagina.waitForTimeout(700);
+        await pagina.reload();
+        await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
+        const g = await pagina.evaluate(() => ({ ...window.__fatiador.estado.telaAbas, frase: document.getElementById('mostrar-frase').checked }));
+        confere(g.aba === 'cortar' && g.ferramenta === 'plano' && g.lado === 'ajuda' && g.ultimas.selecionar === 'recortar' && !g.frase, 'recarregou: mesma aba, mesma ferramenta e a frase continua desligada', JSON.stringify(g));
+        confere(erros.length === 0, 'sem erros no console (PC)', erros.join(' | '));
+        await contexto.close();
+      }
+      {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.s23);
+        await abrirModelo(pagina, arq.calca);
+        const cdp = await contexto.newCDPSession(pagina);
+        const antes = await pagina.evaluate(() => window.__fatiador.estado.telaAbas.aba);
+        const b = await pagina.locator('#aba-cor').boundingBox();
+        const dedo = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+        await dedo('touchStart', [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }]);
+        await pagina.waitForTimeout(650);
+        const d = await dica(pagina);
+        await dedo('touchEnd', []);
+        await pagina.waitForTimeout(200);
+        confere(/^Cor \| Pintar/.test(d) && await pagina.evaluate(() => window.__fatiador.estado.telaAbas.aba) === antes, 'S23: segurar o dedo mostra a dica e não aperta o botão', d);
+        await pagina.tap('#aba-cor');
+        await pagina.waitForTimeout(200);
+        confere(await pagina.evaluate(() => window.__fatiador.estado.telaAbas.aba) === 'cor' && /Dois dedos/.test(await frase(pagina)), 'S23: depois, o toque normal funciona e a frase fala de dedos', await frase(pagina));
+        const area = await pagina.locator('#area-3d').boundingBox();
+        await pagina.touchscreen.tap(area.x + area.width / 2, area.y + area.height / 2);
+        await pagina.waitForTimeout(200);
+        confere(await frase(pagina) === '', 'S23: a frase sai da frente quando a pessoa toca na peça', await frase(pagina));
+        await pagina.tap('#abrir-busca');
+        await pagina.keyboard.type('girar');
+        await pagina.screenshot({ path: join(RESULTADOS, 'busca-celular.png') });
+        const alto = await pagina.locator('.achado').first().boundingBox();
+        await pagina.tap('.achado >> nth=0');
+        await pagina.waitForTimeout(200);
+        confere(alto.height >= 44 && await usando(pagina) === 'girar', 'S23: busca com alvos de 44 px abre Girar');
+        confere(erros.length === 0, 'sem erros no console (S23)', erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     // ---------------- abas, fita e painel da direita (bloco 1.15) ----------------
     if (rodar('abas')) {
       console.log('\n[abas, fita e painel]');

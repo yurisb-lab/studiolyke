@@ -8,6 +8,7 @@
 // vista e só o destaque da fita apaga.
 
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
+import * as armazenamento from '../../base/armazenamento.js';
 import { icone } from '../../base/ui/icones.js';
 import { $, estado, paineis } from '../estado.js';
 import { ABAS, LADO, FERRAMENTAS, SO_SELECAO, ferramenta, daSecao, ferramentaLigada, combinam } from '../ferramentas.js';
@@ -21,6 +22,7 @@ import { fecharAutomatico } from './automatico.js';
 import { fecharFaixas } from './faixas.js';
 import { fecharBoneco } from './boneco.js';
 import { fecharEncontros } from './encontros.js';
+import { atualizarFrase } from './dicas.js';
 
 const tela = estado.telaAbas;
 const SECOES = { pecas: 'sec-pecas', consertar: 'sec-consertar', selecao: 'sec-selecao', tinta: 'sec-tinta', corte: 'sec-corte', medir: 'sec-medir' };
@@ -29,12 +31,10 @@ const USAM_SELECAO = new Set([...SO_SELECAO, 'isto', 'recortar', 'salvas', 'pint
 
 // --- desenhar ---------------------------------------------------------------------
 
-const nomeComTecla = (x) => `${x.nome}: ${x.dica}${x.tecla ? ` (${x.tecla})` : ''}`;
-
 function desenharAbas() {
   $('abas').innerHTML = ABAS.map((a) => `<button type="button" class="aba" role="tab" id="aba-${a.id}" data-aba="${a.id}" aria-controls="fita" title="${a.dica}">${icone(a.icone)}<span>${a.nome}</span></button>`).join('');
   $('fita').innerHTML = ABAS.map((a) => `<div class="grupo-fita" role="toolbar" data-fita="${a.id}" aria-label="Ferramentas: ${a.nome}">${a.grupos
-    .map((g) => g.map((x) => `<button type="button" class="fer" data-ferramenta="${x.id}" title="${nomeComTecla(x)}">${icone(x.icone)}<span>${x.nome}</span></button>`).join(''))
+    .map((g) => g.map((x) => `<button type="button" class="fer" data-ferramenta="${x.id}" title="${x.dica}">${icone(x.icone)}<span>${x.nome}</span></button>`).join(''))
     .join('<span class="separador" aria-hidden="true"></span>')}</div>`).join('');
   $('trilho').innerHTML = LADO.map((l) => `<button type="button" class="aba-lado" data-lado="${l.id}" aria-controls="gaveta" title="${l.dica}">${icone(l.icone)}<span>${l.nome}</span></button>`).join('');
   // cada seção diz de quais ferramentas é; o estilo abaixo mostra só o que é da ferramenta em uso
@@ -80,6 +80,8 @@ export function atualizarAbas() {
   document.querySelectorAll('#trilho [data-lado]').forEach((b) => b.setAttribute('aria-pressed', String(aberto && b.dataset.lado === tela.lado)));
   $('abrir-painel').setAttribute('aria-expanded', String(aberto));
   $('titulo-painel').textContent = tela.lado === 'ajustes' ? f.nome : LADO.find((l) => l.id === tela.lado).nome;
+  guardarTela();
+  atualizarFrase();
   // o botão em uso à vista na fita e nas abas (no celular elas rolam de lado)
   if (vistos.aba !== tela.aba || vistos.ferramenta !== f.id) {
     vistos.aba = tela.aba;
@@ -88,6 +90,34 @@ export function atualizarAbas() {
     aVista($('abas'), document.querySelector('#abas [aria-selected="true"]'));
     aVista($('fita'), document.querySelector(`#fita [data-ferramenta="${f.id}"]`));
   }
+}
+
+// --- a última aba usada (volta igual quando o app abre de novo) ---
+
+let guardada = '', esperaGuardar = 0;
+const oQueGuardar = () => JSON.stringify({ aba: tela.aba, lado: tela.lado, ultimas: tela.ultimas });
+
+function guardarTela() {
+  if (oQueGuardar() === guardada) return;
+  clearTimeout(esperaGuardar);
+  esperaGuardar = setTimeout(() => {
+    guardada = oQueGuardar();
+    armazenamento.gravar('preferencias', 'telaAbas', JSON.parse(guardada)).catch(() => {});
+  }, 400);
+}
+
+/** Antes de desenhar: volta à aba e às ferramentas da última vez (só o que ainda existe). */
+export async function lembrarTela() {
+  const g = await armazenamento.ler('preferencias', 'telaAbas', null);
+  if (!g || typeof g !== 'object') return;
+  for (const a of ABAS) {
+    const f = ferramenta((g.ultimas || {})[a.id]);
+    if (f && f.aba === a.id && !f.acao) tela.ultimas[a.id] = f.id;
+  }
+  if (LADO.some((l) => l.id === g.lado)) tela.lado = g.lado;
+  const aba = ABAS.find((a) => a.id === g.aba);
+  if (aba) Object.assign(tela, { aba: aba.id, ferramenta: tela.ultimas[aba.id] || aba.grupos[0][0].id });
+  guardada = oQueGuardar();
 }
 
 /** Rola só a caixa (nunca a página) até o botão aparecer inteiro. */

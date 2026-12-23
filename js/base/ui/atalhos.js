@@ -1,6 +1,7 @@
 // Atalhos de teclado (computador).
 //   Ctrl+O abrir · Ctrl+E exportar 3MF · Ctrl+S salvar projeto
 //   Ctrl+Z desfazer · Ctrl+Y ou Ctrl+Shift+Z refazer
+//   Ctrl+K procurar ferramenta (js/oficina/secoes/busca.js)
 //   F ou Z enquadrar (a seleção, se houver) · 0/1/3/7 vistas · P mostrar/esconder a pintura
 //   Seleção: W varinha · L laço · Ctrl+D limpar · Ctrl+A tudo · Ctrl+I inverter · Ctrl+X recortar
 //            Ctrl+Shift+X separar por cor (incrustação)
