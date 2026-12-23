@@ -35,6 +35,7 @@ import { aplicarPlacas } from './exportar.js';
 import { contextoSelecao, definirSelecao, enquadrarAgora } from './selecao.js';
 import { fecharFaixas } from './faixas.js';
 import { fecharBoneco, acharCorpo } from './boneco.js';
+import { mostrarFerramenta } from './abas.js';
 
 const MAX_VOLTAS_TAMANHO = 12;
 
@@ -91,7 +92,7 @@ function receitaPeloNome(nome) {
 // --- abrir, fechar, prévia ----------------------------------------------------------
 
 /**
- * "✦ Dividir automático": analisa (no worker) as cores e o tamanho e mostra a prévia.
+ * "Dividir automático": analisa (no worker) as cores e o tamanho e mostra a prévia.
  * Devolve a análise ou null.
  */
 export async function abrirAutomatico() {
@@ -130,11 +131,9 @@ export async function abrirAutomatico() {
   return r;
 }
 
-/** Mostra a seção do corte (onde mora o painel), abrindo a gaveta no tablet/celular. */
+/** Mostra as opções desta ferramenta (no tablet e no celular, abre o painel). */
 function mostrarSecao() {
-  if (modoGaveta() && !$('painel-ferramentas').classList.contains('aberto')) paineis.abrir('painel-ferramentas');
-  const sec = $('sec-corte');
-  if (sec) sec.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  mostrarFerramenta('auto');
 }
 
 export function fecharAutomatico({ redesenhar = true } = {}) {

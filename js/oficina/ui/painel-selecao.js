@@ -1,4 +1,4 @@
-// Painel "Seleção" (ferramentas da esquerda) e a barrinha da seleção sobre a peça.
+// Opções das ferramentas de seleção (painel Ajustes; data-f = em quais aparece) e a barrinha da seleção sobre a peça.
 
 import { icone } from '../../base/ui/icones.js';
 
@@ -34,7 +34,6 @@ export function renderizarSelecao(el, s) {
   const filamentos = s.filamentos || [];
   const juntar = new Set(o.incJuntar || []);
   const tem = !!(s.resumo && s.resumo.triangulos);
-  const desl = s.temModelo ? '' : ' disabled';
   const salvas = (s.salvas || []).map((x, i) => `
     <li data-salva="${i}"><span class="nome-salva">${esc(x.nome)}</span>
       <span class="botoes-salva">
@@ -43,11 +42,16 @@ export function renderizarSelecao(el, s) {
         <button type="button" class="botao discreto pequeno-largo" data-apagar-salva="${i}" aria-label="Apagar ${esc(x.nome)}">×</button>
       </span></li>`).join('');
   el.innerHTML = `
+    <p class="info-selecao" id="info-selecao" data-triangulos="${s.resumo ? s.resumo.triangulos : 0}">${textoResumo(s.resumo)}</p>
+    <div class="grupo-f" data-f="isto recortar salvas pintar incrustar">
+    <p class="rotulo-pequeno">Marcar com</p>
     <div class="segmentos" role="group" aria-label="Ferramenta de seleção">
       ${segmento('sel-ferramenta', 'varinha', o.ferramenta, 'Varinha', 'Varinha mágica (W): toque na peça')}
       ${segmento('sel-ferramenta', 'laco', o.ferramenta, 'Laço', 'Laço (L): desenhe um contorno na peça')}
       ${segmento('sel-ferramenta', 'pincel', o.ferramenta, 'Pincel', 'Pincel (B): pinte a região na peça')}
     </div>
+    </div>
+    <div class="grupo-f" data-f="varinha laco marcador">
     ${o.ferramenta === 'varinha' ? `
     <div class="segmentos" role="group" aria-label="A varinha pega pela">
       ${segmento('sel-modo', 'cor', o.modo, 'Cor', 'A região da mesma cor (pintura ou filamento)')}
@@ -65,31 +69,36 @@ export function renderizarSelecao(el, s) {
       <input type="range" id="sel-pincel" min="0.5" max="60" step="0.5" value="${o.pincel}"></label>
     <p class="dica">Pinte o que quer pegar: cada traço soma ao que já está marcado (Alt ou "− Tirar" apaga). Cresce pela superfície, sem atravessar a peça. Dois dedos (ou o botão direito) mexem na vista.</p>` : '<p class="dica">Desenhe um contorno em volta do que quer pegar. Dois dedos (ou o botão direito) ainda mexem na vista.</p>'}
     ${o.ferramenta === 'varinha' && o.modo === 'casca' ? '' : `<label class="interruptor"><input type="checkbox" id="sel-visivel"${o.soVisivel ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Só faces visíveis</span></label>`}
+    </div>
     <div class="segmentos" role="group" aria-label="Juntar com a seleção atual">
       ${segmento('sel-combinar', 'nova', o.combinar, 'Nova')}
       ${segmento('sel-combinar', 'somar', o.combinar, '＋ Somar', 'Somar à seleção (Shift)')}
       ${segmento('sel-combinar', 'tirar', o.combinar, '− Tirar', 'Tirar da seleção (Alt)')}
     </div>
-    <p class="info-selecao" id="info-selecao" data-triangulos="${s.resumo ? s.resumo.triangulos : 0}">${textoResumo(s.resumo)}</p>
+    <div class="grupo-f" data-f="varinha laco marcador">
     <div class="ajustes-selecao">
       <label class="campo-mm" title="Quanto crescer ou encolher"><input type="number" id="sel-mm" min="0.1" max="50" step="0.1" value="${o.mm}" inputmode="decimal"><span>mm</span></label>
       <button type="button" class="botao" data-sel-ajuste="crescer"${tem ? '' : ' disabled'}>Crescer</button>
       <button type="button" class="botao" data-sel-ajuste="encolher"${tem ? '' : ' disabled'}>Encolher</button>
-      <button type="button" class="botao" data-sel-ajuste="inverter"${desl} title="Inverter (Ctrl+I)">Inverter</button>
-      <button type="button" class="botao" data-sel-ajuste="tudo"${desl} title="Selecionar tudo (Ctrl+A)">Tudo</button>
-      <button type="button" class="botao discreto" data-sel-ajuste="limpar"${tem ? '' : ' disabled'} title="Limpar (Ctrl+D)">Limpar</button>
     </div>
-    <h3>Pintar</h3>
+    </div>
+    <div class="grupo-f" data-f="pintar">
     <p class="dica">${s.temCorSuave ? 'A cor selecionada vira pintura do Bambu num filamento (a superfície é dividida na linha da cor). Recortar e Separar, abaixo, fazem isso sozinhos antes.' : 'A seleção vira pintura do Bambu no filamento escolhido.'}</p>
     <label class="campo-select"><span class="rotulo">Filamento</span><select id="pint-filamento" class="seletor-filamento">
       <option value="0"${!(o.pintFilamento > 0) ? ' selected' : ''}>${s.temCorSuave ? 'Novo (cor média da região)' : 'Novo'}</option>
       ${filamentos.map((f) => `<option value="${f.n}"${o.pintFilamento === f.n ? ' selected' : ''}>${esc(f.rotulo)}</option>`).join('')}
     </select></label>
-    <button type="button" class="botao principal botao-recortar" data-pintar${tem ? '' : ' disabled'} title="Pintar a seleção (G)">${icone('pincel')}Pintar seleção</button>
-    <h3>Separar isto</h3>
+    <div class="pe-painel">
+    <button type="button" class="botao principal" data-pintar${tem ? '' : ' disabled'} title="Pintar a seleção (G)">${icone('pincel')}Pintar seleção</button>
+    </div>
+    </div>
+    <div class="grupo-f" data-f="isto">
     <p class="dica">O app acha o melhor corte reto que solta a parte marcada (um braço, um tênis), passando pelo lugar mais estreito perto da borda, e corta só esse contorno. Depois você ajusta e corta, com conectores.</p>
-    <button type="button" class="botao principal botao-recortar" data-separar-isto${tem ? '' : ' disabled'} title="Achar o corte reto que solta a parte marcada">⊘ Separar isto</button>
-    <h3>Recortar</h3>
+    <div class="pe-painel">
+    <button type="button" class="botao principal" data-separar-isto${tem ? '' : ' disabled'} title="Achar o corte reto que solta a parte marcada">${icone('isolar')}Separar isto</button>
+    </div>
+    </div>
+    <div class="grupo-f" data-f="recortar">
     <p class="dica">A seleção sai como uma peça maciça, cortada na linha onde a cor muda. O corpo fecha o corte na cor dele.</p>
     <label class="interruptor" title="Pega a região inteira da cor, inclusive o lado de trás que não aparece na tela"><input type="checkbox" id="rec-completar"${o.recCompletar !== false ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Completar pela cor (pega o lado de trás)</span></label>
     <label class="interruptor" title="Manchas pequenas de outra cor dentro da seleção (um logo, um cadarço) vão junto com a peça"><input type="checkbox" id="rec-buracos"${o.recBuracos !== false ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Levar junto as manchas pequenas</span></label>
@@ -109,8 +118,11 @@ export function renderizarSelecao(el, s) {
       ${segmento('rec-encaixe', 'pino', o.recEncaixe || 'pino', 'Com pino', 'Um pino solto em cada face do recorte (plana ou curva), com furo nas duas peças, folga do perfil, chanfro e espaço para a cola')}
       ${segmento('rec-encaixe', 'nenhum', o.recEncaixe || 'pino', 'Sem pino', 'As peças só encostam na face do recorte (para colar direto)')}
     </div>
-    <button type="button" class="botao principal botao-recortar" data-recortar${tem ? '' : ' disabled'} title="Recortar a seleção (Ctrl+X)">✂ Recortar seleção</button>
-    <h3>Separar por cor (incrustação)</h3>
+    <div class="pe-painel">
+    <button type="button" class="botao principal" data-recortar${tem ? '' : ' disabled'} title="Recortar a seleção (Ctrl+X)">${icone('recortar')}Recortar seleção</button>
+    </div>
+    </div>
+    <div class="grupo-f" data-f="incrustar">
     <p class="dica">A cor vira uma camada que segue a superfície; o corpo ganha só o rebaixo. As duas viram partes do mesmo objeto, cada uma no seu filamento, prontas para o AMS.</p>
     <label class="campo-faixa"><span>Profundidade <strong id="inc-prof-valor">${mm(o.incProfundidade)} mm</strong></span>
       <input type="range" id="inc-prof" min="0.4" max="3" step="0.1" value="${o.incProfundidade}"></label>
@@ -130,16 +142,18 @@ export function renderizarSelecao(el, s) {
     ${filamentos.length ? `<p class="rotulo-pequeno">Juntar com a cor selecionada (vira uma camada só):</p>
     <div class="chips-cores" role="group" aria-label="Cores para juntar">${filamentos.map((f) => `<button type="button" class="chip-cor${juntar.has(f.n) ? ' ativo' : ''}" data-inc-juntar="${f.n}" aria-pressed="${juntar.has(f.n)}" title="${esc(f.rotulo)}"><span class="bolinha" style="background:${esc(f.cor)}"></span>${f.n}</button>`).join('')}</div>` : ''}
     <label class="interruptor" title="Pega a região inteira da cor, inclusive o lado de trás que não aparece na tela"><input type="checkbox" id="inc-completar"${o.incCompletar !== false ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Completar pela cor (pega o lado de trás)</span></label>
-    <button type="button" class="botao principal botao-recortar" data-incrustar${tem ? '' : ' disabled'} title="Separar a seleção por cor (Ctrl+Shift+X)">◧ Separar seleção</button>
-    <button type="button" class="botao botao-recortar" data-incrustar-todas${s.temPintura ? '' : ' disabled'} title="Cada cor pintada do modelo vira a sua camada">Separar todas as cores</button>
-    <h3>Seleções salvas</h3>
+    <div class="pe-painel">
+    <button type="button" class="botao principal" data-incrustar${tem ? '' : ' disabled'} title="Separar a seleção por cor (Ctrl+Shift+X)">${icone('camada')}Separar seleção</button>
+    <button type="button" class="botao" data-incrustar-todas${s.temPintura ? '' : ' disabled'} title="Cada cor pintada do modelo vira a sua camada">Separar todas as cores</button>
+    </div>
+    </div>
+    <div class="grupo-f" data-f="salvas">
     <form class="salvar-selecao" id="form-salvar-selecao">
       <input type="text" id="sel-nome" placeholder="Nome (ex.: olho esquerdo)" maxlength="60" autocomplete="off"${tem ? '' : ' disabled'}>
       <button type="submit" class="botao"${tem ? '' : ' disabled'}>Salvar</button>
     </form>
     ${salvas ? `<ul class="lista-salvas" id="lista-salvas">${salvas}</ul>` : '<p class="nota">Nenhuma ainda. Elas vão junto com o projeto.</p>'}
-    <p class="dica so-computador">Clique na peça para usar a varinha. Shift soma, Alt tira. W varinha · L laço · B pincel ([ ] tamanho) · G pinta · Ctrl+D limpa · Ctrl+X recorta · Ctrl+Shift+X separa por cor.</p>
-    <p class="dica so-toque">Toque rápido na peça = varinha (no pincel, pinta). Use ＋ e − para somar ou tirar.</p>
+    </div>
   `;
 }
 
@@ -160,8 +174,8 @@ export function renderizarBarraSelecao(el, s) {
     <span class="conta-sel">${n ? `${n.toLocaleString('pt-BR')} sel.` : 'nada sel.'}</span>
     <button type="button" class="chip-sel${o.combinar === 'somar' ? ' ativo' : ''}" data-sel-combinar="${o.combinar === 'somar' ? 'nova' : 'somar'}" aria-pressed="${o.combinar === 'somar'}" aria-label="Somar à seleção">＋</button>
     <button type="button" class="chip-sel${o.combinar === 'tirar' ? ' ativo' : ''}" data-sel-combinar="${o.combinar === 'tirar' ? 'nova' : 'tirar'}" aria-pressed="${o.combinar === 'tirar'}" aria-label="Tirar da seleção">−</button>
-    <button type="button" class="chip-sel" data-separar-isto${n ? '' : ' disabled'} aria-label="Separar isto: achar o corte reto" title="Separar isto (corte reto)">⊘</button>
-    <button type="button" class="chip-sel" data-recortar${n ? '' : ' disabled'} aria-label="Recortar a seleção" title="Recortar (Ctrl+X)">✂</button>
-    <button type="button" class="chip-sel" data-incrustar${n ? '' : ' disabled'} aria-label="Separar por cor (incrustação)" title="Separar por cor (Ctrl+Shift+X)">◧</button>
+    <button type="button" class="chip-sel" data-separar-isto${n ? '' : ' disabled'} aria-label="Separar isto: achar o corte reto" title="Separar isto (corte reto)">${icone('isolar')}</button>
+    <button type="button" class="chip-sel" data-recortar${n ? '' : ' disabled'} aria-label="Recortar a seleção" title="Recortar (Ctrl+X)">${icone('recortar')}</button>
+    <button type="button" class="chip-sel" data-incrustar${n ? '' : ' disabled'} aria-label="Separar por cor (incrustação)" title="Separar por cor (Ctrl+Shift+X)">${icone('camada')}</button>
     <button type="button" class="chip-sel" data-sel-ajuste="limpar"${n ? '' : ' disabled'} aria-label="Limpar a seleção">✕</button>`;
 }

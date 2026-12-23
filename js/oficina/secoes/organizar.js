@@ -17,6 +17,7 @@ import { sairDoCorte } from './corte.js';
 import { salvarAgora, perguntarNome } from './projetos.js';
 import { texturaDoPerfil } from './abrir.js';
 import { atualizarPaineis } from './paineis.js';
+import { sincronizar } from './abas.js';
 
 // --- organizar: juntar, separar, esconder, adicionar, placas e medir (etapa 1.10c) --
 
@@ -191,6 +192,7 @@ async function guardarEAdicionar(arquivo) {
 
 // régua de medir: dois toques na peça dão a distância (e quanto em X, Y e Z)
 export function ligarMedida(sim = true) {
+  sincronizar();
   const md = estado.medida;
   if (sim && !estado.malha) return;
   if (sim && estado.corte.ativo) sairDoCorte();

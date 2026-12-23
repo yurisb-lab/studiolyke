@@ -46,116 +46,94 @@
     </defs>
   </svg>
 
-  <div class="app">
+  <div class="app fechado" id="app">
     <header class="topo">
-      <button type="button" class="botao-icone so-gaveta so-tablet" data-abre="painel-ferramentas" aria-controls="painel-ferramentas" aria-expanded="false" aria-label="Ferramentas">
-        <svg aria-hidden="true"><use href="#i-ferramentas"/></svg>
-      </button>
-      <a class="botao-icone botao-apps" href="./" id="botao-apps" title="Voltar aos apps" aria-label="Voltar aos apps">
-        <svg aria-hidden="true"><use href="#i-apps"/></svg>
-      </a>
-      <div class="marca">
-        <span class="logo" aria-hidden="true">
-          <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path class="faixa" d="M5 17.5l22-6" stroke-width="2.4" stroke-linecap="round"/></svg>
-        </span>
-        <span class="nome-app"><strong>Oficina</strong> <span class="sub">L.Y.K.E 3D</span></span>
-        <span class="versao" data-versao id="versao">v0.1.58</span>
+      <div class="arquivo">
+        <button type="button" class="botao-arquivo" id="botao-arquivo" aria-haspopup="true" aria-expanded="false" aria-controls="menu-arquivo" title="Abrir, salvar, exportar e voltar aos apps">
+          <svg aria-hidden="true"><use href="#i-ferramentas"/></svg><span>Arquivo</span>
+        </button>
+        <button type="button" class="botao-icone fora-celular" data-acao="abrir" title="Abrir modelo (Ctrl+O)" aria-label="Abrir modelo"><svg aria-hidden="true"><use href="#i-abrir"/></svg></button>
+        <button type="button" class="botao-icone fora-tablet" data-acao="salvar-projeto" title="Salvar projeto neste navegador (Ctrl+S)" aria-label="Salvar projeto" disabled><svg aria-hidden="true"><use href="#i-salvar"/></svg></button>
+        <button type="button" class="botao-icone" data-acao="desfazer" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled><svg aria-hidden="true"><use href="#i-desfazer"/></svg></button>
+        <button type="button" class="botao-icone" data-acao="refazer" title="Refazer (Ctrl+Y)" aria-label="Refazer" disabled><svg aria-hidden="true"><use href="#i-refazer"/></svg></button>
       </div>
+      <div class="abas" id="abas" role="tablist" aria-label="Etapas do trabalho"></div>
       <div class="topo-direita">
-        <div class="grupo-historico fora-celular" role="group" aria-label="Histórico">
-          <button type="button" class="botao-icone" data-acao="desfazer" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled><svg aria-hidden="true"><use href="#i-desfazer"/></svg></button>
-          <button type="button" class="botao-icone" data-acao="refazer" title="Refazer (Ctrl+Y)" aria-label="Refazer" disabled><svg aria-hidden="true"><use href="#i-refazer"/></svg></button>
-        </div>
-        <button type="button" class="botao-icone botao-tema" data-acao="tema" title="Usar o tema escuro" aria-label="Usar o tema escuro" aria-pressed="false">
-          <svg class="sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.8v2.2M12 19v2.2M2.8 12H5M19 12h2.2M5.5 5.5l1.6 1.6M16.9 16.9l1.6 1.6M5.5 18.5l1.6-1.6M16.9 7.1l1.6-1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-          <svg class="lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.6 7.6 0 0 1 9.4 4.5a7.6 7.6 0 1 0 10.1 10.1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-        </button>
-        <button type="button" id="chip-modo-leve" class="chip" aria-pressed="false">Modo leve</button>
-        <button type="button" id="medidor" class="medidor" data-nivel="ok">
-          <span class="barra" aria-hidden="true"><span></span></span>
-          <span class="texto">—</span>
-        </button>
-        <button type="button" class="botao-icone so-gaveta so-tablet" data-abre="painel-propriedades" aria-controls="painel-propriedades" aria-expanded="false" aria-label="Propriedades">
-          <svg aria-hidden="true"><use href="#i-info"/></svg>
-        </button>
+        <button type="button" class="botao-exportar" data-acao="exportar" title="Exportar 3MF para o Bambu Studio (Ctrl+E)" aria-label="Exportar 3MF" disabled><svg aria-hidden="true"><use href="#i-exportar"/></svg><span>Exportar 3MF</span></button>
       </div>
+      <nav class="menu-arquivo" id="menu-arquivo" aria-label="Arquivo" hidden>
+          <button type="button" data-acao="abrir"><svg aria-hidden="true"><use href="#i-abrir"/></svg><span>Abrir modelo</span><kbd>Ctrl O</kbd></button>
+          <button type="button" data-acao="adicionar" title="Adicionar outro modelo à mesa, sem fechar o que está aberto" disabled><svg aria-hidden="true"><use href="#i-abrir"/></svg><span>Adicionar outro modelo</span></button>
+          <button type="button" data-acao="exportar" disabled><svg aria-hidden="true"><use href="#i-exportar"/></svg><span>Exportar 3MF</span><kbd>Ctrl E</kbd></button>
+          <hr>
+          <button type="button" data-acao="salvar-projeto" title="Salvar projeto neste navegador" disabled><svg aria-hidden="true"><use href="#i-salvar"/></svg><span>Salvar projeto</span><kbd>Ctrl S</kbd></button>
+          <button type="button" data-acao="projetos" title="Projetos salvos neste navegador"><svg aria-hidden="true"><use href="#i-projetos"/></svg><span>Projetos salvos</span></button>
+          <button type="button" data-acao="baixar-projeto" title="Baixar o projeto (.lyke) para levar a outro aparelho" disabled><svg aria-hidden="true"><use href="#i-exportar"/></svg><span>Baixar projeto (.lyke)</span></button>
+          <hr>
+          <button type="button" class="botao-tema" data-acao="tema" title="Usar o tema escuro" aria-label="Usar o tema escuro" aria-pressed="false">
+            <svg class="sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.8v2.2M12 19v2.2M2.8 12H5M19 12h2.2M5.5 5.5l1.6 1.6M16.9 16.9l1.6 1.6M5.5 18.5l1.6-1.6M16.9 7.1l1.6-1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <svg class="lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.6 7.6 0 0 1 9.4 4.5a7.6 7.6 0 1 0 10.1 10.1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            <span>Tema claro ou escuro</span>
+          </button>
+          <a href="./" id="botao-apps"><svg aria-hidden="true"><use href="#i-apps"/></svg><span>Voltar aos apps</span></a>
+          <p class="menu-rodape">Oficina L.Y.K.E 3D <span data-versao id="versao">v0.1.59</span></p>
+      </nav>
+      <input type="file" id="entrada-adicionar" multiple hidden>
     </header>
 
-    <aside id="painel-ferramentas" class="painel painel-esq" aria-label="Ferramentas">
-      <div class="alca" aria-hidden="true"><span></span></div>
-      <section>
-        <h2>Arquivo</h2>
-        <button type="button" class="ferramenta principal" data-acao="abrir">
-          <svg aria-hidden="true"><use href="#i-abrir"/></svg><span>Abrir modelo</span>
-        </button>
-        <button type="button" class="ferramenta" data-acao="adicionar" title="Adicionar outro modelo à mesa, sem fechar o que está aberto" disabled>
-          <svg aria-hidden="true"><use href="#i-abrir"/></svg><span>＋ Adicionar modelo</span>
-        </button>
-        <button type="button" class="ferramenta" data-acao="exportar" title="Exportar 3MF para o Bambu Studio (Ctrl+E)" disabled>
-          <svg aria-hidden="true"><use href="#i-exportar"/></svg><span>Exportar 3MF</span>
-        </button>
-        <input type="file" id="entrada-adicionar" multiple hidden>
-        <p class="dica">STL, OBJ, 3MF, GLB, glTF, PLY ou projeto .lyke. Modelo com textura (OBJ + MTL + imagem): escolha os arquivos juntos ou um .zip. No computador, dá para arrastar o arquivo para a tela. O 3MF exportado abre no Bambu Studio com as placas, os filamentos e a pintura.</p>
-      </section>
-      <section id="sec-consertar">
-        <h2>Consertar</h2>
-        <div id="conteudo-consertar"></div>
-      </section>
-      <section id="sec-pecas">
-        <h2>Peças</h2>
-        <div id="conteudo-pecas"></div>
-      </section>
-      <section id="sec-tinta">
-        <h2>Pintar</h2>
-        <div id="conteudo-tinta"></div>
-      </section>
-      <section id="sec-selecao">
-        <h2>Seleção</h2>
-        <div id="conteudo-selecao"></div>
-      </section>
-      <section id="sec-corte">
-        <h2>Corte</h2>
-        <div id="conteudo-corte"></div>
-        <div id="conteudo-encaixes" class="encaixes" hidden></div>
-      </section>
-      <section>
-        <h2>Projeto</h2>
-        <button type="button" class="ferramenta" data-acao="salvar-projeto" title="Salvar projeto neste navegador (Ctrl+S)" disabled>
-          <svg aria-hidden="true"><use href="#i-salvar"/></svg><span>Salvar projeto</span>
-        </button>
-        <button type="button" class="ferramenta" data-acao="projetos" title="Projetos salvos neste navegador">
-          <svg aria-hidden="true"><use href="#i-projetos"/></svg><span>Projetos salvos</span>
-        </button>
-        <button type="button" class="ferramenta" data-acao="baixar-projeto" title="Baixar o projeto (.lyke) para levar a outro aparelho" disabled>
-          <svg aria-hidden="true"><use href="#i-exportar"/></svg><span>Baixar projeto (.lyke)</span>
-        </button>
-        <p class="dica">O trabalho é guardado sozinho a cada mudança. O projeto guarda o modelo original e os passos do histórico, não cópias do modelo.</p>
-      </section>
-      <section>
-        <h2>Vista</h2>
-        <div class="grade-ferramentas">
-          <button type="button" class="ferramenta" data-acao="enquadrar" title="Enquadrar a seleção ou a peça (Z ou F)">
-            <svg aria-hidden="true"><use href="#i-enquadrar"/></svg><span>Enquadrar</span>
-          </button>
-          <button type="button" class="ferramenta" data-acao="vista-iso" title="Vista 3D (0)">
-            <svg aria-hidden="true"><use href="#i-cubo"/></svg><span>3D</span>
-          </button>
-          <button type="button" class="ferramenta" data-acao="vista-cima" title="De cima (7)">
-            <svg aria-hidden="true"><use href="#i-cima"/></svg><span>Cima</span>
-          </button>
-          <button type="button" class="ferramenta" data-acao="vista-frente" title="De frente (1)">
-            <svg aria-hidden="true"><use href="#i-frente"/></svg><span>Frente</span>
-          </button>
-          <button type="button" class="ferramenta" data-acao="vista-lado" title="De lado (3)">
-            <svg aria-hidden="true"><use href="#i-lado"/></svg><span>Lado</span>
-          </button>
-          <button type="button" class="ferramenta" data-acao="medir" aria-pressed="false" title="Medir a distância entre dois pontos da peça" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 15.5l12-12 5 5-12 12z M7 12l2 2M10 9l1.5 1.5M13 6l2 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Medir</span>
-          </button>
+    <div class="fita" id="fita"></div>
+    <button type="button" class="abrir-painel" id="abrir-painel" aria-controls="gaveta" aria-expanded="false" title="Abrir ou fechar as opções, as peças, os filamentos e o histórico"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M15 5v4M4 12h3M11 12h9M9 10v4M4 17h9M17 17h3M15 15v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Opções</span></button>
+
+    <aside id="painel-propriedades" class="lado" aria-label="Painel da direita">
+      <div class="gaveta painel" id="gaveta" data-ferramenta="varinha" data-lado="ajustes">
+        <div class="alca" aria-hidden="true"><span></span></div>
+        <header class="cabeca-painel">
+          <h2 id="titulo-painel" aria-live="polite">Varinha</h2>
+          <button type="button" class="botao-icone" id="recolher-painel" title="Recolher o painel: a peça ganha a tela" aria-label="Recolher o painel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </header>
+        <div class="corpo-painel" id="corpo-painel">
+          <div id="painel-ferramentas" class="ajustes" data-l="ajustes">
+            <section id="sec-consertar" aria-label="Consertar"><div id="conteudo-consertar"></div></section>
+            <section id="sec-pecas" aria-label="Peças"><div id="conteudo-pecas"></div></section>
+            <section id="sec-tinta" aria-label="Pintar"><div id="conteudo-tinta"></div></section>
+            <section id="sec-selecao" aria-label="Seleção"><div id="conteudo-selecao"></div></section>
+            <section id="sec-corte" aria-label="Corte">
+              <div id="conteudo-corte"></div>
+              <div id="conteudo-encaixes" class="encaixes" data-f="conectores" hidden></div>
+            </section>
+            <section id="sec-medir" aria-label="Medir">
+              <p class="dica">Toque em dois pontos da peça. A distância aparece em cima da peça, com a diferença para os lados, para a frente e na altura. Um terceiro toque começa outra medida.</p>
+              <div class="pe-painel"><button type="button" class="botao principal" data-acao="medir" aria-pressed="false" title="Medir a distância entre dois pontos da peça" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 15.5l12-12 5 5-12 12z M7 12l2 2M10 9l1.5 1.5M13 6l2 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Medir</span></button></div>
+            </section>
+          </div>
+          <section id="sec-historico" data-l="historico" aria-label="Histórico">
+            <div id="conteudo-historico"></div>
+          </section>
+          <section id="sec-modelo" data-l="pecas filamentos modelo" aria-label="Modelo">
+            <div id="conteudo-modelo"></div>
+          </section>
+          <section id="sec-aparelho" data-l="modelo">
+            <h3>Aparelho</h3>
+            <div id="conteudo-aparelho"></div>
+          </section>
+          <section id="sec-memoria" data-l="modelo">
+            <h3>Memória</h3>
+            <div id="conteudo-memoria"></div>
+          </section>
+          <section id="sec-ajuda" data-l="ajuda" aria-label="Ajuda">
+            <h3>Mexer na vista</h3>
+            <p class="dica so-computador">Arrastar gira em volta do ponto clicado, a rodinha dá zoom, o botão direito (ou Shift) arrasta a vista. Duplo clique centraliza ali. Segurar o clique abre o menu da peça.</p>
+            <p class="dica so-toque">Um dedo gira em volta do ponto tocado, a pinça dá zoom, dois dedos arrastam. Toque duplo centraliza ali. Segure o dedo para abrir o menu da peça.</p>
+            <div id="conteudo-ajuda"></div>
+            <h3>Arquivos que abrem</h3>
+            <p class="dica">STL, OBJ, 3MF, GLB, glTF, PLY ou projeto .lyke. Modelo com textura (OBJ + MTL + imagem): escolha os arquivos juntos ou um .zip. No computador, dá para arrastar o arquivo para a tela. O 3MF exportado abre no Bambu Studio com as placas, os filamentos e a pintura.</p>
+            <h3>Seu trabalho fica guardado</h3>
+            <p class="dica">O trabalho é guardado sozinho a cada mudança. O projeto guarda o modelo original e os passos do histórico, não cópias do modelo.</p>
+          </section>
+          <p class="rodape-painel" data-l="modelo ajuda">Fatiador L.Y.K.E 3D <span data-versao>v0.1.59</span></p>
         </div>
-        <p class="dica so-computador">Mouse: arrastar gira em volta do ponto clicado, rodinha dá zoom, botão direito (ou Shift) arrasta a vista. Duplo clique centraliza ali. Z (ou F, fora do modo Peças) enquadra a seleção (ou a peça). Segurar o clique abre o menu. P mostra ou esconde a pintura.</p>
-        <p class="dica so-toque">Um dedo gira em volta do ponto tocado, pinça dá zoom, dois dedos arrastam. Toque duplo centraliza ali. Segure o dedo para abrir o menu.</p>
-      </section>
+      </div>
+      <div class="trilho" id="trilho" role="group" aria-label="Abas da direita"></div>
     </aside>
 
     <main id="area-3d" class="area-3d">
@@ -181,44 +159,26 @@
       <div id="barra-medida" class="barra-selecao barra-pecas" role="toolbar" aria-label="Medida" hidden></div>
       <svg id="laco" class="laco" aria-hidden="true" hidden><polygon points=""/></svg>
       <svg id="pincel-cursor" class="laco pincel-cursor" aria-hidden="true" hidden><circle cx="0" cy="0" r="10"/></svg>
-      <button type="button" id="achar-peca" class="achar-peca" data-acao="achar-peca" title="Centralizar a peça" aria-label="Centralizar a peça">
-        <svg aria-hidden="true"><use href="#i-enquadrar"/></svg><span>Achar a peça</span>
-      </button>
       <dl id="carimbo" class="carimbo" aria-label="Peça aberta"></dl>
+      <div class="vistas" id="vistas" role="group" aria-label="Vista">
+        <button type="button" data-acao="vista-iso" title="Vista 3D (0)">3D</button>
+        <button type="button" data-acao="vista-cima" title="Ver de cima (7)">Cima</button>
+        <button type="button" data-acao="vista-frente" title="Ver de frente (1)">Frente</button>
+        <button type="button" data-acao="vista-lado" title="Ver de lado (3)">Lado</button>
+        <button type="button" data-acao="enquadrar" title="Enquadrar a seleção ou a peça (Z)" aria-label="Enquadrar"><svg aria-hidden="true"><use href="#i-enquadrar"/></svg></button>
+      </div>
+      <div class="canto">
+        <button type="button" id="achar-peca" class="achar-peca" data-acao="achar-peca" title="Centralizar a peça" aria-label="Centralizar a peça">
+          <svg aria-hidden="true"><use href="#i-cubo"/></svg><span>Achar a peça</span>
+        </button>
+        <button type="button" id="chip-modo-leve" class="chip" aria-pressed="false">Modo leve</button>
+        <button type="button" id="medidor" class="medidor" data-nivel="ok">
+          <span class="barra" aria-hidden="true"><span></span></span>
+          <span class="texto">—</span>
+        </button>
+      </div>
       <p id="erro-inicio" class="erro-inicio" hidden></p>
     </main>
-
-    <aside id="painel-propriedades" class="painel painel-dir" aria-label="Propriedades">
-      <div class="alca" aria-hidden="true"><span></span></div>
-      <section id="sec-historico">
-        <h2>Histórico</h2>
-        <div id="conteudo-historico"></div>
-      </section>
-      <section id="sec-modelo">
-        <h2>Modelo</h2>
-        <div id="conteudo-modelo"></div>
-      </section>
-      <section id="sec-aparelho">
-        <h2>Aparelho</h2>
-        <div id="conteudo-aparelho"></div>
-      </section>
-      <section id="sec-memoria">
-        <h2>Memória</h2>
-        <div id="conteudo-memoria"></div>
-      </section>
-      <p class="rodape-painel">Fatiador L.Y.K.E 3D <span data-versao>v0.1.58</span></p>
-    </aside>
-
-    <nav class="barra-inferior" aria-label="Barra de ferramentas">
-      <button type="button" data-acao="abrir"><svg aria-hidden="true"><use href="#i-abrir"/></svg><span>Abrir</span></button>
-      <button type="button" data-acao="desfazer" disabled><svg aria-hidden="true"><use href="#i-desfazer"/></svg><span>Desfazer</span></button>
-      <button type="button" data-acao="refazer" disabled><svg aria-hidden="true"><use href="#i-refazer"/></svg><span>Refazer</span></button>
-      <button type="button" data-abre="painel-ferramentas" aria-controls="painel-ferramentas" aria-expanded="false"><svg aria-hidden="true"><use href="#i-ferramentas"/></svg><span>Ferram.</span></button>
-      <button type="button" data-abre="painel-propriedades" aria-controls="painel-propriedades" aria-expanded="false"><svg aria-hidden="true"><use href="#i-info"/></svg><span>Info</span></button>
-      <button type="button" data-acao="exportar" disabled><svg aria-hidden="true"><use href="#i-exportar"/></svg><span>Exportar</span></button>
-    </nav>
-
-    <div id="fundo-gaveta" class="fundo-gaveta"></div>
   </div>
 
   <div id="menu-contexto" class="menu-contexto" role="menu" hidden></div>

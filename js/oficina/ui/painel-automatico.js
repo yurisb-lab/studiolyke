@@ -1,6 +1,7 @@
 // Painel "Dividir automático" (etapa 2.6): a receita, os ajustes, a prévia de cada cor e
 // de cada peça grande, os avisos e "Aplicar tudo". Mora no lugar do painel do Corte.
 
+import { icone } from '../../base/ui/icones.js';
 import { NOMES_ACAO, NOMES_CONECTOR, CONECTORES, ACOES, acoesPossiveis, todasAsReceitas, PROFUNDIDADE_MIN, PROFUNDIDADE_MAX } from '../nucleo/receitas-divisao.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -57,7 +58,6 @@ export function htmlAutomatico(s) {
       </select>`).join('');
   const passos = contarPassos(a);
   return `
-    <h3>✦ Dividir automático</h3>
     ${a.modificada ? '<p class="dica">Receita mudada (não salva): dê um nome em "Ajustes" para guardar.</p>' : ''}
     <label class="campo-linha"><span>Receita</span><select id="auto-receita" class="seletor-filamento">
       ${receitas.map((x) => `<option value="${esc(x.nome)}"${x.nome === r.nome ? ' selected' : ''}>${esc(x.nome)}${x.pronta ? '' : ' (minha)'}</option>`).join('')}
@@ -90,7 +90,7 @@ export function htmlAutomatico(s) {
       ${minha ? `<button type="button" class="botao discreto" data-auto-apagar>Apagar "${esc(r.nome)}"</button>` : ''}
     </details>
     ${(an.listras || []).map((l) => `<p class="dica">Listras em <strong>${esc(l.nome)}</strong>: ${l.cortes} borda${l.cortes === 1 ? '' : 's'} reta${l.cortes === 1 ? '' : 's'} entre cores. Dá para cortar nelas, cada faixa numa cor.</p>
-    <button type="button" class="botao" data-faixas-abrir="${l.objeto}">≡ Fatiar nas faixas: ${esc(l.nome)}</button>`).join('')}
+    <button type="button" class="botao" data-faixas-abrir="${l.objeto}">${icone('faixas')}Fatiar nas faixas: ${esc(l.nome)}</button>`).join('')}
     <h4>Cores${an.regioes.length ? ` (${an.regioes.length})` : ''}</h4>
     ${an.regioes.length ? `<div class="auto-lista">${itens}</div>` : '<p class="dica">Nenhuma mancha de outra cor para separar.</p>'}
     ${r.corpo && a.corpo ? `<h4>Corpo (${a.corpo.partes.length + 1} partes)</h4>
@@ -100,7 +100,9 @@ export function htmlAutomatico(s) {
     <h4>Tamanho</h4>
     ${grandes ? `<div class="auto-lista">${grandes}</div><p class="dica">A divisão no tamanho é refeita na hora de aplicar, depois das cores (as peças separadas mudam o tamanho do que sobra).</p>` : '<p class="dica">Cada peça cabe na mesa da A1.</p>'}
     ${(an.avisos || []).map((x) => `<p class="aviso-corte">${esc(x)}</p>`).join('')}
+    <p class="dica">Cada passo entra no histórico: dá para desfazer (Ctrl+Z) ou mudar um passo depois.</p>
+    <div class="pe-painel">
     <button type="button" class="botao principal botao-cortar" data-auto-aplicar${passos ? '' : ' disabled'}>Aplicar tudo${passos ? ` (${passos} passo${passos === 1 ? '' : 's'})` : ''}</button>
     <button type="button" class="botao discreto" data-auto-sair>Cancelar</button>
-    <p class="dica">Cada passo entra no histórico: dá para desfazer (Ctrl+Z) ou mudar um passo depois.</p>`;
+    </div>`;
 }

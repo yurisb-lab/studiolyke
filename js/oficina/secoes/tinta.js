@@ -30,6 +30,7 @@ import {
   PINCEL_MIN, PINCEL_MAX, andarAte, contextoSelecao, desenhaNaPeca, distanciaAoTriangulo, esconderCursor, mostrarCursor, mostrarDestaque,
   pontoDaPeca, raioDoPincel, renderizarPainelSelecao, vistaSelecao,
 } from './selecao.js';
+import { sincronizar } from './abas.js';
 
 const PERTO = 0.5; // mm: o ponto da tela (malha leve) pode ficar um pouco fora da malha completa
 
@@ -100,6 +101,7 @@ export function mudarTamanhoTinta(sinal) {
 }
 
 export function renderizarPainelTinta() {
+  sincronizar();
   const m = estado.malha;
   const dados = {
     opcoes: estado.tinta,

@@ -1,7 +1,8 @@
-// Painel "Peças" (ferramentas da esquerda) e a barrinha das peças sobre a área 3D:
+// Opções das ferramentas de peças (painel Ajustes) e a barrinha das peças sobre a área 3D:
 // escolher uma, várias ou todas as peças, mover (arrastar, setas, campos em mm),
 // centralizar, baixar até a mesa, duplicar, copiar/colar, excluir, renomear e os
 // avisos da mesa.
+// data-f diz em quais ferramentas da fita cada bloco aparece (js/oficina/ferramentas.js).
 
 import { icone } from './icones.js';
 
@@ -36,7 +37,7 @@ export function textoEscolha(s) {
  */
 export function renderizarPecas(el, s) {
   if (!s.temModelo) {
-    el.innerHTML = '<p class="dica">Abra uma peça para mover.</p>';
+    el.innerHTML = '<p class="dica">Abra uma peça para usar esta ferramenta.</p>';
     return;
   }
   const n = s.escolhidas.length;
@@ -48,15 +49,15 @@ export function renderizarPecas(el, s) {
     ? `<ul class="avisos-corte" id="avisos-pecas">${s.avisos.map((a) => `<li data-tipo="${a.tipo}">${esc(a.texto)}</li>`).join('')}</ul>`
     : '';
   el.innerHTML = `
-    <button type="button" class="ferramenta${s.ativo ? ' ativa' : ''}" data-pecas-modo aria-pressed="${s.ativo}" title="Mover peças (M): toque numa peça para escolher, arraste para mover">
-      <span class="icone-texto" aria-hidden="true">✥</span><span>${s.ativo ? 'Mover peças · ligado' : 'Mover peças'}</span>
-    </button>
+    ${s.ativo ? '' : '<button type="button" class="botao" data-pecas-modo aria-pressed="false" title="Liga o modo Peças (M): clique numa peça para escolher, arraste para mover">Escolher peças na tela</button>'}
     <p class="info-selecao" id="info-pecas" data-escolhidas="${n}">${textoEscolha(s)}</p>
     <div class="ajustes-selecao">
-      <button type="button" class="botao" data-pecas-todas title="Escolher todas as peças (Ctrl+A no modo Peças)"${s.total ? '' : ' disabled'}>Todas</button>
+      <button type="button" class="botao" data-pecas-todas title="Escolher todas as peças (Ctrl+A)"${s.total ? '' : ' disabled'}>Todas</button>
       <button type="button" class="botao" data-pecas-nenhuma${desl}>Nenhuma</button>
     </div>
     ${s.ativo ? `<label class="interruptor so-toque" title="Cada toque soma (ou tira) uma peça da escolha"><input type="checkbox" id="pecas-somar"${s.somar ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Escolher várias (cada toque soma)</span></label>` : ''}
+    ${avisos}
+    <div class="grupo-f" data-f="mover">
     <h3>Posição ${p && p.placa >= 0 ? `<span class="nota">na placa ${p.placa + 1}</span>` : ''}</h3>
     <div class="campos-eixo">
       ${campo('pecas-x', 'X', p ? p.x : 0, 'Centro da escolha, da borda esquerda da placa (mm)')}
@@ -73,10 +74,19 @@ export function renderizarPecas(el, s) {
       ${PASSOS.map((v) => segmento('pecas-passo', String(v), String(s.passo), `${fmt(v)} mm`)).join('')}
     </div>
     <div class="ajustes-selecao">
+      <button type="button" class="botao" data-pecas-esconder title="Esconde da tela (continua no 3MF)"${tem && n < s.total ? '' : ' disabled'}>Esconder</button>
+      <button type="button" class="botao" data-pecas-mostrar title="Mostra de novo as peças escondidas"${s.ocultos ? '' : ' disabled'}>Mostrar todas${s.ocultos ? ` (${s.ocultos})` : ''}</button>
+    </div>
+    ${n === 1 ? `<form class="salvar-selecao" id="form-renomear">
+      <input type="text" id="pecas-nome" value="${esc(s.escolhidas[0].nome)}" maxlength="80" autocomplete="off" aria-label="Nome da peça">
+      <button type="submit" class="botao">Renomear</button>
+    </form>` : ''}
+    <div class="pe-painel pe-dois">
       <button type="button" class="botao" data-pecas-centralizar title="Centro da escolha no centro da placa"${desl}>Centralizar na placa</button>
       <button type="button" class="botao" data-pecas-baixar title="Cada peça desce (ou sobe) até encostar na mesa"${desl}>Baixar até a mesa</button>
     </div>
-    <h3>Girar</h3>
+    </div>
+    <div class="grupo-f" data-f="girar">
     <div class="segmentos pequenos" role="group" aria-label="Eixo do giro">
       ${['x', 'y', 'z'].map((e) => segmento('pecas-giro-eixo', e, s.giroEixo, e.toUpperCase(), `Girar em volta do eixo ${e.toUpperCase()}`)).join('')}
     </div>
@@ -89,7 +99,9 @@ export function renderizarPecas(el, s) {
       <button type="button" class="botao" data-pecas-girar="90" title="+90°"${desl}>↻ 90°</button>
     </div>
     <label class="interruptor" title="Argolas na tela para girar arrastando (R); de 15 em 15°, Shift gira livre"><input type="checkbox" id="pecas-argolas"${s.argolas ? ' checked' : ''}${desl}><span class="chave" aria-hidden="true"></span><span>Argolas na tela (R)</span></label>
-    <h3>Tamanho ${s.gramas ? `<span class="nota" id="pecas-gramas" title="Estimativa: PLA, 2 paredes, 15 % de preenchimento. O valor certo vem do Bambu Studio.">${textoGramas(s.gramas)}</span>` : ''}</h3>
+    </div>
+    <div class="grupo-f" data-f="tamanho">
+    ${s.gramas ? `<p class="info-selecao" id="pecas-gramas" title="Estimativa: PLA, 2 paredes, 15 % de preenchimento. O valor certo vem do Bambu Studio.">${textoGramas(s.gramas)}</p>` : ''}
     <label class="campo-faixa"><span>Tamanho: <strong id="pecas-escala-valor">100 %</strong> <span class="nota" id="pecas-escala-gramas"></span></span>
       <input type="range" id="pecas-escala" min="10" max="300" step="1" value="100"${desl}></label>
     <div class="ajustes-pino">
@@ -104,40 +116,43 @@ export function renderizarPecas(el, s) {
       ${segmento('pecas-juntas', 'juntas', s.juntas ? 'juntas' : 'cada', 'Juntas', 'O conjunto muda de tamanho como um bloco (as peças se afastam)')}
       ${segmento('pecas-juntas', 'cada', s.juntas ? 'juntas' : 'cada', 'Cada uma', 'Cada peça muda de tamanho no lugar dela')}
     </div>` : ''}
-    ${s.grandeDemais ? `<p class="aviso-tamanho" id="aviso-tamanho">${esc(s.grandeDemais)}</p>` : ''}
-    <button type="button" class="botao" data-pecas-caber title="Diminui (sem deformar) até caber na mesa da A1"${desl}>Caber na mesa</button>
-    <h3>Virar</h3>
-    <button type="button" class="botao${s.deitar ? ' ativo-borda' : ''}" data-pecas-deitar aria-pressed="${s.deitar}" title="Deitar pela face (F): toque numa face da peça e ela vira para baixo, apoiada na mesa">${s.deitar ? 'Toque na face que vai para baixo…' : '⤓ Deitar pela face'}</button>
-    <div class="ajustes-pino" role="group" aria-label="Espelhar">
-      <span class="nota">Espelhar</span>
-      ${['x', 'y', 'z'].map((e) => `<button type="button" class="botao pequeno-largo" data-pecas-espelhar="${e}" title="Espelhar em ${e.toUpperCase()}"${desl}>${e.toUpperCase()}</button>`).join('')}
     </div>
-    <h3>Organizar</h3>
-    <div class="ajustes-selecao">
-      <button type="button" class="botao" data-pecas-juntar title="As peças escolhidas viram um objeto só, com uma parte para cada (como montar no Bambu)"${n > 1 ? '' : ' disabled'}>Juntar</button>
-      <button type="button" class="botao" data-pecas-separar title="Cada parte vira uma peça; numa peça de uma parte só, cada casca solta vira uma peça"${desl}>Separar</button>
-      <button type="button" class="botao" data-pecas-esconder title="Esconde da tela (continua no 3MF)"${tem && n < s.total ? '' : ' disabled'}>Esconder</button>
-      <button type="button" class="botao" data-pecas-mostrar title="Mostra de novo as peças escondidas"${s.ocultos ? '' : ' disabled'}>Mostrar todas${s.ocultos ? ` (${s.ocultos})` : ''}</button>
-      <button type="button" class="botao" data-pecas-arrumar="placa" title="Arruma as peças da placa, da maior para a menor, a partir do centro">Arrumar a placa</button>
+    ${s.grandeDemais ? `<p class="aviso-tamanho" id="aviso-tamanho" data-f="tamanho caber">${esc(s.grandeDemais)}</p>` : ''}
+    <div class="grupo-f" data-f="caber">
+    <p class="dica">Diminui a peça sem deformar até caber nos 256 × 256 × 256 mm da A1. Para manter o tamanho, use Cortar › Caber na A1, que divide a peça em partes.</p>
+    <div class="pe-painel"><button type="button" class="botao principal" data-pecas-caber title="Diminui (sem deformar) até caber na mesa da A1"${desl}>Caber na mesa</button></div>
+    </div>
+    <div class="grupo-f" data-f="deitar">
+    <p class="dica">Toque numa face da peça: a peça vira com essa face para baixo, apoiada na mesa.</p>
+    <div class="pe-painel"><button type="button" class="botao${s.deitar ? ' ativo-borda' : ' principal'}" data-pecas-deitar aria-pressed="${s.deitar}" title="Deitar pela face (F)">${s.deitar ? 'Toque na face que vai para baixo…' : 'Deitar pela face'}</button></div>
+    </div>
+    <div class="ajustes-espelho" role="group" aria-label="Espelhar" data-f="espelhar">
+      ${[['x', 'Esquerda e direita'], ['y', 'Frente e trás'], ['z', 'Cima e baixo']].map(([e, nome]) => `<button type="button" class="botao" data-pecas-espelhar="${e}" title="Espelhar em ${e.toUpperCase()}"${desl}>${nome} <span class="nota">${e.toUpperCase()}</span></button>`).join('')}
+    </div>
+    <div class="grupo-f" data-f="juntar">
+    <p class="dica">As peças escolhidas viram um objeto só, com uma parte para cada, como o Montar do Bambu Studio.${n > 1 ? '' : ' Escolha duas ou mais (Shift e clique, ou "Todas").'}</p>
+    <div class="pe-painel"><button type="button" class="botao principal" data-pecas-juntar title="As peças escolhidas viram um objeto só, com uma parte para cada (como montar no Bambu)"${n > 1 ? '' : ' disabled'}>Juntar</button></div>
+    </div>
+    <div class="grupo-f" data-f="separar">
+    <p class="dica">Cada parte do objeto vira uma peça solta. Numa peça de uma parte só, cada casca solta vira uma peça.</p>
+    <div class="pe-painel"><button type="button" class="botao principal" data-pecas-separar title="Cada parte vira uma peça; numa peça de uma parte só, cada casca solta vira uma peça"${desl}>Separar</button></div>
+    </div>
+    <div class="grupo-f" data-f="arrumar">
+    <p class="dica">Arruma as peças da maior para a menor, a partir do centro. O que não couber vai para uma placa nova.</p>
+    <div class="pe-painel">
+      <button type="button" class="botao principal" data-pecas-arrumar="placa" title="Arruma as peças da placa, da maior para a menor, a partir do centro">Arrumar a placa</button>
       <button type="button" class="botao" data-pecas-arrumar="todas" title="Arruma todas as placas (o que não couber vai para uma placa nova)">Arrumar todas</button>
     </div>
-    <h3>Peças</h3>
-    <div class="linha-duplicar">
-      <button type="button" class="botao" data-pecas-duplicar title="Duplicar (as cópias vão para um lugar livre da mesma placa)"${desl}>Duplicar</button>
-      <label class="campo-mm" title="Quantas cópias"><span class="pre">×</span><input type="number" id="pecas-copias" min="1" max="50" step="1" value="${s.copias}" inputmode="numeric"${desl}></label>
     </div>
+    <div class="grupo-f" data-f="duplicar">
+    <label class="campo-mm" title="Quantas cópias"><span class="pre">Cópias</span><input type="number" id="pecas-copias" min="1" max="50" step="1" value="${s.copias}" inputmode="numeric"${desl}></label>
     <div class="ajustes-selecao">
       <button type="button" class="botao" data-pecas-copiar title="Copiar (Ctrl+C)"${desl}>Copiar</button>
       <button type="button" class="botao" data-pecas-colar title="Colar (Ctrl+V)"${s.podeColar ? '' : ' disabled'}>Colar</button>
     </div>
-    <button type="button" class="botao botao-recortar botao-perigo" data-pecas-excluir title="Excluir (Delete)"${tem && n < s.total ? '' : ' disabled'}>Excluir ${n > 1 ? `${n} peças` : 'peça'}</button>
-    ${n === 1 ? `<form class="salvar-selecao" id="form-renomear">
-      <input type="text" id="pecas-nome" value="${esc(s.escolhidas[0].nome)}" maxlength="80" autocomplete="off" aria-label="Nome da peça">
-      <button type="submit" class="botao">Renomear</button>
-    </form>` : ''}
-    ${avisos ? `<h3>Mesa</h3>${avisos}` : ''}
-    <p class="dica so-computador">M liga o modo Peças. Clique numa peça para escolher (Shift soma), arraste para mover. Setas movem (Shift = 0,1 mm) · R argolas de girar · F deitar pela face · Ctrl+A todas · Ctrl+C / Ctrl+V copia e cola · Delete exclui · Esc solta · Z enquadra.</p>
-    <p class="dica so-toque">No modo Peças, toque numa peça para escolher e arraste com o dedo ou a S Pen para mover. Com um dedo na peça, o segundo dedo torcendo gira a peça na mesa. Fora da peça, o dedo continua girando a vista.</p>
+    <button type="button" class="botao botao-perigo" data-pecas-excluir title="Excluir (Delete)"${tem && n < s.total ? '' : ' disabled'}>Excluir ${n > 1 ? `${n} peças` : 'peça'}</button>
+    <div class="pe-painel"><button type="button" class="botao principal" data-pecas-duplicar title="Duplicar (as cópias vão para um lugar livre da mesma placa)"${desl}>Duplicar</button></div>
+    </div>
   `;
 }
 

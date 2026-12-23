@@ -18,6 +18,7 @@ import { numero, objetoDoTriangulo, normalDoTriangulo } from './corte.js';
 import { tamanhoNoCorte, refazerCorteNoTamanho } from './encaixes.js';
 import { mudarTamanhoDoEncaixe } from './encontros.js';
 import { copiadasAgora } from './lembrar-pecas.js';
+import { sincronizar } from './abas.js';
 
 // --- girar, tamanho, espelhar e deitar (etapa 1.10b) -------------------------------
 
@@ -357,6 +358,7 @@ export function dadosPecas() {
 }
 
 export function renderizarPainelPecas() {
+  sincronizar();
   const el = $('conteudo-pecas');
   const d = dadosPecas();
   // não redesenha enquanto a pessoa digita num campo do painel

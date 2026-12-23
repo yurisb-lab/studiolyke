@@ -162,7 +162,7 @@ export function recortarMalha(malha, mascaraEntrada, opcoes = {}) {
     if (objetosInteiros.length) {
       throw new ErroRecorte(`A seleção pega o objeto "${objetosInteiros[0]}" inteiro: ele já é uma peça separada. Para recortar só um pedaço dele, marque o pedaço com o laço (ou a varinha por cor) e recorte de novo.`);
     }
-    throw new ErroRecorte('A região selecionada é fina demais para virar uma peça (parece só uma pintura na superfície, como um olho ou um sorriso). Para isso, use "◧ Separar seleção" (incrustação), logo abaixo.');
+    throw new ErroRecorte('A região selecionada é fina demais para virar uma peça (parece só uma pintura na superfície, como um olho ou um sorriso). Para isso, use "Separar seleção" (incrustação), logo abaixo.');
   }
   const pecasInfo = montarMalha(trab, resultados, posicao);
   if (malha.pinturaCor) atualizarResumo(malha);
@@ -637,7 +637,7 @@ function recortarParte(trab, ctx, mascara, k, { fecharBuracos, earcut, faceDentr
       throw new ErroRecorte(`Em "${nome}" a seleção acabou pegando a parte inteira. Marque só o pedaço que quer recortar (com o laço, por exemplo) e tente de novo.`);
     }
     if (!selecionadas.length) {
-      if (ignoradas) throw new ErroRecorte(`A região selecionada em "${nome}" é fina demais para virar uma peça (parece só uma pintura na superfície, como um olho ou um sorriso). Para isso, use "◧ Separar seleção" (incrustação), logo abaixo.`);
+      if (ignoradas) throw new ErroRecorte(`A região selecionada em "${nome}" é fina demais para virar uma peça (parece só uma pintura na superfície, como um olho ou um sorriso). Para isso, use "Separar seleção" (incrustação), logo abaixo.`);
       return { k, nome, corpo: null, pecas: [], ignoradas, w };
     }
     const corpo = restos.reduce((a, b) => (area[b] > area[a] ? b : a));

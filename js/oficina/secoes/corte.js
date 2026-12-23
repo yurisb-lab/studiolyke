@@ -30,6 +30,7 @@ import { bonecoValido, renderizarBoneco, renderizarBarraBoneco, fecharBoneco, us
 import { gruposDeMontagem, atualizarMontagem, verMontada, montagemDepoisDeMudarModelo } from './montagem.js';
 import { escolherFatia, mudarFatia, abrirFatiaDeTeste } from './fatia.js';
 import { ESPESSURA_MIN, ESPESSURA_MAX } from '../nucleo/fatia.js';
+import { sincronizar } from './abas.js';
 
 // --- corte (etapa 1.7) ------------------------------------------------------------
 
@@ -38,6 +39,7 @@ export const numero = (v) => Number(String(v).replace(',', '.'));
 export const limitar = (v, a, b) => Math.min(b, Math.max(a, Number.isFinite(v) ? v : a));
 
 export function renderizarPainelCorte() {
+  sincronizar();
   const dados = {
     corte: estado.corte,
     objetos: estado.malha ? estado.malha.objetos.map((o) => o.nome) : [],
@@ -51,30 +53,17 @@ export function renderizarPainelCorte() {
   // não redesenha enquanto a pessoa digita o comando
   const foco = document.activeElement;
   const digitando = el.contains(foco) && foco.type === 'text';
-  // encaixar peças (2.10): a lista de encontros no lugar do corte
-  if (encontrosValidos()) {
-    if (!digitando) renderizarEncontros(el);
-    renderizarBarraCorte($('barra-corte'), dados);
+  // uma análise aberta (encaixar peças, boneco, faixas, automático) toma o lugar das opções
+  // do corte, e o painel dela só aparece na ferramenta dela
+  const analise = encontrosValidos() ? 'encontros' : bonecoValido() ? 'boneco' : faixasValidas() ? 'faixas' : automaticoValido() ? 'auto' : '';
+  if (analise) {
+    el.dataset.f = analise;
+    const desenhar = { encontros: renderizarEncontros, boneco: renderizarBoneco, faixas: renderizarFaixas, auto: renderizarAutomatico }[analise];
+    if (!digitando && (analise !== 'boneco' || !estado.boneco.analise || estado.boneco.rep)) desenhar(el);
+    if (analise === 'boneco') renderizarBarraBoneco($('barra-corte')); else renderizarBarraCorte($('barra-corte'), dados);
     return;
   }
-  // dividir boneco (7.1a): as partes achadas no lugar do corte
-  if (bonecoValido()) {
-    if (!digitando && (!estado.boneco.analise || estado.boneco.rep)) renderizarBoneco(el);
-    renderizarBarraBoneco($('barra-corte'));
-    return;
-  }
-  // faixas de cor (2.8): o painel delas no lugar do corte
-  if (faixasValidas()) {
-    if (!digitando) renderizarFaixas(el);
-    renderizarBarraCorte($('barra-corte'), dados);
-    return;
-  }
-  // dividir automático (2.6): o painel dele no lugar do corte
-  if (automaticoValido()) {
-    if (!digitando) renderizarAutomatico(el);
-    renderizarBarraCorte($('barra-corte'), dados);
-    return;
-  }
+  delete el.dataset.f;
   if (!digitando) renderizarCorte(el, dados);
   renderizarBarraCorte($('barra-corte'), dados);
   if (estado.corte.ativo) $('barra-selecao').hidden = true;
@@ -412,7 +401,7 @@ export function aplicarComandoCorte(texto) {
   c.textoComando = r.texto;
   atualizarPreviaCorte();
   renderizarPainelSelecao();
-  avisar(`${r.texto}: confira na tela e toque em ✂ Cortar.`, 'info', 5000);
+  avisar(`${r.texto}: confira na tela e toque em Cortar.`, 'info', 5000);
   return r;
 }
 
@@ -443,7 +432,7 @@ export function oferecerCorteReto(mascara) {
     deRecorte: linha ? { cores: linha.cores, faixa: linha.faixa } : null,
   });
   ligarModoCorte('plano');
-  avisar(`Pus um plano de corte reto perto da linha da cor, só nesse contorno${linha ? '; a troca de cor fica exatamente no corte' : ''}. Ajuste (setas, rodinha ou arrastando a bolinha) e toque em ✂ Cortar.`, 'info', 10000);
+  avisar(`Pus um plano de corte reto perto da linha da cor, só nesse contorno${linha ? '; a troca de cor fica exatamente no corte' : ''}. Ajuste (setas, rodinha ou arrastando a bolinha) e toque em Cortar.`, 'info', 10000);
 }
 
 // pôr de pé
@@ -745,7 +734,7 @@ export function ajustarSugestao(i) {
   if (!c.sugestoes || !c.sugestoes[i]) return;
   c.marcadas = [i];
   aplicarMarcadas();
-  avisar('Mova o plano (setas, rodinha, campo em mm ou arrastando) e toque em ✂ Cortar.', 'info', 5000);
+  avisar('Mova o plano (setas, rodinha, campo em mm ou arrastando) e toque em Cortar.', 'info', 5000);
 }
 
 /**
@@ -785,7 +774,7 @@ export async function separarIsto() {
   atualizarPreviaCorte();
   renderizarPainelSelecao();
   if (!r.bom) avisar('Um corte reto não solta bem esta parte. Confira na tela; se não servir, use o "Recortar seleção" (segue a linha marcada).', 'aviso', 9000);
-  else avisar('Achei o corte: confira o contorno na peça, ajuste se quiser e toque em ✂ Cortar.', 'ok', 6000);
+  else avisar('Achei o corte: confira o contorno na peça, ajuste se quiser e toque em Cortar.', 'ok', 6000);
   return r;
 }
 

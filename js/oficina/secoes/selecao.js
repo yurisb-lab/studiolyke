@@ -16,6 +16,7 @@ import { renderizarPainelConsertar } from './conserto-forte.js';
 import { ocultosNaMalha } from './organizar.js';
 import { separarIsto } from './corte.js';
 import { ligarTinta } from './tinta.js';
+import { sincronizar } from './abas.js';
 
 // --- seleção ------------------------------------------------------------------
 
@@ -250,6 +251,7 @@ export function usarSelecaoSalva(i, modo = 'nova') {
 }
 
 export function renderizarPainelSelecao() {
+  sincronizar();
   const dados = {
     opcoes: estado.sel.opcoes,
     resumo: estado.sel.resumo,

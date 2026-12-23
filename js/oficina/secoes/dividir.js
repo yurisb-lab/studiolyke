@@ -1,6 +1,6 @@
 // Seção: dividir para caber na A1 (etapa 2.4a).
 // O planejador (no worker) acha o menor número de partes; a prévia mostra os planos,
-// cada parte de uma cor com o número por cima e a lista com as medidas; "✂ Dividir"
+// cada parte de uma cor com o número por cima e a lista com as medidas; "Dividir"
 // corta com a receita "caber" (cada parte deitada, numerada e nas placas).
 
 import { IMPRESSORA } from '../../config.js';
@@ -65,7 +65,7 @@ export async function dividirParaCaber() {
   atualizarPreviaCorte();
   renderizarPainelSelecao();
   const deitadas = r.partes.filter((p) => p.deitada).length;
-  avisar(`${r.partes.length} partes, ${deitadas === r.partes.length ? 'todas deitadas' : `${deitadas} deitada${deitadas === 1 ? '' : 's'}`}: confira na tela e toque em ✂ Dividir.`, 'ok', 7000);
+  avisar(`${r.partes.length} partes, ${deitadas === r.partes.length ? 'todas deitadas' : `${deitadas} deitada${deitadas === 1 ? '' : 's'}`}: confira na tela e toque em Dividir.`, 'ok', 7000);
   return c.divisao;
 }
 

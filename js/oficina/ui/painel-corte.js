@@ -1,6 +1,7 @@
-// Painel "Corte" (ferramentas da esquerda) e a barrinha do corte sobre a peça.
+// Opções das ferramentas de corte e de encaixe (painel Ajustes) e a barrinha do corte sobre a
+// peça. data-f diz em quais ferramentas da fita cada bloco aparece (js/oficina/ferramentas.js).
 
-import { htmlDaFolga } from './painel-folga.js';
+import { htmlDaFolga, htmlDosPerfis, htmlDaPlaca } from './painel-folga.js';
 import { corDaParte } from '../nucleo/divisao.js';
 import { icone } from '../../base/ui/icones.js';
 import { TAMANHOS_IMA } from '../padroes.js';
@@ -46,8 +47,10 @@ function htmlSugestoes(c) {
     </li>`).join('')}</ul>
     <p class="dica">Marcadas são cortadas juntas. "Ajustar" deixa só uma no plano, para mover.</p>` : lista ? '<p class="nota" id="lista-sugestoes" data-vazia>Nenhum ponto estreito nesta peça.</p>' : '';
   return `${sep}
-    <button type="button" class="botao" data-corte-sugerir title="Procura os pontos estreitos (pescoço, cintura, tornozelo) e sugere onde cortar">✦ Sugerir cortes</button>
-    ${itens}`;
+    <div class="grupo-f" data-f="sugerir">
+    ${itens}
+    <button type="button" class="botao" data-corte-sugerir title="Procura os pontos estreitos (pescoço, cintura, tornozelo) e sugere onde cortar">${lista ? 'Procurar de novo' : 'Sugerir cortes'}</button>
+    </div>`;
 }
 
 const bola = (n) => `<span class="bola" style="background:${corDaParte(n)}" aria-hidden="true">${n}</span>`;
@@ -90,7 +93,7 @@ function htmlFatia(e, f) {
 
 /** Mapa de montagem (2.4b): que partes se colam, com quantos encaixes, e o "Ver montada". */
 function htmlMontagem(grupos, ver, fatia = null) {
-  if (!grupos || !grupos.length) return '';
+  if (!grupos || !grupos.length) return '<p class="dica" data-f="montada fatia">Depois que você dividir uma peça, as emendas aparecem aqui: quais partes se colam, com quantos encaixes e com qual número.</p>';
   const blocos = grupos.map((g) => {
     // nas partes do boneco (7.1b), o nome ao lado do número
     const parte = (n) => { const p = g.partes.find((x) => x.numero === n); return p && p.parte ? `<span class="parte-no-mapa">${bola(n)}<span class="nome-da-parte">${esc(p.parte)}</span></span>` : bola(n); };
@@ -103,8 +106,7 @@ function htmlMontagem(grupos, ver, fatia = null) {
     return `<p class="info-corte">${esc(g.peca)}: ${g.total} partes, ${g.emendas.length} emenda${g.emendas.length === 1 ? '' : 's'}</p>
       ${itens ? `<ul class="lista-emendas" data-grupo="${g.id}">${itens}</ul>` : '<p class="nota">As partes não se tocam (nenhuma emenda).</p>'}`;
   }).join('');
-  return `<div class="caixa-montagem" id="caixa-montagem" data-grupos="${grupos.length}" data-ver="${ver ? 1 : 0}">
-    <h3>Montagem</h3>
+  return `<div class="caixa-montagem" id="caixa-montagem" data-f="montada fatia" data-grupos="${grupos.length}" data-ver="${ver ? 1 : 0}">
     ${blocos}
     <button type="button" class="botao${ver ? ' ativo' : ''}" data-ver-montada aria-pressed="${ver}" title="Mostra as partes juntas, como ficam depois de coladas (só na tela)">${ver ? '↩ <span>Voltar às placas</span>' : `${icone('blocos')}<span>Ver montada</span>`}</button>
     <p class="dica">Junte as faces com o mesmo número gravado. Os números na tela mostram qual parte é qual.</p>
@@ -162,6 +164,16 @@ function medidorPe(a, o) {
   </div>`;
 }
 
+const NO_PLANO = 'plano sugerir comando';
+const NO_CORTE = `${NO_PLANO} a1`;
+const SEM_FOLGA = `${NO_CORTE} pe auto faixas boneco conectores encontros montada fatia`;
+
+/** O botão que começa uma ferramenta, no pé do painel, com uma frase do que ela faz. */
+const comecar = (f, dica, botao) => `<div class="grupo-f" data-f="${f}">
+    <p class="dica">${dica}</p>
+    <div class="pe-painel">${botao}</div>
+    </div>`;
+
 /**
  * @param {HTMLElement} el
  * @param {{corte, objetos: string[], temModelo: boolean}} s
@@ -169,17 +181,20 @@ function medidorPe(a, o) {
 export function renderizarCorte(el, s) {
   const c = s.corte;
   const o = c.opcoes;
+  // os perfis de folga e a placa de teste valem também sem peça aberta (2.2b)
+  const folgas = s.folga ? `<div class="grupo-f" data-f="folga">${htmlDosPerfis(s.folga)}</div>
+    <div class="grupo-f" data-f="teste">${htmlDaPlaca(s.folga)}</div>` : '';
   if (!s.temModelo) {
-    // sem modelo: os perfis de folga e a placa de teste continuam à mão (2.2b)
-    el.innerHTML = `<p class="dica">Abra uma peça para cortar.</p>${s.folga ? htmlDaFolga(s.folga) : ''}`;
+    el.innerHTML = `<p class="dica" data-f="${SEM_FOLGA}">Abra uma peça para usar esta ferramenta.</p>${folgas}`;
     return;
   }
-  const pecas = `<label class="campo-linha"><span>Peça</span><select id="corte-objeto" class="seletor-filamento">
+  const pecas = `<label class="campo-linha" data-f="${NO_CORTE} pe"><span>Peça</span><select id="corte-objeto" class="seletor-filamento">
       <option value=""${c.objeto == null ? ' selected' : ''}>Todas que o plano cruza</option>
       ${s.objetos.map((n, i) => `<option value="${i}"${c.objeto === i ? ' selected' : ''}>${esc(n)}</option>`).join('')}
     </select></label>`;
   const temPlano = !!(c.plano || (c.planos && c.planos.length));
   const plano = c.ativo && c.modo === 'plano' ? `
+    <div class="grupo-f" data-f="${NO_PLANO}">
     <div class="segmentos" role="group" aria-label="Direção do plano">
       ${segmento('corte-eixo', 'x', c.eixo, 'X', 'Plano de pé, de lado (X)')}
       ${segmento('corte-eixo', 'y', c.eixo, 'Y', 'Plano de pé, de frente (Y)')}
@@ -193,8 +208,10 @@ export function renderizarCorte(el, s) {
       <button type="button" class="botao" data-corte-girar title="Girar 90° (R)">↻ 90°</button>
     </div>
     ${c.faixa ? `<input type="range" id="corte-faixa" class="faixa-corte" min="${c.faixa[0].toFixed(1)}" max="${c.faixa[1].toFixed(1)}" step="0.1" value="${Math.min(c.faixa[1], Math.max(c.faixa[0], c.valor)).toFixed(1)}" aria-label="Posição do plano">` : ''}` : ''}
-    ${c.divisao ? htmlDivisao(c) : `${infoSecao(c)}
-    ${htmlSugestoes(c)}`}` : '';
+    ${c.divisao ? '' : `${infoSecao(c)}
+    ${htmlSugestoes(c)}`}
+    </div>
+    ${c.divisao ? `<div class="grupo-f" data-f="a1">${htmlDivisao(c)}</div>` : ''}` : '';
   const conector = ['pino', 'ima', 'nenhum'].includes(o.conector) ? o.conector : 'biscoito';
   const folgaAtual = s.folga ? (s.folga.escolha === 'filamento' ? s.folga.atual.perfil.folga : (s.folga.dados.perfis.find((p) => p.id === s.folga.escolha) || s.folga.atual.perfil).folga) : 0.15;
   const emenda = ['degrau', 'andorinha'].includes(o.emenda) ? o.emenda : 'reta';
@@ -210,8 +227,8 @@ export function renderizarCorte(el, s) {
       <button type="button" class="botao" data-corte-emenda-girar aria-pressed="${o.emendaGiro === 90}" title="O ${emenda === 'degrau' ? 'degrau' : 'dente'} corre na direção comprida da face; aqui ele gira 90°">↻ Girar 90°</button>
       <p class="dica">${emenda === 'degrau' ? 'O degrau corre pela face inteira, no meio dela.' : 'O dente fica na parte de baixo; as partes entram deslizando.'} Sem conector: o formato trava. Face estreita ou peça fina: corta reto e avisa.</p>
     </div>` : ''}`;
-  const pino = emenda !== 'reta' ? `${htmlEmenda}
-    ${s.folga ? htmlDaFolga(s.folga) : ''}` : `${htmlEmenda}
+  const temEncaixe = emenda !== 'reta' || conector !== 'nenhum' || !!o.tala;
+  const pino = emenda !== 'reta' ? htmlEmenda : `${htmlEmenda}
     <div class="campo-rotulo" id="rotulo-conector">Conector</div>
     <div class="segmentos" role="group" aria-labelledby="rotulo-conector">
       ${segmento('corte-conector', 'biscoito', conector, 'Biscoito', `Biscoito em arco solto (impresso deitado), metade em cada peça: rasgo nas duas faces com folga de ${fmt(folgaAtual, 3)} mm por lado, chanfro e espaço para a cola`)}
@@ -251,8 +268,7 @@ export function renderizarCorte(el, s) {
       <p class="dica">Um ímã em cada face. Para não errar o polo: junte os dois ímãs, marque as faces de fora e cole com a marca para dentro do furo.</p>
     </div>` : ''}
     <label class="interruptor campo-tala" title="Plaquinha solta colada por fora, num rebaixo nas duas partes (rente à peça). Para peças finas, onde o conector não cabe."><input type="checkbox" id="corte-tala"${o.tala ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Tala por fora</span></label>
-    ${o.tala ? '<p class="dica">A tala vai num lado reto (de preferência o de trás), metade em cada parte, num rebaixo. Se a peça for fina para o rebaixo, ela fica por cima e o app avisa.</p>' : ''}
-    ${(conector !== 'nenhum' || o.tala) && s.folga ? htmlDaFolga(s.folga) : ''}`;
+    ${o.tala ? '<p class="dica">A tala vai num lado reto (de preferência o de trás), metade em cada parte, num rebaixo. Se a peça for fina para o rebaixo, ela fica por cima e o app avisa.</p>' : ''}`;
   const pe = c.ativo && c.modo === 'pe' ? `
     ${medidorPe(c.apoio, o)}
     ${c.apoio ? '<p class="dica" id="dica-face-mesa">A parte <strong>esbranquiçada</strong> embaixo da peça é a face que vai para a mesa.</p>' : ''}
@@ -260,44 +276,52 @@ export function renderizarCorte(el, s) {
       <input type="range" id="corte-firmeza" min="3" max="30" step="1" value="${o.anguloAlvo}"></label>
     <label class="campo-linha" title="Quanto cortar embaixo (vazio = o mínimo para ficar firme)"><span>Cortar embaixo</span>
       <span class="campo-mm"><input type="number" id="corte-pe-mm" min="0" max="30" step="0.1" placeholder="auto" value="${o.corteManual == null ? '' : o.corteManual}" inputmode="decimal"><span>mm</span></span></label>
+    <div class="pe-painel">
     <button type="button" class="botao principal botao-cortar" data-pe-aplicar${c.apoio && !(c.apoio.jaFirme && c.apoio.inclinacao <= 0.05 && c.apoio.corte <= 0.005) ? '' : ' disabled'}>Pôr de pé</button>
-    <button type="button" class="botao discreto" data-corte-sair>Cancelar</button>` : '';
+    <button type="button" class="botao discreto" data-corte-sair>Cancelar</button>
+    </div>` : '';
+  const cortando = c.ativo && c.modo === 'plano';
+  const NAS_OPCOES = c.divisao ? 'a1' : NO_PLANO; // onde as opções do corte aparecem agora
   el.innerHTML = `
-    <div class="segmentos" role="group" aria-label="Ferramenta de corte">
-      ${segmento('corte-modo', 'plano', c.ativo ? c.modo : '', '✂ Plano', 'Cortar com um plano (C): toque na peça')}
-      ${segmento('corte-modo', 'pe', c.ativo ? c.modo : '', 'Pôr de pé', 'Nivela pelas solas e corta o mínimo para ficar firme')}
-    </div>
+    <p class="dica" data-f="conectores">Os conectores do último corte aparecem aqui, num desenho da face, para mudar o tipo, o tamanho e o lugar. Corte uma peça primeiro, em Cortar › Plano.</p>
     ${htmlMontagem(s.montagem, s.verMontada, s.fatia)}
-    ${c.ativo ? pecas : `<p class="dica">"✂ Plano": toque na peça e o plano aparece ali. "Pôr de pé": nivela a peça pelas solas.</p>
-    <button type="button" class="botao principal" data-auto-abrir title="Separa as cores (incrustar, separar com conector) e divide o que não cabe na A1, seguindo uma receita. Mostra a prévia antes.">✦ Dividir automático</button>
-    <button type="button" class="botao" data-faixas-abrir title="Acha as bordas retas entre cores (listras), endireita a pintura nelas e corta a peça em faixas, cada uma da cor dela">≡ Dividir por cor (faixas)</button>
-    <button type="button" class="botao" data-boneco-abrir title="Para boneco inteiro numa peça só: acha cabeça, tronco, braços e pernas e mostra onde cortar cada um">${icone('boneco')} Dividir boneco</button>
-    <button type="button" class="botao" data-encontros-abrir title="Para modelo que já vem em peças: mostra onde elas se encontram, quem entra em quem e se dá para montar">⧉ Encaixar peças</button>
-    <button type="button" class="botao" data-corte-sugerir title="Procura os pontos estreitos (pescoço, cintura, tornozelo) e sugere onde cortar">✦ Sugerir cortes</button>
-    ${s.folga ? htmlDaFolga(s.folga) : ''}`}
+    ${c.ativo ? pecas : ''}
+    ${cortando ? '' : comecar('plano', 'Toque na peça e o plano aparece ali. Arraste para mover; a peça pode ganhar biscoito, pino ou ímã na emenda.', '<button type="button" class="botao principal" data-corte-modo="plano" title="Cortar com um plano (C)">Pôr o plano de corte</button>')}
+    ${c.ativo && c.modo === 'pe' ? '' : comecar('pe', 'Nivela a peça pelas solas e corta embaixo só o mínimo para ela ficar firme.', '<button type="button" class="botao principal" data-corte-modo="pe">Ver a firmeza</button>')}
+    ${cortando && c.sugestoes ? '' : `<p class="dica" data-f="sugerir">Procura os pontos estreitos da peça (pescoço, cintura, tornozelo): cortes pequenos, fáceis de colar e de esconder.</p>`}
+    ${cortando ? '' : '<div class="pe-painel" data-f="sugerir"><button type="button" class="botao principal" data-corte-sugerir title="Procura os pontos estreitos (pescoço, cintura, tornozelo) e sugere onde cortar">Sugerir cortes</button></div>'}
+    ${cortando && c.divisao ? '' : comecar('a1', 'Acha os cortes para cada parte caber na mesa de 256 × 256 mm, com as emendas nos lugares mais estreitos. Você confere antes de cortar.', '<button type="button" class="botao principal" data-corte-comando="caber na A1">Dividir para caber na A1</button>')}
+    ${comecar('auto', 'Separa as cores e divide o que não cabe na A1, seguindo uma receita. Mostra a lista antes de fazer.', '<button type="button" class="botao principal" data-auto-abrir>Montar a lista</button>')}
+    ${comecar('faixas', 'Acha as bordas retas entre as cores (listras), endireita a pintura nelas e corta a peça em faixas, cada uma da cor dela.', '<button type="button" class="botao principal" data-faixas-abrir>Achar as faixas</button>')}
+    ${comecar('boneco', 'Para boneco inteiro numa peça só: acha cabeça, tronco, braços e pernas e mostra onde cortar cada um.', '<button type="button" class="botao principal" data-boneco-abrir>Achar as partes</button>')}
+    ${comecar('encontros', 'Para modelo que já vem em peças: mostra onde elas se encontram, quem entra em quem e se dá para montar.', '<button type="button" class="botao principal" data-encontros-abrir>Achar os encontros</button>')}
     ${plano}
-    ${c.ativo && c.modo === 'plano' ? `
+    <div class="grupo-f" data-f="comando">
+    <form class="salvar-selecao" id="form-comando-corte">
+      <input type="text" id="corte-comando" placeholder="Ex.: Z = 40 ou 3 partes" aria-label="Comando de corte" maxlength="60" autocomplete="off" value="${esc(c.comando || '')}">
+      <button type="submit" class="botao">Ver</button>
+    </form>
+    <div class="atalhos-comando">
+      <button type="button" class="botao pequeno-largo" data-corte-comando="metade">Metade</button>
+      <button type="button" class="botao pequeno-largo" data-corte-comando="3 partes">3 partes</button>
+      <button type="button" class="botao pequeno-largo" data-corte-comando="frente e trás">Frente e trás</button>
+    </div>
+    </div>
+    ${cortando ? `<div class="grupo-f" data-f="${NAS_OPCOES}">
     ${c.divisao ? '' : `<div class="segmentos" role="group" aria-label="Depois do corte">
       ${segmento('corte-posicao', 'deitada', o.posicao, 'Deitadas', 'Cada parte deita pela face cortada, lado a lado, pronta para imprimir')}
       ${segmento('corte-posicao', 'no-lugar', o.posicao, 'No lugar', 'As partes ficam onde estavam (montadas)')}
     </div>`}
     ${pino}
-    <button type="button" class="botao principal botao-cortar" data-corte-aplicar${temPlano ? '' : ' disabled'} title="Cortar (Enter)">${c.divisao && !c.divisao.cabe ? `✂ Dividir em ${c.divisao.partes.length} partes` : '✂ Cortar'}</button>
-    <button type="button" class="botao discreto" data-corte-sair title="Sair do corte (Esc)">Sair do corte</button>` : ''}
-    ${pe}
-    <h3>Por comando</h3>
-    <form class="salvar-selecao" id="form-comando-corte">
-      <input type="text" id="corte-comando" placeholder='Ex.: Z = 40 · 3 partes · caber na A1' maxlength="60" autocomplete="off" value="${esc(c.comando || '')}">
-      <button type="submit" class="botao">Ver</button>
-    </form>
-    <div class="atalhos-comando">
-      <button type="button" class="botao pequeno-largo" data-auto-abrir>✦ Automático</button>
-      <button type="button" class="botao pequeno-largo" data-corte-comando="caber na A1">Caber na A1</button>
-      <button type="button" class="botao pequeno-largo" data-corte-comando="metade">Metade</button>
-      <button type="button" class="botao pequeno-largo" data-corte-comando="frente e trás">Frente e trás</button>
-    </div>
-    <p class="dica so-computador">C liga o corte · X Y Z mudam a direção · R gira 90° · rodinha ou setas movem (Shift = fino; Ctrl + rodinha = zoom) · Enter corta · Esc sai.</p>
-    <p class="dica so-toque">Toque na peça para pôr o plano; arraste o plano com o dedo ou a S Pen para mover.</p>
+    </div>` : ''}
+    ${s.folga ? `<div class="grupo-f" data-f="${cortando && temEncaixe ? `${NAS_OPCOES} ` : ''}folga">${htmlDaFolga(s.folga)}</div>` : ''}
+    ${folgas}
+    ${s.montagem && s.montagem.length ? `<button type="button" class="botao" data-usar="montada" data-f="${NO_CORTE}">Ver as emendas e a montagem</button>` : ''}
+    ${cortando ? `<div class="pe-painel" data-f="${NAS_OPCOES}">
+    <button type="button" class="botao principal botao-cortar" data-corte-aplicar${temPlano ? '' : ' disabled'} title="Cortar (Enter)">${icone('tesoura')}${c.divisao && !c.divisao.cabe ? `Dividir em ${c.divisao.partes.length} partes` : 'Cortar'}</button>
+    <button type="button" class="botao discreto" data-corte-sair title="Sair do corte (Esc)">Sair do corte</button>
+    </div>` : ''}
+    ${pe ? `<div class="grupo-f" data-f="pe">${pe}</div>` : ''}
   `;
 }
 
@@ -324,7 +348,7 @@ export function renderizarBarraCorte(el, s) {
     <button type="button" class="chip-sel" data-corte-mover="-1" aria-label="Mover o plano −1 mm"${c.plano ? '' : ' disabled'}>−</button>
     <span class="conta-sel" id="barra-corte-valor">${c.divisao && !c.divisao.cabe ? `${c.divisao.partes.length} partes` : c.planos && c.planos.length > 1 ? `${c.planos.length} cortes` : c.plano ? textoPosicao(c) : 'toque na peça'}</span>
     <button type="button" class="chip-sel" data-corte-mover="1" aria-label="Mover o plano +1 mm"${c.plano ? '' : ' disabled'}>＋</button>
-    <button type="button" class="chip-sel ativo" data-corte-aplicar${temPlano ? '' : ' disabled'} aria-label="Cortar" title="Cortar (Enter)">✂</button>
+    <button type="button" class="chip-sel ativo" data-corte-aplicar${temPlano ? '' : ' disabled'} aria-label="Cortar" title="Cortar (Enter)">${icone('tesoura')}</button>
     ${s.montagem && s.montagem.length ? `<button type="button" class="chip-sel${s.verMontada ? ' ativo' : ''}" data-ver-montada aria-pressed="${!!s.verMontada}" aria-label="${s.verMontada ? 'Voltar às placas' : 'Ver montada'}" title="${s.verMontada ? 'Voltar às placas' : 'Ver montada'}">${icone('blocos')}</button>` : ''}
     <button type="button" class="chip-sel" data-corte-sair aria-label="Sair do corte" title="Sair (Esc)">✕</button>`;
 }

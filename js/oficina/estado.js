@@ -134,7 +134,6 @@ export const estado = {
       gravarNumeros: true, // caber na A1 (2.4b): grava o par "2-3" nas faces de cada emenda
       perfilFolga: 'filamento', // perfil de folga (2.2a): 'filamento' = pelo filamento das peças, ou o id
     },
-    verPerfis: false, // painel dos perfis de folga aberto
     placaPerfil: null, // perfil da placa de teste de folga (2.2b)
     sugestoes: null, // sugestões de corte nos pontos estreitos (2.3a): [{ plano, texto, … }]
     marcadas: [], // índices das sugestões marcadas para cortar
@@ -144,6 +143,9 @@ export const estado = {
   },
   // perfis de folga (etapa 2.2a), lidos ao abrir o app (js/base/perfis-folga.js)
   folgas: perfisIniciais(),
+  // as abas (bloco 1.15): a aba de cima, a ferramenta mostrada no painel, a aba da direita
+  // e a última ferramenta usada em cada aba
+  telaAbas: { aba: 'selecionar', ferramenta: 'varinha', lado: 'ajustes', ultimas: {} },
   // painel de conectores do último corte (etapa 2.1b)
   encaixes: { passoId: null, plano: 0, escolhido: null },
 };

@@ -548,6 +548,19 @@ Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[c
 
 **O que não foi olhado a fundo:** as contas de corte, encaixe e conserto (passaram nos testes, mas não foram relidas linha a linha), aparelhos reais (tudo rodou em computador simulando o PC de 4 GB e o S23) e o 3MF aberto no Bambu Studio.
 
+#### Bloco 1.15 — Tela com abas (pedido pelo Yuri em 23/12/2026)
+
+> Pedido: *"quero mudar o visual, com abas em cima e na direita, uma mistura do bambu studio e silhuete, tente organizar de uma maneira que facilite […] ao passar o mouse por cima pode aparecer um informativo sobre o que o botao faz"*. O Yuri viu uma prévia clicável e aprovou. Vai em três etapas, num PR só. Vale para a Oficina; Balcão e Mapas ficam para depois.
+
+**1.15a — Abas, fita e painel** (v0.1.59, feita em 23/12/2026)
+
+- [x] **Abas em cima**, cada uma com a fita de ferramentas: Mesa, Consertar, Selecionar, Cor, Cortar, Encaixar.
+- [x] **Abas à direita:** Ajustes (só as opções da ferramenta em uso, com o botão principal sempre à vista embaixo), Peças, Filamentos, Histórico, Modelo, Ajuda. O painel recolhe.
+- [x] **Todas as funções de antes** têm lugar, e os atalhos são os mesmos: o atalho leva à aba certa. Esc sai do modo e deixa as opções à vista.
+- [x] **Vistas em coluna no canto direito e avisos no canto esquerdo:** no meio, embaixo, eles tapavam a base da peça.
+- [x] A tabela única das ferramentas é `js/oficina/ferramentas.js`; quem liga cada uma é `js/oficina/secoes/abas.js`. No painel, `data-f` diz de quais ferramentas é cada bloco e `data-l`, de quais abas da direita.
+- [x] Teste no navegador que clica em todas as ferramentas, no PC, no tablet e no S23.
+
 ### Fase 2 — Divisão e conectores (Oficina, v0.2)
 
 1. Painel de conectores após cada corte; biscoito em arco e pino com posicionamento automático. Vai em três partes (bloco 2.1, pedido inteiro pelo Yuri em 16/12/2026):

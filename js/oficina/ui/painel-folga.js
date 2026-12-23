@@ -9,7 +9,7 @@ const mm = (x) => Number(x).toLocaleString('pt-BR', { minimumFractionDigits: 2, 
 const data = (t) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
 
 /**
- * f = { dados, atual: { perfil, misturado, por }, escolha: 'filamento' | id, aberto,
+ * f = { dados, atual: { perfil, misturado, por }, escolha: 'filamento' | id,
  *       filamentos: [{ n, cor, rotulo }], desatualizados }
  */
 export function htmlDaFolga(f) {
@@ -18,18 +18,17 @@ export function htmlDaFolga(f) {
     `<option value="filamento"${escolha === 'filamento' ? ' selected' : ''}>Pelo filamento: ${esc(nomeDoPerfil(atual.perfil))}</option>`,
     ...dados.perfis.map((p) => `<option value="${esc(p.id)}"${escolha === p.id ? ' selected' : ''}>${esc(nomeDoPerfil(p))}</option>`),
   ].join('');
-  const linha = `
+  return `
     <div class="linha-folga">
       <label class="campo-rotulo" for="corte-perfil-folga" title="O espacinho de cada lado entre o conector e o buraco">Folga</label>
       <select id="corte-perfil-folga" title="Qual perfil de folga usar neste corte">${opcoes}</select>
-      <button type="button" class="botao" data-folga-perfis aria-expanded="${f.aberto}" title="Ver e mudar os perfis de folga">Perfis…</button>
+      <button type="button" class="botao" data-f="plano sugerir comando a1" data-folga-perfis title="Ver e mudar a folga de cada marca (Encaixar › Folgas)">Perfis…</button>
     </div>
     ${atual.misturado && escolha === 'filamento' ? '<p class="dica">As peças usam filamentos com perfis diferentes: vai a folga do perfil padrão.</p>' : ''}`;
-  return linha + (f.aberto ? htmlDosPerfis(f) : '');
 }
 
 /** Placa de teste (2.2b): abrir para imprimir e dizer qual encaixou melhor. */
-function htmlDaPlaca(f) {
+export function htmlDaPlaca(f) {
   const { dados } = f;
   const id = f.placaPerfil && dados.perfis.some((p) => p.id === f.placaPerfil) ? f.placaPerfil : dados.padrao;
   const perfil = dados.perfis.find((p) => p.id === id);
@@ -38,7 +37,7 @@ function htmlDaPlaca(f) {
     return `<button type="button" class="segmento${ativo ? ' ativo' : ''}" data-placa-resultado="${v}" aria-pressed="${ativo}" title="O ${Math.round(v * 100)} encaixou melhor: folga de ${mm(v)} mm">${Math.round(v * 100)}</button>`;
   }).join('');
   return `
-      <h4>Placa de teste</h4>
+    <div class="placa-de-teste" id="placa-de-teste">
       <p class="dica">Uma placa pequena (70 × 46 × 8 mm) com 5 rasgos de biscoito e 5 furos de pino, cada coluna com uma folga (o número em cima, em centésimos: 10 = 0,10 mm), e um biscoito e um pino soltos. Imprima com o filamento do perfil.</p>
       <div class="linha-folga">
         <select id="placa-perfil" aria-label="Perfil da placa de teste">${dados.perfis.map((p) => `<option value="${esc(p.id)}"${p.id === id ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>
@@ -46,10 +45,12 @@ function htmlDaPlaca(f) {
       </div>
       <div class="campo-rotulo" id="rotulo-placa-resultado">Depois de imprimir: qual encaixou melhor?</div>
       <div class="segmentos" role="group" aria-labelledby="rotulo-placa-resultado">${botoes}</div>
-      <p class="dica">O certo entra com a pressão do dedo, não fica jogando e não cai com a placa de cabeça para baixo. Ficou entre dois? Ponha o meio (ex.: 0,175) no campo da folga do perfil.</p>`;
+      <p class="dica">O certo entra com a pressão do dedo, não fica jogando e não cai com a placa de cabeça para baixo. Ficou entre dois? Ponha o meio (ex.: 0,175) no campo da folga do perfil (Folgas).</p>
+    </div>`;
 }
 
-function htmlDosPerfis(f) {
+/** Os perfis de folga e qual marca está em cada filamento (Encaixar › Folgas). */
+export function htmlDosPerfis(f) {
   const { dados } = f;
   const padrao = perfilPadrao(dados);
   const perfis = dados.perfis.map((p) => `
@@ -75,7 +76,6 @@ function htmlDosPerfis(f) {
     : '';
   return `
     <div class="perfis-folga" id="perfis-folga">
-      <h3>Perfis de folga</h3>
       <p class="dica">Folga é o espacinho de cada lado entre o conector e o buraco. Pequena demais, não entra; grande demais, fica jogando. Cada marca de filamento pode pedir uma diferente.</p>
       <ul class="lista-perfis">${perfis}</ul>
       <button type="button" class="botao" data-perfil-novo>＋ Novo perfil</button>
@@ -83,6 +83,5 @@ function htmlDosPerfis(f) {
       <p class="dica">Diga uma vez qual marca está em cada filamento: o corte usa a folga dela.</p>
       <ul class="lista-filamentos-folga">${filamentos}</ul>
       ${atualizar}
-      ${htmlDaPlaca(f)}
     </div>`;
 }

@@ -231,7 +231,7 @@ export function analisarAutomatico(malha, { tamanho = {}, aoProgresso = null } =
 
 /**
  * Peças com listras (2.8b): bordas retas entre cores que dá para fatiar. O painel oferece
- * "≡ Fatiar nas faixas" para elas. Só as peças com regiões de cor (até 4).
+ * "Fatiar nas faixas" para elas. Só as peças com regiões de cor (até 4).
  */
 function listrasDasPecas(malha, regioes, ctx) {
   const objetos = [...new Set(regioes.map((g) => g.objeto))].slice(0, 4);

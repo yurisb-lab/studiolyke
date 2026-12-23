@@ -14,6 +14,7 @@ import { executarPesada, segundos } from './recortar.js';
 import { fecharAutomatico, paramsDoConector } from './automatico.js';
 import { fecharEncontros } from './encontros.js';
 import { fecharBoneco } from './boneco.js';
+import { mostrarFerramenta } from './abas.js';
 
 /** O último passo de modelo do histórico (as seleções não contam). */
 export function ultimoPassoDoModelo() {
@@ -64,7 +65,7 @@ function pecaParaAnalisar(pedida) {
 }
 
 /**
- * "≡ Dividir por cor (faixas)": analisa a peça (no worker) e mostra as bordas retas.
+ * "Dividir por cor (faixas)": analisa a peça (no worker) e mostra as bordas retas.
  * Devolve a análise ou null.
  */
 export async function abrirFaixas(objeto = null, { manter = false } = {}) {
@@ -102,11 +103,9 @@ export async function abrirFaixas(objeto = null, { manter = false } = {}) {
   return r;
 }
 
-/** Mostra a seção do corte (onde mora o painel), abrindo a gaveta no tablet/celular. */
+/** Mostra as opções desta ferramenta (no tablet e no celular, abre o painel). */
 function mostrarSecao() {
-  if (modoGaveta() && !$('painel-ferramentas').classList.contains('aberto')) paineis.abrir('painel-ferramentas');
-  const sec = $('sec-corte');
-  if (sec) sec.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  mostrarFerramenta('faixas');
 }
 
 export function fecharFaixas({ redesenhar = true } = {}) {
@@ -238,7 +237,7 @@ export function ligarFaixas() {
 }
 
 /**
- * "✂ Fatiar nas faixas" (2.8b): endireita as bordas marcadas que ainda ondulam (um passo)
+ * "Fatiar nas faixas" (2.8b): endireita as bordas marcadas que ainda ondulam (um passo)
  * e corta a peça nelas (outro passo), cada fatia no filamento da cor dela, com encaixe,
  * numerada e deitada nas placas.
  */

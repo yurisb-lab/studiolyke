@@ -298,7 +298,7 @@ export function planoParaSeparar(malha, mascara, viz, { aoProgresso = null } = {
       }
     }
   }
-  if (!(borda > 0)) return { erro: 'A parte marcada já é uma peça solta (não encosta no resto). Use "Separar partes" no modo Peças ou "Recortar seleção".' };
+  if (!(borda > 0)) return { erro: 'A parte marcada já é uma peça solta (não encosta no resto). Use Mesa › Separar ou "Recortar seleção".' };
   // direções candidatas: a da borda, a do comprimento da região, X, Y, Z, e inclinações
   const fora = [S.centro[0] - U.centro[0], S.centro[1] - U.centro[1], S.centro[2] - U.centro[2]];
   const orientar = (n) => (n[0] * fora[0] + n[1] * fora[1] + n[2] * fora[2] < 0 ? n.map((x) => -x) : n);

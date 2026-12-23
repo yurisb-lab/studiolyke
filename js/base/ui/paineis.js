@@ -1,8 +1,8 @@
-// Painéis responsivos.
-//   Computador (>= 1100 px): ferramentas à esquerda, propriedades à direita, sempre visíveis.
-//   Tablet (700 a 1099 px): os painéis viram gavetas laterais.
-//   Celular (< 700 px): peça em tela cheia, barra embaixo e folha deslizante.
-// O CSS decide a aparência; aqui só abrimos e fechamos.
+// O painel da direita (bloco 1.15).
+//   Computador (>= 1100 px): aberto ao lado da peça; dá para recolher.
+//   Tablet (700 a 1099 px): começa recolhido e abre por cima da peça.
+//   Celular (< 700 px): sobe numa folha, acima das ferramentas.
+// O CSS decide a aparência (a classe "fechado" no #app); aqui só abrimos e fechamos.
 
 const consultaGaveta = window.matchMedia('(max-width: 1099px)');
 
@@ -10,61 +10,44 @@ export function modoGaveta() {
   return consultaGaveta.matches;
 }
 
-export function iniciarPaineis() {
-  const fundo = document.getElementById('fundo-gaveta');
-  const paineis = [...document.querySelectorAll('.painel')];
-
-  const fechar = () => {
-    for (const p of paineis) p.classList.remove('aberto');
-    fundo.classList.remove('visivel');
-    document.querySelectorAll('[data-abre]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+/** @param {{ aoMudar?: (aberto: boolean) => void }} opcoes chamada quando abre ou fecha */
+export function iniciarPaineis({ aoMudar = () => {} } = {}) {
+  const app = document.getElementById('app');
+  const gaveta = document.getElementById('gaveta');
+  const aberto = () => !app.classList.contains('fechado');
+  const por = (sim) => {
+    if (aberto() === sim) return;
+    app.classList.toggle('fechado', !sim);
+    aoMudar(sim);
   };
-
-  const abrir = (id) => {
-    const p = document.getElementById(id);
-    if (!p || !modoGaveta()) return;
-    const jaAberto = p.classList.contains('aberto');
-    fechar();
-    if (jaAberto) return;
-    p.classList.add('aberto');
-    fundo.classList.add('visivel');
-    document.querySelectorAll(`[data-abre="${id}"]`).forEach((b) => b.setAttribute('aria-expanded', 'true'));
-  };
-
-  document.querySelectorAll('[data-abre]').forEach((b) => {
-    b.addEventListener('click', () => abrir(b.dataset.abre));
-  });
-  fundo.addEventListener('click', fechar);
-  consultaGaveta.addEventListener('change', fechar);
+  const abrir = () => por(true);
+  const fechar = () => por(false);
+  app.classList.toggle('fechado', modoGaveta());
+  // virou tablet (ou voltou a ser computador): o estado normal de cada um
+  consultaGaveta.addEventListener('change', () => por(!modoGaveta()));
 
   // Arrastar a alça da folha para baixo fecha (celular).
-  for (const p of paineis) {
-    const alca = p.querySelector('.alca');
-    if (!alca) continue;
-    let y0 = null;
-    alca.addEventListener('pointerdown', (e) => {
-      y0 = e.clientY;
-      alca.setPointerCapture(e.pointerId);
-      p.style.transition = 'none';
-    });
-    alca.addEventListener('pointermove', (e) => {
-      if (y0 === null) return;
-      const dy = Math.max(0, e.clientY - y0);
-      p.style.transform = `translateY(${dy}px)`;
-    });
-    const fim = (e) => {
-      if (y0 === null) return;
-      const dy = e.clientY - y0;
-      y0 = null;
-      p.style.transition = '';
-      p.style.transform = '';
-      if (dy > 70 || (e.type === 'pointerup' && Math.abs(dy) < 6)) fechar();
-    };
-    alca.addEventListener('pointerup', fim);
-    alca.addEventListener('pointercancel', fim);
-  }
+  const alca = gaveta.querySelector('.alca');
+  let y0 = null;
+  alca.addEventListener('pointerdown', (e) => {
+    y0 = e.clientY;
+    alca.setPointerCapture(e.pointerId);
+  });
+  alca.addEventListener('pointermove', (e) => {
+    if (y0 === null) return;
+    gaveta.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`;
+  });
+  const fim = (e) => {
+    if (y0 === null) return;
+    const dy = e.clientY - y0;
+    y0 = null;
+    gaveta.style.transform = '';
+    if (dy > 70 || (e.type === 'pointerup' && Math.abs(dy) < 6)) fechar();
+  };
+  alca.addEventListener('pointerup', fim);
+  alca.addEventListener('pointercancel', fim);
 
-  return { abrir, fechar };
+  return { abrir, fechar, aberto };
 }
 
 /** Menu de contexto (segurar o dedo, ou clique longo do mouse). */

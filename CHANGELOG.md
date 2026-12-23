@@ -1,5 +1,14 @@
 # Mudanças
 
+## v0.1.59 — Tela nova, com abas (23/12/2026)
+
+- **Abas em cima:** Mesa, Consertar, Selecionar, Cor, Cortar e Encaixar. Cada uma abre uma fita de ferramentas, com ícone e nome.
+- **Abas à direita:** Ajustes, Peças, Filamentos, Histórico, Modelo e Ajuda. Em Ajustes aparecem só as opções da ferramenta em uso, com o botão principal sempre embaixo.
+- **Mais espaço para a peça:** o painel da esquerda saiu, e o da direita recolhe nas setinhas ou clicando de novo na aba.
+- **Menu Arquivo:** abrir, adicionar, projetos salvos, baixar o projeto, exportar, tema e voltar aos apps.
+- **Celular:** abas e ferramentas embaixo; as opções sobem numa folha.
+- **Ajuda:** os atalhos do teclado estão todos num lugar só. Nenhum atalho mudou.
+
 ## v0.1.58 — Leitura de arquivos (23/12/2026)
 
 - **3MF colorido de outros programas** abre com as cores, prontas para virar filamentos.

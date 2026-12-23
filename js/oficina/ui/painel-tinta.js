@@ -1,4 +1,4 @@
-// Painel "Pintar" (ferramentas da esquerda) e a barrinha do modo sobre a peça (blocos 3.1 e 3.2).
+// Opções de pintura (painel Ajustes; as ferramentas ficam na fita) e a barrinha do modo sobre a peça (blocos 3.1 e 3.2).
 
 import { icone } from '../../base/ui/icones.js';
 
@@ -61,12 +61,11 @@ export function renderizarTinta(el, s) {
   const o = s.opcoes;
   if (!o.ativo) {
     el.innerHTML = `<p class="dica">Pinte direto na peça com o mouse, o dedo ou a S Pen. A pintura sai no 3MF e abre igual no Bambu Studio.</p>
-      <button type="button" class="botao principal botao-recortar" data-tinta-ligar${s.temModelo ? '' : ' disabled'} title="Pintar (T)">${icone('pincel')}Pintar na peça</button>`;
+      <div class="pe-painel"><button type="button" class="botao principal" data-tinta-ligar${s.temModelo ? '' : ' disabled'} title="Pintar (T)">${icone('pincel')}Pintar na peça</button></div>`;
     return;
   }
   const balde = o.ferramenta === 'balde', traco = o.ferramenta === 'pincel' || o.ferramenta === 'borracha';
   el.innerHTML = `
-    <div class="segmentos ferramentas-tinta" role="group" aria-label="Ferramenta de pintura">${ferramentas(o, 'segmento', false)}</div>
     ${o.ferramenta === 'borracha' ? '' : `<p class="rotulo-pequeno">${o.ferramenta === 'trocar' ? 'Filamento novo' : 'Filamento'}</p><div class="chips-cores" role="group" aria-label="Filamento da pintura">${chipsDeCor(s, true)}</div>`}
     ${balde ? `<p class="rotulo-pequeno">O balde enche</p><div class="segmentos" role="group" aria-label="O balde enche">${alcances(o, 'segmento', false)}</div>` : ''}
     ${o.ferramenta === 'trocar' ? `<p class="rotulo-pequeno">Trocar em</p><div class="segmentos" role="group" aria-label="Trocar em">${onde(o, 'segmento', false, s.temSelecao)}</div>` : ''}
@@ -78,7 +77,7 @@ export function renderizarTinta(el, s) {
     ${balde && o.alcance !== 'solta' ? `<label class="interruptor" title="Desligado, enche a região inteira, também do lado de trás"><input type="checkbox" id="tinta-visivel"${o.soVisivel ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Só o que aparece na tela</span></label>` : ''}
     ${usaEspelho(o.ferramenta) ? painelEspelho(o, s.espelho) : ''}
     <p class="dica">${DICAS[o.ferramenta] || DICAS.pincel}</p>
-    <button type="button" class="botao" data-tinta-sair title="Parar de pintar (T ou Esc)">Parar de pintar</button>`;
+    <div class="pe-painel"><button type="button" class="botao" data-tinta-sair title="Parar de pintar (T ou Esc)">Parar de pintar</button></div>`;
 }
 
 export function renderizarBarraTinta(el, s) {

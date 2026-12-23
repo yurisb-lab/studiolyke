@@ -38,7 +38,9 @@ export function renderizarModelo(el, estado) {
     situacaoMesa = `<span class="selo perigo">${grandes.length} objeto(s) maior(es) que a mesa: vai precisar dividir</span>`;
   } else situacaoMesa = '<span class="selo perigo">Maior que a mesa: vai precisar dividir</span>';
 
+  // data-l: em quais abas da direita o bloco aparece (na Oficina, bloco 1.15)
   el.innerHTML = `
+    <div data-l="modelo">
     <dl class="dados">
       <dt>Arquivo</dt><dd class="quebra" id="info-nome">${esc(m.nome)}</dd>
       <dt>Medidas</dt><dd id="info-medidas">${mm(c.tamanho[0])} × ${mm(c.tamanho[1])} × ${mm(c.tamanho[2])} mm</dd>
@@ -47,11 +49,14 @@ export function renderizarModelo(el, estado) {
       ${m.simplificadoAoAbrir && m.trianguloOriginal && m.trianguloOriginal !== tri ? `<dt>Original</dt><dd>${formatarNumero(m.trianguloOriginal)} <span class="nota">(simplificado ao abrir)</span></dd>` : ''}
     </dl>
     <p>${situacaoMesa}</p>
+    ${avisos}
+    </div>
+    <div data-l="filamentos">
     ${htmlFilamentos(m)}
     ${htmlPintura(m, estado)}
     ${htmlCorSuave(m, estado)}
-    ${htmlPlacas(m, estado.ocultos || new Set())}
-    ${avisos}
+    </div>
+    <div data-l="pecas">${htmlPlacas(m, estado.ocultos || new Set())}</div>
   `;
 }
 
@@ -207,7 +212,7 @@ function bolinha(cor) {
 
 function htmlFilamentos(m) {
   if (!m.filamentos.length) {
-    return '<h3>Filamentos</h3><p class="nota">Este arquivo não diz quais filamentos usar: as cores na tela são só de exemplo. No Bambu Studio vale o filamento de cada slot do AMS.</p>';
+    return '<p class="nota">Este arquivo não diz quais filamentos usar: as cores na tela são só de exemplo. No Bambu Studio vale o filamento de cada slot do AMS.</p>';
   }
   const itens = m.filamentos.map((f, i) => `
     <li data-filamento="${i + 1}">${bolinha(corDoFilamento(m, i + 1))}
@@ -215,7 +220,7 @@ function htmlFilamentos(m) {
       <span class="fil-nome">${esc(f.tipo || 'Filamento')} <span class="nota">${esc(f.cor.toUpperCase())}</span></span>
       ${f.perfil ? `<span class="nota fil-perfil">${esc(f.perfil.replace(/ @BBL.*$/, ''))}</span>` : ''}
     </li>`).join('');
-  return `<h3>Filamentos (${m.filamentos.length})</h3><ul class="lista-filamentos" id="lista-filamentos">${itens}</ul>`;
+  return `<ul class="lista-filamentos" id="lista-filamentos">${itens}</ul>`;
 }
 
 /** Seletor de filamento de uma parte. */

@@ -18,6 +18,7 @@ import { tamanhoNoEncaixe } from '../nucleo/encaixe-tamanho.js';
 import { fecharAutomatico } from './automatico.js';
 import { fecharFaixas, ultimoPassoDoModelo } from './faixas.js';
 import { fecharBoneco } from './boneco.js';
+import { mostrarFerramenta } from './abas.js';
 
 /** A lista na tela ainda vale? (o modelo não mudou desde ela) */
 export function encontrosValidos() {
@@ -149,9 +150,7 @@ export async function abrirEncontros() {
     ativo: true, analise: r, ver: null, trocados: new Set(), escolhas: new Map(), resultado: null,
     nTri: estado.malha.indices.length / 3, ultimo: ultimoPassoDoModelo(),
   });
-  if (modoGaveta() && !$('painel-ferramentas').classList.contains('aberto')) paineis.abrir('painel-ferramentas');
-  const sec = $('sec-corte');
-  if (sec) sec.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  mostrarFerramenta('encontros');
   renderizarPainelCorte();
   enquadrar(mostrarEncontros());
   const n = r.encontros.length;
@@ -181,7 +180,7 @@ export function verEncontro(k) {
   if (caixa && modoGaveta()) {
     paineis.fechar();
     const e = s.analise.encontros[k], p = papeis(e, s.trocados), nome = (i) => s.analise.pecas[i].nome;
-    avisar(`"${nome(p.entra)}" (laranja) entra em "${nome(p.recebe)}" (azul). Para voltar à lista, toque em Ferram.`, 'info', 6000);
+    avisar(`"${nome(p.entra)}" (laranja) entra em "${nome(p.recebe)}" (azul). Para voltar à lista, toque em Opções.`, 'info', 6000);
   }
   if (caixa) enquadrar(caixa);
   else visualizador.enquadrar(undefined, { animar: true });
