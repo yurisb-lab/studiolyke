@@ -1,5 +1,10 @@
 # Mudanças
 
+## Balcão v0.0.14 — Caixa labirinto: o labirinto e o pote (23/12/2026)
+
+- Gerador de labirintos em volta de um pote, com três dificuldades. O mesmo número dá sempre o mesmo labirinto, e o app confere que existe saída.
+- O pote sai fechado, em pé e sem suporte, com 1,2 mm de parede atrás dos canais. Ainda não aparece na tela.
+
 ## v0.1.54 — Dividir boneco: cortar com pinos (23/12/2026)
 
 - **✂ Dividir boneco** corta todas as partes marcadas de uma vez. É um passo só: Ctrl+Z desfaz tudo.
