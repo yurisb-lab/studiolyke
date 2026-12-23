@@ -283,13 +283,14 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.54 · Balcão v0.0.13 · Mapas v0.0.7 · Estúdio ainda não começou. Todos os PRs até o #46 estão juntados (até a 7.1a, v0.1.53); a 7.1b (v0.1.54) vai no PR seguinte.
+**Versões:** Oficina v0.1.54 · Balcão v0.0.16 · Mapas v0.0.7 · Estúdio ainda não começou. Todos os PRs até o #46 estão juntados (até a 7.1a, v0.1.53); a 7.1b (v0.1.54) vai no PR seguinte.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
 | Ordem | O quê | App | O que decide |
 | --- | --- | --- | --- |
 | 1 | Teste de furo do lápis, uma tag, um letreiro e um topo de 15 cm; abrir os 3MF no Bambu Studio | Balcão | Fecha o bloco A do `PLANO-PRODUTOS.md` |
+| 1b | Anel de teste da caixa labirinto e, depois, uma caixa | Balcão | A folga para girar; fecha a P5 do `PLANO-PRODUTOS.md` |
 | 2 | Braço e manga do Patrick encaixados com 0,15 mm | Oficina | Se a folga do Encaixar peças (2.10) está boa |
 | 3 | Placa de folgas, com Multifila e com Voolt3D | Oficina | Os dois perfis de folga |
 | 4 | Fatia de teste de uma emenda, impressa e colada | Oficina | Fecha a fase 2: o app passa para v0.2 |
@@ -303,8 +304,8 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **Dividir boneco (7.1a e 7.1b)**, Enc
 
 | Ordem | Oficina | Balcão | Mapas e Estúdio |
 | --- | --- | --- | --- |
-| 1 | **7.1 Dividir boneco** (7.1a e 7.1b feitas; falta a 7.1c) | **Bloco B**: letreiro de frase e placas | M3 Prédios |
-| 2 | 3.3 Textura para AMS (3.3a, 3.3b, 3.3c) | Bloco C: letras com argola, marcador de taça, porta-copos | Estúdio básico (fase 4, item 6) |
+| 1 | **7.1 Dividir boneco** (7.1a e 7.1b feitas; falta a 7.1c) | **P1**: quadro de foto em camadas (a P5, caixa labirinto, está feita) | M3 Prédios |
+| 2 | 3.3 Textura para AMS (3.3a, 3.3b, 3.3c) | P3: luminária; depois os blocos B (frases e placas) e C (letras com argola, taça, porta-copos) | Estúdio básico (fase 4, item 6) |
 | 3 | Resto do "Preparar boneco": faixas maciças → destacar detalhe → base para os pés → aviso de partes no ar → botão único | 4.5c: aro, coração e 3MF da árvore | |
 | 4 | Purga e marchetaria (fase 3), depois a fase 5 | Bloco D: clicker (só com os switches na mão) | |
 
@@ -314,6 +315,7 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **Dividir boneco (7.1a e 7.1b)**, Enc
 
 - Clicker: se quer entrar nesse produto e comprar switches para medir.
 - Tag com NFC: diâmetro e espessura do adesivo.
+- Luminária (P3): qual LED, com diâmetro e altura.
 
 **Pendências técnicas (só quando precisar):** mover peças, girar e tamanho, organizar e projetos de `js/oficina/secoes/` para `js/base/ui/`; separar o núcleo do corte do que carrega ao abrir, se a memória apertar no PC de 4 GB.
 
