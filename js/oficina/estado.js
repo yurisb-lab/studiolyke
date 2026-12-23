@@ -92,8 +92,9 @@ export const estado = {
   },
   // dividir automático (2.6): a análise, a ação de cada região, a receita e o andamento
   // dividir por cor em faixas (bloco 2.8)
-  faixas: { ativo: false, analise: null, objeto: null, marcadas: new Set(), deslocar: {}, alinhar: true, conector: 'biscoito', numeros: true, aplicando: false, ver: null, nTri: 0, ultimo: null },
+  faixas: { ativo: false, analise: null, objeto: null, marcadas: new Set(), deslocar: {}, alinhar: true, conector: 'biscoito', numeros: true, aplicando: false, ver: null, nTri: 0, ultimo: null, macicas: false, retas: false, antes: null },
   encontros: { ativo: false, analise: null, ver: null, trocados: new Set(), escolhas: new Map(), chanfro: true, resultado: null, aplicando: false, nTri: 0, ultimo: null }, // encaixar peças (2.10)
+  detalhes: { ativo: false, analise: null, marcados: new Set(), ver: null, profundidade: 0, aplicando: false, nTri: 0, ultimo: null }, // destacar detalhe (2.12)
   boneco: { ativo: false, emPecas: 0, analise: null, objeto: null, grade: null, cortes: [], rep: null, ver: null, marcando: null, controle: null, tela: null, nTri: 0, ultimo: null, reserva: 1, numeros: true, aplicando: false }, // dividir boneco (7.1)
   auto: { ativo: false, analise: null, corpo: null, acoes: [], receita: null, receitas: null, aplicando: false, cancelar: false, ver: null, nTri: 0 },
   pecas: {

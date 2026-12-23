@@ -35,6 +35,7 @@ import { aplicarPlacas } from './exportar.js';
 import { contextoSelecao, definirSelecao, enquadrarAgora } from './selecao.js';
 import { fecharFaixas } from './faixas.js';
 import { fecharBoneco, acharCorpo } from './boneco.js';
+import { fecharDetalhes } from './detalhes.js';
 import { mostrarFerramenta } from './abas.js';
 
 const MAX_VOLTAS_TAMANHO = 12;
@@ -109,6 +110,7 @@ export async function abrirAutomatico() {
   if (estado.faixas.ativo) fecharFaixas({ redesenhar: false });
   if (estado.boneco.ativo) fecharBoneco({ redesenhar: false });
   if (estado.encontros.ativo) fecharEncontros({ redesenhar: false });
+  if (estado.detalhes.ativo) fecharDetalhes({ redesenhar: false });
   const t0 = performance.now();
   const r = await analisarNoWorker({
     tipo: 'automatico',

@@ -7,6 +7,7 @@
 import { estado, visualizador } from '../estado.js';
 import { corDaParte } from '../nucleo/divisao.js';
 import { mostrarEncontros, fecharEncontros } from './encontros.js';
+import { fecharDetalhes } from './detalhes.js';
 import { fecharBoneco } from './boneco.js';
 import { faixasNaTela, divisaoAtiva } from './dividir.js';
 import { gruposDeMontagem, voltaParaMontagem } from '../nucleo/montagem.js';
@@ -126,6 +127,7 @@ export function atualizarMontagem() {
 export function verMontada(sim = !estado.montagem.ver) {
   if (estado.encontros.ativo) fecharEncontros({ redesenhar: false });
   if (estado.boneco.ativo) fecharBoneco();
+  if (estado.detalhes.ativo) fecharDetalhes();
   estado.montagem.ver = !!sim;
   const d = atualizarMontagem();
   if (sim && d && d.caixa) visualizador.enquadrarCaixa(d.caixa.min, d.caixa.max, { animar: true });
@@ -136,6 +138,7 @@ export function verMontada(sim = !estado.montagem.ver) {
 /** O modelo mudou (corte, desfazer, abrir): volta às placas. */
 export function montagemDepoisDeMudarModelo() {
   if (estado.encontros.ativo && !estado.encontros.aplicando) fecharEncontros({ redesenhar: false });
+  if (estado.detalhes.ativo && !estado.detalhes.aplicando) fecharDetalhes({ redesenhar: false });
   if (estado.boneco.ativo) fecharBoneco({ redesenhar: false });
   estado.montagem.ver = false;
   estado.montagem.fatia = null;

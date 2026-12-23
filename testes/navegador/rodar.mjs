@@ -4884,6 +4884,146 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- faixas maciças (bloco 2.11) ----------------
+    console.log('\n[faixas maciças]');
+    if (rodar('destacar detalhe')) {
+      const livreD = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
+      const { esferaFechada, pintada, corDaCara } = await import('../modelos-recorte.mjs');
+      const rosto = await gravarModeloDeTeste(pintada(esferaFechada(20, 128, 96), corDaCara, 3), 'rosto_detalhes.3mf');
+      const lerD = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, x = f.estado.detalhes, h = f.estado.historico;
+        return {
+          ativo: x.ativo, marcados: x.marcados.size, ver: x.ver, linhas: f.visualizador.segmentosNaTela(),
+          itens: [...document.querySelectorAll('#lista-detalhes .detalhe-item')].map((l) => l.textContent.replace(/\s+/g, ' ').trim()),
+          botao: (document.querySelector('[data-detalhes-destacar]') || {}).textContent || '',
+          objetos: m.objetos.map((o) => ({ nome: o.nome, fil: o.partes[0].extrusora })),
+          passos: h.passos.slice(0, h.posicao).map((p) => p.rotulo),
+        };
+      });
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const tocar = (sel) => (nomeA === 'S23' ? pagina.tap(sel) : pagina.click(sel));
+        await abrirModelo(pagina, rosto);
+        await pagina.evaluate(() => window.__fatiador.detalhes.abrir());
+        await livreD(pagina);
+        await pagina.waitForTimeout(700);
+        let r = await lerD(pagina);
+        confere(r.ativo && r.itens.length === 6 && r.marcados === 6 && r.linhas > 100, `${nomeA}: achou os 6 detalhes do rosto, com as bordas desenhadas (${r.itens.join(' · ')})`, JSON.stringify(r));
+        confere(r.itens.filter((x) => /dentro do de cima/.test(x)).length === 2, `${nomeA}: a pupila aparece dentro do olho`);
+        const alvos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button, #conteudo-corte select, #conteudo-corte .detalhe-marca')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height)));
+        if (nomeA === 'S23') confere(alvos.every((h) => h >= 44), `S23: botões com 44 px ou mais (${alvos.join(', ')})`);
+        await pagina.screenshot({ path: join(RESULTADOS, `detalhes-lista-${nomeA.toLowerCase()}.png`) });
+        // sem a pupila o olho teria duas cores: desmarcar ela tira o olho; marcar o olho traz os dois
+        const [olho, pupila] = await pagina.evaluate(() => { const l = window.__fatiador.estado.detalhes.analise.detalhes, o = l.find((d) => d.cor === 2); return [o.id, l.find((d) => d.dentro === o.id).id]; });
+        await tocar(`[data-detalhe-marcar="${pupila}"]`);
+        r = await lerD(pagina);
+        confere(r.marcados === 4 && /\(4\)/.test(r.botao), `${nomeA}: desmarcar a pupila tira o olho dela também`, JSON.stringify(r));
+        await tocar(`[data-detalhe-marcar="${olho}"]`);
+        await tocar(`[data-detalhe-ver="${olho}"]`);
+        await pagina.waitForTimeout(900);
+        r = await lerD(pagina);
+        confere(r.ver === olho && r.marcados === 6 && r.linhas > 20, `${nomeA}: tocar num detalhe mostra só a borda dele`);
+        await pagina.screenshot({ path: join(RESULTADOS, `detalhes-ver-${nomeA.toLowerCase()}.png`) });
+        await pagina.evaluate((id) => window.__fatiador.detalhes.ver(id), olho);
+        await pagina.evaluate(() => window.__fatiador.detalhes.destacar());
+        await livreD(pagina);
+        r = await lerD(pagina);
+        confere(r.objetos.length === 7 && r.objetos.map((o) => o.fil).sort().join() === '1,2,2,3,3,3,3', `${nomeA}: 6 peças soltas, cada uma no filamento da cor dela`, JSON.stringify(r.objetos));
+        confere(/Destacar 6 detalhes/.test(r.passos[r.passos.length - 1] || '') && !r.ativo && r.linhas === 0, `${nomeA}: um passo no histórico: "${r.passos[r.passos.length - 1]}"`);
+        await pagina.waitForTimeout(900);
+        await pagina.screenshot({ path: join(RESULTADOS, `detalhes-pronto-${nomeA.toLowerCase()}.png`) });
+        if (nomeA === 'PC') {
+          const b = await exportar(pagina, () => pagina.evaluate(() => { window.__fatiador.exportar3mf(); }));
+          const v = b && b.buffer ? await ler3mf(b.buffer, JSZip) : { objetos: [] };
+          confere(v.objetos.length === 7, '3MF de ida e volta: 7 objetos');
+          await pagina.keyboard.press('Control+z');
+          await livreD(pagina);
+          r = await lerD(pagina);
+          confere(r.objetos.length === 1, 'Ctrl+Z volta o rosto pintado');
+        }
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
+    if (rodar('faixas maciças')) {
+      const livreM = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
+      const { cilindro, pintada } = await import('../modelos-recorte.mjs');
+      // camisa de mentira: duas marcas em relevo que sobem e descem, a listra entre elas e um escudo
+      const marca = (k, a) => (k ? 26 : 12) + 2.5 * Math.cos(2 * a);
+      const geoM = cilindro(15, 40, 200, 150);
+      for (let v = 0; v < geoM.posicoes.length / 3; v++) {
+        const P = geoM.posicoes, r = Math.hypot(P[v * 3], P[v * 3 + 1]), a = Math.atan2(P[v * 3 + 1], P[v * 3]);
+        if (r < 1) continue;
+        const d = Math.min(...[0, 1].map((k) => Math.abs(P[v * 3 + 2] - marca(k, a))));
+        if (d < 0.4) for (const e of [0, 1]) P[v * 3 + e] *= (r - 0.6 * (1 - d / 0.4)) / r;
+      }
+      const camisa = await gravarModeloDeTeste(pintada(geoM, (x, y, z) => {
+        const a = Math.atan2(y, x);
+        if (y < -11 && Math.abs(x) < 4 && z > 15 && z < 21) return 3;
+        return z > marca(0, a) + 0.3 && z < marca(1, a) + 0.3 ? 2 : 0;
+      }), 'camisa_listrada.3mf');
+      const lerM = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, x = f.estado.faixas, h = f.estado.historico;
+        return {
+          ativo: x.ativo, macicas: x.macicas, planos: f.visualizador.planosNaTela(), linhas: f.visualizador.segmentosNaTela(),
+          faixas: [...document.querySelectorAll('#conteudo-corte .macicas li')].map((l) => l.textContent.trim()),
+          texto: (document.querySelector('#conteudo-corte') || {}).textContent || '',
+          objetos: m.objetos.map((o) => ({ nome: o.nome, partes: o.partes.map((p) => `${p.nome}:${p.extrusora}`) })),
+          passos: h.passos.slice(0, h.posicao).map((p) => p.rotulo),
+          avisos: [...document.querySelectorAll('.aviso, .toast, #avisos > *')].map((e) => e.textContent).join(' | '),
+        };
+      });
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const tocar = (sel) => (nomeA === 'S23' ? pagina.tap(sel) : pagina.click(sel));
+        await abrirModelo(pagina, camisa);
+        await pagina.evaluate(() => window.__fatiador.faixas.abrir());
+        await livreM(pagina);
+        await pagina.waitForTimeout(700);
+        let r = await lerM(pagina);
+        confere(r.ativo && !r.macicas && r.linhas === 0, `${nomeA}: painel das faixas aberto, ainda sem a prévia das maciças`);
+        await tocar('#conteudo-corte [data-faixas-macicas]');
+        await pagina.waitForTimeout(400);
+        r = await lerM(pagina);
+        confere(r.macicas && r.faixas.length === 3 && r.linhas > 100 && r.planos === 0, `${nomeA}: prévia com 3 faixas e as trocas desenhadas nas marcas (${r.linhas} tracinhos)`, JSON.stringify(r.faixas));
+        const alvos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button, #conteudo-corte select')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height)));
+        if (nomeA === 'S23') confere(alvos.every((h) => h >= 44), `S23: botões com 44 px ou mais (${alvos.join(', ')})`);
+        await pagina.screenshot({ path: join(RESULTADOS, `macicas-previa-${nomeA.toLowerCase()}.png`) });
+        if (nomeA === 'PC') {
+          await pagina.selectOption('#faixas-retas', '1');
+          await pagina.waitForTimeout(200);
+          r = await lerM(pagina);
+          confere(r.planos === 2 && r.linhas === 0 && /cada camada tem uma cor só/.test(r.texto), 'PC: "Reta, deitada" mostra 2 planos');
+          await pagina.selectOption('#faixas-retas', '');
+          await tocar('#conteudo-corte [data-faixas-macicas-voltar]');
+          r = await lerM(pagina);
+          confere(!r.macicas && r.linhas === 0 && /Fatiar nas faixas/.test(r.texto), 'PC: Voltar mostra as bordas de novo');
+          await tocar('#conteudo-corte [data-faixas-macicas]');
+          await pagina.waitForTimeout(200);
+        }
+        await tocar('#conteudo-corte [data-faixas-macicas-fazer]');
+        await livreM(pagina);
+        r = await lerM(pagina);
+        confere(r.objetos.length === 1 && r.objetos[0].partes.join() === 'Faixa 1:1,Faixa 2:2,Faixa 3:1', `${nomeA}: uma peça com 3 partes (${r.objetos[0].partes.join(', ')})`);
+        confere(/Faixas maciças/.test(r.passos[r.passos.length - 1] || '') && !r.ativo, `${nomeA}: um passo no histórico: "${r.passos[r.passos.length - 1]}"`);
+        await pagina.waitForTimeout(600);
+        await pagina.screenshot({ path: join(RESULTADOS, `macicas-pronta-${nomeA.toLowerCase()}.png`) });
+        if (nomeA === 'PC') {
+          const b = await exportar(pagina, () => pagina.evaluate(() => { window.__fatiador.exportar3mf(); }));
+          const v = b && b.buffer ? await ler3mf(b.buffer, JSZip) : { objetos: [] };
+          confere(v.objetos.length === 1 && v.objetos[0].partes.map((q) => q.extrusora).join() === '1,2,1', '3MF de ida e volta: uma peça, partes nos filamentos 1, 2 e 1');
+          confere(v.pinturaCor && v.pinturaCor.inicio[v.pinturaCor.inicio.length - 1] > 0, '3MF de ida e volta: o escudo continua pintado');
+          await pagina.keyboard.press('Control+z');
+          await livreM(pagina);
+          r = await lerM(pagina);
+          confere(r.objetos[0].partes.length === 1, 'Ctrl+Z volta a peça de antes');
+        }
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     // ---------------- dividir boneco: achar as partes (etapa 7.1a) ----------------
     console.log('\n[boneco]');
     if (rodar('boneco')) {

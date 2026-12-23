@@ -149,6 +149,27 @@ export const FICHAS = {
     },
     carregar: () => import('./ops/endireitar.js').then((m) => m.endireitar),
   },
+  'faixas-macicas': {
+    tipo: 'faixas-macicas',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo(p = {}) {
+      return `Faixas maciças${p.nome ? ` em ${p.nome}` : ''}`;
+    },
+    carregar: () => import('./ops/faixas-macicas.js').then((m) => m.faixasMacicas),
+  },
+  'destacar-detalhe': {
+    tipo: 'destacar-detalhe',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo(p = {}) {
+      const n = (p.detalhes || []).length;
+      return `${n > 1 ? `Destacar ${n} detalhes` : 'Destacar detalhe'}${p.nome ? ` de ${p.nome}` : ''}`;
+    },
+    carregar: () => import('./ops/destacar.js').then((m) => m.destacarDetalhe),
+  },
   consertar: {
     tipo: 'consertar',
     editavel: false,

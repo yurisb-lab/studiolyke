@@ -868,16 +868,17 @@ export class Visualizador {
     this._enquadrarEsfera(new THREE.Vector3(), r, { vista, animar });
   }
 
-  /** Enquadra uma caixa da peça (min/max em mm, coordenadas do modelo): ex. a seleção. */
-  enquadrarCaixa(min, max, { vista, animar = false } = {}) {
+  /** Enquadra uma caixa da peça (min/max em mm, coordenadas do modelo): ex. a seleção. "lado": de onde olhar ([x, y, z]). */
+  enquadrarCaixa(min, max, { vista, lado, animar = false } = {}) {
     const centro = new THREE.Vector3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2).add(this.grupoModelo.position);
     const raio = Math.max(0.5 * Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]), 1);
-    this._enquadrarEsfera(centro, raio, { vista, animar });
+    this._enquadrarEsfera(centro, raio, { vista, lado, animar });
   }
 
-  _enquadrarEsfera(centro, raio, { vista, animar }) {
+  _enquadrarEsfera(centro, raio, { vista, lado, animar }) {
     let dir;
     if (vista && VISTAS[vista]) dir = VISTAS[vista].clone().normalize();
+    else if (lado) dir = new THREE.Vector3(...lado).add(new THREE.Vector3(0, -0.02, 0)).normalize(); // nunca exatamente de cima
     else dir = this.camera.position.clone().sub(this.controles.target).normalize();
     if (!Number.isFinite(dir.x) || dir.lengthSq() === 0) dir = VISTAS.iso.clone().normalize();
     const fovV = THREE.MathUtils.degToRad(this.camera.fov);
@@ -1245,7 +1246,7 @@ export class Visualizador {
    */
   mostrarCorte({ planos, centro, tamanho, segmentos = null, face = null, cor = this.cores.corte, alca = true }) {
     this.limparCorte();
-    if (!planos || !planos.length) return;
+    if (!planos || (!planos.length && !(segmentos && segmentos.length))) return;
     if (!this._geoPlano) {
       this._geoPlano = new THREE.PlaneGeometry(1, 1);
       this._geoBordaPlano = new THREE.EdgesGeometry(this._geoPlano);

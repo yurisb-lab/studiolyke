@@ -1,5 +1,21 @@
 # Mudanças
 
+## v0.1.67 — Destacar detalhe (23/12/2026)
+
+- **Olho, pupila, sobrancelha ou brasão pintado vira uma peça solta** de uma cor só, em Cortar › Destacar detalhe. A peça de baixo ganha o rebaixo dela, com a folga do seu filamento e um espaço para a cola.
+- **A pupila encaixa no olho:** um detalhe dentro do outro fica empilhado. O brilho da pupila, quando é da cor do olho, sobe por um furo e já sai na cor certa.
+- **Você escolhe na lista:** o app acha os detalhes, mostra o tamanho e desenha a borda na peça. Toque num deles para vê-lo de frente.
+- As peças saem deitadas, num lugar livre da placa, no filamento da cor delas.
+- O que não dá para destacar aparece no fim da lista, com o motivo. Ctrl+Z desfaz.
+
+## v0.1.66 — Faixas maciças (23/12/2026)
+
+- **Roupa listrada sem cortar a peça:** em Cortar › Por faixas, o botão **Faixas maciças** deixa cada listra de uma cor só, por dentro e por fora. A peça continua inteira, sem cola, e vai para o Bambu Studio como um objeto com uma parte por faixa.
+- **Segue as marcas da peça:** a troca de cor acompanha o sulco em relevo (ou a pintura, quando não há sulco), na frente e nas costas, mesmo quando ele sobe e desce.
+- **Reta, deitada:** a outra opção. A troca de cor fica numa altura só, a da frente, e cada camada tem uma cor só.
+- Escudo, gola, punho e outros desenhos continuam pintados por cima.
+- A prévia desenha as trocas na peça e mostra a altura de cada faixa. Ctrl+Z desfaz.
+
 ## v0.1.65 — Desenho da sola em cor (23/12/2026)
 
 - **Pôr de pé não apaga mais o desenho da sola:** quando há corte embaixo, o painel mostra **Desenho da sola**, com uma miniatura da face que vai para a mesa.

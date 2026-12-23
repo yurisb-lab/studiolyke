@@ -998,8 +998,12 @@ export function rotacaoParaBaixo(n) {
   ];
 }
 
-/** Monta a malha nova (posições, índices, pintura, objetos, partes e placas). */
-function montarMalha(trab, resultados, posicao) {
+/**
+ * Monta a malha nova (posições, índices, pintura, objetos, partes e placas). Uma peça pode
+ * trazer o filamento (para) e o nome dela prontos. lugar(objeto, sx, sy, sz) (opcional):
+ * diz onde pôr cada peça deitada ({ centro }); sem ele, em fila ao lado do objeto.
+ */
+export function montarMalha(trab, resultados, posicao, { lugar = null } = {}) {
   const malha = trab.malha;
   const partes = todasAsPartes(malha);
   const idx = malha.indices;
@@ -1086,7 +1090,7 @@ function montarMalha(trab, resultados, posicao) {
       novo.partes.push(np);
       if (r && r.corpo) {
         r.pecas.forEach((peca, i) => {
-          const para = peca.ehSel ? corDominante(trab, peca, r.w) : r.w.fil;
+          const para = peca.para || (peca.ehSel ? corDominante(trab, peca, r.w) : r.w.fil);
           novasPecas.push({ objeto: o, novoObjeto: novo, parte: np, peca, r, para, i });
         });
       }
@@ -1150,10 +1154,15 @@ function montarMalha(trab, resultados, posicao) {
           if (q < c[e]) c[e] = q; if (q > c[e + 3]) c[e + 3] = q;
         }
       }
-      const co = caixaObjeto(objeto);
-      const x0 = cursor.has(objeto) ? cursor.get(objeto) : co[3] + AFASTAMENTO;
-      desloc = [x0 - c[0], (co[1] + co[4]) / 2 - (c[1] + c[4]) / 2, co[2] - c[2]];
-      cursor.set(objeto, x0 + (c[3] - c[0]) + AFASTAMENTO);
+      if (lugar) {
+        const { centro } = lugar(indiceDe.get(objeto), c[3] - c[0], c[4] - c[1], c[5] - c[2]);
+        desloc = [centro[0] - (c[0] + c[3]) / 2, centro[1] - (c[1] + c[4]) / 2, centro[2] - c[2]];
+      } else {
+        const co = caixaObjeto(objeto);
+        const x0 = cursor.has(objeto) ? cursor.get(objeto) : co[3] + AFASTAMENTO;
+        desloc = [x0 - c[0], (co[1] + co[4]) / 2 - (c[1] + c[4]) / 2, co[2] - c[2]];
+        cursor.set(objeto, x0 + (c[3] - c[0]) + AFASTAMENTO);
+      }
     }
     for (const v of usados) {
       let x = coord(trab, v, 0), y = coord(trab, v, 1), z = coord(trab, v, 2);
@@ -1169,9 +1178,9 @@ function montarMalha(trab, resultados, posicao) {
     emitirPeca(r, peca, para, mapaVert);
     const nT = T.tamanho / 3 - primeiro;
     // posição na placa: a do objeto de origem seguida do giro (a parte guarda as mesmas coordenadas locais)
-    let matriz = objeto.matriz || null, imagem = parte.imagem;
+    let matriz = objeto.matriz || null, imagem = parte.imagem, G = null;
     if (R) {
-      const G = [R[0][0], R[1][0], R[2][0], R[0][1], R[1][1], R[2][1], R[0][2], R[1][2], R[2][2], desloc[0], desloc[1], desloc[2]];
+      G = [R[0][0], R[1][0], R[2][0], R[0][1], R[1][1], R[2][1], R[0][2], R[1][2], R[2][2], desloc[0], desloc[1], desloc[2]];
       if (matriz) matriz = multiplicar(matriz, G);
       else if (imagem) imagem = { ...imagem, giro: imagem.giro ? multiplicar(imagem.giro, G) : G };
     }
@@ -1179,7 +1188,7 @@ function montarMalha(trab, resultados, posicao) {
     const chaveConta = peca.pino ? `pino|${indiceDe.get(objeto)}` : objeto;
     const n = (contagem.get(chaveConta) || 0) + 1;
     contagem.set(chaveConta, n);
-    const nomePeca = `${objeto.nome} · ${peca.pino ? 'pino' : 'recorte'} ${n}`;
+    const nomePeca = peca.nome || `${objeto.nome} · ${peca.pino ? 'pino' : 'recorte'} ${n}`;
     objetosNovos.push({
       nome: nomePeca,
       primeiroTriangulo: primeiro,
@@ -1203,7 +1212,7 @@ function montarMalha(trab, resultados, posicao) {
         config: (parte.config || []).map((x) => [...x]),
       }],
     });
-    info.push({ nome: nomePeca, filamento: para, triangulos: nT, volume: peca.volume, deitada: !!R });
+    info.push({ nome: nomePeca, filamento: para, triangulos: nT, volume: peca.volume, deitada: !!R, giro: G });
   }
 
   // posições finais: só os vértices usados, na mesma ordem (as faixas das outras partes continuam juntas)

@@ -19,6 +19,11 @@
 import { todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
 import { criarContexto, corPrincipal } from './selecao.js';
 import { baseDoPlano } from './membrana.js';
+import { perfilDeCores, alturaNaFrente } from './macicas.js';
+import { dobrasParaDentro, linhaDaBorda } from './marcas.js';
+
+// faixas maciças: a borda pode ser um pouco inclinada (a barra da camisa sobe do lado)
+const DEITADA = Math.cos((25 * Math.PI) / 180);
 
 export const COMPRIMENTO_MIN = 20; // mm de borda para valer como borda reta
 export const SEMENTE_MIN = 6; // mm: pedaço menor que isso é ruído da pintura
@@ -44,6 +49,8 @@ const NOMES_EIXO = ['x', 'y', 'z'];
  *           eixo ('x' | 'y' | 'z' | null), contornos: { bons, outros }, cortavel,
  *           limite (null | [x, y, z] num ponto do contorno bom), ponto ([x, y, z] no
  *           contorno bom: acha o pedaço a cortar), altura (posição ao longo da normal) }
+ * Para as faixas maciças (macicas.js): perfil (área de cada cor por altura) e, em cada borda
+ * deitada, deitada = { z (altura na frente da peça), frente (quanto dela fica na frente), faixa }.
  */
 export function acharFaixas(malha, io, { ctx = null, aoProgresso = null } = {}) {
   const avisos = [];
@@ -64,6 +71,7 @@ export function acharFaixas(malha, io, { ctx = null, aoProgresso = null } = {}) 
   const ehNormal = partes.map(({ parte }) => !parte.subtipo || parte.subtipo === 'normal_part');
   const corT = new Uint8Array(t1 - t0);
   for (let t = t0; t < t1; t++) corT[t - t0] = Math.min(255, corPrincipal(malha.pinturaCor, t, fils[ctx.parteDe[t]]));
+  const perfil = perfilDeCores(malha, o, (t) => (ehNormal[ctx.parteDe[t]] ? corT[t - t0] : 0));
   if (aoProgresso) aoProgresso(0.1);
 
   // 1. lados entre duas cores (cada um uma vez), por par de cores
@@ -100,7 +108,7 @@ export function acharFaixas(malha, io, { ctx = null, aoProgresso = null } = {}) 
     const pedacos = pedacosLigados(par.lados, LA, LB, W);
     const r = planosDoPar(pedacos, MX, W);
     curvas += r.curvas;
-    for (const pl of r.planos) achados.push({ cores: par.cores, ...pl });
+    for (const pl of r.planos) achados.push({ cores: par.cores, todos: par.lados, ...pl });
   }
   const centroT = (t, s) => {
     const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
@@ -128,6 +136,7 @@ export function acharFaixas(malha, io, { ctx = null, aoProgresso = null } = {}) 
 
   // 4. lados das cores, ondulação, plano alinhado e seção
   const bordas = [];
+  let dobras = null;
   for (const ac of achados) {
     let n = ac.normal;
     // a normal aponta para o lado "de cima" do eixo mais forte
@@ -150,7 +159,14 @@ export function acharFaixas(malha, io, { ctx = null, aoProgresso = null } = {}) 
     const pl = alinhada || livre;
     // já vem marcada: dá para cortar e é listra (reta no eixo ou acompanhando a volta toda)
     const sugerida = pl.cortavel && (!!pl.eixo || pl.cobertura >= COBERTURA_CERTA);
-    bordas.push({ cores, comprimento: arred(ac.comprimento), livre, alinhada, sugerida });
+    bordas.push({ cores, comprimento: arred(ac.comprimento), livre, alinhada, sugerida, deitada: null });
+    if (n[2] >= DEITADA) {
+      dobras = dobras || dobrasParaDentro(malha, ctx.viz, t0, t0 + o.numTriangulos);
+      bordas[bordas.length - 1].deitada = { ...alturaNaFrente(ac.lados, MX, W, perfil.cy, pl.altura), ...linhaDaBorda(ac.lados, MX, W, dobras, {
+        todos: ac.todos,
+        paraCima: (i) => Math.sign(centroT(LT[i], tmp)[2] - centroT(LU[i], tmp2)[2]) * (corT[LT[i] - t0] === cores[1] ? 1 : -1),
+      }) };
+    }
   }
   // de baixo para cima (pela altura no eixo mais forte), as maiores primeiro no empate
   bordas.sort((a, b) => {
@@ -160,7 +176,7 @@ export function acharFaixas(malha, io, { ctx = null, aoProgresso = null } = {}) 
   bordas.forEach((b, i) => { b.id = i + 1; });
   if (aoProgresso) aoProgresso(1);
   if (curvas) avisos.push(`${curvas === 1 ? 'Uma borda de cor é curva' : `${curvas} bordas de cor são curvas`} (não seguem um plano): ficam como estão.`);
-  return { ...base, bordas, curvas };
+  return { ...base, bordas, curvas, perfil };
 }
 
 // ---------------------------------------------------------------------------
@@ -257,7 +273,7 @@ function juntarParecidos(achados, MX, W, quemEmbaixo) {
         // juntas, a borda tem que continuar reta
         const res = lados.map((k) => Math.abs(distancia(aj, MX, k)));
         if (quantil(res, lados.map((k) => W[k]), 0.9) > ONDULA_MAX) continue;
-        achados[i] = { cores: a.cores, normal: aj.n, centro: aj.c, lados, comprimento: a.comprimento + b.comprimento };
+        achados[i] = { cores: a.cores, todos: a.todos, normal: aj.n, centro: aj.c, lados, comprimento: a.comprimento + b.comprimento };
         achados.splice(j, 1);
         mudou = true;
       }

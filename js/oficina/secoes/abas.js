@@ -22,6 +22,7 @@ import { fecharAutomatico } from './automatico.js';
 import { fecharFaixas } from './faixas.js';
 import { fecharBoneco } from './boneco.js';
 import { fecharEncontros } from './encontros.js';
+import { fecharDetalhes } from './detalhes.js';
 import { atualizarFrase } from './dicas.js';
 
 const tela = estado.telaAbas;
@@ -205,10 +206,11 @@ export function levarAte(alvo) {
 // --- usar ---------------------------------------------------------------------------
 
 function fecharAnalises(menos = '') {
-  const aberta = estado.encontros.ativo || estado.boneco.ativo || estado.faixas.ativo;
+  const aberta = estado.encontros.ativo || estado.boneco.ativo || estado.faixas.ativo || estado.detalhes.ativo;
   if (estado.encontros.ativo && menos !== 'encontros') fecharEncontros({ redesenhar: false });
   if (estado.boneco.ativo && menos !== 'boneco') fecharBoneco({ redesenhar: false });
   if (estado.faixas.ativo && menos !== 'faixas') fecharFaixas({ redesenhar: false });
+  if (estado.detalhes.ativo && menos !== 'detalhe') fecharDetalhes({ redesenhar: false });
   if (estado.auto.ativo && !estado.auto.aplicando && menos !== 'auto') fecharAutomatico();
   if (aberta) renderizarPainelCorte();
 }

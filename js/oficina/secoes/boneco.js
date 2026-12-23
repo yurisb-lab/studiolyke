@@ -23,6 +23,7 @@ import { ligarTinta } from './tinta.js';
 import { fecharAutomatico, mostrarCancelar, paramsDoConector } from './automatico.js';
 import { fecharEncontros } from './encontros.js';
 import { fecharFaixas, ultimoPassoDoModelo } from './faixas.js';
+import { fecharDetalhes } from './detalhes.js';
 import { mostrarFerramenta } from './abas.js';
 
 const LIMITE_MOVER = 30, LIMITE_GRAUS = 45;
@@ -106,6 +107,7 @@ export async function abrirBoneco(objeto = null, { forcar = false } = {}) {
   if (estado.auto.ativo) fecharAutomatico({ redesenhar: false });
   if (estado.faixas.ativo) fecharFaixas({ redesenhar: false });
   if (estado.encontros.ativo) fecharEncontros({ redesenhar: false });
+  if (estado.detalhes.ativo) fecharDetalhes({ redesenhar: false });
   if (s.ativo) fecharBoneco({ redesenhar: false });
   const n = forcar ? 0 : await jaVemEmPecas(io);
   if (estado.malha !== m || estado.ocupado) return null;

@@ -100,10 +100,10 @@ async function abrirZip(arquivo) {
 
 /**
  * Receitas que precisam do manifold-3d e do simplificador: o conserto forte (1.11c), o
- * recorte pela cor (face por dentro, 1.11c4, e pinos, 1.11c5), encaixar peças (2.10b) e o corte com degrau, rabo
+ * recorte pela cor (face por dentro, 1.11c4, e pinos, 1.11c5), encaixar peças (2.10b), destacar detalhe (2.12) e o corte com degrau, rabo
  * de andorinha (2.5b), tala (2.5c) ou o do boneco (funde as peças que se atravessam, 7.1b).
  */
-const precisaDoManifold = (r) => !!r && (r.tipo === 'fundir' || r.tipo === 'recortar' || r.tipo === 'encaixar-pecas'
+const precisaDoManifold = (r) => !!r && (r.tipo === 'fundir' || r.tipo === 'recortar' || r.tipo === 'encaixar-pecas' || r.tipo === 'destacar-detalhe'
   || (r.tipo === 'cortar' && !!r.params && ((r.params.emenda && r.params.emenda.tipo && r.params.emenda.tipo !== 'reta') || !!r.params.tala || !!r.params.boneco)));
 
 /** Receitas que precisam só do simplificador (meshoptimizer): simplificar (2.9a). */
@@ -542,7 +542,7 @@ async function tarefaEspessura(id, { malha }) {
  * junto com o resultado. Para o "separar", vem também a máscara da região marcada.
  */
 async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, deitadas, esconder, tamanho, fatia }) {
-  const texto = tipo === 'fatia' ? 'Montando a fatia de teste…' : tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : tipo === 'automatico' ? 'Analisando cores e tamanho…' : tipo === 'faixas' ? 'Procurando as faixas de cor…' : tipo === 'encontros' ? 'Procurando onde as peças se encontram…' : tipo === 'boneco' ? 'Procurando as partes do boneco…' : 'Procurando os pontos estreitos…';
+  const texto = tipo === 'fatia' ? 'Montando a fatia de teste…' : tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : tipo === 'automatico' ? 'Analisando cores e tamanho…' : tipo === 'faixas' ? 'Procurando as faixas de cor…' : tipo === 'detalhes' ? 'Procurando os detalhes pintados…' : tipo === 'encontros' ? 'Procurando onde as peças se encontram…' : tipo === 'boneco' ? 'Procurando as partes do boneco…' : 'Procurando os pontos estreitos…';
   avisar(id, texto, 0);
   const { sugerirCortes, planoParaSeparar } = await import('../nucleo/sugestoes.js');
   let resultado = null, erro = null;
@@ -563,6 +563,10 @@ async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, dei
       // dividir por cor em faixas (2.8): as bordas retas entre cores da peça
       const { acharFaixas } = await import('../nucleo/faixas.js');
       resultado = acharFaixas(malha, objeto, { aoProgresso });
+    } else if (tipo === 'detalhes') {
+      // destacar detalhe (2.12): olho, pupila, sobrancelha, brasão
+      const { acharDetalhes } = await import('../nucleo/detalhes.js');
+      resultado = acharDetalhes(malha, { aoProgresso });
     } else if (tipo === 'encontros') {
       // encaixar peças (2.10a): os encontros entre as peças separadas
       const { acharEncontros } = await import('../nucleo/encontros.js');

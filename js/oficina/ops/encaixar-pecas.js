@@ -591,8 +591,8 @@ function montar(malha, saidas, pinos = []) {
   if (malha.arquivo3mf) malha.arquivo3mf.ordemPreservada = false;
 }
 
-/** Onde pôr cada pino: lugar livre na placa da peça que entra; não cabendo, em fila ao lado do modelo. */
-function lugaresDosPinos(malha) {
+/** Onde pôr cada pino (ou detalhe): lugar livre na placa da peça que entra; não cabendo, em fila ao lado do modelo. */
+export function lugaresDosPinos(malha) {
   const todos = malha.objetos.map((_, io) => io), caixas = todos.map((io) => caixaDosObjetos(malha, [io])), tudo = caixaDosObjetos(malha, todos);
   const placas = placaDeCadaObjeto(malha), naPlaca = malha.objetos.every((o) => o.matriz), postos = [];
   let y = tudo.min[1];
