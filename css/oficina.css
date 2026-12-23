@@ -1687,6 +1687,10 @@ body:has(#barra-tinta:not([hidden])) .aviso-malha:not(.previa) { display: none; 
 .pe-painel.prop-pe { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
 .prop-pe .principal { grid-column: 1 / -1; }
 @media (max-width: 760px) { .pe-painel.prop-pe { grid-template-columns: 2fr 1.3fr 1fr; } .prop-pe .principal { grid-column: auto; } .prop-pe .botao { padding: 0 6px; } }
+.prop-giro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; align-items: center; }
+.prop-lados { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--texto-2); }
+.prop-giro .campo-mm { grid-column: auto; }
+.prop-giro .campo-mm input { width: 58px; }
 .prop-prontos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .prop-prontos .botao { padding: 0 2px; font-size: 12.5px; justify-content: center; }
 .prop-prontos .botao.ativo { border-color: var(--destaque); background: var(--destaque-2); color: var(--destaque); }

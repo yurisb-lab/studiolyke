@@ -1,5 +1,12 @@
 # Mudanças
 
+## v0.1.71 — Pose e partes no ar (23/12/2026)
+
+- **Gire a cabeça, os braços e as pernas do boneco** na junta, sem cortar: em Mesa › **Pose**. Para a frente ou para trás, levantar ou abaixar, e torcer, até 60°.
+- Usa as mesmas partes das Proporções: dá para mudar o tamanho e a pose juntos e aplicar de uma vez.
+- **Mostra o que fica no ar:** uma bolinha em cada lugar que nasceria solto e, em vermelho, o que fica virado para baixo sem apoio, comparando com antes da mudança.
+- Giro grande demais, que amassa a junta, avisa e leva ao Dividir boneco para cortar e encaixar.
+
 ## v0.1.70 — Proporções do boneco (23/12/2026)
 
 - **Cabeça, braços, mãos, pernas e pés maiores ou menores**, de 25 a 300 %, sem cortar a peça: em Mesa › **Proporções**, com botões de 50, 75, 125, 150 e 200 %, régua e valor digitado.

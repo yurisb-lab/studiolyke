@@ -6,7 +6,7 @@
 // IMPORTANTE: mudou qualquer arquivo do app, mude a versão. Sem isso ninguém recebe a mudança.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.70'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.1.71'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.17'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
@@ -142,6 +142,7 @@ const ARQUIVOS_APP = [
   'js/oficina/nucleo/macicas.js',
   'js/oficina/nucleo/purga.js',
   'js/oficina/nucleo/proporcoes.js',
+  'js/oficina/nucleo/noar.js',
   'js/oficina/ops/proporcoes.js',
   'js/oficina/secoes/proporcoes.js',
   'js/oficina/ui/painel-proporcoes.js',

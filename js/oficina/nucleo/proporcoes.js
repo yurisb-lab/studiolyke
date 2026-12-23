@@ -259,7 +259,7 @@ export function conferirMudanca(g, juntas, mudanca, nomes = new Map()) {
       todos++;
       if (dot(v[0], cruz(v[1], v[2])) < limite) ruim++;
     }
-    if (ruim > Math.max(1, 0.04 * todos)) avisos.push({ tipo: 'amassa', id: m.id, texto: `A junta de "${nome(m.id)}" amassa com ${m.giro ? 'esse giro. Para girar tanto, divida e encaixe a parte' : 'esse tamanho'}.` });
+    if (ruim > Math.max(1, 0.04 * todos)) avisos.push({ tipo: 'amassa', id: m.id, texto: `A junta de "${nome(m.id)}" amassa com ${m.giro ? 'esse giro. Para girar tanto, divida e encaixe a parte' : 'esse tamanho'}.`, cortar: !!m.giro });
   });
   const tamanho = [0, 1, 2].map((e) => hi[e] - lo[e] + h), max = [IMPRESSORA.mesaX, IMPRESSORA.mesaY, IMPRESSORA.alturaMax];
   if (tamanho.some((x, e) => x > max[e])) avisos.push({ tipo: 'grande', id: null, texto: `A peça passa do tamanho da A1 (${tamanho.map((x) => Math.round(x)).join(' × ')} mm). Dá para diminuir ou dividir depois.` });
@@ -290,7 +290,7 @@ export function receitaDasProporcoes({ objeto, nome, g, tronco, lateral, cortes,
 export function resumoDasPartes(partes) {
   const PAR = { braco: 'Braços', mao: 'Mãos', perna: 'Pernas', pe: 'Pés' }, feitos = new Map();
   for (const p of partes) {
-    const muda = [Math.abs(p.pct - 100) > 0.05 ? `${Math.round(p.pct)} %${p.jeito === 'comprimento' ? ' (só comprimento)' : p.jeito === 'grossura' ? ' (só grossura)' : ''}` : '', (p.giro || []).some((x) => Math.abs(x) > 0.05) ? 'pose' : ''].filter(Boolean).join(' e '), k = `${PAR[p.tipo] ? p.tipo : p.nome} ${muda}`;
+    const muda = [Math.abs(p.pct - 100) > 0.05 ? `${Math.round(p.pct)} %${p.jeito === 'comprimento' ? ' (só comprimento)' : p.jeito === 'grossura' ? ' (só grossura)' : ''}` : '', (p.giro || []).some((x) => Math.abs(x) > 0.05) ? `${Math.round(Math.max(...p.giro.map(Math.abs)))}°` : ''].filter(Boolean).join(' e '), k = `${PAR[p.tipo] ? p.tipo : p.nome} ${muda}`;
     if (feitos.has(k)) feitos.set(k, `${PAR[p.tipo] || p.nome} ${muda}`); else feitos.set(k, `${p.nome} ${muda}`);
   }
   return [...feitos.values()].join(', ');

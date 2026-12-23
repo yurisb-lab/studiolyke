@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.70 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #55 estão juntados (até o Destacar detalhe, v0.1.67).
+**Versões:** Oficina v0.1.71 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #55 estão juntados (até o Destacar detalhe, v0.1.67).
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -314,7 +314,7 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 
 **Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois, o aviso de partes no ar na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
-**Próximo passo (escolhido pelo Yuri em 23/12/2026):** o **Bloco 3.4 + 7.2**, purga e proporções juntos (plano na fase 3, aprovado: "Pode começar"). O aviso de partes no ar ele achou pequeno: entra no fim deste bloco. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
+**Último bloco:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, comparar a purga do smile com a do Bambu Studio e escolher o próximo. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
 **3. Falta o Yuri mandar ou decidir**
 
@@ -830,7 +830,10 @@ A purga pode passar do peso da peça. Girar ajuda em algumas e piora em outras, 
   - *Acrescentado:* boneco que vem em peças montadas (o cartoon boy vem em 9) ganha o botão "Juntar e achar as partes". A câmera se afasta quando a peça cresce para fora da tela. Exportar sem aplicar avisa antes.
   - *Conferido:* cabeça do cartoon boy e braços do smile a 200 % e a 50 %, sem abrir emenda e com a pintura igual; a passagem não se dobra de 60 a 300 % (a 25 %, até 3 % da junta); PC de 4 GB e S23 simulados. *Falta:* o Yuri conferir nos aparelhos dele e imprimir uma.
   - *Limites:* o cartoon boy tem os braços colados (mãos no bolso), então só a cabeça e as pernas mudam. No smile, a mão muda junto com o braço. *Próximas fases sugeridas:* escolher a altura da junta com o dedo; guardar proporções prontas ("chibi", "cabeção") para usar em outro boneco.
-- [ ] **7.2b Pose e partes no ar:** girar cabeça, braços e pernas nas juntas, com prévia. Mostra as partes que nasceriam soltas e as áreas sem apoio, porque um braço levantado pode ficar no ar.
+- [x] **7.2b Pose e partes no ar** (v0.1.71, feita em 23/12/2026): girar cabeça, braços e pernas nas juntas, com prévia. Mostra as partes que nasceriam soltas e as áreas sem apoio, porque um braço levantado pode ficar no ar.
+  - *Feito:* em Mesa › Pose, com as mesmas partes e a mesma operação das Proporções (dá para trocar entre as duas sem perder nada). Três giros por parte, até 60°: para a frente ou para trás, levantar ou abaixar (abrir ou fechar) e torcer. Aqui cada lado gira sozinho; dá para juntar. "Mostrar o que fica no ar" (`nucleo/noar.js`) marca com uma bolinha cada lugar que nasce solto e pinta de vermelho o que fica virado para baixo sem apoio, com a comparação de antes e depois. Vale também nas Proporções.
+  - *Conferido:* braços do smile a 30° e a 40° e cabeça do cartoon boy a 25° e a 40°, sem abrir emenda; o volume do smile muda menos de 3 %; PC de 4 GB e S23 simulados. *Falta:* o Yuri conferir nos aparelhos dele.
+  - *Limites:* o que nasce no ar é visto pela grade do boneco, então ponta menor que uns 2 mm passa. A peça não ganha suporte: quem gera é o Bambu Studio. Cotovelo, joelho e dedo não dobram, só as juntas achadas. *Próximas fases sugeridas:* girar arrastando a parte na própria peça; marcar cotovelo e joelho à mão; girar uma parte já cortada em volta do pino; usar o "no ar" no Pôr de pé, para qualquer peça.
 
 *Limites previstos:* membro colado no corpo (mão no bolso, braço junto do tronco) não muda sozinho, e o app diz qual. Pose é para giros pequenos e médios: giro grande amassa a axila e a virilha, e aí o app sugere cortar e encaixar. Peça já cortada com pinos: mudar as proporções antes do corte.
 

@@ -5061,6 +5061,75 @@ async function principal() {
       }
     }
 
+    if (rodar('pose')) {
+      const livreJ = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
+      const { bonecoDeOlhos } = await import('../modelos-boneco.mjs');
+      const bonecoJ = await gravarModeloDeTeste(bonecoDeOlhos(), 'boneco_pose.3mf');
+      const lerJ = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, b = f.estado.boneco, h = f.estado.historico, m = f.estado.malha, p = b.prop, caixa = (P) => { let x0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (let i = 0; i < P.length; i += 3) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); z1 = Math.max(z1, P[i + 2]); } return [x1 - x0, z1]; };
+        return {
+          modo: b.modo, ativo: b.ativo, ferramenta: f.tela.ferramentaNaTela, linhas: [...document.querySelectorAll('#lista-proporcoes .auto-nome')].map((x) => x.textContent), reguas: document.querySelectorAll('[data-prop-giro]').length,
+          giros: p ? b.cortes.filter((c) => c.tipo === 'braco').map((c) => p.ajustes.get(c.id).giro.join('/')) : null, soltas: p && p.ar ? p.ar.soltas.length : null, area: p && p.ar ? p.ar.area : null, antes: p && p.arAntes ? p.arAntes.area : null,
+          avisos: [...document.querySelectorAll('#prop-avisos p')].map((x) => `${x.dataset.tipo}: ${x.textContent}`), cortar: !!document.querySelector('[data-prop-dividir]'),
+          tela: caixa(f.visualizador.peca.geometry.attributes.position.array), peca: caixa(m.posicoes), pintura: m.pinturaCor.codigos.length, passos: h.passos.slice(0, h.posicao).map((x) => x.rotulo),
+        };
+      });
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const tocar = (sel) => (nomeA === 'S23' ? pagina.tap(sel) : pagina.click(sel));
+        const regua = (sel, v) => pagina.locator(sel).evaluate((el, x) => { el.value = x; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+        await abrirModelo(pagina, bonecoJ);
+        const antes = await lerJ(pagina);
+        await tocar('#aba-mesa');
+        await tocar('#fita [data-ferramenta="pose"]');
+        await tocar('[data-prop-abrir="pose"]');
+        await livreJ(pagina);
+        await pagina.waitForTimeout(600);
+        let r = await lerJ(pagina);
+        confere(r.modo === 'pose' && r.reguas === 3 && r.linhas.includes('Braço direito') && r.soltas === 2, `${nomeA}: achou as partes, um lado por vez, as duas mãos no ar (${r.linhas.join(', ')})`, JSON.stringify(r));
+        const chave = await pagina.evaluate(() => window.__fatiador.proporcoes.linhas().find((x) => x.nome === 'Braço direito').chave);
+        await tocar(`[data-prop-ver="${chave}"]`);
+        await regua('[data-prop-giro="1"]', '-40');
+        await pagina.waitForTimeout(600);
+        r = await lerJ(pagina);
+        confere(r.giros.filter((x) => x === '0/-40/0').length === 1 && r.giros.includes('0/0/0') && r.tela[0] < r.peca[0] - 3 && r.soltas === 2 && r.avisos.some((x) => /solta: 2 lugares nascem no ar.*Braço direito, a 5\d mm/.test(x)), `${nomeA}: braço para baixo, a mão nasce mais baixo (${r.avisos.join(' · ')})`, JSON.stringify(r));
+        const alvos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button, #conteudo-corte input[type="range"], #conteudo-corte input[type="number"]')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height)));
+        if (nomeA === 'S23') confere(alvos.every((h) => h >= 44), `S23: alvos com 44 px ou mais (${Math.min(...alvos)})`, alvos.join());
+        await pagina.evaluate(() => { document.querySelectorAll('.aviso-rapido button').forEach((b) => b.click()); window.__fatiador.visualizador.enquadrar('frente'); });
+        await pagina.waitForTimeout(300);
+        await pagina.screenshot({ path: join(RESULTADOS, `pose-${nomeA.toLowerCase()}.png`) });
+        await regua('[data-prop-giro="1"]', '35');
+        await pagina.waitForTimeout(600);
+        r = await lerJ(pagina);
+        confere(r.soltas === 1 && r.avisos.some((x) => /Um lugar nasce.*Braço esquerdo.*Antes eram 2/.test(x)), `${nomeA}: braço levantado, a mão dele já não nasce solta`, JSON.stringify(r));
+        if (nomeA === 'PC') {
+          await tocar('[data-prop-juntos]');
+          await pagina.waitForTimeout(400);
+          r = await lerJ(pagina);
+          confere(new Set(r.giros).size === 1, `PC: os dois lados juntos (${r.giros.join()})`);
+          await tocar('[data-prop-noar]');
+          r = await lerJ(pagina);
+          confere(r.soltas === null, 'PC: dá para esconder o que fica no ar', JSON.stringify(r));
+          await pagina.evaluate(() => { const f = window.__fatiador; f.proporcoes.ajustar('braco', { graus: [1, 35] }); });
+          // exportar sem aplicar avisa
+          await pagina.evaluate(() => { window.__fatiador.exportar3mf(); });
+          await pagina.waitForSelector('dialog[open]', { timeout: 5000 });
+          confere(/ainda não foi aplicada/.test(await pagina.textContent('dialog[open]')), 'PC: exportar sem aplicar avisa');
+          await pagina.keyboard.press('Escape');
+          await pagina.waitForTimeout(300);
+          await pagina.evaluate(() => { const f = window.__fatiador; if (document.querySelector('dialog[open]')) document.querySelector('dialog[open]').close(); return f.estado.ocupado; });
+          await livreJ(pagina);
+        }
+        await tocar('[data-prop-aplicar]');
+        await livreJ(pagina);
+        await pagina.waitForTimeout(400);
+        r = await lerJ(pagina);
+        confere(!r.ativo && r.passos.length === 1 && /^Pose: Braço.* 35°/.test(r.passos[0]) && r.peca[0] < antes.peca[0] - 1 && r.pintura === antes.pintura, `${nomeA}: aplicada (${r.passos.join()})`, JSON.stringify(r));
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     if (rodar('destacar detalhe')) {
       const livreD = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
       const { esferaFechada, pintada, corDaCara } = await import('../modelos-recorte.mjs');

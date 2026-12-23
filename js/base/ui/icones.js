@@ -12,6 +12,8 @@ const DESENHOS = {
   blocos: `<path d="M4 13h7v7H4zM13 13h7v7h-7zM8.5 4h7v7h-7z" ${TRACO}/>`,
   // proporções: a pessoa de cabeça grande, com a seta de tamanho
   proporcoes: `<circle cx="9" cy="7.4" r="4.6" ${TRACO}/><path d="M6.6 12v4.4h4.8V12M7.6 16.4V21M10.4 16.4V21M19 4v16M16.6 6.4L19 4l2.4 2.4M16.6 17.6L19 20l2.4-2.4" ${TRACO}/>`,
+  // pose: a pessoa de braço levantado, com a seta do giro
+  pose: `<circle cx="9" cy="5.4" r="2.4" ${TRACO}/><path d="M9 7.8v7M9 14.8L6 21M9 14.8l3 6.2M9 10.2L4 13.4M9 10.2l5.4-4M15.4 14a7.4 7.4 0 0 0 3.6-6.2M16.8 9.4L19 7.4l2 2.2" ${TRACO}/>`,
   // dividir boneco: a pessoa, com as partes separadas
   boneco: `<circle cx="12" cy="5" r="2.6" ${TRACO}/><path d="M9.4 10h5.2v5H9.4zM6.6 10.6l-2.8 3M17.4 10.6l2.8 3M10.2 17.6L9 21M13.8 17.6L15 21" ${TRACO}/>`,
   // alisar: ondas ficando retas

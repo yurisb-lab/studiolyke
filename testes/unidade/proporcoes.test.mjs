@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { acharBoneco } from '../../js/oficina/nucleo/boneco.js';
 import { prepararGrade } from '../../js/oficina/nucleo/boneco-cortes.js';
 import { prepararJuntas, criarMudanca, conferirMudanca, receitaDasProporcoes, resumoDasPartes, giroDe } from '../../js/oficina/nucleo/proporcoes.js';
+import { partesNoAr, semApoio } from '../../js/oficina/nucleo/noar.js';
 import { carregarOperacoes, operacaoPronta, operacao } from '../../js/oficina/operacoes.js';
 import { bonecoSimples, bonecoDoArquivo, bonecoDeOlhos } from '../modelos-boneco.mjs';
 
@@ -136,4 +137,36 @@ test('giro: abrir leva o braço para cima dos dois lados; torcer não muda o com
     assert.ok(s[1] < 128 - 5 && Math.abs(s[2] - 70) < 1, `mão para a frente em ${s}`);
   }
   assert.equal(giroDe(juntas.get(ids('cabeca')[0]), [0, 0, 0], r.lateral), null);
+});
+
+test('braço de verdade a 30°: não abre, a pintura fica e o comprimento quase não muda', async () => {
+  const m = await bonecoDoArquivo('boneco_smile_azul_branco.3mf'), antes = m.posicoes.slice(), v0 = volume(m), idx = m.indices.slice(), { receita, r } = await preparar(m);
+  const p = receita({ braco: { giro: [0, 30, 0] } });
+  op.aplicar(m, p);
+  semFrestas(antes, m.posicoes);
+  assert.ok(m.indices.every((x, i) => x === idx[i]), 'os triângulos (e a pintura deles) são os mesmos');
+  assert.ok(Math.abs(volume(m) / v0 - 1) < 0.03, `o volume quase não muda: ${volume(m) / v0}`);
+  assert.ok(r.cortes.length >= 4);
+  assert.match(resumoDasPartes(p.partes), /Braços 30°/);
+});
+
+test('no ar: a mão mais baixa que o braço nasce solta; com o braço levantado, não', async () => {
+  const { g, mudar } = await preparar(bonecoSimples());
+  const reto = partesNoAr(g); // a mão é uma bola de 16 mm num braço mais fino: a barriga dela começa antes
+  assert.equal(reto.length, 2);
+  assert.ok(reto.every((x) => Math.abs(x.altura - 62) < 2 && x.livre < 5));
+  const baixo = partesNoAr(g, mudar('braco', { giro: [0, -45, 0] }).mu.mover);
+  assert.equal(baixo.length, 2, 'as duas mãos');
+  assert.ok(baixo.every((x) => x.livre > 10 && x.altura < 55 && Math.abs(x.pos[0] - 128) > 20), JSON.stringify(baixo));
+  assert.equal(partesNoAr(g, mudar('braco', { giro: [0, 45, 0] }).mu.mover).length, 0, 'para cima, os braços saem do corpo');
+});
+
+test('sem apoio: um T de 10 mm tem a aba virada para baixo, a mesa não conta', () => {
+  const pos = [], quad = (a, b, c, d) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+  quad([0, 0, 0], [0, 10, 0], [10, 10, 0], [10, 0, 0]); // na mesa, virado para baixo
+  quad([10, 0, 20], [10, 10, 20], [20, 10, 20], [20, 0, 20]); // aba a 20 mm
+  quad([0, 0, 30], [20, 0, 30], [20, 10, 30], [0, 10, 30]); // topo
+  const r = semApoio([{ pos: Float32Array.from(pos), idx: null, faixas: [{ primeiroTriangulo: 0, numTriangulos: 6 }] }]);
+  assert.ok(Math.abs(r.area - 100) < 1e-6);
+  assert.equal(r.pos.length, 18);
 });
