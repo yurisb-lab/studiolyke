@@ -1,5 +1,13 @@
 # Mudanças
 
+## v0.1.65 — Desenho da sola em cor (23/12/2026)
+
+- **Pôr de pé não apaga mais o desenho da sola:** quando há corte embaixo, o painel mostra **Desenho da sola**, com uma miniatura da face que vai para a mesa.
+- **Cores:** se a sola é pintada, a face lisa fica com as mesmas cores. Já vem escolhido.
+- **Relevo:** os sulcos, ou as letras que saltam, viram cor na face lisa, com o filamento que você escolher.
+- **Apagar:** a face fica lisa, na cor da peça, como antes.
+- A forma da peça não muda por causa do desenho, e os projetos antigos continuam iguais.
+
 ## v0.1.64 — Menos cliques para as cores (23/12/2026)
 
 - **Aviso ao abrir modelo com textura** (GLB, OBJ, PLY): **Transformar em filamentos** ou **4 cores (AMS)** levam direto à prévia. O × fecha o aviso até abrir outro modelo.
