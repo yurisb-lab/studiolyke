@@ -307,8 +307,8 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 | --- | --- | --- | --- |
 | 1 | **7.1 Dividir boneco** (7.1a, 7.1b e 7.1c feitas; falta a 7.1d, o pescoço de bola, que espera o teste impresso) | **P1**: quadro de foto em camadas (a P5, caixa labirinto, está feita) | M3 Prédios |
 | 2 | 3.3 Textura para AMS (feita: 3.3a, 3.3b e 3.3c) | P3: luminária; depois os blocos B (frases e placas) e C (letras com argola, taça, porta-copos) | Estúdio básico (fase 4, item 6) |
-| 3 | Resto do "Preparar boneco": faixas maciças (feitas) → destacar detalhe (feito) → base para os pés (**não é urgente**, disse o Yuri) → **aviso de partes no ar** (o próximo sugerido) → botão único | 4.5c: aro, coração e 3MF da árvore | |
-| 4 | Purga e marchetaria (fase 3), depois a fase 5 | Bloco D: clicker (só com os switches na mão) | |
+| 3 | Resto do "Preparar boneco": faixas maciças (feitas) → destacar detalhe (feito) → base para os pés (**não é urgente**, disse o Yuri) → aviso de partes no ar (feito na 7.2b) → botão único (feito, 2.13) | 4.5c: aro, coração e 3MF da árvore | |
+| 4 | Purga e marchetaria (fase 3; feitas, 3.4 e 3.5), depois a fase 5 | Bloco D: clicker (só com os switches na mão) | |
 
 **Varredura do app (23/12/2026):** os defeitos achados estão corrigidos (**Bloco 1.14**, 1.14a a 1.14e). Já dá para usar **mais de uma aba** da Oficina, menos com o mesmo projeto nas duas. As ideias de melhoria do fim do bloco continuam sem aprovação.
 
@@ -899,9 +899,9 @@ Pronto quando: uma placa pintada com cores encostadas, uma delas até a beirada,
 
 **Conferido:** testes de unidade (peças e base fechadas, folga de 0,08 a 0,16 mm entre todas, nenhuma atravessa outra, chanfro, relevo de 0,8 mm, face em pé, 3MF ida e volta, purga zero com uma placa por cor) e no navegador (PC e S23). Num escudo de 150 mm com 35 peças: 8 s com 160 mil triângulos e 13 s com 640 mil, no computador dos testes. Nos modelos de referência, ele recusa as superfícies curvas dos bonecos e aceita os cubos pintados. **Não conferido:** impressão de verdade e os aparelhos do Yuri.
 
-**Limites:** uma face por vez; superfície curva não entra; traço com menos de 1 mm não vira peça; desenho com muitas letrinhas dá muitas peças para colar.
+**Limites:** uma face por vez; superfície curva não entra; traço com menos de 1 mm não vira peça; desenho com muitas letrinhas dá muitas peças para colar; o *Ver montada* ainda não mostra as peças da marchetaria de volta na base.
 
-**Próximas fases sugeridas (sugestão, não decisão):** imprimir uma placa pequena para achar a folga boa entre as peças; número no verso das peças quando forem muitas; escolher cor por cor o que vira peça e o que fica pintado.
+**Próximas fases sugeridas (sugestão, não decisão):** imprimir uma placa pequena para achar a folga boa entre as peças; *Ver montada* e número no verso das peças, que ajudam quando são muitas; escolher cor por cor o que vira peça e o que fica pintado.
 
 ### Fase 4 — Chaveiros, Biblioteca e Estúdio básico (Balcão e Estúdio, com versão própria; low poly na Oficina)
 
