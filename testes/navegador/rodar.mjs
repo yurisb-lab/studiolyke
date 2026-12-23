@@ -27,6 +27,7 @@ import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
 import { todasAsPartes } from '../../js/base/projeto.js';
 import { cubinhos } from '../modelos-recorte.mjs';
 import { criarMalha } from '../../js/base/malha.js';
+import { solado, comSulcos, soladoPintado } from '../modelos-sola.mjs';
 import { cuboPintadoEstragado, bolaEmPedacos, bonecoPicado, capa, cuboGrade, peca, juntarObjetos, bola, pote } from '../modelos-reparo.mjs';
 
 const require = createRequire(import.meta.url);
@@ -583,6 +584,95 @@ async function gravarModeloDeTeste(malha, nome) {
   const caminho = join(RESULTADOS, nome);
   await writeFile(caminho, Buffer.concat(r.pedacos.map((p) => Buffer.from(p.buffer, p.byteOffset, p.length))));
   return caminho;
+}
+
+/** Etapa 3.3c: no Pôr de pé, o desenho que o corte apagaria é pintado na face lisa. */
+async function testarDesenhoDaSola(pagina, nome, arquivos, { toque = false } = {}) {
+  const apertar = async (sel) => { const l = pagina.locator(sel).first(); await l.scrollIntoViewIfNeeded(); await (toque ? l.tap() : l.click()); await pagina.waitForTimeout(150); };
+  const painel = () => pagina.evaluate(() => {
+    const c = document.getElementById('caixa-sola'), s = window.__fatiador.estado.corte.sola;
+    const ativo = (g) => { const b = c && c.querySelector(`[data-sola-${g}][aria-pressed="true"]`); return b ? b.textContent.trim() : ''; };
+    const tela = document.getElementById('sola-desenho'), cores = {};
+    if (tela) { const d = tela.getContext('2d').getImageData(0, 0, tela.width, tela.height).data; for (let k = 0; k < d.length; k += 4) if (d[k + 3]) { const h = [d[k], d[k + 1], d[k + 2]].join(); cores[h] = (cores[h] || 0) + 1; } }
+    return { ha: !!c, tipo: ativo('tipo'), parte: ativo('parte'), filamento: ativo('filamento'), travados: c ? [...c.querySelectorAll('button:disabled')].map((b) => b.textContent.trim()) : [], cores, corte: window.__fatiador.estado.corte.apoio && window.__fatiador.estado.corte.apoio.corte, sola: s && s.achado.relevo };
+  });
+  // área da face da mesa por filamento e o rótulo do último passo
+  const face = () => pagina.evaluate(async () => {
+    const { pedacos } = await import('./js/base/io/pintura-bambu.js');
+    const f = window.__fatiador, m = f.estado.malha, P = m.posicoes, I = m.indices, c = m.pinturaCor, areas = {};
+    let z0 = Infinity;
+    for (let k = 2; k < P.length; k += 3) z0 = Math.min(z0, P[k]);
+    for (let t = 0; t < I.length / 3; t++) {
+      const q = [0, 1, 2].map((e) => [P[I[t * 3 + e] * 3], P[I[t * 3 + e] * 3 + 1], P[I[t * 3 + e] * 3 + 2]]);
+      if (q.some((x) => x[2] > z0 + 1e-4)) continue;
+      const um = (e, ax, ay, az, bx, by, bz, cx, cy) => { areas[e] = (areas[e] || 0) + Math.abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) / 2; };
+      if (c && c.inicio[t + 1] > c.inicio[t]) pedacos(c.codigos, c.inicio[t], c.inicio[t + 1], ...q, um); else um(0, ...q[0], ...q[1], ...q[2]);
+    }
+    const p = f.estado.historico.passos[f.estado.historico.passos.length - 1];
+    return { areas, passo: p && p.tipo, sola: p && p.params.sola };
+  });
+  const entrar = async (arquivo) => {
+    await abrirModelo(pagina, arquivo);
+    if (toque) await abrirAjustes(pagina);
+    await apertar('[data-corte-modo="pe"]');
+    if (toque) { await abrirAjustes(pagina); await pagina.waitForTimeout(400); }
+  };
+  const quase = (a, b, tol) => Math.abs((a || 0) - b) <= tol;
+
+  // sola pintada: as cores já vêm escolhidas
+  await entrar(arquivos.pintada);
+  let p = await painel();
+  confere(p.ha && p.corte > 0.005 && p.tipo === 'Cores' && Object.keys(p.cores).length === 3 && p.travados.join() === 'Relevo',
+    `${nome}: sola pintada: "Cores" já vem escolhido, com a miniatura nas 3 cores (corte ${p.corte} mm)`, JSON.stringify(p));
+  await pagina.locator('#caixa-sola').scrollIntoViewIfNeeded();
+  await pagina.screenshot({ path: join(RESULTADOS, `sola-cores-${toque ? 'celular' : 'pc'}.png`) });
+  if (toque) { const pequenos = await alvosPequenos(pagina); confere(pequenos.length === 0, 'S23: botões com 44 px ou mais', pequenos.join(', ')); }
+  await apertar('#conteudo-corte [data-pe-aplicar]');
+  await esperarLivre(pagina);
+  let f = await face();
+  confere(f.passo === 'por-de-pe' && f.sola && f.sola.tipo === 'cores' && quase(f.areas[2], 113, 8) && f.areas[3] > 20,
+    `${nome}: aplicar: a face lisa fica com as cores da sola`, JSON.stringify(f));
+  confere(/desenho da sola/.test(await pagina.textContent('#avisos')), `${nome}: o aviso conta que pintou o desenho`);
+  await pagina.evaluate(() => { const v = window.__fatiador.visualizador, c = v.camera, a = v.controles.target; c.position.set(a.x + 5, a.y - 25, a.z - 75); v.controles.update(); v.desenhar(); });
+  await pagina.waitForTimeout(500);
+  await pagina.screenshot({ path: join(RESULTADOS, `sola-cores-pronta-${toque ? 'celular' : 'pc'}.png`) });
+
+  // sola com sulcos, já firme: sem corte não há o que escolher; com 1 mm aparece o relevo
+  await entrar(arquivos.sulcos);
+  p = await painel();
+  confere(!p.ha, `${nome}: sem corte não aparece "Desenho da sola"`, JSON.stringify(p));
+  await pagina.fill('#corte-pe-mm', '1');
+  await pagina.locator('#corte-pe-mm').blur();
+  await pagina.waitForTimeout(400);
+  p = await painel();
+  confere(p.ha && p.tipo === 'Apagar' && p.travados.join() === 'Cores' && Object.keys(p.cores).length === 1, `${nome}: sulcos: vem "Apagar" (a face lisa de sempre)`, JSON.stringify(p));
+  await apertar('[data-sola-tipo="relevo"]');
+  p = await painel();
+  confere(p.tipo === 'Relevo' && p.parte === 'Os sulcos' && Object.keys(p.cores).length === 2, `${nome}: "Relevo" mostra os sulcos pintados na miniatura`, JSON.stringify(p));
+  await apertar('[data-sola-filamento="3"]');
+  p = await painel();
+  confere(p.filamento === '3' && !!p.cores['59,130,196'], `${nome}: o filamento escolhido aparece na miniatura`, JSON.stringify(p));
+  await pagina.locator('#caixa-sola').scrollIntoViewIfNeeded();
+  await pagina.screenshot({ path: join(RESULTADOS, `sola-relevo-${toque ? 'celular' : 'pc'}.png`) });
+  if (toque) { const pequenos = await alvosPequenos(pagina); confere(pequenos.length === 0, 'S23: botões com 44 px ou mais', pequenos.join(', ')); }
+  await pagina.fill('#corte-pe-mm', '0.8');
+  await pagina.locator('#corte-pe-mm').blur();
+  await pagina.waitForTimeout(400);
+  p = await painel();
+  confere(p.tipo === 'Relevo' && p.filamento === '3', `${nome}: mudar o corte não perde a escolha`, JSON.stringify(p));
+  await apertar('#conteudo-corte [data-pe-aplicar]');
+  await esperarLivre(pagina);
+  f = await face();
+  confere(f.sola && f.sola.filamento === 3 && quase(f.areas[3], 300, 30), `${nome}: a face lisa ganha os sulcos em cor`, JSON.stringify(f));
+  const cod = await pagina.evaluate(() => window.__fatiador.estado.malha.pinturaCor.codigos.length);
+  await pagina.keyboard.press('Escape');
+  await pagina.evaluate(() => { document.activeElement && document.activeElement.blur(); });
+  await pagina.keyboard.press('Control+z');
+  await esperarLivre(pagina);
+  confere(await pagina.evaluate(() => !window.__fatiador.estado.malha.pinturaCor), `${nome}: desfazer tira o desenho`);
+  await pagina.keyboard.press('Control+y');
+  await esperarLivre(pagina);
+  confere(await pagina.evaluate((n) => (window.__fatiador.estado.malha.pinturaCor || { codigos: [] }).codigos.length === n, cod), `${nome}: refazer dá o mesmo desenho`);
 }
 
 /** Cada parte fechada (toda aresta em 2 triângulos, em sentidos opostos)? Devolve as arestas ruins. */
@@ -6418,6 +6508,17 @@ async function principal() {
       await cel.pagina.screenshot({ path: join(RESULTADOS, 'cor-rosto-celular.png') });
       confere(cel.erros.length === 0, 'S23: sem erros no console', cel.erros.join(' | '));
       await cel.contexto.close();
+    }
+
+    if (rodar('desenho da sola')) {
+      console.log('\n[desenho da sola em cor]');
+      const arquivos = { pintada: await gravarModeloDeTeste(soladoPintado(), 'sola_pintada.3mf'), sulcos: await gravarModeloDeTeste(solado(comSulcos()), 'sola_sulcos.3mf') };
+      for (const [chave, toque] of [['pc4gb', false], ['s23', true]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS[chave]);
+        await testarDesenhoDaSola(pagina, APARELHOS[chave].nome, arquivos, { toque });
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
     }
 
     if (rodar('menos cliques')) {

@@ -166,6 +166,31 @@ function medidorPe(a, o) {
   </div>`;
 }
 
+/** Pôr de pé: o desenho da sola que o corte apagaria (3.3c), com a miniatura vista de baixo. */
+function htmlSola(s) {
+  if (!s) return '';
+  const dica = s.semFilamentos ? '<p class="dica" id="sola-sem-filamentos">Este modelo tem cor própria. Para as cores da sola continuarem na face lisa, transforme antes em filamentos (Consertar › Cores do AMS).</p>' : '';
+  if (s.nada) return dica;
+  const seg = (v, t, titulo) => segmento('sola-tipo', v, s.tipo, t, titulo).replace('>', s.tem[v] ? '>' : ' disabled>');
+  const parte = (v, t, titulo) => segmento('sola-parte', v, s.parte, t, titulo).replace('>', s.relevo[v] ? '>' : ' disabled>');
+  const chips = s.filamentos.map((f) => `<button type="button" class="chip-cor chip-tinta${s.filamento === f.n ? ' ativo' : ''}" data-sola-filamento="${f.n}" aria-pressed="${s.filamento === f.n}" aria-label="Filamento ${esc(f.rotulo)}" title="Filamento ${esc(f.rotulo)}"><span class="bolinha" style="background:${esc(f.cor)}"></span>${f.n}</button>`).join('');
+  return `<div class="caixa-sola" id="caixa-sola" data-tipo="${s.tipo}" data-parte="${s.parte || ''}">
+    <div class="campo-rotulo" id="rotulo-sola">Desenho da sola</div>
+    <div class="segmentos" role="group" aria-labelledby="rotulo-sola">
+      ${seg('lisa', 'Apagar', 'A face de baixo fica lisa, na cor da peça')}
+      ${seg('cores', 'Cores', 'A face lisa fica com as cores que a sola tinha')}
+      ${seg('relevo', 'Relevo', 'Os sulcos ou as letras da sola viram cor na face lisa')}
+    </div>
+    <canvas id="sola-desenho" class="sola-desenho" role="img" aria-label="A face que vai para a mesa, vista de baixo"></canvas>
+    <p class="nota">${s.tipo === 'lisa' ? 'O corte apaga o desenho. Escolha acima para ele continuar em cor.' : 'Vista de baixo: assim fica a face que vai para a mesa.'}</p>
+    ${s.tipo === 'relevo' ? `<div class="segmentos pequenos" role="group" aria-label="O que pintar">
+      ${parte('fundo', 'Os sulcos', 'Pinta o que era mais fundo')}
+      ${parte('alto', 'O que salta', 'Pinta o que era mais alto, como uma letra')}
+    </div>
+    <div class="chips-sola" role="group" aria-label="Filamento do desenho">${chips}</div>` : ''}
+  </div>${dica}`;
+}
+
 const NO_PLANO = 'plano sugerir comando';
 const NO_CORTE = `${NO_PLANO} a1`;
 const SEM_FOLGA = `${NO_CORTE} pe auto faixas boneco conectores encontros montada fatia`;
@@ -278,6 +303,7 @@ export function renderizarCorte(el, s) {
       <input type="range" id="corte-firmeza" min="3" max="30" step="1" value="${o.anguloAlvo}"></label>
     <label class="campo-linha" title="Quanto cortar embaixo (vazio = o mínimo para ficar firme)"><span>Cortar embaixo</span>
       <span class="campo-mm"><input type="number" id="corte-pe-mm" min="0" max="30" step="0.1" placeholder="auto" value="${o.corteManual == null ? '' : o.corteManual}" inputmode="decimal"><span>mm</span></span></label>
+    ${htmlSola(s.sola)}
     <div class="pe-painel">
     <button type="button" class="botao principal botao-cortar" data-pe-aplicar${c.apoio && !(c.apoio.jaFirme && c.apoio.inclinacao <= 0.05 && c.apoio.corte <= 0.005) ? '' : ' disabled'}>Pôr de pé</button>
     <button type="button" class="botao discreto" data-corte-sair>Cancelar</button>

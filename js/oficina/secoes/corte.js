@@ -3,6 +3,7 @@
 import * as armazenamento from '../../base/armazenamento.js';
 import * as sel from '../nucleo/selecao.js';
 import * as corte from '../nucleo/corte.js';
+import { analisarDesenhoDaSola, dadosDaSola, desenharSola, mudarSola, receitaDaSola } from './sola.js';
 import { renderizarCorte, renderizarBarraCorte } from '../ui/painel-corte.js';
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
@@ -35,6 +36,7 @@ import { sincronizar } from './abas.js';
 // --- corte (etapa 1.7) ------------------------------------------------------------
 
 export const EIXO_VETOR = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+const emLista = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}` : l[0] || '');
 export const numero = (v) => Number(String(v).replace(',', '.'));
 export const limitar = (v, a, b) => Math.min(b, Math.max(a, Number.isFinite(v) ? v : a));
 
@@ -42,6 +44,7 @@ export function renderizarPainelCorte() {
   sincronizar();
   const dados = {
     corte: estado.corte,
+    sola: dadosDaSola(),
     objetos: estado.malha ? estado.malha.objetos.map((o) => o.nome) : [],
     temModelo: !!estado.malha,
     folga: estado.folgas ? dadosDaFolga() : null,
@@ -64,7 +67,10 @@ export function renderizarPainelCorte() {
     return;
   }
   delete el.dataset.f;
-  if (!digitando) renderizarCorte(el, dados);
+  if (!digitando) {
+    renderizarCorte(el, dados);
+    desenharSola();
+  }
   renderizarBarraCorte($('barra-corte'), dados);
   if (estado.corte.ativo) $('barra-selecao').hidden = true;
 }
@@ -108,7 +114,7 @@ export function ligarModoCorte(modo = 'plano') {
 
 export function sairDoCorte() {
   const c = estado.corte;
-  Object.assign(c, { ativo: false, plano: null, planos: null, apoio: null, secao: null, avisos: [], faixa: null, textoComando: '', sugestoes: null, marcadas: [], limite: null, separar: null, divisao: null });
+  Object.assign(c, { ativo: false, plano: null, planos: null, apoio: null, sola: null, secao: null, avisos: [], faixa: null, textoComando: '', sugestoes: null, marcadas: [], limite: null, separar: null, divisao: null });
   visualizador.limparCorte();
   limparPreviaDivisao();
   atualizarMontagem();
@@ -120,7 +126,7 @@ export function sairDoCorte() {
 /** O modelo mudou (corte, desfazer, abrir): o plano e o objeto não valem mais. */
 export function corteDepoisDeMudarModelo(novo) {
   const c = estado.corte;
-  Object.assign(c, { plano: null, planos: null, apoio: null, secao: null, avisos: [], objeto: null, faixa: null, textoComando: '', sugestoes: null, marcadas: [], limite: null, separar: null, divisao: null });
+  Object.assign(c, { plano: null, planos: null, apoio: null, sola: null, secao: null, avisos: [], objeto: null, faixa: null, textoComando: '', sugestoes: null, marcadas: [], limite: null, separar: null, divisao: null });
   if (novo) c.ativo = false;
   visualizador.limparCorte();
   limparPreviaDivisao();
@@ -442,6 +448,7 @@ export function prepararPe() {
   if (c.objeto == null && m.objetos.length === 1) c.objeto = 0;
   if (c.objeto == null) {
     c.apoio = null;
+    c.sola = null;
     avisar('Pôr de pé: toque na peça que vai ficar de pé.', 'info', 4000);
     return;
   }
@@ -458,6 +465,7 @@ export function analisarPe({ redesenhar = true } = {}) {
     c.apoio = null;
   }
   if (!c.apoio) avisar('Não consegui analisar o apoio desta peça.', 'aviso');
+  analisarDesenhoDaSola();
   if (redesenhar) atualizarPreviaCorte();
   return c.apoio;
 }
@@ -466,6 +474,8 @@ export async function aplicarPe() {
   const c = estado.corte, a = c.apoio;
   if (!estado.malha || !a || c.objeto == null) return null;
   const params = { objeto: c.objeto, normal: [...a.normal], corte: a.corte, nome: estado.malha.objetos[c.objeto].nome };
+  const sola = receitaDaSola();
+  if (sola) params.sola = sola;
   const r = await executarPesada('por-de-pe', params, 'Pondo de pé…');
   if (!r) return null;
   if (r.erro) {
@@ -476,8 +486,9 @@ export async function aplicarPe() {
   const feito = [];
   if (r.info.inclinacao > 0.05) feito.push(`nivelou ${segundos(r.info.inclinacao)}°`);
   if (r.info.corte > 0.005) feito.push(`cortou ${segundos(r.info.corte)} mm embaixo`);
+  if (r.info.areaSola > 0) feito.push('pintou o desenho da sola');
   const firme = a.angulo > 0 ? `aguenta inclinar ${segundos(a.angulo)}° sem tombar` : 'ainda tomba: use uma base';
-  avisar(`De pé em ${segundos(r.segundos)} s: ${feito.join(' e ') || 'nada mudou'}; ${firme}. Ctrl+Z desfaz.`, 'ok', 9000);
+  avisar(`De pé em ${segundos(r.segundos)} s: ${emLista(feito) || 'nada mudou'}; ${firme}. Ctrl+Z desfaz.`, 'ok', 9000);
   return r.info;
 }
 
@@ -485,7 +496,7 @@ export function ligarCorte() {
   const el = $('conteudo-corte');
   const barra = $('barra-corte');
   const clique = (e) => {
-    const b = e.target.closest('[data-fatia-emenda], [data-fatia-tamanho], [data-fatia-abrir], [data-fatia-fechar], [data-ver-montada], [data-corte-prioridade], [data-girar-caber], [data-corte-modo], [data-corte-eixo], [data-corte-mover], [data-corte-girar], [data-corte-aplicar], [data-corte-sair], [data-corte-posicao], [data-corte-pinos], [data-corte-conector], [data-corte-biscoitos], [data-corte-imas], [data-corte-ima-tamanho], [data-corte-emenda], [data-corte-emenda-girar], [data-corte-comando], [data-pe-aplicar], [data-corte-sugerir], [data-sugestao-ajustar]');
+    const b = e.target.closest('[data-fatia-emenda], [data-fatia-tamanho], [data-fatia-abrir], [data-fatia-fechar], [data-ver-montada], [data-corte-prioridade], [data-girar-caber], [data-corte-modo], [data-corte-eixo], [data-corte-mover], [data-corte-girar], [data-corte-aplicar], [data-corte-sair], [data-corte-posicao], [data-corte-pinos], [data-corte-conector], [data-corte-biscoitos], [data-corte-imas], [data-corte-ima-tamanho], [data-corte-emenda], [data-corte-emenda-girar], [data-corte-comando], [data-pe-aplicar], [data-sola-tipo], [data-sola-parte], [data-sola-filamento], [data-corte-sugerir], [data-sugestao-ajustar]');
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.fatiaEmenda) { escolherFatia(d.fatiaEmenda); renderizarPainelCorte(); }
@@ -529,7 +540,9 @@ export function ligarCorte() {
     else if (d.corteComando) {
       if (modoGaveta()) paineis.fechar();
       aplicarComandoCorte(d.corteComando);
-    } else if (d.peAplicar !== undefined) {
+    } else if (d.solaTipo) mudarSola({ tipo: d.solaTipo, escolhido: true });
+    else if (d.solaParte || d.solaFilamento) mudarSola(d.solaParte ? { parte: d.solaParte } : { filamento: Number(d.solaFilamento) });
+    else if (d.peAplicar !== undefined) {
       if (modoGaveta()) paineis.fechar();
       aplicarPe();
     }

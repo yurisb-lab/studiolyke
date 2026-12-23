@@ -5,7 +5,11 @@
 // A análise (onde fica o plano, quanto cortar e a estabilidade) está em
 // js/oficina/nucleo/corte.js (analisarApoio); a receita guarda o resultado dela.
 //
-// Receita: { objeto, normal (para baixo, unitária), corte (mm), nome }
+// Receita: { objeto, normal (para baixo, unitária), corte (mm), nome,
+//            sola (3.3c: o desenho que o corte apagaria, pintado na face lisa):
+//              { tipo: 'cores' } (as cores que a sola tinha) ou
+//              { tipo: 'relevo', parte: 'fundo' (sulcos) | 'alto' (o que salta), filamento }
+//              sem o campo (receita antiga): face lisa na cor da peça }
 // Operação pesada: roda no worker; o histórico guarda só a receita.
 
 import { IDENTIDADE } from '../../base/projeto.js';
@@ -13,6 +17,8 @@ import { andarSemPosicao } from '../../base/lugar-da-imagem.js';
 import { normalizar } from '../nucleo/corte.js';
 import { cortarComPlanos, comporMatriz } from './cortar.js';
 import { ErroRecorte, rotacaoParaBaixo } from './recortar.js';
+import { lerSola, desenhoDaSola, pintarSola } from '../nucleo/sola.js';
+import { ESTADO_MAXIMO } from '../../base/io/pintura-bambu.js';
 import { FICHAS } from '../fichas.js';
 
 
@@ -38,7 +44,16 @@ function verticesDoObjeto(malha, o) {
   return lista;
 }
 
-export function porDePeMalha(malha, { objeto, normal, corte = 0 }) {
+/** A receita da sola, conferida (null = sem desenho). */
+function solaDaReceita(s) {
+  if (!s || typeof s !== 'object') return null;
+  if (s.tipo === 'cores') return { tipo: 'cores' };
+  const f = Math.round(Number(s.filamento));
+  if (s.tipo !== 'relevo' || !(f >= 1 && f <= ESTADO_MAXIMO)) return null;
+  return { tipo: 'relevo', parte: s.parte === 'alto' ? 'alto' : 'fundo', filamento: f };
+}
+
+export function porDePeMalha(malha, { objeto, normal, corte = 0, sola: pedida = null }) {
   if (!malha.objetos[objeto]) throw new ErroRecorte('A peça deste passo não existe mais.');
   const nd = normalizar(normal);
   const corteMm = Math.max(0, Number(corte) || 0);
@@ -50,9 +65,13 @@ export function porDePeMalha(malha, { objeto, normal, corte = 0 }) {
     const q = p0[v * 3] * nd[0] + p0[v * 3 + 1] * nd[1] + p0[v * 3 + 2] * nd[2];
     if (q > s) s = q;
   }
+  let areaSola = 0;
   if (corteMm > 0.005) {
     const nivel = s - corteMm;
+    const receita = solaDaReceita(pedida);
+    const sola = receita && lerSola(malha, objeto, { normal: nd, nivel }); // antes de cortar
     cortarComPlanos(malha, { planos: [{ origem: [nd[0] * nivel, nd[1] * nivel, nd[2] * nivel], normal: nd }], objetos: [objeto], descartar: '+', posicao: 'no-lugar' });
+    if (sola) areaSola = pintarSola(malha, objeto, sola, desenhoDaSola(sola, receita));
   }
   const o = malha.objetos[objeto];
   const verts = verticesDoObjeto(malha, o);
@@ -81,5 +100,5 @@ export function porDePeMalha(malha, { objeto, normal, corte = 0 }) {
   else andarSemPosicao(o, comporMatriz(IDENTIDADE, R, t));
   if (malha.arquivo3mf) malha.arquivo3mf.ordemPreservada = false;
   const inclinacao = (Math.acos(Math.min(1, -nd[2])) * 180) / Math.PI;
-  return { pecas: [{ nome: o.nome, filamento: o.extrusora, triangulos: o.numTriangulos }], corte: corteMm, inclinacao, avisos: [] };
+  return { pecas: [{ nome: o.nome, filamento: o.extrusora, triangulos: o.numTriangulos }], corte: corteMm, inclinacao, areaSola, avisos: pedida && corteMm > 0.005 && !areaSola ? ['Não achei desenho na sola para pintar: a face de baixo ficou lisa, na cor da peça.'] : [] };
 }

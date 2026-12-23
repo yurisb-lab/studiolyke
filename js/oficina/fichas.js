@@ -73,7 +73,8 @@ export const FICHAS = {
     limpaSelecao: true,
     rotulo(p) {
       const corte = p.corte > 0.005 ? `, corte de ${umaCasa(p.corte)} mm embaixo` : '';
-      return `Pôr de pé ${p.nome || 'a peça'}${corte}`;
+      const sola = corte && p.sola ? ', desenho da sola em cor' : '';
+      return `Pôr de pé ${p.nome || 'a peça'}${corte}${sola}`;
     },
     carregar: () => import('./ops/por-de-pe.js').then((m) => m.porDePe),
   },

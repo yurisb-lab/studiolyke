@@ -121,6 +121,7 @@ export const estado = {
     valor: 0, // posição do plano na normal, a partir do canto da peça (mm)
     faixa: null, // [de, até] da posição (mm)
     secao: null, avisos: [], apoio: null,
+    sola: null, // pôr de pé (3.3c): { leitura, achado, base, tipo: 'lisa' | 'cores' | 'relevo', parte, filamento }
     comando: '', textoComando: '', arrastou: 0,
     opcoes: {
       posicao: 'deitada',
