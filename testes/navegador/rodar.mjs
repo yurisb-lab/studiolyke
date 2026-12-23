@@ -1025,6 +1025,17 @@ async function testarMenosCliques(pagina, nome, arquivos, { toque = false } = {}
   confere(await temAviso(), `${nome}: desfazer traz o aviso de volta`);
   await clicar('#aviso-malha .fechar-aviso-malha');
   confere(!(await temAviso()), `${nome}: o × fecha o aviso`);
+  // malha com defeito e textura: os dois avisos juntos, sem um tapar o outro
+  await abrirModelo(pagina, arquivos.estragado);
+  await pagina.evaluate(async () => {
+    const m = window.__fatiador.estado.malha;
+    m.corSuave = new Uint8Array(m.indices.length * 3).fill(120);
+    for (const x of m.filamentos || []) x.novo = false;
+    (await import('./js/oficina/secoes/conserto-forte.js')).renderizarPainelConsertar();
+  });
+  confere(await temAviso() && await visivelNaTela(pagina, '#aviso-malha [data-conserto="previa"]') && await pagina.locator('#aviso-malha .fechar-aviso-malha').count() === 1,
+    `${nome}: malha com defeito e textura: os dois avisos aparecem juntos`);
+  await pagina.screenshot({ path: join(RESULTADOS, `aviso-dois-${nome}.png`) });
   // modelo novo: as juntas do outro não valem, e modelo sem textura não tem o aviso
   await abrirModelo(pagina, arquivos.pote);
   confere(!(await temAviso()) && await pagina.evaluate(() => window.__fatiador.estado.conserto.cores.juntas.length) === 0, `${nome}: modelo sem textura abre sem o aviso`);
@@ -6415,7 +6426,7 @@ async function principal() {
       await mkdir(pasta, { recursive: true });
       const rosto = join(pasta, 'rosto.glb');
       await writeFile(rosto, (await gerarColoridos())['rosto.glb']);
-      const arquivos = { rosto, pote: await gravarModeloDeTeste(peca(pote(), 'Pote'), 'menos_cliques_pote.3mf') };
+      const arquivos = { rosto, pote: await gravarModeloDeTeste(peca(pote(), 'Pote'), 'menos_cliques_pote.3mf'), estragado: await gravarModeloDeTeste(cuboPintadoEstragado(), 'menos_cliques_estragado.3mf') };
       for (const [chave, toque] of [['pc4gb', false], ['s23', true]]) {
         const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS[chave]);
         await testarMenosCliques(pagina, APARELHOS[chave].nome, arquivos, { toque });
