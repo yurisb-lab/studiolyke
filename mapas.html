@@ -47,7 +47,7 @@
           <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path class="faixa" d="M5 17.5l22-6" stroke-width="2.4" stroke-linecap="round"/></svg>
         </span>
         <span class="nome-app"><strong>Mapas</strong> <span class="sub">L.Y.K.E 3D</span></span>
-        <span class="versao" data-versao id="versao">v0.0.7</span>
+        <span class="versao" data-versao id="versao">v0.0.8</span>
       </div>
       <div class="topo-direita fora-celular">
         <button type="button" class="botao" data-acao="gerar"><svg aria-hidden="true"><use href="#i-montanha"/></svg><span>Gerar relevo</span></button>
@@ -64,6 +64,10 @@
       <div class="segmentos seletor-vista" role="radiogroup" aria-label="O que ver">
         <label class="segmento"><input type="radio" name="vista" value="mapa" checked><span>Mapa</span></label>
         <label class="segmento"><input type="radio" name="vista" value="relevo" disabled><span>Relevo 3D</span></label>
+      </div>
+      <div class="baixando" id="baixando" hidden>
+        <p id="texto-baixando" role="status" aria-live="polite"></p>
+        <button type="button" class="botao" data-acao="cancelar-download">Cancelar</button>
       </div>
       <div id="area-3d" class="area-3d" aria-label="Prévia do relevo" hidden>
         <p class="medidas" id="medidas-relevo" role="status" aria-live="polite"></p>
@@ -183,7 +187,7 @@
           <p class="dica" id="sem-guardados">Guarde os lugares que se repetem: o relevo volta igual, com as alturas, mesmo sem internet.</p>
         </section>
 
-        <p class="rodape-form">Mapas <span data-versao>v0.0.7</span> · mapa © colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · água, verde e ruas: dados © colaboradores do OpenStreetMap (licença ODbL, pelo Overpass) · relevo: Terrain Tiles (Mapzen e AWS; dados SRTM, GMTED, ETOPO e outros)</p>
+        <p class="rodape-form">Mapas <span data-versao>v0.0.8</span> · mapa © colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · água, verde e ruas: dados © colaboradores do OpenStreetMap (licença ODbL, pelo Overpass) · relevo: Terrain Tiles (Mapzen e AWS; dados SRTM, GMTED, ETOPO e outros)</p>
       </form>
     </aside>
 

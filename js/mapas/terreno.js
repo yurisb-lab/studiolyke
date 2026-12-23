@@ -9,11 +9,13 @@
 
 import { SERVICOS_MAPA } from '../config.js';
 import { LADO_LADRILHO } from './geo.js';
+import { comLimite, ErroDemora } from '../base/rede.js';
 
 export const ZOOM_MAXIMO = 14; // ~9,5 m por pixel no Ceará: mais que isso só repete os dados
 export const MAX_LADRILHOS = 64; // 64 × 256 × 256 alturas = 16 MB enquanto monta (cabe no PC de 4 GB)
 export const PIXELS_ALVO = 700; // alturas de um lado ao outro da área (bem mais que a peça mostra)
 export const LADO_MAXIMO_GRADE = 1024; // lado máximo da grade guardada
+const LIMITE_LADRILHO = 20000; // ms por ladrilho (e no máximo duas esperas dessas)
 
 /** Ladrilhos (x, y) que cobrem a área do mundo no zoom z. */
 export function ladrilhosDa(area, z) {
@@ -59,8 +61,15 @@ export function montarGrade(area, z, ladrilhos) {
   const altura = Math.max(2, Math.round(pxA * fator) + 1);
   const alturas = new Float32Array(largura * altura);
   let falta = 0;
+  // na beira da área, a interpolação pede o pixel do ladrilho vizinho, que não foi baixado:
+  // vale o último pixel da área (senão a borda caía para 0 m, um degrau falso)
+  const lista = ladrilhosDa(area, z);
+  const primeiro = lista[0], ultimo = lista[lista.length - 1];
+  const gx0 = primeiro.i * LADO_LADRILHO, gx1 = (ultimo.i + 1) * LADO_LADRILHO - 1;
+  const gy0 = primeiro.j * LADO_LADRILHO, gy1 = (ultimo.j + 1) * LADO_LADRILHO - 1;
   // pixel global (centro do pixel = inteiro + 0,5)
-  const pixel = (gx, gy) => {
+  const pixel = (x, y) => {
+    const gx = Math.min(gx1, Math.max(gx0, x)), gy = Math.min(gy1, Math.max(gy0, y));
     const i = Math.floor(gx / LADO_LADRILHO), j = Math.floor(gy / LADO_LADRILHO);
     const t = ladrilhos.get(`${i},${j}`);
     if (!t) { falta++; return 0; }
@@ -123,20 +132,26 @@ export async function baixarRelevo(area, { aoProgresso = () => {}, sinal = null,
   async function trabalhador() {
     while (proximo < lista.length) {
       const t = lista[proximo++];
-      let resp;
+      let resp, blob, demorou = false;
       for (let tentativa = 0; tentativa < 3; tentativa++) {
         try {
-          resp = await buscar(enderecoLadrilho(z, t.x, t.y), { signal: sinal });
+          [resp, blob] = await comLimite(LIMITE_LADRILHO, sinal, async (signal) => {
+            const r = await buscar(enderecoLadrilho(z, t.x, t.y), { signal });
+            return [r, r.ok ? await r.blob() : null];
+          });
           if (resp.ok || resp.status === 404) break;
         } catch (e) {
           if (sinal && sinal.aborted) throw e;
           resp = null;
+          demorou = e instanceof ErroDemora;
+          if (demorou && tentativa > 0) break; // já esperou bastante: melhor avisar
         }
         await new Promise((r) => setTimeout(r, 400 * (tentativa + 1)));
       }
-      if (!resp) throw new Error('Sem internet para baixar o relevo.');
+      if (!resp || !resp.ok) proximo = lista.length; // os outros não continuam baixando à toa
+      if (!resp) throw new Error(demorou ? 'a internet está conectada, mas não responde.' : 'Sem internet para baixar o relevo.');
       if (!resp.ok) throw new Error(`O serviço de relevo não respondeu (${resp.status}). Tente de novo daqui a pouco.`);
-      const rgba = await decodificar(await resp.blob());
+      const rgba = await decodificar(blob);
       ladrilhos.set(`${t.i},${t.j}`, decodificarTerrarium(rgba));
       aoProgresso(++feitos, lista.length);
     }

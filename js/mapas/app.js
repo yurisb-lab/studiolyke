@@ -15,6 +15,7 @@ import { VERSAO_MAPAS, CDN } from '../config.js';
 import * as armazenamento from '../base/armazenamento.js';
 import { iniciarTema } from '../base/tema.js';
 import { avisar } from '../base/ui/paineis.js';
+import { ligarAtualizacao } from '../base/ui/atualizar.js';
 import { comNumero } from '../base/guardados.js';
 import { escolherOndeGuardar, apagarComDesfazer } from '../base/ui/guardados.js';
 import { criarMapa } from './mapa.js';
@@ -70,6 +71,7 @@ const estado = {
   ultimaExportacao: null,
   // M2b
   baixandoOsm: false,
+  cancelar: null, // AbortController do download em andamento
 };
 
 // para os testes no navegador
@@ -86,7 +88,8 @@ function gravarReceita() {
 export function chaveArea(r) {
   return `${r.centro[0].toFixed(6)},${r.centro[1].toFixed(6)},${Math.round(r.larguraArea)},${proporcaoDe(r).toFixed(4)}`;
 }
-const dadosValem = () => !!(estado.dados && estado.dados.chave === chaveArea(estado.receita));
+// (alturas com buracos, de antes da v0.0.8, têm um degrau falso na borda: baixa de novo)
+const dadosValem = () => !!(estado.dados && !estado.dados.faltaram && estado.dados.chave === chaveArea(estado.receita));
 
 /** Põe a receita nos campos. */
 function preencher(r) {
@@ -517,13 +520,25 @@ async function baixarAguaEVerde({ avisarErro = true } = {}) {
   mostrarContasOsm();
   ligarBotoes();
   try {
-    const osm = await baixarOsm(dados.area);
+    let lento = 0;
+    const osm = await comCancelar((sinal) => {
+      mostrarDownload('Baixando a água, o verde e as ruas…');
+      lento = setTimeout(() => mostrarDownload('O OpenStreetMap está demorando. Dá para esperar ou cancelar.'), 12000);
+      return baixarOsm(dados.area, {
+        sinal,
+        aoTentar: (n) => { if (n > 1) { clearTimeout(lento); mostrarDownload('O primeiro servidor não respondeu. Tentando outro…'); } },
+      });
+    }).finally(() => clearTimeout(lento));
     if (estado.dados !== dados) return false; // a área mudou enquanto baixava
     dados.osm = osm;
     dados.osmEm = Date.now();
     armazenamento.gravar('preferencias', CHAVE_DADOS, dados).catch((e) => console.warn('Água e verde não guardados:', e));
     return true;
   } catch (e) {
+    if (e.name === 'AbortError') {
+      avisar(osmValido(dados.osm) ? 'Download cancelado. Ficou a água, o verde e as ruas de antes.' : 'Download cancelado: o relevo sai sem a água, o verde e as ruas. Toque em Gerar relevo para tentar de novo.', 'info', 7000);
+      return false;
+    }
     console.warn('OpenStreetMap não baixado:', e);
     if (avisarErro) avisar(`Não consegui baixar a água, o verde e as ruas: ${e.message}. O relevo sai sem eles; toque em Gerar relevo para tentar de novo.`, 'aviso', 9000);
     return false;
@@ -693,6 +708,24 @@ function escolherResultado(i) {
 
 // --- relevo (M1b) ------------------------------------------------------------------
 
+/** O quadro do download (o que está baixando e o Cancelar); texto = null esconde. */
+function mostrarDownload(texto) {
+  $('baixando').hidden = !texto;
+  if (texto) $('texto-baixando').textContent = texto;
+}
+
+/** Roda um download que dá para cancelar. baixar(sinal). */
+async function comCancelar(baixar) {
+  const controle = new AbortController();
+  estado.cancelar = controle;
+  try {
+    return await baixar(controle.signal);
+  } finally {
+    if (estado.cancelar === controle) estado.cancelar = null;
+    mostrarDownload(null);
+  }
+}
+
 function ligarBotoes() {
   document.querySelectorAll('[data-acao="gerar"]').forEach((b) => {
     b.disabled = estado.baixando || estado.ocupado || estado.baixandoOsm;
@@ -739,19 +772,22 @@ async function gerar() {
     $('palco').classList.add('gerando');
     ligarBotoes();
     try {
-      const dados = await baixarRelevo(area, {
+      const dados = await comCancelar((sinal) => baixarRelevo(area, {
+        sinal,
         aoProgresso: (feitos, total) => {
+          if (sinal.aborted) return;
           estado.progresso = [feitos, total];
           ligarBotoes();
-          $('medidas').textContent = `Baixando as alturas… ${feitos} de ${total}`;
+          mostrarDownload(`Baixando as alturas… ${feitos} de ${total}`);
         },
-      });
+      }));
       dados.chave = chaveArea(r);
       dados.lugar = r.lugar;
       estado.dados = dados;
       armazenamento.gravar('preferencias', CHAVE_DADOS, dados).catch((e) => console.warn('Alturas não guardadas:', e));
       mostrarContasOsm();
     } catch (e) {
+      if (e.name === 'AbortError') { avisar('Download cancelado.', 'info', 3000); return; }
       console.warn('Relevo não baixado:', e);
       avisar(`Não consegui baixar o relevo: ${e.message}`, 'erro', 0);
       return;
@@ -1168,7 +1204,7 @@ async function abrirGuardado(chave) {
   mostrarMedidas();
   gravarReceita();
   const dados = g.comDados ? await armazenamento.ler('projetos', chaveDosDados(g.chave), null) : null;
-  if (dados && dados.alturas && dados.chave === chaveArea(estado.receita)) {
+  if (dados && dados.alturas && !dados.faltaram && dados.chave === chaveArea(estado.receita)) {
     estado.dados = dados;
     armazenamento.gravar('preferencias', CHAVE_DADOS, dados).catch(() => {});
     mostrarContasOsm();
@@ -1242,6 +1278,7 @@ async function iniciar() {
     const b = e.target.closest('[data-acao]');
     if (!b || b.disabled) return;
     if (b.dataset.acao === 'gerar') gerar();
+    else if (b.dataset.acao === 'cancelar-download') { if (estado.cancelar) estado.cancelar.abort(); }
     else if (b.dataset.acao === 'exportar') exportar();
     else if (b.dataset.acao === 'oficina') abrirNaOficina();
     else if (b.dataset.acao === 'guardar') guardar().catch((erro) => avisar(`Não consegui guardar: ${erro.message}`, 'erro', 0));
@@ -1280,9 +1317,7 @@ async function iniciar() {
   });
   carregarGuardados().catch((e) => console.warn('Guardados não lidos:', e));
 
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker não registrado:', e));
-  }
+  ligarAtualizacao().catch((e) => console.warn('Service worker não registrado:', e));
   document.documentElement.dataset.pronto = 'sim';
 }
 

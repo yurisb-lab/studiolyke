@@ -12,6 +12,7 @@ import { entrarNaAba } from '../base/abas.js';
 import * as corte from './nucleo/corte.js';
 import { Visualizador } from '../base/ui/visualizador.js';
 import { ligarGestos } from '../base/ui/gestos.js';
+import { ligarAtualizacao } from '../base/ui/atualizar.js';
 import { iniciarPaineis, criarMenuContexto, avisar, modoGaveta } from '../base/ui/paineis.js';
 import { ligarAtalhos } from '../base/ui/atalhos.js';
 import { itensDoDiagnostico, temProblemaImportante } from './ui/painel-consertar.js';
@@ -238,7 +239,8 @@ async function iniciar() {
     if (!visto) mostrarAvisoAparelho();
   }
 
-  registrarServiceWorker();
+  ligarAtualizacao({ antes: async () => { if (estado.projeto && estado.malha) await salvarAgora(); } })
+    .catch((e) => console.warn('Service worker não registrado:', e));
 
   // Para os testes automáticos e para diagnóstico no console.
   window.__fatiador = {
@@ -412,11 +414,6 @@ function ligarBotoes() {
     if (modoGaveta()) paineis.abrir('painel-propriedades');
     $('sec-memoria').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   });
-}
-
-function registrarServiceWorker() {
-  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
-  navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker não registrado:', e));
 }
 
 iniciar().catch((erro) => {

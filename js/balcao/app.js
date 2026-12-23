@@ -13,6 +13,7 @@ import { registrarBiblioteca, temBiblioteca } from '../base/bibliotecas.js';
 import { medirCapacidade, perfilEmUso } from '../base/capacidade.js';
 import { Visualizador } from '../base/ui/visualizador.js';
 import { avisar } from '../base/ui/paineis.js';
+import { ligarAtualizacao } from '../base/ui/atualizar.js';
 import { baixar, nomeSeguro } from '../base/ui/baixar.js';
 import * as armazenamento from '../base/armazenamento.js';
 import { iniciarTema } from '../base/tema.js';
@@ -815,9 +816,7 @@ async function iniciar() {
   const pedido = PRODUTOS.includes(doEndereco) ? doEndereco : await armazenamento.ler('preferencias', CHAVE_PRODUTO, 'chaveiro').catch(() => 'chaveiro');
   await pedirPrevia(true);
   trocarProduto(pedido, { gravar: false });
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker não registrado:', e));
-  }
+  ligarAtualizacao().catch((e) => console.warn('Service worker não registrado:', e));
   document.documentElement.dataset.pronto = 'sim';
 }
 

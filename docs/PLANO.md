@@ -517,12 +517,13 @@ Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[c
 - [x] **Lista colada do WhatsApp:** saem data, hora, remetente, traço, bolinha e número da frente, e as linhas "Mídia oculta".
 - [x] **O × dos guardados tem Desfazer** por 10 segundos (Balcão e Mapas).
 
-**1.14d — Mapas e internet ruim**
+**1.14d — Mapas e internet ruim** (Mapas v0.0.8 e Oficina v0.1.56, feita em 23/12/2026)
 
-- [ ] [visto] **Wi-Fi conectado que não responde:** o app instalado não abriu em 15 s, mesmo com tudo guardado. Depois de uns segundos, usar a cópia guardada.
-- [ ] [visto] **Mapas preso em "Baixando a água…":** mais de 40 s sem aviso e sem Cancelar, com Exportar desligado. Pôr limite de tempo e Cancelar.
-- [ ] [visto] **Degrau falso na borda do relevo:** 2 de 300 áreas sorteadas; um terreno plano de 500 m caiu para 303 m na borda.
-- [ ] [código] Logo depois de uma atualização, o app pode misturar arquivos velhos e novos. Os descompressores de GLB (Draco e meshopt) não ficam guardados para usar sem internet.
+- [x] **Wi-Fi conectado que não responde:** o app abre sempre pela cópia guardada no aparelho, em menos de 1 s nos testes, com qualquer internet.
+- [x] **Versão nova:** o app baixa tudo por trás e mostra **Atualizar** (grava o trabalho antes). Na tela inicial entra sozinha; sem tocar em nada, entra quando o app fecha. Com outra aba aberta ele não troca, para não misturar arquivos de duas versões. **Regra que nasce daqui:** mudou qualquer arquivo do app, mude a versão; sem isso ninguém recebe a mudança.
+- [x] **Mapas:** quadro com o que está baixando e botão **Cancelar**. Limites de tempo: 20 s por pedaço do relevo, 45 s por servidor do OpenStreetMap (são dois), 15 s na busca. Sem a água, o relevo sai assim mesmo, com aviso.
+- [x] **Degrau falso na borda do relevo:** corrigido. Relevo guardado com esse defeito baixa as alturas de novo ao gerar.
+- [x] Os descompressores de GLB (Draco e meshopt) ficam guardados para usar sem internet.
 
 **1.14e — Leitura de arquivos e detalhes**
 

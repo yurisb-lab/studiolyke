@@ -65,15 +65,19 @@ function confere(cond, texto, detalhe = '') {
 }
 
 // ---------- servidor local ----------
-function servidor() {
+// controle (opcional): { travado: não responde nada; mudar(caminho, texto): outro conteúdo }
+function servidor(controle = {}) {
   const srv = createServer(async (req, res) => {
+    if (controle.travado) return; // Wi-Fi conectado que não responde
     try {
       let caminho = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       if (caminho.endsWith('/')) caminho += 'index.html';
       const arquivo = join(RAIZ, caminho);
       if (!arquivo.startsWith(RAIZ)) throw new Error('fora');
-      const dados = await readFile(arquivo);
-      res.writeHead(200, { 'content-type': TIPOS[extname(arquivo)] || 'application/octet-stream' });
+      let dados = await readFile(arquivo);
+      if (controle.mudar && /\.(js|html)$/.test(arquivo)) dados = controle.mudar(caminho, dados.toString('utf8'));
+      // (como no GitHub Pages: o navegador guarda por 10 minutos)
+      res.writeHead(200, { 'content-type': TIPOS[extname(arquivo)] || 'application/octet-stream', ...(controle.mudar ? { 'cache-control': 'max-age=600' } : {}) });
       res.end(dados);
     } catch {
       res.writeHead(404);
@@ -107,7 +111,7 @@ async function rotaCdn(route) {
 // ---------- serviços de fora dos Mapas (falsos: os testes não usam a internet) ----------
 // Ladrilhos do mapa: um cinza liso. Busca: respostas guardadas aqui. Relevo: uma "serra"
 // de mentira (pico de 900 m no centro padrão, mar a leste), no formato terrarium.
-const servicosMapa = { ladrilhos: 0, buscas: [], relevo: 0, falharRelevo: false, osm: 0, osmFalso: false, falharOsm: false, consultas: [] };
+const servicosMapa = { travarOsm: false, travarRelevo: false, ladrilhos: 0, buscas: [], relevo: 0, falharRelevo: false, osm: 0, osmFalso: false, falharOsm: false, consultas: [] };
 let pngCinza = null;
 const pngsRelevo = new Map();
 function alturaFalsa(lat, lon) {
@@ -183,12 +187,14 @@ async function rotasServicosMapa(contexto) {
   await contexto.route('https://s3.amazonaws.com/elevation-tiles-prod/**', (route) => {
     const m = /terrarium\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(new URL(route.request().url()).pathname);
     if (!m || servicosMapa.falharRelevo) return route.abort();
+    if (servicosMapa.travarRelevo) return undefined; // não responde nunca
     servicosMapa.relevo++;
     return route.fulfill({ status: 200, body: Buffer.from(ladrilhoRelevo(+m[1], +m[2], +m[3])), headers: { 'content-type': 'image/png', 'access-control-allow-origin': '*' } });
   });
   // Overpass (M2b): vazio até o teste ligar a resposta de mentira (açude, lagoa, rio, verde…)
   const overpass = (route) => {
     if (servicosMapa.falharOsm) return route.abort();
+    if (servicosMapa.travarOsm) return undefined; // não responde nunca
     const corpo = route.request().postData() || '';
     const q = decodeURIComponent(corpo.replace(/^data=/, '').replace(/\+/g, ' '));
     servicosMapa.osm++;
@@ -6850,6 +6856,115 @@ async function principal() {
       confere((await pagina.textContent('#avisos')).includes('outro aparelho'), 'mostra o aviso "melhor em outro aparelho"');
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
       await contexto.close();
+    }
+
+    // ---------------- Mapas: internet que não responde e guardados (etapa 1.14d) ----------------
+    if (rodar('mapas: internet ruim')) {
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'mapas.html');
+        const gerar = aparelho === APARELHOS.s23 ? '.barra-inferior [data-acao="gerar"]' : '#form-relevo .botao-gerar';
+        const cancelar = async (texto) => {
+          await pagina.waitForFunction((t) => !document.getElementById('baixando').hidden && new RegExp(t).test(document.getElementById('texto-baixando').textContent), texto, { timeout: 15000 });
+          const alvo = await pagina.locator('#baixando button').boundingBox();
+          await pagina.screenshot({ path: join(RESULTADOS, `mapas-baixando-${aparelho === APARELHOS.s23 ? 's23' : 'pc'}.png`) });
+          await pagina.click('#baixando button');
+          return alvo.height;
+        };
+        servicosMapa.travarRelevo = true;
+        await pagina.click(gerar);
+        const alvo = await cancelar('Baixando as alturas');
+        await pagina.waitForFunction(() => !window.__mapas.baixando && document.getElementById('baixando').hidden);
+        confere(alvo >= 44 && await pagina.isEnabled(gerar) && /cancelado/.test(await pagina.textContent('#avisos')), `${aparelho.nome}: relevo que não responde: Cancelar devolve a tela (alvo de ${Math.round(alvo)} px)`);
+        servicosMapa.travarRelevo = false;
+        servicosMapa.travarOsm = true;
+        await pagina.click(gerar);
+        await cancelar('Baixando a água');
+        await pagina.waitForFunction(() => window.__mapas.resultado && !window.__mapas.calculando && !window.__mapas.baixandoOsm, null, { timeout: 30000 });
+        confere(await pagina.isEnabled('.barra-inferior [data-acao="exportar"], .topo [data-acao="exportar"]') && /sai sem a água/.test(await pagina.textContent('#avisos')), `${aparelho.nome}: água que não responde: Cancelar, e o relevo sai sem ela, pronto para exportar`);
+        servicosMapa.travarOsm = false;
+        // guardados: mesmo nome e Desfazer, com as alturas
+        const nGuardados = (n) => pagina.waitForFunction((k) => window.__mapas.guardados.length === k, n);
+        await pagina.click('[data-acao="guardar"]');
+        await nGuardados(1);
+        await pagina.click('[data-acao="guardar"]');
+        await pagina.click('#dialogo-pergunta [data-resposta="outro"]');
+        await nGuardados(2);
+        await pagina.locator('#lista-guardados .apagar-guardado').first().click();
+        await nGuardados(1);
+        await pagina.click('.acao-aviso');
+        await nGuardados(2);
+        const nome = await pagina.locator('#lista-guardados strong').first().textContent();
+        await pagina.locator('#lista-guardados .abrir-guardado').first().click();
+        await pagina.waitForFunction(() => /aberto/.test(document.getElementById('avisos').textContent) && window.__mapas.vista === 'relevo');
+        confere(/\(2\)$/.test(nome), `${aparelho.nome}: guardar outro com o mesmo nome, apagar, desfazer e abrir com as alturas (${nome})`);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
+    // ---------------- versão nova e Wi-Fi que não responde (etapa 1.14d) ----------------
+    if (rodar('versão nova')) {
+      const controle = { travado: false, nova: null };
+      controle.mudar = (caminho, texto) => (controle.nova ? texto.replaceAll(VERSAO, controle.nova) : texto);
+      const srv2 = await servidor(controle);
+      const base2 = `http://127.0.0.1:${srv2.address().port}/`;
+      const contexto = await navegador.newContext({ viewport: { width: 1280, height: 720 } });
+      try {
+        await contexto.route('https://cdn.jsdelivr.net/**', rotaCdn);
+        await rotasServicosMapa(contexto);
+        const pagina = await contexto.newPage();
+        const pronto = (pg) => pg.waitForFunction(() => document.documentElement.dataset.pronto === 'sim', null, { timeout: 15000 });
+        const caches = () => pagina.evaluate(async () => (await window.caches.keys()).filter((c) => c.startsWith('fatiador-app-')).join());
+        await pagina.goto(base2 + 'oficina.html');
+        await pagina.evaluate(() => navigator.serviceWorker.ready);
+        await pagina.waitForFunction(() => navigator.serviceWorker.controller);
+        const glb = await pagina.evaluate(async () => (await (await window.caches.open('fatiador-cdn')).keys()).filter((r) => /draco|meshopt_decoder/.test(r.url)).length);
+        confere(glb === 3, 'os descompressores de GLB ficam guardados para usar sem internet', String(glb));
+        // o servidor para de responder: abre na hora, pela cópia guardada
+        controle.travado = true;
+        for (const [pg, nome] of [['oficina.html', 'Oficina'], ['balcao.html', 'Balcão'], ['mapas.html', 'Mapas'], ['index.html', 'tela inicial']]) {
+          const t0 = Date.now();
+          await pagina.goto(base2 + pg, { waitUntil: 'domcontentloaded', timeout: 10000 });
+          await pronto(pagina);
+          confere(Date.now() - t0 < 6000, `Wi-Fi que não responde: ${nome} abre em ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+        }
+        controle.travado = false;
+        srv2.closeAllConnections();
+        // sai uma versão nova com um trabalho aberto: avisa, e só troca quando mandar
+        await pagina.goto(base2 + 'oficina.html');
+        await pronto(pagina);
+        await abrirModelo(pagina, arq.bambu);
+        await pagina.evaluate(() => { window.__fatiador.pecas.escolher([1]); return window.__fatiador.pecas.excluir(); });
+        controle.nova = 'v9.9.9';
+        await pagina.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+        await pagina.waitForSelector('.acao-aviso', { timeout: 30000 });
+        const lido = await pagina.evaluate(async () => (await (await fetch('js/config.js')).text()).match(/VERSAO = '([^']+)'/)[1]);
+        confere(lido === VERSAO && (await caches()).split(',').length === 2, `a página aberta continua lendo só a versão dela (${lido})`);
+        // com outra aba aberta não troca
+        const outra = await contexto.newPage();
+        await outra.goto(base2 + 'balcao.html');
+        await pronto(outra);
+        await pagina.click('.acao-aviso');
+        await pagina.waitForFunction(() => /outra aba/.test(document.getElementById('avisos').textContent));
+        confere(await pagina.textContent('#versao') === VERSAO, 'com outra aba aberta: avisa e não mistura as versões');
+        await outra.close();
+        await pagina.reload();
+        await pagina.waitForSelector('#dialogo-confirmar[open]');
+        await pagina.keyboard.press('Escape');
+        await pagina.waitForSelector('.acao-aviso');
+        await Promise.all([pagina.waitForEvent('load'), pagina.click('.acao-aviso')]);
+        await pagina.waitForSelector('#dialogo-confirmar[open]', { timeout: 15000 });
+        confere(await pagina.textContent('#versao') === 'v9.9.9' && /1 passo/.test(await pagina.textContent('#confirmar-texto')) && !(await caches()).includes(VERSAO), 'Atualizar: abre na versão nova, oferece continuar o trabalho e apaga a cópia velha');
+        // na tela inicial troca sozinho
+        controle.nova = 'v9.9.10';
+        await pagina.goto(base2 + 'index.html');
+        await pagina.waitForFunction(() => { const v = document.getElementById('versao'); return v && v.textContent === 'v9.9.10'; }, null, { timeout: 30000 });
+        confere(true, 'na tela inicial a versão nova entra sozinha');
+      } finally {
+        await contexto.close();
+        srv2.closeAllConnections();
+        srv2.close();
+      }
     }
 
     // ---------------- app instalável e offline ----------------

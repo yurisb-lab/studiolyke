@@ -1,5 +1,13 @@
 # Mudanças
 
+## Mapas v0.0.8 e Oficina v0.1.56 — Internet ruim (23/12/2026)
+
+- **O app abre na hora**, mesmo com um Wi-Fi que não responde: usa sempre a cópia guardada no aparelho.
+- **Versão nova:** aparece um aviso com **Atualizar**, e o trabalho aberto é gravado antes. Na tela inicial ela entra sozinha.
+- **Mapas:** botão **Cancelar** e limite de tempo ao baixar o relevo, a água e as ruas. Se a água não vier, o relevo sai sem ela.
+- **Borda do relevo** sem o degrau falso que aparecia em algumas áreas.
+- GLB comprimido (Tripo, Meshy) abre também sem internet.
+
 ## Balcão v0.0.17 — Guardados, letras e listas (23/12/2026)
 
 - **Dois clientes com o mesmo nome:** ao guardar, o app pergunta se é outro pedido ("Ana (2)") ou se é para atualizar.
