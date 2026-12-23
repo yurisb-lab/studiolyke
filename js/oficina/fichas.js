@@ -55,7 +55,7 @@ export const FICHAS = {
       const onde = p.nome || (n > 1 ? `em ${n} planos` : 'a peça');
       const nc = Array.isArray(p.conectores) ? p.conectores.length : -1;
       const em = p.emenda && p.emenda.tipo && p.emenda.tipo !== 'reta' ? p.emenda.tipo : null;
-      const com = em ? `, com ${em === 'andorinha' ? 'rabo de andorinha' : 'degrau'}` : nc === 0 ? ', sem conectores' : nc > 0 ? `, ${nc === 1 ? '1 conector' : `${nc} conectores`} à mão` : p.ima ? ', com ímã' : p.biscoito ? ', com biscoito' : p.pino ? ', com pino' : '';
+      const com = em ? `, com ${em === 'andorinha' ? 'rabo de andorinha' : 'degrau'}` : nc === 0 ? ', sem conectores' : nc > 0 ? `, ${nc === 1 ? '1 conector' : `${nc} conectores`} à mão` : p.boneco ? ', com encaixes' : p.ima ? ', com ímã' : p.biscoito ? ', com biscoito' : p.pino ? ', com pino' : '';
       const comTala = p.tala && !em ? (com && com !== ', sem conectores' ? ' e tala' : ', com tala') : '';
       const f = p.escala && Number(p.escala.fator);
       const tam = f && Math.abs(f - 1) > 1e-9 ? `, tamanho ${(f * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} %` : '';

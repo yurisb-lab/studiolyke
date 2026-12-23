@@ -92,11 +92,13 @@ function htmlFatia(e, f) {
 function htmlMontagem(grupos, ver, fatia = null) {
   if (!grupos || !grupos.length) return '';
   const blocos = grupos.map((g) => {
+    // nas partes do boneco (7.1b), o nome ao lado do número
+    const parte = (n) => { const p = g.partes.find((x) => x.numero === n); return p && p.parte ? `<span class="parte-no-mapa">${bola(n)}<span class="nome-da-parte">${esc(p.parte)}</span></span>` : bola(n); };
     const itens = g.emendas.map((e) => {
       const numero = e.gravado ? `nº "${e.a}-${e.b}" gravado` : g.gravou ? '<span class="aviso-num">sem número (face pequena)</span>' : 'sem número';
       const aberta = !!fatia && fatia.grupo === g.id && fatia.a === e.a && fatia.b === e.b && temFatia(e);
       const botao = temFatia(e) ? `<button type="button" class="botao pequeno-largo${aberta ? ' ativo' : ''}" data-fatia-emenda="${g.id}:${e.a}-${e.b}" aria-expanded="${aberta}" title="Duas pecinhas desta emenda, para imprimir e testar o encaixe antes da peça inteira">Fatia de teste</button>` : '';
-      return `<li data-emenda="${e.a}-${e.b}" data-gravado="${e.gravado ? 1 : 0}">${bola(e.a)}<span class="liga" aria-label="cola com">↔</span>${bola(e.b)}<span>${conectoresDaEmenda(e)} · ${numero}</span>${botao}</li>${aberta ? htmlFatia(e, fatia) : ''}`;
+      return `<li data-emenda="${e.a}-${e.b}" data-gravado="${e.gravado ? 1 : 0}">${parte(e.a)}<span class="liga" aria-label="cola com">↔</span>${parte(e.b)}<span>${conectoresDaEmenda(e)} · ${numero}</span>${botao}</li>${aberta ? htmlFatia(e, fatia) : ''}`;
     }).join('');
     return `<p class="info-corte">${esc(g.peca)}: ${g.total} partes, ${g.emendas.length} emenda${g.emendas.length === 1 ? '' : 's'}</p>
       ${itens ? `<ul class="lista-emendas" data-grupo="${g.id}">${itens}</ul>` : '<p class="nota">As partes não se tocam (nenhuma emenda).</p>'}`;

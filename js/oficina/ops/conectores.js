@@ -174,6 +174,13 @@ function escolherPinos(trab, geo, L, regMenos, regMais, pino, nome, avisos) {
       const prof = comp / 2 + COLA;
       const bons = pts.filter((q) => q.d >= rh + PAREDE);
       if (!bons.length) continue;
+      if (pino.insistir) { // (7.1b) outros lugares e direções, se o melhor não servir
+        const serve = (l) => l.every((q) => cabeNaFundura(trab, geo, L, q.x, q.y, rh, prof));
+        const escolha = lugaresDosPinos(bons, pino.quantos, D, rh).find(serve);
+        if (!escolha) continue;
+        aceito = escolha.map((q) => ({ x: q.x, y: q.y, D, L: comp, rh, h: prof }));
+        break;
+      }
       const escolha = posicoesDosPinos(bons, pino.quantos, D, rh);
       if (escolha.every((q) => cabeNaFundura(trab, geo, L, q.x, q.y, rh, prof))) { aceito = escolha.map((q) => ({ x: q.x, y: q.y, D, L: comp, rh, h: prof })); break; }
       // dois não cabem: tenta um só
@@ -237,12 +244,24 @@ function escolherImas(trab, geo, L, regMenos, regMais, ima, nome, avisos) {
   return r;
 }
 
+/** Lugares para tentar, do melhor para o pior: um pino, ou pares em quatro direções (só pares). */
+function lugaresDosPinos(bons, quantos, D, rh) {
+  if (quantos === 2) return [0, 1, 2, 3].map((k) => posicoesDosPinos(bons, 2, D, rh, (k * Math.PI) / 4)).filter((l) => l.length === 2);
+  const { mx, my } = eixoMaior(bons), nota = (q) => q.d - 0.01 * Math.hypot(q.x - mx, q.y - my), r = [];
+  for (const q of [...bons].sort((a, b) => nota(b) - nota(a))) {
+    if (r.length >= 24) break;
+    if (!r.some(([p]) => Math.hypot(p.x - q.x, p.y - q.y) < 1)) r.push([q]);
+  }
+  return r;
+}
+
 /**
  * 1 pino no ponto mais folgado (perto do meio, se houver empate); 2 pinos: um em cada
  * metade da região (pelo eixo maior), perto do meio de cada metade, com parede folgada.
  */
-function posicoesDosPinos(bons, quantos, D, rh) {
-  const { mx, my, ex, ey } = eixoMaior(bons);
+function posicoesDosPinos(bons, quantos, D, rh, giro = 0) {
+  const eixo = eixoMaior(bons), { mx, my } = eixo;
+  const ex = eixo.ex * Math.cos(giro) - eixo.ey * Math.sin(giro), ey = eixo.ex * Math.sin(giro) + eixo.ey * Math.cos(giro);
   const melhor = (lista, nota) => lista.reduce((a, b) => (nota(b) > nota(a) ? b : a));
   const um = () => [melhor(bons, (q) => q.d - 0.01 * Math.hypot(q.x - mx, q.y - my))];
   if (quantos === 1 || quantos === '1') return um();

@@ -8,10 +8,13 @@ import JSZip from 'jszip';
 import { ler3mf } from '../js/base/io/3mf.js';
 import { posicoesDeMontagem, pecasDaMalha } from '../js/oficina/nucleo/encontros.js';
 import { caixa, cano, bola, modelo } from './modelos-encontros.mjs';
+import { folha } from '../js/base/io/pintura-bambu.js';
+import { atualizarResumo } from '../js/base/pintura.js';
 
 /** Todos os objetos num só (como "Juntar num objeto"). */
 export function numaPeca(m) {
   m.objetos = [{ ...m.objetos[0], nome: 'Boneco', primeiroTriangulo: 0, numTriangulos: m.indices.length / 3, partes: m.objetos.flatMap((o) => o.partes) }];
+  m.placas = [{ ...m.placas[0], objetos: [0] }];
   return m;
 }
 
@@ -59,3 +62,19 @@ export async function bonecoDoArquivo(nome) {
   }
   return m.objetos.length > 1 ? numaPeca(m) : m;
 }
+
+/** Pinta os triângulos: corDe([x, y, z] do meio) devolve o filamento (0 = o da peça). */
+export function pintarBoneco(m, corDe) {
+  const n = m.indices.length / 3, codigos = [], inicio = new Uint32Array(n + 1);
+  for (let t = 0; t < n; t++) {
+    const c = [0, 1, 2].map((e) => [0, 1, 2].reduce((s, k) => s + m.posicoes[m.indices[t * 3 + k] * 3 + e], 0) / 3), cor = corDe(c);
+    if (cor) codigos.push(...folha(cor));
+    inicio[t + 1] = codigos.length;
+  }
+  m.pinturaCor = { codigos: Uint8Array.from(codigos), inicio, resumo: null };
+  atualizarResumo(m);
+  return m;
+}
+
+/** O boneco simples com dois olhos pintados no filamento 2. */
+export const bonecoDeOlhos = () => pintarBoneco(bonecoSimples(), ([x, y, z]) => (y < 118 && z > 98 && z < 110 && Math.abs(Math.abs(x - 128) - 7) < 4 ? 2 : 0));

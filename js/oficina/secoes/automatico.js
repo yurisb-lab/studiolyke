@@ -4,6 +4,7 @@
 //   1. as casquinhas pintadas viram camada incrustada (um passo com todas);
 //   2. as partes maciças que a receita manda recortar (um passo por parte);
 //   3. as que ela manda separar com conector (um corte reto "só nesta parte" cada);
+//   3b. se for um boneco inteiro, dividir o corpo (7.1b);
 //   4. o que não cabe na A1 é dividido de novo, agora com as cores já separadas,
 //      fugindo dos detalhes e da frente (2.6b), ou só girado se couber inteiro;
 //   5. arrumar as placas.
@@ -33,7 +34,7 @@ import { perfilDosObjetos } from './folga.js';
 import { aplicarPlacas } from './exportar.js';
 import { contextoSelecao, definirSelecao, enquadrarAgora } from './selecao.js';
 import { fecharFaixas } from './faixas.js';
-import { fecharBoneco } from './boneco.js';
+import { fecharBoneco, acharCorpo } from './boneco.js';
 
 const MAX_VOLTAS_TAMANHO = 12;
 
@@ -113,8 +114,9 @@ export async function abrirAutomatico() {
     tamanho: { prioridade: receita.prioridade, deitadas: receita.deitadas, esconder: receita.esconder },
   }, 'Analisando cores e tamanho…');
   if (!r) return null;
+  const corpo = receita.corpo ? await acharCorpo() : undefined; // undefined: ainda não procurou
   Object.assign(a, {
-    ativo: true, analise: r, receita, manuais: new Set(), ver: null, modificada: false,
+    ativo: true, analise: r, corpo, receita, manuais: new Set(), ver: null, modificada: false,
     nTri: estado.malha.indices.length / 3, ultimo: ultimoPassoDoModelo(), cancelar: false,
   });
   recalcularAcoes();
@@ -123,7 +125,7 @@ export async function abrirAutomatico() {
   renderizarPainelCorte();
   const s = segundos((performance.now() - t0) / 1000);
   const grandes = r.tamanho.filter((t) => !t.cabe).length;
-  if (!r.regioes.length && !r.tamanho.length) avisar(`Analisado em ${s} s: nada para separar e tudo cabe na A1.`, 'info', 7000);
+  if (!r.regioes.length && !r.tamanho.length) avisar(`Analisado em ${s} s: ${corpo ? `um boneco para dividir em ${corpo.partes.length + 1} partes` : 'nada para separar e tudo cabe na A1'}.`, 'info', 7000);
   else avisar(`Analisado em ${s} s: ${r.regioes.length} cor${r.regioes.length === 1 ? '' : 'es'} para separar${grandes ? ` e ${grandes} peça${grandes === 1 ? '' : 's'} grande${grandes === 1 ? '' : 's'} demais` : ''}. Confira a lista e toque em "Aplicar tudo".`, 'ok', 8000);
   return r;
 }
@@ -139,7 +141,7 @@ export function fecharAutomatico({ redesenhar = true } = {}) {
   const a = estado.auto;
   if (!a.ativo) return;
   const via = a.ver != null;
-  Object.assign(a, { ativo: false, analise: null, acoes: [], ver: null, manuais: new Set(), modificada: false, ultimo: null });
+  Object.assign(a, { ativo: false, analise: null, corpo: null, acoes: [], ver: null, manuais: new Set(), modificada: false, ultimo: null });
   if (!estado.corte.ativo) visualizador.limparCorte();
   if (via && estado.malha) definirSelecao(null);
   if (redesenhar) renderizarPainelCorte();
@@ -154,6 +156,7 @@ export function mostrarPreviaAuto() {
     if (a.acoes[i] !== 'separar' || !g.separar) return;
     planos.push({ origem: g.separar.plano.origem, normal: g.separar.plano.normal, centro: g.separar.limite.ponto, lado: Math.max(10, Math.sqrt(g.area) * 1.6) });
   });
+  if (a.receita.corpo && a.corpo) planos.push(...a.corpo.planos);
   if (a.receita.caber) {
     for (const t of a.analise.tamanho) {
       if (t.cabe) continue;
@@ -202,6 +205,19 @@ export function mudarReceita(novas) {
   if ('cores' in novas || 'macicas' in novas || 'porFilamento' in novas) recalcularAcoes();
   mostrarPreviaAuto();
   renderizarPainelCorte();
+  procurarCorpo();
+}
+
+/** Ligou "Dividir o corpo" depois de abrir: procura as partes agora. */
+async function procurarCorpo() {
+  const a = estado.auto;
+  if (!a.ativo || !a.receita.corpo || a.corpo !== undefined) return;
+  a.corpo = null;
+  const corpo = await acharCorpo();
+  if (!a.ativo) return;
+  a.corpo = corpo;
+  mostrarPreviaAuto();
+  renderizarPainelCorte();
 }
 
 export function escolherReceita(nome) {
@@ -215,6 +231,7 @@ export function escolherReceita(nome) {
   gravarReceitas(a.receitas).catch((e) => console.warn('Receita não gravada:', e));
   mostrarPreviaAuto();
   renderizarPainelCorte();
+  procurarCorpo();
 }
 
 export async function salvarReceita(nome) {
@@ -319,7 +336,7 @@ export async function aplicarAutomatico() {
   const incrustar = regs.filter((x) => x.acao === 'incrustar');
   const recortar = regs.filter((x) => x.acao === 'recortar');
   const separar = regs.filter((x) => x.acao === 'separar' && x.g.separar);
-  const total = contarPassos(a);
+  const total = contarPassos(a), corpo = a.corpo;
   if (!total) return null;
   if (modoGaveta()) paineis.fechar();
   if (a.ver != null) { a.ver = null; definirSelecao(null); }
@@ -374,6 +391,12 @@ export async function aplicarAutomatico() {
         limite: { ponto: [...s.limite.ponto], lado: 1 },
         nome: `${x.g.nome} separada (automático)`,
       }, `Separando ${x.g.nome}…`, `${x.g.nome} separada`);
+    }
+    // 3b. o corpo do boneco: os cortes da prévia (nada saiu do lugar), na peça que ficou com o tronco
+    if (r.corpo && corpo && !a.cancelar) {
+      const m = estado.malha, volume = (io) => corte.caixaDeObjetos(m, [io]).tamanho.reduce((x, y) => x * y, 1);
+      const quais = [...new Set(corpo.params.planos.map((p) => objetoPerto(m, p.ponto)))].filter((io) => io != null).sort((x, y) => volume(y) - volume(x));
+      if (quais.length) await rodar('cortar', { ...corpo.params, objetos: [quais[0]], nome: `${corpo.params.nome}, automático` }, `Dividindo "${corpo.nome}" em ${corpo.partes.length + 1} partes…`, `corpo em ${corpo.partes.length + 1} partes`);
     }
     // 4. caber na A1: planeja de novo, agora com as cores separadas
     if (r.caber && !a.cancelar) await caberTudo(r, texto, feitos, falhas);
@@ -470,6 +493,7 @@ export function ligarAutomatico() {
     else if (id === 'auto-profundidade') mudarReceita({ profundidade: numero(t.value) });
     else if (id === 'auto-macicas') mudarReceita({ macicas: t.value });
     else if (id === 'auto-conector-macicas') mudarReceita({ conectorMacicas: t.value });
+    else if (id === 'auto-corpo') mudarReceita({ corpo: t.checked });
     else if (id === 'auto-caber') mudarReceita({ caber: t.checked });
     else if (id === 'auto-deitadas') mudarReceita({ deitadas: t.checked });
     else if (id === 'auto-esconder') mudarReceita({ esconder: t.checked });

@@ -110,7 +110,7 @@ function htmlDosPerfis(p, ip, pl, vista, vb) {
     ? `Degrau de ${fmt(q.h)} mm`
     : `Rabo de andorinha: dente de ${fmt(q.w)} mm na raiz, ${fmt(q.ponta)} mm na ponta, ${fmt(q.h)} mm de altura`}${p.planos.length > 1 ? ` · corte ${q.plano + 1}` : ''}${q.parte ? ` · ${esc(q.parte)}` : ''}</li>`).join('');
   const planos = p.planos.length > 1 ? `<div class="segmentos pequenos" role="group" aria-label="Qual corte">
-      ${p.planos.map((_, i) => segmento('encaixe-plano', String(i), String(ip), `Corte ${i + 1}`)).join('')}
+      ${p.planos.map((q, i) => segmento('encaixe-plano', String(i), String(ip), esc(q.nome || `Corte ${i + 1}`))).join('')}
     </div>` : '';
   const face = caminho(pl.regioes, vista);
   return `
@@ -156,11 +156,11 @@ export function renderizarEncaixes(el, s) {
   const talas = (p.talas || []).filter((t) => t.plano === ip);
   const sel = p.conectores.find((c) => c.n === s.escolhido) || null;
   const planos = p.planos.length > 1 ? `<div class="segmentos pequenos" role="group" aria-label="Qual corte">
-      ${p.planos.map((_, i) => segmento('encaixe-plano', String(i), String(ip), `Corte ${i + 1}`)).join('')}
+      ${p.planos.map((q, i) => segmento('encaixe-plano', String(i), String(ip), esc(q.nome || `Corte ${i + 1}`))).join('')}
     </div>` : '';
   const lista = p.conectores.length ? `<ol class="lista-encaixes">
       ${p.conectores.map((c) => `<li><button type="button" class="botao item-encaixe${c.n === s.escolhido ? ' ativo' : ''}${c.cabe ? '' : ' ruim'}" data-encaixe-escolher="${c.n}" aria-pressed="${c.n === s.escolhido}">
-        <span class="num">${c.n}</span><span>${esc(nomeDoConector(c))}${p.planos.length > 1 ? ` · corte ${c.plano + 1}` : ''}${c.cabe ? '' : `<small>não coube: ${esc(MOTIVOS[c.motivo] || c.motivo || '')}</small>`}</span>
+        <span class="num">${c.n}</span><span>${esc(nomeDoConector(c))}${p.planos.length > 1 ? ` · ${esc(p.planos[c.plano]?.nome || `corte ${c.plano + 1}`)}` : ''}${c.cabe ? '' : `<small>não coube: ${esc(MOTIVOS[c.motivo] || c.motivo || '')}</small>`}</span>
       </button></li>`).join('')}
     </ol>` : '<p class="dica">Nenhum conector neste corte.</p>';
   const ajustes = sel ? `<div class="ajustes-encaixe" id="ajustes-encaixe" data-n="${sel.n}">

@@ -10,6 +10,36 @@ export { prepararGrade };
 /** Largura mínima da emenda para o menor pino: 3 mm, a folga e 1,2 mm de parede de cada lado. */
 export const LARGURA_PINO = 5.7;
 
+/** Um ponto do plano dentro da peça: a célula da fatia mais perto do meio dela. */
+function pontoDaFatia(g, f, { origem, normal }) {
+  let q = null, dm = Infinity;
+  for (const i of f.celulas) {
+    const c = centroDaCelula(g, i), d = (c[0] - f.centro[0]) ** 2 + (c[1] - f.centro[1]) ** 2 + (c[2] - f.centro[2]) ** 2;
+    if (d < dm) { dm = d; q = c; }
+  }
+  const k = [0, 1, 2].reduce((a, e) => a + (q[e] - origem[e]) * normal[e], 0);
+  return q.map((x, e) => x - k * normal[e]);
+}
+
+/**
+ * A receita do corte (7.1b) com as partes ligadas que soltam: a maior primeiro. Nomes
+ * repetidos ganham número. fora: os nomes das ligadas que um corte reto não solta.
+ */
+export function receitaDoBoneco({ objeto, nome, corpo, cortes, rep, reserva = 1, numeros = true }) {
+  const ligados = cortes.filter((c) => c.ligado), usados = new Map([[corpo, 1]]);
+  const soltam = ligados.filter((c) => rep.cortes.get(c.id).solta).sort((a, b) => rep.cortes.get(b.id).volume - rep.cortes.get(a.id).volume);
+  const r3 = (v) => v.map((x) => Math.round(x * 1e3) / 1e3);
+  const planos = soltam.map((c) => {
+    const n = (usados.get(c.nome) || 0) + 1;
+    usados.set(c.nome, n);
+    return { origem: r3(c.origem), normal: c.normal.map((x) => Math.round(x * 1e6) / 1e6), ponto: r3(rep.cortes.get(c.id).dentro), nome: n > 1 ? `${c.nome} ${n}` : c.nome, conector: c.conector || 'auto' };
+  });
+  return {
+    params: { planos, objetos: [objeto], posicao: 'deitada', biscoito: null, pino: null, boneco: { corpo, reserva }, caber: { deitadas: false, numeros, jeitos: [] }, nome: `"${nome}" em ${planos.length + 1} partes (boneco)` },
+    fora: ligados.filter((c) => !soltam.includes(c)).map((c) => c.nome),
+  };
+}
+
 /**
  * Reparte a peça pelos cortes ligados. g: prepararGrade(grade). Devolve { numero: Uint8Array
  * por célula (1 = tronco, 2… = na ordem de "partes"), partes: [{ numero, corte (id ou null),
@@ -22,7 +52,7 @@ export function repartir(g, tronco, cortes) {
     const perto = celulaPerto(g, c.origem), f = fatiaEm(g, c.origem, c.normal, perto) || fatiaEm(g, centroDaCelula(g, perto), c.normal, perto);
     const l = f && ladoDaPonta(g, f, c.origem, c.normal, c.ponta, tronco);
     const m = f ? medirFatia(g, f, c.normal) : { largura: 0, lado: 10 };
-    info.set(c.id, { solta: !!l, area: f ? f.area : 0, centro: f ? f.centro : c.origem, ...m });
+    info.set(c.id, { solta: !!l, area: f ? f.area : 0, centro: f ? f.centro : c.origem, dentro: f ? pontoDaFatia(g, f, c) : c.origem, volume: l ? l.volume : 0, ...m });
     if (l && c.ligado) ligados.push({ c, l, f });
   }
   // o maior primeiro: a mão fica por cima do braço

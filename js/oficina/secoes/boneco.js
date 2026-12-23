@@ -1,24 +1,26 @@
 // Seção: dividir boneco (etapa 7.1a). A análise (no worker) acha cabeça, tronco, braços e
 // pernas; aqui a pessoa confere na peça (cada parte de uma cor, com o nome), liga e desliga
-// partes, move e inclina cada corte ou marca à mão. Só mostra: cortar com pinos é a 7.1b.
+// partes, move e inclina cada corte ou marca à mão. "✂ Dividir boneco" (7.1b) corta tudo
+// num passo só, com o encaixe que cabe em cada junta.
 
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
 import { corSimples } from '../../base/pintura.js';
 import { todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
 import * as corte from '../nucleo/corte.js';
 import { corDaParte } from '../nucleo/divisao.js';
-import { prepararGrade, repartir, celulasDosTriangulos, triangulosDasPartes, planoAjustado, pinturaNoCorte, planoDaMarca } from '../nucleo/boneco-cortes.js';
+import { prepararGrade, repartir, celulasDosTriangulos, triangulosDasPartes, planoAjustado, pinturaNoCorte, planoDaMarca, receitaDoBoneco } from '../nucleo/boneco-cortes.js';
 import { celulaPerto } from '../nucleo/esqueleto.js';
 import { htmlBoneco, htmlBarraBoneco, COR_DO_CORPO } from '../ui/painel-boneco.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
 import { analisarNoWorker, objetoDoTriangulo, renderizarPainelCorte, sairDoCorte } from './corte.js';
 import { definirSelecao, mudarOpcaoSelecao, renderizarPainelSelecao, desenhaNaPeca } from './selecao.js';
-import { segundos } from './recortar.js';
+import { executarPesada, segundos } from './recortar.js';
+import { PINO_PADRAO } from '../padroes.js';
 import { faixasNaTela } from './dividir.js';
 import { objetoNoPonto, ligarModoPecas } from './pecas.js';
 import { ligarMedida } from './organizar.js';
 import { ligarTinta } from './tinta.js';
-import { fecharAutomatico, mostrarCancelar } from './automatico.js';
+import { fecharAutomatico, mostrarCancelar, paramsDoConector } from './automatico.js';
 import { fecharEncontros } from './encontros.js';
 import { fecharFaixas, ultimoPassoDoModelo } from './faixas.js';
 
@@ -29,6 +31,7 @@ const AJUSTE_ZERO = { mover: 0, frente: 0, lado: 0 };
 export function bonecoValido() {
   const s = estado.boneco;
   if (!s.ativo) return false;
+  if (s.aplicando) return true;
   const m = estado.malha;
   if (!m || m.indices.length / 3 !== s.nTri || ultimoPassoDoModelo() !== s.ultimo) {
     fecharBoneco({ redesenhar: false });
@@ -38,6 +41,7 @@ export function bonecoValido() {
 }
 
 export function renderizarBoneco(el) {
+  if (!estado.malha) return; // cortando: a malha está no worker
   el.innerHTML = htmlBoneco({ boneco: estado.boneco, corDaParte, nome: estado.malha.objetos[estado.boneco.objeto].nome, temMarca: !!estado.sel.mascara });
 }
 
@@ -154,6 +158,80 @@ function refazer() {
   if (m.pinturaCor) avisarPintura(s, m);
   mostrarPreviaBoneco();
   renderizarPainelCorte();
+}
+
+/** Folga do perfil e tamanhos dos encaixes do corte do boneco (cada junta escolhe entre eles). */
+const encaixesDoBoneco = (objetos) => {
+  const pino = paramsDoConector('pino', objetos);
+  return { ...paramsDoConector('biscoito', objetos), ...pino, pino: { ...pino.pino, diametro: PINO_PADRAO.diametro, comprimento: PINO_PADRAO.comprimento } };
+};
+
+/** Conta no aviso o que saiu: "6 partes, com 7 pinos e 1 biscoito". */
+export function resumoDoBoneco(info) {
+  const conta = (n, um, varios) => (n ? [`${n} ${n === 1 ? um : varios}`] : []);
+  const e = [...conta(info.pinos, 'pino', 'pinos'), ...conta(info.biscoitos, 'biscoito', 'biscoitos')];
+  return `${info.juntas.filter((j) => j.cortou).length + 1} partes${e.length ? `, com ${e.join(' e ')}` : ''}`;
+}
+
+/** "✂ Dividir boneco" (7.1b): corta todas as partes marcadas, num passo só do histórico. */
+export async function dividirBoneco() {
+  const s = estado.boneco, m = estado.malha;
+  if (!bonecoValido() || !s.rep || s.marcando != null || estado.ocupado || s.aplicando) return null;
+  const { params, fora } = receitaDoBoneco({ objeto: s.objeto, nome: m.objetos[s.objeto].nome, corpo: s.analise.corpo, cortes: s.cortes, rep: s.rep, reserva: s.reserva, numeros: s.numeros });
+  if (!params.planos.length) {
+    avisar(fora.length ? `Nenhum corte solta a parte: ${fora.join(', ')}. Mova ou incline o corte.` : 'Marque pelo menos uma parte para separar.', 'aviso', 7000);
+    return null;
+  }
+  if (modoGaveta()) paineis.fechar();
+  visualizador.limparDivisao();
+  visualizador.limparCorte();
+  s.aplicando = true;
+  let res;
+  try {
+    res = await executarPesada('cortar', { ...params, ...encaixesDoBoneco([s.objeto]) }, `Dividindo "${m.objetos[s.objeto].nome}" em ${params.planos.length + 1} partes…`);
+  } finally {
+    s.aplicando = false;
+  }
+  if (!res || res.erro) {
+    // a peça não mudou: o painel continua, para mover o corte
+    if (res) avisar(`Não consegui dividir: ${res.erro}`, 'erro', 0);
+    if (bonecoValido()) refazer();
+    return res || null;
+  }
+  fecharBoneco({ redesenhar: false });
+  avisar(`Dividido em ${segundos(res.segundos)} s: ${resumoDoBoneco(res.info)}. O mapa de montagem está no painel do Corte. Ctrl+Z desfaz tudo.`, 'ok', 12000);
+  if (fora.length) avisar(`Ficou junto do corpo: ${fora.join(', ')} (o corte reto não solta).`, 'aviso', 10000);
+  for (const a of res.info.avisos || []) avisar(a, 'aviso', 12000);
+  renderizarPainelCorte();
+  return res;
+}
+
+/** Encaixe de uma parte: 'auto' | 'biscoito' | 'pinos' | 'pino' | 'nenhum'. */
+export function mudarEncaixe(id, conector) {
+  const c = corteDe(id);
+  if (c) c.conector = conector;
+  renderizarPainelCorte();
+}
+
+/**
+ * (✦ Dividir automático) A maior peça é um boneco inteiro? Só com as duas pernas e mais
+ * cabeça ou braço, para não cortar um chaveiro. Devolve { nome, corpo, partes: [nomes], params, planos (prévia) } ou null.
+ */
+export async function acharCorpo() {
+  const m = estado.malha;
+  if (!m || estado.ocupado) return null;
+  const io = pecaDoBoneco(null), nome = m.objetos[io].nome;
+  if (await jaVemEmPecas(io)) return null;
+  if (estado.malha !== m || estado.ocupado) return null;
+  const r = await analisarNoWorker({ tipo: 'boneco', objeto: io }, `Procurando as partes de "${nome}"…`, 'Não consegui achar as partes do boneco');
+  if (!r) return null;
+  const tem = (t) => r.cortes.filter((c) => c.ligado && c.tipo === t).length;
+  if (tem('perna') < 2 || !(tem('cabeca') + tem('braco'))) return null;
+  const rep = repartir(prepararGrade(r.grade), r.tronco, r.cortes);
+  const { params } = receitaDoBoneco({ objeto: io, nome, corpo: r.corpo, cortes: r.cortes, rep });
+  if (!params.planos.length) return null;
+  const planos = r.cortes.filter((c) => c.ligado && rep.cortes.get(c.id).solta).map((c) => ({ origem: c.origem, normal: c.normal, centro: rep.cortes.get(c.id).centro, lado: rep.cortes.get(c.id).lado }));
+  return { nome, corpo: r.corpo, partes: params.planos.map((p) => p.nome), params: { ...params, ...encaixesDoBoneco([io]) }, planos };
 }
 
 const partesDoBoneco = (m) => todasAsPartes(m).filter((x) => x.indiceObjeto === estado.boneco.objeto);
@@ -353,14 +431,14 @@ export function tocarNoBoneco(t) {
 }
 
 /** Para os testes automáticos. */
-export const bonecoParaTeste = { ligar: ligarParte, ver: verParte, ajustar: ajustarCorte, voltar: voltarCorte, marcar: marcarParte, usarMarcacao, trocarLados };
+export const bonecoParaTeste = { ligar: ligarParte, ver: verParte, ajustar: ajustarCorte, voltar: voltarCorte, marcar: marcarParte, usarMarcacao, trocarLados, dividir: dividirBoneco, encaixe: mudarEncaixe };
 
 // --- ligar ------------------------------------------------------------------------
 
 export function ligarBoneco() {
   const el = $('conteudo-corte');
   const clique = (e) => {
-    const b = e.target.closest('[data-boneco-abrir], [data-boneco-forcar], [data-boneco-sair], [data-boneco-ver], [data-boneco-ajuste], [data-boneco-voltar], [data-boneco-marcar], [data-boneco-usar], [data-boneco-lista], [data-boneco-parar], [data-boneco-lados]');
+    const b = e.target.closest('[data-boneco-abrir], [data-boneco-forcar], [data-boneco-sair], [data-boneco-ver], [data-boneco-ajuste], [data-boneco-voltar], [data-boneco-marcar], [data-boneco-usar], [data-boneco-lista], [data-boneco-parar], [data-boneco-lados], [data-boneco-dividir], [data-boneco-reserva]');
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.bonecoAbrir !== undefined) abrirBoneco();
@@ -374,12 +452,16 @@ export function ligarBoneco() {
     else if (d.bonecoParar !== undefined) pararDeMarcar();
     else if (d.bonecoLados !== undefined) trocarLados();
     else if (d.bonecoLista !== undefined) mostrarSecao();
+    else if (d.bonecoDividir !== undefined) dividirBoneco();
+    else if (d.bonecoReserva !== undefined) { estado.boneco.reserva = Number(d.bonecoReserva); renderizarPainelCorte(); }
   };
   el.addEventListener('click', clique);
   $('barra-corte').addEventListener('click', clique);
   el.addEventListener('change', (e) => {
     const d = e.target.dataset;
     if (d.bonecoLigar !== undefined) ligarParte(Number(d.bonecoLigar), e.target.checked);
+    else if (d.bonecoEncaixe !== undefined) mudarEncaixe(Number(d.bonecoEncaixe), e.target.value);
+    else if (d.bonecoNumeros !== undefined) estado.boneco.numeros = e.target.checked;
     else if (d.bonecoNome !== undefined) {
       renomearParte(Number(d.bonecoNome), e.target.value);
       // redesenha a lista com o nome novo (o campo ainda pode estar com o cursor)

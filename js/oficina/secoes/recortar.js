@@ -320,7 +320,7 @@ export async function executarPesada(tipo, params, texto, anexos = null) {
     corteDepoisDeMudarModelo(false);
     if (r.diagnostico) definirDiagnostico(r.diagnostico);
     else invalidarConserto();
-    const passo = estado.historico.registrarFeito(tipo, params, {});
+    const passo = estado.historico.registrarFeito(tipo, (r.info && r.info.receita) || params, {}); // (o corte do boneco pode andar 1 ou 2 mm)
     passo.painel = (r.info && r.info.painel) || null; // ex.: os conectores do corte (painel 2.1b)
     // ponto de restauração (o modelo pronto, no IndexedDB): refazer/desfazer sem refazer a conta
     projetos.gravarPonto(estado.malha).then((chave) => {

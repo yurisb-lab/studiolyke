@@ -1,5 +1,16 @@
 # Mudanças
 
+## v0.1.54 — Dividir boneco: cortar com pinos (23/12/2026)
+
+- **✂ Dividir boneco** corta todas as partes marcadas de uma vez. É um passo só: Ctrl+Z desfaz tudo.
+- Encaixe escolhido pelo tamanho da junta: biscoito na grossa, 2 pinos na média, 1 pino na fina, com a folga do perfil e 1,2 mm de parede. Onde não cabe, sai só para colar, com aviso. Dá para escolher o encaixe de cada parte em **Ajustar**.
+- Se o encaixe não cabe no lugar marcado, o app tenta até 2 mm para o lado e avisa quanto andou.
+- Cada parte sai com o nome ("Boneco · Braço esquerdo"), deitada na placa, com a pintura. **Pinos de reserva:** 0, 1 ou 2 de cada tamanho.
+- O mapa de montagem e o painel de conectores mostram o nome das partes. Fatia de teste e Ver montada valem em todas as juntas.
+- Boneco feito de peças que se atravessam: o app funde num corpo só antes de cortar, para o furo não ficar tapado. Os olhos e a boca incrustados continuam em partes separadas, na cor deles.
+- **✦ Dividir automático:** a receita "Boneco padrão" ganhou **Dividir o corpo** (cores, depois o corpo, depois caber na A1). Só entra se a peça tiver duas pernas e mais cabeça ou braço.
+- No celular, **✂ Dividir** fica na barra por cima da peça.
+
 ## v0.1.53 — Dividir boneco: achar as partes (22/12/2026)
 
 - **Dividir boneco** (Corte, ou botão direito/segurar na peça): acha cabeça, tronco, braços e pernas de um boneco inteiro. Cada parte aparece de uma cor, com o nome, e o lugar de cada corte desenhado. **Só mostra:** o corte com os pinos é a próxima etapa.
