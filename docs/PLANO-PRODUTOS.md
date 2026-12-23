@@ -16,9 +16,9 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | 22/12/2026 | **A2.** Nome no lápis e teste de furo | Balcão v0.0.11 |
 | 22/12/2026 | **A3.** Letra grande + nome, para parede ou mesa | Balcão v0.0.12 |
 | 22/12/2026 | **A4.** Topo de bolo | Balcão v0.0.13 (PR #40) |
-| 23/12/2026 | **P5a.** Labirinto (três dificuldades, número que repete) e o pote | Balcão v0.0.14 |
-| 23/12/2026 | **P5b.** Capa com pino, nome na tampa e anel de teste | Balcão v0.0.15 |
-| 23/12/2026 | **P5c.** Tela da caixa labirinto e imagem da solução | Balcão v0.0.16 |
+| 23/12/2026 | **P5a.** Labirinto (três dificuldades, número que repete) e o pote | Balcão v0.0.14 (PR #48) |
+| 23/12/2026 | **P5b.** Capa com pino, nome na tampa e anel de teste | Balcão v0.0.15 (PR #48) |
+| 23/12/2026 | **P5c.** Tela da caixa labirinto e imagem da solução | Balcão v0.0.16 (PR #48) |
 
 **Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
 
