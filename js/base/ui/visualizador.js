@@ -1476,6 +1476,56 @@ export class Visualizador {
   }
 
   /**
+   * Prévia de uma deformação (proporções e pose do boneco): cada ponto das faixas vai para
+   * mover(x, y, z, saida); sobe: mm a mais em Z. As posições de verdade não são tocadas:
+   * a tela usa uma cópia até voltarForma().
+   */
+  deformar(faixas, faixasDetalhe, mover, sobe = 0) {
+    if (!this.peca) return;
+    const s = [0, 0, 0];
+    let d = this.deformada;
+    if (!d || d.peca !== this.peca) {
+      const attr = this.peca.geometry.attributes.position, idx = this.peca.geometry.index.array, marca = new Uint8Array(attr.array.length / 3);
+      for (const f of faixas) for (let i = f.primeiroTriangulo * 3; i < (f.primeiroTriangulo + f.numTriangulos) * 3; i++) marca[idx[i]] = 1;
+      d = { peca: this.peca, attr, marca, detalhe: this.detalhe, attrD: this.detalhe ? this.detalhe.geometry.attributes.position : null };
+      this.peca.geometry.setAttribute('position', new THREE.BufferAttribute(attr.array.slice(), 3));
+      this.peca.frustumCulled = false;
+      if (d.detalhe) {
+        d.detalhe.geometry.setAttribute('position', new THREE.BufferAttribute(d.attrD.array.slice(), 3));
+        d.detalhe.frustumCulled = false;
+      }
+      this.deformada = d;
+    }
+    const a = d.attr.array, novo = this.peca.geometry.attributes.position;
+    for (let v = 0; v < d.marca.length; v++) {
+      if (!d.marca[v]) continue;
+      mover(a[v * 3], a[v * 3 + 1], a[v * 3 + 2], s);
+      novo.array[v * 3] = s[0]; novo.array[v * 3 + 1] = s[1]; novo.array[v * 3 + 2] = s[2] + sobe;
+    }
+    novo.needsUpdate = true;
+    if (d.detalhe) {
+      const b = d.attrD.array, nd = d.detalhe.geometry.attributes.position;
+      for (const f of faixasDetalhe) for (let i = f.primeiroTriangulo * 9; i < (f.primeiroTriangulo + f.numTriangulos) * 9; i += 3) {
+        mover(b[i], b[i + 1], b[i + 2], s);
+        nd.array[i] = s[0]; nd.array[i + 1] = s[1]; nd.array[i + 2] = s[2] + sobe;
+      }
+      nd.needsUpdate = true;
+    }
+    this.desenhar();
+  }
+
+  /** Acaba a prévia da deformação: a tela volta a usar as posições de verdade. */
+  voltarForma() {
+    const d = this.deformada;
+    this.deformada = null;
+    if (!d || d.peca !== this.peca) return;
+    this.peca.geometry.setAttribute('position', d.attr);
+    this.peca.frustumCulled = true;
+    if (d.detalhe && d.detalhe === this.detalhe) { d.detalhe.geometry.setAttribute('position', d.attrD); d.detalhe.frustumCulled = true; }
+    this.desenhar();
+  }
+
+  /**
    * Argolas de girar (modo Peças): três círculos em volta do centro da escolha,
    * vermelho = eixo X, verde = Y, azul = Z. raio em mm.
    */

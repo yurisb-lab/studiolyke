@@ -21,12 +21,14 @@ import { mudarOpcaoSelecao, ajustarSelecao } from './selecao.js';
 import { fecharAutomatico } from './automatico.js';
 import { fecharFaixas } from './faixas.js';
 import { fecharBoneco } from './boneco.js';
+import { MODOS_DO_BONECO, mudarModoDoBoneco } from './proporcoes.js';
 import { fecharEncontros } from './encontros.js';
 import { fecharDetalhes } from './detalhes.js';
+import { esconderFaixa } from './purga.js';
 import { atualizarFrase } from './dicas.js';
 
 const tela = estado.telaAbas;
-const SECOES = { pecas: 'sec-pecas', consertar: 'sec-consertar', selecao: 'sec-selecao', tinta: 'sec-tinta', corte: 'sec-corte', medir: 'sec-medir' };
+const SECOES = { pecas: 'sec-pecas', consertar: 'sec-consertar', selecao: 'sec-selecao', tinta: 'sec-tinta', purga: 'sec-purga', corte: 'sec-corte', medir: 'sec-medir' };
 // com estas, marcar a peça faz parte do uso: a aba não pula para Selecionar
 const USAM_SELECAO = new Set([...SO_SELECAO, 'isto', 'recortar', 'salvas', 'pintar', 'incrustar']);
 
@@ -150,6 +152,7 @@ export function oQueFalta(x) {
 export function mostrarFerramenta(id, { abrir = true } = {}) {
   const f = ferramenta(id);
   if (!f || f.acao) return;
+  if (id !== 'purga') esconderFaixa();
   Object.assign(tela, { aba: f.aba, ferramenta: id, lado: 'ajustes' });
   tela.ultimas[f.aba] = id;
   if (abrir) paineis.abrir();
@@ -208,7 +211,7 @@ export function levarAte(alvo) {
 function fecharAnalises(menos = '') {
   const aberta = estado.encontros.ativo || estado.boneco.ativo || estado.faixas.ativo || estado.detalhes.ativo;
   if (estado.encontros.ativo && menos !== 'encontros') fecharEncontros({ redesenhar: false });
-  if (estado.boneco.ativo && menos !== 'boneco') fecharBoneco({ redesenhar: false });
+  if (estado.boneco.ativo && !MODOS_DO_BONECO.has(menos)) fecharBoneco({ redesenhar: false });
   if (estado.faixas.ativo && menos !== 'faixas') fecharFaixas({ redesenhar: false });
   if (estado.detalhes.ativo && menos !== 'detalhe') fecharDetalhes({ redesenhar: false });
   if (estado.auto.ativo && !estado.auto.aplicando && menos !== 'auto') fecharAutomatico();
@@ -246,12 +249,14 @@ function ligarModo(f) {
     soltarModos();
     mudarOpcaoSelecao({ ferramenta: { varinha: 'varinha', laco: 'laco', marcador: 'pincel' }[f.modo] });
   } else if (f.secao === 'selecao') soltarModos();
+  else if (f.secao === 'purga') { soltarModos(); fecharAnalises(); }
   else if (f.secao === 'consertar') soltarModos({ pecas: false });
   else if (f.secao === 'corte') {
     // as que só mostram opções; o plano, se já estiver na peça, continua para "Por comando" e "Sugerir"
     const doCorte = ['sugerir', 'comando', 'a1'].includes(f.id) && estado.corte.ativo && estado.corte.modo === 'plano';
     if (!doCorte && !['folga', 'teste'].includes(f.id)) soltarModos();
     fecharAnalises(f.id);
+    if (MODOS_DO_BONECO.has(f.id) && estado.boneco.ativo) mudarModoDoBoneco(f.id); // as mesmas partes, outra ferramenta
   }
 }
 

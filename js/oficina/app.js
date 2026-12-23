@@ -32,8 +32,10 @@ import { ligarEncaixes } from './secoes/encaixes.js';
 import { carregarPerfisDeFolga } from './secoes/folga.js';
 import { ligarModoCorte, sairDoCorte, tocarNoCorte, mudarEixoCorte, girarCorte, moverPlano, mudarOpcaoCorte, cortarAgora, aplicarComandoCorte, analisarPe, aplicarPe, ligarCorte } from './secoes/corte.js';
 import { escolherFatia, mudarFatia, abrirFatiaDeTeste } from './secoes/fatia.js';
+import { ligarProporcoes, proporcoesParaTeste } from './secoes/proporcoes.js';
 import { abrirBoneco, fecharBoneco, tocarNoBoneco, ligarBoneco, bonecoParaTeste } from './secoes/boneco.js';
 import { abrirFaixas, fecharFaixas, endireitarFaixas, marcarFaixa, moverFaixa, mudarOpcaoFaixas, ligarFaixas, fatiarNasFaixas } from './secoes/faixas.js';
+import { medirPurga, procurarEconomia, usarEconomia, mostrarFaixaCara, escolherPlacaDaPurga, ligarPurga } from './secoes/purga.js';
 import { abrirDetalhes, fecharDetalhes, verDetalhe, marcarDetalhe, destacar, ligarDetalhes } from './secoes/detalhes.js';
 import { abrirEncontros, fecharEncontros, verEncontro, trocarEncontro, escolherEncontro, encaixar, ligarEncontros } from './secoes/encontros.js';
 import { abrirAutomatico, aplicarAutomatico, fecharAutomatico, verRegiao, mudarReceita, escolherReceita, salvarReceita, apagarReceitaAtual, cancelarAutomatico, ligarAutomatico } from './secoes/automatico.js';
@@ -292,6 +294,8 @@ async function iniciar() {
     fatia: { escolher: escolherFatia, mudar: mudarFatia, abrir: abrirFatiaDeTeste },
     encontros: { abrir: abrirEncontros, fechar: fecharEncontros, ver: verEncontro, trocar: trocarEncontro, escolher: escolherEncontro, encaixar },
     boneco: { abrir: abrirBoneco, fechar: fecharBoneco, ...bonecoParaTeste },
+    proporcoes: proporcoesParaTeste,
+    purga: { medir: medirPurga, dicas: procurarEconomia, usar: usarEconomia, faixa: mostrarFaixaCara, placa: escolherPlacaDaPurga },
     detalhes: { abrir: abrirDetalhes, fechar: fecharDetalhes, ver: verDetalhe, marcar: marcarDetalhe, destacar },
     faixas: { abrir: abrirFaixas, fechar: fecharFaixas, endireitar: endireitarFaixas, marcar: marcarFaixa, mover: moverFaixa, opcoes: mudarOpcaoFaixas, fatiar: fatiarNasFaixas },
   };
@@ -413,8 +417,10 @@ function ligarBotoes() {
   ligarAutomatico();
   ligarFaixas();
   ligarBoneco();
+  ligarProporcoes();
   ligarEncontros();
   ligarDetalhes();
+  ligarPurga();
   ligarEncaixes();
   ligarPecas();
   ligarConsertar();

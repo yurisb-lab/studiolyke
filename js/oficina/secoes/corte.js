@@ -60,7 +60,7 @@ export function renderizarPainelCorte() {
   // uma análise aberta toma o lugar das opções do corte, e só aparece na ferramenta dela
   const analise = encontrosValidos() ? 'encontros' : bonecoValido() ? 'boneco' : faixasValidas() ? 'faixas' : detalhesValidos() ? 'detalhe' : automaticoValido() ? 'auto' : '';
   if (analise) {
-    el.dataset.f = analise;
+    el.dataset.f = analise === 'boneco' ? estado.boneco.modo : analise;
     const desenhar = { encontros: renderizarEncontros, boneco: renderizarBoneco, faixas: renderizarFaixas, detalhe: renderizarDetalhes, auto: renderizarAutomatico }[analise];
     if (!digitando && (analise !== 'boneco' || !estado.boneco.analise || estado.boneco.rep)) desenhar(el);
     if (analise === 'boneco') renderizarBarraBoneco($('barra-corte')); else renderizarBarraCorte($('barra-corte'), dados);

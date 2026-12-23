@@ -8,6 +8,7 @@ import { aparenciaDasPartes, faixasDasPartes, corDoFilamento, todasAsPartes, rot
 import * as armazenamento from '../../base/armazenamento.js';
 import { executar } from '../tarefas.js';
 import { avisar } from '../../base/ui/paineis.js';
+import { gramas } from '../ui/painel-purga.js';
 import { itensDoDiagnostico } from '../ui/painel-consertar.js';
 import { $, estado, visualizador } from '../estado.js';
 import { mostrarProgresso, esconderProgresso } from './abrir.js';
@@ -382,6 +383,11 @@ export async function exportar3mf(opcoes = {}) {
     avisar('Aplique ou cancele o conserto antes de exportar.', 'aviso');
     return;
   }
+  // proporções mudadas só na prévia: sairiam no tamanho antigo
+  const pr = estado.boneco.prop;
+  if (pr && !opcoes.semPerguntar && [...pr.ajustes.values()].some((a) => a.pct !== 100 || a.giro.some((x) => x))) {
+    if (await confirmar('A mudança que está na tela ainda não foi aplicada. Sem aplicar, a peça sai no formato antigo.', 'Voltar e aplicar', { titulo: 'Mudança não aplicada', nao: 'Exportar assim' })) return;
+  }
   // o Bambu Studio pediria para consertar: avisa antes (pode consertar aqui, com a pintura)
   if (cs.diag && cs.valido && cs.diag.bambuPedeReparo && !opcoes.semPerguntar) {
     const lista = itensDoDiagnostico(cs.diag).filter((i) => i.importante).map((i) => i.texto).slice(0, 3).join(', ');
@@ -433,6 +439,7 @@ export async function exportar3mf(opcoes = {}) {
       : formatarMB(r.arquivo.size / MB);
     const tempo = seg >= 1 ? `, ${seg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s` : '';
     avisar(`Pronto: ${nome} (${tamanho}${tempo}). Abra no Bambu Studio.`, 'ok', 8000);
+    if (r.torre >= 0.5) avisar(`Dica: cada camada usa uma cor só. No Bambu Studio, dá para desligar a torre de limpeza (Prime tower, na aba Outros) e poupar ≈ ${gramas(r.torre)}.`, 'info', 12000);
     if (r.diagnostico) {
       definirDiagnostico(r.diagnostico);
       if (r.diagnostico.bambuPedeReparo) avisar('Atenção: o Bambu Studio vai pedir para consertar esta malha. Use "Consertar" aqui (a pintura vai junto) e exporte de novo.', 'aviso', 12000);

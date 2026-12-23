@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.67 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #54 estão juntados (até a 3.3c, v0.1.65, desenho da sola em cor). As faixas maciças (v0.1.66) estão no PR #55 e o Destacar detalhe (v0.1.67) vem logo depois.
+**Versões:** Oficina v0.1.71 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #55 estão juntados (até o Destacar detalhe, v0.1.67).
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -314,7 +314,7 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 
 **Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois, o aviso de partes no ar na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
-**Sugestão de próximo passo:** o **aviso de partes no ar**, o item 6 da ordem "Preparar boneco" (item 10 da fase 2), com o plano a combinar antes. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
+**Último bloco:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, comparar a purga do smile com a do Bambu Studio e escolher o próximo. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
 **3. Falta o Yuri mandar ou decidir**
 
@@ -800,6 +800,44 @@ Pronto quando: o boneco smile sai em corpo, braços e pernas (e o cartoon boy, t
    - **Próximas fases sugeridas:** (a) na divisão por cor, opção "faixas maciças" para roupa listrada vinda de textura, alinhando frente e costas; (b) avisar partes penduradas e pontas que nascem no ar antes de exportar; (c) a ferramenta de base, com encaixe tirado do próprio pé. (d) no encaixe, conferir a parede que sobra na peça de fora e avisar quando ficar fina; (e) ao exportar, sugerir desligar a torre quando cada camada tiver uma cor só.
 
 Pronto quando: um modelo GLB texturizado sai pintado em 4 cores e o otimizador mostra a economia em gramas.
+
+### Bloco 3.4 + 7.2 — Purga, proporções e pose (Oficina; pedido pelo Yuri em 23/12/2026: "comece pelo 1 e 3 juntos")
+
+*Plano aprovado pelo Yuri em 23/12/2026 ("Pode começar")*. Quatro etapas, cada uma com versão, testes e commit; um PR só. O item 7.2 é o "ajuste de proporções e pose" da fase 7, adiantado. Pedido do Yuri: poder **aumentar a proporção em 200 %, e também diminuir**.
+
+**Medido antes de planejar** (trocas contadas camada a camada, com a tabela de purga de cada 3MF; é estimativa, ainda não comparada com o Bambu Studio):
+
+| Peça sozinha na placa | Trocas de cor | Purga | Melhor posição das quatro medidas |
+| --- | --- | --- | --- |
+| Smile azul e branco (113 g se fosse maciço) | 371 | ~156 g | de costas: ~118 g |
+| Camisa do Tripo (247 g se fosse maciça) | 379 | ~160 g | já é a melhor |
+| Peça A_B do Tripo 4c068b38 (24 g se fosse maciça) | 424 | ~165 g | de costas: ~109 g |
+
+A purga pode passar do peso da peça. Girar ajuda em algumas e piora em outras, então o app precisa medir cada caso. Cópias iguais na mesma placa dividem a mesma purga.
+
+- [x] **3.4a Medidor de purga** (v0.1.68, feita em 23/12/2026): quantas trocas, quantos gramas e em que alturas, por peça e por placa, com a tabela de purga do próprio 3MF (sem ela, 280 mm³ por troca). Mostra as cores que mais custam e a faixa de altura mais cara, desenhada na peça. Roda no worker.
+  - *Feito:* em Cor › Purga (`nucleo/purga.js`). Em cada camada, as cores que aparecem no contorno das peças da placa (topo e fundo pintados ocupam as camadas de casca); a melhor ordem das cores sai de uma conta exata. Mostra gramas, trocas, tempo de troca, torre, gráfico por altura, o custo de cada cor e o de cada peça.
+  - *Conferido:* a conta bate com a força bruta em 20 casos sorteados; smile em 2 s; PC de 4 GB e S23 simulados.
+  - *Limites:* não conta suporte, purga no preenchimento nem camada de altura variável. A torre é aproximada (medida num teste só). *Falta:* comparar com um smile fatiado no Bambu Studio e acertar a conta, se precisar.
+- [x] **3.4b Como gastar menos** (v0.1.69, feita em 23/12/2026): lista de opções com a economia de cada uma, da maior para a menor: girar a peça, juntar duas cores parecidas, Destacar detalhe, Faixas maciças, separar por cor e imprimir mais cópias de uma vez. Cada uma leva à ferramenta pronta. Ao exportar, sugere desligar a torre quando cada camada tiver uma cor só.
+  - *Feito:* `nucleo/economia.js` simula cada opção na placa mostrada e mede a purga de novo com ela. Girar, juntar cores (a pintura e as partes, num passo só) e repartir em placas são feitos na hora; Destacar detalhe, Faixas maciças e Duplicar abrem a ferramenta.
+  - *Mudou do plano:* "Separar por cor" (a casquinha encaixada) não poupa nada, porque as cores continuam na mesma camada. No lugar entrou "Uma placa para cada cor", que poupa quando as peças já são de uma cor só.
+  - *Medido (estimativa):* Tripo 4c068b38, placa 1: faixas maciças retas poupam 114 dos 153 g; camisa do 22b41b5c: 38 dos 147 g; smile: nenhuma opção boa além das cópias, porque deitar pouparia 39 g mas a peça fica mal apoiada. Conta em 2 a 5 s.
+  - *Conferido:* a economia de girar bate com a peça girada de verdade (diferença menor que 0,5 g); juntar cores e repartir desfazem igual.
+  - *Limites:* só giros de 90° e 180°, das três peças que mais gastam; as economias não se somam. *Próximas fases sugeridas:* achar o melhor ângulo livre e juntar com o aviso de suporte da 7.2b.
+- [x] **7.2a Proporções** (v0.1.70, feita em 23/12/2026): cabeça, braços, pernas, mãos e pés, achados pelo Dividir boneco, cada um de **25 a 300 %**, com botões de 50, 75, 125, 150 e **200 %** e valor digitado. Três jeitos: tamanho todo, só comprimento ou só grossura. Os dois lados mudam juntos (dá para soltar). A junta fica lisa, sem corte, e os pés voltam para a mesa. A pintura vai junto. Avisa parede com menos de 1,2 mm e peça maior que a A1. Vale também para a parte marcada na Seleção.
+  - *Feito:* em Mesa › Proporções (`nucleo/proporcoes.js`, operação `proporcoes`). Cada parte tem um peso que vai de 0 no corpo a 1 na parte, com uma passagem lisa na junta; só as posições dos pontos mudam, então pintura, cores e partes ficam iguais. A prévia muda a peça na hora, sem tocar na de verdade; "Aplicar" é um passo só no histórico. As duas pernas crescem do mesmo lugar, para os pés continuarem na mesma altura.
+  - *Acrescentado:* boneco que vem em peças montadas (o cartoon boy vem em 9) ganha o botão "Juntar e achar as partes". A câmera se afasta quando a peça cresce para fora da tela. Exportar sem aplicar avisa antes.
+  - *Conferido:* cabeça do cartoon boy e braços do smile a 200 % e a 50 %, sem abrir emenda e com a pintura igual; a passagem não se dobra de 60 a 300 % (a 25 %, até 3 % da junta); PC de 4 GB e S23 simulados. *Falta:* o Yuri conferir nos aparelhos dele e imprimir uma.
+  - *Limites:* o cartoon boy tem os braços colados (mãos no bolso), então só a cabeça e as pernas mudam. No smile, a mão muda junto com o braço. *Próximas fases sugeridas:* escolher a altura da junta com o dedo; guardar proporções prontas ("chibi", "cabeção") para usar em outro boneco.
+- [x] **7.2b Pose e partes no ar** (v0.1.71, feita em 23/12/2026): girar cabeça, braços e pernas nas juntas, com prévia. Mostra as partes que nasceriam soltas e as áreas sem apoio, porque um braço levantado pode ficar no ar.
+  - *Feito:* em Mesa › Pose, com as mesmas partes e a mesma operação das Proporções (dá para trocar entre as duas sem perder nada). Três giros por parte, até 60°: para a frente ou para trás, levantar ou abaixar (abrir ou fechar) e torcer. Aqui cada lado gira sozinho; dá para juntar. "Mostrar o que fica no ar" (`nucleo/noar.js`) marca com uma bolinha cada lugar que nasce solto e pinta de vermelho o que fica virado para baixo sem apoio, com a comparação de antes e depois. Vale também nas Proporções.
+  - *Conferido:* braços do smile a 30° e a 40° e cabeça do cartoon boy a 25° e a 40°, sem abrir emenda; o volume do smile muda menos de 3 %; PC de 4 GB e S23 simulados. *Falta:* o Yuri conferir nos aparelhos dele.
+  - *Limites:* o que nasce no ar é visto pela grade do boneco, então ponta menor que uns 2 mm passa. A peça não ganha suporte: quem gera é o Bambu Studio. Cotovelo, joelho e dedo não dobram, só as juntas achadas. *Próximas fases sugeridas:* girar arrastando a parte na própria peça; marcar cotovelo e joelho à mão; girar uma parte já cortada em volta do pino; usar o "no ar" no Pôr de pé, para qualquer peça.
+
+*Limites previstos:* membro colado no corpo (mão no bolso, braço junto do tronco) não muda sozinho, e o app diz qual. Pose é para giros pequenos e médios: giro grande amassa a axila e a virilha, e aí o app sugere cortar e encaixar. Peça já cortada com pinos: mudar as proporções antes do corte.
+
+Pronto quando: a purga estimada do smile fica a até 15 % da que o Bambu Studio mostra (o Yuri confere uma peça fatiada); a cabeça do cartoon boy e os braços do smile vão a 200 % e a 50 % com a malha fechada e a pintura no lugar; um braço gira 30° sem furar.
 
 ### Fase 4 — Chaveiros, Biblioteca e Estúdio básico (Balcão e Estúdio, com versão própria; low poly na Oficina)
 

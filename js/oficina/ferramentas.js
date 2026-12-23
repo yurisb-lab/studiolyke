@@ -26,6 +26,8 @@ export const ABAS = [
     ], [
       f('deitar', 'Deitar face', 'deitar', 'Toque numa face e ela vai para a mesa.', { tecla: 'F', agora: 'Toque na face que vai encostar na mesa', secao: 'pecas', modo: 'deitar', busca: 'apoiar base virar baixo' }),
       f('pe', 'Pôr de pé', 'pe', 'Nivela pelas solas e corta o mínimo para o boneco ficar firme.', { agora: 'Confira a firmeza e aplique', secao: 'corte', modo: 'pe', busca: 'ficar em pé firme tombar sola equilíbrio' }),
+      f('proporcoes', 'Proporções', 'proporcoes', 'Aumenta ou diminui a cabeça, os braços, as mãos, as pernas ou os pés do boneco, sem cortar.', { agora: 'Escolha a parte e o tamanho dela', secao: 'corte', busca: 'cabeção chibi boneco cabeça braço perna mão pé aumentar diminuir 200' }),
+      f('pose', 'Pose', 'pose', 'Gira a cabeça, os braços e as pernas do boneco na junta, sem cortar, e mostra o que fica no ar.', { agora: 'Escolha a parte e gire', secao: 'corte', busca: 'girar braço levantar perna cabeça posição boneco suporte no ar articular' }),
       f('caber', 'Caber na mesa', 'caber', 'Diminui a peça até caber nos 256 mm da A1.', { agora: `${M}ajuste o tamanho dela`, secao: 'pecas', modo: 'pecas', busca: 'grande diminuir A1' }),
     ], [
       f('arrumar', 'Arrumar', 'placa', 'Espalha as peças na placa sem encostar uma na outra.', { agora: 'Escolha o que arrumar: esta placa ou todas', secao: 'pecas', modo: 'pecas', busca: 'organizar placas espalhar' }),
@@ -78,6 +80,8 @@ export const ABAS = [
     ], [
       f('pintar', 'Pintar seleção', 'pintar', 'Pinta de uma vez a parte marcada.', { tecla: 'G', agora: 'Marque a parte e pinte com o filamento', secao: 'selecao', busca: 'colorir marcação filamento' }),
       f('incrustar', 'Separar por cor', 'camada', 'A cor vira uma camada encaixada no corpo, pronta para o AMS.', { tecla: 'Ctrl Shift X', agora: 'Marque a cor, ou separe todas de uma vez', secao: 'selecao', busca: 'incrustar incrustação camada AMS profundidade' }),
+    ], [
+      f('purga', 'Purga', 'purga', 'Conta as trocas de cor e mostra quanto filamento vai para o lixo, e onde.', { agora: 'Veja quanto se gasta nas trocas de cor', secao: 'purga', busca: 'lixo desperdício gasto troca torre gramas economia otimizar poop' }),
     ]],
   },
   {
@@ -144,7 +148,7 @@ export function ferramentaLigada(s) {
   if (s.tinta.ativo) return s.tinta.ferramenta;
   if (s.pecas.ativo) return s.pecas.deitar ? 'deitar' : s.pecas.argolas ? 'girar' : 'mover';
   if (s.encontros.ativo) return 'encontros';
-  if (s.boneco.ativo) return 'boneco';
+  if (s.boneco.ativo) return s.boneco.modo || 'boneco';
   if (s.faixas.ativo) return 'faixas';
   if (s.detalhes.ativo) return 'detalhe';
   if (s.auto.ativo) return 'auto';

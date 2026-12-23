@@ -541,8 +541,8 @@ async function tarefaEspessura(id, { malha }) {
  * Sugestões de corte (2.3a) e "separar isto" (2.3b): a malha vem emprestada e volta
  * junto com o resultado. Para o "separar", vem também a máscara da região marcada.
  */
-async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, deitadas, esconder, tamanho, fatia }) {
-  const texto = tipo === 'fatia' ? 'Montando a fatia de teste…' : tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : tipo === 'automatico' ? 'Analisando cores e tamanho…' : tipo === 'faixas' ? 'Procurando as faixas de cor…' : tipo === 'detalhes' ? 'Procurando os detalhes pintados…' : tipo === 'encontros' ? 'Procurando onde as peças se encontram…' : tipo === 'boneco' ? 'Procurando as partes do boneco…' : 'Procurando os pontos estreitos…';
+async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, deitadas, esconder, tamanho, fatia, placa }) {
+  const texto = tipo === 'fatia' ? 'Montando a fatia de teste…' : tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : tipo === 'automatico' ? 'Analisando cores e tamanho…' : tipo === 'faixas' ? 'Procurando as faixas de cor…' : tipo === 'detalhes' ? 'Procurando os detalhes pintados…' : tipo === 'economia' ? 'Procurando como gastar menos…' : tipo === 'purga' ? 'Contando as trocas de cor…' : tipo === 'encontros' ? 'Procurando onde as peças se encontram…' : tipo === 'boneco' ? 'Procurando as partes do boneco…' : 'Procurando os pontos estreitos…';
   avisar(id, texto, 0);
   const { sugerirCortes, planoParaSeparar } = await import('../nucleo/sugestoes.js');
   let resultado = null, erro = null;
@@ -563,6 +563,14 @@ async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, dei
       // dividir por cor em faixas (2.8): as bordas retas entre cores da peça
       const { acharFaixas } = await import('../nucleo/faixas.js');
       resultado = acharFaixas(malha, objeto, { aoProgresso });
+    } else if (tipo === 'purga') {
+      // medidor de purga (3.4a): com a configuração do arquivo ou, sem ela, a da A1
+      const { medirPurga } = await import('../nucleo/purga.js');
+      resultado = medirPurga(malha, { cfg: await configSeFaltar(malha), aoProgresso });
+    } else if (tipo === 'economia') {
+      // como gastar menos (3.4b): simula as opções na placa
+      const { comoGastarMenos } = await import('../nucleo/economia.js');
+      resultado = comoGastarMenos(malha, placa, { cfg: await configSeFaltar(malha), aoProgresso });
     } else if (tipo === 'detalhes') {
       // destacar detalhe (2.12): olho, pupila, sobrancelha, brasão
       const { acharDetalhes } = await import('../nucleo/detalhes.js');
@@ -613,6 +621,29 @@ async function refazerTela(id, { malha, limiteTela }) {
  * Recebe a malha emprestada (transferida), grava o 3MF aos pedaços e devolve
  * o arquivo pronto (Blob) junto com a malha.
  */
+/** A configuração do Bambu da A1 do Yuri (null se não abrir). */
+async function configDaA1() {
+  const resp = await fetch(new URL('../../../assets/presets/projeto-a1.json', import.meta.url));
+  return resp.ok ? resp.json() : null;
+}
+
+/** Para a conta da purga: a configuração da A1 quando o arquivo não traz a dele. */
+async function configSeFaltar(malha) {
+  const { configDoArquivo } = await import('../nucleo/purga.js');
+  return configDoArquivo(malha) ? null : configDaA1();
+}
+
+/** Quanto a torre de limpeza gasta à toa (g): só quando toda camada tem uma cor só (3.4b). */
+async function torreAToa(malha) {
+  try {
+    const { medirPurga, torreDispensavel } = await import('../nucleo/purga.js');
+    return torreDispensavel(medirPurga(malha, { cfg: await configSeFaltar(malha) }));
+  } catch (erro) {
+    console.warn('Sem a conta da torre:', erro);
+    return 0;
+  }
+}
+
 /** Grava o 3MF da malha (com a configuração da A1 quando precisa). Devolve o de gravar3mf. */
 async function gravarArquivo(id, malha, miniatura = null) {
   const { gravar3mf, precisaConfiguracaoDaA1 } = await import('../../base/io/3mf-gravar.js');
@@ -620,8 +651,7 @@ async function gravarArquivo(id, malha, miniatura = null) {
   if (precisaConfiguracaoDaA1(malha)) {
     // a configuração do projeto do Yuri (A1): para modelos que não vieram de um 3MF do
     // Bambu (STL, OBJ, GLB, placa de teste…) e para os pintados com filamentos novos
-    const resp = await fetch(new URL('../../../assets/presets/projeto-a1.json', import.meta.url));
-    if (resp.ok) modeloProjeto = await resp.json();
+    modeloProjeto = await configDaA1();
   }
   return gravar3mf(malha, { miniatura, modeloProjeto, aoProgresso: (fase, f) => avisar(id, fase, f) });
 }
@@ -656,7 +686,8 @@ async function exportar(id, { malha, miniatura, conferir = 0 }) {
   r.pedacos.length = 0;
   // o Bambu vai pedir conserto? (só quando o app não tem uma conferência válida)
   const diagnostico = conferir && malha.indices.length / 3 <= conferir ? await conferirMalha(id, malha) : null;
-  postMessage({ id, tipo: 'pronto', malha, arquivo, info: r.info, diagnostico }, [...transferiveis(malha), ...transferiveisDoDiagnostico(diagnostico)]);
+  const torre = await torreAToa(malha);
+  postMessage({ id, tipo: 'pronto', malha, arquivo, info: r.info, diagnostico, torre }, [...transferiveis(malha), ...transferiveisDoDiagnostico(diagnostico)]);
 }
 
 /**

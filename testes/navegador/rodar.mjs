@@ -4886,6 +4886,250 @@ async function principal() {
 
     // ---------------- faixas maciças (bloco 2.11) ----------------
     console.log('\n[faixas maciças]');
+    if (rodar('purga')) {
+      const livreP = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
+      const { esferaFechada, pintada, corDaCara } = await import('../modelos-recorte.mjs');
+      const rostoP = await gravarModeloDeTeste(pintada(esferaFechada(20, 128, 96), corDaCara, 3), 'rosto_purga.3mf');
+      const lerP = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, x = f.estado.purga;
+        return {
+          an: x.analise && { trocas: x.analise.trocas, gramas: x.analise.gramas, doArquivo: x.analise.doArquivo, camada: x.analise.camada },
+          faixa: x.faixa, planos: f.visualizador.planosNaTela(), numero: (document.querySelector('#purga-numero') || {}).textContent || '',
+          barras: document.querySelectorAll('#purga-alturas li').length, caras: document.querySelectorAll('#purga-alturas .cara').length,
+          cores: [...document.querySelectorAll('#purga-cores li')].map((l) => l.textContent.trim()), passos: f.estado.historico.posicao,
+        };
+      });
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const tocar = (sel) => (nomeA === 'S23' ? pagina.tap(sel) : pagina.click(sel));
+        await abrirModelo(pagina, rostoP);
+        await tocar('#aba-cor');
+        await tocar('#fita [data-ferramenta="purga"]');
+        await pagina.waitForTimeout(300);
+        await tocar('[data-purga-medir]');
+        await livreP(pagina);
+        await pagina.waitForTimeout(500);
+        let r = await lerP(pagina);
+        confere(r.an && r.an.trocas > 40 && r.an.gramas > 10 && /g de purga/.test(r.numero), `${nomeA}: mediu a purga do rosto (${r.numero.trim()}, ${r.an && r.an.trocas} trocas)`, JSON.stringify(r));
+        confere(r.barras >= 8 && r.caras >= 1 && r.cores.length >= 2, `${nomeA}: gráfico por altura (${r.barras} barras) e custo de cada cor (${r.cores.join(' · ')})`);
+        const alvos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-purga button, #conteudo-purga select')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height)));
+        if (nomeA === 'S23') confere(alvos.every((h) => h >= 44), `S23: botões com 44 px ou mais (${alvos.join(', ')})`);
+        await pagina.evaluate(() => document.querySelectorAll('.aviso button, .toast button').forEach((b) => b.click()));
+        await pagina.screenshot({ path: join(RESULTADOS, `purga-${nomeA.toLowerCase()}.png`) });
+        await tocar('[data-purga-faixa]');
+        await pagina.waitForTimeout(600);
+        r = await lerP(pagina);
+        confere(r.faixa && r.planos === 2, `${nomeA}: a faixa mais cara aparece na peça entre dois planos`);
+        await pagina.screenshot({ path: join(RESULTADOS, `purga-faixa-${nomeA.toLowerCase()}.png`) });
+        // como gastar menos (3.4b)
+        if (nomeA === 'S23') await tocar('#fita [data-ferramenta="purga"]');
+        await pagina.waitForTimeout(400);
+        await tocar('[data-purga-dicas]');
+        await livreP(pagina);
+        await pagina.waitForTimeout(300);
+        const lerE = () => pagina.evaluate(() => ({
+          opcoes: [...document.querySelectorAll('#purga-opcoes > li')].map((l) => `${l.dataset.tipo}: ${l.querySelector('.purga-opcao').textContent.replace(/\s+/g, ' ').trim()}`),
+          alturas: [...document.querySelectorAll('#purga-opcoes button')].map((b) => Math.round(b.getBoundingClientRect().height)),
+          detalhes: window.__fatiador.estado.detalhes.ativo, passos: window.__fatiador.estado.historico.posicao, gramas: window.__fatiador.estado.purga.analise && window.__fatiador.estado.purga.analise.gramas,
+        }));
+        let e = await lerE();
+        confere(/^detalhes: .*−\d+/.test(e.opcoes[0]) && e.opcoes.some((x) => /^copias/.test(x)) && e.alturas.every((h) => h >= 40), `${nomeA}: opções para gastar menos (${e.opcoes.join(' · ')})`, JSON.stringify(e));
+        await pagina.evaluate(() => document.querySelector('#purga-opcoes').scrollIntoView({ block: 'start' }));
+        await pagina.screenshot({ path: join(RESULTADOS, `purga-opcoes-${nomeA.toLowerCase()}.png`) });
+        await tocar('#fita [data-ferramenta="incrustar"]');
+        r = await lerP(pagina);
+        confere(!r.faixa && r.planos === 0 && r.passos === 0, `${nomeA}: sair da ferramenta esconde a faixa, e o modelo não mudou`);
+        if (nomeA === 'PC') {
+          // leva à ferramenta (Destacar detalhe) e faz na hora (juntar duas cores)
+          await pagina.evaluate(() => window.__fatiador.purga.usar(0));
+          await livreP(pagina);
+          e = await lerE();
+          confere(e.detalhes && e.passos === 0, 'PC: "Ver os detalhes" abre o Destacar detalhe, sem mudar o modelo', JSON.stringify(e));
+          await pagina.evaluate(async () => { const f = window.__fatiador; f.detalhes.fechar(); f.estado.malha.filamentos = [{ cor: '#FFFFFF', tipo: 'PLA' }, { cor: '#C12E1F', tipo: 'PLA' }, { cor: '#C5301F', tipo: 'PLA' }]; await f.purga.medir(); await f.purga.dicas(); });
+          const g0 = (await lerE()).gramas;
+          const feito = await pagina.evaluate(() => window.__fatiador.purga.usar(window.__fatiador.estado.purga.dicas.opcoes.findIndex((o) => o.tipo === 'juntar')));
+          await livreP(pagina);
+          e = await lerE();
+          confere(feito && e.passos === 1 && e.gramas < g0, `PC: juntar cores parecidas faz um passo e mede de novo (${Math.round(g0)} → ${Math.round(e.gramas)} g)`, JSON.stringify(e));
+          await pagina.evaluate(() => window.__fatiador.desfazer());
+          await livreP(pagina);
+          confere((await lerE()).passos === 0, 'PC: um Desfazer volta as cores');
+          await pagina.evaluate(() => { window.__fatiador.pecas.ligar(true); window.__fatiador.pecas.todas(); window.__fatiador.pecas.escalar([0.8, 0.8, 0.8]); });
+          await livreP(pagina);
+          r = await lerP(pagina);
+          confere(!r.an && r.passos === 1, 'PC: mudou o modelo, a medida antiga sai do painel');
+        }
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
+    if (rodar('proporcoes')) {
+      const livreO = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
+      const { bonecoDeOlhos } = await import('../modelos-boneco.mjs');
+      const bonecoP = await gravarModeloDeTeste(bonecoDeOlhos(), 'boneco_proporcoes.3mf');
+      const lerO = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, b = f.estado.boneco, h = f.estado.historico, P = m.posicoes, T = f.visualizador.peca.geometry.attributes.position.array;
+        const alto = (p) => { let lo = Infinity, hi = -Infinity, x = 0; for (let i = 0; i < p.length; i += 3) { lo = Math.min(lo, p[i + 2]); hi = Math.max(hi, p[i + 2]); x = Math.max(x, Math.abs(p[i] - p[0])); } return hi - lo; };
+        return {
+          ativo: b.ativo, modo: b.modo, linhas: [...document.querySelectorAll('#lista-proporcoes [data-prop-item]')].map((l) => l.querySelector('.auto-nome').textContent), abertas: document.querySelectorAll('[data-prop-chave]').length,
+          alto: alto(P), altoNaTela: alto(T), aplicar: !!document.querySelector('[data-prop-aplicar]:not([disabled])'), deformada: !!f.visualizador.deformada, rotulos: f.visualizador.contarDivisao(),
+          avisos: [...document.querySelectorAll('#prop-avisos p')].map((x) => x.dataset.tipo), pintura: m.pinturaCor ? m.pinturaCor.codigos.length : 0, nTri: m.indices.length / 3, passos: h.passos.slice(0, h.posicao).map((x) => x.rotulo),
+        };
+      });
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const tocar = (sel) => (nomeA === 'S23' ? pagina.tap(sel) : pagina.click(sel));
+        await abrirModelo(pagina, bonecoP);
+        const antes = await lerO(pagina);
+        await tocar('#aba-mesa');
+        await tocar('#fita [data-ferramenta="proporcoes"]');
+        await pagina.waitForTimeout(300);
+        await pagina.screenshot({ path: join(RESULTADOS, `proporcoes-mesa-${nomeA.toLowerCase()}.png`) });
+        await tocar('[data-prop-abrir="proporcoes"]');
+        await livreO(pagina);
+        await pagina.waitForTimeout(500);
+        let r = await lerO(pagina);
+        confere(r.ativo && r.modo === 'proporcoes' && r.linhas[0] === 'Cabeça' && r.linhas.includes('Braços') && r.linhas.includes('Pernas') && r.abertas === 1 && r.rotulos >= 5, `${nomeA}: achou as partes (${r.linhas.join(', ')})`, JSON.stringify(r));
+        const alvos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button, #conteudo-corte input[type="range"], #conteudo-corte input[type="number"]')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height)));
+        if (nomeA === 'S23') confere(alvos.every((h) => h >= 44), `S23: alvos com 44 px ou mais (${Math.min(...alvos)})`, alvos.join());
+        await tocar('[data-prop-pct="200"]');
+        await pagina.waitForTimeout(500);
+        r = await lerO(pagina);
+        confere(r.altoNaTela > antes.alto + 25 && r.alto === antes.alto && r.deformada && r.aplicar, `${nomeA}: a prévia mostra a cabeça a 200 % (${antes.alto.toFixed(0)} → ${r.altoNaTela.toFixed(0)} mm) sem tocar na peça`, JSON.stringify(r));
+        await pagina.evaluate(() => { document.querySelectorAll('.aviso button, .toast button').forEach((b) => b.click()); window.__fatiador.visualizador.enquadrar('frente'); });
+        await pagina.waitForTimeout(300);
+        await pagina.screenshot({ path: join(RESULTADOS, `proporcoes-${nomeA.toLowerCase()}.png`) });
+        // braços pela régua e o valor digitado; depois só um lado
+        await tocar('[data-prop-ver="braco"]');
+        await pagina.fill('[data-prop-valor]', '150');
+        await pagina.press('[data-prop-valor]', 'Enter');
+        await pagina.waitForTimeout(400);
+        const pcts = () => pagina.evaluate(() => { const b = window.__fatiador.estado.boneco; return b.cortes.filter((c) => c.tipo === 'braco').map((c) => b.prop.ajustes.get(c.id).pct).join(); });
+        confere((await pcts()) === '150,150', `${nomeA}: valor digitado muda os dois braços`);
+        if (nomeA === 'PC') {
+          await pagina.evaluate(() => { const f = window.__fatiador; f.proporcoes.juntos(false); const l = f.proporcoes.linhas().find((x) => x.nome === 'Braço direito'); f.proporcoes.ajustar(l.chave, { pct: 20 }); });
+          confere((await pcts()).split(',').sort().join() === '150,25', 'PC: um lado só, e o mínimo é 25 %', await pcts());
+          await pagina.waitForTimeout(500);
+          r = await lerO(pagina);
+          confere(r.avisos.includes('fina'), `PC: avisa a parede fina (${r.avisos.join()})`);
+          await pagina.evaluate(() => { const f = window.__fatiador; const l = f.proporcoes.linhas().find((x) => x.nome === 'Braço direito'); f.proporcoes.ajustar(l.chave, { pct: 150 }); });
+          // trocar para Dividir boneco e voltar guarda os tamanhos
+          await pagina.evaluate(() => window.__fatiador.tela.usar('boneco'));
+          await pagina.waitForTimeout(400);
+          r = await lerO(pagina);
+          confere(r.modo === 'boneco' && !r.deformada && (await pagina.isVisible('[data-boneco-dividir]')), 'PC: em Dividir boneco a peça volta ao normal, com as mesmas partes', JSON.stringify(r));
+          await pagina.evaluate(() => window.__fatiador.tela.usar('proporcoes'));
+          await pagina.waitForTimeout(400);
+          r = await lerO(pagina);
+          confere(r.modo === 'proporcoes' && r.deformada && (await pcts()) === '150,150', 'PC: de volta às Proporções, os tamanhos continuam');
+        }
+        await tocar('[data-prop-aplicar]');
+        await livreO(pagina);
+        await pagina.waitForTimeout(500);
+        r = await lerO(pagina);
+        confere(!r.ativo && !r.deformada && r.alto > antes.alto + 25 && r.nTri === antes.nTri && r.pintura === antes.pintura && r.passos.length === 1 && /Cabeça 200 %, Braços 150 %/.test(r.passos[0]), `${nomeA}: aplicado num passo só, com a pintura (${r.passos.join()})`, JSON.stringify(r));
+        await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('frente'));
+        await pagina.screenshot({ path: join(RESULTADOS, `proporcoes-feito-${nomeA.toLowerCase()}.png`) });
+        await pagina.evaluate(() => window.__fatiador.desfazer());
+        await livreO(pagina);
+        await pagina.waitForTimeout(400);
+        r = await lerO(pagina);
+        confere(Math.abs(r.alto - antes.alto) < 1e-3 && !r.passos.length, `${nomeA}: Desfazer volta a peça`, JSON.stringify(r));
+        if (nomeA === 'PC') {
+          // o cartoon boy vem em 9 peças montadas: juntar e achar, a cabeça a 200 %
+          await abrirModelo(pagina, join(RAIZ, 'testes', 'modelos', 'cartoon boy 3d model(1).3mf'));
+          await pagina.evaluate(() => window.__fatiador.proporcoes.abrir());
+          await pagina.waitForSelector('[data-prop-juntar]', { timeout: 20000 });
+          await tocar('[data-prop-juntar]');
+          await livreO(pagina);
+          await pagina.waitForFunction(() => window.__fatiador.estado.boneco.prop && !window.__fatiador.estado.ocupado, null, { timeout: 60000 });
+          r = await lerO(pagina);
+          confere(r.linhas[0] === 'Cabeça' && r.linhas.includes('Pernas') && r.passos.length === 1, `PC: cartoon boy em 9 peças, juntou e achou (${r.linhas.join(', ')})`, JSON.stringify(r));
+          const a0 = r.alto;
+          await tocar('[data-prop-pct="200"]');
+          await tocar('[data-prop-aplicar]');
+          await livreO(pagina);
+          await pagina.waitForTimeout(400);
+          r = await lerO(pagina);
+          confere(r.alto > a0 + 20 && r.passos.length === 2, `PC: cartoon boy com a cabeça a 200 % (${a0.toFixed(0)} → ${r.alto.toFixed(0)} mm)`, JSON.stringify(r));
+          await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('frente'));
+          await pagina.screenshot({ path: join(RESULTADOS, 'proporcoes-cartoon.png') });
+        }
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
+    if (rodar('pose')) {
+      const livreJ = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
+      const { bonecoDeOlhos } = await import('../modelos-boneco.mjs');
+      const bonecoJ = await gravarModeloDeTeste(bonecoDeOlhos(), 'boneco_pose.3mf');
+      const lerJ = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, b = f.estado.boneco, h = f.estado.historico, m = f.estado.malha, p = b.prop, caixa = (P) => { let x0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (let i = 0; i < P.length; i += 3) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); z1 = Math.max(z1, P[i + 2]); } return [x1 - x0, z1]; };
+        return {
+          modo: b.modo, ativo: b.ativo, ferramenta: f.tela.ferramentaNaTela, linhas: [...document.querySelectorAll('#lista-proporcoes .auto-nome')].map((x) => x.textContent), reguas: document.querySelectorAll('[data-prop-giro]').length,
+          giros: p ? b.cortes.filter((c) => c.tipo === 'braco').map((c) => p.ajustes.get(c.id).giro.join('/')) : null, soltas: p && p.ar ? p.ar.soltas.length : null, area: p && p.ar ? p.ar.area : null, antes: p && p.arAntes ? p.arAntes.area : null,
+          avisos: [...document.querySelectorAll('#prop-avisos p')].map((x) => `${x.dataset.tipo}: ${x.textContent}`), cortar: !!document.querySelector('[data-prop-dividir]'),
+          tela: caixa(f.visualizador.peca.geometry.attributes.position.array), peca: caixa(m.posicoes), pintura: m.pinturaCor.codigos.length, passos: h.passos.slice(0, h.posicao).map((x) => x.rotulo),
+        };
+      });
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const tocar = (sel) => (nomeA === 'S23' ? pagina.tap(sel) : pagina.click(sel));
+        const regua = (sel, v) => pagina.locator(sel).evaluate((el, x) => { el.value = x; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+        await abrirModelo(pagina, bonecoJ);
+        const antes = await lerJ(pagina);
+        await tocar('#aba-mesa');
+        await tocar('#fita [data-ferramenta="pose"]');
+        await tocar('[data-prop-abrir="pose"]');
+        await livreJ(pagina);
+        await pagina.waitForTimeout(600);
+        let r = await lerJ(pagina);
+        confere(r.modo === 'pose' && r.reguas === 3 && r.linhas.includes('Braço direito') && r.soltas === 2, `${nomeA}: achou as partes, um lado por vez, as duas mãos no ar (${r.linhas.join(', ')})`, JSON.stringify(r));
+        const chave = await pagina.evaluate(() => window.__fatiador.proporcoes.linhas().find((x) => x.nome === 'Braço direito').chave);
+        await tocar(`[data-prop-ver="${chave}"]`);
+        await regua('[data-prop-giro="1"]', '-40');
+        await pagina.waitForTimeout(600);
+        r = await lerJ(pagina);
+        confere(r.giros.filter((x) => x === '0/-40/0').length === 1 && r.giros.includes('0/0/0') && r.tela[0] < r.peca[0] - 3 && r.soltas === 2 && r.avisos.some((x) => /solta: 2 lugares nascem no ar.*Braço direito, a 5\d mm/.test(x)), `${nomeA}: braço para baixo, a mão nasce mais baixo (${r.avisos.join(' · ')})`, JSON.stringify(r));
+        const alvos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button, #conteudo-corte input[type="range"], #conteudo-corte input[type="number"]')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height)));
+        if (nomeA === 'S23') confere(alvos.every((h) => h >= 44), `S23: alvos com 44 px ou mais (${Math.min(...alvos)})`, alvos.join());
+        await pagina.evaluate(() => { document.querySelectorAll('.aviso-rapido button').forEach((b) => b.click()); window.__fatiador.visualizador.enquadrar('frente'); });
+        await pagina.waitForTimeout(300);
+        await pagina.screenshot({ path: join(RESULTADOS, `pose-${nomeA.toLowerCase()}.png`) });
+        await regua('[data-prop-giro="1"]', '35');
+        await pagina.waitForTimeout(600);
+        r = await lerJ(pagina);
+        confere(r.soltas === 1 && r.avisos.some((x) => /Um lugar nasce.*Braço esquerdo.*Antes eram 2/.test(x)), `${nomeA}: braço levantado, a mão dele já não nasce solta`, JSON.stringify(r));
+        if (nomeA === 'PC') {
+          await tocar('[data-prop-juntos]');
+          await pagina.waitForTimeout(400);
+          r = await lerJ(pagina);
+          confere(new Set(r.giros).size === 1, `PC: os dois lados juntos (${r.giros.join()})`);
+          await tocar('[data-prop-noar]');
+          r = await lerJ(pagina);
+          confere(r.soltas === null, 'PC: dá para esconder o que fica no ar', JSON.stringify(r));
+          await pagina.evaluate(() => { const f = window.__fatiador; f.proporcoes.ajustar('braco', { graus: [1, 35] }); });
+          // exportar sem aplicar avisa
+          await pagina.evaluate(() => { window.__fatiador.exportar3mf(); });
+          await pagina.waitForSelector('dialog[open]', { timeout: 5000 });
+          confere(/ainda não foi aplicada/.test(await pagina.textContent('dialog[open]')), 'PC: exportar sem aplicar avisa');
+          await pagina.keyboard.press('Escape');
+          await pagina.waitForTimeout(300);
+          await pagina.evaluate(() => { const f = window.__fatiador; if (document.querySelector('dialog[open]')) document.querySelector('dialog[open]').close(); return f.estado.ocupado; });
+          await livreJ(pagina);
+        }
+        await tocar('[data-prop-aplicar]');
+        await livreJ(pagina);
+        await pagina.waitForTimeout(400);
+        r = await lerJ(pagina);
+        confere(!r.ativo && r.passos.length === 1 && /^Pose: Braço.* 35°/.test(r.passos[0]) && r.peca[0] < antes.peca[0] - 1 && r.pintura === antes.pintura, `${nomeA}: aplicada (${r.passos.join()})`, JSON.stringify(r));
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     if (rodar('destacar detalhe')) {
       const livreD = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
       const { esferaFechada, pintada, corDaCara } = await import('../modelos-recorte.mjs');

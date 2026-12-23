@@ -10,6 +10,10 @@ const DESENHOS = {
   consertar: `<path d="M14.5 4.2a4.6 4.6 0 0 0-5.3 6.1L4 15.5a1.8 1.8 0 0 0 2.5 2.5l5.2-5.2a4.6 4.6 0 0 0 6.1-5.3l-2.7 2.7-2.4-.4-.4-2.4z" ${TRACO}/>`,
   // conserto forte: blocos juntos
   blocos: `<path d="M4 13h7v7H4zM13 13h7v7h-7zM8.5 4h7v7h-7z" ${TRACO}/>`,
+  // proporções: a pessoa de cabeça grande, com a seta de tamanho
+  proporcoes: `<circle cx="9" cy="7.4" r="4.6" ${TRACO}/><path d="M6.6 12v4.4h4.8V12M7.6 16.4V21M10.4 16.4V21M19 4v16M16.6 6.4L19 4l2.4 2.4M16.6 17.6L19 20l2.4-2.4" ${TRACO}/>`,
+  // pose: a pessoa de braço levantado, com a seta do giro
+  pose: `<circle cx="9" cy="5.4" r="2.4" ${TRACO}/><path d="M9 7.8v7M9 14.8L6 21M9 14.8l3 6.2M9 10.2L4 13.4M9 10.2l5.4-4M15.4 14a7.4 7.4 0 0 0 3.6-6.2M16.8 9.4L19 7.4l2 2.2" ${TRACO}/>`,
   // dividir boneco: a pessoa, com as partes separadas
   boneco: `<circle cx="12" cy="5" r="2.6" ${TRACO}/><path d="M9.4 10h5.2v5H9.4zM6.6 10.6l-2.8 3M17.4 10.6l2.8 3M10.2 17.6L9 21M13.8 17.6L15 21" ${TRACO}/>`,
   // alisar: ondas ficando retas
@@ -74,6 +78,7 @@ const RISCOS = {
   sugerir: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 16v4M16 18h4',
   comando: 'M5 7l4 4-4 4M12 16h7',
   auto: 'M4 12h5M15 6h5M15 12h5M15 18h5M9 12l6-6M9 12l6 6',
+  purga: 'M4 17a8 8 0 1 1 16 0M12 17l4-5M4 17h2M18 17h2M12 9v1.5',
   detalhe: 'M4 12s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 3h5M15 3h5',
   faixas: 'M5 4h14v16H5zM5 9h14M5 14.5h14',
   montagem: 'M4 4h7v7H4zM13 13h7v7h-7zM14 4h6v6M4 14v6h6M11 11l2 2',

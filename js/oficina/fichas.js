@@ -203,6 +203,17 @@ export const FICHAS = {
     },
     carregar: () => import('./ops/alisar.js').then((m) => m.alisar),
   },
+  proporcoes: {
+    tipo: 'proporcoes',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: false,
+    rotulo(p = {}) {
+      const so = (p.partes || []).every((x) => Math.abs(x.pct - 100) <= 0.05);
+      return `${so ? 'Pose' : 'Proporções'}: ${p.resumo || p.nome || 'boneco'}`;
+    },
+    carregar: () => import('./ops/proporcoes.js').then((m) => m.proporcoes),
+  },
   simplificar: {
     tipo: 'simplificar',
     editavel: false,

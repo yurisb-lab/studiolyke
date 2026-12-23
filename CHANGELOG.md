@@ -1,5 +1,35 @@
 # Mudanças
 
+## v0.1.71 — Pose e partes no ar (23/12/2026)
+
+- **Gire a cabeça, os braços e as pernas do boneco** na junta, sem cortar: em Mesa › **Pose**. Para a frente ou para trás, levantar ou abaixar, e torcer, até 60°.
+- Usa as mesmas partes das Proporções: dá para mudar o tamanho e a pose juntos e aplicar de uma vez.
+- **Mostra o que fica no ar:** uma bolinha em cada lugar que nasceria solto e, em vermelho, o que fica virado para baixo sem apoio, comparando com antes da mudança.
+- Giro grande demais, que amassa a junta, avisa e leva ao Dividir boneco para cortar e encaixar.
+
+## v0.1.70 — Proporções do boneco (23/12/2026)
+
+- **Cabeça, braços, mãos, pernas e pés maiores ou menores**, de 25 a 300 %, sem cortar a peça: em Mesa › **Proporções**, com botões de 50, 75, 125, 150 e 200 %, régua e valor digitado.
+- **Três jeitos:** o tamanho todo, só o comprimento ou só a grossura. Os dois lados mudam juntos, e dá para soltar.
+- A peça muda na tela enquanto você arrasta. A junta fica lisa, a pintura vai junto e os pés voltam para a mesa.
+- Avisa quando uma parte fica fina demais, entra no corpo ou a peça passa do tamanho da A1. Diz também qual membro está colado no corpo e não muda sozinho.
+- **Boneco que vem em várias peças montadas:** um botão junta tudo e já acha as partes.
+- Se você exportar sem aplicar a mudança, o app avisa.
+
+## v0.1.69 — Como gastar menos purga (23/12/2026)
+
+- Em Cor › Purga, o botão **Como gastar menos** simula as opções na placa e mostra quantos gramas cada uma poupa, da maior para a menor: girar a peça, juntar duas cores parecidas, destacar os detalhes, faixas maciças, uma placa para cada cor e imprimir mais cópias de uma vez.
+- **Girar, juntar cores e separar em placas** são feitos na hora e a purga é medida de novo; as outras levam à ferramenta. Tudo volta com o Desfazer.
+- Se girar pouparia mas a peça ficaria mal apoiada, o app diz isso em vez de sugerir.
+- **Ao exportar**, o app avisa quando cada camada usa uma cor só e a torre de limpeza pode ser desligada no Bambu Studio.
+
+## v0.1.68 — Medidor de purga (23/12/2026)
+
+- **Quanto vai para o lixo nas trocas de cor**, antes de fatiar: em Cor › **Purga**, o app mostra os gramas, o número de trocas, o tempo só trocando e a torre, placa por placa.
+- **Onde gasta:** um gráfico da purga por altura, e um botão que mostra na peça a faixa que mais gasta.
+- **O que cada cor custa:** quanto a placa deixaria de gastar sem aquela cor.
+- Usa a tabela de purga e a altura de camada do seu 3MF; sem elas, as da sua A1. É estimativa: o número certo aparece no Bambu Studio depois de fatiar.
+
 ## v0.1.67 — Destacar detalhe (23/12/2026)
 
 - **Olho, pupila, sobrancelha ou brasão pintado vira uma peça solta** de uma cor só, em Cortar › Destacar detalhe. A peça de baixo ganha o rebaixo dela, com a folga do seu filamento e um espaço para a cola.

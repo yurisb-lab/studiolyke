@@ -1,5 +1,6 @@
 // Seção: painéis da direita, medidor de memória e aviso do aparelho.
 
+import { renderizarPainelPurga } from './purga.js';
 import { usoAtual, formatarMB } from '../../base/memoria.js';
 import { bytesDaMalha } from '../../base/malha.js';
 import * as armazenamento from '../../base/armazenamento.js';
@@ -21,6 +22,7 @@ export function atualizarPaineis() {
   renderizarHistorico($('conteudo-historico'), estado);
   renderizarPainelSelecao();
   renderizarPainelTinta();
+  renderizarPainelPurga();
   renderizarPainelCorte();
   renderizarPainelEncaixes();
   renderizarPainelPecas();
