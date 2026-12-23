@@ -12,6 +12,7 @@ import { ArrayCrescente, criarMalha } from '../malha.js';
 import { IDENTIDADE, garantirEstrutura } from '../projeto.js';
 import { lerNumero, lerInteiro, ehEspaco, textoDe, desfazerEntidades, codigos } from './texto.js';
 import { lerXml, filhos } from './xml-simples.js';
+import { bytesDeHex } from '../cor-suave.js';
 import { hexValido, hexParaNibbles, analisar } from './pintura-bambu.js';
 
 const ESCALA_UNIDADE = {
@@ -62,18 +63,21 @@ export async function ler3mf(arquivo, JSZip, aoProgresso) {
     const base = lidos;
     const modelo = lerModeloXml(bytes, caminho, (f) => {
       if (aoProgresso && totalBytes) aoProgresso(Math.min(1, (base + f * bytes.length) / totalBytes));
-    });
+    }, coresPadrao);
     lidos += bytes.length;
     bytes = null;
     modelos.set(caminho, modelo);
     return modelo;
   }
 
+  // sem a lista de filamentos do Bambu, valem as cores padrão do 3MF (outros programas)
+  const filamentos = await lerFilamentos(zip);
+  const coresPadrao = !filamentos.length;
+
   const raiz = await carregar(principal);
   if (!raiz.itens.length) throw new Error('O 3MF não tem nenhum objeto na placa (build vazio).');
 
   const config = await lerConfigBambu(zip);
-  const filamentos = await lerFilamentos(zip);
 
   // Cada item da placa vira um objeto; cada malha dentro dele vira uma parte.
   const instancias = []; // { obj (malha), matriz (completa), parte }
@@ -216,6 +220,11 @@ export async function ler3mf(arquivo, JSZip, aoProgresso) {
   if (pintura) pintura.inicio[totalTri] = pe;
   if (pinturaCor) pinturaCor.inicio[totalTri] = pc;
 
+  const corSuave = pinturaCor ? null : juntarTons(instancias, totalTri);
+  if (!pinturaCor && instancias.some(({ obj }) => obj.corEmImagem)) {
+    avisos.push('Uma parte da cor deste 3MF está numa imagem (textura), que o app ainda não lê dentro de um 3MF. Se tiver o mesmo modelo em GLB, OBJ ou PLY, abra ele para ver a cor.');
+  }
+
   if (invalidos) avisos.push(`${invalidos} triângulo(s) apontavam para vértices que não existem e foram anulados.`);
   if (pinturaCor) {
     // Confere cada árvore: código quebrado fica guardado e volta igual, mas não aparece na tela.
@@ -262,8 +271,61 @@ export async function ler3mf(arquivo, JSZip, aoProgresso) {
       },
     },
   });
+  if (corSuave) malha.corSuave = corSuave;
   return garantirEstrutura(malha);
 }
+
+// --- cores padrão do 3MF (de outros programas) ------------------------------------
+
+/**
+ * As cores padrão do 3MF (<basematerials> e <colorgroup>, por peça ou por triângulo) viram a
+ * cor suave do app, como a de um GLB: 9 bytes por triângulo. null quando não há cor, ou quando
+ * é tudo o mesmo cinza (o padrão de muitos programas, que não diz nada).
+ */
+function juntarTons(instancias, totalTri) {
+  const usados = instancias.filter(({ obj }) => obj.tom);
+  if (!usados.length) return null;
+  const t0 = usados[0].obj.tom;
+  const neutro = Math.abs(t0[0] - t0[1]) < 5 && Math.abs(t0[1] - t0[2]) < 5;
+  if (neutro && usados.length === instancias.length && usados.every(({ obj }) => obj.tom.every((x, k) => x === t0[k % 3]))) return null;
+  const r = new Uint8Array(totalTri * 9).fill(255);
+  let o = 0;
+  for (const { obj, matriz } of instancias) {
+    if (obj.tom) {
+      r.set(obj.tom, o);
+      // peça espelhada: o segundo e o terceiro canto trocam, como nos triângulos
+      if (determinante(matriz) < 0) {
+        for (let k = o; k < o + obj.tom.length; k += 9) for (let e = 3; e < 6; e++) { const x = r[k + e]; r[k + e] = r[k + e + 3]; r[k + e + 3] = x; }
+      }
+    }
+    o += obj.indices.length * 3;
+  }
+  return r;
+}
+
+/** Guarda a cor dos três cantos do triângulo que acabou de ser lido. */
+function guardarTom(obj, pid, p1, p2, p3) {
+  const grupo = pid >= 0 ? pid : obj.pid;
+  if (!(grupo >= 0) || !obj.grupos.has(grupo)) {
+    if (obj._tom) obj._tom.push3(255, 255, 255), obj._tom.push3(255, 255, 255), obj._tom.push3(255, 255, 255);
+    return;
+  }
+  const cores = obj.grupos.get(grupo);
+  if (!cores) obj.corEmImagem = true;
+  if (!obj._tom) {
+    const antes = obj._idx.tamanho * 3 - 9; // os triângulos anteriores não tinham cor
+    obj._tom = new ArrayCrescente(Uint8Array, Math.max(9216, antes * 2));
+    obj._tom.garantir(antes);
+    obj._tom.dados.fill(255, 0, antes);
+    obj._tom.tamanho = antes;
+  }
+  const a = p1 >= 0 ? p1 : pid >= 0 ? 0 : obj.pindex;
+  for (const p of [a, p2 >= 0 ? p2 : a, p3 >= 0 ? p3 : a]) {
+    const c = (cores && cores[p]) || BRANCO;
+    obj._tom.push3(c[0], c[1], c[2]);
+  }
+}
+const BRANCO = [255, 255, 255];
 
 // --- configuração do Bambu (Metadata/*.config) ----------------------------------
 
@@ -445,12 +507,14 @@ function lerMatriz(texto, escala) {
  * Percorre o XML em bytes. Os elementos <vertex> e <triangle> (milhões deles)
  * são lidos sem criar objetos; os demais (poucos) viram atributos em texto.
  */
-export function lerModeloXml(bytes, caminho, aoProgresso) {
+export function lerModeloXml(bytes, caminho, aoProgresso, coresPadrao = false) {
   const n = bytes.length;
   const fim = { i: 0 };
   const objetos = new Map();
   const itens = [];
   const metadados = [];
+  const grupos = new Map(); // id -> cores ([r, g, b]) dos <basematerials> e <colorgroup>; null = cor em imagem
+  let grupo = null;
   let escala = 1;
   let obj = null;
   let dentroBuild = false;
@@ -525,8 +589,22 @@ export function lerModeloXml(bytes, caminho, aoProgresso) {
         corIni: null,
         componentes: [],
         pintados: 0,
+        // cores padrão do 3MF
+        grupos: coresPadrao && grupos.size ? grupos : null,
+        pid: atr.pid != null ? parseInt(atr.pid, 10) : -1,
+        pindex: parseInt(atr.pindex, 10) || 0,
+        corEmImagem: false,
+        _tom: null,
+        tom: null,
       };
       objetos.set(atr.id, obj);
+    } else if (nome === 'basematerials' || nome === 'colorgroup') {
+      grupo = [];
+      grupos.set(parseInt(atr.id, 10), grupo);
+    } else if ((nome === 'base' || nome === 'color') && grupo && !obj) {
+      grupo.push(bytesDeHex(atr.displaycolor || atr.color || '#FFFFFF'));
+    } else if (nome === 'texture2dgroup' || nome === 'compositematerials' || nome === 'multiproperties') {
+      grupos.set(parseInt(atr.id, 10), null);
     } else if (nome === 'mesh' && obj) {
       obj._pos = new ArrayCrescente(Float32Array, 4096);
       obj._idx = new ArrayCrescente(Uint32Array, 8192);
@@ -571,7 +649,8 @@ function finalizarObjeto(obj) {
       obj.cor = obj._cor.final();
     }
   }
-  obj._pos = obj._idx = obj._ext = obj._extIni = obj._cor = obj._corIni = null;
+  if (obj._tom) obj.tom = obj._tom.final();
+  obj._pos = obj._idx = obj._tom = obj._ext = obj._extIni = obj._cor = obj._corIni = null;
 }
 
 function pularAte(bytes, i, codigo) {
@@ -660,8 +739,6 @@ const ATRIBUTOS_GUARDADOS = new Map([
   ['custom_seam', 'paint_seam'],
 ]);
 const BYTES_ATRIBUTO = new Map([...new Set(ATRIBUTOS_GUARDADOS.values())].map((n) => [n, Uint8Array.from(codigos(` ${n}="`))]));
-// Atributos de triângulo que o app não guarda: vértices e cores/materiais do 3MF padrão.
-const IGNORADOS = new Set(['v1', 'v2', 'v3', 'pid', 'p1', 'p2', 'p3']);
 
 /** <triangle v1=".." v2=".." v3=".." [paint_color=".."]/> sem criar objetos. */
 function lerTriangulo(bytes, i, fim, obj) {
@@ -671,6 +748,7 @@ function lerTriangulo(bytes, i, fim, obj) {
   const temMalha = obj && obj._idx;
   let registrado = false;
   let comCor = false;
+  let pid = -1, p1 = -1, p2 = -1, p3 = -1; // cor padrão do 3MF
   for (;;) {
     while (i < n && ehEspaco(bytes[i])) i++;
     const c = bytes[i];
@@ -690,6 +768,11 @@ function lerTriangulo(bytes, i, fim, obj) {
       const v = lerInteiro(bytes, i, fim);
       const d = bytes[ini + 1];
       if (d === 49) a = v; else if (d === 50) b = v; else if (d === 51) c3 = v;
+      i = fim.i;
+    } else if (bytes[ini] === 112 /* p */ && (len === 2 || len === 3)) { // pid, p1, p2, p3
+      const v = lerInteiro(bytes, i, fim);
+      const d = bytes[ini + 1];
+      if (len === 3) pid = v; else if (d === 49) p1 = v; else if (d === 50) p2 = v; else if (d === 51) p3 = v;
       i = fim.i;
     } else if (temMalha && bytes[i] !== aspas) {
       const vIni = i;
@@ -716,9 +799,8 @@ function lerTriangulo(bytes, i, fim, obj) {
         ext.tamanho += cab.length + (i - vIni);
         ext.dados[ext.tamanho++] = 34; // "
         if (alvo === 'paint_color') pintado = true;
-      } else if (!IGNORADOS.has(nomeAtr)) {
-        // atributo desconhecido: ignorado (não sabemos se o Bambu entenderia)
       }
+      // atributo desconhecido: ignorado (não sabemos se o Bambu entenderia)
     }
     while (i < n && bytes[i] !== aspas) i++;
     i++;
@@ -727,6 +809,7 @@ function lerTriangulo(bytes, i, fim, obj) {
     if (obj._extIni && !registrado) obj._extIni.push1(obj._ext.tamanho);
     if (obj._corIni && !comCor) obj._corIni.push1(obj._cor.tamanho);
     obj._idx.push3(a, b, c3);
+    if (obj.grupos) guardarTom(obj, pid, p1, p2, p3);
     if (pintado) obj.pintados++;
   }
   return i;

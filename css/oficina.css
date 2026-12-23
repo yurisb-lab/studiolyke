@@ -912,6 +912,8 @@ h3 {
   .fundo-gaveta.visivel { opacity: 1; pointer-events: auto; }
 }
 
+@media (max-width: 379px) { .medidor .barra { display: none; } }
+
 /* ---------- celular: tela cheia, barra embaixo, folha deslizante ---------- */
 
 @media (max-width: 699px) {
@@ -923,6 +925,10 @@ h3 {
   .so-gaveta.so-tablet { display: none; }
   .topo { padding: 0 10px; gap: 8px; }
   .nome-app .sub { display: none; }
+  /* no celular o topo só tem lugar para a versão (o nome do app já some) */
+  .topo .marca { overflow: hidden; }
+  .topo .logo, .topo .nome-app { display: none; }
+  .versao { flex: none; }
   .medidor .barra { width: 30px; }
   .chip { padding: 0 10px; }
 

@@ -8,7 +8,7 @@
 // do .mtl, quando os arquivos vêm junto num .zip). Ver js/base/cor-suave.js.
 
 import { ArrayCrescente, criarMalha } from '../malha.js';
-import { lerNumero, lerInteiro, textoDe } from './texto.js';
+import { lerNumero, lerInteiro, textoDe, assentarVerticesInvalidos } from './texto.js';
 import { aplicarTextura, tipoDaImagem } from '../textura.js';
 import { acharArquivo } from './gltf.js';
 
@@ -35,7 +35,8 @@ export function lerObjBruto(entrada, aoProgresso) {
   const poligono = [];
   const poligonoVt = [];
   let atual = null;
-  let invalidos = 0, degenerados = 0;
+  let invalidos = 0, degenerados = 0, semNumero = 0;
+  const verticesRuins = new Set();
   const passo = Math.max(1, Math.floor(n / 50));
   let proximo = passo;
 
@@ -67,6 +68,7 @@ export function lerObjBruto(entrada, aoProgresso) {
         i = fim.i;
         if (k === 0) x = val; else if (k === 1) y = val; else z = val;
       }
+      if (!Number.isFinite(x + y + z)) verticesRuins.add(posicoes.tamanho / 3);
       posicoes.push3(x, y, z);
       // cor opcional depois do x y z
       while (i < n && (bytes[i] === 32 || bytes[i] === 9)) i++;
@@ -130,6 +132,8 @@ export function lerObjBruto(entrada, aoProgresso) {
       for (const v of poligono) if (v < 0 || v >= nv) ok = false;
       if (!ok) {
         invalidos++;
+      } else if (verticesRuins.size && poligono.some((v) => verticesRuins.has(v))) {
+        semNumero++;
       } else {
         if (!atual) atual = { nome: 'Peça', primeiroTriangulo: indices.tamanho / 3, numTriangulos: 0 };
         const temVt = poligonoVt.some((t) => t >= 0);
@@ -186,7 +190,10 @@ export function lerObjBruto(entrada, aoProgresso) {
   fecharObjeto();
   if (invalidos) avisos.push(`${invalidos} face(s) com índices inválidos foram ignoradas.`);
   if (degenerados) avisos.push(`${degenerados} triângulo(s) sem área foram removidos.`);
-  const malha = criarMalha({ posicoes: posicoes.final(), indices: indices.final(), objetos, avisos });
+  if (semNumero) avisos.push(`${semNumero} face(s) com números inválidos foram ignoradas.`);
+  const pos = posicoes.final(), idx = indices.final();
+  if (verticesRuins.size) assentarVerticesInvalidos(pos, idx, verticesRuins);
+  const malha = criarMalha({ posicoes: pos, indices: idx, objetos, avisos });
   return {
     malha,
     cor: {
@@ -250,6 +257,11 @@ export async function lerObjColorido(entrada, opcoes = {}) {
   if (tudoIgual && neutro(kds[0])) return malha;
 
   const idx = malha.indices;
+  // cor por vértice de 0 a 1 ou de 0 a 255, conforme o programa: quem diz é o arquivo inteiro
+  // (olhando número por número, o 1 de "1 40 200" viraria 255)
+  let maiorCor = 0;
+  if (cor.corV) for (let k = 0; k < cor.corV.length; k++) if (cor.corV[k] > maiorCor) maiorCor = cor.corV[k];
+  const divisor = maiorCor > 1.5 ? 255 : 1;
   const cores = new Uint8Array(nTri * 9);
   const tex = texturas.length ? new Uint16Array(nTri) : null;
   const uv = texturas.length ? new Float32Array(nTri * 6) : null;
@@ -262,7 +274,7 @@ export async function lerObjColorido(entrada, opcoes = {}) {
       const v = idx[t * 3 + k];
       for (let e = 0; e < 3; e++) {
         let c = cor.corV ? cor.corV[v * 3 + e] : -1;
-        if (c < 0) c = kd[e]; else if (c > 1.0001) c /= 255; // 0..255 em alguns programas
+        if (c < 0) c = kd[e]; else c /= divisor;
         cores[t * 9 + k * 3 + e] = Math.round(Math.min(1, Math.max(0, c)) * 255);
       }
       if (tx) {

@@ -1,5 +1,13 @@
 # Mudanças
 
+## v0.1.58 — Leitura de arquivos (23/12/2026)
+
+- **3MF colorido de outros programas** abre com as cores, prontas para virar filamentos.
+- **OBJ com cor de 0 a 255:** pontos escuros não viram mais cor forte.
+- **Arquivo pela metade ou com número inválido:** o app diz o que houve, em vez de abrir errado calado.
+- **Foto do 3MF** refeita depois de cortar, pintar ou mudar a peça.
+- **No celular,** o topo da Oficina não fica mais apertado, e o botão Apps tem o tamanho certo para o dedo.
+
 ## v0.1.57 — Atalhos do teclado (23/12/2026)
 
 - **Ctrl+Z, Ctrl+S e Ctrl+E** funcionam também depois de clicar numa caixinha ou mexer num controle deslizante.

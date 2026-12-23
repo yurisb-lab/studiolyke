@@ -1,4 +1,4 @@
-// Cor suave: a cor de modelos coloridos (GLB/glTF, OBJ, PLY) que não é pintura do Bambu.
+// Cor suave: a cor de modelos coloridos (GLB/glTF, OBJ, PLY, 3MF de outros programas) que não é pintura do Bambu.
 //
 // Fica em malha.corSuave = Uint8Array com 9 bytes por triângulo: a cor (sRGB, 0–255)
 // de cada canto do triângulo, na ordem dos vértices (r0 g0 b0 r1 g1 b1 r2 g2 b2).

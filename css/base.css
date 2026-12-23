@@ -200,6 +200,7 @@ a:focus-visible {
 /* ---------- botões ---------- */
 
 .botao-icone {
+  flex: none; /* topo apertado (celular): o botão não encolhe */
   width: var(--toque);
   height: var(--toque);
   display: grid;

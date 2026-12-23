@@ -111,6 +111,15 @@ export function textoDe(bytes, ini, fim) {
   return decodificador.decode(bytes.subarray(ini, fim));
 }
 
+/**
+ * Vértices com número inválido ("nan"): as faces deles já ficaram de fora; aqui eles vão para
+ * cima de um vértice bom, para não estragar as medidas da peça.
+ */
+export function assentarVerticesInvalidos(posicoes, indices, invalidos) {
+  const bom = indices.length ? indices[0] * 3 : -1;
+  for (const v of invalidos) for (let e = 0; e < 3; e++) posicoes[v * 3 + e] = bom >= 0 ? posicoes[bom + e] : 0;
+}
+
 /** Troca as entidades básicas do XML (&amp; &lt; ...). */
 export function desfazerEntidades(s) {
   if (s.indexOf('&') === -1) return s;

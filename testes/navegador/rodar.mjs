@@ -6929,6 +6929,67 @@ async function principal() {
       await contexto.close();
     }
 
+    // ---------------- leitura de arquivos e detalhes (etapa 1.14e) ----------------
+    if (rodar('leitura')) {
+      const cubo = (x) => {
+        const v = [[0, 0, 0], [20, 0, 0], [20, 20, 0], [0, 20, 0], [0, 0, 20], [20, 0, 20], [20, 20, 20], [0, 20, 20]];
+        const f = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]];
+        return `<mesh><vertices>${v.map((p) => `<vertex x="${p[0] + x}" y="${p[1]}" z="${p[2]}"/>`).join('')}</vertices><triangles>${f.map((t) => `<triangle v1="${t[0]}" v2="${t[1]}" v3="${t[2]}"/>`).join('')}</triangles></mesh>`;
+      };
+      const zip = new JSZip();
+      zip.file('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>');
+      zip.file('_rels/.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="r0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>');
+      zip.file('3D/3dmodel.model', `<?xml version="1.0"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><basematerials id="1"><base name="a" displaycolor="#D01020"/><base name="b" displaycolor="#1030D0"/></basematerials><object id="2" type="model" pid="1" pindex="0">${cubo(0)}</object><object id="3" type="model" pid="1" pindex="1">${cubo(30)}</object></resources><build><item objectid="2"/><item objectid="3"/></build></model>`);
+      zip.file('Metadata/plate_1.png', Buffer.from(ladrilhoMapa())); // a foto do arquivo original
+      await mkdir(join(RESULTADOS, 'modelos'), { recursive: true });
+      const caminho3mf = join(RESULTADOS, 'modelos', 'cores-padrao.3mf');
+      await writeFile(caminho3mf, await zip.generateAsync({ type: 'nodebuffer' }));
+      const cortado = join(RESULTADOS, 'modelos', 'pela-metade.stl');
+      const stl = Buffer.alloc(84 + 50 * 20);
+      stl.writeUInt32LE(900, 80);
+      await writeFile(cortado, stl);
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        confere(/GLB/.test(await pagina.textContent('#vazio')) && /PLY/.test(await pagina.textContent('#vazio')), `${aparelho.nome}: a tela vazia diz que também abre GLB e PLY`);
+        const topo = await pagina.evaluate(() => {
+          const c = (q) => document.querySelector(q).getBoundingClientRect();
+          return { apps: c('#botao-apps').width, versao: c('#versao').right, tema: c('.botao-tema').left };
+        });
+        confere(topo.apps >= 44 - (aparelho === APARELHOS.s23 ? 0 : 4) && topo.versao <= topo.tema, `${aparelho.nome}: botão Apps com ${topo.apps} px e versão sem encostar no sol`, JSON.stringify(topo));
+        await abrirModelo(pagina, caminho3mf);
+        await pagina.waitForTimeout(200);
+        const cores = await pagina.evaluate(async () => {
+          const f = window.__fatiador, c = f.estado.malha.corSuave;
+          const png = await f.visualizador.capturarMiniatura(64);
+          const b = await createImageBitmap(new Blob([png]));
+          const t = new OffscreenCanvas(64, 64).getContext('2d');
+          t.drawImage(b, 0, 0);
+          const d = t.getImageData(0, 0, 64, 64).data;
+          let v = 0, a = 0;
+          for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 200) { if (d[k] > d[k + 2] + 60) v++; else if (d[k + 2] > d[k] + 60) a++; }
+          return { tem: !!c, v, a };
+        });
+        confere(cores.tem && cores.v > 50 && cores.a > 50, `${aparelho.nome}: 3MF de outro programa abre colorido (${cores.v} pontos vermelhos, ${cores.a} azuis na foto)`, JSON.stringify(cores));
+        await pagina.screenshot({ path: join(RESULTADOS, `leitura-3mf-cores-${aparelho === APARELHOS.s23 ? 's23' : 'pc'}.png`) });
+        const fotoDe = async () => {
+          const b = await exportar(pagina, () => pagina.evaluate(() => { window.__fatiador.exportar3mf({ semPerguntar: true }); }));
+          return Buffer.from(await (await JSZip.loadAsync(b.buffer)).file('Metadata/plate_1.png').async('uint8array'));
+        };
+        const original = Buffer.from(ladrilhoMapa());
+        const igual = (await fotoDe()).equals(original);
+        await pagina.evaluate(() => { window.__fatiador.pecas.escolher([1]); return window.__fatiador.pecas.excluir(); });
+        await esperarLivre(pagina);
+        confere(igual && !(await fotoDe()).equals(original), `${aparelho.nome}: foto do 3MF fica a do arquivo sem mexer, e é refeita depois de mudar a peça`);
+        // arquivo pela metade: diz o motivo e o trabalho continua
+        await pagina.setInputFiles('#entrada-arquivo', cortado);
+        await pagina.waitForFunction(() => /pela metade/.test(document.body.textContent), null, { timeout: 15000 });
+        await pagina.waitForFunction(() => window.__fatiador.estado.malha && window.__fatiador.estado.malha.objetos.length === 1);
+        confere(true, `${aparelho.nome}: STL pela metade diz o motivo, e o trabalho aberto continua`);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     // ---------------- Mapas: internet que não responde e guardados (etapa 1.14d) ----------------
     if (rodar('mapas: internet ruim')) {
       for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
