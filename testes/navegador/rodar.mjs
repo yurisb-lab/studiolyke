@@ -5355,6 +5355,62 @@ async function principal() {
       }
     }
 
+    if (rodar('marchetaria')) {
+      const livreX = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
+      const { bandeira } = await import('../modelos-marchetaria.mjs');
+      const arquivo = await gravarModeloDeTeste(bandeira(), 'bandeira.3mf');
+      const lerX = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, x = f.estado.marchetaria, h = f.estado.historico;
+        return {
+          ativo: x.ativo, base: x.base, linhas: f.visualizador.segmentosNaTela(), ferramenta: document.querySelector('#conteudo-corte').dataset.f || '',
+          cores: [...document.querySelectorAll('.marchetaria-cor')].map((l) => l.textContent.replace(/\s+/g, ' ').trim()),
+          objetos: m.objetos.map((o) => ({ nome: o.nome, fil: o.partes[0].extrusora })), passos: h.passos.slice(0, h.posicao).map((p) => p.rotulo),
+        };
+      });
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const tocar = (sel) => (nomeA === 'S23' ? pagina.tap(sel) : pagina.click(sel));
+        await abrirModelo(pagina, arquivo);
+        await pagina.evaluate(() => window.__fatiador.marchetaria.abrir());
+        await livreX(pagina);
+        await pagina.waitForTimeout(700);
+        let r = await lerX(pagina);
+        confere(r.ativo && r.ferramenta === 'marchetaria' && r.cores.length === 3 && r.base === 1 && r.linhas > 100, `${nomeA}: achou a face com 3 cores e desenhou as bordas (${r.cores.join(' · ')})`, JSON.stringify(r));
+        const alvos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button, #conteudo-corte select, #conteudo-corte .marchetaria-cor, #conteudo-corte .interruptor')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height)));
+        if (nomeA === 'S23') confere(alvos.length >= 7 && alvos.every((h) => h >= 44), `S23: botões com 44 px ou mais (${alvos.join(', ')})`);
+        await pagina.screenshot({ path: join(RESULTADOS, `marchetaria-lista-${nomeA.toLowerCase()}.png`) });
+        await tocar('.marchetaria-cor:nth-child(3)');
+        r = await lerX(pagina);
+        confere(r.base === 3 && /fica na base/.test(r.cores[2]) && /vira peça/.test(r.cores[0]), `${nomeA}: tocar em outra cor troca a que fica na base`, JSON.stringify(r.cores));
+        await tocar('.marchetaria-cor:nth-child(1)');
+        await tocar('[data-marchetaria-fazer]');
+        await livreX(pagina);
+        r = await lerX(pagina);
+        confere(r.objetos.map((o) => o.fil).join() === '1,3,2,2' && !r.ativo && r.linhas === 0, `${nomeA}: a base e 3 peças, cada uma no filamento da cor dela`, JSON.stringify(r.objetos));
+        confere(/^Marchetaria em /.test(r.passos[r.passos.length - 1] || ''), `${nomeA}: um passo no histórico: "${r.passos[r.passos.length - 1]}"`);
+        await pagina.waitForTimeout(900);
+        await pagina.screenshot({ path: join(RESULTADOS, `marchetaria-pronta-${nomeA.toLowerCase()}.png`) });
+        if (nomeA === 'PC') {
+          const b = await exportar(pagina, () => pagina.evaluate(() => { window.__fatiador.exportar3mf(); }));
+          const v = b && b.buffer ? await ler3mf(b.buffer, JSZip) : { objetos: [] };
+          confere(v.objetos.length === 4, '3MF de ida e volta: 4 objetos');
+          await pagina.keyboard.press('Control+z');
+          await livreX(pagina);
+          r = await lerX(pagina);
+          confere(r.objetos.length === 1, 'Ctrl+Z volta a placa pintada');
+          // abrir outra análise fecha esta
+          await pagina.evaluate(() => window.__fatiador.marchetaria.abrir());
+          await livreX(pagina);
+          await pagina.evaluate(() => window.__fatiador.detalhes.abrir());
+          await livreX(pagina);
+          r = await lerX(pagina);
+          confere(!r.ativo && r.ferramenta === 'detalhe', 'abrir o Destacar detalhe fecha a Marchetaria', JSON.stringify(r));
+        }
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     if (rodar('faixas maciças')) {
       const livreM = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
       const { cilindro, pintada } = await import('../modelos-recorte.mjs');

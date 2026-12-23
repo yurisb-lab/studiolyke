@@ -216,7 +216,7 @@ function destacarNaParte(wasm, { malha, trab, ctx, k, lista, folga, profundidade
 const maisComum = (l) => { const n = new Map(); for (const x of l) n.set(x, (n.get(x) || 0) + 1); return [...n].reduce((a, b) => (b[1] > a[1] ? b : a), [0, 0])[0]; };
 
 /** Pedaços novos no fim das listas de trabalho (com a cor deles). */
-function novasListas(w) {
+export function novasListas(w) {
   const L = [], E = [], n0 = w.sel.length;
   return {
     nova(a, b, c, cor) { L.push(a, b, c); E.push(cor); return n0 + E.length - 1; },
@@ -231,7 +231,7 @@ function novasListas(w) {
 }
 
 /** De qual triângulo do corpo veio cada triângulo do sólido (-1 = face nova), na ordem do deVoltaFechado. */
-function origemDasFaces(m, entrada) {
+export function origemDasFaces(m, entrada) {
   const out = m.getMesh(), de = new Int32Array(out.triVerts.length / 3).fill(-1);
   let q = 0;
   for (let r = 0; r < out.runOriginalID.length; r++) for (let t = out.runIndex[r] / 3; t < out.runIndex[r + 1] / 3; t++) {

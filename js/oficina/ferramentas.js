@@ -96,6 +96,7 @@ export const ABAS = [
       f('auto', 'Automático', 'auto', 'Separa as cores e divide tudo seguindo uma receita pronta.', { agora: 'Escolha a receita, confira a lista e aplique', secao: 'corte', busca: 'receita tudo de uma vez' }),
       f('faixas', 'Por faixas', 'faixas', 'Listras: uma peça por faixa, ou a peça inteira com faixas maciças.', { agora: 'Marque as bordas das faixas', secao: 'corte', busca: 'listras endireitar pintura cor maciça camisa roupa torre purga' }),
       f('detalhe', 'Destacar detalhe', 'detalhe', 'Olho, sobrancelha ou brasão pintado vira uma peça encaixada, de uma cor só.', { agora: 'Marque os detalhes que quer destacar', secao: 'corte', busca: 'olhos pupila sobrancelha brasão escudo logo incrustar peça solta cor encaixe rebaixo' }),
+      f('marchetaria', 'Marchetaria', 'marchetaria', 'Placa, escudo ou logo pintado: cada cor da face vira uma peça que se encaixa na base, sem purga.', { agora: 'Escolha a cor que fica na base e faça as peças', secao: 'corte', busca: 'quebra-cabeça mosaico placa logo escudo bandeira face plana encaixe cores peça solta purga' }),
       f('boneco', 'Boneco', 'boneco', 'Acha cabeça, tronco, braços e pernas e mostra onde cortar.', { agora: 'Confira as partes achadas e divida', secao: 'corte', busca: 'cabeça tronco braço perna personagem' }),
     ]],
   },
@@ -152,6 +153,7 @@ export function ferramentaLigada(s) {
   if (s.boneco.ativo) return s.boneco.modo || 'boneco';
   if (s.faixas.ativo) return 'faixas';
   if (s.detalhes.ativo) return 'detalhe';
+  if (s.marchetaria && s.marchetaria.ativo) return 'marchetaria';
   if (s.auto.ativo) return 'auto';
   if (s.preparo && s.preparo.ativo) return 'preparar';
   return { laco: 'laco', pincel: 'marcador' }[s.sel.opcoes.ferramenta] || 'varinha';

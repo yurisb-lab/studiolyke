@@ -27,6 +27,7 @@ import { dividirParaCaber, divisaoAtiva, mostrarPreviaDivisao, limparPreviaDivis
 import { automaticoValido, renderizarAutomatico } from './automatico.js';
 import { encontrosValidos, renderizarEncontros } from './encontros.js';
 import { detalhesValidos, renderizarDetalhes } from './detalhes.js';
+import { marchetariaValida, renderizarMarchetaria } from './marchetaria.js';
 import { faixasValidas, renderizarFaixas } from './faixas.js';
 import { bonecoValido, renderizarBoneco, renderizarBarraBoneco, usarMarcacao } from './boneco.js';
 import { gruposDeMontagem, atualizarMontagem, verMontada, montagemDepoisDeMudarModelo } from './montagem.js';
@@ -59,10 +60,10 @@ export function renderizarPainelCorte() {
   const foco = document.activeElement;
   const digitando = el.contains(foco) && foco.type === 'text';
   // uma análise aberta toma o lugar das opções do corte, e só aparece na ferramenta dela
-  const analise = encontrosValidos() ? 'encontros' : bonecoValido() ? 'boneco' : faixasValidas() ? 'faixas' : detalhesValidos() ? 'detalhe' : automaticoValido() ? 'auto' : preparoValido() ? 'preparar' : '';
+  const analise = encontrosValidos() ? 'encontros' : bonecoValido() ? 'boneco' : faixasValidas() ? 'faixas' : detalhesValidos() ? 'detalhe' : marchetariaValida() ? 'marchetaria' : automaticoValido() ? 'auto' : preparoValido() ? 'preparar' : '';
   if (analise) {
     el.dataset.f = analise === 'boneco' ? estado.boneco.modo : analise;
-    const desenhar = { encontros: renderizarEncontros, boneco: renderizarBoneco, faixas: renderizarFaixas, detalhe: renderizarDetalhes, auto: renderizarAutomatico, preparar: renderizarPreparar }[analise];
+    const desenhar = { encontros: renderizarEncontros, boneco: renderizarBoneco, faixas: renderizarFaixas, detalhe: renderizarDetalhes, marchetaria: renderizarMarchetaria, auto: renderizarAutomatico, preparar: renderizarPreparar }[analise];
     if (!digitando && (analise !== 'boneco' || !estado.boneco.analise || estado.boneco.rep)) desenhar(el);
     if (analise === 'boneco') renderizarBarraBoneco($('barra-corte')); else renderizarBarraCorte($('barra-corte'), dados);
     return;

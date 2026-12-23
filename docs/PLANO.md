@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.74 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #56 estão juntados (até a Pose, v0.1.71).
+**Versões:** Oficina v0.1.75 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #56 estão juntados (até a Pose, v0.1.71).
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -883,6 +883,17 @@ A purga pode passar do peso da peça. Girar ajuda em algumas e piora em outras, 
 *Limites previstos:* membro colado no corpo (mão no bolso, braço junto do tronco) não muda sozinho, e o app diz qual. Pose é para giros pequenos e médios: giro grande amassa a axila e a virilha, e aí o app sugere cortar e encaixar. Peça já cortada com pinos: mudar as proporções antes do corte.
 
 Pronto quando: a purga estimada do smile fica a até 15 % da que o Bambu Studio mostra (o Yuri confere uma peça fatiada); a cabeça do cartoon boy e os braços do smile vão a 200 % e a 50 % com a malha fechada e a pintura no lugar; um braço gira 30° sem furar.
+
+### Bloco 3.5 — Marchetaria (Oficina; começado em 23/12/2026 a pedido do Yuri: "já comece o próximo passo")
+
+A pintura de uma **face plana** (placa, escudo, logo, bandeira, topo) vira um quebra-cabeça: a base ganha um rebaixo e cada cor sai como peça solta, impressa sozinha. Sem troca de cor, não há purga. É diferente do que já existe: o *Separar por cor* deixa as cores juntas na mesma peça (a purga continua), e o *Destacar detalhe* só tira mancha pequena cercada por outra cor.
+
+- [x] **3.5a Achar a face e fazer as peças** (v0.1.75, feita em 23/12/2026): o app acha as faces planas com duas cores ou mais, mostra as cores e sugere qual fica na base. As cores encostadas dividem a folga entre elas (0,15 mm no total), as que chegam na beirada saem com a lateral, e traço com menos de 1 mm fica pintado na base, com aviso. Peças deitadas na placa.
+- [ ] **3.5b Placas e economia:** uma placa para cada cor, e a opção aparece em Cor › Purga › Como gastar menos, com os gramas que poupa.
+
+*Limites previstos:* só face plana (com relevo de até 1 mm); superfície curva continua no Destacar detalhe. Embaixo do rebaixo sobra pelo menos 1,2 mm.
+
+Pronto quando: uma placa pintada com cores encostadas, uma delas até a beirada, vira base e peças fechadas, que entram sem se atravessar, e a purga medida cai para zero com uma placa por cor.
 
 ### Fase 4 — Chaveiros, Biblioteca e Estúdio básico (Balcão e Estúdio, com versão própria; low poly na Oficina)
 

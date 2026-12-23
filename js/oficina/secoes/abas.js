@@ -24,6 +24,7 @@ import { fecharBoneco } from './boneco.js';
 import { MODOS_DO_BONECO, mudarModoDoBoneco } from './proporcoes.js';
 import { fecharEncontros } from './encontros.js';
 import { fecharDetalhes } from './detalhes.js';
+import { fecharMarchetaria } from './marchetaria.js';
 import { fecharPreparo } from './preparar.js';
 import { esconderFaixa } from './purga.js';
 import { atualizarFrase } from './dicas.js';
@@ -210,11 +211,12 @@ export function levarAte(alvo) {
 // --- usar ---------------------------------------------------------------------------
 
 export function fecharAnalises(menos = '', { redesenhar = true } = {}) {
-  const aberta = estado.encontros.ativo || estado.boneco.ativo || estado.faixas.ativo || estado.detalhes.ativo || estado.preparo.ativo;
+  const aberta = estado.encontros.ativo || estado.boneco.ativo || estado.faixas.ativo || estado.detalhes.ativo || estado.marchetaria.ativo || estado.preparo.ativo;
   if (estado.encontros.ativo && menos !== 'encontros') fecharEncontros({ redesenhar: false });
   if (estado.boneco.ativo && !MODOS_DO_BONECO.has(menos)) fecharBoneco({ redesenhar: false });
   if (estado.faixas.ativo && menos !== 'faixas') fecharFaixas({ redesenhar: false });
   if (estado.detalhes.ativo && menos !== 'detalhe') fecharDetalhes({ redesenhar: false });
+  if (estado.marchetaria.ativo && menos !== 'marchetaria') fecharMarchetaria({ redesenhar: false });
   if (estado.preparo.ativo && menos !== 'preparar') fecharPreparo({ redesenhar: false });
   if (estado.auto.ativo && !estado.auto.aplicando && menos !== 'auto') fecharAutomatico({ redesenhar });
   if (aberta && redesenhar) renderizarPainelCorte();

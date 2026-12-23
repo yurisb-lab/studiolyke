@@ -831,6 +831,9 @@ kbd {
 .purga-lista .bolinha { width: 14px; height: 14px; }
 .detalhe-item { grid-template-columns: auto 1fr; margin-left: calc(var(--nivel, 0) * 16px); }
 .detalhe-marca { display: grid; place-items: center; cursor: pointer; }
+#conteudo-corte h4 { margin: 12px 0 4px; }
+.marchetaria-face { grid-template-columns: 1fr; }
+.marchetaria-cor { cursor: pointer; }
 .detalhe-marca input { width: 18px; height: 18px; margin: 0; }
 .detalhe-onde { color: var(--texto-2); font-size: 12px; }
 .detalhes-fora { margin: 0 0 10px; }

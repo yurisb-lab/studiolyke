@@ -103,7 +103,7 @@ async function abrirZip(arquivo) {
  * recorte pela cor (face por dentro, 1.11c4, e pinos, 1.11c5), encaixar peças (2.10b), destacar detalhe (2.12) e o corte com degrau, rabo
  * de andorinha (2.5b), tala (2.5c) ou o do boneco (funde as peças que se atravessam, 7.1b).
  */
-const precisaDoManifold = (r) => !!r && (r.tipo === 'fundir' || r.tipo === 'recortar' || r.tipo === 'encaixar-pecas' || r.tipo === 'destacar-detalhe'
+const precisaDoManifold = (r) => !!r && (r.tipo === 'fundir' || r.tipo === 'recortar' || r.tipo === 'encaixar-pecas' || r.tipo === 'destacar-detalhe' || r.tipo === 'marchetaria'
   || (r.tipo === 'cortar' && !!r.params && ((r.params.emenda && r.params.emenda.tipo && r.params.emenda.tipo !== 'reta') || !!r.params.tala || !!r.params.boneco)));
 
 /** Receitas que precisam só do simplificador (meshoptimizer): simplificar (2.9a). */
@@ -575,6 +575,10 @@ async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, dei
       // destacar detalhe (2.12): olho, pupila, sobrancelha, brasão
       const { acharDetalhes } = await import('../nucleo/detalhes.js');
       resultado = acharDetalhes(malha, { aoProgresso });
+    } else if (tipo === 'marchetaria') {
+      // marchetaria (3.5): as faces planas pintadas
+      const { acharFaces } = await import('../nucleo/marchetaria.js');
+      resultado = acharFaces(malha, { aoProgresso });
     } else if (tipo === 'preparo') {
       // preparar boneco (2.13): o que um passo faria. O resultado leva só o que a lista usa
       const { planejarPasso } = await import('../nucleo/preparo.js');

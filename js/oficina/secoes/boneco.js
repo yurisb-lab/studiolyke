@@ -24,6 +24,7 @@ import { fecharAutomatico, mostrarCancelar, paramsDoConector } from './automatic
 import { fecharEncontros } from './encontros.js';
 import { fecharFaixas, ultimoPassoDoModelo } from './faixas.js';
 import { fecharDetalhes } from './detalhes.js';
+import { fecharMarchetaria } from './marchetaria.js';
 import { mostrarFerramenta } from './abas.js';
 import { htmlDoModo, comecarProporcoes, mostrarPreviaProporcoes, soltarProporcoes, tocarNaParte } from './proporcoes.js';
 
@@ -102,6 +103,7 @@ export async function abrirBoneco(objeto = null, { forcar = false, modo = 'bonec
   if (estado.faixas.ativo) fecharFaixas({ redesenhar: false });
   if (estado.encontros.ativo) fecharEncontros({ redesenhar: false });
   if (estado.detalhes.ativo) fecharDetalhes({ redesenhar: false });
+  if (estado.marchetaria.ativo) fecharMarchetaria({ redesenhar: false });
   if (s.ativo) fecharBoneco({ redesenhar: false });
   s.modo = modo;
   const { n, montadas } = forcar ? { n: 0 } : await jaVemEmPecas(io);

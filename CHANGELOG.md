@@ -1,5 +1,13 @@
 # Mudanças
 
+## v0.1.75 — Marchetaria (23/12/2026)
+
+- **Cortar › Marchetaria:** a pintura de uma face plana (placa, escudo, logo, bandeira) vira um quebra-cabeça. A base ganha um rebaixo e cada cor sai como peça solta, de uma cor só, deitada na placa.
+- O app acha as faces sozinho, desenha as bordas das cores na peça e sugere qual cor fica na base. Dá para trocar com um toque.
+- Cores encostadas dividem a folga entre elas, e a cor que chega na beirada sai com a lateral junto.
+- Traço com menos de 1 mm fica pintado na base, com aviso. **Base de uma cor só** pinta tudo dela (lados e traços também).
+- Se a peça for fina, as cores entram menos, para sobrar 1,2 mm embaixo.
+
 ## v0.1.74 — Preparar boneco: conferência e escolhas guardadas (23/12/2026)
 
 - **Conferência no fim do Fazer tudo:** quantas peças e pinos, se está tudo fechado, se cabe na A1, se as cores cabem no AMS, o que fica no ar e quanto vai de purga. O que pede atenção vem com um triângulo vermelho.
