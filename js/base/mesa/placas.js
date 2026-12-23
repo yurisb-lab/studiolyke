@@ -56,7 +56,7 @@ export const placas = {
       else if (p.acao === 'nome') darNome(malha, p.placa, p.nome);
       else if (p.acao === 'arrumar' && p.cada) malha.placas.map((_, i) => i).forEach((i) => arrumar(malha, i, mover));
       else if (p.acao === 'arrumar') arrumar(malha, p.placa, mover);
-      else if (p.acao === 'repartir') for (const g of p.grupos.slice(1)) { const nova = malha.placas.length; for (const io of g) moverParaPlaca(malha, io, nova, mover); }
+      else if (p.acao === 'repartir') for (const g of p.grupos.slice(1)) paraPlacasNovas(malha, g, mover);
       else throw new Error(`Ação de placa desconhecida: ${p.acao}`);
     } catch (erro) {
       placas.desfazer(malha, p, volta);
@@ -217,6 +217,20 @@ export function arrumar(malha, ip, mover) {
       if (!ok) { colocarNaPlaca(malha, io, nova, mover); ok = true; } // maior que a mesa: fica no centro
     }
   }
+}
+
+/** Leva as peças para uma placa nova; as que não couberem nela vão para outra (nunca uma por cima da outra). */
+export function paraPlacasNovas(malha, pecas, mover) {
+  for (const io of pecas) if (!malha.objetos[io]) throw new Error('Essa peça não existe mais.');
+  for (const pl of malha.placas) pl.objetos = pl.objetos.filter((x) => !pecas.includes(x));
+  const novas = [];
+  for (const io of pecas) {
+    if (novas.some((i) => cabeLivre(malha, io, i, mover))) continue;
+    novaPlaca(malha, mover);
+    novas.push(malha.placas.length - 1);
+    if (!cabeLivre(malha, io, malha.placas.length - 1, mover)) colocarNaPlaca(malha, io, malha.placas.length - 1, mover); // maior que a mesa
+  }
+  return novas;
 }
 
 /** Põe a peça num lugar livre da placa ip, se houver. */

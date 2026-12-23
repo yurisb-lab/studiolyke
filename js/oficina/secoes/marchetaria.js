@@ -40,8 +40,8 @@ export function renderizarMarchetaria(el) {
   if (aberto && $('marchetaria-fora')) $('marchetaria-fora').open = true;
 }
 
-/** "Marchetaria": acha as faces (no worker) e mostra as cores. Devolve a análise ou null. */
-export async function abrirMarchetaria() {
+/** "Marchetaria": acha as faces (no worker) e mostra as cores, já na face do objeto pedido. Devolve a análise ou null. */
+export async function abrirMarchetaria(objeto = null) {
   const m = estado.malha;
   if (!m || estado.ocupado) return null;
   if (!m.pinturaCor) {
@@ -57,7 +57,7 @@ export async function abrirMarchetaria() {
   if (!r) return null;
   Object.assign(estado.marchetaria, { ativo: true, analise: r, umaCor: false, nTri: estado.malha.indices.length / 3, ultimo: ultimoPassoDoModelo() });
   const n = r.faces.filter((f) => !f.motivo).length;
-  escolher(n ? 0 : null); // (as que dão vêm primeiro, da maior para a menor)
+  escolher(n ? Math.max(0, r.faces.findIndex((f) => !f.motivo && f.objeto === objeto)) : null); // (as que dão vêm primeiro, da maior para a menor)
   mostrarFerramenta('marchetaria');
   mostrarBordas();
   renderizarPainelCorte();
@@ -119,7 +119,7 @@ export async function fazerMarchetaria() {
   let r;
   try {
     r = await executarPesada('marchetaria', {
-      ponto: f.ponto, normal: f.normal, altura: f.altura, base: s.base, profundidade: s.profundidade, umaCor: s.umaCor,
+      ponto: f.ponto, normal: f.normal, altura: f.altura, base: s.base, profundidade: s.profundidade, umaCor: s.umaCor, placas: s.placas,
       folga: pf.folga, perfil: pf.id, nome: estado.malha.objetos[f.objeto].nome,
     }, 'Fazendo as peças da marchetaria…');
   } finally {
@@ -133,8 +133,9 @@ export async function fazerMarchetaria() {
     return r;
   }
   fecharMarchetaria({ redesenhar: false });
+  if (r.info.placas) visualizador.enquadrar('iso', { animar: true }); // as peças foram para outras placas: mostra todas
   const n = r.info.pecas.length;
-  avisar(`Pronto em ${segundos(r.segundos)} s: a base com o rebaixo e ${n === 1 ? '1 peça' : `${n} peças`} para encaixar, na placa. Ctrl+Z desfaz.`, 'ok', 9000);
+  avisar(`Pronto em ${segundos(r.segundos)} s: a base com o rebaixo e ${n === 1 ? '1 peça' : `${n} peças`} para encaixar, ${r.info.placas ? `em ${r.info.placas === 1 ? 'uma placa nova' : `${r.info.placas} placas novas, uma cor em cada`}` : 'na mesma placa'}. Ctrl+Z desfaz.`, 'ok', 9000);
   for (const a of r.info.avisos) avisar(a, 'aviso', 10000);
   renderizarPainelCorte();
   return r;
@@ -157,6 +158,7 @@ export function ligarMarchetaria() {
     const t = e.target;
     if (t.name === 'marchetaria-base') mudarMarchetaria({ base: Number(t.value) });
     else if (t.id === 'marchetaria-fundo') mudarMarchetaria({ profundidade: Number(t.value) });
+    else if (t.id === 'marchetaria-placas') mudarMarchetaria({ placas: t.checked });
     else if (t.id === 'marchetaria-uma') mudarMarchetaria({ umaCor: t.checked });
   });
 }

@@ -1,9 +1,10 @@
 // Operação: marchetaria (bloco 3.5). A pintura de uma face plana vira um quebra-cabeça: a
 // base ganha um rebaixo e cada cor sai como peça solta, de uma cor só.
 //
-// Receita: { ponto, normal, altura, base, profundidade, folga, umaCor, perfil, nome }
+// Receita: { ponto, normal, altura, base, profundidade, folga, umaCor, placas, perfil, nome }
 //   ponto, normal e altura = a face (nucleo/marchetaria.js); base = a cor que fica embaixo
 //   umaCor: a base inteira (lados e fundo também) fica na cor dela, sem troca de cor
+//   placas: as peças de cada cor vão para uma placa nova (3.5b)
 //
 //   1. a face é vista de frente e cada cor vira uma área, sem os dentinhos da pintura;
 //   2. traço com menos de 1 mm não vira peça: fica na base. Frestinha entre duas cores vai
@@ -17,6 +18,9 @@
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
 import { atualizarResumo } from '../../base/pintura.js';
+import { paraPlacasNovas } from '../../base/mesa/placas.js';
+import { caixaDoObjeto, deslocarObjeto, levarParaPlaca, origemPlaca } from '../../base/placas.js';
+import { IMPRESSORA } from '../../config.js';
 import { biblioteca, temBiblioteca } from '../../base/bibliotecas.js';
 import { todasAsPartes } from '../../base/projeto.js';
 import { criarContexto } from '../nucleo/selecao.js';
@@ -149,11 +153,28 @@ export function fazerMarchetaria(malha, p = {}, { aoProgresso = null } = {}) {
     const resultados = new Map([[k, { k, nome, w, corpo: { tris: r.T.final(), de, normalCorte: null, volume: corpo.m.volume(), ehSel: false }, pecas, avisos }]]);
     const feitas = montarMalha(trab, resultados, 'deitada', { lugar: lugaresDosPinos(malha) });
     if (malha.pinturaCor) atualizarResumo(malha);
+    const placas = p.placas ? umaPlacaPorCor(malha, feitas) : 0;
     andar(1);
-    return { pecas: feitas, base: p.base, profundidade: prof, folga, avisos, painel: { pecas: feitas.length, avisos } };
+    return { placas, pecas: feitas, base: p.base, profundidade: prof, folga, avisos, painel: { pecas: feitas.length, avisos } };
   } finally {
     for (const x of lixo) x.delete();
   }
+}
+
+/** As peças novas (as últimas da lista) de cada cor vão para uma placa nova. Devolve quantas placas entraram. */
+function umaPlacaPorCor(malha, feitas) {
+  const mover = (io, d) => deslocarObjeto(malha, io, d), n0 = malha.objetos.length - feitas.length, grupos = new Map();
+  const semLugar = levarParaPlaca(malha, mover).map((x) => x.objeto).filter((io) => io < n0);
+  const antes = malha.placas.length;
+  feitas.forEach((x, i) => { if (!grupos.has(x.filamento)) grupos.set(x.filamento, []); grupos.get(x.filamento).push(n0 + i); });
+  for (const g of grupos.values()) paraPlacasNovas(malha, g, mover);
+  // STL e OBJ foram centrados junto com as peças novas: sem elas, o modelo volta ao meio da placa
+  if (semLugar.length) {
+    const cx = semLugar.map((io) => caixaDoObjeto(malha, io)), o = origemPlaca(0, malha.placas.length), lado = [IMPRESSORA.mesaX, IMPRESSORA.mesaY];
+    const d = [0, 1].map((e) => o[e] + lado[e] / 2 - (Math.min(...cx.map((c) => c.min[e])) + Math.max(...cx.map((c) => c.max[e]))) / 2);
+    for (const io of semLugar) mover(io, [...d, 0]);
+  }
+  return malha.placas.length - antes;
 }
 
 /** A parte que tem um triângulo passando no ponto e olhando para d (−1: não está mais lá). */

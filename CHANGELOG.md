@@ -1,5 +1,11 @@
 # Mudanças
 
+## v0.1.76 — Marchetaria: uma placa para cada cor (23/12/2026)
+
+- **Uma placa para cada cor:** as peças da marchetaria já saem separadas, com a base na placa dela. Cada placa imprime com uma cor só, sem purga. Dá para desligar.
+- **Cor › Purga › Como gastar menos** sugere a marchetaria quando ela poupa, com os gramas, e leva direto para ela.
+- **Corrigido:** ao separar peças em placas por cor, a que não cabia na placa nova ficava por cima das outras. Agora ela vai para mais uma placa.
+
 ## v0.1.75 — Marchetaria (23/12/2026)
 
 - **Cortar › Marchetaria:** a pintura de uma face plana (placa, escudo, logo, bandeira) vira um quebra-cabeça. A base ganha um rebaixo e cada cor sai como peça solta, de uma cor só, deitada na placa.

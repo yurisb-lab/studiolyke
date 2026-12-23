@@ -6,6 +6,7 @@ import { placaDeCadaObjeto, caixaDoObjeto, AFASTAMENTO, MARGEM_MESA } from '../.
 import { corDoFilamento } from '../../base/projeto.js';
 import { IMPRESSORA } from '../../config.js';
 import { acharDetalhes } from './detalhes.js';
+import { acharFaces, RELEVO } from './marchetaria.js';
 import { acharFaixas } from './faixas.js';
 import { bordasMacicas, marcarMacicas, escolherCortes } from './macicas.js';
 import { DETALHE } from '../padroes.js';
@@ -62,6 +63,12 @@ function semOsDetalhes(detalhes) {
   };
 }
 
+/** Com a marchetaria: na face, tudo fica na cor da base (as peças vão para outras placas). */
+function semAFace({ normal: n, altura: h, caixa: c, base }) {
+  const F = 0.3;
+  return (f, x, y, z) => (Math.abs(x * n[0] + y * n[1] + z * n[2] - h) <= RELEVO + F && x >= c[0] - F && y >= c[1] - F && z >= c[2] - F && x <= c[3] + F && y <= c[4] + F && z <= c[5] + F ? base : f);
+}
+
 /** Quantas cópias da placa inteira cabem na mesa. */
 function copiasQueCabem(malha, objetos) {
   const lado = (e) => { let lo = Infinity, hi = -Infinity; for (const io of objetos) { const c = caixaDoObjeto(malha, io); lo = Math.min(lo, c.min[e]); hi = Math.max(hi, c.max[e]); } return hi - lo; };
@@ -76,6 +83,7 @@ function copiasQueCabem(malha, objetos) {
  *   girar    { objeto, nome, eixo, graus, jeito }
  *   juntar   { de, para }
  *   detalhes { quantos }                peças soltas das cores pequenas
+ *   marchetaria { objeto, nome, cores }    as cores de uma face plana viram peças, em outras placas
  *   faixas   { objeto, nome, quantas }  faixas maciças retas
  *   placas   { grupos }                 uma placa para cada cor
  *   copias   { vezes, porPeca (g) }     a mesma purga dividida
@@ -125,6 +133,15 @@ export function comoGastarMenos(malha, placa, { cfg = null, aoProgresso = null }
       por('detalhes', gasto([...l, soltas]).gramas, { quantos: detalhes.length });
     }
     diz(0.75);
+    // marchetaria: a maior face plana de cada peça
+    const vistos = new Set();
+    for (const f of acharFaces(malha).faces) {
+      const i = objetos.indexOf(f.objeto);
+      if (f.motivo || i < 0 || vistos.has(f.objeto)) continue;
+      vistos.add(f.objeto);
+      por('marchetaria', gasto(trocando(i, coresPorCamada(malha, f.objeto, aj, [0, 0, 1], semAFace(f)).usa)).gramas, { objeto: f.objeto, nome: malha.objetos[f.objeto].nome, cores: f.cores.length });
+    }
+    diz(0.8);
     // faixas maciças retas: a camada que só tem cores das listras fica de uma cor só
     for (const { io, i } of caras) {
       const an = acharFaixas(malha, io);

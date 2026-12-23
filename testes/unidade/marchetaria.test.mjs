@@ -12,6 +12,9 @@ import { acharFaces, MOTIVOS } from '../../js/oficina/nucleo/marchetaria.js';
 import { acharDetalhes } from '../../js/oficina/nucleo/detalhes.js';
 import { carregarOperacoes, operacaoPronta } from '../../js/oficina/operacoes.js';
 import { pintada, esferaFechada, corDaCara } from '../modelos-recorte.mjs';
+import { comoGastarMenos } from '../../js/oficina/nucleo/economia.js';
+import { medirPurga } from '../../js/oficina/nucleo/purga.js';
+import { caixaDoObjeto, origemPlaca } from '../../js/base/placas.js';
 import { placa, bandeira, corDaBandeira, deformar } from '../modelos-marchetaria.mjs';
 
 await carregarOperacoes(['marchetaria']);
@@ -123,6 +126,39 @@ test('superfície curva não entra: ali vale o Destacar detalhe', () => {
   const m = pintada(esferaFechada(20, 128, 96), corDaCara, 3);
   assert.deepEqual(acharFaces(m).faces.filter((f) => !f.motivo), []);
   assert.ok(acharDetalhes(m).detalhes.length > 0);
+});
+
+/** Toda peça dentro da placa dela, sem encostar em outra. */
+function placasCertas(m) {
+  assert.deepEqual(m.placas.flatMap((p) => p.objetos).sort((a, b) => a - b), m.objetos.map((_, i) => i));
+  m.placas.forEach((p, ip) => {
+    const o = origemPlaca(ip, m.placas.length), cx = p.objetos.map((io) => caixaDoObjeto(m, io));
+    cx.forEach((c, i) => {
+      assert.ok(c.min[0] >= o[0] && c.min[1] >= o[1] && c.max[0] <= o[0] + 256 && c.max[1] <= o[1] + 256 && Math.abs(c.min[2]) < 1e-3, `placa ${ip + 1}: ${m.objetos[p.objetos[i]].nome}`);
+      for (const d of cx.slice(0, i)) assert.ok(c.min[0] > d.max[0] || d.min[0] > c.max[0] || c.min[1] > d.max[1] || d.min[1] > c.max[1], `placa ${ip + 1}: peças juntas`);
+    });
+  });
+}
+
+test('uma placa para cada cor: a purga some, e a Purga já sugere a marchetaria', () => {
+  const m = bandeira();
+  m.placas = [{ id: 1, nome: '', objetos: [0], config: [] }];
+  const antes = medirPurga(m).gramas, dica = comoGastarMenos(m, 0).opcoes.find((o) => o.tipo === 'marchetaria');
+  assert.ok(antes > 2 && dica && dica.objeto === 0 && dica.cores === 3, JSON.stringify(dica));
+  assert.ok(dica.economia > 0.95 * antes, `${dica.economia} de ${antes}`);
+  const { info } = op.aplicar(m, receita(acharFaces(m).faces[0], { umaCor: true, placas: true }));
+  assert.equal(info.placas, 2);
+  assert.deepEqual(m.placas.map((p) => [...new Set(p.objetos.map((io) => filamentoDaParte(m.objetos[io].partes[0], m.objetos[io])))].join()), ['1', '3', '2']);
+  placasCertas(m);
+  assert.equal(medirPurga(m).gramas, 0);
+});
+
+test('placa de 200 mm com muitas peças: nada fica por cima de nada', () => {
+  const m = pintada(placa(200, 200, 5, 80, 80), (x, y, z) => (z < 4.99 ? 0 : Math.abs((x % 50) - 25) < 20 ? 2 : 0), 2);
+  const { info } = op.aplicar(m, receita(acharFaces(m).faces[0], { placas: true }));
+  assert.equal(info.pecas.length, 4);
+  tudoFechado(m);
+  placasCertas(m);
 });
 
 test('a face que não está mais lá dá erro com explicação', () => {

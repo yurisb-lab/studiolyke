@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.75 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #56 estão juntados (até a Pose, v0.1.71).
+**Versões:** Oficina v0.1.76 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #56 estão juntados (até a Pose, v0.1.71).
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -314,7 +314,7 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 
 **Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois, o aviso de partes no ar na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
-**Último bloco:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, e comparar a purga do smile com a do Bambu Studio. **Depois dele:** o bloco 2.13, botão "Preparar boneco"; pronto em 23/12/2026: lista (v0.1.72), Fazer tudo (v0.1.73), conferência e escolhas guardadas (v0.1.74). Falta o Yuri usar nos aparelhos dele e abrir o 3MF no Bambu Studio. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
+**Último bloco:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, e comparar a purga do smile com a do Bambu Studio. **Depois dele:** o bloco 2.13, botão "Preparar boneco"; pronto em 23/12/2026: lista (v0.1.72), Fazer tudo (v0.1.73), conferência e escolhas guardadas (v0.1.74). Falta o Yuri usar nos aparelhos dele e abrir o 3MF no Bambu Studio. **Depois veio a Marchetaria** (bloco 3.5, v0.1.75 e v0.1.76), também em 23/12/2026: com ela, a fase 3 só tem aberta a 3.6 (base), que não é urgente. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
 **3. Falta o Yuri mandar ou decidir**
 
@@ -838,7 +838,7 @@ Pronto quando: o boneco smile sai em corpo, braços e pernas (e o cartoon boy, t
      - *Limites:* sulco mais fundo que o corte não é apagado: continua sendo sulco, sem tinta. Só entra desenho com degrau de 0,15 mm ou mais, traço de até 8 mm e mancha de 1 mm² ou mais. Em modelo com textura, a cor precisa virar filamento antes (o painel avisa). Nenhum modelo de referência tem sola em relevo: o relevo foi testado só com solas feitas para o teste.
      - *Falta:* o Yuri conferir no PC de 4 GB e no S23 Ultra com um boneco de sola desenhada, e imprimir uma para ver a nitidez na primeira camada. *Próximas fases sugeridas:* as outras duas saídas do desenho da sola: corte raso que mantém o relevo e gravação de 0,4 mm.
 4. Otimizador de purga.
-5. Marchetaria.
+5. Marchetaria. **Feita em 23/12/2026** (v0.1.75 e v0.1.76; bloco 3.5).
 6. **Base para peças que não param em pé** *(pedida pelo Yuri em 22/12/2026)*: redonda, octogonal e outras formas, com o tamanho sugerido pela estabilidade e encaixe para os pés com a folga do perfil. Não é urgente (Yuri, 23/12/2026). Plano a combinar antes de fazer.
    - **Teste do boneco de camisa listrada (22/12/2026), feito fora do app:** 18 cm, 22 peças com encaixe, mais 6 pinos, em 2 arquivos 3MF. O que o Yuri corrigiu e vale para o app: as faixas de trás seguem as da frente, e **cada faixa é maciça e reta, de uma cor só por camada** (a blusa inteira troca de cor 7 vezes). **Falta o Yuri imprimir e conferir as folgas.**
    - **Segunda rodada do teste do boneco (22/12/2026), feita fora do app:** cabeça de boca aberta trocável no mesmo encaixe do pescoço (fundo da boca, língua, dente, olhos e sobrancelhas em peças de uma cor só), base em forma de escudo com encaixe para os pés e o brilho do olho saindo do próprio olho branco. **O que se aprendeu:** (1) a torre de purga gasta cerca de 15 min e 6 g no corpo da camisa, e com faixas maciças dá para desligar; a opção "purgar no preenchimento" do Bambu não diminuiu a purga nesta peça, pelo G-code; (2) roupa fina do Tripo fura quando se abre o encaixe: antes de abrir, medir a parede e afinar a peça de dentro. **Falta o Yuri imprimir e dizer se as folgas ficaram boas.**
@@ -889,11 +889,19 @@ Pronto quando: a purga estimada do smile fica a até 15 % da que o Bambu Studio 
 A pintura de uma **face plana** (placa, escudo, logo, bandeira, topo) vira um quebra-cabeça: a base ganha um rebaixo e cada cor sai como peça solta, impressa sozinha. Sem troca de cor, não há purga. É diferente do que já existe: o *Separar por cor* deixa as cores juntas na mesma peça (a purga continua), e o *Destacar detalhe* só tira mancha pequena cercada por outra cor.
 
 - [x] **3.5a Achar a face e fazer as peças** (v0.1.75, feita em 23/12/2026): o app acha as faces planas com duas cores ou mais, mostra as cores e sugere qual fica na base. As cores encostadas dividem a folga entre elas (0,15 mm no total), as que chegam na beirada saem com a lateral, e traço com menos de 1 mm fica pintado na base, com aviso. Peças deitadas na placa.
-- [ ] **3.5b Placas e economia:** uma placa para cada cor, e a opção aparece em Cor › Purga › Como gastar menos, com os gramas que poupa.
+- [x] **3.5b Placas e economia** (v0.1.76, feita em 23/12/2026): uma placa para cada cor, e a opção aparece em Cor › Purga › Como gastar menos, com os gramas que poupa.
 
 *Limites previstos:* só face plana (com relevo de até 1 mm); superfície curva continua no Destacar detalhe. Embaixo do rebaixo sobra pelo menos 1,2 mm.
 
 Pronto quando: uma placa pintada com cores encostadas, uma delas até a beirada, vira base e peças fechadas, que entram sem se atravessar, e a purga medida cai para zero com uma placa por cor.
+
+**Feito:** Cortar › Marchetaria. Análise em `js/oficina/nucleo/marchetaria.js`, corte em `js/oficina/ops/marchetaria.js` (contas em 2D com o manifold, sem biblioteca nova), tela em `secoes/marchetaria.js` e `ui/painel-marchetaria.js`.
+
+**Conferido:** testes de unidade (peças e base fechadas, folga de 0,08 a 0,16 mm entre todas, nenhuma atravessa outra, chanfro, relevo de 0,8 mm, face em pé, 3MF ida e volta, purga zero com uma placa por cor) e no navegador (PC e S23). Num escudo de 150 mm com 35 peças: 8 s com 160 mil triângulos e 13 s com 640 mil, no computador dos testes. Nos modelos de referência, ele recusa as superfícies curvas dos bonecos e aceita os cubos pintados. **Não conferido:** impressão de verdade e os aparelhos do Yuri.
+
+**Limites:** uma face por vez; superfície curva não entra; traço com menos de 1 mm não vira peça; desenho com muitas letrinhas dá muitas peças para colar.
+
+**Próximas fases sugeridas (sugestão, não decisão):** imprimir uma placa pequena para achar a folga boa entre as peças; número no verso das peças quando forem muitas; escolher cor por cor o que vira peça e o que fica pintado.
 
 ### Fase 4 — Chaveiros, Biblioteca e Estúdio básico (Balcão e Estúdio, com versão própria; low poly na Oficina)
 

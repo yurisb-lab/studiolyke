@@ -37,6 +37,8 @@ export function htmlMarchetaria({ marchetaria: s, corDe, nomeDe, perfil = null, 
     <label class="campo-linha"><span>Entra na base</span><select id="marchetaria-fundo" class="seletor-filamento">${fundos.map((x) => `<option value="${x}"${x === s.profundidade ? ' selected' : ''}>${fmt(x)} mm</option>`).join('')}</select></label>
     <label class="interruptor" title="Pinta a base inteira (lados, fundo e traços finos) com a cor dela"><input type="checkbox" id="marchetaria-uma"${s.umaCor ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Base de uma cor só</span></label>
     <p class="dica">${s.umaCor ? 'Os lados, o fundo e os traços finos também ficam na cor da base.' : f.lados ? 'A peça tem outras cores fora desta face: elas ficam pintadas na base, com troca de cor.' : 'Traço com menos de 1 mm não vira peça: ele fica pintado na base.'}</p>
+    <label class="interruptor" title="As peças de cada cor vão para uma placa nova; a base fica onde está"><input type="checkbox" id="marchetaria-placas"${s.placas ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>Uma placa para cada cor</span></label>
+    <p class="dica">${s.placas ? 'Cada placa imprime com uma cor só: é assim que a purga some.' : 'Tudo na mesma placa: as cores ainda se misturam nas primeiras camadas.'}</p>
     ${perfil ? `<p class="dica" id="marchetaria-folga">Folga: <strong>${fmt(perfil.folga, 3)} mm</strong> (${esc(perfil.nome)}). Para mudar, use Encaixar › Folgas.</p>` : ''}
     ${grande ? '<p class="aviso-corte" id="marchetaria-grande">Modelo com mais de 1 milhão de triângulos: neste aparelho pode faltar memória. Use "Simplificar" antes.</p>' : ''}` : ''}
     ${fora}

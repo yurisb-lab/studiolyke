@@ -5387,6 +5387,8 @@ async function principal() {
         await livreX(pagina);
         r = await lerX(pagina);
         confere(r.objetos.map((o) => o.fil).join() === '1,3,2,2' && !r.ativo && r.linhas === 0, `${nomeA}: a base e 3 peças, cada uma no filamento da cor dela`, JSON.stringify(r.objetos));
+        const placasX = await pagina.evaluate(() => window.__fatiador.estado.malha.placas.map((p) => p.objetos.length));
+        confere(placasX.join() === '1,1,2', `${nomeA}: a base na placa dela e uma placa nova para cada cor (${placasX.join(' · ')} peças)`);
         confere(/^Marchetaria em /.test(r.passos[r.passos.length - 1] || ''), `${nomeA}: um passo no histórico: "${r.passos[r.passos.length - 1]}"`);
         await pagina.waitForTimeout(900);
         await pagina.screenshot({ path: join(RESULTADOS, `marchetaria-pronta-${nomeA.toLowerCase()}.png`) });
@@ -5398,6 +5400,15 @@ async function principal() {
           await livreX(pagina);
           r = await lerX(pagina);
           confere(r.objetos.length === 1, 'Ctrl+Z volta a placa pintada');
+          // pela Purga: "Como gastar menos" mostra a marchetaria e leva a ela
+          await pagina.evaluate(async () => { const f = window.__fatiador; await f.purga.medir(); await f.purga.dicas(); });
+          await livreX(pagina);
+          confere(await pagina.locator('#purga-opcoes [data-tipo="marchetaria"]').count() === 1, 'a Purga sugere a marchetaria');
+          await pagina.evaluate(() => document.querySelector('#purga-opcoes [data-tipo="marchetaria"] [data-purga-usar]').click());
+          await livreX(pagina);
+          r = await lerX(pagina);
+          confere(r.ativo && r.ferramenta === 'marchetaria', 'o botão da Purga abre a Marchetaria com as cores');
+          await pagina.evaluate(() => window.__fatiador.marchetaria.fechar());
           // abrir outra análise fecha esta
           await pagina.evaluate(() => window.__fatiador.marchetaria.abrir());
           await livreX(pagina);
