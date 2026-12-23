@@ -7,7 +7,8 @@
 //   { acao: 'nome', placa, nome }                  dá nome à placa (vai para o 3MF)
 //   { acao: 'arrumar', placa }                     arruma as peças da placa (placa = null: todas),
 //                                                  da maior para a menor, a partir do centro; o
-//                                                  que não couber vai para uma placa nova
+//                                                  que não couber vai para uma placa nova.
+//                                                  cada: true = cada placa com as peças dela
 //   { acao: 'repartir', placa, grupos: [[peças]] } o primeiro grupo fica na placa e cada um dos
 //                                                  outros vai para uma placa nova (3.4b: por cor)
 // As peças só andam (translação): a volta guarda o quanto cada uma andou, e o
@@ -27,6 +28,7 @@ export const placas = {
     if (p.acao === 'remover') return `Placa ${p.placa + 1} removida (peças na placa 1)`;
     if (p.acao === 'ordem') return `Placa ${p.placa + 1} → posição ${p.para + 1}`;
     if (p.acao === 'nome') return `Placa ${p.placa + 1}: nome "${p.nome}"`;
+    if (p.acao === 'arrumar' && p.cada) return 'Arrumar cada placa';
     if (p.acao === 'arrumar') return p.placa == null ? 'Arrumar todas as placas' : `Arrumar a placa ${p.placa + 1}`;
     if (p.acao === 'repartir') return `Uma placa para cada cor (${p.grupos.length} placas)`;
     return `${p.nome || 'Peça'} → ${p.nova ? 'placa nova' : `placa ${p.placa + 1}`}`;
@@ -52,6 +54,7 @@ export const placas = {
       else if (p.acao === 'mover') moverParaPlaca(malha, p.objeto, p.placa, mover);
       else if (p.acao === 'ordem') mudarOrdem(malha, p.placa, p.para, mover);
       else if (p.acao === 'nome') darNome(malha, p.placa, p.nome);
+      else if (p.acao === 'arrumar' && p.cada) malha.placas.map((_, i) => i).forEach((i) => arrumar(malha, i, mover));
       else if (p.acao === 'arrumar') arrumar(malha, p.placa, mover);
       else if (p.acao === 'repartir') for (const g of p.grupos.slice(1)) { const nova = malha.placas.length; for (const io of g) moverParaPlaca(malha, io, nova, mover); }
       else throw new Error(`Ação de placa desconhecida: ${p.acao}`);

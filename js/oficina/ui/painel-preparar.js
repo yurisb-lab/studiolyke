@@ -9,7 +9,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 const FIXOS = {
   prop: { estado: 'pode', texto: 'Mudar o tamanho da cabeça, dos braços ou das pernas, ou a pose. Abra em Ajustar.' },
-  placas: { estado: 'fazer', texto: 'Cada peça no lugar dela, sem uma em cima da outra.' },
+  placas: { estado: 'fazer', texto: 'Cada peça no lugar dela, sem uma em cima da outra. As que já estão em placas separadas continuam nelas.' },
 };
 
 /** O que se sabe do passo agora (null = ainda não procurou). */
@@ -22,6 +22,7 @@ export function passoLigado(s, id) {
   return id in s.escolhas ? !!s.escolhas[id] : p.estado !== 'pode';
 }
 
+const conta = (n) => `${n} ${n === 1 ? 'passo' : 'passos'}`;
 const temPrevia = (p) => !!p.previa && (p.previa.planos.length > 0 || p.previa.linhas.length > 0 || p.previa.trocas.length > 0);
 
 function htmlPasso(s, passo) {
@@ -42,6 +43,25 @@ function htmlPasso(s, passo) {
     </li>`;
 }
 
+const ANDAMENTO = { espera: 'Não foi feito.', fazendo: 'Fazendo agora…', feito: 'Feito', pulado: 'Nada para fazer', falhou: 'Não deu certo' };
+
+/** O andamento do "Fazer tudo" e, no fim, o resumo do que foi feito. */
+function htmlFila(s) {
+  const itens = s.fila.map((f) => `<li class="preparo-passo ${f.estado}" data-passo="${f.id}">
+      <p class="preparo-nome">${f.estado === 'feito' ? icone('certo') : ''}${esc(f.nome)}</p>
+      <p class="preparo-texto">${f.estado === 'espera' && s.aplicando ? 'Esperando.' : f.texto && f.estado === 'feito' ? esc(f.texto) : `${ANDAMENTO[f.estado]}${f.texto ? `: ${esc(f.texto)}` : ''}`}</p>
+      ${f.avisos.map((a) => `<p class="aviso-corte">${esc(a)}</p>`).join('')}
+      ${f.estado === 'falhou' && f.id !== 'placas' && !s.aplicando ? `<div class="preparo-botoes"><button type="button" class="botao" data-preparo-ajustar="${f.id}" title="Abrir a ferramenta deste passo">Ajustar</button></div>` : ''}
+    </li>`).join('');
+  return `
+    <p class="dica" id="preparo-forma">${s.aplicando ? 'Fazendo os passos ligados. Cada um fica no histórico.' : s.cancelado ? 'Parei no meio, como você pediu.' : 'Confira as peças na placa. Se gostou, é só exportar o 3MF.'}</p>
+    <ol class="preparo-lista" id="fila-preparo">${itens}</ol>
+    ${s.aplicando ? '' : `<div class="pe-painel">
+      ${s.fila.some((f) => f.estado === 'feito') ? '<button type="button" class="botao" data-preparo-desfazer title="Volta a peça ao que era antes">Desfazer tudo</button>' : '<button type="button" class="botao" data-preparo-abrir>Voltar à lista</button>'}
+      <button type="button" class="botao discreto" data-preparo-sair>Fechar</button>
+    </div>`}`;
+}
+
 /** @param {{ preparo: object (estado.preparo), grande: boolean }} s */
 export function htmlPreparar({ preparo: s, grande = false }) {
   if (s.mudou) return `
@@ -50,12 +70,14 @@ export function htmlPreparar({ preparo: s, grande = false }) {
       <button type="button" class="botao principal" data-preparo-abrir>${icone('preparar')}Procurar de novo</button>
       <button type="button" class="botao discreto" data-preparo-sair>Fechar</button>
     </div>`;
-  const f = s.forma, passos = passosDoPreparo(!!(f && f.emPecas));
+  if (s.fila) return htmlFila(s);
+  const f = s.forma, passos = passosDoPreparo(!!(f && f.emPecas)), quantos = passos.filter((p) => passoLigado(s, p.id)).length;
   return `
     <p class="dica" id="preparo-forma">${!f ? 'Olhando o modelo…' : f.emPecas ? `Boneco em <strong>${f.n} peças</strong>: elas ganham encaixe.` : 'Boneco <strong>inteiro</strong>: o app divide e põe os pinos.'} Nada muda na peça até você mandar.</p>
     ${grande ? '<p class="aviso-corte" id="preparo-grande">Modelo com mais de 1 milhão de triângulos: neste aparelho pode faltar memória. Use Consertar › Simplificar antes.</p>' : ''}
     <ol class="preparo-lista" id="lista-preparo">${passos.map((p) => htmlPasso(s, p)).join('')}</ol>
     <div class="pe-painel">
+      ${s.completo ? `<button type="button" class="botao principal" data-preparo-fazer${quantos ? '' : ' disabled'}>${icone('preparar')}Fazer tudo (${conta(quantos)})</button>` : ''}
       <button type="button" class="botao discreto" data-preparo-sair>Fechar</button>
     </div>`;
 }

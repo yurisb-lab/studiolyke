@@ -16,6 +16,7 @@ import { abrirBoneco } from './boneco.js';
 import { abrirEncontros } from './encontros.js';
 import { abrirDetalhes } from './detalhes.js';
 import { abrirProporcoes } from './proporcoes.js';
+import { fazerTudo, desfazerTudo } from './preparar-fazer.js';
 import { conferirMalhaAgora } from './consertar.js';
 import { previaQuatroCores } from './conserto-forte.js';
 import { corDoModeloSemFilamentos } from './exportar.js';
@@ -34,16 +35,16 @@ function feitosNoHistorico() {
 }
 
 const mesmoModelo = (s) => !!estado.malha && estado.malha.indices.length / 3 === s.nTri && ultimoPassoDoModelo() === s.ultimo;
-const marcarModelo = (s) => Object.assign(s, { nTri: estado.malha.indices.length / 3, ultimo: ultimoPassoDoModelo(), mudou: false });
+export const marcarModelo = (s) => Object.assign(s, { nTri: estado.malha.indices.length / 3, ultimo: ultimoPassoDoModelo(), mudou: false });
 
 /** A lista está aberta? Se a peça mudou por fora, ela continua aberta e oferece procurar de novo. */
 export function preparoValido() {
   const s = estado.preparo;
   if (s.historico && s.historico !== estado.historico) { // outro arquivo
-    Object.assign(s, { ativo: false, volta: false, historico: null, planos: {}, escolhas: {}, forma: null });
+    Object.assign(s, { ativo: false, volta: false, historico: null, planos: {}, escolhas: {}, forma: null, fila: null });
   }
-  if (s.ativo && !s.procurando && !estado.ocupado && !mesmoModelo(s) && !s.mudou) {
-    Object.assign(s, { mudou: true, planos: {}, ver: null });
+  if (s.ativo && !s.procurando && !s.aplicando && !estado.ocupado && !mesmoModelo(s) && !s.mudou) {
+    Object.assign(s, { mudou: true, planos: {}, fila: null, ver: null });
     visualizador.limparCorte();
   }
   const b = $('volta-preparo');
@@ -59,12 +60,12 @@ export function renderizarPreparar(el) {
 
 /** "Preparar boneco": olha o modelo e mostra a lista. Devolve os planos, ou null se parou no meio. */
 export async function abrirPreparo() {
-  if (!estado.malha || estado.ocupado) return null;
+  if (!estado.malha || estado.ocupado || estado.preparo.aplicando) return null;
   if (estado.conserto.previa) { avisar('Aplique ou cancele o conserto antes.', 'aviso', 3000); return null; }
-  const s = estado.preparo, guardado = s.historico === estado.historico && !s.mudou && s.completo && mesmoModelo(s);
+  const s = estado.preparo, guardado = s.historico === estado.historico && !s.mudou && !!s.planos.malha && s.completo && mesmoModelo(s);
   soltarModos();
   fecharAnalises('preparar');
-  Object.assign(s, { ativo: true, volta: false, ver: null, historico: estado.historico });
+  Object.assign(s, { ativo: true, volta: false, ver: null, fila: null, historico: estado.historico });
   marcarModelo(s);
   mostrarFerramenta('preparar');
   if (guardado) { // só foi ver uma ferramenta: a lista ainda vale
@@ -77,7 +78,7 @@ export async function abrirPreparo() {
 
 async function procurar() {
   const s = estado.preparo, controle = { cancelar: null, cancelou: false };
-  Object.assign(s, { procurando: true, completo: false, planos: {}, forma: null, controle });
+  Object.assign(s, { procurando: true, completo: false, planos: {}, forma: null, fila: null, controle });
   renderizarPainelCorte();
   mostrarCancelar(true);
   try {
@@ -115,8 +116,8 @@ export function passosLigados() {
 
 export function fecharPreparo({ redesenhar = true, voltar = false } = {}) {
   const s = estado.preparo;
-  if (!s.ativo || s.procurando) return;
-  Object.assign(s, { ativo: false, ver: null, volta: voltar });
+  if (!s.ativo || s.procurando || s.aplicando) return;
+  Object.assign(s, { ativo: false, ver: null, fila: null, volta: voltar });
   if (!estado.corte.ativo) visualizador.limparCorte();
   if (redesenhar) renderizarPainelCorte();
 }
@@ -124,7 +125,7 @@ export function fecharPreparo({ redesenhar = true, voltar = false } = {}) {
 /** Na peça: os cortes, as trocas de cor e as bordas dos detalhes dos passos ligados (ou só do que está sendo visto). */
 export function mostrarPreviaPreparo() {
   const s = estado.preparo, m = estado.malha;
-  if (!s.ativo || !m) return;
+  if (!s.ativo || !m || s.fila) return;
   const planos = [], linhas = [], t = estado.tela || m;
   for (const id of s.ver ? [s.ver] : passosLigados()) {
     const v = (planoDoPasso(s, id) || {}).previa;
@@ -181,10 +182,12 @@ export async function ajustarPasso(id) {
 export function ligarPreparo() {
   const el = $('conteudo-corte');
   el.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-preparo-abrir], [data-preparo-sair], [data-preparo-ver], [data-preparo-ajustar]');
+    const b = e.target.closest('[data-preparo-abrir], [data-preparo-sair], [data-preparo-ver], [data-preparo-ajustar], [data-preparo-fazer], [data-preparo-desfazer]');
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.preparoAbrir !== undefined) abrirPreparo();
+    else if (d.preparoFazer !== undefined) fazerTudo();
+    else if (d.preparoDesfazer !== undefined) desfazerTudo();
     else if (d.preparoSair !== undefined) fecharPreparo();
     else if (d.preparoVer !== undefined) verPasso(d.preparoVer);
     else if (d.preparoAjustar !== undefined) ajustarPasso(d.preparoAjustar);
@@ -196,10 +199,11 @@ export function ligarPreparo() {
     if (e.target.closest('[data-preparo-esquecer]')) { estado.preparo.volta = false; e.currentTarget.hidden = true; } else if (e.target.closest('button')) abrirPreparo();
   });
   $('progresso-cancelar').addEventListener('click', (e) => {
-    const c = estado.preparo.controle;
-    if (!c) return;
-    c.cancelou = true;
-    if (c.cancelar) c.cancelar();
+    const s = estado.preparo, c = s.controle;
+    if (!c && !s.aplicando) return;
+    if (s.aplicando) s.cancelar = true;
+    if (c) c.cancelou = true;
+    if (c && c.cancelar) c.cancelar();
     e.currentTarget.disabled = true;
     e.currentTarget.textContent = 'Parando no fim deste passo…';
   });

@@ -37,6 +37,7 @@ import { abrirBoneco, fecharBoneco, tocarNoBoneco, ligarBoneco, bonecoParaTeste 
 import { abrirFaixas, fecharFaixas, endireitarFaixas, marcarFaixa, moverFaixa, mudarOpcaoFaixas, ligarFaixas, fatiarNasFaixas } from './secoes/faixas.js';
 import { medirPurga, procurarEconomia, usarEconomia, mostrarFaixaCara, escolherPlacaDaPurga, ligarPurga } from './secoes/purga.js';
 import { abrirPreparo, fecharPreparo, verPasso, ligarPasso, ajustarPasso, passosLigados, ligarPreparo } from './secoes/preparar.js';
+import { fazerTudo, desfazerTudo } from './secoes/preparar-fazer.js';
 import { abrirDetalhes, fecharDetalhes, verDetalhe, marcarDetalhe, destacar, ligarDetalhes } from './secoes/detalhes.js';
 import { abrirEncontros, fecharEncontros, verEncontro, trocarEncontro, escolherEncontro, encaixar, ligarEncontros } from './secoes/encontros.js';
 import { abrirAutomatico, aplicarAutomatico, fecharAutomatico, verRegiao, mudarReceita, escolherReceita, salvarReceita, apagarReceitaAtual, cancelarAutomatico, ligarAutomatico } from './secoes/automatico.js';
@@ -297,7 +298,7 @@ async function iniciar() {
     boneco: { abrir: abrirBoneco, fechar: fecharBoneco, ...bonecoParaTeste },
     proporcoes: proporcoesParaTeste,
     purga: { medir: medirPurga, dicas: procurarEconomia, usar: usarEconomia, faixa: mostrarFaixaCara, placa: escolherPlacaDaPurga },
-    preparo: { abrir: abrirPreparo, fechar: fecharPreparo, ver: verPasso, ligar: ligarPasso, ajustar: ajustarPasso, ligados: passosLigados },
+    preparo: { abrir: abrirPreparo, fechar: fecharPreparo, ver: verPasso, ligar: ligarPasso, ajustar: ajustarPasso, ligados: passosLigados, fazer: fazerTudo, desfazer: desfazerTudo },
     detalhes: { abrir: abrirDetalhes, fechar: fecharDetalhes, ver: verDetalhe, marcar: marcarDetalhe, destacar },
     faixas: { abrir: abrirFaixas, fechar: fecharFaixas, endireitar: endireitarFaixas, marcar: marcarFaixa, mover: moverFaixa, opcoes: mudarOpcaoFaixas, fatiar: fatiarNasFaixas },
   };

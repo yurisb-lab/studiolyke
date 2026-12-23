@@ -1,5 +1,13 @@
 # Mudanças
 
+## v0.1.73 — Preparar boneco: fazer tudo (23/12/2026)
+
+- **Um toque deixa o boneco pronto nas placas:** o botão **Fazer tudo** roda os passos ligados na ordem, com "Passo 2 de 4" na tela. O smile inteiro e o Tripo de 11 peças foram de aberto a prontos assim.
+- O que não der certo é pulado e explicado, e o resto continua. **Cancelar** para no fim do passo que está rodando.
+- No fim, um resumo do que cada passo fez. Cada um fica no histórico, e **Desfazer tudo** volta ao começo.
+- **As placas são respeitadas:** se as peças já estão separadas (uma placa por cor, por exemplo), cada placa é arrumada sozinha.
+- **Corrigido nas faixas maciças:** a mão ao lado da camisa, na cor da pele ou da calça, ganhava a cor da listra. Agora ela fica na cor dela.
+
 ## v0.1.72 — Preparar boneco: a lista (23/12/2026)
 
 - **Cortar › Preparar boneco** olha o boneco e mostra, na ordem certa, o que falta para imprimir: malha, cores, ficar de pé, faixas maciças, dividir com pinos (ou encaixar, se já vem em peças), destacar olhos e detalhes, e as placas.

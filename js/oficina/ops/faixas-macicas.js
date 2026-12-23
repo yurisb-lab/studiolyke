@@ -10,7 +10,8 @@
 // 1. a cor de cada pedaço da superfície fica explícita e a peça é cortada em cada altura
 //    (ops/cortar.js: as tampas fecham cada parte);
 // 2. em cada faixa, a cor de outra listra que sobrou ali é limpa: a ondinha perto da troca e
-//    a listra das costas que estava em outra altura. Desenho (escudo, gola, número) fica;
+//    a listra das costas que estava em outra altura. Desenho (escudo, gola, número) fica, e
+//    também a parte do lado do corpo que não é listrada (a mão perto da camisa);
 // 3. as partes são juntadas num objeto só, sem sair do lugar.
 // Operação pesada: roda no worker; o histórico guarda só a receita.
 
@@ -34,6 +35,8 @@ const VIRADO = 0.6; // nas retas: quanto olha para a frente ou as costas (a late
 const LASCA_COR = 4; // mm²: menor que isso é sobra (seguindo a marca sobra pouco: 1 mm²)
 const COLUNA = 0.8; // mm: a cor perto da troca é do desenho que está na mesma coluna
 const JUNTO = 1.2; // mm: seguindo a marca, a pintura serrilhada passa no máximo isto dela
+const MAIS_ALTA = 1.5; // vezes a faixa mais alta: cor contínua que passa disso não é listra
+const LADO_MIN = 10; // mm²: parte do lado do corpo menor que isso é lasca
 const DESENHO_MIN = 2; // mm²: pintura que sobra menor que isso não conta como desenho
 
 export const faixasMacicas = {
@@ -68,6 +71,7 @@ export function faixasMacicasMalha(malha, p) {
   const sup = seguem ? superficies(cortes, caixaXY(m, o)) : null;
   if (sup) m.posicoes = aplanar(m, o, sup);
   const plano = seguem ? cortes.map((c) => ({ ...c, faixa: c.linha ? JUNTO : c.faixa })) : cortes;
+  const altas = manchasDaPeca(m, o, (t) => corPrincipal(m.pinturaCor, t, fils[t - o.primeiroTriangulo]));
   explicitarPintura(m, [o]);
   for (const { parte } of partesNormais(m, [o])) parte.extrusora = SEM_COR;
 
@@ -98,7 +102,7 @@ export function faixasMacicasMalha(malha, p) {
     const meio = (lo + hi) / 2;
     return { io, k: feitos.filter((c) => c.z < meio).length };
   }).sort((a, b) => a.k - b.k || a.io - b.io);
-  const limpeza = colorir(m, itens, faixas, feitos, perfil, falhou, seguem);
+  const limpeza = colorir(m, itens, faixas, feitos, perfil, falhou, seguem, altas);
   if (sup) desaplanar(m, itens.map((x) => m.objetos[x.io]), sup);
   Object.assign(limpeza, contarCores(m, itens.map((x) => m.objetos[x.io]), perfil));
 
@@ -119,7 +123,7 @@ export function faixasMacicasMalha(malha, p) {
  * { limpos (mm²), desenhos (manchas que ficaram), misturadas e altura (mm de altura em que
  * ainda há mais de uma cor, e a altura toda) }.
  */
-function colorir(m, itens, faixas, cortes, perfil, falhou, seguem) {
+function colorir(m, itens, faixas, cortes, perfil, falhou, seguem, altas) {
   const P = m.posicoes, I = m.indices, cor = m.pinturaCor, viz = vizinhanca(m);
   const listras = new Set(cortes.flatMap((c) => c.cores));
   const alturaMax = Math.max(0, ...faixas.slice(1, -1).map((f) => f.z1 - f.z0));
@@ -141,6 +145,7 @@ function colorir(m, itens, faixas, cortes, perfil, falhou, seguem) {
       const t = i + t0, z = (P[I[t * 3] * 3 + 2] + P[I[t * 3 + 1] * 3 + 2] + P[I[t * 3 + 2] * 3 + 2]) / 3;
       if (vizinhas.some((q) => q.cor !== D && q.cor === ct[i] && Math.abs(z - q.z) <= q.faixa)) onda[i] = 1;
     }
+    const maos = partesAoLado(P, I, cor, viz, t0, n, ct, D, altas.filter((q) => q.hi - q.lo > MAIS_ALTA * alturaMax));
     const ficam = []; // triângulos dos desenhos na cor de uma listra
     // manchas de cada cor de listra que não é a desta faixa
     const visto = new Uint8Array(n), fila = [];
@@ -167,7 +172,7 @@ function colorir(m, itens, faixas, cortes, perfil, falhou, seguem) {
       // na primeira e na última faixa (a cabeça, as pernas) só perto da troca
       const ponta = k === 0 || k === faixas.length - 1;
       const perto = !ponta || (vizinhas.length && Math.max(Math.abs(hi - vizinhas[0].z), Math.abs(lo - vizinhas[0].z)) <= 1.2 * alturaMax);
-      if (!desenho && !naFrente && perto && (!falhou || encosta)) {
+      if (!desenho && !naFrente && !maos[s] && perto && (!falhou || encosta)) {
         for (const x of fila) { marcar(x + t0, c); for (let e = 0; e < 3; e++) { const w = viz[(x + t0) * 3 + e]; if (w >= t0 && w < t0 + n) marcar(w, c); } }
       } else for (const x of fila) ficam.push(x + t0);
     }
@@ -175,7 +180,7 @@ function colorir(m, itens, faixas, cortes, perfil, falhou, seguem) {
     const doDesenho = colunas(P, I, ficam, ct, t0);
     for (let t = t0; t < t0 + n; t++) {
       const z = (P[I[t * 3] * 3 + 2] + P[I[t * 3 + 1] * 3 + 2] + P[I[t * 3 + 2] * 3 + 2]) / 3;
-      for (const q of vizinhas) if (q.cor !== D && Math.abs(z - q.z) <= q.faixa && !doDesenho(t, q.cor)) marcar(t, q.cor);
+      if (!maos[t - t0]) for (const q of vizinhas) if (q.cor !== D && Math.abs(z - q.z) <= q.faixa && !doDesenho(t, q.cor)) marcar(t, q.cor);
     }
     const base = mapaUm(D, 0);
     for (const { parte } of partesNormais(m, [ob])) {
@@ -193,6 +198,60 @@ function colorir(m, itens, faixas, cortes, perfil, falhou, seguem) {
   }
   if (novos.size) m.pinturaCor = regravar(cor, I.length / 3, novos);
   return { limpos: Math.round(limpos) };
+}
+
+/** As manchas de cor da peça antes dos cortes: [{ cor, lo, hi (alturas), cx: [x0, y0, x1, y1] }]. */
+function manchasDaPeca(m, o, corDe) {
+  const P = m.posicoes, I = m.indices, viz = vizinhanca(m), t0 = o.primeiroTriangulo, n = o.numTriangulos;
+  const ct = new Uint8Array(n), visto = new Uint8Array(n), r = [];
+  for (let i = 0; i < n; i++) ct[i] = corDe(i + t0);
+  for (let s = 0; s < n; s++) {
+    if (visto[s] || !ct[s]) continue;
+    visto[s] = 1;
+    const fila = [s], q = { cor: ct[s], lo: Infinity, hi: -Infinity, cx: [Infinity, Infinity, -Infinity, -Infinity] };
+    for (let i = 0; i < fila.length; i++) for (let e = 0; e < 3; e++) {
+      const t = fila[i] + t0, v = I[t * 3 + e] * 3, w = viz[t * 3 + e] - t0;
+      crescer(q.cx, P, v); q.lo = Math.min(q.lo, P[v + 2]); q.hi = Math.max(q.hi, P[v + 2]);
+      if (w >= 0 && w < n && !visto[w] && ct[w] === ct[s]) { visto[w] = 1; fila.push(w); }
+    }
+    r.push(q);
+  }
+  return r;
+}
+
+/**
+ * 1 nos triângulos das partes do lado do corpo (a mão perto da camisa): soltas nesta faixa, sem
+ * nada pintado na cor dela e numa cor que segue para cima ou para baixo (altas: essas manchas).
+ */
+function partesAoLado(P, I, cor, viz, t0, n, ct, D, altas) {
+  const r = new Uint8Array(n), visto = new Uint8Array(n);
+  if (!altas.length) return r;
+  const corpo = [Infinity, Infinity, -Infinity, -Infinity], soltas = [];
+  for (let s = 0; s < n; s++) {
+    if (visto[s]) continue;
+    visto[s] = 1;
+    const fila = [s], cx = [Infinity, Infinity, -Infinity, -Infinity];
+    let total = 0, daFaixa = 0, lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < fila.length; i++) {
+      const t = fila[i] + t0;
+      if (cor.inicio[t + 1] > cor.inicio[t]) { const a = areaDo(P, I, t); total += a; if (ct[fila[i]] === D) daFaixa += a; } // (as tampas do corte não têm pintura)
+      for (let e = 0; e < 3; e++) {
+        const v = I[t * 3 + e] * 3, w = viz[t * 3 + e] - t0;
+        crescer(cx, P, v); lo = Math.min(lo, P[v + 2]); hi = Math.max(hi, P[v + 2]);
+        if (w >= 0 && w < n && !visto[w]) { visto[w] = 1; fila.push(w); }
+      }
+    }
+    if (daFaixa > 0.02 * total) { crescerCom(corpo, cx); continue; }
+    if (total >= LADO_MIN) soltas.push({ fila, cx, lo, hi });
+  }
+  for (const { fila, cx, lo, hi } of soltas) {
+    // baixinha e em cima do corpo: é lasca da borda, não é outra parte
+    const mx = (cx[0] + cx[2]) / 2, my = (cx[1] + cx[3]) / 2;
+    if (hi - lo <= JUNTO && mx > corpo[0] && mx < corpo[2] && my > corpo[1] && my < corpo[3]) continue;
+    const dentro = new Set(altas.filter((q) => [0, 1].every((e) => q.cx[e] <= cx[e] + 0.05 && q.cx[e + 2] >= cx[e + 2] - 0.05) && q.lo <= lo + 0.05 && q.hi >= hi - 0.05).map((q) => q.cor));
+    if (dentro.size) for (const x of fila) if (dentro.has(ct[x])) r[x] = 1;
+  }
+  return r;
 }
 
 /**
@@ -316,6 +375,8 @@ function crescer(c, P, v) {
   if (P[v] > c[2]) c[2] = P[v];
   if (P[v + 1] > c[3]) c[3] = P[v + 1];
 }
+
+const crescerCom = (c, d) => { for (const e of [0, 1]) { c[e] = Math.min(c[e], d[e]); c[e + 2] = Math.max(c[e + 2], d[e + 2]); } };
 
 function areaDo(P, I, t) {
   const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, d = I[t * 3 + 2] * 3;

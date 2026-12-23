@@ -5192,9 +5192,81 @@ async function principal() {
         await livreP(pagina);
         r = await lerP(pagina);
         confere(!r.ativo && r.tris === antes.tris, `${nomeA}: Cancelar para a procura e nada muda`);
+        // "Fazer tudo": cada passo é um passo do histórico; o resumo fica no painel
+        const fila = () => pagina.evaluate(() => (window.__fatiador.estado.preparo.fila || []).map((f) => `${f.id}:${f.estado} ${f.texto} ${f.avisos.join(' ')}`));
+        await pagina.evaluate(() => { window.__fatiador.preparo.abrir(); });
+        await livreP(pagina);
+        await tocar('[data-preparo-fazer]');
+        await pagina.waitForFunction(() => { const s = window.__fatiador.estado.preparo; return s.fila && !s.aplicando; }, null, { timeout: 180000 });
+        await pagina.waitForTimeout(900);
+        r = await lerP(pagina);
+        let q = await fila();
+        confere(q.length === 4 && q.every((x) => /:feito/.test(x)) && /6 partes, com \d+ pinos/.test(q[1]), `${nomeA}: fez os 4 passos (${q.join(' · ')})`, q.join(' | '));
+        confere(r.passos.length === 4 && r.objetos > 12, `${nomeA}: cada um é um passo do histórico (${r.passos.join(' · ')})`, JSON.stringify(r.passos));
+        const abertos = await pagina.evaluate(() => window.__fatiador.estado.malha.objetos.filter((o) => !o.partes.every((p) => { // toda aresta com o par dela?
+          const { posicoes: P, indices: I } = window.__fatiador.estado.malha, n = new Map(), k = (v) => `${P[v * 3].toFixed(4)},${P[v * 3 + 1].toFixed(4)},${P[v * 3 + 2].toFixed(4)}`;
+          for (let t = p.primeiroTriangulo * 3; t < (p.primeiroTriangulo + p.numTriangulos) * 3; t += 3) for (const e of [0, 1, 2]) { const a = k(I[t + e]), b = k(I[t + ((e + 1) % 3)]); if (a === b) continue; const id = a < b ? `${a}|${b}` : `${b}|${a}`; n.set(id, (n.get(id) || 0) + (a < b ? 1 : -1)); }
+          return [...n.values()].every((x) => x === 0);
+        })).map((o) => o.nome));
+        confere(abertos.length === 0, `${nomeA}: todas as peças fechadas`, abertos.join());
+        await pagina.screenshot({ path: join(RESULTADOS, `preparar-pronto-${nomeA.toLowerCase()}.png`) });
+        if (nomeA === 'PC') {
+          const b = await exportar(pagina, () => pagina.evaluate(() => { window.__fatiador.exportar3mf(); }));
+          const v = b && b.buffer ? await ler3mf(b.buffer, JSZip) : { objetos: [] };
+          confere(v.objetos.length === r.objetos, `PC: 3MF de ida e volta com ${r.objetos} peças`, String(v.objetos.length));
+        }
+        await tocar('[data-preparo-desfazer]');
+        await livreP(pagina);
+        await pagina.waitForTimeout(500);
+        r = await lerP(pagina);
+        confere(r.passos.length === 0 && r.tris === antes.tris && r.objetos === antes.objetos && r.ativo && r.ligados.length === 4 && r.planos === 5, `${nomeA}: Desfazer tudo volta ao começo, com a lista pronta`, JSON.stringify(r));
+        // parar no meio: o que já foi feito fica, o resto espera
+        await pagina.evaluate(() => { const f = window.__fatiador; f.preparo.fazer(); const t = setInterval(() => { if (f.estado.preparo.fila[0].estado === 'feito') { clearInterval(t); document.querySelector('#progresso-cancelar').click(); } }, 5); });
+        await pagina.waitForFunction(() => { const s = window.__fatiador.estado.preparo; return s.fila && !s.aplicando; }, null, { timeout: 180000 });
+        await livreP(pagina);
+        q = await fila();
+        r = await lerP(pagina);
+        confere(/^faixas:feito/.test(q[0]) && /:espera/.test(q[3]) && r.passos.length >= 1 && r.passos.length < 4, `${nomeA}: Cancelar para entre um passo e outro (${r.passos.length} feito)`, q.join(' | '));
         confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
         await contexto.close();
       }
+    }
+
+    // os bonecos de verdade, de aberto a pronto nas placas com um toque (o "pronto quando" do bloco 2.13)
+    for (const [parte, arquivo, espera] of [
+      ['preparar o smile', 'boneco_smile_azul_branco.3mf', { emPecas: false, placas: 1 }],
+      ['preparar o tripo', 'tripo_convert_22b41b5c_fatiador.3mf', { emPecas: true, placas: 7 }],
+    ]) {
+      if (!rodar(parte) || !existsSync(join(RAIZ, 'testes', 'modelos', arquivo))) continue;
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb);
+      await abrirModelo(pagina, join(RAIZ, 'testes', 'modelos', arquivo));
+      const t0 = Date.now();
+      await pagina.evaluate(() => window.__fatiador.preparo.abrir());
+      const t1 = Date.now();
+      const lista = await pagina.evaluate(() => { const s = window.__fatiador.estado.preparo; return { forma: s.forma, planos: Object.entries(s.planos).map(([k, p]) => `${k}:${p.estado} ${p.texto} ${p.avisos.join(' ')}`) }; });
+      confere(lista.forma && lista.forma.emPecas === espera.emPecas, `${parte}: lista em ${Math.round((t1 - t0) / 1000)} s, boneco ${lista.forma && lista.forma.emPecas ? `em ${lista.forma.n} peças` : 'inteiro'} (${lista.planos.join(' · ')})`);
+      await pagina.screenshot({ path: join(RESULTADOS, `${parte.replace(/ /g, '-')}-lista.png`) });
+      const fim = await pagina.evaluate(async () => {
+        const f = window.__fatiador, fila = await f.preparo.fazer(), m = f.estado.malha;
+        const { posicoes: P, indices: I } = m, abertos = [];
+        for (const o of m.objetos) for (const p of o.partes) {
+          const n = new Map(), ids = new Map(), k = (v) => { const c = `${P[v * 3]},${P[v * 3 + 1]},${P[v * 3 + 2]}`; if (!ids.has(c)) ids.set(c, ids.size); return ids.get(c); };
+          for (let t = p.primeiroTriangulo * 3; t < (p.primeiroTriangulo + p.numTriangulos) * 3; t += 3) for (const e of [0, 1, 2]) { const a = k(I[t + e]), b = k(I[t + ((e + 1) % 3)]); if (a === b) continue; const id = a < b ? a * 4e6 + b : b * 4e6 + a; n.set(id, (n.get(id) || 0) + (a < b ? 1 : -1)); }
+          let ruins = 0; for (const x of n.values()) if (x) ruins++;
+          if (ruins) abertos.push(`${o.nome} (${ruins})`);
+        }
+        return { fila: fila.map((x) => `${x.id}:${x.estado} ${x.texto} ${x.avisos.join(' ')}`), falhou: fila.filter((x) => x.estado === 'falhou' || x.estado === 'espera').length, abertos, objetos: m.objetos.length, placas: m.placas.filter((p) => p.objetos.length).length };
+      });
+      confere(fim.placas === espera.placas, `${parte}: peças em ${fim.placas} placa(s)`);
+      confere(fim.falhou === 0, `${parte}: tudo feito em ${Math.round((Date.now() - t1) / 1000)} s (${fim.fila.join(' · ')})`);
+      confere(fim.abertos.length === 0, `${parte}: ${fim.objetos} peças, todas fechadas`, fim.abertos.join());
+      await pagina.waitForTimeout(900);
+      await pagina.screenshot({ path: join(RESULTADOS, `${parte.replace(/ /g, '-')}-pronto.png`) });
+      const b = await exportar(pagina, () => pagina.evaluate(() => { window.__fatiador.exportar3mf(); }));
+      const v = b && b.buffer ? await ler3mf(b.buffer, JSZip) : { objetos: [] };
+      confere(v.objetos.length === fim.objetos, `${parte}: 3MF de ida e volta com ${fim.objetos} peças`, String(v.objetos.length));
+      confere(erros.length === 0, `${parte}: sem erros no console`, erros.join(' | '));
+      await contexto.close();
     }
 
     if (rodar('destacar detalhe')) {

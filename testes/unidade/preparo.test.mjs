@@ -10,6 +10,7 @@ import { caixa, modelo } from '../modelos-encontros.mjs';
 import { ler3mf } from '../../js/base/io/3mf.js';
 import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
 import { filamentoDaParte } from '../../js/base/projeto.js';
+import { corPrincipal } from '../../js/oficina/nucleo/selecao.js';
 import { diagnosticar } from '../../js/oficina/nucleo/diagnostico.js';
 import { planejarPasso, formaDoBoneco, filamentosUsados, CORTE_SOZINHO, GIRO_SOZINHO } from '../../js/oficina/nucleo/preparo.js';
 import { passosDoPreparo } from '../../js/oficina/nucleo/preparo-passos.js';
@@ -58,6 +59,24 @@ test('boneco inteiro: a lista diz o que achou e não muda a malha', async () => 
   assert.equal(r.cores.estado, 'nada');
   assert.deepEqual(filamentosUsados(m), [1, 2, 3, 4]);
   assert.deepEqual([m.posicoes, m.indices, m.objetos.length], antes);
+});
+
+test('faixas maciças: a mão ao lado da camisa, na cor da pele, não ganha a cor da listra', async () => {
+  const m = bonecoListrado();
+  await carregarOperacoes(['faixas-macicas']);
+  const { ops } = await planejar(m, 'faixas');
+  await operacaoPronta('faixas-macicas').aplicar(m, ops[0].params);
+  let certa = 0, errada = 0;
+  for (const p of m.objetos[0].partes) {
+    for (let t = p.primeiroTriangulo; t < p.primeiroTriangulo + p.numTriangulos; t++) {
+      const v = [0, 1, 2].map((e) => m.indices[t * 3 + e] * 3), meio = [0, 1, 2].map((e) => v.reduce((s, x) => s + m.posicoes[x + e], 0) / 3);
+      const tampa = v.every((x) => Math.abs(m.posicoes[x + 2] - m.posicoes[v[0] + 2]) < 1e-3);
+      if (Math.abs(meio[0] - 128) < 30 || meio[2] > 63 || tampa) continue; // só a ponta de baixo das mãos
+      if (corPrincipal(m.pinturaCor, t, filamentoDaParte(p, m.objetos[0])) === 1) certa++; else errada++;
+    }
+  }
+  assert.ok(certa > 20, `${certa} triângulos na cor da mão`);
+  assert.equal(errada, 0);
 });
 
 test('fazer tudo no boneco inteiro: faixas, 5 juntas com pino e olhos; tudo fechado e o 3MF volta igual', async () => {
@@ -120,4 +139,20 @@ test('mais cores que o AMS: avisa, e não junta sozinho', async () => {
 
 test('cancelar no meio da procura para mesmo', async () => {
   await assert.rejects(planejar(bonecoSimples(), 'dividir', { respirar: async () => { throw new Error('cancelado'); } }), /cancelado/);
+});
+
+test('boneco com cor de textura (Tripo, Meshy): as cores viram filamento e o resto segue a partir delas', async () => {
+  const m = bonecoListrado(), RGB = { 1: [225, 226, 228], 2: [200, 40, 40], 3: [30, 70, 190], 4: [235, 190, 40] };
+  // a mesma camisa listrada, mas pintada na textura (sem filamento nenhum)
+  m.corSuave = new Uint8Array(m.indices.length * 3);
+  for (let t = 0; t < m.indices.length / 3; t++) for (let e = 0; e < 3; e++) m.corSuave.set(RGB[corPrincipal(m.pinturaCor, t, 1)], t * 9 + e * 3);
+  m.pinturaCor = null;
+  m.filamentos = [];
+  assert.equal((await planejar(m, 'faixas')).estado, 'depois');
+  const feitos = await fazerTudo(m), ids = feitos.map((x) => x.id);
+  assert.equal(ids[0], 'cores');
+  assert.ok(feitos[0].info.cores.length <= 4);
+  for (const id of ['faixas', 'dividir', 'detalhes']) assert.ok(ids.includes(id), `${id}: ${ids.join()}`);
+  assert.deepEqual(tudoFechado(m), []);
+  assert.ok(filamentosUsados(m).length <= 4);
 });
