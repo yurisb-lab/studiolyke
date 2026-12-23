@@ -17,6 +17,7 @@ import { novaMontagem, extrudar } from '../../base/extrudar.js';
 import { criarMalha, caixaDaMalha } from '../../base/malha.js';
 import { IDENTIDADE } from '../../base/projeto.js';
 import { SLOTS, TRACO_MINIMO, MAX_NOMES, MAX_LETRAS } from '../padroes.js';
+import { linhasDaLista } from '../lote.js';
 import { ehEnfeite } from '../enfeites.js';
 import { normalizarGrupo, grupoPadrao, ErroPlano } from './letras.js';
 
@@ -51,13 +52,10 @@ export function normalizarReceita(produto, r = {}) {
 
 /** Uma criança (ou convidado) por linha; os campos do produto separados por ponto e vírgula. */
 export function listaDoLote(texto, campos) {
-  let linhas = String(texto || '').split(/\r?\n/);
-  const cheias = linhas.filter((l) => l.trim());
-  if (cheias.length === 1 && cheias[0].includes(',') && !cheias[0].includes(';')) linhas = cheias[0].split(',');
   const itens = [];
   const longos = [];
   let cortados = 0;
-  for (const l of linhas) {
+  for (const l of linhasDaLista(texto, { virgulas: false })) {
     const partes = l.split(';').map((x) => x.replace(/\s+/g, ' ').trim());
     if (!partes[0]) continue;
     if (itens.length >= MAX_NOMES) { cortados++; continue; }

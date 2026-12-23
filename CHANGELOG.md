@@ -1,5 +1,12 @@
 # Mudanças
 
+## Balcão v0.0.17 — Guardados, letras e listas (23/12/2026)
+
+- **Dois clientes com o mesmo nome:** ao guardar, o app pergunta se é outro pedido ("Ana (2)") ou se é para atualizar.
+- **Apagou sem querer?** O × dos guardados agora tem **Desfazer**.
+- **Emoji ou coração no nome:** as fontes não têm; o app avisa e indica o enfeite de coração.
+- **Lista colada do WhatsApp:** data, hora, remetente, traço e número saem sozinhos.
+
 ## v0.1.55 — Não perder trabalho (23/12/2026)
 
 - **Duas abas da Oficina ao mesmo tempo:** cada uma guarda o próprio trabalho. Abrir outra peça numa aba não estraga mais o desfazer da outra. O mesmo projeto aberto nas duas: o app avisa.

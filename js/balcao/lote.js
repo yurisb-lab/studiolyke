@@ -3,6 +3,8 @@
 //
 // O que fica aqui (sem tela, para os testes rodarem no Node):
 //   nomesDoLote(texto)        a lista colada (um nome por linha) em nomes limpos
+//   linhasDaLista(texto)      as linhas sem a data, a hora e o remetente do WhatsApp, sem
+//                             traço e sem número na frente (os produtos planos também usam)
 //   linhasDoNome(nome)        "Ana; 2026" = nome e segunda linha (etapa 4.3c)
 //   arrumarEmPlacas(tamanhos) onde cada peça fica: prateleiras, da mais alta para a mais
 //                             baixa e da mais comprida para a mais curta; o que não cabe
@@ -22,21 +24,47 @@ import { volumeDe } from '../base/extrudar.js';
 import { filamentoDaParte } from '../base/projeto.js';
 import { MAX_NOMES, MARGEM_LOTE, FOLGA_LOTE, DENSIDADE_PLA, FATOR_CHEIO, MAX_LETRAS, SLOTS } from './padroes.js';
 
+// "[10:32, 22/12/2026] Yuri: Bia" (computador), "[22/12/2026, 10:32:15] Yuri: Bia" (iPhone) e
+// "22/12/2026 10:32 - Yuri: Bia" (conversa exportada)
+const DATA = String.raw`\d{1,2}\/\d{1,2}(?:\/\d{2,4})?`;
+const HORA = String.raw`\d{1,2}:\d{2}(?::\d{2})?(?:\s?[ap]\.?\s?m\.?)?`;
+const QUANDO = String.raw`(?:${HORA},?\s+${DATA}|${DATA},?\s+(?:às\s+)?${HORA})`;
+const WHATSAPP = new RegExp(String.raw`^(?:\[${QUANDO}\]\s*|${QUANDO}\s+[-–]\s+)(?:[^:]{1,60}:(?:\s+|$))?`, 'i');
+const SEM_NOME = /^<[^<>]*>$|^(?:esta |essa )?mensagem (?:foi )?apagada|^você apagou esta mensagem|^(?:imagem|vídeo|áudio|figurinha|documento) (?:ocultad[oa]|omitid[oa])/i;
+const INVISIVEIS = /[\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
+const MARCADOR = /^(?:[•▪◦●‣·]\s*|[-–—*+]\s+)/;
+const NUMERO = /^\d{1,3}(?:\s*[.)](?=\s*[^\s\d])|\s+[-–](?=\s)|[-–](?=\s))\s*/;
+
+/** Uma linha da lista sem o que o WhatsApp e a numeração põem na frente do nome. */
+function limparLinha(linha) {
+  let l = linha.replace(INVISIVEIS, '').replace(/[\t\u00a0\u202f]+/g, ' ').trim();
+  const cabecalho = WHATSAPP.exec(l);
+  if (cabecalho) {
+    l = l.slice(cabecalho[0].length).trim();
+    if (SEM_NOME.test(l)) return '';
+  }
+  l = l.replace(MARCADOR, '').trim();
+  return l.replace(NUMERO, '').trim();
+}
+
+/** As linhas da lista colada, limpas. Uma linha só com vírgulas é uma lista (virgulas = false: só se não tiver ";"). */
+export function linhasDaLista(texto, { virgulas = true } = {}) {
+  const linhas = String(texto || '').split(/\r?\n/).map(limparLinha).filter(Boolean);
+  if (linhas.length === 1 && linhas[0].includes(',') && (virgulas || !linhas[0].includes(';'))) return linhas[0].split(',').map(limparLinha).filter(Boolean);
+  return linhas;
+}
+
 /**
  * A lista colada em nomes: um por linha, sem linhas vazias e sem espaços sobrando.
  * Aceita também nomes separados por vírgula numa linha só ("Ana, João, Maria").
  * Devolve { nomes: [texto], cortados: quantos passaram do limite, longos: [nomes cortados no tamanho] }.
  */
 export function nomesDoLote(texto) {
-  let linhas = String(texto || '').split(/\r?\n/);
-  // uma linha só com vírgulas: é uma lista
-  const cheias = linhas.filter((l) => l.trim());
-  if (cheias.length === 1 && cheias[0].includes(',')) linhas = cheias[0].split(',');
   const nomes = [];
   const longos = [];
   let cortados = 0;
-  for (const l of linhas) {
-    let n = l.replace(/\t+/g, ' ').replace(/\s+/g, ' ').trim();
+  for (const l of linhasDaLista(texto)) {
+    let n = l.replace(/\s+/g, ' ').trim();
     if (!n) continue;
     // "Ana; 2026": a segunda linha do chaveiro vem depois do ponto e vírgula (4.3c)
     const pv = n.indexOf(';');

@@ -48,7 +48,7 @@ import {
   CHAVEIRO_PADRAO, LIMITES, MAX_LETRAS, PAREDE, SLOTS, TRACO_MINIMO, FUNDO_MINIMO, FUNDO_MESA, POSICOES_ENFEITE,
   FORMATOS_BASE,
 } from './padroes.js';
-import { fichaDaFonte } from '../base/fontes.js';
+import { fichaDaFonte, letrasDaFonte } from '../base/fontes.js';
 import { ehEnfeite, desenharEnfeite, nomeDoEnfeite } from './enfeites.js';
 
 /** Erro com texto para o Yuri. */
@@ -93,6 +93,12 @@ export function normalizar(p = {}) {
 export function desenhar(p, fonte) {
   p = normalizar(p);
   if (!p.texto.trim()) throw new ErroChaveiro('Digite o nome do chaveiro.');
+  // o que a fonte não tem (emoji, ♥) sai do nome, com aviso
+  const l1 = letrasDaFonte(fonte, p.texto), l2 = letrasDaFonte(fonte, p.estilo === 'mesa' ? '' : p.texto2);
+  const faltam = [...new Set([...l1.faltam, ...l2.faltam])];
+  const dica = (l1.coracao || l2.coracao) && p.enfeite !== 'coracao' ? ' Para pôr um coração, escolha o enfeite "Coração".' : '';
+  if (!l1.texto.trim()) throw new ErroChaveiro(`A fonte ${fichaDaFonte(p.fonte).nome} não tem ${faltam.length > 1 ? 'nenhuma dessas letras' : 'essa letra'}: ${faltam.join(' ')}. Escreva o nome com letras.${dica}`);
+  p = { ...p, texto: l1.texto, texto2: l2.texto };
   let alturaLetra = p.altura;
   let d = desenharComAltura(p, fonte, alturaLetra);
   if (p.medida === 'largura') {
@@ -108,6 +114,7 @@ export function desenhar(p, fonte) {
       d = desenharComAltura(p, fonte, alturaLetra);
     }
   }
+  if (faltam.length) d.avisos.unshift(`A fonte ${fichaDaFonte(p.fonte).nome} não tem: ${faltam.join(' ')}. Ficou fora do chaveiro.${dica}`);
   d.alturaLetra = alturaLetra;
   return d;
 }

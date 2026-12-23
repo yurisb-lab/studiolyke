@@ -43,6 +43,11 @@ O tempo estimado varia um pouco a cada fatiamento **do mesmo arquivo** (no arco,
 - `unidade/nao-perder-trabalho.test.mjs`: rascunho e pontos de restauração por aba, limpeza que respeita as outras abas (com travas de mentira), número fixo das peças, foto do histórico.
 - Navegador: `SO="não perder" node testes/navegador/rodar.mjs` (duas abas, arquivo ruim e worker que cai no PC e no S23, peças escondidas e copiadas, textura, arquivo do disco trocado).
 
+## Balcão: guardados, letras e listas (etapa 1.14c)
+
+- `unidade/balcao-guardados.test.mjs`: mesmo nome, Desfazer, emoji e coração nas 12 fontes, lista do WhatsApp.
+- Navegador: `SO="balcão: pedidos"`.
+
 ## Dividir boneco (bloco 7.1)
 
 - `modelos-boneco.mjs`: o boneco de formas simples e os de `modelos/` juntados numa peça só. `cortar-boneco-comum.mjs`: as conferências do corte.

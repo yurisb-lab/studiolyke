@@ -15,6 +15,8 @@ import { VERSAO_MAPAS, CDN } from '../config.js';
 import * as armazenamento from '../base/armazenamento.js';
 import { iniciarTema } from '../base/tema.js';
 import { avisar } from '../base/ui/paineis.js';
+import { comNumero } from '../base/guardados.js';
+import { escolherOndeGuardar, apagarComDesfazer } from '../base/ui/guardados.js';
 import { criarMapa } from './mapa.js';
 import { buscarLugar } from './busca.js';
 import { textoDistancia, areaNoMundo, poligonosDe, geojsonDe, doMundo } from './geo.js';
@@ -64,6 +66,7 @@ const estado = {
   // M1c
   ocupado: false, // exportando ou mandando para a Oficina
   guardados: [],
+  aberto: null, // a chave do guardado que está aberto
   ultimaExportacao: null,
   // M2b
   baixandoOsm: false,
@@ -1088,6 +1091,7 @@ function abrirNaOficina() {
 // --- guardados (M1c) ---------------------------------------------------------------
 
 const nomeDoRelevo = (r) => (r.formato === 'municipio' && r.municipio ? r.municipio.nome : r.lugar) || 'Sem nome';
+const chaveDosDados = (chave) => PREFIXO_DADOS + chave.slice(PREFIXO_GUARDADO.length); // as alturas de um guardado
 const sufixoGuardado = (r) => `${r.formato}:${nomeDoRelevo(r).trim().toLowerCase()}`;
 function descricao(r) {
   const [W, H] = medidasDaPeca(r);
@@ -1117,7 +1121,7 @@ function mostrarGuardados() {
     abrir.className = 'abrir-guardado';
     abrir.dataset.chave = g.chave;
     const nome = document.createElement('strong');
-    nome.textContent = g.nome;
+    nome.textContent = comNumero(g.nome, g);
     const det = document.createElement('small');
     det.textContent = descricao(g.receita);
     abrir.append(nome, det);
@@ -1125,8 +1129,8 @@ function mostrarGuardados() {
     apagar.type = 'button';
     apagar.className = 'botao-icone apagar-guardado';
     apagar.dataset.apagar = g.chave;
-    apagar.title = `Apagar "${g.nome}"`;
-    apagar.setAttribute('aria-label', `Apagar ${g.nome}`);
+    apagar.title = `Apagar "${comNumero(g.nome, g)}"`;
+    apagar.setAttribute('aria-label', `Apagar ${comNumero(g.nome, g)}`);
     apagar.textContent = '×';
     li.append(abrir, apagar);
     ul.append(li);
@@ -1137,15 +1141,20 @@ function mostrarGuardados() {
 async function guardar() {
   const r = lerCampos();
   const nome = nomeDoRelevo(r).trim();
-  const sufixo = sufixoGuardado(r);
-  const chave = PREFIXO_GUARDADO + sufixo;
-  const existia = estado.guardados.some((g) => g.chave === chave);
+  await carregarGuardados(); // (outra aba pode ter guardado)
+  const onde = await escolherOndeGuardar({
+    guardados: estado.guardados, base: PREFIXO_GUARDADO + sufixoGuardado(r), identidade: sufixoGuardado(r),
+    identidadeDe: (g) => sufixoGuardado(g.receita), nome, detalhe: (g) => descricao(g.receita), aberto: estado.aberto,
+  });
+  if (!onde) return;
   const comDados = dadosValem();
-  if (comDados) await armazenamento.gravar('projetos', PREFIXO_DADOS + sufixo, estado.dados);
-  else await armazenamento.apagar('projetos', PREFIXO_DADOS + sufixo).catch(() => {});
-  await armazenamento.gravar('projetos', chave, { tipo: 'mapas-relevo', nome, receita: r, comDados, alterado: Date.now() });
+  if (comDados) await armazenamento.gravar('projetos', chaveDosDados(onde.chave), estado.dados);
+  else await armazenamento.apagar('projetos', chaveDosDados(onde.chave)).catch(() => {});
+  const g = { tipo: 'mapas-relevo', nome, receita: r, comDados, copia: onde.copia, alterado: Date.now() };
+  await armazenamento.gravar('projetos', onde.chave, g);
+  estado.aberto = onde.chave;
   await carregarGuardados();
-  avisar(`${existia ? `"${nome}" atualizado nos guardados` : `"${nome}" guardado`}${comDados ? '' : ' (sem as alturas: gere o relevo para guardar com elas)'}.`, 'ok', 4000);
+  avisar(`"${comNumero(nome, g)}" ${onde.atualiza ? 'atualizado nos guardados' : 'guardado'}${comDados ? '' : ' (sem as alturas: gere o relevo para guardar com elas)'}.`, 'ok', 4000);
 }
 
 async function abrirGuardado(chave) {
@@ -1158,7 +1167,7 @@ async function abrirGuardado(chave) {
   if (estado.receita.formato !== 'municipio') estado.mapa.irPara(estado.receita.centro, estado.receita.larguraArea);
   mostrarMedidas();
   gravarReceita();
-  const dados = g.comDados ? await armazenamento.ler('projetos', PREFIXO_DADOS + g.chave.slice(PREFIXO_GUARDADO.length), null) : null;
+  const dados = g.comDados ? await armazenamento.ler('projetos', chaveDosDados(g.chave), null) : null;
   if (dados && dados.alturas && dados.chave === chaveArea(estado.receita)) {
     estado.dados = dados;
     armazenamento.gravar('preferencias', CHAVE_DADOS, dados).catch(() => {});
@@ -1169,16 +1178,14 @@ async function abrirGuardado(chave) {
     await trocarVista('mapa');
   }
   ligarBotoes();
-  avisar(`"${g.nome}" aberto.`, 'ok', 2500);
+  estado.aberto = chave;
+  avisar(`"${comNumero(g.nome, g)}" aberto.`, 'ok', 2500);
 }
 
 async function apagarGuardado(chave) {
   const g = estado.guardados.find((x) => x.chave === chave);
   if (!g) return;
-  await armazenamento.apagar('projetos', chave);
-  await armazenamento.apagar('projetos', PREFIXO_DADOS + chave.slice(PREFIXO_GUARDADO.length)).catch(() => {});
-  await carregarGuardados();
-  avisar(`"${g.nome}" apagado dos guardados.`, 'ok', 2500);
+  await apagarComDesfazer({ chaves: [chave, chaveDosDados(chave)], nome: `"${comNumero(g.nome, g)}"`, recarregar: carregarGuardados });
 }
 
 // --- início ---------------------------------------------------------------------

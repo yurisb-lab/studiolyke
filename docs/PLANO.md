@@ -510,12 +510,12 @@ Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[c
 - [ ] [visto] Com uma lista de escolha aberta no foco, as setas movem a peça em vez de trocar a opção.
 - [ ] [código] No modo corte, Enter com o foco em outro botão corta a peça.
 
-**1.14c — Balcão**
+**1.14c — Balcão** (v0.0.17, feita em 23/12/2026; pedido: "fazer tudo em blocos e no final de tudo faz um pr só")
 
-- [ ] [visto] **Guardar dois clientes com o mesmo nome e estilo** apaga o primeiro. Perguntar: atualizar ou guardar outro. [código] Dois lotes que começam com os mesmos 120 caracteres também se sobrescrevem.
-- [ ] [visto] **Emoji ou ♥ no nome** some do chaveiro sem aviso em 12 fontes, e a amostra da fonte mostra o ♥. Avisar e sugerir o enfeite de coração.
-- [ ] [visto] **Lista colada do WhatsApp:** "[10:32, 22/12/2026] Yuri: Bia", "- Pedro" e "1. Maria" viram o nome inteiro. Limpar data, hora, remetente, traço e número.
-- [ ] [visto] O × apaga o guardado na hora: pôr "Desfazer" no aviso (no Mapas também [código]).
+- [x] **Dois clientes com o mesmo nome e estilo:** o app pergunta se guarda outro ("Ana (2)") ou atualiza o que está aberto. Vale para chaveiro, lote, produtos planos e Mapas. Dois lotes que só começam igual não se misturam mais.
+- [x] **Emoji ou coração no nome:** nenhuma das 12 fontes tem. Agora sai do nome com aviso e a dica do enfeite "Coração", e a amostra da fonte não mostra o que não vai sair. Vale para chaveiro, lote, produtos planos e árvore.
+- [x] **Lista colada do WhatsApp:** saem data, hora, remetente, traço, bolinha e número da frente, e as linhas "Mídia oculta".
+- [x] **O × dos guardados tem Desfazer** por 10 segundos (Balcão e Mapas).
 
 **1.14d — Mapas e internet ruim**
 

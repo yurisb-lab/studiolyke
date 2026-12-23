@@ -35,7 +35,7 @@
 import {
   unir, inflar, subtrair, intersecao, retangulo, caixa, area, separar, pecasSoltas, partesFinas, textoEmForma, pontoMaisBaixo, ESCALA,
 } from '../base/formas2d.js';
-import { fichaDaFonte } from '../base/fontes.js';
+import { fichaDaFonte, letrasDaFonte } from '../base/fontes.js';
 import {
   ARVORE_PADRAO, LIMITES_ARVORE, DENSIDADES, ALTURA_MAXIMA_ARVORE, MAX_PALAVRAS, MAX_LETRAS_PALAVRA,
 } from './padroes.js';
@@ -810,8 +810,13 @@ export function desenharArvore(p, fonte = null) {
 
   // 1. a árvore cresce livre (as palavras ainda não entram)
   const copa = fazerCopa(W, rnd);
-  const palavras = listaDePalavras(p);
+  let palavras = listaDePalavras(p);
   if (palavras.length && !fonte) throw new ErroArvore('A fonte das palavras ainda não chegou.');
+  // o que a fonte não tem (emoji, ♥) sai das palavras, com aviso
+  const lidas = palavras.map((t) => letrasDaFonte(fonte, t));
+  const faltam = [...new Set(lidas.flatMap((l) => l.faltam))];
+  palavras = lidas.map((l) => l.texto).filter((t) => t.trim());
+  if (faltam.length) avisos.push(`A fonte ${fichaDaFonte(p.fonte).nome} não tem: ${faltam.join(' ')}. Ficou fora da árvore.`);
   const luz = pontosDeLuz(copa, W * d.luz, rnd, null);
   let esq = crescer(copa, luz, W, rnd, null);
   const ondas = fazerOndas(W, copa, rnd);

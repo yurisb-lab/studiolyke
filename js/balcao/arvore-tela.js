@@ -3,7 +3,7 @@
 // receita com a mesma variação sai sempre igual.
 
 import * as armazenamento from '../base/armazenamento.js';
-import { FONTES, carregarFonte } from '../base/fontes.js';
+import { FONTES, carregarFonte, semFigurinhas } from '../base/fontes.js';
 import { desenharArvore, normalizarArvore, listaDePalavras, caminhoSvg, ErroArvore } from './arvore.js';
 import { ARVORE_PADRAO, EXEMPLOS_ARVORE, MAX_PALAVRAS } from './padroes.js';
 
@@ -74,7 +74,7 @@ export function criarTelaArvore() {
   function atualizarAmostras() {
     const modo = (form.querySelector('input[name="modo"]:checked') || {}).value || 'valores';
     $('dica-palavras').textContent = DICAS_MODO[modo];
-    const primeira = listaDePalavras({ palavras: form.elements.palavras.value })[0];
+    const primeira = semFigurinhas(listaDePalavras({ palavras: form.elements.palavras.value })[0]);
     $('fontes-arvore').querySelectorAll('.fonte').forEach((l) => {
       l.querySelector('.amostra').textContent = primeira || l.querySelector('.nome-fonte').textContent;
     });

@@ -2042,6 +2042,80 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- Balcão: guardados com o mesmo nome, letras e listas (etapa 1.14c) ----------------
+    if (rodar('balcão: pedidos')) {
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html');
+        const tocar = (s) => (aparelho === APARELHOS.s23 ? pagina.locator(s).first().tap() : pagina.locator(s).first().click());
+        const pronto = (t) => pagina.waitForFunction((c) => { const e = window.__balcao; return !e.calculando && new Function('e', `return ${c}`)(e); }, t, { timeout: 30000 });
+        const itens = () => pagina.locator('#lista-guardados .abrir-guardado strong').allTextContents();
+        const digitar = async (nome) => { await pagina.fill('#campo-texto', nome); await pronto(`e.resultado && e.resultado.receita.texto === ${JSON.stringify(nome)}`); };
+        await pronto('e.resultado');
+        await digitar('Ana');
+        await tocar('[data-acao="guardar"]');
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
+        // outra cliente Ana, com outra letra
+        await pagina.locator('label.fonte:has(input[value="titanone"])').first().click();
+        await pronto('e.resultado && e.resultado.receita.fonte === "titanone"');
+        await tocar('[data-acao="guardar"]');
+        await pagina.waitForSelector('#dialogo-pergunta[open]');
+        const pergunta = await pagina.textContent('#dialogo-pergunta');
+        await pagina.screenshot({ path: join(RESULTADOS, `balcao-mesmo-nome-${aparelho === APARELHOS.s23 ? 's23' : 'pc'}.png`) });
+        await pagina.keyboard.press('Escape');
+        confere(/Já existe "Ana" nos guardados: Pacifico/.test(pergunta) && (await itens()).join() === 'Ana' && !(await pagina.locator('#dialogo-pergunta').count()), `${aparelho.nome}: mesmo nome pergunta antes, e Esc não muda nada`, pergunta);
+        await tocar('[data-acao="guardar"]');
+        await tocar('#dialogo-pergunta [data-resposta="outro"]');
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 2);
+        confere((await itens()).join() === 'Ana (2),Ana', `${aparelho.nome}: "Guardar outro" fica com os dois`, (await itens()).join());
+        await pagina.locator('#lista-guardados li').nth(1).locator('.abrir-guardado').click();
+        await pronto('e.resultado && e.resultado.receita.fonte === "pacifico" && e.resultado.receita.texto === "Ana"');
+        confere(true, `${aparelho.nome}: a primeira Ana abre com a letra dela`);
+        // atualizar mexe no que está aberto, não no mais novo
+        await pagina.locator('label.fonte:has(input[value="lobster"])').first().click();
+        await pronto('e.resultado && e.resultado.receita.fonte === "lobster"');
+        await tocar('[data-acao="guardar"]');
+        await tocar('#dialogo-pergunta [data-resposta="atualizar"]');
+        await pagina.waitForFunction(() => /atualizado/.test(document.getElementById('avisos').textContent));
+        const fontes = await pagina.evaluate(() => window.__balcao.guardados.map((g) => `${g.copia}:${g.receita.fonte}`).sort().join());
+        confere(fontes === '1:lobster,2:titanone', `${aparelho.nome}: "Atualizar" troca só o que estava aberto`, fontes);
+        // apagar e desfazer
+        await pagina.locator('#lista-guardados li', { hasText: 'Ana (2)' }).locator('.apagar-guardado').click();
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
+        const alvo = await pagina.locator('.acao-aviso').last().boundingBox();
+        await tocar('.acao-aviso');
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 2);
+        confere((await itens()).includes('Ana (2)') && alvo.height >= 44, `${aparelho.nome}: o × tem Desfazer (alvo de ${Math.round(alvo.height)} px)`);
+        // coração no nome: aviso com a dica, e a amostra não promete
+        await digitar('Bia ♥');
+        const aviso = await pagina.textContent('#avisos-chaveiro');
+        const amostras = await pagina.locator('#fontes .amostra').allTextContents();
+        confere(/não tem: ♥.*Coração/.test(aviso) && amostras.length === 12 && amostras.every((t) => t === 'Bia'), `${aparelho.nome}: ♥ no nome avisa e a amostra mostra só "Bia"`, `${aviso} | ${amostras[0]}`);
+        // lista do WhatsApp
+        await pagina.click('label:has(input[name="quantos"][value="lote"])');
+        await pagina.fill('#campo-lote', '[10:32, 22/12/2026] Yuri: Bia\n- Pedro\n1. Maria');
+        await pronto('e.lote && e.lote.nomes.length === 3');
+        confere(await pagina.evaluate(() => window.__balcao.lote.nomes.join()) === 'Bia,Pedro,Maria', `${aparelho.nome}: a lista do WhatsApp vira só os nomes`);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+      // um produto plano, com o mesmo cuidado
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, 'balcao.html#tag');
+      await pagina.waitForFunction(() => window.__planos && window.__planos.tag && !window.__planos.tag.calculando && window.__planos.tag.resultado, null, { timeout: 30000 });
+      const g = (s) => pagina.locator(`#form-tag ${s}`);
+      await g('[data-plano="guardar"]').click();
+      await pagina.waitForFunction(() => window.__planos.tag.guardados.length === 1);
+      await g('[data-plano="guardar"]').click();
+      await pagina.click('#dialogo-pergunta [data-resposta="outro"]');
+      await pagina.waitForFunction(() => window.__planos.tag.guardados.length === 2);
+      await g('.apagar-guardado').first().click();
+      await pagina.waitForFunction(() => window.__planos.tag.guardados.length === 1);
+      await pagina.click('.acao-aviso');
+      await pagina.waitForFunction(() => window.__planos.tag.guardados.length === 2);
+      confere(/\(2\)$/.test(await g('.abrir-guardado strong').first().textContent()), 'tag: guardar outro com o mesmo nome e desfazer o apagar');
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+    }
+
     // ---------------- Balcão: árvore de palavras (bloco 4.5) ----------------
     console.log('\n[árvore de palavras]');
     if (rodar('árvore')) {

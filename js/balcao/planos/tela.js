@@ -5,6 +5,8 @@
 
 import * as armazenamento from '../../base/armazenamento.js';
 import { avisar } from '../../base/ui/paineis.js';
+import { comNumero } from '../../base/guardados.js';
+import { escolherOndeGuardar, apagarComDesfazer } from '../../base/ui/guardados.js';
 import { baixar, nomeSeguro } from '../../base/ui/baixar.js';
 import { FONTES, carregarFonte, fichaDaFonte } from '../../base/fontes.js';
 import { lerPerfis, perfilPadrao } from '../../base/perfis-folga.js';
@@ -38,7 +40,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   const chaveUltima = `balcao-plano-${produto.id}`; // em 'preferencias'
   const estado = {
     receita: null, modo: 'um', lista: produto.lote ? produto.lote.exemplo : '',
-    resultado: null, pedido: 0, calculando: false, ativa: false, guardados: [],
+    resultado: null, pedido: 0, calculando: false, ativa: false, guardados: [], aberto: null,
   };
   (window.__planos ||= {})[produto.id] = estado; // para os testes no navegador
   const cache = new Map(); // peças do lote já prontas
@@ -397,11 +399,15 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
 
   // --- guardados ---------------------------------------------------------------------
 
-  const nomeDoGuardado = (g) => {
+  const nomeSemNumero = (g) => {
     if (!g.lista) return produto.rotulo(g.receita);
     const { itens } = listaDoLote(g.lista, produto.lote.campos);
     return `Lista: ${itens.slice(0, 3).map((i) => i.nome).join(', ')}${itens.length > 3 ? ` e mais ${itens.length - 3}` : ''}`;
   };
+  const nomeDoGuardado = (g) => comNumero(nomeSemNumero(g), g); // "Ana (2)": outro pedido com o mesmo nome
+  /** Quem é o pedido: o mesmo nome, ou a mesma lista inteira. */
+  const identidadeDe = (g) => (g.lista ? `lista:${g.lista.replace(/\s+/g, ' ').trim()}` : nomeSemNumero(g)).toLowerCase();
+  const detalheDe = (g) => produto.grupos.map((x) => fichaDaFonte(g.receita.grupos[x.id].fonte).nome).join(' + ');
 
   async function carregarGuardados() {
     const comeco = `${PREFIXO}${produto.id}:`;
@@ -414,7 +420,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     estado.guardados = lista.sort((a, b) => (b.alterado || 0) - (a.alterado || 0));
     form.querySelector('.lista-guardados').replaceChildren(...estado.guardados.map((g) => {
       const nome = nomeDoGuardado(g);
-      const detalhe = produto.grupos.map((x) => fichaDaFonte(g.receita.grupos[x.id].fonte).nome).join(' + ');
+      const detalhe = detalheDe(g);
       return el('li', {}, el('button', { type: 'button', class: 'abrir-guardado', 'data-chave': g.chave }, el('strong', {}, nome), el('small', {}, detalhe)),
         el('button', { type: 'button', class: 'botao-icone apagar-guardado', 'data-apagar': g.chave, title: `Apagar "${nome}"`, 'aria-label': `Apagar ${nome}` }, '×'));
     }));
@@ -425,14 +431,20 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     lerCampos();
     const lista = lote() ? estado.lista.trim() : '';
     const g = { tipo: 'balcao-plano', produto: produto.id, receita: estado.receita, lista, alterado: Date.now() };
+    if (!nomeSemNumero(g).trim() || (lote() && !lista)) { avisar('Digite o nome antes de guardar.', 'erro'); return; }
+    await carregarGuardados(); // (outra aba pode ter guardado)
+    const chaveBase = `${PREFIXO}${produto.id}:${(lista ? `lista:${lista.replace(/\s+/g, ' ').slice(0, 200)}` : nomeSemNumero(g)).toLowerCase()}`;
+    const onde = await escolherOndeGuardar({
+      guardados: estado.guardados, base: chaveBase, identidade: identidadeDe(g), identidadeDe,
+      nome: nomeSemNumero(g), detalhe: detalheDe, aberto: estado.aberto,
+    });
+    if (!onde) return;
+    g.copia = onde.copia;
     const nome = nomeDoGuardado(g);
-    if (!nome.trim() || (lote() && !lista)) { avisar('Digite o nome antes de guardar.', 'erro'); return; }
-    // o mesmo nome escrito de novo atualiza o guardado; listas diferentes ficam separadas
-    const chave = `${PREFIXO}${produto.id}:${(lista ? `lista:${lista.replace(/\s+/g, ' ').slice(0, 200)}` : nome).toLowerCase()}`;
-    const existia = estado.guardados.some((x) => x.chave === chave);
-    await armazenamento.gravar('projetos', chave, { ...g, nome });
+    await armazenamento.gravar('projetos', onde.chave, { ...g, nome });
+    estado.aberto = onde.chave;
     await carregarGuardados();
-    avisar(existia ? `"${nome}" atualizado nos guardados.` : `"${nome}" guardado.`, 'ok');
+    avisar(onde.atualiza ? `"${nome}" atualizado nos guardados.` : `"${nome}" guardado.`, 'ok');
   }
 
   async function abrirGuardado(chave) {
@@ -441,13 +453,14 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     estado.modo = g.lista ? 'lote' : 'um';
     if (g.lista) estado.lista = g.lista;
     await trocarReceita(g.receita);
+    estado.aberto = chave;
     avisar(`"${nomeDoGuardado(g)}" aberto.`, 'ok', 2500);
   }
 
   async function apagarGuardado(chave) {
-    await armazenamento.apagar('projetos', chave);
-    await carregarGuardados();
-    avisar('Apagado dos guardados.', 'ok', 2500);
+    const g = estado.guardados.find((x) => x.chave === chave);
+    if (!g) return;
+    await apagarComDesfazer({ chaves: [chave], nome: `"${nomeDoGuardado(g)}"`, recarregar: carregarGuardados });
   }
 
   // --- vida da tela --------------------------------------------------------------------

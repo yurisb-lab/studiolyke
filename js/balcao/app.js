@@ -20,7 +20,9 @@ import { carregarFilamentosAms } from '../base/filamentos-ams.js';
 import { guardarNaCaixa, endereco } from '../base/caixa-entrada.js';
 import { caixaDaMalha } from '../base/malha.js';
 import { aparenciaDasPartes, faixasDasPartes } from '../base/projeto.js';
-import { carregarFonte, fichaDaFonte } from '../base/fontes.js';
+import { carregarFonte, fichaDaFonte, semFigurinhas } from '../base/fontes.js';
+import { comNumero } from '../base/guardados.js';
+import { escolherOndeGuardar, apagarComDesfazer } from '../base/ui/guardados.js';
 import { gerarChaveiro, normalizar, ErroChaveiro, receitaDoPingente } from './chaveiro.js';
 import { temMiolo, gerarPingente, nomeDoEnfeite } from './enfeites.js';
 import { criarTelaPingentes } from './pingentes-tela.js';
@@ -57,7 +59,8 @@ const estado = {
   ocupado: false,
   larguraMostrada: 0,
   estiloMostrado: null,
-  guardados: [], // [{ chave, nome, receita, alterado }]
+  guardados: [], // [{ chave, nome, receita, alterado, copia }] (copia: 2 = "Ana (2)", outro pedido com o mesmo nome)
+  aberto: null, // a chave do guardado que está aberto
   produto: 'chaveiro', // 'chaveiro' | 'pingentes' | 'arvore' | id de um produto plano
   modo: 'um', // 'um' (um nome) | 'lote' (lista de nomes)
   textoLote: EXEMPLO_LOTE,
@@ -180,6 +183,7 @@ function atualizarCampos() {
       ? `${nomes.length} ${nomes.length === 1 ? 'nome' : 'nomes'}${cortados ? ` (passou de ${MAX_NOMES}: ${cortados} ficaram de fora)` : ''}. Um por linha; pode colar a lista do WhatsApp.`
       : `Um nome por linha (até ${MAX_NOMES}). Pode colar a lista do WhatsApp.`;
   }
+  texto = semFigurinhas(texto); // (o navegador emprestaria o coração de outra fonte)
   $('fontes').querySelectorAll('.fonte').forEach((l) => {
     const ficha = fichaDaFonte(l.querySelector('input').value);
     l.querySelector('.amostra').textContent = texto || ficha.nome;
@@ -651,6 +655,11 @@ function nomeDoLote(nomes) {
   return `Lote: ${nomes.slice(0, 3).map((n) => linhasDoNome(n).texto).join(', ')}${nomes.length > 3 ? ` e mais ${nomes.length - 3}` : ''}`;
 }
 
+/** Quem é o pedido: o mesmo nome no mesmo estilo (ou a mesma lista inteira). */
+const identidadeDe = (g) => (g.lote ? `lote:${g.receita.estilo}:${nomesDoLote(g.lote).nomes.join('\n').toLowerCase()}` : chaveGuardado(g.receita));
+/** O nome na lista: "Ana", "Ana (2)" ou "Lote: Ana, João…". */
+const nomeDoGuardado = (g) => comNumero(g.lote ? nomeDoLote(nomesDoLote(g.lote).nomes) : rotuloDe(g.receita), g);
+
 async function carregarGuardados() {
   const chaves = (await armazenamento.listar('projetos')).filter((k) => typeof k === 'string' && k.startsWith(PREFIXO_GUARDADO));
   const lista = [];
@@ -673,7 +682,7 @@ function mostrarGuardados() {
     abrir.className = 'abrir-guardado';
     abrir.dataset.chave = g.chave;
     const nome = document.createElement('strong');
-    nome.textContent = g.lote ? nomeDoLote(nomesDoLote(g.lote).nomes) : rotuloDe(g.receita);
+    nome.textContent = nomeDoGuardado(g);
     const det = document.createElement('small');
     det.textContent = descricao(g.receita);
     abrir.append(nome, det);
@@ -681,7 +690,7 @@ function mostrarGuardados() {
     apagar.type = 'button';
     apagar.className = 'botao-icone apagar-guardado';
     apagar.dataset.apagar = g.chave;
-    const rotulo = g.lote ? nomeDoLote(nomesDoLote(g.lote).nomes) : rotuloDe(g.receita);
+    const rotulo = nomeDoGuardado(g);
     apagar.title = `Apagar "${rotulo}"`;
     apagar.setAttribute('aria-label', `Apagar ${rotulo}`);
     apagar.textContent = '×';
@@ -693,22 +702,26 @@ function mostrarGuardados() {
 
 async function guardar() {
   const r = lerCampos();
+  const registro = { tipo: 'balcao-chaveiro', receita: r };
+  let base = chaveGuardado(r);
   if (estado.modo === 'lote') {
     const { nomes } = nomesDoLote(estado.textoLote);
     if (!nomes.length) { avisar('Cole a lista de nomes antes de guardar.', 'erro'); return; }
-    const chave = chaveLote(r, nomes);
-    const existia = estado.guardados.some((g) => g.chave === chave);
-    await armazenamento.gravar('projetos', chave, { tipo: 'balcao-lote', nome: nomeDoLote(nomes), receita: r, lote: nomes.join('\n'), alterado: Date.now() });
-    await carregarGuardados();
-    avisar(existia ? 'Lote atualizado nos guardados.' : `${nomeDoLote(nomes)} guardado.`, 'ok');
-    return;
-  }
-  if (!r.texto.trim()) { avisar('Digite o nome antes de guardar.', 'erro'); return; }
-  const chave = chaveGuardado(r);
-  const existia = estado.guardados.some((g) => g.chave === chave);
-  await armazenamento.gravar('projetos', chave, { tipo: 'balcao-chaveiro', nome: rotuloDe(r), receita: r, alterado: Date.now() });
+    Object.assign(registro, { tipo: 'balcao-lote', lote: nomes.join('\n') });
+    base = chaveLote(r, nomes);
+  } else if (!r.texto.trim()) { avisar('Digite o nome antes de guardar.', 'erro'); return; }
+  await carregarGuardados(); // (outra aba pode ter guardado)
+  const onde = await escolherOndeGuardar({
+    guardados: estado.guardados, base, identidade: identidadeDe(registro), identidadeDe,
+    nome: nomeDoGuardado(registro), detalhe: (g) => descricao(g.receita), aberto: estado.aberto,
+  });
+  if (!onde) return;
+  registro.copia = onde.copia;
+  const nome = nomeDoGuardado(registro);
+  await armazenamento.gravar('projetos', onde.chave, { ...registro, nome, alterado: Date.now() });
+  estado.aberto = onde.chave;
   await carregarGuardados();
-  avisar(existia ? `"${rotuloDe(r)}" atualizado nos guardados.` : `"${rotuloDe(r)}" guardado.`, 'ok');
+  avisar(onde.atualiza ? `"${nome}" atualizado nos guardados.` : `"${nome}" guardado.`, 'ok');
 }
 
 async function abrirGuardado(chave) {
@@ -719,15 +732,14 @@ async function abrirGuardado(chave) {
   if (g.lote) estado.textoLote = g.lote;
   preencher(estado.receita);
   await pedirPrevia(true);
-  avisar(`${g.lote ? nomeDoLote(nomesDoLote(g.lote).nomes) : `"${rotuloDe(g.receita)}"`} aberto.`, 'ok', 2500);
+  estado.aberto = chave;
+  avisar(`"${nomeDoGuardado(g)}" aberto.`, 'ok', 2500);
 }
 
 async function apagarGuardado(chave) {
   const g = estado.guardados.find((x) => x.chave === chave);
   if (!g) return;
-  await armazenamento.apagar('projetos', chave);
-  await carregarGuardados();
-  avisar(`${g.lote ? 'Lote' : `"${rotuloDe(g.receita)}"`} apagado dos guardados.`, 'ok', 2500);
+  await apagarComDesfazer({ chaves: [chave], nome: `"${nomeDoGuardado(g)}"`, recarregar: carregarGuardados });
 }
 
 // --- início ---------------------------------------------------------------------
