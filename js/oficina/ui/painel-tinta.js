@@ -5,14 +5,6 @@ import { icone } from '../../base/ui/icones.js';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mm = (v) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-const FERRAMENTAS = [
-  ['pincel', 'Pincel', 'Pincel', 'Pincel (B): pinta com o filamento escolhido'],
-  ['balde', 'Balde', 'Balde', 'Balde (K): um toque enche a região'],
-  ['borracha', 'Borracha', 'Borracha', 'Borracha (E): volta para a cor da peça'],
-  ['gotas', 'Conta-gotas', 'Gotas', 'Conta-gotas (I): toque numa cor da peça para usar esse filamento'],
-  ['trocar', 'Trocar uma cor por outra', 'Trocar', 'Trocar cor (R): toque numa cor e ela vira o filamento escolhido'],
-];
-
 /** O espelho vale para esta ferramenta? */
 export const usaEspelho = (f) => f !== 'gotas' && f !== 'trocar';
 
@@ -31,8 +23,6 @@ const ONDE = [
 const onde = (o, classe, curto, temSelecao) => ONDE.map(([v, nome, nomeCurto, dica]) => `<button type="button" class="${classe}${o.trocarOnde === v ? ' ativo' : ''}" data-tinta-onde="${v}" aria-pressed="${o.trocarOnde === v}" title="${esc(dica)}"${v === 'selecao' && !temSelecao ? ' disabled' : ''}>${curto ? nomeCurto : nome}</button>`).join('');
 
 const alcances = (o, classe, curto) => ALCANCES.map(([v, nome, nomeCurto, dica]) => `<button type="button" class="${classe}${o.alcance === v ? ' ativo' : ''}" data-tinta-alcance="${v}" aria-pressed="${o.alcance === v}" title="${esc(dica)}">${curto ? nomeCurto : nome}</button>`).join('');
-
-const ferramentas = (o, classe, curto) => FERRAMENTAS.map(([v, nome, nomeCurto, dica]) => `<button type="button" class="${classe}${o.ferramenta === v ? ' ativo' : ''}" data-tinta-ferramenta="${v}" aria-pressed="${o.ferramenta === v}" title="${esc(dica)}">${curto ? nomeCurto : nome}</button>`).join('');
 
 const chipsDeCor = (s, comNome) => s.filamentos.map((f) => `<button type="button" class="chip-cor chip-tinta${s.opcoes.filamento === f.n ? ' ativo' : ''}" data-tinta-filamento="${f.n}" aria-pressed="${s.opcoes.filamento === f.n}" aria-label="Filamento ${esc(f.rotulo)}" title="Filamento ${esc(f.rotulo)}"><span class="bolinha" style="background:${esc(f.cor)}"></span>${comNome ? esc(f.rotulo) : f.n}</button>`).join('');
 
@@ -80,12 +70,12 @@ export function renderizarTinta(el, s) {
     <div class="pe-painel"><button type="button" class="botao" data-tinta-sair title="Parar de pintar (T ou Esc)">Parar de pintar</button></div>`;
 }
 
+/** Barrinha sobre a peça: as opções da ferramenta (trocar de ferramenta é na fita). */
 export function renderizarBarraTinta(el, s) {
   const o = s.opcoes;
   el.hidden = !o.ativo || !s.temModelo;
   if (el.hidden) { el.innerHTML = ''; return; }
   el.innerHTML = `
-    <span class="grupo-tinta">${ferramentas(o, 'chip-sel', true)}</span>
     ${o.ferramenta === 'borracha' ? '' : `<span class="grupo-tinta">${chipsDeCor(s, false)}</span>`}
     ${o.ferramenta === 'balde' ? `<span class="grupo-tinta">${alcances(o, 'chip-sel', true)}</span>` : ''}
     ${o.ferramenta === 'trocar' ? `<span class="grupo-tinta">${onde(o, 'chip-sel', true, s.temSelecao)}</span>` : ''}

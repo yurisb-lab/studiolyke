@@ -423,6 +423,10 @@ function ligarBotoes() {
   });
   $('barra-medida').addEventListener('click', (e) => { if (e.target.closest('[data-medida-sair]')) ligarMedida(false); });
   $('chip-modo-leve').addEventListener('click', () => mudarModoLeve(estado.perfil.modoLeve ? 'desligado' : 'ligado'));
+  // celular: as vistas abrem num botão (no resto, ficam sempre à mostra)
+  const vistas = (sim) => { $('vistas').classList.toggle('abertas', sim); $('botao-vistas').setAttribute('aria-expanded', String(sim)); };
+  $('botao-vistas').addEventListener('click', () => vistas(!$('vistas').classList.contains('abertas')));
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#vistas, #botao-vistas')) vistas(false); });
   $('medidor').addEventListener('click', () => {
     mostrarLado('modelo');
     levarAte('#sec-memoria');

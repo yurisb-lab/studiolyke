@@ -122,7 +122,6 @@ export function ligarPainelTinta() {
     const d = b.dataset;
     if (d.tintaLigar !== undefined) ligarTinta(true);
     else if (d.tintaSair !== undefined) pararDePintar();
-    else if (d.tintaFerramenta) mudarTinta({ ferramenta: d.tintaFerramenta });
     else if (d.tintaEspelho !== undefined) mudarTinta({ espelho: !estado.tinta.espelho });
     else if (d.tintaEixo) mudarTinta({ espelhoEixo: d.tintaEixo });
     else if (d.tintaMeio !== undefined) mudarTinta({ espelhoDesloca: 0 });

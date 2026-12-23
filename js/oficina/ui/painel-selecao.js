@@ -157,10 +157,7 @@ export function renderizarSelecao(el, s) {
   `;
 }
 
-const NOMES_FERRAMENTA = { varinha: 'Varinha', laco: 'Laço', pincel: 'Pincel' };
-const PROXIMA = { varinha: 'laco', laco: 'pincel', pincel: 'varinha' };
-
-/** Barrinha sobre a peça: ferramenta, quanto está selecionado, somar/tirar e limpar. */
+/** Barrinha sobre a peça: quanto está selecionado, somar/tirar, o que fazer e limpar. */
 export function renderizarBarraSelecao(el, s) {
   if (!s.temModelo) {
     el.hidden = true;
@@ -170,8 +167,7 @@ export function renderizarBarraSelecao(el, s) {
   const o = s.opcoes;
   const n = s.resumo ? s.resumo.triangulos : 0;
   el.innerHTML = `
-    <button type="button" class="chip-sel" data-sel-ferramenta="${PROXIMA[o.ferramenta] || 'varinha'}" title="Trocar a ferramenta (varinha, laço, pincel)">${NOMES_FERRAMENTA[o.ferramenta] || 'Varinha'}</button>
-    <span class="conta-sel">${n ? `${n.toLocaleString('pt-BR')} sel.` : 'nada sel.'}</span>
+    <span class="conta-sel${n ? '' : ' vazia'}">${n ? `${n.toLocaleString('pt-BR')} sel.` : 'nada sel.'}</span>
     <button type="button" class="chip-sel${o.combinar === 'somar' ? ' ativo' : ''}" data-sel-combinar="${o.combinar === 'somar' ? 'nova' : 'somar'}" aria-pressed="${o.combinar === 'somar'}" aria-label="Somar à seleção">＋</button>
     <button type="button" class="chip-sel${o.combinar === 'tirar' ? ' ativo' : ''}" data-sel-combinar="${o.combinar === 'tirar' ? 'nova' : 'tirar'}" aria-pressed="${o.combinar === 'tirar'}" aria-label="Tirar da seleção">−</button>
     <button type="button" class="chip-sel" data-separar-isto${n ? '' : ' disabled'} aria-label="Separar isto: achar o corte reto" title="Separar isto (corte reto)">${icone('isolar')}</button>

@@ -2920,7 +2920,7 @@ async function principal() {
       await esperarTriangulosSelecionados(pg, 24);
       confere((await infoSelecao(pg)).triangulos === 24, 'S23: botão ＋ na barrinha soma');
       await pg.locator('#barra-selecao [data-sel-ajuste="limpar"]').tap();
-      await pg.locator('#barra-selecao [data-sel-ferramenta="laco"]').tap();
+      await pg.locator('#fita [data-ferramenta="laco"]').tap();
       const cdp = await cel.contexto.newCDPSession(pg);
       const c1 = await caixaNaTela(pg, 0);
       const camA = await camera(pg);
@@ -4083,10 +4083,9 @@ async function principal() {
       await abrirModelo(pg, arq.calca);
       await pg.evaluate(() => { window.__fatiador.visualizador.enquadrar('frente'); window.__fatiador.mudarOpcaoSelecao ? 0 : 0; });
       await pg.waitForTimeout(150);
-      await pg.evaluate(() => document.querySelector('#barra-selecao [data-sel-ferramenta]').click());
-      await pg.evaluate(() => document.querySelector('#barra-selecao [data-sel-ferramenta]').click());
+      await pg.locator('#fita [data-ferramenta="marcador"]').tap();
       r = await estadoCorte(pg);
-      confere(r.ferramenta === 'pincel', 'S23: o botão da barrinha troca para o pincel (varinha → laço → pincel)');
+      confere(r.ferramenta === 'pincel', 'S23: o botão da fita troca para o pincel');
       const cdp = await cel.contexto.newCDPSession(pg);
       const caneta = (type, p, force = 0, buttons = 0) => cdp.send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, pointerType: 'pen', force, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: type === 'mouseMoved' ? 0 : 1 });
       const lo2 = await pg.evaluate(() => { const m = window.__fatiador.estado.malha, p = m.posicoes; let lo = [Infinity, Infinity, Infinity]; for (let v = 0; v < p.length / 3; v++) for (let e = 0; e < 3; e++) lo[e] = Math.min(lo[e], p[v * 3 + e]); return lo; });
@@ -6984,6 +6983,24 @@ async function principal() {
         await pagina.touchscreen.tap(area.x + area.width / 2, area.y + area.height / 2);
         await pagina.waitForTimeout(200);
         confere(await frase(pagina) === '', 'S23: a frase sai da frente quando a pessoa toca na peça', await frase(pagina));
+        // vista: no celular os botões abrem num só (etapa 1.15c)
+        const olhar = () => pagina.evaluate(() => { const v = window.__fatiador.visualizador, d = v.camera.position.clone().sub(v.controles.target).normalize(); return d.z; });
+        confere(!(await visivelNaTela(pagina, '#vistas')), 'S23: as vistas começam guardadas');
+        await pagina.tap('#botao-vistas');
+        const bv = await pagina.locator('#vistas [data-acao="vista-cima"]').boundingBox();
+        await pagina.tap('#vistas [data-acao="vista-cima"]');
+        await pagina.waitForTimeout(700);
+        confere(bv.height >= 44 && await olhar() > 0.98, 'S23: botão Vista mostra a peça de cima', String(await olhar()));
+        const p0 = await pagina.locator('#area-3d').boundingBox();
+        await pagina.touchscreen.tap(p0.x + 20, p0.y + p0.height * 0.6);
+        confere(!(await visivelNaTela(pagina, '#vistas')), 'S23: tocar fora guarda as vistas');
+        // barrinhas numa linha só, sem repetir a fita
+        for (const [id, barra, max] of [['varinha', '#barra-selecao', 60], ['plano', '#barra-corte', 60], ['mover', '#barra-pecas', 60], ['pincel', '#barra-tinta', 110]]) {
+          await pagina.evaluate((i) => { const t = window.__fatiador; if (t.estado.telaAbas.ferramenta !== i) t.tela.usar(i); }, id);
+          await pagina.waitForTimeout(150);
+          const q = await pagina.locator(barra).boundingBox();
+          confere(q && q.height <= max && q.x >= 0 && q.x + q.width <= 384, `S23: ${barra} cabe em ${max} px de altura`, JSON.stringify(q));
+        }
         await pagina.tap('#abrir-busca');
         await pagina.keyboard.type('girar');
         await pagina.screenshot({ path: join(RESULTADOS, 'busca-celular.png') });
@@ -6992,6 +7009,21 @@ async function principal() {
         await pagina.waitForTimeout(200);
         confere(alto.height >= 44 && await usando(pagina) === 'girar', 'S23: busca com alvos de 44 px abre Girar');
         confere(erros.length === 0, 'sem erros no console (S23)', erros.join(' | '));
+        await contexto.close();
+      }
+      {
+        // tablet: as abas cabem em cima, e o que fica sobre a peça não vai para baixo do painel
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.tablet);
+        await abrirModelo(pagina, arq.calca);
+        await pagina.evaluate(() => window.__fatiador.tela.usar('forte'));
+        await pagina.waitForTimeout(500);
+        const l = await pagina.evaluate(() => {
+          const q = (s) => document.querySelector(s).getBoundingClientRect(), a = document.getElementById('abas');
+          return { sobra: a.scrollWidth - a.clientWidth, painel: q('#gaveta').left, vistas: q('#vistas').right, frase: q('#agora').right };
+        });
+        confere(!(await visivelNaTela(pagina, '#botao-vistas')) && await visivelNaTela(pagina, '#vistas'), 'tablet: vistas à mostra, sem o botão do celular');
+        confere(l.sobra <= 0 && l.vistas > 0 && l.vistas <= l.painel && l.frase <= l.painel, 'tablet: abas inteiras; vistas e frase ao lado do painel aberto', JSON.stringify(l));
+        confere(erros.length === 0, 'sem erros no console (tablet)', erros.join(' | '));
         await contexto.close();
       }
     }

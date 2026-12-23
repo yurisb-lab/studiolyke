@@ -279,11 +279,11 @@ Com a divisão em apps (14/12/2026), cada fase pertence a um app. Antes da fase 
 
 A implementação anda em etapas pequenas, cada uma com uma entrega testável no seu PC e na A1. A primeira versão útil (v0.1) sai ao fim da fase 1.
 
-### Onde estamos e próximo passo *(reorganizado em 22/12/2026)*
+### Onde estamos e próximo passo *(reorganizado em 22/12/2026, atualizado em 23/12/2026)*
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.58 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #49 estão juntados (até a 1.14a, v0.1.55); a 1.14b, c, d e e estão prontas, num PR só.
+**Versões:** Oficina v0.1.61 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #50 estão juntados (até a 1.14e, v0.1.58); a **tela nova com abas (Bloco 1.15)** está pronta, esperando o PR.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -298,7 +298,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 | 6 | Um relevo pequeno | Mapas | Fecha os blocos M1 e M2 |
 | 7 | Um boneco dividido (7.1b): primeiro a fatia de teste de uma junta, depois um braço e o corpo | Oficina | Se o pino fino segura, e o que a 7.1c precisa resolver |
 
-Só na tela, no PC de 4 GB e no S23 Ultra: **as correções da varredura (1.14a a 1.14e, a lista está no Bloco 1.14)**, **Dividir boneco (7.1a e 7.1b)**, Encaixar peças (com o menino do Tripo: Fechar cada peça → Aplicar → Encaixar), face da mesa no Pôr de pé, pintura (3.1 e 3.2, com a S Pen), cores e aberturas do Tripo (2.9), faixas de cor (2.8), Caber na A1 e Dividir automático (2.4 e 2.6), palavras nos galhos (4.5b). Os passos de cada um estão no registro antigo, abaixo.
+Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se está mais fácil achar as coisas, e se alguma ferramenta ficou na aba errada**, **as correções da varredura (1.14a a 1.14e, a lista está no Bloco 1.14)**, **Dividir boneco (7.1a e 7.1b)**, Encaixar peças (com o menino do Tripo: Fechar cada peça → Aplicar → Encaixar), face da mesa no Pôr de pé, pintura (3.1 e 3.2, com a S Pen), cores e aberturas do Tripo (2.9), faixas de cor (2.8), Caber na A1 e Dividir automático (2.4 e 2.6), palavras nos galhos (4.5b). Os passos de cada um estão no registro antigo, abaixo.
 
 **2. Próximos blocos de código**
 
@@ -311,7 +311,7 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **as correções da varredura (1.14a 
 
 **Varredura do app (23/12/2026):** os defeitos achados estão corrigidos (**Bloco 1.14**, 1.14a a 1.14e). Já dá para usar **mais de uma aba** da Oficina, menos com o mesmo projeto nas duas. As ideias de melhoria do fim do bloco continuam sem aprovação.
 
-**Próximas fases sugeridas (sugestão, não decisão):** 7.1c na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
+**Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois, 7.1c na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
 **Sugestão de próximo passo:** a 7.1c (pino que não gira, letra E/D e pino de filamento), depois de o Yuri conferir a 7.1b. No smile os pinos saíram finos (3 e 4 mm), um por junta, e o braço esquerdo ficou sem pino: é bem o que a 7.1c resolve. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
@@ -568,6 +568,15 @@ Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[c
 - [x] **Procurar (Ctrl+K):** acha ferramentas, abas da direita e ações do menu, também por outras palavras ("buraco", "aumentar").
 - [x] **Frase sobre a peça:** o que fazer agora, mudando com o andamento. Desliga na aba Ajuda; no celular, some ao tocar na peça.
 - [x] **Lembra a última aba** e a última ferramenta de cada aba.
+
+**1.15c — Celular e tablet** (v0.1.61, feita em 23/12/2026)
+
+- [x] **Botão Vista no celular** (antes não havia como escolher a vista por ali).
+- [x] **Barrinhas sem repetir a fita:** escolher ferramenta é só na fita; a barrinha tem as opções. Com o painel aberto em Ajustes, ela some.
+- [x] **Tablet:** as seis abas cabem em cima; vistas e frase ao lado do painel aberto.
+- [x] No celular, um aviso de informação por vez, e o toque passa por ele até a peça.
+
+**Sugestões para depois (sem aprovação):** levar o visual de abas para o Balcão e os Mapas; deixar o Yuri fixar as ferramentas preferidas numa aba "Favoritas"; uma visita guiada de 5 passos na primeira vez.
 
 ### Fase 2 — Divisão e conectores (Oficina, v0.2)
 

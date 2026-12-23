@@ -166,7 +166,7 @@ export function renderizarBarraPecas(el, s) {
   const n = s.escolhidas.length;
   const desl = n ? '' : ' disabled';
   el.innerHTML = `
-    <span class="conta-sel" id="barra-pecas-conta">${n ? (n === 1 ? esc(s.escolhidas[0].nome) : `${n} peças`) : 'toque numa peça'}</span>
+    <span class="conta-sel${n ? '' : ' vazia'}" id="barra-pecas-conta">${n ? (n === 1 ? esc(s.escolhidas[0].nome) : `${n} peças`) : 'toque numa peça'}</span>
     <button type="button" class="chip-sel${s.somar ? ' ativo' : ''}" data-pecas-somar aria-pressed="${s.somar}" aria-label="Escolher várias" title="Cada toque soma uma peça">＋</button>
     <button type="button" class="chip-sel" data-pecas-todas aria-label="Escolher todas" title="Todas (Ctrl+A)">Todas</button>
     <button type="button" class="chip-sel" data-pecas-centralizar aria-label="Centralizar na placa" title="Centralizar na placa"${desl}>⌖</button>

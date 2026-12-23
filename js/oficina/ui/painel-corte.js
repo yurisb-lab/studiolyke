@@ -346,7 +346,7 @@ export function renderizarBarraCorte(el, s) {
   el.innerHTML = `
     ${eixos}
     <button type="button" class="chip-sel" data-corte-mover="-1" aria-label="Mover o plano −1 mm"${c.plano ? '' : ' disabled'}>−</button>
-    <span class="conta-sel" id="barra-corte-valor">${c.divisao && !c.divisao.cabe ? `${c.divisao.partes.length} partes` : c.planos && c.planos.length > 1 ? `${c.planos.length} cortes` : c.plano ? textoPosicao(c) : 'toque na peça'}</span>
+    <span class="conta-sel${temPlano ? '' : ' vazia'}" id="barra-corte-valor">${c.divisao && !c.divisao.cabe ? `${c.divisao.partes.length} partes` : c.planos && c.planos.length > 1 ? `${c.planos.length} cortes` : c.plano ? textoPosicao(c) : 'toque na peça'}</span>
     <button type="button" class="chip-sel" data-corte-mover="1" aria-label="Mover o plano +1 mm"${c.plano ? '' : ' disabled'}>＋</button>
     <button type="button" class="chip-sel ativo" data-corte-aplicar${temPlano ? '' : ' disabled'} aria-label="Cortar" title="Cortar (Enter)">${icone('tesoura')}</button>
     ${s.montagem && s.montagem.length ? `<button type="button" class="chip-sel${s.verMontada ? ' ativo' : ''}" data-ver-montada aria-pressed="${!!s.verMontada}" aria-label="${s.verMontada ? 'Voltar às placas' : 'Ver montada'}" title="${s.verMontada ? 'Voltar às placas' : 'Ver montada'}">${icone('blocos')}</button>` : ''}

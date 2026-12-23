@@ -35,7 +35,7 @@ export function atualizarFrase() {
   if (!caixa) return;
   const f = ferramenta(estado.telaAbas.ferramenta);
   let texto = mostra && !estado.ocupado ? fraseDeAgora(estado, f, ferramentaLigada(estado)) : '';
-  if (comDedo.matches) texto = texto.replace(/\bClique\b/g, 'Toque').replace(/\bclique\b/g, 'toque').replace('O botão direito mexe', 'Dois dedos mexem').replace('Segure Shift e toque', 'Ligue "Escolher várias" e toque');
+  if (comDedo.matches) texto = texto.replace(/\bClique\b/g, 'Toque').replace(/\bclique\b/g, 'toque').replace('digite a posição', 'digite a posição em Opções').replace('O botão direito mexe', 'Dois dedos mexem').replace('Segure Shift e toque', 'Ligue "Escolher várias" e toque');
   if (celular.matches && texto === lida) texto = '';
   else if (texto) lida = '';
   if (texto === naTela) return;

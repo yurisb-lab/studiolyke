@@ -1,5 +1,11 @@
 # Mudanças
 
+## v0.1.61 — Ajustes finos no celular e no tablet (23/12/2026)
+
+- **Celular: botão Vista**, para ver de cima, de frente, de lado ou em 3D.
+- **Menos coisa em cima da peça:** as barrinhas não repetem mais as ferramentas da fita e cabem numa linha; no Pintar, em duas. Com as opções abertas, a barrinha some.
+- **Tablet:** todas as abas cabem em cima, e as vistas e a frase ficam ao lado do painel aberto, não embaixo dele.
+
 ## v0.1.60 — Dicas, busca e frase de ajuda (23/12/2026)
 
 - **Dica nos botões:** pare o mouse em cima e aparece o que o botão faz e o atalho. No celular, segure o dedo.
