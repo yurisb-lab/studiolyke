@@ -112,6 +112,9 @@ export const estado = {
     parada: null, grade: 0.1, // alinhar: a peça que não anda ('mesa' ou o número dela; null = a maior); passo do arrasto (mm)
     repetir: { jeito: 'linha', eixo: 'x', copias: 3, passo: null, colunas: 3, linhas: 2, passoX: null, passoY: null, voltas: 6, centro: 'mesa', raio: null },
     metade: { lado: 'direita', vao: 0, juntar: true },
+    tocar: '', lugar: null, livre: false, abertos: new Set(), // tocar: o próximo toque escolhe uma face para 'folha' ou 'vazar'; lugar: a face onde se desenhou; livre: largura e altura do desenho separadas
+    svg: null, // o SVG aberto no painel (js/oficina/secoes/svg.js)
+    vazar: { padrao: 'colmeia', vao: 8, parede: 2, margem: 4, atravessa: false, face: null, quantos: 0, fundo: 0 },
     aviso: '',
   },
   oco: { ativo: false, objetos: [], parede: OCO.parede, nervuras: true, furo: OCO.furo, previa: null, aviso: '', aplicando: false, editando: null, nInd: -1, ultimo: null }, // deixar oco (7.6)

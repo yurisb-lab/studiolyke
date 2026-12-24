@@ -11,10 +11,14 @@ import { compor, inversa, translacao } from '../../base/pecas.js';
 import { corDoFilamento, filamentoDaParte, numFilamentos } from '../../base/projeto.js';
 import { MAX_LUGARES } from '../../base/mesa/pecas.js';
 import { arquivoDaMesaVazia } from '../../base/mesa-vazia.js';
-import { formaDe, acertarMedidas } from '../../base/formas3d/tabela.js';
+import { formaDe, acertarMedidas, caixaDoDesenho, temAcabamento, ACABAMENTO } from '../../base/formas3d/tabela.js';
+import { caixaDoTracado } from '../../base/tracado.js';
 import { ehFuro, construcaoDe, medidasDaPeca } from '../../base/formas3d/objeto.js';
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
 import * as sel from '../nucleo/selecao.js';
+import { regiaoDaFace } from '../nucleo/face-plana.js';
+import { escalarTracado } from '../nucleo/folha.js';
+import { TEXTO } from '../padroes.js';
 import { lugarNaFace, alinhar, distancias, andarAte, emLinha, emGrade, emCirculo, outraMetade, tamanhoDe, meioDe } from '../nucleo/arranjo.js';
 import { htmlCriar } from '../ui/painel-criar.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
@@ -28,6 +32,10 @@ import { escolhaValida, escolherPecas, ligarModoPecas, caixaVirtual, deslocament
 import { duplicarEscolha, espelharEscolha, girarEscolha, renderizarPainelPecas } from './girar-tamanho.js';
 import { ocultosNaMalha, placaDaVista, temTravada } from './organizar.js';
 import { mostrarFerramenta, usarFerramenta } from './abas.js';
+import { abrirFolha } from './folha.js';
+import { letrasDaForma } from './letras.js';
+import { abrirSvg, fecharSvg, mudarSvg, porSvg } from './svg.js';
+import { aplicarVazado, dadosDoVazado, escolherFace, faceVale, mudarVazado, soltarFace } from './vazar.js';
 
 const c = estado.criar;
 const pecas = () => (estado.malha ? estado.malha.objetos : []);
@@ -36,11 +44,11 @@ const nomeDe = (io) => pecas()[io].nome;
 // --- começar -------------------------------------------------------------------------
 
 /** Mesa vazia: um projeto novo, sem arquivo nenhum. O trabalho aberto fica guardado. */
-export async function criarDoZero() {
+export async function criarDoZero(depois = 'formas') {
   if (estado.ocupado) { avisar('Espere o app terminar.', 'aviso', 3000); return false; }
   await abrirArquivo(arquivoDaMesaVazia());
   if (!estado.malha) return false;
-  usarFerramenta('formas');
+  if (depois) usarFerramenta(depois);
   return true;
 }
 
@@ -48,6 +56,8 @@ export async function criarDoZero() {
 export function sairDoCriar() {
   c.armada = false;
   c.editando = null;
+  c.tocar = '';
+  soltarFace();
   soltarPrevia();
 }
 
@@ -58,15 +68,19 @@ export const medidasDaVez = () => acertarMedidas(c.forma, c.medidas[c.forma]);
 /** Escolhe a forma: o próximo toque na mesa ou numa face põe ela ali. */
 export async function escolherForma(id) {
   if (!formaDe(id)) return;
-  if (!estado.malha && !estado.ocupado && !(await criarDoZero())) return;
+  if (!estado.malha && !estado.ocupado && !(await criarDoZero(formaDe(id).grupo === 'feita' ? '' : 'formas'))) return;
   if (!estado.malha || estado.ocupado) return;
   if (!estado.pecas.ativo) ligarModoPecas(true);
   soltarPrevia();
-  Object.assign(c, { forma: id, armada: true, editando: null });
+  fecharSvg();
+  Object.assign(c, { forma: id, armada: true, editando: null, tocar: '', lugar: null });
+  if (id === 'texto') await prepararTexto();
   renderizarPainelPecas();
 }
 
 export function soltarForma() {
+  c.tocar = '';
+  c.lugar = null;
   c.armada = false;
   c.editando = null;
   renderizarPainelPecas();
@@ -77,16 +91,20 @@ function alturaDaForma(forma, m) {
   if (forma === 'esfera') return m.diametro;
   if (forma === 'meia-esfera') return m.diametro / 2;
   if (forma === 'rosquinha') return m.grossura;
+  if (forma === 'reforco' || forma === 'saia') return m.raio;
   return m.altura;
 }
 
 /** Põe a forma da vez: em T, ou no lugar livre mais perto do centro da mesa. */
 export async function porForma(T = null) {
   if (!estado.malha || estado.ocupado) return null;
-  const medidas = medidasDaVez();
-  const r = await executarPesada('forma-por', { itens: [{ forma: c.forma, medidas, papel: c.papel, filamento: c.filamento, ...(T ? { T } : {}) }] }, 'Pondo a forma…');
+  const medidas = medidasDaVez(), nome = c.forma === 'texto' ? medidas.texto.replace(/\s+/g, ' ').trim().slice(0, 30) : '';
+  if (c.forma === 'texto' && !(medidas.texto.trim() && c.escrito)) { avisar('Escreva o texto primeiro.', 'aviso', 3000); return null; }
+  if (!T && c.lugar) T = lugarDoDesenho(medidas);
+  const r = await executarPesada('forma-por', { itens: [{ forma: c.forma, medidas, papel: c.papel, filamento: c.filamento, ...(nome ? { nome } : {}), ...(T ? { T } : {}) }] }, 'Pondo a forma…');
   if (!deuCerto(r)) return r;
   c.armada = false;
+  c.lugar = null;
   escolherPecas(r.info.novos);
   return r;
 }
@@ -94,6 +112,11 @@ export async function porForma(T = null) {
 /** Toque com uma forma na mão: numa face, ela nasce encostada; na mesa, em pé ali. */
 export function tocarNoCriar(t) {
   const m = estado.malha;
+  if (c.tocar && estado.pecas.ativo && m && !estado.ocupado) {
+    if (c.tocar === 'vazar') escolherFace(t.x, t.y).then((ok) => { if (ok && modoGaveta()) paineis.abrir(); renderizarPainelPecas(); });
+    else desenharNaFace(t.x, t.y);
+    return true;
+  }
   if (!c.armada || !estado.pecas.ativo || !m || estado.ocupado) return false;
   const { origem, direcao } = visualizador.raio(t.x, t.y);
   const a = m.indices.length ? sel.raioNaMalha(m, origem, direcao, ocultosNaMalha()) : null;
@@ -114,7 +137,8 @@ export function tocarNoCriar(t) {
 export async function mudarMedidaDaForma(id, valor) {
   if (typeof valor === 'number' && !Number.isFinite(valor)) { avisar('Digite um número ou uma conta, como 80/3.', 'aviso', 3500); renderizarPainelPecas(); return null; }
   if (c.armada || c.editando != null) {
-    c.medidas[c.forma] = acertarMedidas(c.forma, { ...medidasDaVez(), [id]: valor });
+    c.medidas[c.forma] = await comMudanca(c.forma, medidasDaVez(), { [id]: valor });
+    if (id === 'texto') c.escrito = !!String(valor).trim();
     renderizarPainelPecas();
     return true;
   }
@@ -122,10 +146,165 @@ export async function mudarMedidaDaForma(id, valor) {
   if (lista.length !== 1 || estado.ocupado || temTravada(lista)) { renderizarPainelPecas(); return null; }
   const io = lista[0], agora = medidasDaPeca(estado.malha, pecas()[io]);
   if (!agora) return null;
-  const medidas = acertarMedidas(agora.forma, { ...agora.medidas, [id]: valor });
-  if (Object.keys(medidas).every((k) => medidas[k] === agora.medidas[k])) { renderizarPainelPecas(); return null; }
+  if (id === 'texto' && !String(valor).trim()) { avisar('O texto não pode ficar vazio.', 'aviso', 3000); renderizarPainelPecas(); return null; }
+  const medidas = await comMudanca(agora.forma, agora.medidas, { [id]: valor });
+  if (estado.ocupado || !estado.malha) return null;
+  if (JSON.stringify(medidas) === JSON.stringify(agora.medidas)) { renderizarPainelPecas(); return null; }
   const r = await executarPesada('forma-medidas', { objeto: io, forma: agora.forma, medidas, nome: nomeDe(io) }, 'Mudando a medida…');
   if (deuCerto(r)) escolherPecas([r.info.objeto]);
+  return r;
+}
+
+// --- desenho, texto e vazado (C4 e C5) -------------------------------------------------------
+
+/**
+ * As medidas com a mudança. O desenho cresce por igual (a não ser no "separadas"), e o texto tem as
+ * letras feitas de novo.
+ */
+async function comMudanca(forma, antes, mudou) {
+  const m = { ...antes, ...mudou };
+  if (forma === 'desenho' && !c.livre && !('tracado' in mudou)) {
+    if (Number(mudou.largura) > 0) m.fundo = (antes.fundo * mudou.largura) / antes.largura;
+    else if (Number(mudou.fundo) > 0) m.largura = (antes.largura * mudou.fundo) / antes.fundo;
+  }
+  if (temAcabamento(forma) && 'parede' in mudou && !('parede' in antes) && mudou.piso === undefined) m.piso = mudou.parede;
+  if ('parede' in mudou && antes.divisoria && antes.divisoria === antes.parede) m.divisoria = mudou.parede; // a divisória acompanha a parede até alguém mudar
+  return forma === 'texto' && ['texto', 'fonte', 'letra', 'espaco', 'arco'].some((k) => k in mudou) ? comLetras(acertarMedidas('texto', m)) : acertarMedidas(forma, m);
+}
+
+async function comLetras(m) {
+  try {
+    const r = await letrasDaForma(m);
+    c.aviso = [r.faltam.length ? `Esta letra não tem: ${r.faltam.join(' ')}` : '', r.finas ? 'Há traço mais fino do que o bico faz. Aumente a letra ou escolha outra mais cheia.' : ''].filter(Boolean).join(' ');
+    return acertarMedidas('texto', { ...m, contornos: r.contornos, letraBase: m.letra });
+  } catch (erro) {
+    console.warn('Letras:', erro);
+    avisar('Não consegui carregar esta letra. Confira a internet e tente de novo.', 'erro', 6000);
+    return m;
+  }
+}
+
+/** O texto da vez com as letras prontas (a primeira vez carrega a fonte). */
+async function prepararTexto() {
+  const m = c.medidas.texto || { texto: 'L.Y.K.E', fonte: TEXTO.fonte };
+  c.escrito = true;
+  c.medidas.texto = m.contornos ? m : await comLetras(acertarMedidas('texto', m));
+}
+
+/** Entrou numa ferramenta da aba: o que cada uma já deixa pronto. */
+export function entrarNoCriar(id) {
+  c.tocar = '';
+  if (id !== 'vazar') soltarFace();
+  if (id === 'vazar') { if (estado.malha) { c.tocar = 'vazar'; c.armada = false; } }
+  else if (id === 'escrever') { const e = umaForma(); if (!(e && e.forma === 'texto') && !(c.armada && c.forma === 'texto')) { escolherForma('texto'); return; } }
+  else if (id === 'desenhar') { if (c.armada && !['desenho', 'torno'].includes(c.forma)) c.armada = false; }
+  else if (id === 'formas') { if (c.armada && (formaDe(c.forma).grupo === 'feita')) c.armada = false; }
+  if (estado.malha) renderizarPainelPecas();
+}
+
+/** A forma da peça escolhida, se é uma só: { forma, medidas }. */
+function umaForma() {
+  const lista = estado.malha ? escolhaValida() : [];
+  return lista.length === 1 && !c.armada ? medidasDaPeca(estado.malha, pecas()[lista[0]]) : null;
+}
+
+/** Abre a folha para um desenho novo. onde: 'mesa' ou 'face' (o próximo toque escolhe a face). */
+export async function desenharNovo(tipo = 'desenho', onde = 'mesa') {
+  if (estado.ocupado) return null;
+  if (!estado.malha && !(await criarDoZero(''))) return null;
+  if (!estado.pecas.ativo) ligarModoPecas(true);
+  Object.assign(c, { armada: false, editando: null, lugar: null, tocar: '' });
+  fecharSvg();
+  if (onde === 'face') {
+    if (!pecas().length) { avisar('Ainda não há peça na mesa. Desenhe na mesa primeiro.', 'aviso', 3500); return null; }
+    c.tocar = 'folha';
+    if (modoGaveta()) paineis.fechar();
+    renderizarPainelPecas();
+    return true;
+  }
+  return comecarFolha(tipo, null);
+}
+
+async function comecarFolha(tipo, face) {
+  if (modoGaveta()) paineis.fechar();
+  const tracado = await abrirFolha({ tipo, fundo: face && face.contornos });
+  if (!tracado || !estado.malha) { renderizarPainelPecas(); return null; }
+  const antes = c.medidas[tipo] || {};
+  // numa folha nova, o tamanho é o do desenho; altura e acabamento ficam os da última vez
+  const { largura, fundo, ...resto } = antes, x = caixaDoTracado(tracado);
+  c.medidas[tipo] = acertarMedidas(tipo, tipo === 'torno' ? { ...resto, tracado, diametro: Math.round(x.x1 * 200) / 100, altura: Math.round(x.altura * 100) / 100 } : { ...resto, tracado });
+  Object.assign(c, { forma: tipo, armada: true, editando: null, lugar: face ? { E: face.E, origem: face.origem, meio: meioDoDesenho(c.medidas[tipo]) } : null });
+  mostrarFerramenta('desenhar');
+  renderizarPainelPecas();
+  return true;
+}
+const meioDoDesenho = (m) => { const b = caixaDoDesenho(m); return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]; };
+
+function desenharNaFace(x, y) {
+  const m = estado.malha, { origem, direcao } = visualizador.raio(x, y), a = m.indices.length ? sel.raioNaMalha(m, origem, direcao, ocultosNaMalha()) : null;
+  if (!a) { avisar('Toque numa face plana da peça.', 'info', 3000); return null; }
+  const r = regiaoDaFace(m, a.triangulo);
+  if (!r || Math.min(r.largura, r.altura) < 3) { avisar('Aqui a face é pequena ou curva. Escolha uma face plana.', 'aviso', 4000); return null; }
+  c.tocar = '';
+  return comecarFolha('desenho', r);
+}
+
+/** O lugar exato do que foi desenhado numa face (o furo entra na peça). */
+function lugarDoDesenho(m) {
+  const { E, origem, meio } = c.lugar;
+  return lugarNaFace(origem.map((o, e) => o + meio[0] * E[0][e] + meio[1] * E[1][e]), E[2], { furo: c.papel === 'furo', altura: m.altura });
+}
+
+/** Volta à folha com o desenho da vez, ou o da peça escolhida, no tamanho em que ele está. */
+export async function mudarODesenho() {
+  if (estado.ocupado) return null;
+  const naMao = c.armada || c.editando != null, lista = escolhaValida(), agora = naMao ? { forma: c.forma, medidas: medidasDaVez() } : umaForma();
+  if (!agora || !['desenho', 'torno'].includes(agora.forma) || (!naMao && temTravada(lista))) return null;
+  const { forma, medidas: m } = agora, torno = forma === 'torno', b = torno ? caixaDoTracado(m.tracado) : caixaDoDesenho(m);
+  const f = torno ? [m.diametro / 2 / b.x1, m.altura / b.altura] : [m.largura / b.largura, m.fundo / b.altura];
+  const tracado = escalarTracado(m.tracado, f[0], f[1], torno ? [0, b.y0] : [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]);
+  if (modoGaveta()) paineis.fechar();
+  const novo = await abrirFolha({ tipo: forma, tracado, titulo: 'Mude o desenho' });
+  if (!novo || !estado.malha) { renderizarPainelPecas(); return null; }
+  const traco = torno ? undefined : m.traco * Math.min(...f), x = caixaDoTracado(novo);
+  const medidas = acertarMedidas(forma, torno ? { ...m, tracado: novo, diametro: x.x1 * 2, altura: x.altura } : { ...m, tracado: novo, traco, largura: null, fundo: null });
+  if (naMao) {
+    if (c.lugar) { const a = c.lugar.meio, d = meioDoDesenho(medidas); c.lugar.meio = [a[0] + d[0], a[1] + d[1]]; }
+    c.medidas[forma] = medidas;
+    renderizarPainelPecas();
+    return true;
+  }
+  const io = lista[0], r = await executarPesada('forma-medidas', { objeto: io, forma, medidas, nome: nomeDe(io), ...(torno ? {} : { desvio: meioDoDesenho(medidas) }) }, 'Mudando o desenho…');
+  if (deuCerto(r)) escolherPecas([r.info.objeto]);
+  return r;
+}
+
+/** Um arquivo SVG: abre no painel, com uma mesa pronta para ele. */
+export async function abrirSvgNaMesa(arquivo) {
+  if (estado.ocupado) { avisar('Espere o app terminar.', 'aviso', 3000); return false; }
+  if (!estado.malha && !(await criarDoZero(''))) return false;
+  if (!estado.pecas.ativo) ligarModoPecas(true);
+  Object.assign(c, { armada: false, editando: null, tocar: '', lugar: null });
+  const ok = await abrirSvg(arquivo);
+  if (ok) mostrarFerramenta('desenhar');
+  renderizarPainelPecas();
+  return ok;
+}
+
+export async function porSvgNaMesa() {
+  const r = await porSvg();
+  if (!deuCerto(r)) return r;
+  fecharSvg();
+  escolherPecas(r.info.novos);
+  renderizarPainelPecas();
+  return r;
+}
+
+export async function fazerVazado() {
+  const r = await aplicarVazado();
+  if (!deuCerto(r)) return r;
+  escolherPecas(r.info.novos);
+  avisar(`${r.quantos === 1 ? 'Um furo pronto' : `${r.quantos} furos prontos`}. Ctrl+Z desfaz.`, 'ok', 3500);
   return r;
 }
 
@@ -152,10 +331,13 @@ function mudarFilamentoAqui(n) {
 export function editarNoCriar(i) {
   const passo = estado.historico.passos[i];
   if (!passo || !['forma-por', 'forma-medidas'].includes(passo.tipo) || !estado.malha || estado.ocupado) return false;
+  if (passo.params.juntar) { avisar('Este passo tem várias formas juntas. Escolha a peça e use Separar formas para mudar uma delas.', 'info', 6000); return true; }
   const item = passo.tipo === 'forma-por' ? passo.params.itens[0] : passo.params;
   if (!estado.pecas.ativo) ligarModoPecas(true);
   mostrarFerramenta('formas');
-  Object.assign(c, { editando: i, armada: false, forma: item.forma, papel: item.papel || 'solido', filamento: item.filamento || 1 });
+  if (['desenho', 'torno', 'texto'].includes(item.forma)) mostrarFerramenta(item.forma === 'texto' ? 'escrever' : 'desenhar');
+  c.escrito = true;
+  Object.assign(c, { editando: i, armada: false, tocar: '', lugar: null, forma: item.forma, papel: item.papel || 'solido', filamento: item.filamento || 1 });
   c.medidas[item.forma] = { ...item.medidas };
   renderizarPainelPecas();
   return true;
@@ -378,6 +560,7 @@ function dadosDoCriar() {
   if (n && !c.armada) {
     const um = n === 1 ? objetos[lista[0]] : null, f = um && medidasDaPeca(m, um), item = um && construcaoDe(m, um);
     escolhida = {
+      aviso: f && f.forma === 'texto' ? c.aviso : '',
       nome: um ? um.nome : `${n} peças`, ...(f || {}), grupo: !!(item && item.grupo), filamentos,
       papel: lista.every((io) => ehFuro(objetos[io])) ? 'furo' : lista.some((io) => ehFuro(objetos[io])) ? '' : 'solido',
       filamento: lista.every((io) => objetos[io].partes.length === 1) ? filamentoDaParte(objetos[lista[0]].partes[0], objetos[lista[0]]) : 0,
@@ -388,7 +571,9 @@ function dadosDoCriar() {
   const passo = c.editando != null ? estado.historico.passos[c.editando] : null;
   return {
     somar: estado.pecas.somar,
-    formas: { forma: c.forma, armada: c.armada, medidas: medidasDaVez(), papel: c.papel, filamento: c.filamento, filamentos, escolhida, editando: passo ? (passo.tipo === 'forma-por' ? 'por' : 'medidas') : '' },
+    formas: { forma: c.forma, armada: c.armada, medidas: medidasDaVez(), papel: c.papel, filamento: c.filamento, filamentos, escolhida, editando: passo ? (passo.tipo === 'forma-por' ? 'por' : 'medidas') : '', aviso: c.forma === 'texto' ? c.aviso : '', naFace: !!c.lugar, livre: c.livre, abertos: c.abertos },
+    svg: c.svg, tocar: c.tocar, filamentos, temPeca: objetos.length > 0,
+    vazar: dadosDoVazado(),
     juntar: { pecas: lista.map((io) => ({ io, nome: objetos[io].nome, papel: papelDe(io) })), modo: c.modo, alvo: c.modo === 'tirar' ? alvoDaVez(lista) : null, previa: !!c.previa, podeSeparar: !!(escolhida && escolhida.grupo), avisos: c.previa && c.previa.semEncostar.length ? [`Não encosta na peça: ${c.previa.semEncostar.slice(0, 3).join(', ')}.`] : [] },
     alinhar: {
       tem: quem.length > 0, parada, grade: c.grade, quemAnda: quem.length === 1 ? objetos[quem[0]].nome : `${quem.length} peças`,
@@ -403,8 +588,9 @@ function dadosDoCriar() {
 export function renderizarPainelCriar() {
   const el = $('conteudo-criar');
   if (c.previa && estado.malha && c.previa.chave !== chaveDaPrevia(receitaDeJuntar())) soltarPrevia();
+  if (c.vazar.face && !faceVale()) soltarFace();
   const foco = document.activeElement;
-  if (el.contains(foco) && foco.tagName === 'INPUT' && foco.type === 'text') return; // não redesenha enquanto digita
+  if (el.contains(foco) && (foco.tagName === 'TEXTAREA' || (foco.tagName === 'INPUT' && foco.type === 'text'))) return; // não redesenha enquanto digita
   el.innerHTML = htmlCriar(dadosDoCriar());
 }
 
@@ -426,6 +612,19 @@ export function ligarCriar() {
     if (d.criarForma) escolherForma(d.criarForma);
     else if (d.criarPor !== undefined) { if (modoGaveta()) paineis.fechar(); porForma(); }
     else if (d.criarSoltar !== undefined) soltarForma();
+    else if (d.criarNovoTexto !== undefined) escolherForma('texto');
+    else if (d.criarFolha) desenharNovo(...d.criarFolha.split(','));
+    else if (d.criarMudarDesenho !== undefined) mudarODesenho();
+    else if (d.criarAbrirSvg !== undefined) $('entrada-svg').click();
+    else if (d.criarPe !== undefined) mudarAcabamento({ baixo: ACABAMENTO.pe, jeitoBaixo: 'chanfro' });
+    else if (d.criarJeitoCima) mudarMedidaDaForma('jeitoCima', d.criarJeitoCima);
+    else if (d.criarJeitoBaixo) mudarMedidaDaForma('jeitoBaixo', d.criarJeitoBaixo);
+    else if (d.svgPor !== undefined) { if (modoGaveta()) paineis.fechar(); porSvgNaMesa(); }
+    else if (d.svgFechar !== undefined) { fecharSvg(); redesenhar(); }
+    else if (d.vazarPadrao) { mudarVazado('padrao', d.vazarPadrao); redesenhar(); }
+    else if (d.vazarFundo) { mudarVazado('atravessa', d.vazarFundo === 'tudo'); redesenhar(); }
+    else if (d.vazarFazer !== undefined) { if (modoGaveta()) paineis.fechar(); fazerVazado(); }
+    else if (d.criarPadrao) mudarMedidaDaForma('padrao', d.criarPadrao);
     else if (d.criarGuardar !== undefined) guardarEdicao();
     else if (d.criarJeito) mudarMedidaDaForma('jeito', d.criarJeito);
     else if (d.criarOnde) mudarMedidaDaForma('onde', d.criarOnde);
@@ -448,10 +647,17 @@ export function ligarCriar() {
   });
   el.addEventListener('change', (e) => {
     const t = e.target, d = t.dataset;
+    if (d.criarTexto !== undefined) { t.blur(); mudarMedidaDaForma('texto', t.value); return; }
     const texto = t.type === 'text';
     if (texto) t.blur();
     const v = calcular(t.value);
-    if (d.criarMedida) mudarMedidaDaForma(d.criarMedida, v);
+    if (d.criarVaos) mudarMedidaDaForma(d.criarVaos, lerVaos(t.value));
+    else if (d.criarFonte !== undefined) mudarMedidaDaForma('fonte', t.value);
+    else if (d.criarOca !== undefined) mudarMedidaDaForma('parede', t.checked ? ACABAMENTO.parede : 0);
+    else if (d.criarLivre !== undefined) { c.livre = !t.checked; redesenhar(); }
+    else if (d.svg) { mudarSvg(d.svg, t.type === 'checkbox' ? t.checked : v); redesenhar(); }
+    else if (d.vazar) { mudarVazado(d.vazar, v); redesenhar(); }
+    else if (d.criarMedida) mudarMedidaDaForma(d.criarMedida, v);
     else if (d.criarFilamento !== undefined) mudarFilamentoAqui(Number(t.value));
     else if (d.criarAlvo !== undefined) { c.alvo = Number(t.value); soltarPrevia(); redesenhar(); }
     else if (d.criarParada !== undefined) { c.parada = t.value === 'mesa' ? 'mesa' : pecas()[Number(t.value)].uid; redesenhar(); }
@@ -463,6 +669,26 @@ export function ligarCriar() {
     else if (d.criarMetadeJuntar !== undefined) c.metade.juntar = t.checked;
     else if (d.criarVarias !== undefined) { estado.pecas.somar = t.checked; redesenhar(); }
   });
+  // as partes que abrem e fecham ficam como a pessoa deixou
+  el.addEventListener('toggle', (e) => { const id = e.target.dataset.criarBloco; if (id) c.abertos[e.target.open ? 'add' : 'delete'](id); }, true);
+  $('entrada-svg').addEventListener('change', (e) => { const a = e.target.files[0]; e.target.value = ''; if (a) abrirSvgNaMesa(a); });
   // Enter num campo vale como sair dele
   el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.type === 'text') e.target.blur(); });
+}
+
+/** "2" = dois vãos iguais; "30; 45" (ou com espaço) = a medida de cada um, e o resto fica com o último. */
+export function lerVaos(texto) {
+  const l = String(texto).split(/[;\s]+/).map((x) => Number(x.replace(',', '.'))).filter((x) => x > 0);
+  if (!l.length) return 1;
+  return l.length === 1 && Number.isInteger(l[0]) && l[0] <= ACABAMENTO.vaosMax ? l[0] : l;
+}
+
+/** Várias medidas de uma vez (o botão contra pé de elefante). */
+async function mudarAcabamento(mudou) {
+  if (c.armada || c.editando != null) { c.medidas[c.forma] = acertarMedidas(c.forma, { ...medidasDaVez(), ...mudou }); renderizarPainelPecas(); return true; }
+  const lista = escolhaValida(), agora = umaForma();
+  if (!agora || estado.ocupado || temTravada(lista)) return null;
+  const r = await executarPesada('forma-medidas', { objeto: lista[0], forma: agora.forma, medidas: acertarMedidas(agora.forma, { ...agora.medidas, ...mudou }), nome: nomeDe(lista[0]) }, 'Mudando a borda…');
+  if (deuCerto(r)) escolherPecas([r.info.objeto]);
+  return r;
 }

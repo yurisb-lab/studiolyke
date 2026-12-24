@@ -82,9 +82,10 @@ export async function abrirArquivo(arquivo) {
     return;
   }
   const ext = extensao(arquivo.name);
+  if (ext === 'svg') { const { abrirSvgNaMesa } = await import('./criar.js'); await abrirSvgNaMesa(arquivo); return; } // desenho: vai para Criar › Desenhar
   const vazia = ext === EXTENSAO_VAZIA;
   if (!FORMATOS.includes(ext) && ext !== 'lyke' && !vazia) {
-    avisar(`O arquivo "${arquivo.name}" não é um modelo que o app abre (STL, OBJ, 3MF, GLB, glTF, PLY, .zip com eles ou projeto .lyke).`, 'erro');
+    avisar(`O arquivo "${arquivo.name}" não é um modelo que o app abre (STL, OBJ, 3MF, GLB, glTF, PLY, SVG, .zip com eles ou projeto .lyke).`, 'erro');
     return;
   }
   let simplificarPara = null;

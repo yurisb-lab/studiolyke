@@ -45,6 +45,7 @@ export const FICHAS = {
     limpaSelecao: true,
     rotulo(p) {
       const i = (p.itens || [])[0];
+      if (i && p.nome) return p.nome;
       return i ? `${i.papel === 'furo' ? 'Furo: ' : ''}${resumoDaForma(i.forma, i.medidas)}` : 'Forma';
     },
     carregar: () => import('./ops/formas.js').then((m) => m.formaPor),

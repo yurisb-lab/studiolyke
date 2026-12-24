@@ -542,7 +542,7 @@ export function ligarPecas() {
       cancelar(); // senão: pinça e dois dedos mexem na vista
       return;
     }
-    if (estado.criar.armada) return; // forma na mão (aba Criar): arrastar gira a vista e o toque põe a forma
+    if (estado.criar.armada || estado.criar.tocar) return; // forma na mão (aba Criar): arrastar gira a vista e o toque põe a forma
     if (!p.ativo || !estado.malha || estado.ocupado || e.target !== canvas || e.button !== 0 || !e.isPrimary || e.ctrlKey || e.metaKey) return;
     // argola de girar
     const eixo = p.argolas ? visualizador.pegarArgola(e.clientX, e.clientY, e.pointerType === 'touch' ? 22 : 12) : null;

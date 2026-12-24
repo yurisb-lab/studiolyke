@@ -6,8 +6,8 @@
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
 import { translacao, rotacao, espelho } from '../../base/pecas.js';
+import { eixosDaFace } from './superficie.js';
 
-const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unitario = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
 
 export const meioDe = (c) => [0, 1, 2].map((e) => (c.min[e] + c.max[e]) / 2);
@@ -18,7 +18,7 @@ export const tamanhoDe = (c) => [0, 1, 2].map((e) => c.max[e] - c.min[e]);
  * vai para o lado de dentro e passa 0,5 mm da face, para abrir de verdade.
  */
 export function lugarNaFace(ponto, normal, { furo = false, altura = 0 } = {}) {
-  const n = unitario(normal), u = unitario(cruz(Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [-Math.sign(n[1]), 0, 0], n)), v = cruz(n, u);
+  const [u, v, n] = eixosDaFace(normal); // numa parede, a forma fica de pé (o texto se lê de frente)
   const p = furo ? ponto.map((x, e) => x - n[e] * (altura - 0.5)) : ponto;
   return [...u, ...v, ...n, ...p];
 }

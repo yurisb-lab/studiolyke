@@ -28,7 +28,10 @@ import { previaOperacao, previaAlisar, previaForte, ligarConsertar } from './sec
 import { ligarModoPecas, escolherPecas, escolherTodas, objetoNoPonto, tocarNasPecas, posicaoDaEscolha, avisosDaMesa, transformarEscolha, moverEscolha, definirPosicao, centralizarEscolha, baixarEscolha } from './secoes/pecas.js';
 import { girarEscolha, espelharEscolha, escalarEscolha, definirMedida, tamanhoDoArquivo, caberNaMesa, deitarNoPonto, ligarDeitar, ligarArgolas, gramasDaEscolha, duplicarEscolha, excluirEscolha, copiarEscolha, podeColar, colarPecas, renomearEscolha, ligarPecas } from './secoes/girar-tamanho.js';
 import { travarEscolha, esconderOuMostrar, juntarEscolha, separarEscolha, alternarOculto, esconderEscolha, mostrarTodas, placaDaVista, arrumarPlacas, nomearPlaca, escolherAdicionar, adicionarModelo, ligarMedida, medirNoPonto } from './secoes/organizar.js';
-import { criarDoZero, escolherForma, soltarForma, porForma, tocarNoCriar, mudarMedidaDaForma, mudarPapel, editarNoCriar, verJuntar, juntarFormas, separarFormas, alinharEscolha, definirDistancia, subirEscolha, mudarRepetir, repetirEscolha, repetirIgual, duplicarOuRepetir, criarMetade, ligarCriar } from './secoes/criar.js';
+import { criarDoZero, escolherForma, soltarForma, porForma, tocarNoCriar, mudarMedidaDaForma, mudarPapel, editarNoCriar, verJuntar, juntarFormas, separarFormas, alinharEscolha, definirDistancia, subirEscolha, mudarRepetir, repetirEscolha, repetirIgual, duplicarOuRepetir, criarMetade, ligarCriar, desenharNovo, mudarODesenho, abrirSvgNaMesa, porSvgNaMesa, fazerVazado } from './secoes/criar.js';
+import { folhaParaTeste } from './secoes/folha.js';
+import { mudarSvg } from './secoes/svg.js';
+import { escolherFace, mudarVazado } from './secoes/vazar.js';
 import { ligarEncaixes } from './secoes/encaixes.js';
 import { carregarPerfisDeFolga } from './secoes/folga.js';
 import { ligarModoCorte, sairDoCorte, tocarNoCorte, mudarEixoCorte, girarCorte, moverPlano, mudarOpcaoCorte, cortarAgora, aplicarComandoCorte, analisarPe, aplicarPe, ligarCorte } from './secoes/corte.js';
@@ -177,7 +180,7 @@ async function iniciar() {
       usarVarinha(t);
     },
     // toque duplo = centraliza a vista ali (no corte, cada toque põe o plano)
-    esperarDuplo: () => !estado.corte.ativo && !estado.tinta.ativo && !estado.criar.armada && !!estado.malha,
+    esperarDuplo: () => !estado.corte.ativo && !estado.tinta.ativo && !estado.criar.armada && !estado.criar.tocar && !!estado.malha,
     aoToqueDuplo: (t) => {
       if (modoGaveta()) paineis.fechar();
       const p = visualizador.pontoNaTela(t.x, t.y);
@@ -221,7 +224,7 @@ async function iniciar() {
       alternar: () => ligarModoPecas(!estado.pecas.ativo),
       todas: escolherTodas,
       soltar: () => {
-        if (estado.criar.armada) soltarForma();
+        if (estado.criar.armada || estado.criar.tocar === 'folha') soltarForma();
         else if (estado.pecas.deitar) ligarDeitar(false);
         else if (estado.pecas.escolhidas.length) escolherPecas([]);
         else ligarModoPecas(false);
@@ -325,7 +328,7 @@ async function iniciar() {
     colocar: { abrir: abrirColocar, fechar: fecharColocar, tocar: tocarNoColocar, por: porNoPonto, mudar: mudarColocar, caber: fazerCaber, aplicar: aplicarColocar, editar: editarNoColocar },
     cabecas: { abrir: abrirCabecas, fechar: fecharCabecas, guardar: guardarCabeca, escolher: escolherCabeca, mudar: mudarCabeca, por: porNoBoneco, apagar: apagarCabeca },
     oco: { abrir: abrirOco, fechar: fecharOco, ver: verPorDentro, mudar: mudarOco, fazer: fazerOco, editar: editarNoOco },
-    criar: { doZero: criarDoZero, forma: escolherForma, soltar: soltarForma, por: porForma, tocar: tocarNoCriar, medida: mudarMedidaDaForma, papel: mudarPapel, editar: editarNoCriar, ver: verJuntar, juntar: juntarFormas, separar: separarFormas, alinhar: alinharEscolha, distancia: definirDistancia, subir: subirEscolha, repetir: repetirEscolha, mudarRepetir, igual: repetirIgual, duplicar: duplicarOuRepetir, metade: criarMetade, travar: travarEscolha, esconder: esconderOuMostrar },
+    criar: { doZero: criarDoZero, forma: escolherForma, soltar: soltarForma, por: porForma, tocar: tocarNoCriar, medida: mudarMedidaDaForma, papel: mudarPapel, editar: editarNoCriar, ver: verJuntar, juntar: juntarFormas, separar: separarFormas, alinhar: alinharEscolha, distancia: definirDistancia, subir: subirEscolha, repetir: repetirEscolha, mudarRepetir, igual: repetirIgual, duplicar: duplicarOuRepetir, metade: criarMetade, desenhar: desenharNovo, mudarDesenho: mudarODesenho, folha: folhaParaTeste, abrirSvg: abrirSvgNaMesa, mudarSvg, porSvg: porSvgNaMesa, face: escolherFace, mudarVazado, vazar: fazerVazado, travar: travarEscolha, esconder: esconderOuMostrar },
     riscar: { abrir: abrirRiscar, fechar: fecharRiscar, usar: usarRisco, mudar: mudarRiscar, aplicar: aplicarRiscar, editar: editarNoRiscar },
     marchetaria: { abrir: abrirMarchetaria, fechar: fecharMarchetaria, ver: verFace, mudar: mudarMarchetaria, fazer: fazerMarchetaria },
     detalhes: { abrir: abrirDetalhes, fechar: fecharDetalhes, ver: verDetalhe, marcar: marcarDetalhe, destacar },
@@ -362,7 +365,7 @@ function ligarBotoes() {
 
   const entrada = $('entrada-arquivo');
   // No celular o filtro por extensão às vezes esconde o .3mf; lá deixamos sem filtro.
-  if (!window.matchMedia('(pointer: coarse)').matches) entrada.accept = '.stl,.obj,.3mf,.glb,.gltf,.ply,.zip,.mtl,.png,.jpg,.jpeg,.webp,.bin,.lyke';
+  if (!window.matchMedia('(pointer: coarse)').matches) entrada.accept = '.stl,.obj,.3mf,.glb,.gltf,.ply,.zip,.mtl,.png,.jpg,.jpeg,.webp,.bin,.lyke,.svg';
   entrada.multiple = true;
   entrada.addEventListener('change', async () => {
     const lista = [...(entrada.files || [])];
