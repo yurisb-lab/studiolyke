@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.76 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #56 estão juntados (até a Pose, v0.1.71).
+**Versões:** Oficina v0.1.82 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -292,7 +292,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 | 1 | Teste de furo do lápis, uma tag, um letreiro e um topo de 15 cm; abrir os 3MF no Bambu Studio | Balcão | Fecha o bloco A do `PLANO-PRODUTOS.md` |
 | 1b | Anel de teste da caixa labirinto e, depois, uma caixa | Balcão | A folga para girar; fecha a P5 do `PLANO-PRODUTOS.md` |
 | 2 | Braço e manga do Patrick encaixados com 0,15 mm | Oficina | Se a folga do Encaixar peças (2.10) está boa |
-| 3 | Placa de folgas (a nova, de 70 × 69 mm), com Multifila e com Voolt3D | Oficina | Os dois perfis de folga, a folga do furo em D e do filamento, e **as medidas da bola do pescoço** (libera a 7.1d) |
+| 3 | Placa de folgas (a nova, de 70 × 69 mm), com Multifila e com Voolt3D | Oficina | Os dois perfis de folga, a folga do furo em D e do filamento, e **as medidas da bola do pescoço** (a 7.1d já está no app com as medidas propostas) |
 | 4 | Fatia de teste de uma emenda, impressa e colada | Oficina | Fecha a fase 2: o app passa para v0.2 |
 | 5 | Chaveiro com flor no pingo, pingente de flor e coração de três cores | Balcão | Fecha os blocos 4.1 e 4.3 |
 | 6 | Um relevo pequeno | Mapas | Fecha os blocos M1 e M2 |
@@ -305,16 +305,18 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 
 | Ordem | Oficina | Balcão | Mapas e Estúdio |
 | --- | --- | --- | --- |
-| 1 | **7.1 Dividir boneco** (7.1a, 7.1b e 7.1c feitas; falta a 7.1d, o pescoço de bola, que espera o teste impresso) | **P1**: quadro de foto em camadas (a P5, caixa labirinto, está feita) | M3 Prédios |
+| 1 | **7.1 Dividir boneco** (7.1a, 7.1b e 7.1c feitas; 7.1d, o pescoço de bola, também, faltando o teste impresso) | **P1**: quadro de foto em camadas (a P5, caixa labirinto, está feita) | M3 Prédios |
 | 2 | 3.3 Textura para AMS (feita: 3.3a, 3.3b e 3.3c) | P3: luminária; depois os blocos B (frases e placas) e C (letras com argola, taça, porta-copos) | Estúdio básico (fase 4, item 6) |
 | 3 | Resto do "Preparar boneco": faixas maciças (feitas) → destacar detalhe (feito) → base para os pés (**não é urgente**, disse o Yuri) → aviso de partes no ar (feito na 7.2b) → botão único (feito, 2.13) | 4.5c: aro, coração e 3MF da árvore | |
 | 4 | Purga e marchetaria (fase 3; feitas, 3.4 e 3.5), depois a fase 5 | Bloco D: clicker (só com os switches na mão) | |
 
 **Varredura do app (23/12/2026):** os defeitos achados estão corrigidos (**Bloco 1.14**, 1.14a a 1.14e). Já dá para usar **mais de uma aba** da Oficina, menos com o mesmo projeto nas duas. As ideias de melhoria do fim do bloco continuam sem aprovação.
 
-**Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois, o aviso de partes no ar na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
+**Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois dos seis blocos, P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
-**Último bloco:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, e comparar a purga do smile com a do Bambu Studio. **Depois dele:** o bloco 2.13, botão "Preparar boneco"; pronto em 23/12/2026: lista (v0.1.72), Fazer tudo (v0.1.73), conferência e escolhas guardadas (v0.1.74). Falta o Yuri usar nos aparelhos dele e abrir o 3MF no Bambu Studio. **Depois veio a Marchetaria** (bloco 3.5, v0.1.75 e v0.1.76), também em 23/12/2026: com ela, a fase 3 só tem aberta a 3.6 (base), que não é urgente. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
+**Em andamento (pedido do Yuri em 23/12/2026):** seis blocos seguidos, um PR para cada, sem esperar o OK: **7.0 texto, argola e carimbo (feito, v0.1.77 a v0.1.79)** → **7.4 corte curvo (feito, v0.1.80)** → **7.1d pescoço de bola (feito, v0.1.81; falta imprimir)** → **7.3 cabeças trocáveis (feito, v0.1.82)** → **7.5 articulações (feito, v0.1.83; falta imprimir)** → **7.6 boneco oco (feito, v0.1.84; falta imprimir)**. **Os seis blocos estão prontos.** A ordem e o que cada um entrega estão no Bloco 7.0.
+
+**Bloco anterior:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, e comparar a purga do smile com a do Bambu Studio. **Depois dele:** o bloco 2.13, botão "Preparar boneco"; pronto em 23/12/2026: lista (v0.1.72), Fazer tudo (v0.1.73), conferência e escolhas guardadas (v0.1.74). Falta o Yuri usar nos aparelhos dele e abrir o 3MF no Bambu Studio. **Depois veio a Marchetaria** (bloco 3.5, v0.1.75 e v0.1.76), também em 23/12/2026: com ela, a fase 3 só tem aberta a 3.6 (base), que não é urgente. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
 **3. Falta o Yuri mandar ou decidir**
 
@@ -330,7 +332,7 @@ Guardado como estava, pelos passos de conferência. Onde diz "próximo" ou "espe
 
 - **Próximo: bloco 2.10 (encaixar peças separadas)**, o primeiro da ordem "Preparar boneco" aprovada pelo Yuri em 22/12/2026 (item 10 da fase 2). **Feito: 2.10a, a lista de encontros (v0.1.48), 2.10b, o encaixe no formato da peça (v0.1.49), e 2.10c, parede fina, pino e tamanho (v0.1.50). Bloco 2.10 completo.** **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra: abrir um boneco em peças, Corte → Encaixar peças, tocar em cada encontro e em **Encaixar**; depois mudar o tamanho para 80 % e ver o encaixe refeito. **Próximas fases sugeridas:** (1) imprimir o braço e a manga do Patrick encaixados com 0,15 mm e dizer se ficou justo ou frouxo; (2) o teste com um GLB do Tripo e um do Meshy **continua pendente**: os dois que o Yuri mandou em 22/12/2026 são bonecos inteiros, não em peças (resultado na 2.10a); falta um exportado já separado em partes; (3) o bloco 7.1 (Dividir boneco), segundo da ordem "Preparar boneco"; (4) a 3.3a, a 3.3b e a 3.3c, que esperavam este bloco e já podem ser feitas. As duas últimas **só quando ele pedir**. **Falta também ele imprimir o Patrick** e dizer se as folgas ficaram boas.
 
-- **Depois do 2.10: bloco 7.1 "Dividir boneco"**, de volta ao plano a pedido do Yuri (22/12/2026). Prioridade dele desde 20/12/2026 ("quero essa etapa o quanto antes, assim que possível"). **Feito:** 7.1a, achar e mostrar as partes (v0.1.53, 22/12/2026), 7.1b, cortar tudo com pinos (v0.1.54, 23/12/2026), e 7.1c, pinos de boneco (v0.1.62, 23/12/2026). **Falta:** 7.1d, pescoço de bola, depois do teste impresso. Até lá, dá para separar à mão, uma parte por vez, com o ⊘ Separar isto e o conector Pino.
+- **Depois do 2.10: bloco 7.1 "Dividir boneco"**, de volta ao plano a pedido do Yuri (22/12/2026). Prioridade dele desde 20/12/2026 ("quero essa etapa o quanto antes, assim que possível"). **Feito:** 7.1a, achar e mostrar as partes (v0.1.53, 22/12/2026), 7.1b, cortar tudo com pinos (v0.1.54, 23/12/2026), e 7.1c, pinos de boneco (v0.1.62, 23/12/2026). **Feito também:** 7.1d, pescoço de bola (v0.1.81, 24/12/2026), faltando o teste impresso. Até lá, dá para separar à mão, uma parte por vez, com o ⊘ Separar isto e o conector Pino.
 
 - **Bloco 3.3 (textura para AMS), completo** a pedido do Yuri (22/12/2026: "Sola entra"). **Feito:** a face que vai para a mesa aparece esbranquiçada no Pôr de pé (v0.1.47). **Falta o Yuri conferir** no PC de 4 GB e no S23 Ultra: Corte → Pôr de pé, ver a face clara embaixo da peça. **Feito também:** 3.3a, cor lida na imagem original (v0.1.63, 23/12/2026), 3.3b, menos cliques (v0.1.64, 23/12/2026), e 3.3c, desenho da sola em cor (v0.1.65, 23/12/2026; detalhes na fase 3). A **base para peças que não param em pé** (3.6) não é urgente (Yuri, 23/12/2026). O modelo de teste é o Patrick do Tripo em GLB (150 MB, 4,9 milhões de triângulos, 7 partes): grande demais para o repositório.
 
@@ -754,6 +756,71 @@ Pronto quando: o smile (inteiro) e o boneco do Tripo em 11 peças vão de aberto
 
 **Como o Yuri confere:** abrir o Patrick, Encaixar peças, exportar, abrir no Bambu Studio e imprimir só um braço e uma manga.
 
+### Bloco 7.0 — Texto, argola e carimbo (Oficina; pedido pelo Yuri em 23/12/2026)
+
+O primeiro de seis blocos que o Yuri pediu de uma vez ("Dá pra fazer todos? 1 PR pra cada? E seguindo sem minha confirmação?"), nesta ordem: **7.0 texto, argola e carimbo → 7.4 corte curvo → 7.1d pescoço de bola → 7.3 cabeças trocáveis → 7.5 articulações → 7.6 boneco oco**. Um PR para cada, sem esperar o OK. A bola e as articulações usam as medidas propostas e ficam marcadas "falta imprimir".
+
+- [x] **7.0a Texto na peça** (v0.1.77, feita em 23/12/2026): saltado (parte nova, com a própria cor) ou gravado, em face plana ou em curva suave; 12 letras, giro, altura, "Diminuir até caber" e edição pelo lápis do histórico. As letras prontas (contornos) ficam na receita: o projeto reabre igual sem precisar da fonte.
+- [x] **7.0b Argola ou furo** (v0.1.78, feita em 24/12/2026): a argola é uma parte nova, com o pé 2,5 mm para dentro da peça e 1,2 mm de parede no mínimo; na lateral, desce até a mesa quando está perto dela. O furo vai reto da face tocada até o outro lado e recusa quando falta parede em volta.
+- [x] **7.0c Carimbo L.Y.K.E embaixo** (v0.1.79, feita em 24/12/2026): nome e segunda linha (WhatsApp) gravados 0,4 mm na face da mesa, lidos por baixo; o app acha o lugar, gira 90° e diminui até 3 mm de altura. O texto fica guardado no aparelho. Um carimbo por peça de cada vez.
+
+*Limites:* o texto vai reto para dentro da face (não se dobra em volta do braço ou de uma perna fina: o app avisa e não faz). O carimbo procura um retângulo livre: pé pequeno ou redondo demais fica sem carimbo, com aviso. Fora deste bloco: logo por imagem, QR, lote de nomes na Oficina e carimbar várias peças de uma vez.
+
+*Falta o Yuri conferir* no PC de 4 GB e no S23 Ultra, e imprimir um carimbo de 3 a 4 mm para ver se lê bem. *Próxima fase:* 7.4, corte curvo.
+
+Pronto quando: um nome no peito do smile e numa placa, com a malha fechada e a pintura intacta; a argola presa; o carimbo legível e sem furar peça fina.
+
+### Bloco 7.4 — Corte curvo (Oficina; segundo dos seis blocos)
+
+- [x] **7.4 Corte curvo** (v0.1.80, feita em 24/12/2026): Cortar › Corte curvo. A pessoa risca por cima da peça; o risco é alisado e vira uma "cortina" que segue reto para dentro da tela. É um jeito da operação Cortar, então nomes, placas, tamanho mudado depois e histórico são os mesmos.
+  - *Encaixe:* as duas partes têm a mesma face curva; a folga do perfil entra só nas paredes de lado. Até dois pinos soltos (Ø5 a Ø3) na direção de encaixar, ou pino de filamento. Linha que volta para trás corta sem pino, com aviso, porque as partes entram de lado.
+  - *Só o que foi riscado:* o prolongamento da linha não corta o que não foi riscado (a perna embaixo do braço).
+  - *Consertado junto:* a malha da tela de um boneco grande ficava facetada depois de qualquer corte.
+
+*Limites:* a curva é numa direção só (a da vista em que se risca); peça com vazio por dentro pede risco de ponta a ponta; no ombro muito fino (o do smile) não cabe pino. Reto para dentro da tela quer dizer que, com a câmera de perto, a linha de trás pode sair um pouco diferente da de frente: conferir girando.
+
+*Falta o Yuri conferir* no PC de 4 GB e no S23 Ultra com a S Pen, e imprimir um ombro. *Próxima fase:* 7.1d, pescoço de bola.
+
+Pronto quando: um ombro cortado em curva, com as duas peças fechadas encaixando e a pintura preservada.
+
+### Bloco 7.3 — Cabeças trocáveis (Oficina; quarto dos seis blocos)
+
+- [x] **7.3 Cabeças trocáveis** (v0.1.82, feita em 24/12/2026): Encaixar › Cabeças. Guarda a cabeça de um boneco dividido com a bola (nome, foto, pintura) e põe em outro, com prévia no boneco montado, tamanho sugerido pela largura do pescoço, giro e a opção de deixar a antiga na mesa.
+  - *Encaixe:* a cabeça muda de tamanho primeiro. Depois o furo antigo é tapado e o da bola é refeito na medida fixa, com a folga do filamento de agora. Se não sobrar 1,2 mm de parede, o app recusa e pede uma cabeça maior.
+  - *Guardado:* a lista passa pela camada única de armazenamento (coleção "perfis"). Usar uma cabeça copia o arquivo para dentro do projeto: apagar da lista não estraga nada.
+  - *No mapa:* a cabeça nova toma o número da antiga no mapa de montagem e no "Ver montada".
+
+*Limites:* as cabeças ficam só no aparelho em que foram guardadas (o Google Drive resolve isso quando entrar); os filamentos continuam com o número que tinham no outro boneco; um corpo que já veio sem cabeça ainda não ganha o pescoço de bola.
+
+*Falta o Yuri conferir* no PC de 4 GB e no S23 Ultra, e imprimir duas cabeças para o mesmo corpo. *Próxima fase:* 7.5, articulações.
+
+### Bloco 7.5 — Articulações (Oficina; quinto dos seis blocos)
+
+- [x] **7.5 Boneco articulado** (v0.1.83, feita em 24/12/2026): Cortar › Boneco › "Deixar articulado". O app acha também cotovelos e joelhos (a seção mais fina perto do meio do braço e da perna) e troca os pinos por juntas que mexem.
+  - *Ombro e pescoço:* bola. No pescoço a medida é fixa (Ø8 mm, para trocar cabeças); no ombro vale a maior que couber (Ø8, 6 ou 5 mm).
+  - *Cotovelo, joelho e quadril:* dobradiça, com lingueta na parte de fora, duas bochechas na de dentro e eixo de filamento de 1,75 mm. O critério pedia bola no quadril, mas o corte ali é deitado: a bola só giraria a perna no lugar, sem deixar sentar. A dobradiça leva a perna para a frente e para trás.
+  - *Quanto dobra:* cotovelo e joelho até uns 75°, para um lado só; quadril uns 40° para cada lado. Conferido com as duas partes em contas de sólidos: não batem, param retas e o furo segura o eixo.
+  - *Medidas propostas* em `DOBRADICA` e `BOLAS_DA_JUNTA` (`js/oficina/padroes.js`). Precisa de uns 7 × 7 mm na junta; se não couber, avisa e a parte fica inteira ou com pino.
+  - *Peça de teste:* Encaixar › Placa de teste › "Abrir as dobradiças de teste" (folgas de 0,10, 0,20 e 0,30 mm). A fatia de teste também funciona na dobradiça.
+  - *Consertado junto:* duas pernas cortadas no mesmo plano perdiam o conector de uma delas no mapa e na fatia de teste.
+
+***Falta imprimir:*** as dobradiças de teste e um boneco articulado. Se ficar dura ou frouxa, muda a folga do perfil ou `DOBRADICA`. *Falta o Yuri conferir* no PC de 4 GB e no S23 Ultra. *Próxima fase:* 7.6, boneco oco. *Sugestões para depois:* lembrar no aviso de imprimir as juntas viradas para cima; bola também no punho e no tornozelo.
+
+### Bloco 7.6 — Boneco oco (Oficina; o último dos seis blocos)
+
+- [x] **7.6 Deixar oco** (v0.1.84, feita em 24/12/2026): Cortar › Deixar oco, em uma peça ou em todas.
+  - **Vão:** uma grade de pontos (uns 0,5 mm; mais aberta em peça grande) mede a distância de cada ponto até a casca. É vão tudo o que fica mais fundo que a parede. A superfície é alisada, mas a parede manda (o teste mede ponto a ponto: no máximo 0,2 mm a menos que o pedido).
+  - **Teto de dentro:** camada por camada, de cima para baixo, o vão só alarga 45°. Onde dois telhados se encontram ou algo fica pendurado, desce uma nervura até o chão. O teste confere que nada começa no ar.
+  - **Nervuras:** paredinhas de 1,2 mm em xadrez a cada 25 mm, com uma passagem em forma de casinha entre vãos vizinhos.
+  - **Furo:** na sola, com 1,2 mm de parede em volta até chegar no vão. Vão sem sola embaixo (mão, por exemplo) fica fechado, com aviso.
+  - **Várias cascas** que se atravessam (cabelo dentro da cabeça) são juntadas antes, senão o miolo delas ficaria.
+  - Medidas em `OCO` (`js/oficina/padroes.js`); a conta em `nucleo/oco.js`, a operação em `ops/oco.js`.
+  - *Limites:* braço na horizontal fica quase maciço (o telhado de 45° não cabe); a prévia mostra. Cortar depois de ocar abre o vão na face do corte, então o melhor é dividir primeiro e ocar depois. A economia de filamento é pequena com preenchimento de 15 %, e o painel diz isso.
+
+***Falta imprimir:*** um boneco oco de uns 10 cm, com parede de 2 mm. *Falta o Yuri conferir* no PC de 4 GB e no S23 Ultra. *Próximas fases sugeridas:* (1) imprimir o que ficou marcado nos seis blocos (carimbo, ombro curvo, placa de folga com a bola, dobradiças de teste, boneco oco) e acertar as medidas; (2) P1, quadro de foto em camadas, no Balcão; (3) tampa de encaixe para o furo de baixo, para virar cofre.
+
+Pronto quando: duas cabeças diferentes encaixam no mesmo corpo.
+
 ### Bloco 7.1 — Dividir boneco (Oficina; adiantado da fase 7 a pedido do Yuri em 20/12/2026; de volta ao plano em 22/12/2026)
 
 Pedido do Yuri (19 e 20/12/2026): "dividir um boneco por completo, em tronco, cabeça, braços, pernas, pés etc., já com pinos", **o quanto antes**. Hoje isso dá para fazer só à mão, uma parte por vez, com o **⊘ Separar isto** (2.3b) e o conector Pino. Este bloco faz o boneco inteiro com poucos cliques: o app acha as partes sozinho, mostra antes de cortar, corta tudo de uma vez (cada corte só na sua parte) e põe pinos que não giram e não trocam de lado. É a "segmentação por anatomia" da fase 7, adiantada; o resto da fase 7 (pescoço com troca de cabeças além do pino de bola, proporções, pose, articulações, faca curva, oco) continua lá.
@@ -804,7 +871,10 @@ Três etapas, cada uma com versão, testes e commit; um PR só. O número da ver
      - **Não trocar os lados:** os pinos do lado esquerdo e do direito têm tamanho ou posição diferentes, e a letra **E** ou **D** vai gravada junto do número da emenda.
      - **Pino de filamento** para pulso e tornozelo finos: furo para um pedaço do próprio filamento de 1,75 mm, sem imprimir pino (cabe onde o pino de 3 mm não cabe).
      - **Placa de teste de folga** (2.2b) ganha um furo em D, um furo de pino de filamento e a bola do pescoço.
-   - [ ] **7.1d Pescoço padrão L.Y.K.E (junta de bola):** opção no corte do pescoço. A bola fica no tronco e o encaixe na cabeça, com medida fixa, para trocar cabeças entre bonecos. **Espera o Yuri** imprimir a placa nova e aprovar as medidas (bola 8 mm, haste 5 mm, clique 0,1 mm).
+   - [x] **7.1d Pescoço padrão L.Y.K.E (junta de bola)** (v0.1.81, feita em 24/12/2026, com as medidas propostas porque o Yuri pediu para seguir sem esperar): opção **Bola** no encaixe da cabeça. A haste (5 mm, 7 mm para dentro) é colada no corpo e o encaixe fica na cabeça, com medida fixa, para trocar cabeças entre bonecos: bola 8 mm, clique 0,1 mm.
+     - *Achado no teste:* a barriga da bola passa 1,3 mm para baixo do corte. O furo do corpo ganhou uma conchinha para ela.
+     - *Limites:* pescoço com menos de uns 11 mm de largura usa pino, com aviso; a face do pescoço é plana, então a cabeça gira, mas quase não inclina.
+     - ***Falta imprimir:*** a placa de teste de folga e uma cabeça. Se a bola ficar frouxa ou dura, muda só `BOLA_PESCOCO` em `js/oficina/padroes.js`. *Próxima fase:* 7.3, cabeças trocáveis.
 
    - *Depois, fora deste bloco (fase 7):* corte curvo ou escondido no ombro e na cintura (faca curva), articulações (dobradiça e bola móvel), pose e proporções, oco com nervuras.
 

@@ -59,10 +59,10 @@ export async function guardarArquivoComChave(chave, blob) {
   return chave;
 }
 
-/** Chaves dos modelos adicionados ao projeto (passos "Adicionar"). */
+/** Chaves dos arquivos que os passos usam (Adicionar, trocar a cabeça…): toda receita com "chave". */
 export function chavesDosAnexos(registro) {
   return (registro && registro.passos ? registro.passos : [])
-    .filter((p) => p.tipo === 'adicionar' && p.params && p.params.chave)
+    .filter((p) => p.params && p.params.chave)
     .map((p) => p.params.chave);
 }
 

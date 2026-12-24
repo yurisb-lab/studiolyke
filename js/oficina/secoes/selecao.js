@@ -269,7 +269,7 @@ export function renderizarPainelSelecao() {
   // não redesenha enquanto a pessoa digita o nome
   if (!el.contains(document.activeElement) || document.activeElement.type !== 'text') renderizarSelecao(el, dados);
   renderizarBarraSelecao($('barra-selecao'), dados);
-  if (estado.corte.ativo || estado.pecas.ativo || estado.medida.ativo || estado.tinta.ativo || vendoBoneco()) $('barra-selecao').hidden = true;
+  if (estado.corte.ativo || estado.pecas.ativo || estado.medida.ativo || estado.tinta.ativo || estado.colocar.ativo || estado.riscar.ativo || vendoBoneco()) $('barra-selecao').hidden = true;
 }
 
 export function ligarSelecao() {
@@ -366,6 +366,7 @@ export function ligarSelecao() {
 
 /** O arrastar de um dedo desenha (laço ou pincel) em vez de girar a vista. */
 export function desenhaNaPeca() {
+  if (estado.riscar.ativo) return estado.riscar.riscando;
   if (vendoBoneco()) return false;
   if (estado.tinta.ativo) return estado.tinta.ferramenta === 'pincel' || estado.tinta.ferramenta === 'borracha';
   const f = estado.sel.opcoes.ferramenta;
@@ -429,7 +430,7 @@ export function ligarPincel() {
   const canvas = visualizador.renderer.domElement;
   let traco = null;
   const toques = new Set();
-  const ativo = () => estado.sel.opcoes.ferramenta === 'pincel' && !vendoBoneco() && !estado.tinta.ativo && estado.malha && !estado.ocupado && !estado.corte.ativo && !estado.pecas.ativo && !estado.medida.ativo && !estado.conserto.previa;
+  const ativo = () => estado.sel.opcoes.ferramenta === 'pincel' && !estado.riscar.ativo && !vendoBoneco() && !estado.tinta.ativo && estado.malha && !estado.ocupado && !estado.corte.ativo && !estado.pecas.ativo && !estado.medida.ativo && !estado.conserto.previa;
   let pendente = 0;
   const redesenhar = () => {
     if (pendente) return;
@@ -554,7 +555,7 @@ export function ligarLaco() {
   };
   canvas.addEventListener('pointerdown', (e) => {
     toques.add(e.pointerId);
-    if (estado.sel.opcoes.ferramenta !== 'laco' || vendoBoneco() || !estado.malha || estado.ocupado || estado.corte.ativo) return;
+    if (estado.sel.opcoes.ferramenta !== 'laco' || estado.riscar.ativo || vendoBoneco() || !estado.malha || estado.ocupado || estado.corte.ativo) return;
     if (toques.size > 1 || e.button !== 0) { cancelar(); return; } // pinça e dois dedos: mexem na vista
     pontos = [[e.clientX, e.clientY]];
     ponteiro = e.pointerId;

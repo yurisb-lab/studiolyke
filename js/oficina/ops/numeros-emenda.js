@@ -649,7 +649,7 @@ export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, mo
       if (d < dm) { dm = d; melhor = par; }
     }
     if (melhor) {
-      if (c.tipo === 'pino') melhor.e.pinos++; else if (c.tipo === 'ima') melhor.e.imas++; else if (c.tipo === 'fio') melhor.e.fios++; else melhor.e.biscoitos++;
+      if (c.tipo === 'pino') melhor.e.pinos++; else if (c.tipo === 'ima') melhor.e.imas++; else if (c.tipo === 'fio') melhor.e.fios++; else if (c.tipo === 'bola') melhor.e.bolas = 1; else if (c.tipo === 'dobradica') melhor.e.dobradicas = 1; else melhor.e.biscoitos++;
       melhor.e.conectores.push({ ...encaixeDaEmenda(c), plano: c.plano });
     }
   }
@@ -657,6 +657,7 @@ export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, mo
   if (gravar) {
     for (const mapa of emendas) {
       for (const [numero, e] of mapa) {
+        if (e.dobradicas) continue; // (a dobradiça ocupa a face)
         let melhor = null, texto = numero;
         for (texto of e.letra ? [numero + e.letra, e.letra, numero] : [numero]) {
           for (const par of e.pares) {
@@ -718,7 +719,7 @@ export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, mo
 /** O que fica de um conector na emenda (2.7): tipo, lugar no plano, medidas e o fundo do furo. */
 function encaixeDaEmenda(c) {
   const r = { tipo: c.tipo, x: c.x, y: c.y, ang: c.ang || 0, folga: c.folga };
-  if (c.tipo === 'biscoito') { r.C = c.C; r.t = c.t; r.fundo = medidasDoBiscoito(c.C, c.t, c.folga).fundo; } else if (c.tipo === 'ima') { r.D = c.D; r.H = c.H; r.fundo = c.h; } else { r.D = c.D; r.L = c.L; r.fundo = c.h; if (c.chato) r.chato = true; }
+  if (c.tipo === 'biscoito') { r.C = c.C; r.t = c.t; r.fundo = medidasDoBiscoito(c.C, c.t, c.folga).fundo; } else if (c.tipo === 'dobradica') Object.assign(r, { r: c.r, w: c.w, a: c.a, X: c.X, Y: c.Y, dois: c.dois, entra: c.entra, rh: c.rh, fundo: c.h + 1 }); else if (c.tipo === 'ima') { r.D = c.D; r.H = c.H; r.fundo = c.h; } else { r.D = c.D; r.L = c.L; r.fundo = c.h; if (c.chato) r.chato = true; if (c.pescoco) r.pescoco = true; if (c.membro) r.membro = true; }
   return r;
 }
 
@@ -734,7 +735,9 @@ function resumoDaEmenda({ pares, conectores, ...e }, planos) {
     const x0 = Math.max(par.A.caixa[0], par.B.caixa[0]), y0 = Math.max(par.A.caixa[1], par.B.caixa[1]);
     const x1 = Math.min(par.A.caixa[2], par.B.caixa[2]), y1 = Math.min(par.A.caixa[3], par.B.caixa[3]);
     const area = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
-    if (!melhor || area > melhor.area) melhor = { par, area };
+    // (dois cortes no mesmo plano, como os dois joelhos: fica o que tem os conectores)
+    const tem = conectores.some((c) => c.plano === par.ip);
+    if (!melhor || area > melhor.area + 1e-6 || (tem && !melhor.tem && area > melhor.area - 1e-6)) melhor = { par, area, tem };
   }
   if (!melhor) return e;
   const { ip, n, A } = melhor.par;

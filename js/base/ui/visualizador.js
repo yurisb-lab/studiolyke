@@ -781,22 +781,29 @@ export class Visualizador {
 
   /**
    * Foto quadrada da peça (PNG), para a miniatura do 3MF quando o arquivo não tem uma.
-   * Vista 3D, fundo transparente, sem a mesa.
+   * Vista 3D, fundo transparente, sem a mesa. so: { min, max, lado, cima } fotografa só o que está
+   * dentro da caixa (a cabeça guardada), olhando de "lado" (vetor para a câmera).
    */
-  async capturarMiniatura(lado = 512) {
+  async capturarMiniatura(lado = 512, so = null) {
     if (!this.peca || !this.caixa) return null;
     const alvo = new THREE.WebGLRenderTarget(lado, lado);
     const cam = new THREE.PerspectiveCamera(this.camera.fov, 1, 1, 5000);
     cam.add(...this.camera.children.map((c) => c.clone()));
-    const { centro, raio } = this._esferaPeca();
+    let { centro, raio } = this._esferaPeca();
+    if (so) {
+      centro = new THREE.Vector3(...so.min.map((x, e) => (x + so.max[e]) / 2)).add(this.grupoModelo.position);
+      raio = Math.max(0.5 * Math.hypot(...so.min.map((x, e) => so.max[e] - x)), 0.5);
+    }
     const dist = (raio / Math.sin(THREE.MathUtils.degToRad(cam.fov) / 2)) * 1.02;
     cam.near = Math.max(0.05, dist / 500);
     cam.far = dist * 40 + 2000;
-    cam.position.copy(centro).addScaledVector(VISTAS.iso.clone().normalize(), dist);
+    cam.position.copy(centro).addScaledVector(so ? new THREE.Vector3(...so.lado).normalize() : VISTAS.iso.clone().normalize(), dist);
+    if (so && so.cima) cam.up.set(...so.cima);
     cam.lookAt(centro);
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld(true);
     this.cena.add(cam);
+    const planos = this.renderer.clippingPlanes;
     const mesa = this.mesas;
     const estavam = [mesa.visible, this.sombra.visible];
     mesa.visible = false;
@@ -805,12 +812,19 @@ export class Visualizador {
     const alfa = this.renderer.getClearAlpha();
     const px = new Uint8Array(lado * lado * 4);
     try {
+      if (so) {
+        this.renderer.clippingPlanes = [0, 1, 2].flatMap((e) => {
+          const n = new THREE.Vector3().setComponent(e, 1), meio = this.grupoModelo.position.getComponent(e);
+          return [new THREE.Plane(n, -(so.min[e] - 0.05 + meio)), new THREE.Plane(n.clone().negate(), so.max[e] + 0.05 + meio)];
+        });
+      }
       this.renderer.setClearColor(0x000000, 0);
       this.renderer.setRenderTarget(alvo);
       this.renderer.render(this.cena, cam);
       this.renderer.readRenderTargetPixels(alvo, 0, 0, lado, lado, px);
     } finally {
       this.renderer.setRenderTarget(null);
+      this.renderer.clippingPlanes = planos;
       this.renderer.setClearColor(fundo, alfa);
       [mesa.visible, this.sombra.visible] = estavam;
       this.cena.remove(cam);
@@ -1695,7 +1709,7 @@ export class Visualizador {
    * Montagem (2.4b): os números das partes e, com "solidos", a peça montada só na tela
    * (cada parte numa cópia dos triângulos da tela, já no lugar dela na montagem, da cor
    * dela). Com sólidos, a peça de verdade some até limpar.
-   * dados: { rotulos: [{ pos, texto, fundo, … }], solidos: [{ pos: Float32Array (9 por triângulo), cor }] }
+   * dados: { rotulos: [{ pos, texto, fundo, … }], solidos: [{ pos: Float32Array (9 por triângulo), cor, fantasma? }] }
    */
   mostrarMontagem({ rotulos = [], solidos = [] } = {}) {
     this.limparMontagem();
@@ -1708,7 +1722,8 @@ export class Visualizador {
       geo.setAttribute('position', new THREE.BufferAttribute(s.pos, 3));
       geo.computeBoundingSphere();
       g.userData.descartar.push(geo);
-      const malha = new THREE.Mesh(geo, this._material(s.cor)); // material guardado: não descarta
+      const malha = new THREE.Mesh(geo, this._material(s.cor, { fantasma: !!s.fantasma })); // material guardado: não descarta
+      if (s.fantasma) malha.renderOrder = 2;
       malha.name = 'parte-montada';
       g.add(malha);
       n++;

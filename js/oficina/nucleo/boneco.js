@@ -138,11 +138,24 @@ function cortarPonta(g, galho, ponta, tronco) {
   return null;
 }
 
+/** Cotovelo ou joelho: a seção menor perto do meio do galho, para a dobradiça (7.5). */
+function dobraDoGalho(g, galho, ponta, tronco, serve = null) {
+  const { perfil, k: fim } = galho, de = Math.round(fim * 0.42), ate = Math.round(fim * 0.6);
+  if (fim * g.h < 12 || de < 2 || ate >= fim - 2) return null;
+  const lista = Array.from({ length: ate - de + 1 }, (_, i) => de + i).sort((a, b) => perfil[a].area * (1 + Math.abs(a / fim - 0.5)) - perfil[b].area * (1 + Math.abs(b / fim - 0.5)));
+  for (const k of lista.slice(0, 3)) {
+    const c = melhorPlano(g, perfil, k, ponta, tronco, serve);
+    if (c && c.volume >= 0.2 * VOLUME_MIN && c.volume <= 0.9 * galho.volume) return c;
+  }
+  return null;
+}
+
 /**
  * As partes de um boneco. Devolve { objeto, nome, grade: { h, o, nx, ny, nz, cel }, tronco
  * (célula), corpo: 'Tronco' | 'Corpo' (cabeça e tronco são uma coisa só), lateral (para a
  * esquerda do boneco), cortes: [{ id, tipo, nome, lado, dentroDe, ligado, origem, normal
- * (para a ponta), ponta (célula) }], avisos: [{ tipo, texto }] }.
+ * (para a ponta), ponta (célula) }], dobras: [iguais aos cortes, com tipo 'antebraco' ou
+ * 'canela': só entram no boneco articulado], avisos: [{ tipo, texto }] }.
  */
 export async function acharBoneco(malha, objeto, { celulas = CELULAS_BONECO, aoProgresso = null, respirar = null } = {}) {
   const passo = async (f) => { if (aoProgresso) aoProgresso(f); if (respirar) await respirar(); };
@@ -180,11 +193,15 @@ export async function acharBoneco(malha, objeto, { celulas = CELULAS_BONECO, aoP
     const [a, b] = pernas.map((x) => centroDaCelula(g, x.ponta)), d = [a[0] - b[0], a[1] - b[1], 0];
     if (Math.hypot(...d) > 3 * g.h) lateral = Math.abs(d[0]) >= 0.8 * Math.abs(d[1]) ? [1, 0, 0] : [0, 1, 0];
   }
-  const cortes = [], ocupado = new Uint8Array(g.N);
+  const cortes = [], dobras = [], ocupado = new Uint8Array(g.N);
   const novo = (c, tipo, nome, lado, extra = {}) => {
     const corte = { id: cortes.length + 1, tipo, nome, lado, dentroDe: null, ligado: true, origem: c.origem, normal: c.normal, ponta: c.ponta, volume: c.volume, ...extra };
     cortes.push(corte);
     return corte;
+  };
+  const dobrar = (c, ponta, tipo, nome, lado, dentroDe, serve) => {
+    const d = dobraDoGalho(g, c, ponta, miolo, serve);
+    if (d) dobras.push({ tipo, nome, lado, dentroDe, ligado: true, origem: d.origem, normal: d.normal, ponta });
   };
   const ocupar = (c) => { for (let i = 0; i < g.N; i++) if (c.lado[i]) ocupado[i] = 1; };
   const nomeDoLado = (s) => (s > 0 ? 'esquerd' : 'direit');
@@ -203,6 +220,7 @@ export async function acharBoneco(malha, objeto, { celulas = CELULAS_BONECO, aoP
     for (const c of comPe) {
       const lado = Math.sign(dot(centroDaCelula(g, c.ponta), lateral) - meio) || 1, par = comPe.length === 2;
       const perna = novo(c, 'perna', par ? `Perna ${nomeDoLado(lado)}a` : `Perna ${cortes.length + 1}`, par ? lado : 0);
+      dobrar(c, c.ponta, 'canela', par ? `Canela ${nomeDoLado(lado)}a` : `Canela ${perna.id}`, par ? lado : 0, perna.id, (n) => n[2] < -0.5);
       const pe = cortarPonta(g, c, c.ponta, miolo);
       if (pe) novo({ ...pe, ponta: c.ponta }, 'pe', par ? `Pé ${nomeDoLado(lado)}o` : `Pé ${cortes.length}`, par ? lado : 0, { dentroDe: perna.id, ligado: false });
     }
@@ -239,6 +257,7 @@ export async function acharBoneco(malha, objeto, { celulas = CELULAS_BONECO, aoP
     if (braco) {
       temBraco.add(lado);
       const b = novo(c, 'braco', `Braço ${nomeDoLado(lado)}o`, lado), m = cortarPonta(g, c, c.ponta, miolo);
+      dobrar(c, c.ponta, 'antebraco', `Antebraço ${nomeDoLado(lado)}o`, lado, b.id);
       ocupar(c);
       if (m) novo({ ...m, ponta: c.ponta }, 'mao', `Mão ${nomeDoLado(lado)}a`, lado, { dentroDe: b.id, ligado: false });
     } else {
@@ -255,7 +274,7 @@ export async function acharBoneco(malha, objeto, { celulas = CELULAS_BONECO, aoP
   const r = {
     objeto, nome: malha.objetos[objeto].nome, tronco: miolo, corpo: cabeca ? 'Tronco' : 'Corpo', lateral, avisos,
     grade: { h: g.h, o: g.o, nx: g.nx, ny: g.ny, nz: g.nz, cel: g.cel },
-    cortes: cortes.map(({ volume, ...c }) => c),
+    cortes: cortes.map(({ volume, ...c }) => c), dobras,
   };
   return r;
 }

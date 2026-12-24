@@ -138,6 +138,32 @@ export async function abrirPlacaDeTeste(id) {
   return true;
 }
 
+/** Dobradiças de teste (7.5): três folgas, para acertar antes de imprimir um boneco articulado. */
+export async function abrirDobradicasDeTeste(id) {
+  if (estado.ocupado) return false;
+  const perfil = P.perfilPorId(estado.folgas, id) || P.perfilPadrao(estado.folgas);
+  let arquivo, filamento;
+  try {
+    const [earcut, manifold, placa, gravar] = await Promise.all([import(CDN.earcut), temBiblioteca('manifold') ? null : import(CDN.manifold), import('../ops/placa-folga.js'), import('../../base/io/3mf-gravar.js')]);
+    if (!temBiblioteca('earcut')) registrarBiblioteca('earcut', earcut.default);
+    if (manifold) {
+      const wasm = await manifold.default({ locateFile: () => CDN.manifoldWasm });
+      wasm.setup();
+      registrarBiblioteca('manifold', wasm);
+    }
+    const r = placa.criarDobradicasDeTeste({ nome: perfil.nome });
+    filamento = r.filamento;
+    const g = await gravar.gravar3mf(r.malha);
+    arquivo = new File(g.pedacos, nomeSeguro(`Dobradicas_de_teste_${perfil.nome}.3mf`), { type: 'model/3mf' });
+  } catch (erro) {
+    avisar(`Não consegui montar as dobradiças de teste: ${erro.message}`, 'erro', 0);
+    return false;
+  }
+  await abrirArquivo(arquivo);
+  avisar(`Dobradiças de teste abertas (${perfil.nome}). Imprima, junte as metades do mesmo número e enfie pelo furinho um pedaço de ${filamento.toLocaleString('pt-BR')} mm do próprio filamento. A melhor dobra sem força e fica parada onde você deixa.`, 'ok', 12000);
+  return true;
+}
+
 /** O número que encaixou melhor na placa vira a folga do perfil (testado hoje). */
 export function resultadoDaPlaca(id, folga) {
   const perfil = P.perfilPorId(estado.folgas, id) || P.perfilPadrao(estado.folgas);
@@ -164,7 +190,7 @@ export function ligarFolga(opcoes) {
   const mudarOpcao = opcoes.mudarOpcao;
   const el = $('conteudo-corte');
   el.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-folga-perfis], [data-perfil-padrao], [data-perfil-apagar], [data-perfil-novo], [data-folga-atualizar], [data-placa-abrir], [data-placa-resultado]');
+    const b = e.target.closest('[data-folga-perfis], [data-perfil-padrao], [data-perfil-apagar], [data-perfil-novo], [data-folga-atualizar], [data-placa-abrir], [data-dobradicas-abrir], [data-placa-resultado]');
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.folgaPerfis !== undefined) mostrarFerramenta('folga');
@@ -180,6 +206,7 @@ export function ligarFolga(opcoes) {
         if (ultimo) { ultimo.focus(); ultimo.select(); }
       });
     } else if (d.folgaAtualizar !== undefined) atualizarCortes();
+    else if (d.dobradicasAbrir !== undefined) abrirDobradicasDeTeste(estado.corte.placaPerfil || estado.folgas.padrao);
     else if (d.placaAbrir !== undefined) abrirPlacaDeTeste(estado.corte.placaPerfil || estado.folgas.padrao);
     else if (d.placaResultado) resultadoDaPlaca(estado.corte.placaPerfil || estado.folgas.padrao, Number(d.placaResultado));
   });

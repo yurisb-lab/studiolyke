@@ -3,17 +3,18 @@
 // de que lado fica cada casca que o corte não toca (a bota, a luva, o olho).
 
 import { coord } from './recortar.js';
-import { escolherConectores } from './conectores.js';
+import { escolherConectores, escolherBola } from './conectores.js';
+import { escolherDobradica, filamentoDaDobradica } from './dobradica.js';
 import { distanciaABorda, naRegiao } from '../nucleo/encaixes.js';
 import { distanciaPontoTriangulo } from '../nucleo/selecao.js';
 import { acharJunta, seAtravessam } from '../nucleo/boneco-junta.js';
 import { fundirMalha, ErroFundir } from './fundir.js';
 import { filamentoDaParte } from '../../base/projeto.js';
 import { temBiblioteca } from '../../base/bibliotecas.js';
-import { PINO_PADRAO, BISCOITO_PADRAO, BISCOITO_NORMAL, FOLGA, PAREDE } from '../padroes.js';
+import { PINO_PADRAO, BISCOITO_PADRAO, BISCOITO_NORMAL, FOLGA, PAREDE, BOLA_PESCOCO } from '../padroes.js';
 
 /** Conector de cada junta: 'auto' escolhe pelo tamanho. */
-export const CONECTORES_DA_JUNTA = Object.freeze(['auto', 'biscoito', 'pinos', 'pino', 'fio', 'nenhum']);
+export const CONECTORES_DA_JUNTA = Object.freeze(['auto', 'biscoito', 'pinos', 'pino', 'fio', 'bola', 'ombro', 'dobradica', 'nenhum']);
 export const LARGURA_BISCOITO = 25; // mm: junta mais larga que isto (cintura, pescoço grosso) leva biscoito
 const FUNDIR_ATE = 8e5; // triângulos
 const PERTO = 1; // mm: casca a menos disso encosta
@@ -110,18 +111,35 @@ export function larguraDaRegiao(R) {
 
 /**
  * Os conectores de uma junta. tipo: 'auto' (grossa: biscoito; média: 2 pinos, que não giram;
- * fina: 1 pino), 'biscoito', 'pinos' (2), 'pino' (1), 'fio' (de filamento) ou 'nenhum'.
+ * fina: 1 pino), 'biscoito', 'pinos' (2), 'pino' (1), 'fio' (de filamento), 'bola' (7.1d: a
+ * junta do pescoço, com a haste no corpo e o encaixe na cabeça) ou 'nenhum'.
+ * 'ombro' (7.5): a bola num braço, do tamanho que couber; 'dobradica' (7.5): dobra para "dobra".
  * chato (7.1c): para onde olha o lado chato dos pinos ([x, y, z]); sem ele (receita antiga),
  * pino redondo. fio: onde não cabe nenhum pino, tenta o de filamento.
  * medidas: { biscoito, pino } da receita (folga e tamanhos).
  */
-export function conectoresDaJunta(trab, geo, L, regMenos, regMais, { tipo = 'auto', biscoito, pino, folga = FOLGA, chato = null, fio = false }, nome, avisos) {
+export function conectoresDaJunta(trab, geo, L, regMenos, regMais, { tipo = 'auto', biscoito, pino, folga = FOLGA, chato = null, fio = false, dobra = null, dois = false, entrada = null }, nome, avisos) {
   if (tipo === 'nenhum') return [];
   const maior = regMenos.reduce((a, b) => (Math.abs(b.fora.area) > Math.abs(a.fora.area) ? b : a)), regs = [maior];
   const noPlano = (d) => chato.reduce((s, x, e) => s + x * d[e], 0);
   const giro = Array.isArray(chato) ? { chato: Math.atan2(noPlano(geo.base.v), noPlano(geo.base.u)) } : {};
   const P = { ...PINO_PADRAO, folga, ...(pino || {}), ...giro }, B = { ...BISCOITO_PADRAO, folga, ...(biscoito || {}) };
-  const pele = peleDaJunta(trab, geo, L, maior, Math.max(P.comprimento, 12) + 4);
+  const pele = peleDaJunta(trab, geo, L, maior, Math.max(P.comprimento, 12, 2 * BOLA_PESCOCO.pe) + 4);
+  if (tipo === 'bola') {
+    const b = escolherBola(trab, geo, pele, regs, regMais, P.folga);
+    if (b) return [b];
+    avisos.push(`Em "${nome}" a bola do pescoço não coube (precisa de uns 11 mm de largura e 9 mm de fundo dos dois lados): usei pino.`);
+  }
+  if (tipo === 'ombro') {
+    const b = escolherBola(trab, geo, pele, regs, regMais, P.folga, true);
+    if (b) return [b];
+    avisos.push(`Em "${nome}" a bola não coube (precisa de uns 8,5 mm de largura): usei pino, e a parte não mexe.`);
+  }
+  if (tipo === 'dobradica') {
+    const d = escolherDobradica(trab, geo, pele, regs, regMais, { folga: P.folga, dobra, dois, entrada });
+    if (d) return [d];
+    avisos.push(`Em "${nome}" a dobradiça não coube (precisa de uns 7 × 7 mm): usei pino, e a parte não mexe.`);
+  }
   const tenta = (op) => escolherConectores(trab, geo, pele, regs, regMais, op, nome, []);
   const pinos = (quantos) => {
     if (quantos === 2) { const r = tenta({ pino: { ...P, quantos: 2, insistir: true } }); if (r.length) return r; }
@@ -149,6 +167,11 @@ export function avisosDasJuntas(juntas) {
   if (semPino.length) r.push(`Não coube pino em: ${nomes(semPino)} (junta fina demais, ou com pouco fundo: o furo precisa de ${PAREDE.toLocaleString('pt-BR')} mm de parede). Sai só para colar.`);
   if (um.length) r.push(`Só coube 1 pino em: ${nomes(um)}. A parte ainda gira no pino: acerte a posição antes de a cola secar.`);
   if (fio.length) r.push(`Pino de filamento em: ${fio.map((j) => `${j.nome} (${j.fio.length === 1 ? '1 pedaço' : `${j.fio.length} pedaços`} de ${j.fio[0].toLocaleString('pt-BR')} mm)`).join(', ')}. Ali não cabe pino impresso, ou você escolheu assim: corte os pedaços do próprio filamento de 1,75 mm e cole nos furos.`);
+  const mexe = cortadas.filter((j) => j.membro), dobra = cortadas.filter((j) => j.dobradica);
+  if (mexe.length) r.push(`Bola em: ${nomes(mexe)}. Imprima as bolas em pé, com 100% de preenchimento e borda (brim). Cole só a haste no corpo; a parte entra com um clique e gira.`);
+  if (dobra.length) r.push(`Dobradiça em: ${dobra.map((j) => `${j.nome} (${filamentoDaDobradica(j.dobradica).toLocaleString('pt-BR')} mm)`).join(', ')}. Junte as duas partes, enfie pelo furinho do lado um pedaço de filamento de 1,75 mm desse tamanho e pingue cola só na entrada. Medidas ainda em teste: imprima antes a dobradiça de teste (Encaixar › Placa de teste).`);
+  const bola = cortadas.filter((j) => j.bola);
+  if (bola.length) r.push(`Bola no pescoço em: ${nomes(bola)}. Imprima a bola em pé, com 100% de preenchimento e borda (brim); cole só a haste no corpo e encaixe a cabeça com um clique, sem cola. Medidas ainda em teste: confira antes a coluna boa da placa de folga.`);
   return r;
 }
 

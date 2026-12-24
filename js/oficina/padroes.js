@@ -14,9 +14,17 @@ export const DIAMETRO_MINIMO = 3;
 export const LADO_CHATO = 0.6; // pino em D: o lado chato fica a 0,6 do raio (não gira e imprime deitado sem suporte)
 export const FIO = 1.75; // mm: pino feito de um pedaço do próprio filamento
 export const COMPRIMENTOS_FIO = Object.freeze([12, 10, 8, 6]); // mm do pedaço, do maior ao menor
-// bola do pescoço (medidas propostas, só na placa de teste até o Yuri aprovar): a boca do
+// bola do pescoço (medidas propostas, até o Yuri imprimir a placa de teste e aprovar): a boca do
 // encaixe é um pouco menor que a bola, para ela entrar com um clique
-export const BOLA_PESCOCO = Object.freeze({ D: 8, haste: 5, clique: 0.1 });
+export const BOLA_PESCOCO = Object.freeze({ D: 8, haste: 5, clique: 0.1, pe: 7 }); // (pe: quanto a haste entra no corpo)
+// bola das juntas que mexem (7.5): a maior que couber; a haste acompanha. Também em teste
+export const BOLAS_DA_JUNTA = Object.freeze([BOLA_PESCOCO, Object.freeze({ D: 6, haste: 4, pe: 6 }), Object.freeze({ D: 5, haste: 3.4, pe: 5 })]);
+/** A haste da bola de diâmetro D: { haste (Ø), pe }. */
+export const hasteDaBola = (D) => BOLAS_DA_JUNTA.find((b) => b.D <= D + 1e-9) || BOLAS_DA_JUNTA[BOLAS_DA_JUNTA.length - 1];
+// dobradiça (7.5), em mm e graus: raio e largura da lingueta (mín., máx.), parede das bochechas,
+// pele entre a lingueta e a frente da peça, a abertura de cada face (dobra o dobro disso), o vão
+// das faces retas, a folga a mais do eixo na lingueta, a bochecha que já pode ter furo cego e quanto o eixo entra nela
+export const DOBRADICA = Object.freeze({ raio: Object.freeze([2.3, 6]), lingueta: Object.freeze([2, 8]), bochecha: 1.6, pele: 0.8, abre: 40, abreDois: 22, encosto: 0.1, livre: 0.1, cego: 2.6, pega: 6 });
 
 // biscoito em arco (etapa 2.1): lente chata solta, impressa deitada, metade em cada peça
 export const BISCOITO_PADRAO = Object.freeze({ comprimento: 'auto', espessura: 3, quantos: 'auto', folga: FOLGA });
@@ -87,3 +95,14 @@ export const MAXIMO_FILAMENTOS_PADRAO = 8; // no total (o AMS tem 4; acima disso
 export const MAXIMO_FILAMENTOS = 16;
 export const MANCHAS_PADRAO = 0.5; // mm²: manchinhas menores ficam com a cor do vizinho (menor que uma letra pequena)
 export const MANCHAS_MAX = 50;
+export const TEXTO = Object.freeze({ fonte: 'titanone', altura: 10, alturaMin: 3, alturaMax: 80, relevo: 0.8, gravado: 0.6, relevoMin: 0.2, relevoMax: 5, traco: 0.5 }); // mm: texto na peça (altura da maiúscula; quanto salta e quanto entra; traço mais fino que o bico faz)
+// mm: argola e furo para o cordão. sobe: do fundo do furo até a peça; funda: quanto o pé entra nela;
+// assenta: a menos disto da mesa, a argola deitada desce até ela
+export const ARGOLA = Object.freeze({ furo: 4, furoMin: 1.5, furoMax: 20, parede: 2, paredeMax: 8, espessura: 3, espessuraMin: 1.2, espessuraMax: 12, sobe: 0.8, funda: 2.5, assenta: 1.5 });
+// carimbo na face da mesa: altura em mm (a maior que se tenta e a menor que ainda se lê) e quanto entra (2 camadas de 0,2)
+export const CARIMBO = Object.freeze({ nome: 'L.Y.K.E 3D', fonte: 'titanone', altura: 6, alturaMin: 3, alturaMax: 20, fundo: 0.4 });
+
+// deixar oco (7.6), em mm: parede, espaço entre as nervuras, grossura delas, furo embaixo, a
+// passagem de um vão para o outro, a fresta que
+// fica cheia, o menor vão que vale a pena (mm³) e a menor parte da peça que ele precisa ser
+export const OCO = Object.freeze({ parede: 2, paredes: Object.freeze([1.2, 5]), espaco: 25, nervura: 1.2, furo: 5, furos: Object.freeze([2, 20]), passagem: 6, vaoMinimo: 60, compensa: 0.05, fresta: 1.6, pontos: 5e6, passo: 0.45 });

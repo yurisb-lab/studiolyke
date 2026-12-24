@@ -18,7 +18,7 @@ const LIVRE_MIN = 2; // mm: o que encosta no resto antes disso a impressora venc
 const AREA_MIN = 20; // mm²: menos que isso não muda a escolha do suporte
 
 /** Os conectores do corte só se conhecem pelo nome (nucleo/encaixes.js); os do encaixe têm a marca. */
-const ehPino = (o) => !!o.pino || /^(Pino|Biscoito|Tala) /.test(o.nome);
+const ehPino = (o) => !!o.pino || /^(Pino|Biscoito|Tala|Bola) /.test(o.nome);
 const partesNormais = (o) => o.partes.filter((p) => !p.subtipo || p.subtipo === 'normal_part');
 
 /** Lados soltos da parte (0 = fechada). */

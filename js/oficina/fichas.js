@@ -62,6 +62,7 @@ export const FICHAS = {
       // folga fora do comum (perfil de folga, 2.2a) aparece no rótulo
       const fg = (em && p.emenda.folga) ?? (p.biscoito && p.biscoito.folga) ?? (p.pino && p.pino.folga) ?? (p.ima && p.ima.folga) ?? (p.tala && p.tala.folga);
       const folga = (em || p.tala || nc !== 0) && fg != null && Math.abs(fg - 0.15) > 1e-9 ? `, folga ${fg.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 })} mm` : '';
+      if (p.curva) return `Corte curvo em ${p.nome || 'a peça'}${p.pino ? '' : ' (só cola)'}${p.pino ? folga : ''}${p.posicao === 'no-lugar' ? ', no lugar' : ''}${tam}`;
       return `Cortar ${onde}${comTala && com === ', sem conectores' ? '' : com}${comTala}${folga}${p.posicao === 'no-lugar' ? ', no lugar' : ''}${tam}`;
     },
     carregar: () => import('./ops/cortar.js').then((m) => m.cortar),
@@ -177,6 +178,39 @@ export const FICHAS = {
     limpaSelecao: true,
     rotulo: (p = {}) => `Marchetaria${p.nome ? ` em ${p.nome}` : ''}`,
     carregar: () => import('./ops/marchetaria.js').then((m) => m.marchetaria),
+  },
+  texto: {
+    tipo: 'texto',
+    editavel: true, // (o lápis abre o painel do Texto: secoes/colocar.js)
+    pesada: true,
+    limpaSelecao: true,
+    rotulo: (p = {}) => `${p.carimbo ? 'Carimbo' : 'Texto'} "${p.texto || ''}"${p.modo === 'gravado' && !p.carimbo ? ' gravado' : ''}${p.nome ? ` em ${p.nome}` : ''}`,
+    carregar: () => import('./ops/texto.js').then((m) => m.texto),
+  },
+  'trocar-cabeca': {
+    tipo: 'trocar-cabeca',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: true,
+    precisaAnexo: true,
+    rotulo: (p = {}) => `Cabeça "${p.nome || ''}"${p.peca ? ` em ${p.peca}` : ''}${p.fator && Math.abs(p.fator - 1) > 0.001 ? `, ${Math.round(p.fator * 100)} %` : ''}`,
+    carregar: () => import('./ops/trocar-cabeca.js').then((m) => m.trocarCabeca),
+  },
+  argola: {
+    tipo: 'argola',
+    editavel: true, // (idem)
+    pesada: true,
+    limpaSelecao: true,
+    rotulo: (p = {}) => `${p.modo === 'furo' ? `Furo de ${Number(p.furo).toLocaleString('pt-BR')} mm` : 'Argola'}${p.nome ? ` em ${p.nome}` : ''}`,
+    carregar: () => import('./ops/argola.js').then((m) => m.argola),
+  },
+  oco: {
+    tipo: 'oco',
+    editavel: true,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo: (p = {}) => `Deixar oco${p.nome ? ` "${p.nome}"` : ''}: parede de ${Number(p.parede).toLocaleString('pt-BR')} mm`,
+    carregar: () => import('./ops/oco.js').then((m) => m.oco),
   },
   consertar: {
     tipo: 'consertar',

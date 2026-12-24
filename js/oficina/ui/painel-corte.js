@@ -62,6 +62,8 @@ function conectoresDaEmenda(e) {
   if (e.pinos) p.push(`${e.pinos} pino${e.pinos === 1 ? '' : 's'}`);
   if (e.imas) p.push(`${e.imas} par${e.imas === 1 ? '' : 'es'} de ímãs`);
   if (e.fios) p.push(`${e.fios} pino${e.fios === 1 ? '' : 's'} de filamento`);
+  if (e.bolas) p.push((e.conectores || []).some((c) => c.membro) ? 'bola' : 'bola do pescoço');
+  if (e.dobradicas) p.push('dobradiça');
   return p.length ? p.join(' e ') : 'sem encaixe (só cola)';
 }
 
@@ -316,6 +318,7 @@ export function renderizarCorte(el, s) {
     ${c.ativo ? pecas : ''}
     ${cortando ? '' : comecar('plano', 'Toque na peça e o plano aparece ali. Arraste para mover; a peça pode ganhar biscoito, pino ou ímã na emenda.', '<button type="button" class="botao principal" data-corte-modo="plano" title="Cortar com um plano (C)">Pôr o plano de corte</button>')}
     ${c.ativo && c.modo === 'pe' ? '' : comecar('pe', 'Nivela a peça pelas solas e corta embaixo só o mínimo para ela ficar firme.', '<button type="button" class="botao principal" data-corte-modo="pe">Ver a firmeza</button>')}
+    ${comecar('curva', 'Risque a linha por cima da peça, de um lado ao outro. O corte acompanha a curva e as partes se encaixam, com pinos por dentro.', '<button type="button" class="botao principal" data-riscar-abrir>Riscar na peça</button>')}
     ${cortando && c.sugestoes ? '' : `<p class="dica" data-f="sugerir">Procura os pontos estreitos da peça (pescoço, cintura, tornozelo): cortes pequenos, fáceis de colar e de esconder.</p>`}
     ${cortando ? '' : '<div class="pe-painel" data-f="sugerir"><button type="button" class="botao principal" data-corte-sugerir title="Procura os pontos estreitos (pescoço, cintura, tornozelo) e sugere onde cortar">Sugerir cortes</button></div>'}
     ${comecar('preparar', 'Olha o boneco e monta a lista do que falta para imprimir: malha, cores, ficar de pé, faixas, divisão com pinos, olhos e placas. Você confere antes, nada muda na peça.', '<button type="button" class="botao principal" data-preparo-abrir>Montar a lista</button>')}
@@ -327,6 +330,11 @@ export function renderizarCorte(el, s) {
     ${comecar('boneco', 'Para boneco inteiro numa peça só: acha cabeça, tronco, braços e pernas e mostra onde cortar cada um.', '<button type="button" class="botao principal" data-boneco-abrir>Achar as partes</button>')}
     ${comecar('proporcoes', 'Para boneco inteiro numa peça só: aumente ou diminua a cabeça, os braços, as pernas, as mãos ou os pés, de 25 a 300 %, sem cortar.', '<button type="button" class="botao principal" data-prop-abrir="proporcoes">Achar as partes</button>')}
     ${comecar('pose', 'Para boneco inteiro numa peça só: gire a cabeça, os braços ou as pernas na junta, sem cortar. O app mostra o que fica no ar.', '<button type="button" class="botao principal" data-prop-abrir="pose">Achar as partes</button>')}
+    ${comecar('texto', 'Escreve na peça: nome no peito, na base ou na placa. O texto acompanha a curva e pode sair saltado ou gravado.', '<button type="button" class="botao principal" data-ferramenta-abrir="texto">Escrever na peça</button>')}
+    ${comecar('argola', 'Uma argola que nasce da peça, ou um furo que atravessa, para passar o cordão.', '<button type="button" class="botao principal" data-ferramenta-abrir="argola">Pôr argola ou furo</button>')}
+    ${comecar('carimbo', 'O seu nome gravado na face que fica na mesa. O app acha o lugar e o tamanho.', '<button type="button" class="botao principal" data-ferramenta-abrir="carimbo">Fazer o carimbo</button>')}
+    ${comecar('cabecas', 'Guarde a cabeça de um boneco e ponha em outro. A bola do pescoço tem sempre a mesma medida.', '<button type="button" class="botao principal" data-cabecas-abrir>Ver as cabeças</button>')}
+    ${comecar('oco', 'Tira o miolo da peça e deixa só a parede, com um furo embaixo. O teto de dentro sai sem suporte.', '<button type="button" class="botao principal" data-oco-abrir>Deixar oco</button>')}
     ${comecar('encontros', 'Para modelo que já vem em peças: mostra onde elas se encontram, quem entra em quem e se dá para montar.', '<button type="button" class="botao principal" data-encontros-abrir>Achar os encontros</button>')}
     ${plano}
     <div class="grupo-f" data-f="comando">

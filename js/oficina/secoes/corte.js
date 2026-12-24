@@ -24,16 +24,11 @@ import { corSimples } from '../../base/pintura.js';
 import { todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
 import { dividirParaCaber, divisaoAtiva, mostrarPreviaDivisao, limparPreviaDivisao, paramsDaDivisao, girarParaCaber, replanejarSeAtiva } from './dividir.js';
-import { automaticoValido, renderizarAutomatico } from './automatico.js';
-import { encontrosValidos, renderizarEncontros } from './encontros.js';
-import { detalhesValidos, renderizarDetalhes } from './detalhes.js';
-import { marchetariaValida, renderizarMarchetaria } from './marchetaria.js';
-import { faixasValidas, renderizarFaixas } from './faixas.js';
-import { bonecoValido, renderizarBoneco, renderizarBarraBoneco, usarMarcacao } from './boneco.js';
+import { analiseAberta, desenharAnalise } from './analises.js';
+import { usarMarcacao } from './boneco.js';
 import { gruposDeMontagem, atualizarMontagem, verMontada, montagemDepoisDeMudarModelo } from './montagem.js';
 import { escolherFatia, mudarFatia, abrirFatiaDeTeste } from './fatia.js';
 import { ESPESSURA_MIN, ESPESSURA_MAX } from '../nucleo/fatia.js';
-import { preparoValido, renderizarPreparar } from './preparar.js';
 import { sincronizar, fecharAnalises } from './abas.js';
 
 // --- corte (etapa 1.7) ------------------------------------------------------------
@@ -60,12 +55,9 @@ export function renderizarPainelCorte() {
   const foco = document.activeElement;
   const digitando = el.contains(foco) && foco.type === 'text';
   // uma análise aberta toma o lugar das opções do corte, e só aparece na ferramenta dela
-  const analise = encontrosValidos() ? 'encontros' : bonecoValido() ? 'boneco' : faixasValidas() ? 'faixas' : detalhesValidos() ? 'detalhe' : marchetariaValida() ? 'marchetaria' : automaticoValido() ? 'auto' : preparoValido() ? 'preparar' : '';
+  const analise = analiseAberta();
   if (analise) {
-    el.dataset.f = analise === 'boneco' ? estado.boneco.modo : analise;
-    const desenhar = { encontros: renderizarEncontros, boneco: renderizarBoneco, faixas: renderizarFaixas, detalhe: renderizarDetalhes, marchetaria: renderizarMarchetaria, auto: renderizarAutomatico, preparar: renderizarPreparar }[analise];
-    if (!digitando && (analise !== 'boneco' || !estado.boneco.analise || estado.boneco.rep)) desenhar(el);
-    if (analise === 'boneco') renderizarBarraBoneco($('barra-corte')); else renderizarBarraCorte($('barra-corte'), dados);
+    if (!desenharAnalise(analise, el, $('barra-corte'), digitando)) renderizarBarraCorte($('barra-corte'), dados);
     return;
   }
   delete el.dataset.f;

@@ -88,6 +88,7 @@ export const ABAS = [
     id: 'cortar', nome: 'Cortar', icone: 'tesoura', dica: 'Dividir a peça em partes que cabem na A1 e se encaixam.',
     grupos: [[
       f('plano', 'Plano', 'plano', 'Corte reto. Toque na peça e arraste o plano até o lugar.', { tecla: 'C', agora: 'Toque na peça e arraste o plano até onde quer cortar', secao: 'corte', modo: 'plano', busca: 'cortar conector biscoito pino ímã emenda degrau andorinha tala reto' }),
+      f('curva', 'Corte curvo', 'curva', 'Risque a linha por cima da peça e ela é cortada ali, em curva. Bom para ombro e quadril.', { agora: 'Risque por cima da peça, de um lado ao outro', secao: 'corte', modo: 'riscar', busca: 'riscar linha desenhar ombro quadril curva livre caneta S Pen torto' }),
       f('sugerir', 'Sugerir', 'sugerir', 'Procura os pontos estreitos (pescoço, cintura) e sugere onde cortar.', { agora: 'Marque os cortes que quer usar', secao: 'corte', busca: 'pescoço cintura tornozelo estreito' }),
       f('comando', 'Por comando', 'comando', 'Escreva o corte: Z = 40, 3 partes, metade.', { agora: 'Escreva o corte e veja o plano na peça', secao: 'corte', busca: 'digitar metade partes iguais frente e trás' }),
     ], [
@@ -97,20 +98,26 @@ export const ABAS = [
       f('faixas', 'Por faixas', 'faixas', 'Listras: uma peça por faixa, ou a peça inteira com faixas maciças.', { agora: 'Marque as bordas das faixas', secao: 'corte', busca: 'listras endireitar pintura cor maciça camisa roupa torre purga' }),
       f('detalhe', 'Destacar detalhe', 'detalhe', 'Olho, sobrancelha ou brasão pintado vira uma peça encaixada, de uma cor só.', { agora: 'Marque os detalhes que quer destacar', secao: 'corte', busca: 'olhos pupila sobrancelha brasão escudo logo incrustar peça solta cor encaixe rebaixo' }),
       f('marchetaria', 'Marchetaria', 'marchetaria', 'Placa, escudo ou logo pintado: cada cor da face vira uma peça que se encaixa na base, sem purga.', { agora: 'Escolha a cor que fica na base e faça as peças', secao: 'corte', busca: 'quebra-cabeça mosaico placa logo escudo bandeira face plana encaixe cores peça solta purga' }),
-      f('boneco', 'Boneco', 'boneco', 'Acha cabeça, tronco, braços e pernas e mostra onde cortar.', { agora: 'Confira as partes achadas e divida', secao: 'corte', busca: 'cabeça tronco braço perna personagem' }),
+      f('boneco', 'Boneco', 'boneco', 'Acha cabeça, tronco, braços e pernas e mostra onde cortar.', { agora: 'Confira as partes achadas e divida', secao: 'corte', busca: 'cabeça tronco braço perna personagem articulado dobradiça joelho cotovelo ombro' }),
+      f('oco', 'Deixar oco', 'oco', 'Tira o miolo da peça e deixa só a parede, com um furo embaixo. O teto de dentro sai sem suporte.', { agora: 'Escolha a parede e veja por dentro', secao: 'corte', busca: 'boneco oco vazio miolo parede casca nervura furo dreno economizar filamento plástico leve luz led cofre' }),
     ]],
   },
   {
-    id: 'encaixar', nome: 'Encaixar', icone: 'encaixe', dica: 'Fazer as partes se encaixarem e testar a folga.',
+    id: 'encaixar', nome: 'Encaixar', icone: 'encaixe', dica: 'Fazer as partes se encaixarem, testar a folga e pôr nome ou argola.',
     grupos: [[
       f('conectores', 'Conectores', 'conector', 'Mostra os conectores do último corte para mudar o tipo, o tamanho e o lugar.', { agora: 'Arraste os conectores no desenho da face', secao: 'corte', busca: 'biscoito pino ímã mover girar tirar pôr' }),
       f('encontros', 'Encaixar peças', 'encaixe', 'Para modelo que já vem em peças: mostra quem entra em quem.', { agora: 'Confira cada encontro e encaixe', secao: 'corte', busca: 'montar peças prontas encontro' }),
     ], [
+      f('cabecas', 'Cabeças', 'cabeca', 'Guarda a cabeça de um boneco e põe em outro. A bola do pescoço tem sempre a mesma medida.', { agora: 'Escolha uma cabeça guardada para ver no boneco', secao: 'corte', busca: 'trocar cabeça pescoço bola kit personagem guardar encaixe padrão rosto' }),
       f('montada', 'Ver montada', 'montagem', 'Mostra as partes juntas, como ficam depois de coladas.', { agora: 'Junte as faces com o mesmo número', secao: 'corte', busca: 'montagem emendas números colar' }),
       f('fatia', 'Fatia de teste', 'fatia', 'Imprime só um pedacinho da emenda para ver se encaixa.', { agora: 'Escolha a emenda que quer testar', secao: 'corte', busca: 'testar emenda' }),
     ], [
       f('folga', 'Folgas', 'folga', 'A folga de cada marca de filamento, usada em todo encaixe.', { agora: 'Uma folga para cada marca de filamento', secao: 'corte', precisa: '', busca: 'perfil Multifila Voolt3D espaço aperto' }),
       f('teste', 'Placa de teste', 'teste', 'Peça com vários encaixes para achar a melhor folga.', { agora: 'Imprima e diga qual encaixou melhor', secao: 'corte', precisa: '', busca: 'folga calibrar perfil' }),
+    ], [
+      f('texto', 'Texto', 'texto', 'Escreve na peça: nome no peito, na base ou na placa, saltado ou gravado, em face plana ou curva.', { agora: 'Toque na peça onde o texto vai ficar', secao: 'corte', modo: 'colocar', busca: 'nome escrever letra relevo gravar saltado fonte palavra número' }),
+      f('argola', 'Argola', 'argola', 'Argola que nasce da peça, ou um furo, para virar chaveiro ou pingente.', { agora: 'Toque na peça onde o cordão vai passar', secao: 'corte', modo: 'colocar', busca: 'furo furar cordão chaveiro pingente pendurar buraco corrente' }),
+      f('carimbo', 'Carimbo', 'carimbo', 'Grava o seu nome na face que fica na mesa. O app acha o lugar e o tamanho.', { agora: 'Toque em outra peça para carimbar nela', secao: 'corte', modo: 'colocar', busca: 'marca logo assinatura embaixo base fundo whatsapp gravar lyke' }),
     ]],
   },
 ];
@@ -149,12 +156,16 @@ export function ferramentaLigada(s) {
   if (s.medida.ativo) return 'medir';
   if (s.tinta.ativo) return s.tinta.ferramenta;
   if (s.pecas.ativo) return s.pecas.deitar ? 'deitar' : s.pecas.argolas ? 'girar' : 'mover';
+  if (s.colocar && s.colocar.ativo) return s.colocar.modo;
+  if (s.riscar && s.riscar.ativo) return 'curva';
   if (s.encontros.ativo) return 'encontros';
   if (s.boneco.ativo) return s.boneco.modo || 'boneco';
   if (s.faixas.ativo) return 'faixas';
   if (s.detalhes.ativo) return 'detalhe';
   if (s.marchetaria && s.marchetaria.ativo) return 'marchetaria';
   if (s.auto.ativo) return 'auto';
+  if (s.cabecas && s.cabecas.ativo) return 'cabecas';
+  if (s.oco && s.oco.ativo) return 'oco';
   if (s.preparo && s.preparo.ativo) return 'preparar';
   return { laco: 'laco', pincel: 'marcador' }[s.sel.opcoes.ferramenta] || 'varinha';
 }

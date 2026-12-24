@@ -6,7 +6,7 @@
 // IMPORTANTE: mudou qualquer arquivo do app, mude a versão. Sem isso ninguém recebe a mudança.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.76'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.1.84'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.17'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
@@ -234,6 +234,31 @@ const ARQUIVOS_APP = [
   'js/oficina/ops/faixas-macicas.js',
   'js/oficina/ops/destacar.js',
   'js/oficina/ops/marchetaria.js',
+  'js/oficina/ui/painel-oco.js',
+  'js/oficina/secoes/oco.js',
+  'js/oficina/ops/oco.js',
+  'js/oficina/nucleo/oco.js',
+  'js/oficina/ops/dobradica.js',
+  'js/oficina/secoes/analises.js',
+  'js/oficina/ui/painel-cabecas.js',
+  'js/oficina/secoes/cabecas.js',
+  'js/oficina/nucleo/cabecas-guardadas.js',
+  'js/oficina/nucleo/cabecas.js',
+  'js/oficina/ops/trocar-cabeca.js',
+  'js/oficina/ui/painel-riscar.js',
+  'js/oficina/secoes/riscar.js',
+  'js/oficina/ops/corte-curvo.js',
+  'js/oficina/nucleo/risco.js',
+  'js/oficina/nucleo/carimbo.js',
+  'js/oficina/ops/argola.js',
+  'js/oficina/nucleo/argola.js',
+  'js/oficina/ui/painel-colocar.js',
+  'js/oficina/secoes/letras.js',
+  'js/oficina/secoes/colocar.js',
+  'js/oficina/ops/texto.js',
+  'js/oficina/ops/na-peca.js',
+  'js/oficina/ops/acrescentar.js',
+  'js/oficina/nucleo/superficie.js',
   'js/oficina/secoes/detalhes.js',
   'js/oficina/secoes/marchetaria.js',
   'js/oficina/secoes/preparar.js',

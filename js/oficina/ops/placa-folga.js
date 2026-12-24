@@ -16,6 +16,7 @@ import { criarMalha, ArrayCrescente } from '../../base/malha.js';
 import { IDENTIDADE } from '../../base/projeto.js';
 import { novaMontagem } from '../../base/extrudar.js';
 import { cortarComPlanos } from './cortar.js';
+import { filamentoDaDobradica } from './dobradica.js';
 import { BOLA_PESCOCO } from '../padroes.js';
 import { celulasDoAlgarismo, gradeDoAlgarismo } from '../nucleo/algarismos.js';
 
@@ -120,6 +121,56 @@ export function criarPlacaDeFolga({ nome = '', folgas = FOLGAS_TESTE } = {}) {
   });
   malha.nome = titulo;
   return { malha, colunas, medidas: { largura, profundidade: LARGURA_Y, espessura: ESPESSURA } };
+}
+
+/** As folgas das dobradiças de teste (7.5) e a barrinha delas: largura, fundo e altura de cada metade. */
+export const FOLGAS_DOBRADICA = Object.freeze([0.1, 0.2, 0.3]);
+const BARRA = Object.freeze({ x: 13, y: 11, z: 20 });
+
+/**
+ * Dobradiças de teste (7.5): uma por folga, com o número nas duas metades. Todas em pé, com a
+ * junta para cima, sem suporte. É o mesmo corte do boneco. Precisa do earcut e do manifold.
+ * Devolve { malha, filamento (mm do eixo), folgas }.
+ */
+export function criarDobradicasDeTeste({ nome = '', folgas = FOLGAS_DOBRADICA } = {}) {
+  const pos = [], idx = [], objetos = [], lista = [...folgas], passo = BARRA.x + 7;
+  lista.forEach((f, k) => {
+    const c = caixaFechada(BARRA.x, BARRA.y, 2 * BARRA.z), b = pos.length / 3;
+    objetos.push({ nome: `B${k}`, primeiroTriangulo: idx.length / 3, numTriangulos: c.indices.length / 3, extrusora: 1 });
+    for (let i = 0; i < c.posicoes.length; i += 3) pos.push(c.posicoes[i] + k * passo, c.posicoes[i + 1], c.posicoes[i + 2]);
+    for (const v of c.indices) idx.push(v + b);
+  });
+  const m = criarMalha({ posicoes: Float32Array.from(pos), indices: Uint32Array.from(idx), objetos });
+  // na base do plano z: x = −y da mesa e y = x da mesa; o eixo (ang 90°) segue o x da mesa
+  const conectores = lista.map((folga, k) => ({ plano: 0, tipo: 'dobradica', x: -BARRA.y / 2, y: k * passo + BARRA.x / 2, ang: Math.PI / 2, r: 6, w: 4.6, a: [-1, 1], entra: 1, folga }));
+  const r = cortarComPlanos(m, { planos: [{ origem: [0, 0, BARRA.z], normal: [0, 0, 1] }], posicao: 'no-lugar', biscoito: { folga: lista[0] }, conectores });
+  if (r.dobradicas !== lista.length || r.avisos.some((a) => /Não deu/.test(a))) throw new Error('As dobradiças de teste não fecharam.');
+  const P = [], T = [], objs = [];
+  const por = (o, levar, folga, k, qual) => {
+    const t0 = T.length / 3, mapa = new Map();
+    for (let i = o.primeiroTriangulo * 3; i < (o.primeiroTriangulo + o.numTriangulos) * 3; i++) {
+      const v = m.indices[i];
+      if (!mapa.has(v)) { mapa.set(v, P.length / 3); P.push(...levar(m.posicoes[v * 3], m.posicoes[v * 3 + 1], m.posicoes[v * 3 + 2])); }
+      T.push(mapa.get(v));
+    }
+    const t1 = T.length / 3, n = novaMontagem(), frente = qual ? BARRA.y + 9 : 0;
+    // o número em pé, na frente da metade
+    desenharNumero(n, centesimos(folga), k * passo + BARRA.x / 2, 5, -0.2, RELEVO);
+    const N = n.pos.final(), base = P.length / 3;
+    for (let i = 0; i < N.length; i += 3) P.push(N[i], frente - N[i + 2], N[i + 1]);
+    for (const v of n.tri.final()) T.push(v + base);
+    const parte = (nomeParte, a, b) => ({ nome: nomeParte, subtipo: 'normal_part', primeiroTriangulo: a, numTriangulos: b - a, matriz: IDENTIDADE, extrusora: 1, config: [] }), fim = T.length / 3;
+    objs.push({ nome: `Dobradiça ${centesimos(folga)} · ${qual ? 'de fora' : 'de dentro'}`, primeiroTriangulo: t0, numTriangulos: fim - t0, extrusora: 1, matriz: null, imprimivel: true, config: [], partes: [parte('Metade', t0, t1), parte('Número', t1, fim)] });
+  };
+  lista.forEach((folga, k) => {
+    const metades = m.objetos.filter((o) => o.nome.startsWith(`B${k}`)).sort((a, b) => caixaDe(m, a).min[2] - caixaDe(m, b).min[2]);
+    por(metades[0], (x, y, z) => [x, y, z], folga, k, 0);
+    // a de fora vira de ponta-cabeça: a lingueta também fica para cima
+    por(metades[1], (x, y, z) => [x, BARRA.y - y + BARRA.y + 9, 2 * BARRA.z - z], folga, k, 1);
+  });
+  const titulo = `Dobradiças de teste${nome ? ` · ${nome}` : ''}`, malha = criarMalha({ posicoes: Float32Array.from(P), indices: Uint32Array.from(T), objetos: objs });
+  malha.nome = titulo;
+  return { malha, filamento: filamentoDaDobradica(r.painel.conectores[0]), folgas: lista };
 }
 
 // ---------------------------------------------------------------------------

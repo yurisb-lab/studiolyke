@@ -23,7 +23,7 @@ export function ultimoCorte() {
   if (!estado.malha || !h) return null;
   for (let i = h.posicao - 1; i >= 0; i--) {
     const p = h.passos[i];
-    if (p.tipo === 'cortar' && !p.params.descartar) return p.painel ? { i, passo: p } : null;
+    if (p.tipo === 'cortar' && !p.params.descartar) return p.painel && !p.params.curva ? { i, passo: p } : null; // (os pinos do corte curvo mudam no lápis dele)
   }
   return null;
 }

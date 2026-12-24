@@ -104,3 +104,14 @@ test('simplificar ao abrir mantém partes, filamentos e placas; a pintura sai co
     assert.equal(o.numTriangulos, o.partes.reduce((t, p) => t + p.numTriangulos, 0));
   }
 });
+
+test('depois de um corte (partes sem faixa de vértices), a tela não cai no modo rápido, que facetava a peça', async () => {
+  const JSZip = (await import('jszip')).default, { readFileSync } = await import('node:fs'), { ler3mf } = await import('../../js/base/io/3mf.js');
+  const m = await ler3mf(new Uint8Array(readFileSync(new URL('../modelos/boneco_smile_azul_branco.3mf', import.meta.url))), JSZip);
+  for (const o of m.objetos) for (const p of o.partes) p.numVertices = 0; // (como fica depois de cortar)
+  let rapido = 0;
+  const espia = { simplify: (...a) => MeshoptSimplifier.simplify(...a), simplifySloppy: (...a) => { rapido++; return MeshoptSimplifier.simplifySloppy(...a); } };
+  const t = malhaDaTela(espia, m, 60000);
+  assert.equal(rapido, 0);
+  assert.ok(t.indices.length / 3 > 50000 && t.indices.length / 3 < 66000);
+});

@@ -1,5 +1,73 @@
 # Mudanças
 
+## v0.1.84 — Deixar oco (24/12/2026)
+
+- **Cortar › Deixar oco:** tira o miolo da peça e deixa só a parede, de 1,2 a 5 mm. A pintura e a casca de fora não mudam.
+- **Ver por dentro** mostra o vão com a peça transparente, antes de fazer, e diz quanto da peça ele ocupa.
+- O teto de dentro sobe em 45° e não precisa de suporte. Onde algo ficaria pendurado (o céu da boca, por exemplo), uma nervura desce até o chão.
+- **Nervuras** a cada 25 mm, com passagem entre os vãos, para a parede não ceder.
+- **Furo embaixo** de 3, 5 ou 12 mm: para sair o ar, passar um fio, ou pôr peso ou luz. O app acha o lugar na sola; se não houver sola, avisa.
+- Funciona em uma peça ou em todas de uma vez, e o lápis do histórico muda as medidas depois.
+- **Bom saber:** o Bambu já imprime o miolo ralo. Oco compensa em peça grande, com preenchimento alto, ou para pôr algo dentro.
+- **Falta imprimir:** um boneco oco, para ver o teto de dentro.
+
+## v0.1.83 — Boneco articulado (24/12/2026)
+
+- **Cortar › Boneco › Deixar articulado:** o app acha também os cotovelos e os joelhos e põe em cada junta o encaixe que mexe.
+- **Ombro e pescoço** giram numa bola, com um clique e sem cola na parte que mexe.
+- **Cotovelo, joelho e quadril** dobram numa dobradiça. O eixo é um pedaço do próprio filamento de 1,75 mm, enfiado por um furinho do lado; o app diz o tamanho de cada um.
+- O joelho dobra para trás, o cotovelo para a frente e o quadril para os dois lados. Dá para mudar em **Ajustar › Dobra para**. Com o braço reto a junta para, não vira ao contrário.
+- Onde a junta não cabe (precisa de uns 7 mm), o app avisa e deixa a parte inteira ou com pino.
+- **Encaixar › Placa de teste › Abrir as dobradiças de teste:** três dobradiças pequenas, com folgas diferentes.
+- **Falta imprimir:** antes de usar num pedido, imprima as dobradiças de teste e veja qual dobra firme.
+- **Consertado:** com as duas pernas cortadas na mesma altura, o mapa de montagem e a fatia de teste perdiam o encaixe de uma delas.
+
+## v0.1.82 — Cabeças trocáveis (24/12/2026)
+
+- **Encaixar › Cabeças:** guarda a cabeça de um boneco, com nome e foto, e põe em outro boneco.
+- O boneco precisa estar dividido com a **Bola** no pescoço. Se não estiver, o botão **Dividir com a Bola** leva direto para lá.
+- Antes de pôr, você vê a cabeça no boneco montado. O app sugere o tamanho pelo pescoço, e dá para aumentar, diminuir e girar.
+- O encaixe da bola é refeito no tamanho final, então a mesma cabeça serve em qualquer corpo. A pintura vai junto.
+- Uma cabeça solta (baixada pronta) também pode ser guardada, se a base for plana e estiver na mesa.
+- As cabeças ficam guardadas neste aparelho. As que você usar vão junto no projeto.
+
+## v0.1.81 — Pescoço de bola (24/12/2026)
+
+- **Cortar › Boneco › Cabeça › Ajustar › Encaixe:** nova opção **Bola (gira e troca a cabeça)**. A cabeça entra com um clique, gira e sai, sem cola.
+- A bola (Ø8 mm) sai solta, com uma haste que você cola no corpo. O encaixe fica dentro da cabeça.
+- A medida é sempre a mesma: a cabeça de um boneco serve no corpo de outro.
+- O pescoço precisa de uns 11 mm de largura. Se for mais fino, o app avisa e põe um pino.
+- **Falta imprimir:** antes de usar num pedido, imprima a placa de teste de folga e veja em qual coluna a bola segura melhor.
+
+## v0.1.80 — Corte curvo (24/12/2026)
+
+- **Cortar › Corte curvo:** risque a linha por cima da peça, com o mouse, o dedo ou a S Pen, e ela é cortada ali, em curva. Bom para ombro, quadril e emenda escondida na dobra da roupa.
+- Depois de riscar, a linha aparece em volta da peça: gire, confira por trás e corte, ou risque de novo.
+- As duas partes têm a mesma curva e se encaixam. Quando cabe, o app põe dois pinos bem separados, com 1,2 mm de parede; em lugar fino, usa pino de filamento ou avisa que é só cola.
+- Só corta onde você riscou: a perna que está embaixo do braço fica inteira.
+- A pintura fica nas duas partes, e o lápis do Histórico muda os pinos depois.
+- **Consertado:** depois de cortar um boneco grande, a peça ficava cheia de triângulos na tela (o arquivo exportado estava certo). Agora continua lisa, em qualquer corte.
+
+## v0.1.79 — Carimbo embaixo da peça (24/12/2026)
+
+- **Encaixar › Carimbo:** grava "L.Y.K.E 3D" na face que fica na mesa. O app vira a vista para baixo, acha o lugar e usa o maior tamanho que couber.
+- Dá para mudar o nome e pôr uma segunda linha, como o WhatsApp. O que você escreve fica guardado para as próximas peças.
+- As letras entram 0,4 mm (duas camadas) e saem na cor da peça, sem troca de filamento. Se a peça for fina demais, o app avisa e não carimba.
+
+## v0.1.78 — Argola e furo (24/12/2026)
+
+- **Encaixar › Argola:** toque onde o cordão vai passar. A **argola** nasce da peça, presa por dentro; o **furo** atravessa a peça.
+- Na lateral de uma placa, a argola já fica deitada na mesa, sem suporte. Se ela ficar no ar, o app avisa.
+- Sempre sobra 1,2 mm de parede. Perto demais da borda, o app não fura e explica.
+
+## v0.1.77 — Texto na peça (23/12/2026)
+
+- **Encaixar › Texto:** toque na peça, escreva e veja as letras desenhadas no lugar. Serve no peito do boneco, na base, numa placa.
+- O texto acompanha a curva da peça. **Saltado** sai numa parte nova, na cor do AMS que você escolher; **gravado** entra na peça.
+- 12 letras, altura, giro e quanto salta ou entra. **Diminuir até caber** acha o maior tamanho que cabe ali.
+- Avisa quando o texto passa da borda, quando o traço é fino demais para o bico 0,4 e quando a peça é fina para gravar (sobra sempre 1,2 mm embaixo).
+- O lápis no Histórico muda o texto depois.
+
 ## v0.1.76 — Marchetaria: uma placa para cada cor (23/12/2026)
 
 - **Uma placa para cada cor:** as peças da marchetaria já saem separadas, com a base na placa dela. Cada placa imprime com uma cor só, sem purga. Dá para desligar.

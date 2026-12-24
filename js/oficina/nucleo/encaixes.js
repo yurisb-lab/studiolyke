@@ -11,7 +11,7 @@
 import {
   FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO,
   BISCOITO_PADRAO, BISCOITO_FUNDO, BISCOITO_FUNDO_MAX, ESPESSURA_BISCOITO,
-  IMA_PADRAO, COLA_IMA, DIAMETRO_IMA, ALTURA_IMA, LADO_CHATO, FIO, COMPRIMENTOS_FIO, BOLA_PESCOCO,
+  IMA_PADRAO, COLA_IMA, DIAMETRO_IMA, ALTURA_IMA, LADO_CHATO, FIO, COMPRIMENTOS_FIO, BOLA_PESCOCO, hasteDaBola,
 } from '../padroes.js';
 
 export const COMPRIMENTO_BISCOITO = Object.freeze([12, 40]); // mm (mín., máx.)
@@ -21,8 +21,8 @@ export { DIAMETRO_IMA, ALTURA_IMA };
 /** Conector de furo redondo (pino, em D ou não, ímã, filamento, bola): boca e contas iguais. */
 export const redondo = (c) => c.tipo !== 'biscoito';
 
-/** O conector sai impresso, solto? (o ímã é comprado e o pino de filamento é cortado do rolo) */
-export const saiSolto = (c) => c.tipo !== 'ima' && c.tipo !== 'fio';
+/** O conector sai impresso, solto? (o ímã é comprado; o pino de filamento e o eixo da dobradiça são cortados do rolo) */
+export const saiSolto = (c) => c.tipo !== 'ima' && c.tipo !== 'fio' && c.tipo !== 'dobradica';
 
 /** Comprimento do pedaço de filamento (mín., máx.), mm. */
 export const COMPRIMENTO_FIO = Object.freeze([6, 30]);
@@ -87,7 +87,11 @@ export function normalizarConector(c, folga = FOLGA) {
   }
   if (c.tipo === 'bola') {
     const D = Number(c.D) || BOLA_PESCOCO.D, md = medidasDaBola(D, f);
-    return { ...base, tipo: 'bola', ang: 0, D, rh: md.R, h: md.fundo };
+    return { ...base, tipo: 'bola', ang: 0, D, rh: md.R, h: c.pescoco ? Math.max(md.fundo, hasteDaBola(D).pe + COLA) : md.fundo, ...(c.pescoco ? { pescoco: true } : {}), ...(c.membro ? { membro: true } : {}) }; // (pescoco: a haste vai no corpo e o encaixe na cabeça)
+  }
+  if (c.tipo === 'dobradica') { // (7.5: as medidas vêm de ops/dobradica.js)
+    const r = Number(c.r) || 3, par = (l) => (Array.isArray(l) ? l.map(Number) : [-r, r]);
+    return { ...base, tipo: 'dobradica', ang: Number(c.ang) || 0, r, w: Number(c.w) || 2, a: par(c.a), X: par(c.X), Y: par(c.Y), dois: !!c.dois, entra: c.entra < 0 ? -1 : 1, rh: r + f, h: r + f };
   }
   if (c.tipo === 'ima') {
     const D = Math.min(DIAMETRO_IMA[1], Math.max(DIAMETRO_IMA[0], Number(c.D) || IMA_PADRAO.diametro));
@@ -105,7 +109,8 @@ export function paraReceita(c) {
   const r = { plano: c.plano || 0, tipo: c.tipo, x: r2(c.x), y: r2(c.y) };
   if (c.tipo === 'pino') Object.assign(r, { D: c.D, L: c.L }, c.chato ? { chato: true, ang: Math.round(c.ang * 1e4) / 1e4 } : {});
   else if (c.tipo === 'fio') r.L = c.L;
-  else if (c.tipo === 'bola') r.D = c.D;
+  else if (c.tipo === 'bola') Object.assign(r, { D: c.D }, c.pescoco ? { pescoco: true } : {}, c.membro ? { membro: true } : {});
+  else if (c.tipo === 'dobradica') Object.assign(r, { ang: Math.round(c.ang * 1e4) / 1e4, r: c.r, w: c.w, a: c.a, X: c.X, Y: c.Y, dois: c.dois, entra: c.entra });
   else if (c.tipo === 'ima') Object.assign(r, { D: c.D, H: c.H });
   else Object.assign(r, { ang: Math.round(c.ang * 1e4) / 1e4, C: c.C, t: c.t });
   if (Number.isFinite(c.folga)) r.folga = c.folga;
@@ -116,12 +121,14 @@ export function paraReceita(c) {
 export function nomeDoConector(c) {
   if (c.tipo === 'ima') return `Ímã Ø${fmt(c.D)} × ${fmt(c.H)} mm`;
   if (c.tipo === 'fio') return `Pino de filamento de ${fmt(c.L)} mm`;
-  if (c.tipo === 'bola') return `Bola do pescoço Ø${fmt(c.D)} mm`;
+  if (c.tipo === 'bola') return `Bola ${c.membro ? 'da junta' : 'do pescoço'} Ø${fmt(c.D)} mm`;
+  if (c.tipo === 'dobradica') return `Dobradiça (lingueta de ${fmt(c.w)} mm)`;
   return c.tipo === 'pino' ? `Pino${c.chato ? ' em D' : ''} Ø${fmt(c.D)} × ${fmt(c.L)} mm` : `Biscoito ${fmt(c.C)} × ${fmt(c.t)} mm`;
 }
 
 /** Meias medidas da boca na face (com o chanfro): { a (comprimento), b (largura) }. */
 export function boca(c) {
+  if (c.tipo === 'dobradica') return { a: (c.a[1] - c.a[0]) / 2, b: c.r + (c.folga ?? FOLGA) };
   if (redondo(c)) {
     const r = (Number.isFinite(c.rh) ? c.rh : (c.tipo === 'fio' ? FIO : c.D) / 2 + (c.folga ?? FOLGA)) + CHANFRO;
     return { a: r, b: r };
@@ -201,7 +208,7 @@ export function problemaNoPlano(regs, c) {
 export function encostam(c1, c2, margem = PAREDE) {
   const caixa = (c) => {
     const { a, b } = boca(c);
-    const ang = redondo(c) ? 0 : c.ang;
+    const ang = redondo(c) && c.tipo !== 'dobradica' ? 0 : c.ang;
     return { x: c.x, y: c.y, a: a + margem / 2, b: b + margem / 2, ex: Math.cos(ang), ey: Math.sin(ang) };
   };
   const A = caixa(c1), B = caixa(c2);
@@ -218,6 +225,7 @@ export const MOTIVOS = Object.freeze({
   fora: 'fora da peça',
   parede: 'perto demais da borda (precisa de 1,2 mm de parede)',
   raso: 'a peça é rasa ali (o furo passaria do outro lado)',
+  dobradica: 'não cabe uma dobradiça ali (precisa de uns 7 × 7 mm em volta)',
   encosta: 'encostado em outro conector',
 });
 
