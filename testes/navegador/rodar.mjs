@@ -5735,7 +5735,120 @@ async function principal() {
       }
     }
 
-// aba Criar (C7): tampas, roscas, dobradiça, ferragem e peça de teste
+// aba Criar (C8): medidas com nome, tamanhos P, M e G e formas guardadas
+    // (um bloco por aparelho, para rodarem ao mesmo tempo)
+    const medidasNoPc = rodar('criar medidas PC'), medidasNoS23 = rodar('criar medidas S23');
+    if (medidasNoPc || medidasNoS23) {
+      for (const [nomeA, aparelho] of [...(medidasNoPc ? [['PC', APARELHOS.pc4gb]] : []), ...(medidasNoS23 ? [['S23', APARELHOS.s23]] : [])]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const celular = nomeA === 'S23', foto = async (n) => { await pagina.waitForTimeout(300); await pagina.screenshot({ path: join(RESULTADOS, `medidas-${n}-${nomeA.toLowerCase()}.png`) }); };
+        const { livreC, ler, clicar, campo, usar } = ajudasDoCriar(pagina, celular);
+        const abrirPainel = async () => { if (celular) { await pagina.evaluate(() => { if (document.querySelector('#abrir-painel').getAttribute('aria-expanded') !== 'true') document.querySelector('#abrir-painel').click(); }); await pagina.waitForTimeout(450); } };
+        const largura = async (io) => { const r = await ler(); return Math.round((r.pecas[io].max[0] - r.pecas[io].min[0]) * 100) / 100; };
+        await (celular ? pagina.tap('#vazio [data-acao="criar"]') : pagina.click('#vazio [data-acao="criar"]'));
+        await livreC();
+
+        // C8a: a caixa ganha nomes num toque; a tampa e a conta acompanham
+        await pagina.evaluate(async () => { const x = window.__fatiador.criar; await x.forma('caixa'); for (const [k, v] of [['largura', 60], ['fundo', 40], ['altura', 25], ['parede', 2]]) await x.medida(k, v); await x.por(); });
+        await livreC();
+        await usar('nomes');
+        await clicar('[data-nome-da-peca]');
+        await livreC();
+        const nomes = await pagina.evaluate(() => window.__fatiador.criar.nomes());
+        confere(nomes.map((n) => `${n.nome}=${n.valor}`).join() === 'largura=60,profundidade=40,altura=25,parede=2', `${nomeA}: um toque dá nome às medidas da peça`, JSON.stringify(nomes));
+        await campo('[data-nome-novo]', 'vão');
+        await campo('[data-nome-novo-valor]', 'largura - 2*parede');
+        await clicar('[data-nome-criar]');
+        await livreC();
+        confere(/= 56 mm/.test(await pagina.textContent('.criar-nomes')), `${nomeA}: um nome pode ser conta de outros`);
+        await usar('formas');
+        await abrirPainel();
+        const mostra = await pagina.evaluate(() => { const i = document.querySelector('[data-criar-medida="largura"]'); return [i.value, i.closest('label').textContent]; });
+        confere(mostra[0] === 'largura' && /= 60 mm/.test(mostra[1]), `${nomeA}: o campo mostra o nome e o número`, JSON.stringify(mostra));
+        await foto('campo');
+        await campo('[data-criar-medida="fundo"]', 'largura / 2');
+        await livreC();
+        await pagina.evaluate(async () => { const f = window.__fatiador; f.pecas.escolher([0]); f.criar.mudarTampa('jeito', 'dentro'); await f.criar.tampa(); });
+        await livreC();
+        await usar('nomes');
+        await campo('[data-nome-valor="largura"]', 80);
+        await livreC();
+        let r = await ler();
+        confere(await largura(0) === 80 && await largura(1) === 80 && r.pecas.every((p) => p.fechada) && Math.round(r.pecas[0].max[1] - r.pecas[0].min[1]) === 40, `${nomeA}: muda um número e a caixa e a tampa acompanham`, JSON.stringify(r.pecas));
+        await campo('[data-nome-valor="largura"]', 'vão + 1');
+        confere(await largura(0) === 80, `${nomeA}: conta em círculo é recusada`);
+        await pagina.evaluate(() => window.__fatiador.desfazer());
+        await livreC();
+        confere(await largura(0) === 60 && (await pagina.evaluate(() => window.__fatiador.criar.nomes()))[0].valor === 60, `${nomeA}: desfazer volta a peça e o nome`);
+
+        // C8b: P, M e G
+        await pagina.evaluate(() => window.__fatiador.pecas.todas());
+        await abrirPainel();
+        const tabela = await pagina.evaluate(() => [...document.querySelectorAll('[data-tamanho-valor="largura"]')].map((i) => i.value));
+        confere(tabela.join() === '45,60,75', `${nomeA}: a tabela já vem com uma sugestão`, tabela.join());
+        await campo('[data-tamanho-valor="largura"][data-coluna="2"]', 90);
+        await foto('tabela');
+        if (celular) {
+          const baixos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-criar button, #conteudo-criar input[type="text"]')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.outerHTML.slice(0, 80)));
+          confere(baixos.length === 0, 'S23: campos e botões das medidas com 44 px', baixos.join(' | '));
+        }
+        await clicar('[data-tamanho-fazer]');
+        await livreC();
+        r = await ler();
+        const placas = await pagina.evaluate(() => window.__fatiador.estado.malha.placas.map((p) => `${p.nome || ''}:${p.objetos.length}`));
+        confere(r.pecas.length === 8 && r.pecas.every((p) => p.fechada) && placas.join() === ':2,P:2,M:2,G:2', `${nomeA}: P, M e G, cada um na própria placa`, placas.join());
+        confere(Math.abs(await largura(2) - 45) < 0.02 && Math.abs(await largura(6) - 90) < 0.02, `${nomeA}: cada tamanho com a medida da tabela`);
+        await foto('pmg');
+        await pagina.evaluate(() => window.__fatiador.desfazer());
+        await livreC();
+
+        // C8c: guardar com foto e pôr em outro projeto
+        await pagina.evaluate(() => { const f = window.__fatiador; f.pecas.todas(); f.tela.usar('minhas'); });
+        await pagina.waitForTimeout(300);
+        await abrirPainel();
+        await clicar('[data-guardada-nova]');
+        await pagina.fill('#nome-valor', 'Caixinha');
+        await pagina.click('#nome-ok');
+        await pagina.waitForSelector('.guardada img', { timeout: 15000 });
+        const ficha = await pagina.evaluate(() => { const i = document.querySelector('.guardada img'); return [document.querySelector('.guardada').textContent, i.naturalWidth, i.src.length]; });
+        confere(/Caixinha/.test(ficha[0]) && ficha[1] === 128 && ficha[2] > 1500, `${nomeA}: a forma guardada tem nome e foto`, JSON.stringify(ficha));
+        await clicar('[data-guardada-balcao]');
+        await pagina.waitForSelector('[data-balcao-mandar]');
+        await foto('guardada');
+        await pagina.evaluate(() => document.querySelector('[data-balcao-nome="altura"]').click());
+        await clicar('[data-balcao-mandar]');
+        await pagina.waitForFunction(() => /no Balcão/.test(document.querySelector('.guardada').textContent));
+        await pagina.reload();
+        await pagina.waitForFunction(() => window.__fatiador && !window.__fatiador.estado.ocupado);
+        await pagina.evaluate(async () => { const f = window.__fatiador; await f.criar.doZero(); f.tela.usar('minhas'); });
+        await pagina.waitForSelector('[data-guardada-por]', { state: 'attached' });
+        await clicar('[data-guardada-por]');
+        await livreC();
+        r = await ler();
+        confere(r.pecas.length === 2 && r.pecas.every((p) => p.fechada) && (await pagina.evaluate(() => window.__fatiador.criar.nomes().length)) === 3, `${nomeA}: a forma guardada entra em outro projeto, com as medidas dela`, JSON.stringify(r.pecas));
+        await pagina.evaluate(() => window.__fatiador.criar.mudarNome('largura', 100));
+        await livreC();
+        confere(await largura(0) === 100, `${nomeA}: e continua mudando pelo nome`);
+
+        // C8d: o modelo da casa no Balcão, só com o que ficou aberto
+        const id = await pagina.evaluate(() => window.__fatiador.estado.criar.guardadas[0].id);
+        await pagina.goto(`${base}balcao.html#casa-${id}`);
+        await pagina.waitForFunction((k) => window.__planos && window.__planos[k] && window.__planos[k].resultado && !window.__planos[k].calculando, `casa-${id}`, { timeout: 60000 });
+        const casa = () => pagina.evaluate((k) => { const e = window.__planos[k], c = [Infinity, -Infinity], o = e.resultado.malha.objetos[0], I = e.resultado.malha.indices; for (let t = o.primeiroTriangulo * 3; t < (o.primeiroTriangulo + o.numTriangulos) * 3; t++) { const x = e.resultado.malha.posicoes[I[t] * 3]; c[0] = Math.min(c[0], x); c[1] = Math.max(c[1], x); } return { largura: Math.round((c[1] - c[0]) * 100) / 100, pecas: e.resultado.malha.objetos.length, avisos: e.resultado.avisos }; }, `casa-${id}`);
+        const camposLa = await pagina.evaluate((k) => [...document.querySelectorAll(`#form-${k} .campo-mm > span:first-child`)].map((x) => x.textContent), `casa-${id}`);
+        confere((await casa()).largura === 60 && (await casa()).pecas === 2 && camposLa.join() === 'largura,parede', `${nomeA}: o modelo da casa está no Balcão só com os campos abertos`, camposLa.join());
+        await pagina.fill(`#form-casa-${id} input[name="m_largura"]`, '90');
+        await pagina.waitForFunction((k) => !window.__planos[k].calculando && window.__planos[k].resultado.receita.m_largura === 90, `casa-${id}`, { timeout: 30000 });
+        confere((await casa()).largura === 90 && (await casa()).avisos.length === 0, `${nomeA}: mudar a medida no Balcão refaz a caixa e a tampa`, JSON.stringify(await casa()));
+        await foto('balcao');
+        const [baixado] = await Promise.all([pagina.waitForEvent('download'), pagina.evaluate(() => document.querySelector('[data-acao="exportar"]').click())]);
+        confere(/^Caixinha.*\.3mf$/.test(baixado.suggestedFilename()), `${nomeA}: exporta o 3MF do modelo da casa`, baixado.suggestedFilename());
+        confere(erros.length === 0, `${nomeA}: medidas sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
+    // aba Criar (C7): tampas, roscas, dobradiça, ferragem e peça de teste
     if (rodar('criar encaixar')) {
       for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
         const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);

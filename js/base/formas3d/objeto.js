@@ -2,7 +2,7 @@
 // receita dela, para dar para mudar as medidas e separar as formas depois.
 //
 //   construcao = { item, n, v }
-//     item  uma forma: { forma, medidas }
+//     item  uma forma: { forma, medidas, contas } (contas: as medidas com nome, js/base/nomes.js)
 //           um grupo:  { grupo: 'somar' | 'tirar' | 'cruzar', alvo, cores, itens: [{ …item, T, nome, papel, filamento }] }
 //     n, v  quantos triângulos e que volume a peça tinha: se não batem mais, ela foi cortada,
 //           pintada ou deformada por outra ferramenta, e a receita não vale mais
@@ -93,8 +93,10 @@ export function medidasDaPeca(malha, o) {
   const item = construcaoDe(malha, o);
   if (!item || !item.forma) return null;
   const { medidas, esticada } = dobrarEscala(item.forma, item.medidas, o.matriz);
-  return { forma: item.forma, medidas, esticada };
+  return { forma: item.forma, medidas, esticada, contas: contasDeAgora(item, medidas) };
 }
+/** As contas das medidas que a mesa não esticou. */
+const contasDeAgora = (item, medidas) => Object.fromEntries(Object.entries(item.contas || {}).filter(([k]) => k.startsWith('caixa.') || Math.abs(item.medidas[k] - medidas[k]) < 1e-3));
 
 /**
  * A receita da peça como item de um grupo (sem o lugar): a forma com nome, papel e filamento
@@ -143,7 +145,7 @@ export function porFormas(malha, lista, aoGerar = null) {
       }],
     };
     nova.objetos.push(o);
-    guardarConstrucao(nova, o, { forma: item.forma, medidas });
+    guardarConstrucao(nova, o, { forma: item.forma, medidas, ...(item.contas && Object.keys(item.contas).length ? { contas: item.contas } : {}) });
     v += V.length;
     t += T.length;
   });
@@ -190,5 +192,5 @@ export function recipienteDaPeca(malha, o) {
   const { medidas, M, esticada } = dobrarEscala(achada.forma, achada.medidas, item.grupo ? lugarDoItem(achada, o.matriz) : o.matriz);
   if (esticada) return null;
   const par = item.grupo ? item.itens.find((x) => x.forma === 'par-da-tampa') : null;
-  return { forma: achada.forma, medidas, M, contas: achada.contas, par: par ? par.medidas : null };
+  return { forma: achada.forma, medidas, M, contas: contasDeAgora(achada, medidas), par: par ? par.medidas : null };
 }

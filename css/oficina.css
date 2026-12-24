@@ -1827,6 +1827,21 @@ body:has(#barra-tinta:not([hidden])) .aviso-malha:not(.previa) { display: none; 
 .criar-cor .bolinha { flex: none; }
 @media (pointer: coarse) { .criar-bloco summary, .criar-lista li > .criar-cor { min-height: var(--toque); } }
 
+/* Criar: medidas com nome, tamanhos e formas guardadas (C8) */
+.criar-conta { display: block; font-size: 12px; font-weight: 400; color: var(--texto-2); }
+.criar-campo input[inputmode="text"] { width: 118px; }
+.campo-nome-valor, .criar-nome-novo input, .criar-tamanhos input { min-width: 0; height: 38px; padding: 0 8px; font: inherit; font-size: 14px; color: var(--texto); background: var(--campo); border: 1px solid var(--borda); border-radius: var(--raio); }
+.campo-nome-valor { flex: 0 1 104px; width: 104px; text-align: right; }
+.criar-nome-novo { display: grid; grid-template-columns: 3fr 2fr auto; gap: 6px; }
+.criar-tamanhos { display: grid; grid-template-columns: minmax(64px, 1.2fr) repeat(var(--colunas), minmax(0, 1fr)); gap: 6px; align-items: center; font-size: 13.5px; overflow-wrap: anywhere; }
+.criar-tamanhos input { text-align: center; padding: 0 4px; }
+.cabeca.guardada { grid-template-columns: 1fr; }
+.guardada-botoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.guardada-botoes .botao { width: 100%; justify-content: center; }
+.guardada-balcao .botao { flex: 1 1 100%; }
+.guardada-balcao { display: grid; gap: 8px; padding: 8px 4px 4px; }
+@media (pointer: coarse) { .campo-nome-valor, .criar-nome-novo input, .criar-tamanhos input { height: var(--toque); font-size: 16px; } .criar-nomes .botao { min-height: var(--toque); } }
+
 /* a folha de desenho, por cima da área 3D */
 .folha { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; background: var(--painel); }
 .folha[hidden] { display: none; }

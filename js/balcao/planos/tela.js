@@ -337,7 +337,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
         return;
       }
       if (velho()) return;
-      const res = lote() ? await gerarLote(receita, fontes, velho) : gerarUma(receita, fontes);
+      const res = lote() ? await gerarLote(receita, fontes, velho) : await gerarUma(receita, fontes);
       if (!res || velho()) return;
       estado.resultado = { produto, receita, ...res };
       mostrar(estado.resultado);
@@ -354,8 +354,8 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     erro(produto, texto);
   }
 
-  function gerarUma(receita, fontes) {
-    const r = produto.gerar(receita, fontes);
+  async function gerarUma(receita, fontes) {
+    const r = await produto.gerar(receita, fontes);
     return { ...r, arquivo: (produto.nomeDoArquivo && produto.nomeDoArquivo(receita)) || `${produto.arquivo}_${produto.rotulo(receita)}` };
   }
 
@@ -376,7 +376,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
           t = performance.now();
         }
         try {
-          const { malha, medidas, avisos } = produto.gerar(propria, fontes);
+          const { malha, medidas, avisos } = await produto.gerar(propria, fontes);
           r = { malha, medidas, avisos };
         } catch (e) {
           if (!(e instanceof ErroPlano)) console.error(e);
@@ -407,7 +407,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   const nomeDoGuardado = (g) => comNumero(nomeSemNumero(g), g); // "Ana (2)": outro pedido com o mesmo nome
   /** Quem é o pedido: o mesmo nome, ou a mesma lista inteira. */
   const identidadeDe = (g) => (g.lista ? `lista:${g.lista.replace(/\s+/g, ' ').trim()}` : nomeSemNumero(g)).toLowerCase();
-  const detalheDe = (g) => produto.grupos.map((x) => fichaDaFonte(g.receita.grupos[x.id].fonte).nome).join(' + ');
+  const detalheDe = (g) => (produto.detalhe ? produto.detalhe(g.receita) : '') || produto.grupos.map((x) => fichaDaFonte(g.receita.grupos[x.id].fonte).nome).join(' + ');
 
   async function carregarGuardados() {
     const comeco = `${PREFIXO}${produto.id}:`;

@@ -106,12 +106,13 @@ async function abrirZip(arquivo) {
  * recorte pela cor (face por dentro, 1.11c4, e pinos, 1.11c5), encaixar peças (2.10b), destacar detalhe (2.12) e o corte com degrau, rabo
  * de andorinha (2.5b), tala (2.5c), a linha riscada (7.4), deixar oco (7.6) ou o corte do boneco (funde as peças que se atravessam, 7.1b).
  */
-const precisaDoManifold = (r) => !!r && (r.tipo === 'fundir' || r.tipo === 'recortar' || r.tipo === 'encaixar-pecas' || r.tipo === 'destacar-detalhe' || r.tipo === 'marchetaria' || r.tipo === 'texto' || r.tipo === 'trocar-cabeca' || r.tipo === 'argola' || r.tipo === 'oco' || r.tipo === 'forma-juntar' || r.tipo === 'forma-separar' || (r.tipo === 'forma-por' && (!!r.params.juntar || (r.params.itens || []).some((i) => usaManifold(i.forma, i.medidas))))
+const DE_NOMES = new Set(['forma-nomes', 'forma-tamanhos', 'forma-guardada']); // (podem refazer qualquer forma)
+const precisaDoManifold = (r) => !!r && (DE_NOMES.has(r.tipo) || r.tipo === 'fundir' || r.tipo === 'recortar' || r.tipo === 'encaixar-pecas' || r.tipo === 'destacar-detalhe' || r.tipo === 'marchetaria' || r.tipo === 'texto' || r.tipo === 'trocar-cabeca' || r.tipo === 'argola' || r.tipo === 'oco' || r.tipo === 'forma-juntar' || r.tipo === 'forma-separar' || (r.tipo === 'forma-por' && (!!r.params.juntar || (r.params.itens || []).some((i) => usaManifold(i.forma, i.medidas))))
   || (r.tipo === 'forma-medidas' && usaManifold(r.params.forma, r.params.medidas))
   || (r.tipo === 'cortar' && !!r.params && ((r.params.emenda && r.params.emenda.tipo && r.params.emenda.tipo !== 'reta') || !!r.params.tala || !!r.params.boneco || !!r.params.curva)));
 
 /** Formas que saem de um desenho (coração, flor, nuvem…) e grupos, que podem ter uma: usam o Clipper2. */
-const precisaDoClipper = (r) => !!r && (r.tipo === 'forma-separar' || (r.tipo === 'forma-por' && (r.params.itens || []).some((i) => usaClipper(i.forma, i.medidas))) || (r.tipo === 'forma-medidas' && usaClipper(r.params.forma, r.params.medidas)));
+const precisaDoClipper = (r) => !!r && (DE_NOMES.has(r.tipo) || r.tipo === 'forma-separar' || (r.tipo === 'forma-por' && (r.params.itens || []).some((i) => usaClipper(i.forma, i.medidas))) || (r.tipo === 'forma-medidas' && usaClipper(r.params.forma, r.params.medidas)));
 
 /** Receitas que precisam só do simplificador (meshoptimizer): simplificar (2.9a). */
 const precisaDoMeshopt = (r) => !!r && r.tipo === 'simplificar';

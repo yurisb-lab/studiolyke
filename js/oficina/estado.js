@@ -116,6 +116,8 @@ export const estado = {
     svg: null, // o SVG aberto no painel (js/oficina/secoes/svg.js)
     vazar: { padrao: 'colmeia', vao: 8, parede: 2, margem: 4, atravessa: false, face: null, quantos: 0, fundo: 0 },
     tampa: { jeito: 'dentro', trava: false, topo: 2, encaixe: 6, parede: 1.6, folga: null }, // folga: null = a do perfil do filamento
+    contas: {}, nomeNovo: { nome: '', valor: '' }, // medidas com nome: as contas da forma da vez e o nome sendo criado
+    tamanhos: { nomes: ['P', 'M', 'G'], valores: {} }, guardadas: [], balcao: null, // balcao: o que fica aberto da forma que vai para lá
     aviso: '',
   },
   oco: { ativo: false, objetos: [], parede: OCO.parede, nervuras: true, furo: OCO.furo, previa: null, aviso: '', aplicando: false, editando: null, nInd: -1, ultimo: null }, // deixar oco (7.6)

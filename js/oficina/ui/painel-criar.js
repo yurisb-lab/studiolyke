@@ -9,6 +9,7 @@ import { icone } from '../../base/ui/icones.js';
 import { FORMAS_PRONTAS, formaDe, formasDoGrupo, JEITOS_DO_CANTO, ONDE_O_CANTO } from '../../base/formas3d/tabela.js';
 import { JEITOS_DE_ALINHAR, LADOS } from '../nucleo/arranjo.js';
 import { htmlAcabamento, htmlDaFeita, htmlDesenhar, htmlEscrever, htmlSvg, htmlVazar } from './painel-criar-feitas.js';
+import { htmlGuardadas, htmlNomes } from './painel-criar-nomes.js';
 import { htmlDasEscolhas, htmlDoEncaixe, htmlTampa, RISCOS_DOS_ENCAIXES } from './painel-criar-encaixes.js';
 import { avisos, campo, esc, lista, mm, segmentos } from './pecas-do-painel.js';
 
@@ -48,13 +49,13 @@ export const FORMAS_COM_RISCO = Object.keys(RISCOS);
 
 /** Os campos das medidas de uma forma. */
 function camposDaForma(forma, medidas, d = {}) {
-  const f = formaDe(forma);
-  const campos = f.medidas.map((d) => campo(`data-criar-medida="${d.id}"`, d.nome, medidas[d.id], d.mm ? 'mm' : d.id === 'volta' ? 'graus' : '')).join('');
+  const f = formaDe(forma), contas = d.contas || {};
+  const campos = f.medidas.map((x) => campo(`data-criar-medida="${x.id}"`, x.nome, medidas[x.id], x.mm ? 'mm' : x.id === 'volta' ? 'graus' : '', contas[x.id])).join('');
   const canto = f.cantos && medidas.canto > 0
     ? segmentos('jeito', JEITOS_DO_CANTO.map((j) => [j.id, j.nome]), medidas.jeito, 'Jeito do canto') + (f.cantos === true ? segmentos('onde', ONDE_O_CANTO.map((j) => [j.id, j.nome]), medidas.onde, 'Quais cantos') : '')
     : '';
   const feita = htmlDaFeita(forma, medidas, d), escolhas = htmlDasEscolhas(forma, medidas);
-  return `${feita.antes}${escolhas.antes}<div class="criar-medidas">${campos}</div>${canto}${feita.depois}${escolhas.depois}${htmlAcabamento(forma, medidas, d.abertos || new Set())}${htmlDoEncaixe(forma, d)}`;
+  return `${feita.antes}${escolhas.antes}<div class="criar-medidas">${campos}</div>${canto}${feita.depois}${escolhas.depois}${htmlAcabamento(forma, medidas, d.abertos || new Set(), contas)}${htmlDoEncaixe(forma, d)}`;
 }
 
 const papelEFilamento = (d) => `${segmentos('papel', [['solido', 'Sólido', 'Vira peça (S)'], ['furo', 'Furo', 'Tira material das outras quando juntar (H)']], d.papel, 'Sólido ou furo')}
@@ -73,7 +74,7 @@ function htmlDaVez(d) {
       <div class="ajustes-selecao"><button type="button" class="botao principal" data-criar-por>${icone('mais')}${d.naFace ? 'Pôr na peça' : 'Pôr na mesa'}</button><button type="button" class="botao" data-criar-soltar>Cancelar</button></div></section>`;
   } else if (d.escolhida) {
     const e = d.escolhida;
-    cima = `<section class="criar-nova"><h3>${esc(e.nome)}</h3>${e.forma ? camposDaForma(e.forma, e.medidas, { ...d, aviso: e.aviso, avisoDaFolga: e.avisoDaFolga }) : ''}${papelEFilamento(e)}
+    cima = `<section class="criar-nova"><h3>${esc(e.nome)}</h3>${e.forma ? camposDaForma(e.forma, e.medidas, { ...d, contas: e.contas, aviso: e.aviso, avisoDaFolga: e.avisoDaFolga }) : ''}${papelEFilamento(e)}
       ${e.esticada ? '<p class="dica">Esta forma foi esticada só para um lado. As medidas são as de antes de esticar.</p>' : ''}
       ${e.forma ? '' : `<p class="dica">${e.grupo ? 'Para mudar as medidas, separe as formas, mude e junte de novo.' : 'Para mudar o tamanho desta peça, use Mesa › Tamanho.'}</p>`}
       ${e.grupo ? '<button type="button" class="botao" data-criar-separar>Separar formas</button>' : ''}
@@ -172,6 +173,8 @@ export function htmlCriar(d) {
     <div class="grupo-f" data-f="tampas">${d.formas.armada || d.formas.editando ? '' : htmlTampa(d)}${htmlGrupo(d.formas, 'encaixe', 'Roscas e dobradiça')}</div>
     <div class="grupo-f" data-f="ferragem">${htmlGrupo(d.formas, 'ferragem', 'Furos e pinos')}</div>
     <div class="grupo-f" data-f="livres">${htmlGrupo(d.formas, 'livre', 'Formas livres')}</div>
+    <div class="grupo-f" data-f="nomes">${htmlNomes(d.nomes)}</div>
+    <div class="grupo-f" data-f="minhas">${htmlGuardadas(d.guardadas)}</div>
     <div class="grupo-f" data-f="desenhar">${htmlDesenhar(d)}</div>
     <div class="grupo-f" data-f="escrever">${htmlEscrever(d)}</div>
     <div class="grupo-f" data-f="vazar">${htmlVazar(d)}</div>

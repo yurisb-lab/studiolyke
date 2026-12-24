@@ -108,6 +108,8 @@ const RISCOS = {
   combinar: 'M9 5a5.5 5.5 0 1 0 0 11A5.5 5.5 0 0 0 9 5M15 8a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11',
   alinhar: 'M4 3v18M7 6h12v4H7zM7 14h7v4H7z',
   repetir: 'M3 9h5v6H3zM10 9h4v6h-4zM16 9h5v6h-5zM5 5h13M16 3l2 2-2 2',
+  nomes: 'M3 8h18v8H3zM7 8v3M11 8v4M15 8v3M19 8v4',
+  minhas: 'M4 5h16v5H4zM5.5 10v9h13v-9M10 13.5h4M8 5V3h8v2',
   tampas: 'M4 6h16v4H4zM6 10v10h12V10M10 3.5h4V6',
   ferragem: 'M8 4h8v4H8zM10 8v10l2 2.5 2-2.5V8M10 11.5l4-1M10 15l4-1',
   livres: 'M9 3h6M7 21h10M9 3c0 5 6 6 6 9s-6 4-8 9M15 3c0 5 3 6 3 9s-1 4-1 9M7 21',

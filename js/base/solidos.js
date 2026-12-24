@@ -6,7 +6,16 @@
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D. Tudo em mm.
 
-import { biblioteca, temBiblioteca } from './bibliotecas.js';
+import { CDN } from '../config.js';
+import { biblioteca, registrarBiblioteca, temBiblioteca } from './bibliotecas.js';
+
+/** Carrega o manifold-3d nesta página (nos workers, quem carrega é o worker). */
+export async function carregarManifold() {
+  if (temBiblioteca('manifold')) return;
+  const wasm = await (await import(CDN.manifold)).default({ locateFile: () => CDN.manifoldWasm });
+  wasm.setup();
+  registrarBiblioteca('manifold', wasm);
+}
 
 /** A malha { V, T } de um sólido do manifold. */
 export function malhaDoSolido(m) {

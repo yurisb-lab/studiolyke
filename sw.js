@@ -6,8 +6,8 @@
 // IMPORTANTE: mudou qualquer arquivo do app, mude a versão. Sem isso ninguém recebe a mudança.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.91'; // igual a js/config.js (um teste confere)
-const VERSAO_BALCAO = 'v0.0.17'; // idem
+const VERSAO = 'v0.1.92'; // igual a js/config.js (um teste confere)
+const VERSAO_BALCAO = 'v0.0.18'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
 const CACHE_APP = `fatiador-app-${TODAS}`;
@@ -43,7 +43,7 @@ const ARQUIVOS_APP = [
   'js/balcao/planos/lapis.js',
   'js/balcao/planos/letras.js',
   'js/balcao/planos/letreiro.js',
-  'js/balcao/planos/lista.js',
+  'js/balcao/planos/lista.js', 'js/balcao/planos/casa.js',
   'js/balcao/planos/tag.js',
   'js/balcao/planos/tela.js',
   'js/balcao/planos/topo.js',
@@ -69,12 +69,12 @@ const ARQUIVOS_APP = [
   'js/base/ui/perguntar.js',
   'js/base/formas2d.js',
   'js/base/desenhos.js',
-  'js/base/contas.js',
+  'js/base/contas.js', 'js/base/nomes.js', 'js/base/formas-guardadas.js', 'js/base/letras-da-forma.js',
   'js/base/mesa-vazia.js',
   'js/base/mesa/papel.js',
   'js/base/formas3d/tabela.js',
   'js/base/formas3d/gerar.js', 'js/base/formas3d/encaixes.js', 'js/base/formas3d/livres.js', 'js/base/formas3d/tabela-mais.js', 'js/base/formas3d/teste.js',
-  'js/base/formas3d/objeto.js',
+  'js/base/formas3d/objeto.js', 'js/base/formas3d/refazer.js', 'js/base/formas3d/montar.js',
   'js/base/extrudar.js',
   'js/base/camadas.js', 'js/base/malha-planos.js', 'js/base/solidos.js',
   'js/base/tracado.js',
@@ -88,13 +88,13 @@ const ARQUIVOS_APP = [
   'js/oficina/nucleo/camadas-svg.js',
   'js/oficina/nucleo/paredes-finas.js',
   'js/oficina/ops/formas.js',
-  'js/oficina/ops/formas-juntar.js',
-  'js/oficina/secoes/criar.js', 'js/oficina/secoes/criar-encaixes.js',
+  'js/oficina/ops/formas-juntar.js', 'js/oficina/ops/formas-nomes.js',
+  'js/oficina/secoes/criar.js', 'js/oficina/secoes/criar-encaixes.js', 'js/oficina/secoes/criar-nomes.js',
   'js/oficina/secoes/folha.js',
   'js/oficina/secoes/svg.js',
   'js/oficina/secoes/vazar.js',
   'js/oficina/ui/painel-criar.js',
-  'js/oficina/ui/painel-criar-feitas.js', 'js/oficina/ui/painel-criar-encaixes.js',
+  'js/oficina/ui/painel-criar-feitas.js', 'js/oficina/ui/painel-criar-encaixes.js', 'js/oficina/ui/painel-criar-nomes.js',
   'js/oficina/ui/pecas-do-painel.js',
   'js/oficina/app.js',
   'js/oficina/estado.js',

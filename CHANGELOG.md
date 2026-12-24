@@ -1,5 +1,12 @@
 # Mudanças
 
+## v0.1.92 — Criar: medidas com nome e formas guardadas (24/12/2026)
+
+- **Criar › Medidas:** dê nome a um número (`largura = 80`) e use o nome, ou uma conta (`largura - 2*parede`), nos campos das formas. Mudou o número, as peças acompanham, com tampa e encaixe. Um botão dá nome às medidas da peça escolhida.
+- **Vários tamanhos:** a mesma peça em P, M e G (até 6), cada tamanho na própria placa e com a folga igual.
+- **Criar › Guardadas:** guarde uma forma com nome e foto e use em outro projeto.
+- **Modelos da casa no Balcão (v0.0.18):** mande uma forma guardada para o Balcão e escolha o que dá para mudar lá: medidas, texto e cor. Texto comprido diminui para caber na peça, e modelo com texto aceita lista de nomes.
+
 ## v0.1.91 — Criar: tampas, roscas e ferragem (24/12/2026)
 
 - **Criar › Tampas:** escolha uma caixa oca e o app faz a tampa dela: por fora, por dentro, de correr ou com dobradiça. A trava de clique é opcional.

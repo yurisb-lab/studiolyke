@@ -6,6 +6,10 @@
 //
 // Nada aqui muda a malha. Escrito do zero para o Fatiador L.Y.K.E 3D.
 
+import { comMaisPontos } from '../../base/formas2d.js';
+
+export { comMaisPontos };
+
 const DE_FRENTE = Math.cos((70 * Math.PI) / 180); // mais inclinado que isso não é a mesma face
 const FAIXAS = 48; // a grade de procura tem no máximo FAIXAS × FAIXAS casas
 
@@ -118,18 +122,6 @@ export function raioDosContornos(contornos) {
   let r = 0;
   for (const l of contornos) for (let i = 0; i < l.length; i += 2) r = Math.max(r, Math.hypot(l[i], l[i + 1]));
   return r;
-}
-
-/** Contornos [[x, y, x, y…]] com um ponto a cada "passo" mm no máximo (para acompanhar a curva). */
-export function comMaisPontos(contornos, passo = 0.8) {
-  return contornos.map((l) => {
-    const r = [], n = l.length / 2;
-    for (let i = 0; i < n; i++) {
-      const x = l[i * 2], y = l[i * 2 + 1], j = (i + 1) % n, dx = l[j * 2] - x, dy = l[j * 2 + 1] - y, k = Math.max(1, Math.ceil(Math.hypot(dx, dy) / passo));
-      for (let q = 0; q < k; q++) r.push(x + (dx * q) / k, y + (dy * q) / k);
-    }
-    return r;
-  });
 }
 
 /**
