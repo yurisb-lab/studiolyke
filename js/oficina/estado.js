@@ -1,7 +1,7 @@
 // Estado da Oficina, que todas as seções dividem: o modelo aberto, a seleção, o corte,
 // o conserto, as peças… e as peças da tela (visualizador, painéis, menu).
 
-import { TEXTO, ARGOLA, CARIMBO, PINO_PADRAO, BISCOITO_PADRAO, IMA_PADRAO, ITENS_PADRAO, ESPESSURA_FOLHA, RESOLUCAO_PADRAO, LIMITE_PADRAO as LIMITE_ALISAR, INTENSIDADE_PADRAO, QUINA_PADRAO, DESVIO_SIMPLIFICAR, MAXIMO_FILAMENTOS_PADRAO, MANCHAS_PADRAO } from './padroes.js';
+import { TEXTO, ARGOLA, CARIMBO, OCO, PINO_PADRAO, BISCOITO_PADRAO, IMA_PADRAO, ITENS_PADRAO, ESPESSURA_FOLHA, RESOLUCAO_PADRAO, LIMITE_PADRAO as LIMITE_ALISAR, INTENSIDADE_PADRAO, QUINA_PADRAO, DESVIO_SIMPLIFICAR, MAXIMO_FILAMENTOS_PADRAO, MANCHAS_PADRAO } from './padroes.js';
 import { TOLERANCIA_PADRAO } from './nucleo/selecao-suave.js';
 import { perfisIniciais } from '../base/perfis-folga.js';
 
@@ -104,6 +104,7 @@ export const estado = {
     opcoes: { texto: { texto: '', fonte: TEXTO.fonte, altura: TEXTO.altura, giro: 0, jeito: 'saltado', relevo: TEXTO.relevo, fundo: TEXTO.gravado, filamento: null },
       argola: { jeito: 'argola', furo: ARGOLA.furo, parede: ARGOLA.parede, espessura: ARGOLA.espessura, giro: 0, filamento: 0 },
       carimbo: { nome: CARIMBO.nome, contato: '', fonte: CARIMBO.fonte, altura: CARIMBO.altura, fundo: CARIMBO.fundo } } }, // (guardado para a próxima peça)
+  oco: { ativo: false, objetos: [], parede: OCO.parede, nervuras: true, furo: OCO.furo, previa: null, aviso: '', aplicando: false, editando: null, nInd: -1, ultimo: null }, // deixar oco (7.6)
   cabecas: { ativo: false, lista: [], escolhida: null, dados: null, pescocos: [], qual: 0, peca: null, fator: 1, giro: 0, manter: false, aplicando: false, nInd: -1, ultimo: null }, // cabeças trocáveis (7.3)
   riscar: { ativo: false, riscando: false, corte: null, objeto: null, pinos: 'auto', posicao: 'deitada', editando: null, aplicando: false, aviso: '', nInd: 0 }, // corte curvo (7.4)
   marchetaria: { ativo: false, analise: null, face: null, base: 0, profundidade: 0, umaCor: false, placas: true, aplicando: false, nTri: 0, ultimo: null }, // marchetaria (3.5)

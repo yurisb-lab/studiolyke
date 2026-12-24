@@ -101,3 +101,8 @@ export const TEXTO = Object.freeze({ fonte: 'titanone', altura: 10, alturaMin: 3
 export const ARGOLA = Object.freeze({ furo: 4, furoMin: 1.5, furoMax: 20, parede: 2, paredeMax: 8, espessura: 3, espessuraMin: 1.2, espessuraMax: 12, sobe: 0.8, funda: 2.5, assenta: 1.5 });
 // carimbo na face da mesa: altura em mm (a maior que se tenta e a menor que ainda se lê) e quanto entra (2 camadas de 0,2)
 export const CARIMBO = Object.freeze({ nome: 'L.Y.K.E 3D', fonte: 'titanone', altura: 6, alturaMin: 3, alturaMax: 20, fundo: 0.4 });
+
+// deixar oco (7.6), em mm: parede, espaço entre as nervuras, grossura delas, furo embaixo, a
+// passagem de um vão para o outro, a fresta que
+// fica cheia, o menor vão que vale a pena (mm³) e a menor parte da peça que ele precisa ser
+export const OCO = Object.freeze({ parede: 2, paredes: Object.freeze([1.2, 5]), espaco: 25, nervura: 1.2, furo: 5, furos: Object.freeze([2, 20]), passagem: 6, vaoMinimo: 60, compensa: 0.05, fresta: 1.6, pontos: 5e6, passo: 0.45 });

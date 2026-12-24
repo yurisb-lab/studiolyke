@@ -72,7 +72,7 @@ export function fecharCabecas({ redesenhar = true } = {}) {
 }
 
 /** Os triângulos da tela de um objeto, levados pela volta T (para a prévia). */
-function triangulosDaTela(io, { R, t }) {
+export function triangulosDaTela(io, { R, t }) {
   const m = estado.malha, tela = estado.tela, P = (tela && tela.posicoes) || m.posicoes, I = tela ? tela.indices : m.indices;
   const faixas = faixasNaTela(io), pos = new Float32Array(faixas.reduce((n, f) => n + f.t1 - f.t0, 0) * 9);
   let k = 0;

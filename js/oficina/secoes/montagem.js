@@ -8,6 +8,7 @@ import { estado, visualizador } from '../estado.js';
 import { corDaParte } from '../nucleo/divisao.js';
 import { mostrarEncontros, fecharEncontros } from './encontros.js';
 import { mostrarNoBoneco } from './cabecas.js';
+import { mostrarPorDentro } from './oco.js';
 import { fecharDetalhes } from './detalhes.js';
 import { fecharMarchetaria } from './marchetaria.js';
 import { fecharBoneco } from './boneco.js';
@@ -100,6 +101,7 @@ export function atualizarMontagem() {
   const m = estado.malha, c = estado.corte;
   if (estado.encontros.ativo) { mostrarEncontros(); return null; } // a vista dos encontros (2.10a)
   if (estado.cabecas.ativo && mostrarNoBoneco()) return null; // a cabeça guardada no boneco (7.3)
+  if (estado.oco.ativo && mostrarPorDentro()) return null; // o vão de dentro (7.6)
   const grupos = m ? gruposDeMontagem(m) : [];
   if (!grupos.length) {
     estado.montagem.ver = false;

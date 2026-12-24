@@ -314,7 +314,7 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 
 **Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois dos seis blocos, P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
-**Em andamento (pedido do Yuri em 23/12/2026):** seis blocos seguidos, um PR para cada, sem esperar o OK: **7.0 texto, argola e carimbo (feito, v0.1.77 a v0.1.79)** → **7.4 corte curvo (feito, v0.1.80)** → **7.1d pescoço de bola (feito, v0.1.81; falta imprimir)** → **7.3 cabeças trocáveis (feito, v0.1.82)** → **7.5 articulações (feito, v0.1.83; falta imprimir)** → 7.6 boneco oco. A ordem e o que cada um entrega estão no Bloco 7.0.
+**Em andamento (pedido do Yuri em 23/12/2026):** seis blocos seguidos, um PR para cada, sem esperar o OK: **7.0 texto, argola e carimbo (feito, v0.1.77 a v0.1.79)** → **7.4 corte curvo (feito, v0.1.80)** → **7.1d pescoço de bola (feito, v0.1.81; falta imprimir)** → **7.3 cabeças trocáveis (feito, v0.1.82)** → **7.5 articulações (feito, v0.1.83; falta imprimir)** → **7.6 boneco oco (feito, v0.1.84; falta imprimir)**. **Os seis blocos estão prontos.** A ordem e o que cada um entrega estão no Bloco 7.0.
 
 **Bloco anterior:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, e comparar a purga do smile com a do Bambu Studio. **Depois dele:** o bloco 2.13, botão "Preparar boneco"; pronto em 23/12/2026: lista (v0.1.72), Fazer tudo (v0.1.73), conferência e escolhas guardadas (v0.1.74). Falta o Yuri usar nos aparelhos dele e abrir o 3MF no Bambu Studio. **Depois veio a Marchetaria** (bloco 3.5, v0.1.75 e v0.1.76), também em 23/12/2026: com ela, a fase 3 só tem aberta a 3.6 (base), que não é urgente. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
@@ -805,6 +805,19 @@ Pronto quando: um ombro cortado em curva, com as duas peças fechadas encaixando
   - *Consertado junto:* duas pernas cortadas no mesmo plano perdiam o conector de uma delas no mapa e na fatia de teste.
 
 ***Falta imprimir:*** as dobradiças de teste e um boneco articulado. Se ficar dura ou frouxa, muda a folga do perfil ou `DOBRADICA`. *Falta o Yuri conferir* no PC de 4 GB e no S23 Ultra. *Próxima fase:* 7.6, boneco oco. *Sugestões para depois:* lembrar no aviso de imprimir as juntas viradas para cima; bola também no punho e no tornozelo.
+
+### Bloco 7.6 — Boneco oco (Oficina; o último dos seis blocos)
+
+- [x] **7.6 Deixar oco** (v0.1.84, feita em 24/12/2026): Cortar › Deixar oco, em uma peça ou em todas.
+  - **Vão:** uma grade de pontos (uns 0,5 mm; mais aberta em peça grande) mede a distância de cada ponto até a casca. É vão tudo o que fica mais fundo que a parede. A superfície é alisada, mas a parede manda (o teste mede ponto a ponto: no máximo 0,2 mm a menos que o pedido).
+  - **Teto de dentro:** camada por camada, de cima para baixo, o vão só alarga 45°. Onde dois telhados se encontram ou algo fica pendurado, desce uma nervura até o chão. O teste confere que nada começa no ar.
+  - **Nervuras:** paredinhas de 1,2 mm em xadrez a cada 25 mm, com uma passagem em forma de casinha entre vãos vizinhos.
+  - **Furo:** na sola, com 1,2 mm de parede em volta até chegar no vão. Vão sem sola embaixo (mão, por exemplo) fica fechado, com aviso.
+  - **Várias cascas** que se atravessam (cabelo dentro da cabeça) são juntadas antes, senão o miolo delas ficaria.
+  - Medidas em `OCO` (`js/oficina/padroes.js`); a conta em `nucleo/oco.js`, a operação em `ops/oco.js`.
+  - *Limites:* braço na horizontal fica quase maciço (o telhado de 45° não cabe); a prévia mostra. Cortar depois de ocar abre o vão na face do corte, então o melhor é dividir primeiro e ocar depois. A economia de filamento é pequena com preenchimento de 15 %, e o painel diz isso.
+
+***Falta imprimir:*** um boneco oco de uns 10 cm, com parede de 2 mm. *Falta o Yuri conferir* no PC de 4 GB e no S23 Ultra. *Próximas fases sugeridas:* (1) imprimir o que ficou marcado nos seis blocos (carimbo, ombro curvo, placa de folga com a bola, dobradiças de teste, boneco oco) e acertar as medidas; (2) P1, quadro de foto em camadas, no Balcão; (3) tampa de encaixe para o furo de baixo, para virar cofre.
 
 Pronto quando: duas cabeças diferentes encaixam no mesmo corpo.
 

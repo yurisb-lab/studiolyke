@@ -99,6 +99,7 @@ export const ABAS = [
       f('detalhe', 'Destacar detalhe', 'detalhe', 'Olho, sobrancelha ou brasão pintado vira uma peça encaixada, de uma cor só.', { agora: 'Marque os detalhes que quer destacar', secao: 'corte', busca: 'olhos pupila sobrancelha brasão escudo logo incrustar peça solta cor encaixe rebaixo' }),
       f('marchetaria', 'Marchetaria', 'marchetaria', 'Placa, escudo ou logo pintado: cada cor da face vira uma peça que se encaixa na base, sem purga.', { agora: 'Escolha a cor que fica na base e faça as peças', secao: 'corte', busca: 'quebra-cabeça mosaico placa logo escudo bandeira face plana encaixe cores peça solta purga' }),
       f('boneco', 'Boneco', 'boneco', 'Acha cabeça, tronco, braços e pernas e mostra onde cortar.', { agora: 'Confira as partes achadas e divida', secao: 'corte', busca: 'cabeça tronco braço perna personagem articulado dobradiça joelho cotovelo ombro' }),
+      f('oco', 'Deixar oco', 'oco', 'Tira o miolo da peça e deixa só a parede, com um furo embaixo. O teto de dentro sai sem suporte.', { agora: 'Escolha a parede e veja por dentro', secao: 'corte', busca: 'boneco oco vazio miolo parede casca nervura furo dreno economizar filamento plástico leve luz led cofre' }),
     ]],
   },
   {
@@ -164,6 +165,7 @@ export function ferramentaLigada(s) {
   if (s.marchetaria && s.marchetaria.ativo) return 'marchetaria';
   if (s.auto.ativo) return 'auto';
   if (s.cabecas && s.cabecas.ativo) return 'cabecas';
+  if (s.oco && s.oco.ativo) return 'oco';
   if (s.preparo && s.preparo.ativo) return 'preparar';
   return { laco: 'laco', pincel: 'marcador' }[s.sel.opcoes.ferramenta] || 'varinha';
 }

@@ -6,6 +6,7 @@ import { encontrosValidos, renderizarEncontros } from './encontros.js';
 import { detalhesValidos, renderizarDetalhes } from './detalhes.js';
 import { marchetariaValida, renderizarMarchetaria } from './marchetaria.js';
 import { cabecasValidas, renderizarCabecas, renderizarBarraCabecas } from './cabecas.js';
+import { ocoValido, renderizarOco, renderizarBarraOco } from './oco.js';
 import { riscarValido, renderizarRiscar, renderizarBarraRiscar } from './riscar.js';
 import { colocarValido, renderizarColocar, renderizarBarraColocar } from './colocar.js';
 import { faixasValidas, renderizarFaixas } from './faixas.js';
@@ -25,6 +26,7 @@ const ANALISES = () => [
   ['auto', automaticoValido, renderizarAutomatico],
   ['preparar', preparoValido, renderizarPreparar],
   ['cabecas', cabecasValidas, renderizarCabecas, renderizarBarraCabecas],
+  ['oco', ocoValido, renderizarOco, renderizarBarraOco],
 ];
 
 /** O id da ferramenta aberta no lugar do Corte, ou ''. */

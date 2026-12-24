@@ -1,5 +1,16 @@
 # Mudanças
 
+## v0.1.84 — Deixar oco (24/12/2026)
+
+- **Cortar › Deixar oco:** tira o miolo da peça e deixa só a parede, de 1,2 a 5 mm. A pintura e a casca de fora não mudam.
+- **Ver por dentro** mostra o vão com a peça transparente, antes de fazer, e diz quanto da peça ele ocupa.
+- O teto de dentro sobe em 45° e não precisa de suporte. Onde algo ficaria pendurado (o céu da boca, por exemplo), uma nervura desce até o chão.
+- **Nervuras** a cada 25 mm, com passagem entre os vãos, para a parede não ceder.
+- **Furo embaixo** de 3, 5 ou 12 mm: para sair o ar, passar um fio, ou pôr peso ou luz. O app acha o lugar na sola; se não houver sola, avisa.
+- Funciona em uma peça ou em todas de uma vez, e o lápis do histórico muda as medidas depois.
+- **Bom saber:** o Bambu já imprime o miolo ralo. Oco compensa em peça grande, com preenchimento alto, ou para pôr algo dentro.
+- **Falta imprimir:** um boneco oco, para ver o teto de dentro.
+
 ## v0.1.83 — Boneco articulado (24/12/2026)
 
 - **Cortar › Boneco › Deixar articulado:** o app acha também os cotovelos e os joelhos e põe em cada junta o encaixe que mexe.

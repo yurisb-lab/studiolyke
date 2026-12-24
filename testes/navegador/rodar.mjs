@@ -5504,6 +5504,69 @@ async function principal() {
       }
     }
 
+    if (rodar('deixar oco')) {
+      const { bonecoDeOlhos } = await import('../modelos-boneco.mjs');
+      const m0 = bonecoDeOlhos();
+      for (let i = 0; i < m0.posicoes.length; i++) m0.posicoes[i] *= 1.4;
+      const arquivo = await gravarModeloDeTeste(m0, 'para-ocar.3mf');
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const celular = nomeA === 'S23', livreO = async () => { await pagina.waitForTimeout(150); await pagina.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); await pagina.waitForTimeout(150); };
+        const ler = () => pagina.evaluate(() => {
+          const f = window.__fatiador, m = f.estado.malha, I = m.indices, P = m.posicoes, h = f.estado.historico;
+          const abertas = m.objetos.filter((o) => { const l = new Map(); for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) for (let k = 0; k < 3; k++) { const a = I[t * 3 + k], b = I[t * 3 + ((k + 1) % 3)], q = a < b ? `${a},${b}` : `${b},${a}`; l.set(q, (l.get(q) || 0) + (a < b ? 1 : -1)); } return [...l.values()].some(Boolean); }).length;
+          let v = 0;
+          for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3]; v += (P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) - P[a + 1] * (P[b] * P[c + 2] - P[b + 2] * P[c]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c])) / 6; }
+          return { abertas, volume: Math.round(v), triangulos: I.length / 3, previa: !!f.estado.oco.previa, partes: f.visualizador.contarMontagem().partes, ativo: f.estado.oco.ativo, rotulo: h.posicao ? h.passos[h.posicao - 1].rotulo : '', passos: h.passos.length };
+        });
+        await abrirModelo(pagina, arquivo);
+        const antes = await ler();
+        await pagina.evaluate(() => window.__fatiador.tela.usar('oco'));
+        await pagina.waitForTimeout(500);
+        if (celular) {
+          const baixo = await pagina.evaluate(() => [...document.querySelectorAll('#barra-corte button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).length);
+          confere(baixo === 0, 'S23: botões da barrinha com 44 px');
+          await pagina.evaluate(() => document.querySelector('#barra-corte [data-oco-ver]').click());
+        } else await pagina.click('#conteudo-corte [data-oco-ver]');
+        await livreO();
+        let r = await ler();
+        confere(r.previa && r.partes === 2 && r.triangulos === antes.triangulos, `${nomeA}: "Ver por dentro" mostra o vão sem mudar a peça`, JSON.stringify(r));
+        await pagina.waitForTimeout(500);
+        await pagina.screenshot({ path: join(RESULTADOS, `oco-previa-${nomeA.toLowerCase()}.png`) });
+        if (celular) { await pagina.tap('#barra-corte [data-oco-opcoes]'); await pagina.waitForTimeout(500); await pagina.screenshot({ path: join(RESULTADOS, 'oco-opcoes-s23.png') }); }
+        const resumo = await pagina.textContent('#oco-resumo');
+        confere(/Vão de [\d,]+ cm³ \(\d+ % da peça\)/.test(resumo), `${nomeA}: o painel diz o tamanho do vão ("${resumo}")`);
+        // mudar a parede refaz a prévia
+        const vaoAntes = await pagina.evaluate(() => window.__fatiador.estado.oco.previa.volume);
+        await pagina.fill('#conteudo-corte [data-oco-parede]', '3');
+        await pagina.press('#conteudo-corte [data-oco-parede]', 'Tab');
+        await livreO();
+        const vaoDepois = await pagina.evaluate(() => (window.__fatiador.estado.oco.previa || {}).volume);
+        confere(vaoDepois > 0 && vaoDepois < vaoAntes, `${nomeA}: parede de 3 mm deixa o vão menor (${Math.round(vaoAntes)} → ${Math.round(vaoDepois)} mm³)`);
+        if (celular) { await pagina.evaluate(() => window.__fatiador.paineis && window.__fatiador.paineis.abrir()); await pagina.evaluate(() => document.querySelector('#conteudo-corte [data-oco-fazer]').click()); }
+        else await pagina.click('#conteudo-corte [data-oco-fazer]');
+        await livreO();
+        r = await ler();
+        confere(r.abertas === 0 && r.volume < antes.volume - 0.8 * vaoDepois && !r.ativo && r.partes === 0, `${nomeA}: oco e fechado (${antes.volume} → ${r.volume} mm³)`, JSON.stringify(r));
+        confere(/Deixar oco.*parede de 3 mm/.test(r.rotulo), `${nomeA}: histórico "${r.rotulo}"`);
+        // o lápis muda a parede do passo
+        const ok = await pagina.evaluate(async () => { const f = window.__fatiador, i = f.estado.historico.posicao - 1; if (!f.oco.editar(i)) return false; f.oco.mudar({ parede: 2 }); return f.oco.fazer(); });
+        await livreO();
+        const e = await ler();
+        confere(ok && e.volume < r.volume && e.passos === r.passos && /parede de 2 mm/.test(e.rotulo), `${nomeA}: o lápis troca a parede e refaz (${r.volume} → ${e.volume} mm³)`, JSON.stringify(e));
+        await pagina.evaluate(() => window.__fatiador.desfazer());
+        await livreO();
+        r = await ler();
+        confere(r.volume === antes.volume && r.triangulos === antes.triangulos, `${nomeA}: desfazer volta a peça maciça`, JSON.stringify(r));
+        // outra ferramenta fecha o painel
+        await pagina.evaluate(() => { window.__fatiador.tela.usar('oco'); window.__fatiador.tela.usar('cabecas'); });
+        await pagina.waitForTimeout(300);
+        confere(!(await ler()).ativo, `${nomeA}: abrir outra ferramenta fecha o Deixar oco`);
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     if (rodar('cabeças trocáveis')) {
       const { bonecoSimples, bonecoDeOlhos } = await import('../modelos-boneco.mjs');
       const fazer = async (m, f, nome) => { for (let i = 0; i < m.posicoes.length; i++) m.posicoes[i] *= f; return gravarModeloDeTeste(m, nome); };

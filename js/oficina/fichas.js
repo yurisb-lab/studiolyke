@@ -204,6 +204,14 @@ export const FICHAS = {
     rotulo: (p = {}) => `${p.modo === 'furo' ? `Furo de ${Number(p.furo).toLocaleString('pt-BR')} mm` : 'Argola'}${p.nome ? ` em ${p.nome}` : ''}`,
     carregar: () => import('./ops/argola.js').then((m) => m.argola),
   },
+  oco: {
+    tipo: 'oco',
+    editavel: true,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo: (p = {}) => `Deixar oco${p.nome ? ` "${p.nome}"` : ''}: parede de ${Number(p.parede).toLocaleString('pt-BR')} mm`,
+    carregar: () => import('./ops/oco.js').then((m) => m.oco),
+  },
   consertar: {
     tipo: 'consertar',
     editavel: false,

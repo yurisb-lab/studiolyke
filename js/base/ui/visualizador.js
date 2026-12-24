@@ -1709,7 +1709,7 @@ export class Visualizador {
    * Montagem (2.4b): os números das partes e, com "solidos", a peça montada só na tela
    * (cada parte numa cópia dos triângulos da tela, já no lugar dela na montagem, da cor
    * dela). Com sólidos, a peça de verdade some até limpar.
-   * dados: { rotulos: [{ pos, texto, fundo, … }], solidos: [{ pos: Float32Array (9 por triângulo), cor }] }
+   * dados: { rotulos: [{ pos, texto, fundo, … }], solidos: [{ pos: Float32Array (9 por triângulo), cor, fantasma? }] }
    */
   mostrarMontagem({ rotulos = [], solidos = [] } = {}) {
     this.limparMontagem();
@@ -1722,7 +1722,8 @@ export class Visualizador {
       geo.setAttribute('position', new THREE.BufferAttribute(s.pos, 3));
       geo.computeBoundingSphere();
       g.userData.descartar.push(geo);
-      const malha = new THREE.Mesh(geo, this._material(s.cor)); // material guardado: não descarta
+      const malha = new THREE.Mesh(geo, this._material(s.cor, { fantasma: !!s.fantasma })); // material guardado: não descarta
+      if (s.fantasma) malha.renderOrder = 2;
       malha.name = 'parte-montada';
       g.add(malha);
       n++;
