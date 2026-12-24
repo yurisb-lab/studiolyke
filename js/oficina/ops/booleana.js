@@ -22,7 +22,7 @@ export class ErroBooleana extends Error {}
  * quem não usa deVolta (poupa memória em malha grande).
  * Devolve { m, id0, chaves (posição → id do trabalho), T, n, inverter }.
  */
-export function paraManifold(wasm, trab, T, n, { inverter = false, comChaves = true } = {}) {
+export function paraManifold(wasm, trab, T, n, { inverter = false, comChaves = true, junto = null, faces = null } = {}) {
   const { Manifold, Mesh } = wasm;
   const ids = new Map(), verts = [];
   const tri = new Uint32Array(n * 3);
@@ -34,7 +34,7 @@ export function paraManifold(wasm, trab, T, n, { inverter = false, comChaves = t
   }
   if (inverter) for (let i = 0; i < n; i++) { const a = tri[i * 3 + 1]; tri[i * 3 + 1] = tri[i * 3 + 2]; tri[i * 3 + 2] = a; }
   const P = new Float32Array(verts.length * 3);
-  const chaves = new Map();
+  const chaves = junto ? junto.chaves : new Map();
   verts.forEach((v, k) => {
     for (let e = 0; e < 3; e++) P[k * 3 + e] = coord(trab, v, e);
     if (!comChaves) return;
@@ -42,8 +42,8 @@ export function paraManifold(wasm, trab, T, n, { inverter = false, comChaves = t
     if (!chaves.has(ch)) chaves.set(ch, v);
   });
   const faceID = new Uint32Array(n);
-  for (let i = 0; i < n; i++) faceID[i] = i;
-  const id0 = Manifold.reserveIDs(1);
+  for (let i = 0; i < n; i++) faceID[i] = faces ? faces[i] : i;
+  const id0 = junto ? junto.id0 : Manifold.reserveIDs(1);
   const mesh = new Mesh({ numProp: 3, vertProperties: P, triVerts: tri, faceID, runOriginalID: Uint32Array.of(id0), runIndex: Uint32Array.of(0, n * 3) });
   mesh.merge();
   let m;

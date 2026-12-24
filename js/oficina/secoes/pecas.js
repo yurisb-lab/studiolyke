@@ -11,11 +11,12 @@ import { telaParaMostrar } from './exportar.js';
 import { aplicarOperacao } from './historico.js';
 import { renderizarPainelSelecao, desenhaNaPeca } from './selecao.js';
 import { mostrarPecasNaTela, renderizarPainelPecas } from './girar-tamanho.js';
-import { ocultosNaMalha, ocultosNaTela, ligarMedida } from './organizar.js';
+import { ocultosNaMalha, ocultosNaTela, ligarMedida, temTravada } from './organizar.js';
 import { objetoDoTriangulo, sairDoCorte } from './corte.js';
 import { ligarTinta } from './tinta.js';
 import { fecharColocar } from './colocar.js';
 import { fecharRiscar } from './riscar.js';
+import { sairDoCriar } from './criar.js';
 
 // --- peças (etapa 1.10a) ---------------------------------------------------------
 
@@ -29,7 +30,7 @@ export function ligarModoPecas(ligar = true) {
   if (ligar && estado.medida.ativo) ligarMedida(false);
   if (ligar && estado.tinta.ativo) ligarTinta(false);
   p.ativo = !!ligar;
-  if (!p.ativo) p.deitar = false;
+  if (!p.ativo) { p.deitar = false; sairDoCriar(); }
   visualizador.modoLaco(!p.ativo && !estado.corte.ativo && desenhaNaPeca());
   mostrarPecasNaTela();
   renderizarPainelPecas();
@@ -158,7 +159,7 @@ export function nomeDaEscolha(lista = estado.pecas.escolhidas) {
 export function transformarEscolha(acao, { T = null, matrizes = null, objetos = null, extra = {} } = {}) {
   const m = estado.malha;
   const lista = objetos || escolhaValida();
-  if (!m || estado.ocupado || !lista.length) return false;
+  if (!m || estado.ocupado || !lista.length || temTravada(lista)) return false;
   try {
     aplicarOperacao('transformar', { acao, objetos: [...lista], ...(matrizes ? { matrizes } : { matriz: T }), nome: nomeDaEscolha(lista), ...extra });
   } catch (erro) {

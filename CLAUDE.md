@@ -69,7 +69,9 @@ js/config.js configurações (ex.: ID de cliente do Google, vazio por enquanto)
 js/inicio.js tela inicial
 js/base/     comum a todos os apps: malha, projeto, histórico, armazenamento, caixa de
              entrada, pintura, capacidade, memória, registro de operações (operacoes.js),
-             fontes, formas 2D (texto em contornos), extrusão e torno (peças redondas)
+             fontes, formas 2D (texto em contornos), extrusão e torno (peças redondas),
+             mesa vazia, contas dos campos, desenhos (coração, estrela…)
+js/base/formas3d/ formas prontas da aba Criar (tabela de medidas, malha, receita na peça)
 js/base/io/  3MF, STL, OBJ, GLB, PLY, pintura do Bambu
 js/base/mesa/ operações da mesa (mover, girar, tamanho, placas, organizar, filamento…)
 js/base/ui/  visualizador, gestos, painéis, atalhos, painéis de peças e histórico

@@ -2,6 +2,7 @@
 
 import { formatarMB, MB } from '../../base/memoria.js';
 import { transferiveis, caixaDaMalha } from '../../base/malha.js';
+import { ehFuro } from '../../base/formas3d/objeto.js';
 import { noEspacoDaPlaca } from '../../base/placas.js';
 import { translacao, determinante, compor as compor3mf, avisosDaExportacao } from '../../base/pecas.js';
 import { aparenciaDasPartes, faixasDasPartes, corDoFilamento, todasAsPartes, rotuloFilamento, filamentoDaParte } from '../../base/projeto.js';
@@ -378,6 +379,11 @@ export async function exportar3mf(opcoes = {}) {
     avisar('Espere terminar o que está em andamento.', 'aviso');
     return;
   }
+  const furos = estado.malha.objetos.filter(ehFuro);
+  if (furos.length === estado.malha.objetos.length) {
+    avisar(furos.length ? 'Na mesa só tem furo, e furo não imprime. Ponha um sólido e junte as formas.' : 'A mesa está vazia. Ponha uma forma ou abra um modelo.', 'aviso', 5000);
+    return;
+  }
   const cs = estado.conserto;
   if (cs.previa) {
     avisar('Aplique ou cancele o conserto antes de exportar.', 'aviso');
@@ -401,6 +407,11 @@ export async function exportar3mf(opcoes = {}) {
       return;
     }
   }
+  // furo que ainda não furou nada (aba Criar)
+  if (furos.length && !opcoes.semPerguntar) {
+    const quais = furos.length === 1 ? `"${furos[0].nome}" é um furo e ainda não furou nada.` : `Há ${furos.length} furos que ainda não furaram nada.`;
+    if (await confirmar(`${quais} Escolha o furo e a peça e use "Juntar formas" (Ctrl+G). Se exportar assim, o furo fica de fora do arquivo.`, 'Voltar e juntar', { titulo: 'Furo esquecido', nao: 'Exportar sem o furo' })) return;
+  }
   if (!opcoes.semPerguntar && !(await conferirAntesDeExportar())) return;
   estado.ocupado = true;
   atualizarBotoes();
@@ -423,7 +434,7 @@ export async function exportar3mf(opcoes = {}) {
   try {
     // sem conferência válida, o worker confere junto (para avisar se o Bambu vai pedir conserto)
     const conferir = cs.diag && cs.valido ? 0 : limiteConferir();
-    const r = await executar('exportar', { malha: m, miniatura, conferir }, transferiveis(m), mostrarProgresso);
+    const r = await executar('exportar', { malha: m, miniatura, conferir, semFuros: furos.length > 0 }, transferiveis(m), mostrarProgresso);
     estado.malha = r.malha;
     // Sem malha leve, a tela usava os próprios dados da malha: mostra de novo.
     if (!estado.tela || !estado.tela.posicoes) {

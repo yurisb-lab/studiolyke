@@ -114,6 +114,32 @@ export function mostrarTodas() {
   aplicarOcultos();
 }
 
+/** Botão da fita: esconde as escolhidas; sem escolha, mostra todas. */
+export function esconderOuMostrar() {
+  if (escolhaValida().length) esconderEscolha();
+  else if (estado.ocultos.size) mostrarTodas();
+  else avisar('Escolha a peça para esconder.', 'info', 2500);
+}
+
+/** Trava as escolhidas (não andam, não mudam, não são excluídas); se já estão todas travadas, destrava. */
+export function travarEscolha() {
+  const lista = escolhaValida();
+  if (!lista.length) return;
+  const soltar = lista.every((io) => estado.travadas.has(io));
+  for (const io of lista) if (soltar) estado.travadas.delete(io); else estado.travadas.add(io);
+  atualizarPaineis();
+  const um = lista.length === 1;
+  avisar(soltar ? `${um ? 'Peça destravada' : `${lista.length} peças destravadas`}.` : `${um ? 'Peça travada: ela não anda' : `${lista.length} peças travadas: elas não andam`} nem ${um ? 'muda' : 'mudam'} até destravar.`, 'info', 3500);
+}
+
+/** Alguma destas peças está travada? Avisa e devolve true. */
+export function temTravada(lista) {
+  const io = lista.find((x) => estado.travadas.has(x));
+  if (io === undefined) return false;
+  avisar(`"${estado.malha.objetos[io].nome}" está travada. Destrave primeiro: Criar › Travar, ou Ctrl+L.`, 'aviso', 3500);
+  return true;
+}
+
 /** Placa que a câmera está olhando (para "Arrumar a placa" do menu). */
 export function placaDaVista() {
   const m = estado.malha;

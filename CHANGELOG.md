@@ -1,5 +1,36 @@
 # Mudanças
 
+## v0.1.87 — Criar: alinhar, repetir e outra metade (24/12/2026)
+
+- **Criar › Alinhar:** beira, meio ou encostada por fora, nas três direções, em relação à mesa ou a outra peça.
+- **Distância digitada** de cada lado até a borda da outra peça. Os campos aceitam conta, como `80/3` ou `25,4*2`.
+- **Grade ao arrastar:** 0,1, 0,5, 1 ou 5 mm.
+- **Criar › Repetir:** em linha, em grade ou em círculo, até 400 cópias.
+- **Criar › Outra metade:** espelha do lado escolhido e já junta as duas.
+- **Copiar, colar, duplicar, travar, esconder, baixar até a mesa e apagar** na fita da aba Criar.
+- **Alt e arrastar** leva uma cópia. **Ctrl+D** duplica; mova a cópia e use de novo, e a próxima sai igual.
+- **Travar (Ctrl+L):** a peça travada não anda, não gira e não é apagada.
+- Mais teclas com peça escolhida: L alinha, D baixa até a mesa, Ctrl+setas sobem e descem, Ctrl+H esconde. A lista está na Ajuda.
+
+## v0.1.86 — Criar: somar e furar (24/12/2026)
+
+- **Sólido ou furo:** cada peça pode virar furo (H) ou sólido (S). O furo aparece cinza e transparente.
+- **Juntar formas (Ctrl+G):** os sólidos viram uma peça só e os furos são tirados. **Ver antes** mostra como fica.
+- **Separar formas (Ctrl+Shift+G)** devolve cada uma, com medida e lugar.
+- **Tirar** e **Cruzar** também. Tudo vale em modelo aberto de arquivo, e a pintura do que não foi cortado continua.
+- Cada forma guarda a sua cor depois de juntar, sem uma atravessar a outra.
+- **Avisos:** furo que não encosta em nada, parede com menos de 1,2 mm, peça em pedaços, e furo esquecido na hora de exportar.
+- **Bom saber:** em modelo com mais de 1 milhão de triângulos a conta demora. Simplifique antes.
+
+## v0.1.85 — Criar do zero (24/12/2026)
+
+- **Criar do zero:** a Oficina começa com a mesa vazia, sem abrir arquivo. Salvar e continuar depois funciona como nos outros projetos.
+- **Aba Criar › Formas:** 23 formas. Caixa, cilindro, esfera, cone, tubo, rosquinha, cunha, pirâmide, prisma e cápsula; e contornos como placa, estrela, coração, flor, nuvem e engrenagem.
+- **Toque na forma e depois na mesa ou numa face:** ela nasce ali, encostada.
+- **As medidas mudam depois**, no painel ou pelo lápis do histórico, mesmo com o projeto reaberto.
+- Caixa e cilindro com canto redondo ou chanfrado.
+- **Apagar a última peça** agora pode: a mesa fica vazia.
+
 ## v0.1.84 — Deixar oco (24/12/2026)
 
 - **Cortar › Deixar oco:** tira o miolo da peça e deixa só a parede, de 1,2 a 5 mm. A pintura e a casca de fora não mudam.

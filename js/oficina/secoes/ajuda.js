@@ -17,6 +17,11 @@ const ATALHOS = [
     ['Setas', 'Mover a peça (com Shift, 0,1 mm)'], ['Ctrl A', 'Escolher todas'], ['Ctrl C, Ctrl V', 'Copiar e colar'],
     ['Delete', 'Excluir'], ['Esc', 'Soltar a escolha'],
   ]],
+  ['Criar (e Mesa)', [
+    ['Ctrl D', 'Duplicar (de novo, depois de mover: repete igual)'], ['Alt + arrastar', 'Levar uma cópia'], ['H', 'Virar furo'], ['S', 'Virar sólido'],
+    ['Ctrl G', 'Juntar formas'], ['Ctrl Shift G', 'Separar formas'], ['L', 'Alinhar'], ['D', 'Baixar até a mesa'], ['Ctrl ↑, Ctrl ↓', 'Subir e descer'],
+    ['Ctrl L', 'Travar ou destravar'], ['Ctrl H', 'Esconder'], ['Ctrl Shift H', 'Mostrar todas'],
+  ]],
   ['Selecionar', [
     ['W', 'Varinha'], ['L', 'Laço'], ['B', 'Pincel de marcar'], ['Shift', 'Somar ao que já está marcado'], ['Alt', 'Tirar do que está marcado'],
     ['Ctrl A', 'Marcar tudo'], ['Ctrl I', 'Inverter'], ['Ctrl D', 'Limpar'], ['Ctrl X', 'Recortar'],

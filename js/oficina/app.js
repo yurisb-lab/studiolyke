@@ -27,7 +27,8 @@ import { irParaBloco, mapaLigado, alternarMapaDeEspessura, verItemDoConserto, co
 import { previaOperacao, previaAlisar, previaForte, ligarConsertar } from './secoes/conserto-forte.js';
 import { ligarModoPecas, escolherPecas, escolherTodas, objetoNoPonto, tocarNasPecas, posicaoDaEscolha, avisosDaMesa, transformarEscolha, moverEscolha, definirPosicao, centralizarEscolha, baixarEscolha } from './secoes/pecas.js';
 import { girarEscolha, espelharEscolha, escalarEscolha, definirMedida, tamanhoDoArquivo, caberNaMesa, deitarNoPonto, ligarDeitar, ligarArgolas, gramasDaEscolha, duplicarEscolha, excluirEscolha, copiarEscolha, podeColar, colarPecas, renomearEscolha, ligarPecas } from './secoes/girar-tamanho.js';
-import { juntarEscolha, separarEscolha, alternarOculto, esconderEscolha, mostrarTodas, placaDaVista, arrumarPlacas, nomearPlaca, escolherAdicionar, adicionarModelo, ligarMedida, medirNoPonto } from './secoes/organizar.js';
+import { travarEscolha, esconderOuMostrar, juntarEscolha, separarEscolha, alternarOculto, esconderEscolha, mostrarTodas, placaDaVista, arrumarPlacas, nomearPlaca, escolherAdicionar, adicionarModelo, ligarMedida, medirNoPonto } from './secoes/organizar.js';
+import { criarDoZero, escolherForma, soltarForma, porForma, tocarNoCriar, mudarMedidaDaForma, mudarPapel, editarNoCriar, verJuntar, juntarFormas, separarFormas, alinharEscolha, definirDistancia, subirEscolha, mudarRepetir, repetirEscolha, repetirIgual, duplicarOuRepetir, criarMetade, ligarCriar } from './secoes/criar.js';
 import { ligarEncaixes } from './secoes/encaixes.js';
 import { carregarPerfisDeFolga } from './secoes/folga.js';
 import { ligarModoCorte, sairDoCorte, tocarNoCorte, mudarEixoCorte, girarCorte, moverPlano, mudarOpcaoCorte, cortarAgora, aplicarComandoCorte, analisarPe, aplicarPe, ligarCorte } from './secoes/corte.js';
@@ -114,9 +115,9 @@ async function iniciar() {
         { texto: 'Copiar', acao: copiarEscolha },
       ] : []),
       ...(podeColar() ? [{ texto: 'Colar', acao: colarPecas }] : []),
-      ...(estado.pecas.escolhidas.length && estado.pecas.escolhidas.length < estado.malha.objetos.length ? [{ texto: 'Excluir', acao: excluirEscolha }] : []),
+      ...(estado.pecas.escolhidas.length ? [{ texto: estado.pecas.escolhidas.every((io) => estado.travadas.has(io)) ? 'Destravar' : 'Travar', acao: travarEscolha }, { texto: 'Excluir', acao: excluirEscolha }] : []),
       { texto: estado.pecas.deitar ? 'Parar de deitar pela face' : 'Deitar pela face', acao: () => ligarDeitar() },
-      ...(estado.pecas.escolhidas.length > 1 ? [{ texto: 'Juntar num objeto', acao: juntarEscolha }] : []),
+      ...(estado.pecas.escolhidas.length > 1 ? [{ texto: 'Juntar formas (somar e furar)', acao: () => juntarFormas() }, { texto: 'Juntar num objeto', acao: juntarEscolha }] : []),
       ...(estado.pecas.escolhidas.length ? [{ texto: 'Separar', acao: separarEscolha }, { texto: 'Esconder', acao: esconderEscolha }] : []),
       ...(estado.ocultos.size ? [{ texto: 'Mostrar todas as peças', acao: mostrarTodas }] : []),
       { texto: 'Arrumar a placa', acao: () => arrumarPlacas(placaDaVista()) },
@@ -154,6 +155,8 @@ async function iniciar() {
         medirNoPonto(t);
         return;
       }
+      // forma na mão (aba Criar): o toque põe ela ali
+      if (tocarNoCriar(t)) return;
       // modo Peças: o toque escolhe a peça (no "pointerdown"); fora da peça, solta a escolha
       if (estado.pecas.ativo) {
         tocarNasPecas(t);
@@ -174,7 +177,7 @@ async function iniciar() {
       usarVarinha(t);
     },
     // toque duplo = centraliza a vista ali (no corte, cada toque põe o plano)
-    esperarDuplo: () => !estado.corte.ativo && !estado.tinta.ativo && !!estado.malha,
+    esperarDuplo: () => !estado.corte.ativo && !estado.tinta.ativo && !estado.criar.armada && !!estado.malha,
     aoToqueDuplo: (t) => {
       if (modoGaveta()) paineis.fechar();
       const p = visualizador.pontoNaTela(t.x, t.y);
@@ -218,7 +221,8 @@ async function iniciar() {
       alternar: () => ligarModoPecas(!estado.pecas.ativo),
       todas: escolherTodas,
       soltar: () => {
-        if (estado.pecas.deitar) ligarDeitar(false);
+        if (estado.criar.armada) soltarForma();
+        else if (estado.pecas.deitar) ligarDeitar(false);
         else if (estado.pecas.escolhidas.length) escolherPecas([]);
         else ligarModoPecas(false);
       },
@@ -228,6 +232,16 @@ async function iniciar() {
       mover: (dx, dy, fino) => moverEscolha([dx * (fino ? 0.1 : estado.pecas.passo), dy * (fino ? 0.1 : estado.pecas.passo), 0]),
       argolas: () => ligarArgolas(),
       deitar: () => ligarDeitar(),
+      duplicar: duplicarOuRepetir,
+      juntarFormas: () => juntarFormas(),
+      separarFormas,
+      papel: (papel) => mudarPapel(papel),
+      travar: travarEscolha,
+      esconder: esconderEscolha,
+      mostrar: mostrarTodas,
+      baixar: baixarEscolha,
+      alinhar: () => usarFerramenta('alinhar'),
+      subir: subirEscolha,
     },
     tinta: {
       ativo: () => estado.tinta.ativo && !!estado.malha,
@@ -311,6 +325,7 @@ async function iniciar() {
     colocar: { abrir: abrirColocar, fechar: fecharColocar, tocar: tocarNoColocar, por: porNoPonto, mudar: mudarColocar, caber: fazerCaber, aplicar: aplicarColocar, editar: editarNoColocar },
     cabecas: { abrir: abrirCabecas, fechar: fecharCabecas, guardar: guardarCabeca, escolher: escolherCabeca, mudar: mudarCabeca, por: porNoBoneco, apagar: apagarCabeca },
     oco: { abrir: abrirOco, fechar: fecharOco, ver: verPorDentro, mudar: mudarOco, fazer: fazerOco, editar: editarNoOco },
+    criar: { doZero: criarDoZero, forma: escolherForma, soltar: soltarForma, por: porForma, tocar: tocarNoCriar, medida: mudarMedidaDaForma, papel: mudarPapel, editar: editarNoCriar, ver: verJuntar, juntar: juntarFormas, separar: separarFormas, alinhar: alinharEscolha, distancia: definirDistancia, subir: subirEscolha, repetir: repetirEscolha, mudarRepetir, igual: repetirIgual, duplicar: duplicarOuRepetir, metade: criarMetade, travar: travarEscolha, esconder: esconderOuMostrar },
     riscar: { abrir: abrirRiscar, fechar: fecharRiscar, usar: usarRisco, mudar: mudarRiscar, aplicar: aplicarRiscar, editar: editarNoRiscar },
     marchetaria: { abrir: abrirMarchetaria, fechar: fecharMarchetaria, ver: verFace, mudar: mudarMarchetaria, fazer: fazerMarchetaria },
     detalhes: { abrir: abrirDetalhes, fechar: fecharDetalhes, ver: verDetalhe, marcar: marcarDetalhe, destacar },
@@ -359,6 +374,7 @@ function ligarBotoes() {
     b.addEventListener('click', () => {
       const acao = b.dataset.acao;
       if (acao === 'abrir') escolherArquivo();
+      else if (acao === 'criar') criarDoZero();
       else if (acao === 'exportar') exportar3mf();
       else if (acao === 'desfazer') desfazer();
       else if (acao === 'refazer') refazer();
@@ -442,6 +458,7 @@ function ligarBotoes() {
   ligarRiscar();
   ligarCabecas();
   ligarOco();
+  ligarCriar();
   ligarPreparo();
   ligarPurga();
   ligarEncaixes();

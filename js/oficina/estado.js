@@ -42,6 +42,7 @@ export const estado = {
     },
   },
   ocultos: new Set(), // peças escondidas (só na tela; continuam no 3MF)
+  travadas: new Set(), // peças travadas: não movem, não mudam e não são excluídas (aba Criar)
   linhaDoCorte: null, // prévia da linha do corte (1.11c3): [{ antes, depois }]
   // atalhos que o painel de propriedades (base) pode mostrar: levam a uma seção da Oficina
   atalhos: new Set(['simplificar', 'cores-filamentos']),
@@ -104,6 +105,15 @@ export const estado = {
     opcoes: { texto: { texto: '', fonte: TEXTO.fonte, altura: TEXTO.altura, giro: 0, jeito: 'saltado', relevo: TEXTO.relevo, fundo: TEXTO.gravado, filamento: null },
       argola: { jeito: 'argola', furo: ARGOLA.furo, parede: ARGOLA.parede, espessura: ARGOLA.espessura, giro: 0, filamento: 0 },
       carimbo: { nome: CARIMBO.nome, contato: '', fonte: CARIMBO.fonte, altura: CARIMBO.altura, fundo: CARIMBO.fundo } } }, // (guardado para a próxima peça)
+  // aba Criar: a forma da vez, juntar, alinhar, repetir e a outra metade
+  criar: {
+    forma: 'caixa', armada: false, medidas: {}, papel: 'solido', filamento: 1, editando: null, // armada: o próximo toque na mesa põe a forma
+    modo: 'somar', alvo: null, previa: null, // juntar: 'somar', 'tirar' ou 'cruzar'; alvo = quem fica no tirar; previa = o resultado na tela
+    parada: null, grade: 0.1, // alinhar: a peça que não anda ('mesa' ou o número dela; null = a maior); passo do arrasto (mm)
+    repetir: { jeito: 'linha', eixo: 'x', copias: 3, passo: null, colunas: 3, linhas: 2, passoX: null, passoY: null, voltas: 6, centro: 'mesa', raio: null },
+    metade: { lado: 'direita', vao: 0, juntar: true },
+    aviso: '',
+  },
   oco: { ativo: false, objetos: [], parede: OCO.parede, nervuras: true, furo: OCO.furo, previa: null, aviso: '', aplicando: false, editando: null, nInd: -1, ultimo: null }, // deixar oco (7.6)
   cabecas: { ativo: false, lista: [], escolhida: null, dados: null, pescocos: [], qual: 0, peca: null, fator: 1, giro: 0, manter: false, aplicando: false, nInd: -1, ultimo: null }, // cabeças trocáveis (7.3)
   riscar: { ativo: false, riscando: false, corte: null, objeto: null, pinos: 'auto', posicao: 'deitada', editando: null, aplicando: false, aviso: '', nInd: 0 }, // corte curvo (7.4)

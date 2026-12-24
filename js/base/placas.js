@@ -35,9 +35,9 @@ export function centroPlaca(i, n) {
   return [o[0] + IMPRESSORA.mesaX / 2, o[1] + IMPRESSORA.mesaY / 2, 0];
 }
 
-/** Os objetos estão no espaço da placa? (todos com posição; STL/OBJ chegam sem.) */
+/** Os objetos estão no espaço da placa? (todos com posição; STL/OBJ chegam sem; a mesa vazia também conta.) */
 export function noEspacoDaPlaca(malha) {
-  return malha.objetos.length > 0 && malha.objetos.every((o) => !!o.matriz);
+  return malha.objetos.every((o) => !!o.matriz);
 }
 
 /** Índice da placa de cada objeto (-1 = fora das placas). */

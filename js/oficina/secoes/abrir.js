@@ -5,6 +5,7 @@ import { perfilEmUso } from '../../base/capacidade.js';
 import { estimarAbertura, formatarMB, formatarTriangulos, extensao, FORMATOS } from '../../base/memoria.js';
 import { transferiveis } from '../../base/malha.js';
 import * as armazenamento from '../../base/armazenamento.js';
+import { EXTENSAO_VAZIA } from '../../base/mesa-vazia.js';
 import * as projetos from '../../base/projetos.js';
 import { GravadorZip } from '../../base/io/zip-gravar.js';
 import { tamanhoSuspeito } from '../../base/mesa/escalar.js';
@@ -81,12 +82,13 @@ export async function abrirArquivo(arquivo) {
     return;
   }
   const ext = extensao(arquivo.name);
-  if (!FORMATOS.includes(ext) && ext !== 'lyke') {
+  const vazia = ext === EXTENSAO_VAZIA;
+  if (!FORMATOS.includes(ext) && ext !== 'lyke' && !vazia) {
     avisar(`O arquivo "${arquivo.name}" não é um modelo que o app abre (STL, OBJ, 3MF, GLB, glTF, PLY, .zip com eles ou projeto .lyke).`, 'erro');
     return;
   }
   let simplificarPara = null;
-  if (ext !== 'lyke') {
+  if (ext !== 'lyke' && !vazia) {
     const est = await estimarAbertura(arquivo);
     if (est.picoMB > estado.perfil.orcamentoMB) {
       const escolha = await perguntarModeloGrande(arquivo, est);
@@ -100,7 +102,7 @@ export async function abrirArquivo(arquivo) {
   const antes = trabalhoDeAgora();
   let r;
   try {
-    r = await carregar({ arquivo, simplificarPara, textura, novo: true, texto: ext === 'lyke' ? 'Abrindo o projeto…' : 'Abrindo…' });
+    r = await carregar({ arquivo, simplificarPara, textura, novo: true, texto: ext === 'lyke' ? 'Abrindo o projeto…' : vazia ? 'Preparando a mesa…' : 'Abrindo…' });
   } catch (erro) {
     await naoAbriu(arquivo.name, erro, antes);
     return;
@@ -136,9 +138,9 @@ export async function abrirArquivo(arquivo) {
       versaoApp: VERSAO,
     });
     guardarBase(arquivo);
-    avisar(`${arquivo.name} aberto em ${s} s (${formatarTriangulos(r.malha.indices.length / 3)} triângulos).`);
+    if (!vazia) avisar(`${arquivo.name} aberto em ${s} s (${formatarTriangulos(r.malha.indices.length / 3)} triângulos).`);
     for (const a of r.malha.avisos) avisar(a, 'aviso', 8000);
-    if (ext !== '3mf') await conferirTamanho();
+    if (ext !== '3mf' && !vazia) await conferirTamanho();
   }
   document.body.classList.add('com-modelo');
   depoisDeMudar();

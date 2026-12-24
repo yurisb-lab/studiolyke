@@ -12,9 +12,10 @@ import * as armazenamento from '../../base/armazenamento.js';
 import { icone } from '../../base/ui/icones.js';
 import { $, estado, paineis } from '../estado.js';
 import { ABAS, LADO, FERRAMENTAS, SO_SELECAO, ferramenta, daSecao, ferramentaLigada, combinam } from '../ferramentas.js';
-import { ligarModoPecas } from './pecas.js';
-import { ligarArgolas, ligarDeitar, excluirEscolha } from './girar-tamanho.js';
-import { ligarMedida } from './organizar.js';
+import { ligarModoPecas, baixarEscolha } from './pecas.js';
+import { ligarArgolas, ligarDeitar, excluirEscolha, copiarEscolha, colarPecas } from './girar-tamanho.js';
+import { ligarMedida, travarEscolha, esconderOuMostrar } from './organizar.js';
+import { sairDoCriar, duplicarOuRepetir } from './criar.js';
 import { ligarModoCorte, sairDoCorte, renderizarPainelCorte } from './corte.js';
 import { ligarTinta, mudarTinta } from './tinta.js';
 import { mudarOpcaoSelecao, ajustarSelecao } from './selecao.js';
@@ -34,7 +35,12 @@ import { esconderFaixa } from './purga.js';
 import { atualizarFrase } from './dicas.js';
 
 const tela = estado.telaAbas;
-const SECOES = { pecas: 'sec-pecas', consertar: 'sec-consertar', selecao: 'sec-selecao', tinta: 'sec-tinta', purga: 'sec-purga', corte: 'sec-corte', medir: 'sec-medir' };
+const SECOES = { pecas: 'sec-pecas', criar: 'sec-criar', consertar: 'sec-consertar', selecao: 'sec-selecao', tinta: 'sec-tinta', purga: 'sec-purga', corte: 'sec-corte', medir: 'sec-medir' };
+// ações da fita sobre as peças escolhidas (as outras ações são da seleção)
+const DAS_PECAS = {
+  excluir: () => excluirEscolha(), apagar: () => excluirEscolha(), copiar: () => copiarEscolha(), colar: () => colarPecas(), dobrar: () => duplicarOuRepetir(),
+  travar: () => travarEscolha(), esconder: () => esconderOuMostrar(), apoiar: () => baixarEscolha(),
+};
 // com estas, marcar a peça faz parte do uso: a aba não pula para Selecionar
 const USAM_SELECAO = new Set([...SO_SELECAO, 'isto', 'recortar', 'salvas', 'pintar', 'incrustar']);
 
@@ -143,11 +149,11 @@ export function oQueFalta(x) {
   if (!x.precisa) return '';
   const m = estado.malha;
   if (!m) return estado.ocupado ? 'Espere o app terminar.' : 'Abra uma peça primeiro.';
+  if (!m.objetos.length) return 'A mesa está vazia. Ponha uma forma primeiro, em Criar.';
   if (x.precisa === 'cor') return m.corSuave ? '' : 'Esta peça não tem cor própria (textura) para transformar.';
   if (x.precisa === 'selecao') return estado.sel.resumo && estado.sel.resumo.triangulos ? '' : 'Não tem nada marcado.';
   if (x.precisa === 'peca') {
-    if (m.objetos.length < 2) return 'Só tem uma peça na mesa.';
-    return estado.pecas.ativo && estado.pecas.escolhidas.length ? '' : 'Escolha a peça com Mover primeiro.';
+    return estado.pecas.ativo && estado.pecas.escolhidas.length ? '' : 'Escolha a peça primeiro.';
   }
   return '';
 }
@@ -161,6 +167,7 @@ export function mostrarFerramenta(id, { abrir = true } = {}) {
   if (id !== 'purga') esconderFaixa();
   Object.assign(tela, { aba: f.aba, ferramenta: id, lado: 'ajustes' });
   tela.ultimas[f.aba] = id;
+  if (f.secao !== 'criar') sairDoCriar();
   if (abrir) paineis.abrir();
   atualizarAbas();
 }
@@ -294,12 +301,13 @@ export function usarFerramenta(id) {
   if (falta) { avisar(`${f.nome}: ${falta.charAt(0).toLowerCase()}${falta.slice(1)}`, 'aviso', 3000); return false; }
   if (estado.ocupado) { avisar('Espere o app terminar.', 'aviso', 3000); return false; }
   if (estado.conserto.previa && f.precisa) { avisar('Aplique ou cancele o conserto antes.', 'aviso', 3000); return false; }
-  if (id === 'excluir') excluirEscolha();
+  if (DAS_PECAS[id]) DAS_PECAS[id]();
   else if (f.acao) ajustarSelecao(id);
   if (f.acao) return true;
   // a que se usa na peça não reabre um painel recolhido; no celular e no tablet, sai da frente
-  mostrarFerramenta(id, { abrir: !f.modo });
-  if (f.modo && modoGaveta()) paineis.fechar();
+  const noPainel = f.secao === 'criar'; // (as formas se escolhem no painel)
+  mostrarFerramenta(id, { abrir: !f.modo || noPainel });
+  if (f.modo && modoGaveta() && !noPainel) paineis.fechar();
   if (estado.malha) ligarModo(f);
   sincronizarLogo();
   return true;

@@ -5505,6 +5505,230 @@ async function principal() {
       }
     }
 
+// aba Criar (C1 a C3): mesa vazia, formas, somar e furar, alinhar, repetir e a outra metade
+    if (rodar('criar formas')) {
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const celular = nomeA === 'S23';
+        const livreC = async () => { await pagina.waitForTimeout(150); await pagina.waitForFunction(() => !window.__fatiador.estado.ocupado && window.__fatiador.estado.malha, null, { timeout: 60000 }); await pagina.waitForTimeout(120); };
+        const ler = () => pagina.evaluate(() => {
+          const f = window.__fatiador, m = f.estado.malha, I = m.indices, P = m.posicoes, h = f.estado.historico;
+          const pecas = m.objetos.map((o) => {
+            const l = new Map(), min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+            let v = 0;
+            for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+              for (let k = 0; k < 3; k++) {
+                const a = I[t * 3 + k], b = I[t * 3 + ((k + 1) % 3)], q = a < b ? `${a},${b}` : `${b},${a}`;
+                l.set(q, (l.get(q) || 0) + (a < b ? 1 : -1));
+                for (let e = 0; e < 3; e++) { min[e] = Math.min(min[e], P[a * 3 + e]); max[e] = Math.max(max[e], P[a * 3 + e]); }
+              }
+              const [a, b, c] = [I[t * 3] * 3, I[t * 3 + 1] * 3, I[t * 3 + 2] * 3];
+              v += (P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) - P[a + 1] * (P[b] * P[c + 2] - P[b + 2] * P[c]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c])) / 6;
+            }
+            return { nome: o.nome, partes: o.partes.length, furo: o.partes.every((x) => x.subtipo === 'negative_part'), fechada: ![...l.values()].some(Boolean), v: Math.round(v * 10) / 10, min: min.map((x) => Math.round(x * 1000) / 1000), max: max.map((x) => Math.round(x * 1000) / 1000) };
+          });
+          return { pecas, escolhidas: [...f.estado.pecas.escolhidas], armada: f.estado.criar.armada, rotulo: h.posicao ? h.passos[h.posicao - 1].rotulo : '', passos: h.posicao, avisos: [...document.querySelectorAll('#avisos .aviso')].map((a) => a.textContent) };
+        });
+        const tocar = async (x, y) => { if (celular) await pagina.touchscreen.tap(x, y); else await pagina.mouse.click(x, y); };
+        const clicar = (sel2) => pagina.evaluate((s2) => { const b = document.querySelector(s2); if (!b) throw new Error(`não achei ${s2}`); if (b.disabled) throw new Error(`apagado: ${s2}`); b.click(); }, sel2);
+        const campo = async (sel2, v) => { await pagina.evaluate(() => window.__fatiador.tela.lado && document.activeElement.blur()); await pagina.evaluate(([s2, valor]) => { const i = document.querySelector(s2); if (!i) throw new Error(`não achei ${s2}`); i.value = valor; i.dispatchEvent(new Event('change', { bubbles: true })); }, [sel2, String(v)]); await livreC(); };
+        const usar = async (id) => { await pagina.evaluate((x) => window.__fatiador.tela.usar(x), id); await pagina.waitForTimeout(200); };
+
+        // C1a: criar do zero
+        await (celular ? pagina.tap('#vazio [data-acao="criar"]') : pagina.click('#vazio [data-acao="criar"]'));
+        await livreC();
+        let r = await ler();
+        confere(r.pecas.length === 0 && await pagina.isVisible('[data-criar-forma="caixa"]'), `${nomeA}: "Criar do zero" abre a mesa vazia com as formas no painel`);
+        const formas = await pagina.evaluate(() => [...document.querySelectorAll('[data-criar-forma]')].map((b) => ({ id: b.dataset.criarForma, h: b.getBoundingClientRect().height, w: b.getBoundingClientRect().width })));
+        confere(formas.length === 23 && formas.every((f) => f.h >= 44 && f.w >= 44), `${nomeA}: 23 formas, todas com botão de 44 px ou mais`, JSON.stringify(formas.find((f) => f.h < 44 || f.w < 44)));
+        await pagina.screenshot({ path: join(RESULTADOS, `criar-vazia-${nomeA.toLowerCase()}.png`) });
+
+        // C1b: forma na mão, com medida e conta no campo; pôr na mesa com o toque
+        await (celular ? pagina.tap('[data-criar-forma="caixa"]') : pagina.click('[data-criar-forma="caixa"]'));
+        await pagina.waitForTimeout(150);
+        await campo('[data-criar-medida="largura"]', '120/2');
+        await campo('[data-criar-medida="fundo"]', '40');
+        await campo('[data-criar-medida="altura"]', '10');
+        if (celular) { await pagina.evaluate(() => window.__fatiador.estado && document.querySelector('#abrir-painel').click()); await pagina.waitForTimeout(500); }
+        const chao = await pagina.evaluate(() => window.__fatiador.visualizador.pontoParaTela([128, 128, 0]));
+        await tocar(chao[0], chao[1]);
+        await livreC();
+        r = await ler();
+        const cx = r.pecas[0];
+        confere(r.pecas.length === 1 && cx.fechada && Math.abs(cx.v - 24000) < 1 && Math.abs((cx.min[0] + cx.max[0]) / 2 - 128) < 1 && cx.min[2] === 0 && !r.armada, `${nomeA}: o toque põe a caixa de 60 × 40 × 10 na mesa`, JSON.stringify(r));
+
+        // C1d: furo numa face (o toque em cima da caixa)
+        await usar('formas');
+        await pagina.evaluate(async () => { const c = window.__fatiador.criar; await c.forma('cilindro'); await c.medida('diametro', 10); await c.medida('altura', 20); c.papel('furo'); });
+        await pagina.waitForTimeout(150);
+        if (celular) { await pagina.evaluate(() => { if (document.querySelector('#abrir-painel').getAttribute('aria-expanded') === 'true') document.querySelector('#abrir-painel').click(); }); await pagina.waitForTimeout(500); }
+        const topo = await pagina.evaluate(() => window.__fatiador.visualizador.pontoParaTela([128, 128, 10]));
+        await tocar(topo[0], topo[1]);
+        await livreC();
+        r = await ler();
+        confere(r.pecas.length === 2 && r.pecas[1].furo && Math.abs(r.pecas[1].max[2] - 10.5) < 0.01 && Math.abs(r.pecas[1].min[2] + 9.5) < 0.01, `${nomeA}: o furo entra na face tocada e passa 0,5 mm dela`, JSON.stringify(r.pecas[1]));
+
+        // C2d: furo esquecido ao exportar
+        if (!celular) {
+          await pagina.evaluate(() => { window.__fatiador.exportar3mf(); });
+          await pagina.waitForSelector('#dialogo-confirmar[open]', { timeout: 5000 });
+          confere(/Furo esquecido/.test(await pagina.textContent('#confirmar-titulo')), `${nomeA}: exportar com furo solto pergunta antes`);
+          const semFuro = await exportar(pagina, async () => { await pagina.click('#confirmar-nao'); });
+          const volta = await ler3mf(semFuro.buffer, JSZip);
+          confere(volta.objetos.length === 1 && volta.indices.length === 36, `${nomeA}: "Exportar sem o furo" grava só a caixa`);
+          await livreC();
+          r = await ler();
+          confere(r.pecas.length === 2, `${nomeA}: o furo continua na mesa depois de exportar`);
+        }
+
+        // C2a: ver antes e juntar
+        await pagina.evaluate(() => window.__fatiador.pecas.todas());
+        await usar('combinar');
+        await clicar('[data-criar-ver]');
+        await livreC();
+        const vista = await pagina.evaluate(() => window.__fatiador.visualizador.contarMontagem().partes);
+        r = await ler();
+        confere(vista === 1 && r.pecas.length === 2, `${nomeA}: "Ver antes" mostra o resultado sem mudar as peças`, String(vista));
+        await pagina.screenshot({ path: join(RESULTADOS, `criar-previa-${nomeA.toLowerCase()}.png`) });
+        if (celular) await clicar('[data-criar-juntar]'); else { await pagina.locator('#area-3d canvas').first().focus().catch(() => {}); await pagina.keyboard.press('Control+g'); }
+        await livreC();
+        r = await ler();
+        const cheio = 24000 - Math.PI * 25 * 10;
+        confere(r.pecas.length === 1 && r.pecas[0].fechada && Math.abs(r.pecas[0].v - cheio) < 6, `${nomeA}: juntar tira o furo (${r.pecas[0].v} mm³) e a malha fica fechada`, JSON.stringify(r));
+        // C2b: separar devolve as duas
+        await usar('combinar');
+        await clicar('.pe-painel [data-criar-separar]');
+        await livreC();
+        r = await ler();
+        confere(r.pecas.length === 2 && r.pecas[1].furo && Math.abs(r.pecas[0].v - 24000) < 1, `${nomeA}: separar devolve a caixa e o furo`);
+        await pagina.evaluate(() => window.__fatiador.desfazer()); await livreC();
+        r = await ler();
+        confere(r.pecas.length === 1 && r.pecas[0].fechada, `${nomeA}: desfazer volta à peça junta`);
+
+        // C1d: medida depois de pronta, e o lápis do histórico
+        await pagina.evaluate(async () => { const f = window.__fatiador; await f.pecas.escolher([0]); await f.pecas.excluir(); });
+        await livreC();
+        r = await ler();
+        confere(r.pecas.length === 0, `${nomeA}: apagar a última peça volta à mesa vazia`);
+        await pagina.evaluate(async () => { const c = window.__fatiador.criar; await c.forma('placa'); await c.medida('largura', 100); await c.medida('fundo', 60); await c.medida('canto', 0); c.papel('solido'); await c.por(); });
+        await livreC();
+        await usar('formas');
+        await campo('[data-criar-medida="altura"]', '5');
+        r = await ler();
+        confere(Math.abs(r.pecas[0].v - 30000) < 1 && /Medidas: Placa/.test(r.rotulo), `${nomeA}: mudar a espessura no painel muda a peça (${r.rotulo})`, JSON.stringify(r));
+
+        // C3a e C3b, a prova: placa 100 × 60 com 4 furos Ø 5 a 8 mm das bordas
+        const placa = r.pecas[0];
+        await pagina.evaluate(async () => { const c = window.__fatiador.criar; await c.forma('cilindro'); await c.medida('diametro', 5); await c.medida('altura', 20); c.papel('furo'); await c.por(); });
+        await livreC();
+        await usar('alinhar');
+        await pagina.evaluate(() => { const s = document.querySelector('[data-criar-parada]'); s.value = '0'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+        await pagina.waitForTimeout(150);
+        await campo('[data-criar-dist="esquerda"]', '8');
+        await campo('[data-criar-dist="frente"]', '16/2');
+        await clicar('[data-criar-alinhar="2,meio"]');
+        await livreC();
+        r = await ler();
+        const f0 = r.pecas[1];
+        confere(Math.abs(f0.min[0] - placa.min[0] - 8) < 0.002 && Math.abs(f0.min[1] - placa.min[1] - 8) < 0.002 && Math.abs(f0.min[2] + 7.5) < 0.002, `${nomeA}: a distância digitada (e a conta 16/2) vale exata`, JSON.stringify([f0, placa]));
+        if (!celular) await pagina.screenshot({ path: join(RESULTADOS, 'criar-alinhar-pc.png') });
+        await usar('repetir');
+        await clicar('[data-criar-repetir-jeito="grade"]');
+        await campo('[data-criar-rep="colunas"]', 2); await campo('[data-criar-rep="linhas"]', 2);
+        await campo('[data-criar-rep="passoX"]', '100-16-5'); await campo('[data-criar-rep="passoY"]', '60-16-5');
+        await clicar('[data-criar-repetir]');
+        await livreC();
+        r = await ler();
+        const furos = r.pecas.slice(1);
+        confere(furos.length === 4 && Math.abs(Math.max(...furos.map((x) => x.max[0])) - placa.max[0] + 8) < 0.002 && Math.abs(Math.max(...furos.map((x) => x.max[1])) - placa.max[1] + 8) < 0.002, `${nomeA}: a grade põe os 4 furos a 8 mm das bordas`, JSON.stringify(furos));
+        await pagina.evaluate(async () => { const f = window.__fatiador; f.pecas.todas(); await f.criar.juntar('somar'); });
+        await livreC();
+        r = await ler();
+        confere(r.pecas.length === 1 && r.pecas[0].fechada && Math.abs(r.pecas[0].v - (30000 - 4 * Math.PI * 6.25 * 5)) < 6, `${nomeA}: a placa com 4 furos fica fechada (${r.pecas[0].v} mm³)`);
+        await pagina.screenshot({ path: join(RESULTADOS, `criar-placa-${nomeA.toLowerCase()}.png`) });
+
+        // C3d: a outra metade
+        await usar('metade');
+        await clicar('[data-criar-metade]');
+        await livreC();
+        r = await ler();
+        confere(r.pecas.length === 1 && r.pecas[0].fechada && Math.abs(r.pecas[0].max[0] - r.pecas[0].min[0] - 200) < 0.01, `${nomeA}: a outra metade nasce encostada e as duas viram uma`, JSON.stringify(r.pecas));
+
+        // travar, copiar e colar, duplicar e repetir igual, subir e baixar
+        const m2 = await pagina.evaluate(async () => {
+          const f = window.__fatiador, n = () => f.estado.malha.objetos.length, z = () => f.pecas.posicaoDaEscolha().z;
+          const s = {};
+          await f.criar.forma('esfera'); await f.criar.medida('diametro', 10); f.criar.papel('solido'); await f.criar.por();
+          f.criar.travar(); const antes = f.pecas.posicaoDaEscolha().x; f.pecas.mover([5, 0, 0]); s.travou = f.pecas.posicaoDaEscolha().x === antes; await f.pecas.excluir(); s.naoExcluiu = n() === 2; f.criar.travar();
+          f.pecas.mover([5, 0, 0]); s.soltou = Math.abs(f.pecas.posicaoDaEscolha().x - antes - 5) < 1e-6;
+          f.criar.subir(1); s.subiu = z(); f.pecas.baixar(); s.baixou = z();
+          f.pecas.copiar(); await f.pecas.colar(); s.colou = n() === 3;
+          await f.pecas.excluir();
+          const p0 = f.pecas.posicaoDaEscolha(); f.pecas.escolher([1]);
+          const a = f.pecas.posicaoDaEscolha(); await f.criar.duplicar();
+          f.pecas.posicao('x', a.x + 12); f.pecas.posicao('y', a.y);
+          await f.criar.duplicar();
+          s.igual = [f.pecas.posicaoDaEscolha().x - a.x, f.pecas.posicaoDaEscolha().y - a.y]; s.n = n();
+          return s;
+        });
+        confere(m2.travou && m2.naoExcluiu && m2.soltou, `${nomeA}: peça travada não anda nem é excluída; destravada, anda`, JSON.stringify(m2));
+        confere(m2.subiu > 0 && Math.abs(m2.baixou) < 1e-6 && m2.colou, `${nomeA}: subir, baixar, copiar e colar`, JSON.stringify(m2));
+        confere(m2.n === 4 && Math.abs(m2.igual[0] - 24) < 1e-3 && Math.abs(m2.igual[1]) < 1e-3, `${nomeA}: duplicar de novo repete a mesma distância`, JSON.stringify(m2));
+
+        // lápis do histórico: a primeira forma muda e o resto é refeito
+        const doLapis = await pagina.evaluate(() => { const h = window.__fatiador.estado.historico; const i = h.passos.findIndex((p) => p.tipo === 'forma-por' && p.params.itens[0].forma === 'esfera'); return window.__fatiador.criar.editar(i); });
+        await campo('[data-criar-medida="diametro"]', 14);
+        await clicar('[data-criar-guardar]');
+        await livreC();
+        r = await ler();
+        confere(doLapis && r.pecas.length === 4 && Math.abs(r.pecas[1].max[2] - r.pecas[1].min[2] - 14) < 0.15, `${nomeA}: o lápis muda a medida do passo e refaz o resto`, JSON.stringify(r.pecas.map((x) => [x.nome, x.min, x.max])));
+
+        // salvar e continuar: o projeto volta com as medidas editáveis
+        await pagina.evaluate(() => window.__fatiador.salvarAgora());
+        await pagina.goto(`${base}oficina.html?continuar`, { waitUntil: 'load' });
+        await pagina.waitForFunction(() => window.__fatiador && window.__fatiador.estado.malha && !window.__fatiador.estado.ocupado, null, { timeout: 60000 });
+        const antesDe = r;
+        r = await ler();
+        const medida = await pagina.evaluate(() => { const f = window.__fatiador; f.tela.usar('formas'); f.pecas.escolher([1]); const i = document.querySelector('[data-criar-medida="diametro"]'); return i && i.value; });
+        confere(r.pecas.length === 4 && Math.abs(r.pecas[0].v - antesDe.pecas[0].v) < 1 && medida === '14', `${nomeA}: continuar traz as peças de volta, com a medida editável`, `${medida} ${JSON.stringify(r.pecas.map((x) => x.v))}`);
+        await pagina.screenshot({ path: join(RESULTADOS, `criar-formas-${nomeA.toLowerCase()}.png`) });
+
+        if (!celular) {
+          // Alt e arrastar leva uma cópia; atalhos H e S
+          const antesAlt = (await ler()).pecas.length;
+          await pagina.evaluate(() => { const f = window.__fatiador; f.pecas.escolher([]); f.enquadrarAgora({ peca: true }); });
+          await pagina.waitForTimeout(700);
+          const onde = await pagina.evaluate(() => { const f = window.__fatiador; f.pecas.escolher([1]); const p = f.estado.pecas; const c = f.pecas.posicaoDaEscolha(); f.pecas.escolher([]); void p; return f.visualizador.pontoParaTela([c.x, c.y, c.caixa.max[2] - 0.5]); });
+          await pagina.keyboard.down('Alt');
+          await pagina.mouse.move(onde[0], onde[1]); await pagina.mouse.down(); await pagina.mouse.move(onde[0] + 40, onde[1] + 60, { steps: 6 }); await pagina.mouse.up();
+          await pagina.keyboard.up('Alt');
+          await livreC();
+          r = await ler();
+          confere(r.pecas.length === antesAlt + 1, `${nomeA}: Alt e arrastar leva uma cópia`, `${antesAlt} → ${r.pecas.length}`);
+          await pagina.keyboard.press('h');
+          await pagina.waitForTimeout(200);
+          r = await ler();
+          const virou = r.pecas[r.escolhidas[0]].furo;
+          await pagina.keyboard.press('s');
+          await pagina.waitForTimeout(200);
+          r = await ler();
+          confere(virou && !r.pecas[r.escolhidas[0]].furo, `${nomeA}: H vira furo e S vira sólido`);
+
+          // C2c: furo num boneco pintado, com a pintura do resto igual
+          const { bonecoListrado } = await import('../modelos-boneco.mjs');
+          await abrirModelo(pagina, await gravarModeloDeTeste(bonecoListrado(), 'listrado-criar.3mf'));
+          const p1 = await pagina.evaluate(() => { const m = window.__fatiador.estado.malha; return { pintados: m.pinturaCor.resumo.pintados, n: m.objetos.length }; });
+          await usar('formas');
+          await pagina.evaluate(async () => { const f = window.__fatiador; f.pecas.ligar(true); f.pecas.escolher([0]); const c = f.pecas.posicaoDaEscolha(); await f.criar.forma('cilindro'); await f.criar.medida('diametro', 3); await f.criar.medida('altura', 6); f.criar.papel('furo'); await f.criar.por([1, 0, 0, 0, 1, 0, 0, 0, 1, c.x, c.y, c.caixa.max[2] - 4]); f.pecas.todas(); await f.criar.juntar('somar'); });
+          await livreC();
+          const p2 = await pagina.evaluate(() => { const m = window.__fatiador.estado.malha; return { pintados: m.pinturaCor.resumo.pintados, n: m.objetos.length }; });
+          confere(p2.n === p1.n && p2.pintados > p1.pintados * 0.7, `${nomeA}: furo num boneco pintado mantém a pintura (${p1.pintados} → ${p2.pintados} triângulos)`);
+        }
+        confere(erros.length === 0, `${nomeA}: criar formas sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     if (rodar('deixar oco')) {
       const { bonecoDeOlhos } = await import('../modelos-boneco.mjs');
       const m0 = bonecoDeOlhos();

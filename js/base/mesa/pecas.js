@@ -5,16 +5,21 @@
 // Receita:
 //   { acao: 'excluir', objetos: [índices], nome }
 //   { acao: 'duplicar', objetos: [índices], copias: 1…50, nome }
-// As cópias vão para o lugar livre mais perto do centro da mesma placa; sem lugar,
+//   { acao: 'repetir', objetos, lugares: [T…], jeito, nome }  uma cópia por lugar, com a peça
+//        levada pela T (12 números, como em transformar): repetir em linha, em grade, em
+//        círculo e a outra metade espelhada (aba Criar, C3c e C3d)
+// Em "duplicar", as cópias vão para o lugar livre mais perto do centro da mesma placa; sem lugar,
 // para uma placa nova. Cada cópia leva a pintura, a cor suave, os filamentos e os
 // ajustes da peça (é o mesmo que copiar e colar).
 
 import { IMPRESSORA } from '../../config.js';
-import { levarParaPlaca, caixaDoObjeto, origemPlaca, acharLugar, deslocarObjeto } from '../placas.js';
+import { levarParaPlaca, caixaDoObjeto, origemPlaca, acharLugar, deslocarObjeto, verticesDoObjeto } from '../placas.js';
+import { determinante, transformarVertices, atualizarPlacasPeloCentro } from '../pecas.js';
 import { atualizarResumo } from '../pintura.js';
 import { novaPlaca } from './placas.js';
 
 export const MAX_COPIAS = 50;
+export const MAX_LUGARES = 400; // cópias de uma vez no Repetir
 
 export const pecas = {
   tipo: 'pecas',
@@ -25,6 +30,7 @@ export const pecas = {
   rotulo(p) {
     const quem = p.nome ? ` ${p.nome}` : '';
     if (p.acao === 'excluir') return `Excluir${quem}`;
+    if (p.acao === 'repetir') return `${p.jeito === 'metade' ? 'Outra metade de' : 'Repetir'}${quem}${p.jeito === 'metade' ? '' : ` (+${(p.lugares || []).length})`}`;
     const n = Math.max(1, p.copias | 0);
     return `Duplicar${quem}${n > 1 ? ` (${n} cópias)` : ''}`;
   },
@@ -36,6 +42,7 @@ export const pecas = {
     let info;
     if (p.acao === 'excluir') info = excluir(malha, objetos);
     else if (p.acao === 'duplicar') info = duplicar(malha, objetos, Math.min(MAX_COPIAS, Math.max(1, Math.round(Number(p.copias) || 1))));
+    else if (p.acao === 'repetir') info = repetir(malha, objetos, p.lugares);
     else throw new Error(`Ação desconhecida: ${p.acao}`);
     if (malha.pinturaCor) atualizarResumo(malha);
     if (malha.arquivo3mf) malha.arquivo3mf.ordemPreservada = false;
@@ -45,8 +52,8 @@ export const pecas = {
 
 // --- excluir ---------------------------------------------------------------------
 
-function excluir(malha, fora) {
-  if (fora.length >= malha.objetos.length) throw new Error('Não dá para excluir todas as peças: fica pelo menos uma.');
+/** Tira as peças da malha. Pode tirar todas: fica a mesa vazia (aba Criar). */
+export function excluir(malha, fora) {
   const sai = new Set(fora);
   const nTri = malha.indices.length / 3;
   const ficaTri = new Uint8Array(nTri).fill(1);
@@ -147,7 +154,44 @@ function ajustarFaixaDeVertices(pt, novoV) {
 
 // --- duplicar --------------------------------------------------------------------
 
+/** Uma cópia das peças em cada lugar (T leva a peça de agora até lá). */
+function repetir(malha, fonte, lugares) {
+  if (!Array.isArray(lugares) || !lugares.length) throw new Error('Diga quantas cópias quer.');
+  if (lugares.length * fonte.length > MAX_LUGARES) throw new Error(`São cópias demais de uma vez (o limite é ${MAX_LUGARES}).`);
+  for (const T of lugares) if (!Array.isArray(T) || T.length !== 12 || !T.every(Number.isFinite) || Math.abs(determinante(T)) < 1e-9) throw new Error('Um dos lugares não vale.');
+  const n = malha.objetos.length;
+  copiar(malha, fonte, lugares.length);
+  const novos = [];
+  lugares.forEach((T, c) => fonte.forEach((io, k) => {
+    const jo = n + c * fonte.length + k, pl = malha.placas.find((x) => x.objetos.includes(io)) || malha.placas[0];
+    transformarVertices(malha, [jo], T, verticesDoObjeto(malha, jo));
+    pl.objetos.push(jo);
+    novos.push(jo);
+  }));
+  atualizarPlacasPeloCentro(malha, novos);
+  return { pecas: novos.length, novos, avisos: [] };
+}
+
 function duplicar(malha, fonte, copias) {
+  const { novos, primeiroNovo } = copiar(malha, fonte, copias);
+  // lugar das cópias: livre na placa da peça de origem; sem lugar, uma placa nova
+  let novasPlacas = 0;
+  novos.forEach(({ fonte: io }, k) => {
+    const jo = primeiroNovo + k;
+    let ip = malha.placas.findIndex((pl) => pl.objetos.includes(io));
+    if (ip < 0) ip = 0;
+    if (!colocar(malha, jo, ip)) {
+      novaPlaca(malha, (o, d) => deslocarObjeto(malha, o, d));
+      novasPlacas++;
+      if (!colocar(malha, jo, malha.placas.length - 1, true)) throw new Error('Não achei lugar para a cópia.');
+    }
+  });
+  const avisos = novasPlacas ? [`Não coube tudo na mesma placa: ${novasPlacas === 1 ? 'uma placa nova foi criada' : `${novasPlacas} placas novas foram criadas`}.`] : [];
+  return { pecas: novos.length, avisos };
+}
+
+/** As cópias no fim da malha, em cima das originais (sem placa ainda): { novos, primeiroNovo }. */
+function copiar(malha, fonte, copias) {
   levarParaPlaca(malha);
   const idx = malha.indices, pos = malha.posicoes;
   const nTri0 = idx.length / 3, nv0 = pos.length / 3;
@@ -240,20 +284,7 @@ function duplicar(malha, fonte, copias) {
   const primeiroNovo = malha.objetos.length;
   for (const { objeto } of novos) malha.objetos.push(objeto);
 
-  // lugar das cópias: livre na placa da peça de origem; sem lugar, uma placa nova
-  let novasPlacas = 0;
-  novos.forEach(({ fonte: io }, k) => {
-    const jo = primeiroNovo + k;
-    let ip = malha.placas.findIndex((pl) => pl.objetos.includes(io));
-    if (ip < 0) ip = 0;
-    if (!colocar(malha, jo, ip)) {
-      novaPlaca(malha, (o, d) => deslocarObjeto(malha, o, d));
-      novasPlacas++;
-      if (!colocar(malha, jo, malha.placas.length - 1, true)) throw new Error('Não achei lugar para a cópia.');
-    }
-  });
-  const avisos = novasPlacas ? [`Não coube tudo na mesma placa: ${novasPlacas === 1 ? 'uma placa nova foi criada' : `${novasPlacas} placas novas foram criadas`}.`] : [];
-  return { pecas: novos.length, avisos };
+  return { novos, primeiroNovo };
 }
 
 /** Põe o objeto jo num lugar livre da placa ip. Devolve false se não coube (forcar: põe no centro). */

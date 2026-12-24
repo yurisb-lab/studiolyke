@@ -5,6 +5,9 @@
 import { CDN } from '../../config.js';
 import { comCoresSuaves } from '../../base/cor-suave.js';
 import { garantirEstrutura, numerarPecas } from '../../base/projeto.js';
+import { EXTENSAO_VAZIA, mesaVazia } from '../../base/mesa-vazia.js';
+import { semFurosSoltos } from '../../base/formas3d/objeto.js';
+import { usaClipper } from '../../base/formas3d/gerar.js';
 import { marcarImagem } from '../../base/lugar-da-imagem.js';
 import { caixaDaMalha, caixasDosObjetos, transferiveis } from '../../base/malha.js';
 import { simplificarMalha } from '../../base/simplificar.js';
@@ -103,8 +106,11 @@ async function abrirZip(arquivo) {
  * recorte pela cor (face por dentro, 1.11c4, e pinos, 1.11c5), encaixar peças (2.10b), destacar detalhe (2.12) e o corte com degrau, rabo
  * de andorinha (2.5b), tala (2.5c), a linha riscada (7.4), deixar oco (7.6) ou o corte do boneco (funde as peças que se atravessam, 7.1b).
  */
-const precisaDoManifold = (r) => !!r && (r.tipo === 'fundir' || r.tipo === 'recortar' || r.tipo === 'encaixar-pecas' || r.tipo === 'destacar-detalhe' || r.tipo === 'marchetaria' || r.tipo === 'texto' || r.tipo === 'trocar-cabeca' || r.tipo === 'argola' || r.tipo === 'oco'
+const precisaDoManifold = (r) => !!r && (r.tipo === 'fundir' || r.tipo === 'recortar' || r.tipo === 'encaixar-pecas' || r.tipo === 'destacar-detalhe' || r.tipo === 'marchetaria' || r.tipo === 'texto' || r.tipo === 'trocar-cabeca' || r.tipo === 'argola' || r.tipo === 'oco' || r.tipo === 'forma-juntar' || r.tipo === 'forma-separar'
   || (r.tipo === 'cortar' && !!r.params && ((r.params.emenda && r.params.emenda.tipo && r.params.emenda.tipo !== 'reta') || !!r.params.tala || !!r.params.boneco || !!r.params.curva)));
+
+/** Formas que saem de um desenho (coração, flor, nuvem…) e grupos, que podem ter uma: usam o Clipper2. */
+const precisaDoClipper = (r) => !!r && (r.tipo === 'forma-separar' || (r.tipo === 'forma-por' && (r.params.itens || []).some((i) => usaClipper(i.forma))) || (r.tipo === 'forma-medidas' && usaClipper(r.params.forma)));
 
 /** Receitas que precisam só do simplificador (meshoptimizer): simplificar (2.9a). */
 const precisaDoMeshopt = (r) => !!r && r.tipo === 'simplificar';
@@ -119,6 +125,7 @@ async function carregarBibliotecasDasOperacoes(receitas = []) {
     const m = await import(CDN.earcut);
     registrarBiblioteca('earcut', m.default);
   }
+  if (receitas.some(precisaDoClipper) && !temBiblioteca('clipper')) registrarBiblioteca('clipper', await import(CDN.clipper));
   if (receitas.some(precisaDoMeshopt) && !temBiblioteca('meshopt')) registrarBiblioteca('meshopt', await obterMeshopt());
   if (receitas.some(precisaDoManifold)) {
     if (!temBiblioteca('meshopt')) registrarBiblioteca('meshopt', await obterMeshopt());
@@ -141,6 +148,7 @@ const avisar = (id, fase, fracao) => postMessage({ id, tipo: 'progresso', fase, 
 
 /** Lê um modelo (STL, OBJ, 3MF, GLB, glTF, PLY ou .zip com eles) e devolve a malha compacta. */
 async function lerModelo(id, arquivo, ext, { limiteTextura = 2_000_000, ladoTextura = 4096, soImagem = false } = {}) {
+  if (ext === EXTENSAO_VAZIA) return soImagem ? null : mesaVazia(); // aba Criar: começa sem nada
   let malha = null;
   {
     let arquivos = null;
@@ -288,7 +296,7 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
   } else {
     avisar(id, 'Lendo o arquivo…', 0);
     malha = await lerModelo(id, arquivo, ext, { limiteTextura, ladoTextura });
-    if (malha.indices.length === 0) throw new Error('O arquivo não tem nenhum triângulo.');
+    if (malha.indices.length === 0 && ext !== EXTENSAO_VAZIA) throw new Error('O arquivo não tem nenhum triângulo.');
     garantirEstrutura(malha);
     marcar(malha, 'modelo', ladoTextura, nome);
     trianguloOriginal = malha.indices.length / 3;
@@ -325,6 +333,7 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
 
 /** Confere a malha (furos, faces viradas, peça oca…). Um erro aqui não impede de abrir. */
 async function conferirMalha(id, malha) {
+  if (!malha.indices.length) return null; // mesa vazia
   try {
     await carregarBibliotecasDasOperacoes();
     const { diagnosticar } = await moduloDiagnostico();
@@ -541,7 +550,7 @@ async function tarefaEspessura(id, { malha }) {
  * Sugestões de corte (2.3a) e "separar isto" (2.3b): a malha vem emprestada e volta
  * junto com o resultado. Para o "separar", vem também a máscara da região marcada.
  */
-async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, deitadas, esconder, tamanho, fatia, placa, passo, oco, texto: pedido }) {
+async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, deitadas, esconder, tamanho, fatia, placa, passo, oco, formas, texto: pedido }) {
   const texto = pedido ? pedido : tipo === 'fatia' ? 'Montando a fatia de teste…' : tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : tipo === 'automatico' ? 'Analisando cores e tamanho…' : tipo === 'faixas' ? 'Procurando as faixas de cor…' : tipo === 'detalhes' ? 'Procurando os detalhes pintados…' : tipo === 'economia' ? 'Procurando como gastar menos…' : tipo === 'purga' ? 'Contando as trocas de cor…' : tipo === 'encontros' ? 'Procurando onde as peças se encontram…' : tipo === 'boneco' ? 'Procurando as partes do boneco…' : 'Procurando os pontos estreitos…';
   avisar(id, texto, 0);
   const { sugerirCortes, planoParaSeparar } = await import('../nucleo/sugestoes.js');
@@ -584,6 +593,10 @@ async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, dei
       const { separarCabeca } = await import('../ops/trocar-cabeca.js');
       const c = separarCabeca(malha, objeto), { pedacos } = await gravarArquivo(id, c.malha, null);
       resultado = { dados: c.dados, T: c.T, arquivo: new Blob(pedacos, { type: 'model/3mf' }) };
+    } else if (tipo === 'formas') {
+      // juntar formas (C2): a prévia, sem mexer na malha
+      await carregarBibliotecasDasOperacoes([{ tipo: 'forma-juntar' }]);
+      resultado = (await import('../ops/formas-juntar.js')).verFormas(malha, formas);
     } else if (tipo === 'oco') {
       // deixar oco (7.6): o vão de dentro, só para ver
       await carregarBibliotecasDasOperacoes([{ tipo: 'oco' }]);
@@ -695,11 +708,11 @@ async function montarFatia(id, malha, fatia) {
   return { arquivo, info: r.info, avisos: r.avisos };
 }
 
-async function exportar(id, { malha, miniatura, conferir = 0 }) {
+async function exportar(id, { malha, miniatura, conferir = 0, semFuros = false }) {
   avisar(id, 'Gravando o 3MF…', 0);
   let r;
   try {
-    r = await gravarArquivo(id, malha, miniatura);
+    r = await gravarArquivo(id, semFuros ? semFurosSoltos(malha) : malha, miniatura);
   } catch (erro) {
     // devolve a malha mesmo com erro, para o app não perder o modelo
     postMessage({ id, tipo: 'pronto', malha, erro: erro && erro.message ? erro.message : String(erro) }, transferiveis(malha));

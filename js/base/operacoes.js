@@ -26,6 +26,7 @@ import { escalar } from './mesa/escalar.js';
 import { transformar } from './mesa/transformar.js';
 import { pecas } from './mesa/pecas.js';
 import { renomear } from './mesa/renomear.js';
+import { papel } from './mesa/papel.js';
 import { organizar } from './mesa/organizar.js';
 import { adicionar } from './mesa/adicionar.js';
 
@@ -71,7 +72,7 @@ export function operacaoPronta(tipo) {
 }
 
 /** Operações da mesa: servem a todos os apps. */
-export const DA_MESA = [filamento, pinturaTrocar, placas, escalar, transformar, pecas, renomear, organizar, adicionar];
+export const DA_MESA = [filamento, pinturaTrocar, placas, escalar, transformar, pecas, renomear, organizar, adicionar, papel];
 registrar(...DA_MESA);
 
 export function operacao(tipo) {

@@ -40,6 +40,24 @@ export const ABAS = [
     ]],
   },
   {
+    id: 'criar', nome: 'Criar', icone: 'formas', dica: 'Montar uma peça do zero com formas prontas, ou somar e furar a peça que já está na mesa.',
+    grupos: [[
+      f('formas', 'Formas', 'formas', 'Caixa, cilindro, esfera, coração, engrenagem e outras formas, com a medida que você quiser.', { agora: 'Escolha uma forma no painel e ponha na mesa', secao: 'criar', modo: 'pecas', precisa: '', busca: 'criar do zero nova peça cubo caixa bola cilindro cone tubo anel estrela coração desenhar tinkercad geométrica novo' }),
+      f('combinar', 'Somar e furar', 'combinar', 'Junta as formas numa peça só. As que são furo tiram material.', { tecla: 'Ctrl G', agora: 'Segure Shift e clique nas peças que vão juntar', secao: 'criar', modo: 'pecas', busca: 'agrupar juntar unir furo subtrair cortar interseção cruzar booleana separar desagrupar união sólido' }),
+      f('alinhar', 'Alinhar', 'alinhar', 'Põe uma peça no centro, na beirada, encostada ou a uma distância certa da outra.', { agora: 'Escolha a peça que vai andar', secao: 'criar', modo: 'pecas', busca: 'centralizar encostar meio distância régua borda grade lado a lado em cima' }),
+      f('repetir', 'Repetir', 'repetir', 'Faz cópias em linha, em grade ou em círculo, com a distância certa.', { agora: `${M}diga quantas cópias quer`, secao: 'criar', modo: 'pecas', busca: 'padrão linha grade círculo cópias série array duplicar igual' }),
+      f('metade', 'Outra metade', 'metade', 'Espelha a peça ou cria o outro lado dela, para sair igual dos dois lados.', { agora: `${M}escolha o lado da outra metade`, secao: 'criar', modo: 'pecas', busca: 'espelhar espelho simétrico simetria virar lado igual' }),
+    ], [
+      f('copiar', 'Copiar', 'copiar', 'Copia a peça escolhida.', { tecla: 'Ctrl C', precisa: 'peca', acao: true, busca: 'cópia ctrl c' }),
+      f('colar', 'Colar', 'colar', 'Põe na mesa a peça que você copiou.', { tecla: 'Ctrl V', acao: true, busca: 'ctrl v cópia' }),
+      f('dobrar', 'Duplicar', 'duplicar', 'Faz mais uma, num lugar livre. Segurar Alt e arrastar faz a cópia no lugar que você quer.', { tecla: 'Ctrl D', precisa: 'peca', acao: true, busca: 'cópia repetir outra igual' }),
+      f('travar', 'Travar', 'cadeado', 'A peça travada não anda, não muda e não é excluída sem querer. De novo, destrava.', { tecla: 'Ctrl L', precisa: 'peca', acao: true, busca: 'destravar bloquear cadeado prender fixar' }),
+      f('esconder', 'Esconder', 'esconder', 'Esconde a peça escolhida. Sem nenhuma escolhida, mostra todas.', { tecla: 'Ctrl H', acao: true, busca: 'mostrar ver ocultar olho todas' }),
+      f('apoiar', 'Baixar até a mesa', 'baixar', 'Cada peça escolhida desce, ou sobe, até encostar na mesa.', { tecla: 'D', precisa: 'peca', acao: true, busca: 'descer chão apoiar encostar mesa' }),
+      f('apagar', 'Apagar', 'lixo', 'Tira a peça escolhida do projeto.', { tecla: 'Delete', precisa: 'peca', acao: true, busca: 'excluir remover deletar jogar fora' }),
+    ]],
+  },
+  {
     id: 'consertar', nome: 'Consertar', icone: 'consertar', dica: 'Achar e corrigir defeitos da malha antes de cortar.',
     grupos: [[
       f('conferir', 'Conferir', 'conferir', 'Procura furos, pedaços soltos e faces viradas.', { agora: 'Confira a malha antes de cortar ou exportar', secao: 'consertar', busca: 'erro defeito furo buraco malha reparar consertar tudo' }),

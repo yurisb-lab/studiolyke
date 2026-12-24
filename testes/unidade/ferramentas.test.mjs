@@ -16,7 +16,7 @@ const estado = (muda = {}) => ({
 });
 
 test('as abas de cima e da direita são as combinadas com o Yuri', () => {
-  assert.deepEqual(ABAS.map((a) => a.nome), ['Mesa', 'Consertar', 'Selecionar', 'Cor', 'Cortar', 'Encaixar']);
+  assert.deepEqual(ABAS.map((a) => a.nome), ['Mesa', 'Criar', 'Consertar', 'Selecionar', 'Cor', 'Cortar', 'Encaixar']);
   assert.deepEqual(LADO.map((l) => l.nome), ['Ajustes', 'Peças', 'Filamentos', 'Histórico', 'Modelo', 'Ajuda']);
 });
 
@@ -37,7 +37,7 @@ test('cada ferramenta tem id próprio, ícone que existe e dica escrita', () => 
 });
 
 test('toda marca data-f dos painéis é de uma ferramenta que existe, e toda ferramenta tem bloco', async () => {
-  const fontes = await Promise.all(['js/base/ui/painel-pecas.js', 'js/oficina/ui/painel-selecao.js', 'js/oficina/ui/painel-corte.js', 'js/oficina/ui/painel-consertar.js', 'js/oficina/ui/painel-folga.js', 'oficina.html'].map(ler));
+  const fontes = await Promise.all(['js/base/ui/painel-pecas.js', 'js/oficina/ui/painel-selecao.js', 'js/oficina/ui/painel-corte.js', 'js/oficina/ui/painel-consertar.js', 'js/oficina/ui/painel-folga.js', 'js/oficina/ui/painel-criar.js', 'oficina.html'].map(ler));
   const usadas = new Set();
   for (const f of fontes) {
     const achadas = [...f.matchAll(/data-f="([^"]*)"/g)].map((m) => m[1]);

@@ -1243,6 +1243,7 @@ kbd {
 @media (pointer: coarse) {
   .so-computador { display: none; }
   .so-toque { display: block; }
+  .interruptor.so-toque { display: flex; }
   /* alvos de toque de pelo menos 44 px */
   .chip, .medidor { min-height: var(--toque); }
 }
@@ -1751,3 +1752,48 @@ body:has(#barra-tinta:not([hidden])) .aviso-malha:not(.previa) { display: none; 
 .cabeca-escolher span { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .cabeca-escolher small { color: var(--texto-2); }
 @media (pointer: coarse) { .cabeca .botao, .cabeca-ajustes .botao { min-height: var(--toque); min-width: var(--toque); } }
+
+#conteudo-criar { display: flex; flex-direction: column; gap: 10px; }
+#conteudo-criar > * { min-width: 0; }
+#conteudo-criar h3 { margin: 8px 0 0; }
+#conteudo-criar .dica { margin: 0; }
+#conteudo-criar .criar-nova h3 { margin: 0; }
+/* aba Criar: formas, somar e furar, alinhar, repetir e a outra metade */
+.criar-formas { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.criar-forma {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 6px 2px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--campo);
+  color: var(--texto);
+  font-size: 12.5px;
+  line-height: 1.15;
+  transition: background-color .15s, border-color .15s;
+}
+.criar-forma .icone { width: 28px; height: 28px; color: var(--texto-2); }
+.criar-forma:hover:not(.ativo) { border-color: var(--borda-forte); background: var(--painel-2); }
+.criar-forma.ativo { border-color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); }
+.criar-forma.ativo .icone { color: var(--destaque); }
+.criar-nova { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--borda); }
+.criar-nova h3 { margin: 0; overflow-wrap: anywhere; }
+.criar-nova .dica { margin: 0; }
+.criar-medidas { display: grid; gap: 6px; }
+.criar-campo > span:first-child { flex: 1; }
+.criar-campo .campo-mm { flex: none; }
+.criar-campo .campo-mm input { text-align: right; }
+.criar-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.criar-lista li { display: flex; align-items: center; gap: 8px; }
+.criar-lista li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; }
+#conteudo-criar .segmentos { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.criar-alinhar { display: flex; flex-wrap: wrap; gap: 6px; }
+.criar-alinhar .botao { flex: 1 1 28%; }
+.criar-alinhar .largo { flex-basis: 45%; }
+.criar-rapidos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.criar-alinhar .botao, .criar-rapidos .botao { min-height: 38px; padding: 0 6px; font-size: 13px; justify-content: center; text-align: center; }
+@media (pointer: coarse) { .criar-alinhar .botao, .criar-rapidos .botao { min-height: var(--toque); } }
