@@ -88,3 +88,6 @@ export const MAXIMO_FILAMENTOS = 16;
 export const MANCHAS_PADRAO = 0.5; // mm²: manchinhas menores ficam com a cor do vizinho (menor que uma letra pequena)
 export const MANCHAS_MAX = 50;
 export const TEXTO = Object.freeze({ fonte: 'titanone', altura: 10, alturaMin: 3, alturaMax: 80, relevo: 0.8, gravado: 0.6, relevoMin: 0.2, relevoMax: 5, traco: 0.5 }); // mm: texto na peça (altura da maiúscula; quanto salta e quanto entra; traço mais fino que o bico faz)
+// mm: argola e furo para o cordão. sobe: do fundo do furo até a peça; funda: quanto o pé entra nela;
+// assenta: a menos disto da mesa, a argola deitada desce até ela
+export const ARGOLA = Object.freeze({ furo: 4, furoMin: 1.5, furoMax: 20, parede: 2, paredeMax: 8, espessura: 3, espessuraMin: 1.2, espessuraMax: 12, sobe: 0.8, funda: 2.5, assenta: 1.5 });

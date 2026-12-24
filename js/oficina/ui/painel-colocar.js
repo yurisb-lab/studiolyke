@@ -1,9 +1,9 @@
-// Painel "Texto": o que escrever, a letra, o tamanho e como fica na peça. Mora no lugar do
+// Painéis "Texto" e "Argola": o que pôr na peça, o tamanho e como fica. Mora no lugar do
 // painel do Corte, como a Marchetaria.
 
 import { icone } from '../../base/ui/icones.js';
 import { FONTES, NOMES_ESTILO } from '../../base/fontes.js';
-import { TEXTO } from '../padroes.js';
+import { TEXTO, ARGOLA, PAREDE } from '../padroes.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mmCampo = (id, valor, min, max, passo, titulo = '', unidade = 'mm') => `<span class="campo-mm"><input type="number" data-colocar="${id}" min="${min}" max="${max}" step="${passo}" value="${valor}" inputmode="decimal"${titulo ? ` aria-label="${titulo}"` : ''}><span>${unidade}</span></span>`;
@@ -31,14 +31,21 @@ export function htmlColocar({ colocar: s, filamentos, corDe }) {
     ${duas('jeito', [['saltado', 'Saltado', 'As letras saem para fora da peça'], ['gravado', 'Gravado', 'As letras entram na peça']], o.jeito, 'Jeito do texto')}
     <label class="campo-linha"><span>${o.jeito === 'gravado' ? 'Entra' : 'Salta'}</span>${mmCampo(o.jeito === 'gravado' ? 'fundo' : 'relevo', o.jeito === 'gravado' ? o.fundo : o.relevo, TEXTO.relevoMin, TEXTO.relevoMax, 0.1)}</label>
     ${cor(o.jeito === 'gravado' ? 'Cor do fundo' : 'Cor', 'a da peça')}`,
+    argola: () => `
+    ${duas('jeito', [['argola', 'Argola', 'Nasce da peça, para pendurar'], ['furo', 'Furo', 'Fura a peça de um lado ao outro']], o.jeito, 'Argola ou furo')}
+    <label class="campo-linha"><span>Furo de</span>${mmCampo('furo', o.furo, ARGOLA.furoMin, ARGOLA.furoMax, 0.5)}</label>
+    ${o.jeito === 'furo' ? '' : `<label class="campo-linha"><span>Parede em volta</span>${mmCampo('parede', o.parede, PAREDE, ARGOLA.paredeMax, 0.2)}</label>
+    <label class="campo-linha"><span>Grossura</span>${mmCampo('espessura', o.espessura, ARGOLA.espessuraMin, ARGOLA.espessuraMax, 0.5)}</label>
+    ${giro(o.giro)}
+    ${cor('Cor', 'a da peça')}`}`,
   }[s.modo]();
   return `
     <p class="dica">${comecos[s.modo]}</p>
     ${corpo}`;
 }
 
-const comecos = { texto: 'O texto sai colado na peça e acompanha a curva dela. Toque em outro ponto para mudar o lugar.' };
-const botoes = { texto: 'Pôr o texto' };
+const comecos = { texto: 'O texto sai colado na peça e acompanha a curva dela. Toque em outro ponto para mudar o lugar.', argola: 'Toque onde o cordão vai passar. A argola nasce da peça; o furo atravessa e deixa 1,2 mm de parede.' };
+const botoes = { texto: 'Pôr o texto', argola: 'Pôr na peça' };
 
 /** Aviso e botões: ficam no lugar enquanto as opções mudam (o clique não se perde). */
 export const htmlFimColocar = (s) => `

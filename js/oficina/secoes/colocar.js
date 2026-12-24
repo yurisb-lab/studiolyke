@@ -1,4 +1,4 @@
-// Seção: pôr algo na superfície da peça (texto). O toque escolhe o lugar, o desenho aparece
+// Seção: pôr algo na superfície da peça (texto, argola, furo). O toque escolhe o lugar, o desenho aparece
 // na peça acompanhando a curva, e "Pôr" faz tudo num passo só do histórico. O lápis do passo
 // abre o mesmo painel, para mudar depois.
 
@@ -6,10 +6,11 @@ import { avisar, modoGaveta } from '../../base/ui/paineis.js';
 import { corDoFilamento, rotuloFilamento, numFilamentos, todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
 import * as sel from '../nucleo/selecao.js';
 import { eixosDaFace, normalEmVolta, retalho, pousar, raioDosContornos } from '../nucleo/superficie.js';
+import { lugarDaArgola, linhasDaArgola, medirFuro, linhasDoFuro } from '../nucleo/argola.js';
 import { htmlColocar, htmlFimColocar, htmlBarraColocar } from '../ui/painel-colocar.js';
 import { TEXTO } from '../padroes.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
-import { renderizarPainelCorte } from './corte.js';
+import { renderizarPainelCorte, objetoDoTriangulo } from './corte.js';
 import { executarPesada, segundos } from './recortar.js';
 import { ocultosNaMalha } from './organizar.js';
 import { editarPasso } from './historico.js';
@@ -116,7 +117,7 @@ export function porNoPonto(ponto, t) {
   const s = estado.colocar, m = estado.malha, { parte } = parteDoTriangulo(t), o = opcoes();
   const faixa = [parte.primeiroTriangulo, parte.primeiroTriangulo + parte.numTriangulos];
   // para onde a face olha: a média de um pedaço do tamanho do desenho
-  const normal = normalEmVolta(m, t, ponto, Math.max(1.5, Math.min(6, (o.altura || 6) * 0.6)), faixa);
+  const normal = normalEmVolta(m, t, ponto, Math.max(1.5, Math.min(6, (o.altura || o.furo * 1.5) * 0.6)), faixa);
   Object.assign(s, { ponto, normal, triangulo: t, faixa, nInd: m.indices.length });
   if (s.modo === 'texto' && !o.texto.trim() && modoGaveta()) paineis.abrir();
   return atualizarPrevia();
@@ -124,42 +125,71 @@ export function porNoPonto(ponto, t) {
 
 /** Refaz o desenho na peça com as opções de agora. */
 export async function atualizarPrevia() {
-  const s = estado.colocar, o = opcoes(), minha = ++vez;
-  let letras;
+  const s = estado.colocar, minha = ++vez;
+  let r;
   try {
-    letras = await letrasProntas(o.texto, o.fonte, o.altura);
+    r = await MODOS[s.modo].previa(() => minha === vez && s.ativo && !!estado.malha);
   } catch (e) {
     if (minha !== vez) return false;
-    Object.assign(s, { situacao: 'erro', aviso: `Não consegui carregar as letras (${e.message}). Confira a internet e tente de novo.` });
-    renderizarPainelCorte();
-    return false;
+    r = { situacao: 'erro', aviso: `Não consegui preparar o desenho (${e.message}). Confira a internet e tente de novo.` };
   }
   if (minha !== vez || !s.ativo || !estado.malha) return false;
-  s.contornos = letras.contornos;
-  s.escrito = letras.texto;
-  if (!s.ponto) { s.situacao = 'sem-lugar'; s.aviso = letras.faltam.length ? faltam(letras.faltam) : ''; } else if (!letras.contornos.length) { visualizador.limparCorte(); s.situacao = 'vazio'; s.aviso = letras.faltam.length ? faltam(letras.faltam) : ''; } else {
-    const fora = desenhar(letras.contornos);
-    s.situacao = fora > 0.4 ? 'nao-cabe' : 'pronto';
-    s.aviso = letras.faltam.length ? faltam(letras.faltam)
-      : fora > COBRE ? 'Um pedaço das letras cai fora desta face. Diminua a altura, gire ou toque em outro ponto.'
-        : letras.finas ? 'Tem traço fino demais para o bico de 0,4 mm: aumente a altura ou troque a letra.' : '';
-    if (fora > COBRE) s.situacao = 'nao-cabe';
-  }
+  Object.assign(s, { situacao: r.situacao, aviso: r.aviso || '' });
+  if (r.linhas && r.linhas.length) {
+    const cx = estado.caixa;
+    visualizador.mostrarCorte({ planos: [], segmentos: r.linhas, centro: s.ponto, tamanho: Math.hypot(...cx.tamanho), alca: false });
+  } else visualizador.limparCorte();
   renderizarPainelCorte();
   return s.situacao === 'pronto';
 }
 
+/**
+ * O que muda de uma ferramenta para a outra. previa(vale): { situacao, aviso, linhas };
+ * params(): a receita; deReceita(p): as opções do painel; fazendo e pronto(info): os textos.
+ */
+const MODOS = {
+  texto: {
+    tipo: 'texto', fazendo: 'Pondo o texto na peça…', pronto: () => 'Texto pronto',
+    async previa(vale) {
+      const s = estado.colocar, o = opcoes(), letras = await letrasProntas(o.texto, o.fonte, o.altura);
+      if (!vale()) return {};
+      const aviso = letras.faltam.length ? faltam(letras.faltam) : '';
+      Object.assign(s, { contornos: letras.contornos, escrito: letras.texto });
+      if (!s.ponto) return { situacao: 'sem-lugar', aviso };
+      if (!letras.contornos.length) return { situacao: 'vazio', aviso };
+      const { linhas, fora } = pousoEm(letras.contornos, eixosDaFace(s.normal, o.giro));
+      if (fora > COBRE) return { situacao: 'nao-cabe', linhas, aviso: 'Um pedaço das letras cai fora desta face. Diminua a altura, gire ou toque em outro ponto.' };
+      return { situacao: 'pronto', linhas, aviso: aviso || (letras.finas ? 'Tem traço fino demais para o bico de 0,4 mm: aumente a altura ou troque a letra.' : '') };
+    },
+    params() {
+      const s = estado.colocar, o = opcoes(), gravado = o.jeito === 'gravado';
+      return { giro: o.giro, contornos: s.contornos, modo: o.jeito, relevo: gravado ? o.fundo : o.relevo, filamento: o.filamento || 0, texto: s.escrito, fonte: o.fonte, altura: o.altura };
+    },
+    deReceita: (p) => ({ texto: p.texto, fonte: p.fonte || TEXTO.fonte, altura: p.altura || TEXTO.altura, giro: p.giro || 0, jeito: p.modo === 'gravado' ? 'gravado' : 'saltado', filamento: p.filamento || 0, [p.modo === 'gravado' ? 'fundo' : 'relevo']: p.relevo }),
+  },
+  argola: {
+    tipo: 'argola', fazendo: 'Fazendo…', pronto: (i) => (i.modo === 'furo' ? 'Furo pronto' : 'Argola pronta'),
+    async previa() {
+      const s = estado.colocar, o = opcoes(), m = estado.malha;
+      if (!s.ponto) return { situacao: 'sem-lugar' };
+      const p = { ...o, ponto: s.ponto, normal: s.normal };
+      if (o.jeito === 'furo') {
+        const f = medirFuro(m, p, s.faixa), linhas = f.fundo > 0 ? linhasDoFuro(f, s.ponto) : null;
+        if (f.fora && s.editando == null) return { situacao: 'nao-cabe', linhas, aviso: 'Precisa sobrar 1,2 mm de parede em volta do furo. Toque mais para dentro ou diminua o furo.' };
+        return { situacao: 'pronto', linhas, aviso: f.espessura > FURO_LONGO ? `O furo atravessa ${Math.round(f.espessura)} mm da peça.` : '' };
+      }
+      const ob = m.objetos[objetoDoTriangulo(s.triangulo)], l = lugarDaArgola(m, p, [ob.primeiroTriangulo, ob.primeiroTriangulo + ob.numTriangulos]);
+      return { situacao: 'pronto', linhas: linhasDaArgola(l), aviso: l.noAr ? 'Aqui a argola fica no ar e vai precisar de suporte. Ponha mais perto da mesa ou gire 90°.' : '' };
+    },
+    params() { const o = opcoes(); return { giro: o.giro, modo: o.jeito, furo: o.furo, parede: o.parede, espessura: o.espessura, filamento: o.filamento || 0 }; },
+    deReceita: (p) => ({ giro: p.giro || 0, jeito: p.modo, furo: p.furo, parede: p.parede, espessura: p.espessura, filamento: p.filamento || 0 }),
+  },
+};
+const FURO_LONGO = 15; // mm
+
 const faltam = (l) => `Esta letra não tem ${l.length > 1 ? 'os sinais' : 'o sinal'} ${l.join(' ')}. Troque a letra ou tire do texto.`;
 
-/** Desenha os contornos pousados na superfície. Devolve a parte que caiu fora da face (0 a 1). */
-function desenhar(contornos) {
-  const s = estado.colocar, m = estado.malha, E = eixosDaFace(s.normal, opcoes().giro);
-  const { linhas, fora } = pousoEm(contornos, E);
-  const cx = estado.caixa;
-  visualizador.mostrarCorte({ planos: [], segmentos: linhas, centro: cx.centro || s.ponto, tamanho: Math.hypot(...cx.tamanho), alca: false });
-  return m ? fora : 1;
-}
-
+/** As letras pousadas na superfície: { linhas, fora (parte que caiu fora da face, 0 a 1) }. */
 function pousoEm(contornos, E) {
   const s = estado.colocar, ret = retalho(estado.malha, s.triangulo, s.ponto, E, raioDosContornos(contornos), s.faixa, 1, s.editando != null);
   return pousar(contornos, s.ponto, E, ret.altura);
@@ -191,14 +221,8 @@ export function mudarColocar(novas, { agora = true } = {}) {
 
 /** A receita do que está na tela. */
 function receita() {
-  const s = estado.colocar, o = opcoes(), gravado = o.jeito === 'gravado', p = parteDoTriangulo(s.triangulo);
-  return {
-    tipo: 'texto',
-    params: {
-      ponto: s.ponto, normal: s.normal, giro: o.giro, contornos: s.contornos, modo: o.jeito, relevo: gravado ? o.fundo : o.relevo, filamento: o.filamento || 0,
-      texto: s.escrito, nome: p.objeto.nome, fonte: o.fonte, altura: o.altura,
-    },
-  };
+  const s = estado.colocar, d = MODOS[s.modo];
+  return { tipo: d.tipo, params: { ponto: s.ponto, normal: s.normal, nome: parteDoTriangulo(s.triangulo).objeto.nome, ...d.params() } };
 }
 
 /** "Pôr o texto": um passo do histórico (ou o passo editado, refeito). */
@@ -206,7 +230,7 @@ export async function aplicarColocar() {
   const s = estado.colocar;
   if (!colocarValido() || estado.ocupado || s.aplicando) return null;
   if (!(await atualizarPrevia())) { if (s.aviso) avisar(s.aviso, 'aviso', 6000); return null; }
-  const r = receita(), editando = s.editando;
+  const r = receita(), editando = s.editando, d = MODOS[s.modo];
   if (modoGaveta()) paineis.fechar();
   visualizador.limparCorte();
   if (editando != null) {
@@ -216,7 +240,7 @@ export async function aplicarColocar() {
     return ok ? { info: r.params } : null;
   }
   s.aplicando = true;
-  const f = await executarPesada(r.tipo, r.params, 'Pondo o texto na peça…').finally(() => { s.aplicando = false; });
+  const f = await executarPesada(r.tipo, r.params, d.fazendo).finally(() => { s.aplicando = false; });
   if (!f) return null;
   if (f.erro) {
     avisar(f.erro, 'erro', 0);
@@ -224,7 +248,7 @@ export async function aplicarColocar() {
     return f;
   }
   fecharColocar();
-  avisar(`Texto pronto em ${segundos(f.segundos)} s. Ctrl+Z desfaz, e o lápis do Histórico muda o texto depois.`, 'ok', 7000);
+  avisar(`${d.pronto(f.info)} em ${segundos(f.segundos)} s. Ctrl+Z desfaz, e o lápis do Histórico muda depois.`, 'ok', 7000);
   for (const a of f.info.avisos) avisar(a, 'aviso', 9000);
   return f;
 }
@@ -246,18 +270,18 @@ function trianguloDoLugar(ponto, normal) {
 /** O lápis do histórico: abre o painel com o que está no passo i. Devolve false se o passo não é daqui. */
 export function editarNoColocar(i) {
   const passo = estado.historico.passos[i];
-  if (!passo || passo.tipo !== 'texto' || !estado.malha || estado.ocupado) return false;
+  const modo = passo && Object.keys(MODOS).find((k) => MODOS[k].tipo === passo.tipo);
+  if (!modo || !estado.malha || estado.ocupado) return false;
   const p = passo.params, s = estado.colocar;
   fecharColocar({ redesenhar: false });
-  if (!abrirColocar('texto')) return false;
-  const gravado = p.modo === 'gravado';
-  Object.assign(opcoes(), { texto: p.texto, fonte: p.fonte || TEXTO.fonte, altura: p.altura || TEXTO.altura, giro: p.giro || 0, jeito: gravado ? 'gravado' : 'saltado', filamento: p.filamento || 0, [gravado ? 'fundo' : 'relevo']: p.relevo });
+  if (!abrirColocar(modo)) return false;
+  Object.assign(opcoes(), MODOS[modo].deReceita(p));
   // o triângulo do lugar, na peça de agora
   const t = trianguloDoLugar(p.ponto, p.normal);
   if (t < 0) { avisar('O lugar deste passo não está mais na peça.', 'aviso', 5000); fecharColocar(); return true; }
   const { parte } = parteDoTriangulo(t);
   Object.assign(s, { ponto: p.ponto, normal: p.normal, triangulo: t, faixa: [parte.primeiroTriangulo, parte.primeiroTriangulo + parte.numTriangulos], nInd: estado.malha.indices.length, editando: i });
-  mostrarFerramenta('texto');
+  mostrarFerramenta(modo);
   atualizarPrevia();
   return true;
 }

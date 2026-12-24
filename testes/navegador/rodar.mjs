@@ -5498,6 +5498,42 @@ async function principal() {
       }
     }
 
+    if (rodar('argola e furo')) {
+      const { esferaFechada, pintada } = await import('../modelos-recorte.mjs');
+      const arquivo = await gravarModeloDeTeste(pintada(esferaFechada(20), (x, y, z) => (z > 25 ? 2 : 0)), 'bola-argola.3mf');
+      const livreA = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 60000 }); };
+      const lerA = (pg) => pg.evaluate(() => { const f = window.__fatiador, m = f.estado.malha, x = f.estado.colocar, h = f.estado.historico; return { ativo: x.ativo, situacao: x.situacao, aviso: x.aviso, linhas: f.visualizador.segmentosNaTela(), partes: m.objetos[0].partes.map((p) => p.nome), passo: h.passos.slice(0, h.posicao).map((p) => p.rotulo).pop() }; });
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const tocar = (sel) => (nomeA === 'S23' ? pagina.tap(sel) : pagina.click(sel));
+        await abrirModelo(pagina, arquivo);
+        await tocar('[data-aba="encaixar"]');
+        await tocar('#fita [data-ferramenta="argola"]');
+        const alto = await pagina.evaluate(() => { const f = window.__fatiador, c = f.estado.caixa, v = f.visualizador.pontoParaTela([(c.min[0] + c.max[0]) / 2, (c.min[1] + c.max[1]) / 2 - 3, c.max[2] - 0.3]); return v; });
+        if (nomeA === 'S23') await pagina.touchscreen.tap(alto[0], alto[1]); else await pagina.mouse.click(alto[0], alto[1]);
+        await pagina.waitForFunction(() => window.__fatiador.estado.colocar.situacao === 'pronto', null, { timeout: 8000 }).catch(() => {});
+        let r = await lerA(pagina);
+        confere(r.situacao === 'pronto' && r.linhas > 80, `${nomeA}: o toque mostra a argola desenhada`, JSON.stringify(r));
+        await pagina.screenshot({ path: join(RESULTADOS, `argola-previa-${nomeA.toLowerCase()}.png`) });
+        // no celular, a barrinha basta: não precisa abrir as opções
+        await tocar(nomeA === 'S23' ? '#barra-corte [data-colocar-fazer]' : '#colocar-fim [data-colocar-fazer]');
+        await livreA(pagina);
+        r = await lerA(pagina);
+        confere(r.partes[1] === 'Argola' && !r.ativo && /^Argola em/.test(r.passo), `${nomeA}: a argola entrou na peça ("${r.passo}")`, JSON.stringify(r));
+        await pagina.waitForTimeout(400);
+        await pagina.screenshot({ path: join(RESULTADOS, `argola-pronta-${nomeA.toLowerCase()}.png`) });
+        // o lápis troca por furo
+        await pagina.evaluate(() => { const f = window.__fatiador; f.colocar.editar(f.estado.historico.posicao - 1); });
+        await pagina.evaluate(() => window.__fatiador.colocar.mudar({ jeito: 'furo' }));
+        await tocar('#colocar-fim [data-colocar-fazer]');
+        await livreA(pagina);
+        r = await lerA(pagina);
+        confere(r.partes.length === 1 && /^Furo de 4 mm/.test(r.passo), `${nomeA}: o lápis troca a argola por um furo ("${r.passo}")`, JSON.stringify(r));
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     if (rodar('faixas maciças')) {
       const livreM = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
       const { cilindro, pintada } = await import('../modelos-recorte.mjs');

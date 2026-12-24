@@ -101,7 +101,7 @@ export const ABAS = [
     ]],
   },
   {
-    id: 'encaixar', nome: 'Encaixar', icone: 'encaixe', dica: 'Fazer as partes se encaixarem, testar a folga e escrever na peça.',
+    id: 'encaixar', nome: 'Encaixar', icone: 'encaixe', dica: 'Fazer as partes se encaixarem, testar a folga e pôr nome ou argola.',
     grupos: [[
       f('conectores', 'Conectores', 'conector', 'Mostra os conectores do último corte para mudar o tipo, o tamanho e o lugar.', { agora: 'Arraste os conectores no desenho da face', secao: 'corte', busca: 'biscoito pino ímã mover girar tirar pôr' }),
       f('encontros', 'Encaixar peças', 'encaixe', 'Para modelo que já vem em peças: mostra quem entra em quem.', { agora: 'Confira cada encontro e encaixe', secao: 'corte', busca: 'montar peças prontas encontro' }),
@@ -113,6 +113,7 @@ export const ABAS = [
       f('teste', 'Placa de teste', 'teste', 'Peça com vários encaixes para achar a melhor folga.', { agora: 'Imprima e diga qual encaixou melhor', secao: 'corte', precisa: '', busca: 'folga calibrar perfil' }),
     ], [
       f('texto', 'Texto', 'texto', 'Escreve na peça: nome no peito, na base ou na placa, saltado ou gravado, em face plana ou curva.', { agora: 'Toque na peça onde o texto vai ficar', secao: 'corte', modo: 'colocar', busca: 'nome escrever letra relevo gravar saltado fonte palavra número' }),
+      f('argola', 'Argola', 'argola', 'Argola que nasce da peça, ou um furo, para virar chaveiro ou pingente.', { agora: 'Toque na peça onde o cordão vai passar', secao: 'corte', modo: 'colocar', busca: 'furo furar cordão chaveiro pingente pendurar buraco corrente' }),
     ]],
   },
 ];

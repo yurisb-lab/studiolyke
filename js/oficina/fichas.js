@@ -186,6 +186,14 @@ export const FICHAS = {
     rotulo: (p = {}) => `Texto "${p.texto || ''}"${p.modo === 'gravado' ? ' gravado' : ''}${p.nome ? ` em ${p.nome}` : ''}`,
     carregar: () => import('./ops/texto.js').then((m) => m.texto),
   },
+  argola: {
+    tipo: 'argola',
+    editavel: true, // (idem)
+    pesada: true,
+    limpaSelecao: true,
+    rotulo: (p = {}) => `${p.modo === 'furo' ? `Furo de ${Number(p.furo).toLocaleString('pt-BR')} mm` : 'Argola'}${p.nome ? ` em ${p.nome}` : ''}`,
+    carregar: () => import('./ops/argola.js').then((m) => m.argola),
+  },
   consertar: {
     tipo: 'consertar',
     editavel: false,
