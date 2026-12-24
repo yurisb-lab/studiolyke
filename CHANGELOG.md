@@ -1,5 +1,15 @@
 # Mudanças
 
+## Balcão v0.0.19 — Luminária: a cúpula (24/12/2026)
+
+- **Produto novo no Balcão, Luminária:** a cúpula sai pronta para o Bambu Studio, em pé e sem suporte.
+- **Quatro desenhos:** trançado, ondas torcidas, canelada e lisa. **Três formatos:** arredondado, duas curvas e reto.
+- **Tudo ajustável:** altura, largura, parede, relevo, tamanho do desenho e torção. No trançado e na canelada, a parte mais grossa deixa passar menos luz, e o desenho aparece aceso.
+- **Boca de 69 mm**, a medida das bases de cúpula trocável, que também pode mudar.
+- **Anel de teste:** três anéis baixinhos com 1, 2 e 3 riscos, para achar a boca certa antes de imprimir a cúpula.
+- O app avisa quando a cúpula fica estreita ou baixa demais, ou quando o desenho pediria suporte.
+- **Ainda não tem:** a base com lugar para o LED. Falta a medida do LED.
+
 ## v0.1.93 — Criar: formas livres, torcer e dobrar (24/12/2026)
 
 - **Criar › Livres:** liga dois contornos (quadrado embaixo, redondo em cima), segue um caminho (alça, gancho, moldura ou o que você desenhar) e faz casca vazada de luminária.

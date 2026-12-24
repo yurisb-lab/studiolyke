@@ -19,17 +19,20 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | 23/12/2026 | **P5a.** Labirinto (três dificuldades, número que repete) e o pote | Balcão v0.0.14 (PR #48) |
 | 23/12/2026 | **P5b.** Capa com pino, nome na tampa e anel de teste | Balcão v0.0.15 (PR #48) |
 | 23/12/2026 | **P5c.** Tela da caixa labirinto e imagem da solução | Balcão v0.0.16 (PR #48) |
+| 24/12/2026 | **P3a (cúpula).** Luminária: cúpula com quatro desenhos e três formatos, boca de 69 mm e anel de teste | Balcão v0.0.19 |
 
 **Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
 
 **Falta para fechar a P5 (caixa labirinto):** o Yuri imprimir o anel de teste, acertar a folga e imprimir uma caixa.
+
+**Falta para fechar a P3a (luminária):** o Yuri abrir a cúpula no Bambu Studio, imprimir o anel de teste e uma cúpula, e passar a medida do LED para a base.
 
 ## Próximas fases sugeridas
 
 1. **Imprimir as amostras do bloco A:** primeiro o teste de furo do lápis, depois uma tag, um letreiro e um topo de 15 cm. Corrigir as medidas que a impressão mostrar.
 2. **Imprimir o anel de teste da caixa labirinto** (58 min, 16,5 g) e, com a folga certa, uma caixa.
 3. **P1, quadro de foto em camadas:** a próxima das pesadas pedidas pelo Yuri em 23/12/2026. Começa pela placa de teste dos filamentos (P1a). Plano em "Bloco P".
-4. **P3, luminária:** depois da P1, quando o Yuri disser qual LED vai usar.
+4. **P3, luminária:** a cúpula está feita (24/12/2026). Imprimir o anel de teste da boca e uma cúpula. Depois, a **base**, quando o Yuri disser qual LED vai usar (diâmetro e altura), e então o nome e a foto na cúpula (P3b).
 5. **Bloco B, frases e placas (F5):** é a mais barata agora, porque a base comum já faz fonte, espaço, guardados e exportação.
 6. **Bloco C, pequenos com nome (F6 e F7):** letras com argola, marcador de taça e porta-copos.
 7. **Bloco D, clicker com nome (M3):** o mais repetido nos posts, mas só depois de comprar e medir os switches.
@@ -129,7 +132,7 @@ Cada bloco é uma sessão, com um PR. Nada começa sem o Yuri pedir.
 | **F. Empresas e eventos** | M5, M8 | 🟡 | Quando houver um cliente interessado |
 | **G. Ceará** | M9 | 🟡 | Antes das férias de julho |
 | **H. Natal 2027** | M11 | 🟡 | Setembro ou outubro |
-| **P. Pesadas** | P5, P1 e P3, uma por sessão | 🔴 | Pedido em 23/12/2026; P5 feita (falta imprimir), P1 é a próxima |
+| **P. Pesadas** | P5, P1 e P3, uma por sessão | 🔴 | Pedido em 23/12/2026; P5 e a cúpula da P3 feitas (falta imprimir), P1 é a próxima |
 | **Depois** | M6, M10, M12, P2, P4 e P6 | 🟡 / 🔴 | Uma por vez, com pedido de cliente |
 
 **Como gastar menos tokens:** no bloco A, fazer primeiro uma base comum para produto plano (campos, prévia, lote, exportar). Assim cada produto fácil seguinte vira quase só uma lista de medidas, em vez de uma tela nova.
@@ -211,7 +214,7 @@ Rebaixo para NFC, desenhos temáticos no letreiro (dinossauro, flores), lote de 
 - [ ] O Yuri confere no PC de 4 GB e no S23 Ultra.
 - [ ] Impressos: uma tag, o teste de furos do lápis, um letreiro e um topo de 15 cm.
 
-## Bloco P: as pesadas, plano detalhado *(23/12/2026: P5 feita, falta imprimir; P1 e P3 esperam o Yuri pedir)*
+## Bloco P: as pesadas, plano detalhado *(23/12/2026: P5 feita, falta imprimir; 24/12/2026: cúpula da P3 feita; P1 e a base da P3 esperam)*
 
 O Yuri pediu em 23/12/2026 para adiantar a P1 (foto em camadas), a P3 (luminária) e a P5 (caixa labirinto). São três produtos do Balcão, **um por sessão, cada um com o seu PR**, porque cada um precisa de impressão de teste no meio.
 
@@ -260,9 +263,14 @@ A foto vira um relevo baixo. Cada altura tem uma cor só, e a cor de baixo apare
 
 Base com lugar para o LED e cúpula que encaixa nela.
 
-- **P3a. Base e cúpula lisa:** redonda, quadrada ou sextavada; altura e largura livres; passagem do fio e saída de ar.
+- **P3a. Cúpula — código feito em 24/12/2026:** redonda, aberta em cima, com altura e largura livres. Desenhos: trançado, ondas torcidas, canelada e lisa. Formatos: arredondado, duas curvas e reto.
+- **P3a. Base (falta):** lugar para o LED, passagem do fio, saída de ar e o encaixe da boca. Também cúpula quadrada ou sextavada, se o Yuri quiser.
 - **P3b. Desenhos:** cúpula vazada (listras, colmeia, estrelas), com **nome**, ou com **foto que aparece quando acende** (usa a leitura de imagem da P1).
 - **LED:** começar com LED USB de 5 V, que esquenta pouco. O PLA amolece perto de 55 a 60 °C, então nada de lâmpada incandescente ou halógena. O encaixe sai da medida real do LED.
+- **De onde veio:** o Yuri mandou uma cúpula pronta de outro autor. A licença dela deixa vender a peça impressa, mas pede para não redistribuir o arquivo, e este repositório é público. Por isso o arquivo **não entra aqui**: as cúpulas do app são contas próprias, e do modelo ficou só a medida de encaixe.
+- **Encaixe:** boca de 69 mm e aba de 1,8 mm. O anel de teste traz a boca escolhida, +0,3 e +0,6 mm (1, 2 e 3 riscos).
+- **Parede:** 0,8 mm por padrão, medida atravessada. A inclinação passa por conferência: acima de 45° o app avisa.
+- **Ainda não fatiado no Bambu Studio** nem impresso.
 - **Pronto quando:** uma luminária impressa fica acesa por 4 horas sem amolecer nem deformar.
 
 ### Falta o Yuri decidir

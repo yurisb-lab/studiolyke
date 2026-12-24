@@ -38,6 +38,11 @@ O tempo estimado varia um pouco a cada fatiamento **do mesmo arquivo** (no arco,
 - `unidade/labirinto-caixa.test.mjs`: capa, nome, folga, anel de teste, placas por cor, ajustes do Bambu, 3MF ida e volta, solução, e a capa cruzada com o pote (manifold-3d) em todo o caminho.
 - Navegador: `SO="plano: caixa" node testes/navegador/rodar.mjs`.
 
+## Luminária (Balcão, bloco P)
+
+- `unidade/luminaria.test.mjs`: cada desenho em cada formato fechado, no tamanho e sem suporte, boca e aba do encaixe, espessura da parede, avisos, anel de teste e 3MF ida e volta.
+- Navegador: `SO="plano: luminária" node testes/navegador/rodar.mjs`.
+
 ## Não perder trabalho (etapa 1.14a)
 
 - `unidade/nao-perder-trabalho.test.mjs`: rascunho e pontos de restauração por aba, limpeza que respeita as outras abas (com travas de mentira), número fixo das peças, foto do histórico.
