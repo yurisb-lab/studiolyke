@@ -28,6 +28,7 @@ import { automaticoValido, renderizarAutomatico } from './automatico.js';
 import { encontrosValidos, renderizarEncontros } from './encontros.js';
 import { detalhesValidos, renderizarDetalhes } from './detalhes.js';
 import { marchetariaValida, renderizarMarchetaria } from './marchetaria.js';
+import { riscarValido, renderizarRiscar, renderizarBarraRiscar } from './riscar.js';
 import { colocarValido, renderizarColocar, renderizarBarraColocar } from './colocar.js';
 import { faixasValidas, renderizarFaixas } from './faixas.js';
 import { bonecoValido, renderizarBoneco, renderizarBarraBoneco, usarMarcacao } from './boneco.js';
@@ -61,12 +62,12 @@ export function renderizarPainelCorte() {
   const foco = document.activeElement;
   const digitando = el.contains(foco) && foco.type === 'text';
   // uma análise aberta toma o lugar das opções do corte, e só aparece na ferramenta dela
-  const analise = colocarValido() ? 'colocar' : encontrosValidos() ? 'encontros' : bonecoValido() ? 'boneco' : faixasValidas() ? 'faixas' : detalhesValidos() ? 'detalhe' : marchetariaValida() ? 'marchetaria' : automaticoValido() ? 'auto' : preparoValido() ? 'preparar' : '';
+  const analise = colocarValido() ? 'colocar' : riscarValido() ? 'curva' : encontrosValidos() ? 'encontros' : bonecoValido() ? 'boneco' : faixasValidas() ? 'faixas' : detalhesValidos() ? 'detalhe' : marchetariaValida() ? 'marchetaria' : automaticoValido() ? 'auto' : preparoValido() ? 'preparar' : '';
   if (analise) {
     el.dataset.f = analise === 'boneco' ? estado.boneco.modo : analise === 'colocar' ? estado.colocar.modo : analise;
-    const desenhar = { colocar: renderizarColocar, encontros: renderizarEncontros, boneco: renderizarBoneco, faixas: renderizarFaixas, detalhe: renderizarDetalhes, marchetaria: renderizarMarchetaria, auto: renderizarAutomatico, preparar: renderizarPreparar }[analise];
+    const desenhar = { colocar: renderizarColocar, curva: renderizarRiscar, encontros: renderizarEncontros, boneco: renderizarBoneco, faixas: renderizarFaixas, detalhe: renderizarDetalhes, marchetaria: renderizarMarchetaria, auto: renderizarAutomatico, preparar: renderizarPreparar }[analise];
     if ((!digitando || analise === 'colocar') && (analise !== 'boneco' || !estado.boneco.analise || estado.boneco.rep)) desenhar(el);
-    if (analise === 'boneco') renderizarBarraBoneco($('barra-corte')); else if (analise === 'colocar') renderizarBarraColocar($('barra-corte')); else renderizarBarraCorte($('barra-corte'), dados);
+    if (analise === 'boneco') renderizarBarraBoneco($('barra-corte')); else if (analise === 'colocar') renderizarBarraColocar($('barra-corte')); else if (analise === 'curva') renderizarBarraRiscar($('barra-corte')); else renderizarBarraCorte($('barra-corte'), dados);
     return;
   }
   delete el.dataset.f;

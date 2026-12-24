@@ -93,7 +93,18 @@ export function simplificarTrecho(Meshopt, malha, parte, sub, alvo, opcoes, pos3
       return r;
     }
   }
-  return simplificarIndices(Meshopt, pos32(), sub, alvo, opcoes);
+  // parte sem faixa própria (depois de um corte): só os vértices que ela usa. Com os da malha
+  // toda, o simplificador desiste no meio e termina no modo rápido, que deixa a peça facetada
+  const total = malha.posicoes.length / 3, novo = new Int32Array(total).fill(-1), de = [], local = new Uint32Array(sub.length);
+  for (let i = 0; i < sub.length; i++) {
+    const v = sub[i];
+    if (novo[v] < 0) { novo[v] = de.length; de.push(v); }
+    local[i] = novo[v];
+  }
+  if (de.length > total * 0.9) return simplificarIndices(Meshopt, pos32(), sub, alvo, opcoes);
+  const pos = new Float32Array(de.length * 3);
+  de.forEach((v, i) => { for (let e = 0; e < 3; e++) pos[i * 3 + e] = malha.posicoes[v * 3 + e]; });
+  return simplificarIndices(Meshopt, pos, local, alvo, opcoes).map((v) => de[v]);
 }
 
 export function emFloat32(a) {

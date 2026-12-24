@@ -19,6 +19,7 @@ import { texturaDoPerfil } from './abrir.js';
 import { atualizarPaineis } from './paineis.js';
 import { sincronizar } from './abas.js';
 import { fecharColocar } from './colocar.js';
+import { fecharRiscar } from './riscar.js';
 
 // --- organizar: juntar, separar, esconder, adicionar, placas e medir (etapa 1.10c) --
 
@@ -198,6 +199,7 @@ export function ligarMedida(sim = true) {
   if (sim && !estado.malha) return;
   if (sim && estado.corte.ativo) sairDoCorte();
   if (sim && estado.colocar.ativo) fecharColocar();
+  if (sim && estado.riscar.ativo) fecharRiscar();
   if (sim && estado.pecas.ativo) ligarModoPecas(false);
   if (sim && estado.tinta.ativo) ligarTinta(false);
   md.ativo = !!sim;

@@ -316,6 +316,7 @@ export function renderizarCorte(el, s) {
     ${c.ativo ? pecas : ''}
     ${cortando ? '' : comecar('plano', 'Toque na peça e o plano aparece ali. Arraste para mover; a peça pode ganhar biscoito, pino ou ímã na emenda.', '<button type="button" class="botao principal" data-corte-modo="plano" title="Cortar com um plano (C)">Pôr o plano de corte</button>')}
     ${c.ativo && c.modo === 'pe' ? '' : comecar('pe', 'Nivela a peça pelas solas e corta embaixo só o mínimo para ela ficar firme.', '<button type="button" class="botao principal" data-corte-modo="pe">Ver a firmeza</button>')}
+    ${comecar('curva', 'Risque a linha por cima da peça, de um lado ao outro. O corte acompanha a curva e as partes se encaixam, com pinos por dentro.', '<button type="button" class="botao principal" data-riscar-abrir>Riscar na peça</button>')}
     ${cortando && c.sugestoes ? '' : `<p class="dica" data-f="sugerir">Procura os pontos estreitos da peça (pescoço, cintura, tornozelo): cortes pequenos, fáceis de colar e de esconder.</p>`}
     ${cortando ? '' : '<div class="pe-painel" data-f="sugerir"><button type="button" class="botao principal" data-corte-sugerir title="Procura os pontos estreitos (pescoço, cintura, tornozelo) e sugere onde cortar">Sugerir cortes</button></div>'}
     ${comecar('preparar', 'Olha o boneco e monta a lista do que falta para imprimir: malha, cores, ficar de pé, faixas, divisão com pinos, olhos e placas. Você confere antes, nada muda na peça.', '<button type="button" class="botao principal" data-preparo-abrir>Montar a lista</button>')}

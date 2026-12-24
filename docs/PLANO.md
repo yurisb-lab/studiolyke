@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.79 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76).
+**Versões:** Oficina v0.1.80 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -314,7 +314,7 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 
 **Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois dos seis blocos, P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
-**Em andamento (pedido do Yuri em 23/12/2026):** seis blocos seguidos, um PR para cada, sem esperar o OK: **7.0 texto, argola e carimbo (feito, v0.1.77 a v0.1.79)** → 7.4 corte curvo → 7.1d pescoço de bola → 7.3 cabeças trocáveis → 7.5 articulações → 7.6 boneco oco. A ordem e o que cada um entrega estão no Bloco 7.0.
+**Em andamento (pedido do Yuri em 23/12/2026):** seis blocos seguidos, um PR para cada, sem esperar o OK: **7.0 texto, argola e carimbo (feito, v0.1.77 a v0.1.79)** → **7.4 corte curvo (feito, v0.1.80)** → 7.1d pescoço de bola → 7.3 cabeças trocáveis → 7.5 articulações → 7.6 boneco oco. A ordem e o que cada um entrega estão no Bloco 7.0.
 
 **Bloco anterior:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, e comparar a purga do smile com a do Bambu Studio. **Depois dele:** o bloco 2.13, botão "Preparar boneco"; pronto em 23/12/2026: lista (v0.1.72), Fazer tudo (v0.1.73), conferência e escolhas guardadas (v0.1.74). Falta o Yuri usar nos aparelhos dele e abrir o 3MF no Bambu Studio. **Depois veio a Marchetaria** (bloco 3.5, v0.1.75 e v0.1.76), também em 23/12/2026: com ela, a fase 3 só tem aberta a 3.6 (base), que não é urgente. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
@@ -769,6 +769,19 @@ O primeiro de seis blocos que o Yuri pediu de uma vez ("Dá pra fazer todos? 1 P
 *Falta o Yuri conferir* no PC de 4 GB e no S23 Ultra, e imprimir um carimbo de 3 a 4 mm para ver se lê bem. *Próxima fase:* 7.4, corte curvo.
 
 Pronto quando: um nome no peito do smile e numa placa, com a malha fechada e a pintura intacta; a argola presa; o carimbo legível e sem furar peça fina.
+
+### Bloco 7.4 — Corte curvo (Oficina; segundo dos seis blocos)
+
+- [x] **7.4 Corte curvo** (v0.1.80, feita em 24/12/2026): Cortar › Corte curvo. A pessoa risca por cima da peça; o risco é alisado e vira uma "cortina" que segue reto para dentro da tela. É um jeito da operação Cortar, então nomes, placas, tamanho mudado depois e histórico são os mesmos.
+  - *Encaixe:* as duas partes têm a mesma face curva; a folga do perfil entra só nas paredes de lado. Até dois pinos soltos (Ø5 a Ø3) na direção de encaixar, ou pino de filamento. Linha que volta para trás corta sem pino, com aviso, porque as partes entram de lado.
+  - *Só o que foi riscado:* o prolongamento da linha não corta o que não foi riscado (a perna embaixo do braço).
+  - *Consertado junto:* a malha da tela de um boneco grande ficava facetada depois de qualquer corte.
+
+*Limites:* a curva é numa direção só (a da vista em que se risca); peça com vazio por dentro pede risco de ponta a ponta; no ombro muito fino (o do smile) não cabe pino. Reto para dentro da tela quer dizer que, com a câmera de perto, a linha de trás pode sair um pouco diferente da de frente: conferir girando.
+
+*Falta o Yuri conferir* no PC de 4 GB e no S23 Ultra com a S Pen, e imprimir um ombro. *Próxima fase:* 7.1d, pescoço de bola.
+
+Pronto quando: um ombro cortado em curva, com as duas peças fechadas encaixando e a pintura preservada.
 
 ### Bloco 7.1 — Dividir boneco (Oficina; adiantado da fase 7 a pedido do Yuri em 20/12/2026; de volta ao plano em 22/12/2026)
 

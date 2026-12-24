@@ -5422,6 +5422,87 @@ async function principal() {
       }
     }
 
+    if (rodar('corte curvo')) {
+      const livreC = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
+      const lerC = (pg) => pg.evaluate(() => {
+        const f = window.__fatiador, m = f.estado.malha, x = f.estado.riscar, h = f.estado.historico, b = document.querySelector('#conteudo-corte [data-riscar-fazer]');
+        return { ativo: x.ativo, riscando: x.riscando, linha: x.corte ? x.corte.linha.length : 0, aviso: x.aviso, linhas: f.visualizador.segmentosNaTela(), ferramenta: document.querySelector('#conteudo-corte').dataset.f || '', pode: !!b && !b.disabled, objetos: m.objetos.map((o) => o.nome), tri: m.indices.length / 3, passos: h.passos.slice(0, h.posicao).map((p) => p.rotulo) };
+      });
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const celular = nomeA === 'S23', tocar = (sel) => (celular ? pagina.tap(sel) : pagina.click(sel));
+        await abrirModelo(pagina, join(RAIZ, 'testes', 'modelos', 'boneco_smile_azul_branco.3mf'));
+        const antes = await lerC(pagina);
+        await pagina.evaluate(() => window.__fatiador.visualizador.enquadrar('frente'));
+        await pagina.waitForTimeout(900);
+        await tocar('[data-aba="cortar"]');
+        await tocar('#fita [data-ferramenta="curva"]');
+        await pagina.waitForTimeout(400);
+        let r = await lerC(pagina);
+        confere(r.ativo && r.riscando && r.ferramenta === 'curva', `${nomeA}: Cortar › Corte curvo já deixa riscar`, JSON.stringify(r));
+        // o ombro: um arco do vão de cima até embaixo do braço (em mm, a partir do canto da peça)
+        const caminho = (dx) => pagina.evaluate((d) => { const f = window.__fatiador, { min } = f.estado.caixa; return Array.from({ length: 26 }, (_, i) => { const t = i / 25; return f.visualizador.pontoParaTela([min[0] + 74.5 + d + 3 * Math.sin(Math.PI * t), min[1] + 20, min[2] + 53 - 21 * t]).slice(0, 2); }); }, dx);
+        const arrastar = async (pts) => {
+          if (!celular) { await pagina.mouse.move(...pts[0]); await pagina.mouse.down(); for (const q of pts) await pagina.mouse.move(...q); await pagina.mouse.up(); return; }
+          const cdp = await contexto.newCDPSession(pagina), t = (type, q) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [{ x: q[0], y: q[1] }] : [] });
+          await t('touchStart', pts[0]); for (const q of pts.slice(1)) await t('touchMove', q); await t('touchEnd');
+        };
+        const pts = await caminho(0), camera = () => pagina.evaluate(() => window.__fatiador.visualizador.camera.position.toArray().map((v) => Math.round(v)).join());
+        const cam0 = await camera();
+        await arrastar(pts);
+        await pagina.waitForTimeout(500);
+        r = await lerC(pagina);
+        confere(r.linha >= 3 && !r.riscando && r.linhas > 20 && cam0 === await camera(), `${nomeA}: o risco vira linha em volta da peça, sem girar a vista`, JSON.stringify(r));
+        if (celular) {
+          const barra = await pagina.evaluate(() => [...document.querySelectorAll('#barra-corte button')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height)));
+          confere(barra.length === 4 && barra.every((h) => h >= 44), `S23: a barrinha tem De novo, Opções e Cortar (${barra.join(', ')})`);
+          await pagina.screenshot({ path: join(RESULTADOS, 'corte-curvo-linha-s23.png') });
+          await tocar('#barra-corte [data-riscar-opcoes]');
+          await pagina.waitForTimeout(400);
+          const alvos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height)));
+          confere(alvos.length >= 8 && alvos.every((h) => h >= 44), `S23: botões com 44 px ou mais (${alvos.join(', ')})`);
+        }
+        await pagina.screenshot({ path: join(RESULTADOS, `corte-curvo-previa-${nomeA.toLowerCase()}.png`) });
+        await tocar('#conteudo-corte [data-riscar-posicao="no-lugar"]');
+        await tocar('#conteudo-corte [data-riscar-fazer]');
+        await livreC(pagina);
+        r = await lerC(pagina);
+        confere(r.objetos.length >= antes.objetos.length + 1 && !r.ativo && r.linhas === 0, `${nomeA}: o braço saiu numa peça só dele (${r.objetos.join(' | ')})`, JSON.stringify(r));
+        confere(/^Corte curvo em /.test(r.passos[r.passos.length - 1]), `${nomeA}: um passo no histórico: "${r.passos[r.passos.length - 1]}"`);
+        await pagina.waitForTimeout(500);
+        await pagina.screenshot({ path: join(RESULTADOS, `corte-curvo-pronto-${nomeA.toLowerCase()}.png`) });
+        // o lápis: só cola, deitadas
+        await pagina.evaluate(() => { const f = window.__fatiador; f.riscar.editar(f.estado.historico.posicao - 1); f.riscar.mudar({ pinos: 'nada', posicao: 'deitada' }); });
+        r = await lerC(pagina);
+        confere(r.ativo && !r.riscando && r.pode, `${nomeA}: o lápis reabre o corte`, JSON.stringify(r));
+        await pagina.evaluate(() => window.__fatiador.riscar.aplicar());
+        await livreC(pagina);
+        r = await lerC(pagina);
+        confere(/\(só cola\)$/.test(r.passos[r.passos.length - 1]) && r.passos.length === antes.passos.length + 1, `${nomeA}: o mesmo passo mudou: "${r.passos[r.passos.length - 1]}"`, JSON.stringify(r));
+        if (!celular) {
+          await pagina.keyboard.press('Control+z');
+          await livreC(pagina);
+          r = await lerC(pagina);
+          confere(r.tri === antes.tri, 'Ctrl+Z volta a peça como era');
+          await pagina.evaluate(() => { const f = window.__fatiador; f.visualizador.enquadrar('frente'); f.riscar.abrir(); });
+          await pagina.waitForTimeout(900);
+          const meio = (await caminho(0)).slice(0, 8);
+          await arrastar(meio);
+          await pagina.waitForTimeout(300);
+          await pagina.click('#conteudo-corte [data-riscar-fazer]');
+          await livreC(pagina);
+          r = await lerC(pagina);
+          confere(r.tri === antes.tri && r.ativo && /um lado ao outro/.test(r.aviso), `risco pela metade: avisa e não corta ("${r.aviso}")`, JSON.stringify(r));
+          await pagina.evaluate(() => document.activeElement && document.activeElement.blur());
+          await pagina.keyboard.press('Escape');
+          r = await lerC(pagina);
+          confere(!r.ativo && r.linhas === 0, 'Esc sai da ferramenta e tira a linha');
+        }
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     if (rodar('texto na peça')) {
       const livreT = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
       const { bandeira } = await import('../modelos-marchetaria.mjs');

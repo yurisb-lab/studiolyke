@@ -1,5 +1,14 @@
 # Mudanças
 
+## v0.1.80 — Corte curvo (24/12/2026)
+
+- **Cortar › Corte curvo:** risque a linha por cima da peça, com o mouse, o dedo ou a S Pen, e ela é cortada ali, em curva. Bom para ombro, quadril e emenda escondida na dobra da roupa.
+- Depois de riscar, a linha aparece em volta da peça: gire, confira por trás e corte, ou risque de novo.
+- As duas partes têm a mesma curva e se encaixam. Quando cabe, o app põe dois pinos bem separados, com 1,2 mm de parede; em lugar fino, usa pino de filamento ou avisa que é só cola.
+- Só corta onde você riscou: a perna que está embaixo do braço fica inteira.
+- A pintura fica nas duas partes, e o lápis do Histórico muda os pinos depois.
+- **Consertado:** depois de cortar um boneco grande, a peça ficava cheia de triângulos na tela (o arquivo exportado estava certo). Agora continua lisa, em qualquer corte.
+
 ## v0.1.79 — Carimbo embaixo da peça (24/12/2026)
 
 - **Encaixar › Carimbo:** grava "L.Y.K.E 3D" na face que fica na mesa. O app vira a vista para baixo, acha o lugar e usa o maior tamanho que couber.

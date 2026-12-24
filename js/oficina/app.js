@@ -38,6 +38,7 @@ import { abrirFaixas, fecharFaixas, endireitarFaixas, marcarFaixa, moverFaixa, m
 import { medirPurga, procurarEconomia, usarEconomia, mostrarFaixaCara, escolherPlacaDaPurga, ligarPurga } from './secoes/purga.js';
 import { abrirPreparo, fecharPreparo, verPasso, ligarPasso, ajustarPasso, passosLigados, ligarPreparo } from './secoes/preparar.js';
 import { fazerTudo, desfazerTudo, verNoArDoPronto } from './secoes/preparar-fazer.js';
+import { abrirRiscar, fecharRiscar, usarRisco, mudarRiscar, aplicarRiscar, editarNoRiscar, ligarRiscar } from './secoes/riscar.js';
 import { abrirColocar, fecharColocar, tocarNoColocar, mudarColocar, aplicarColocar, fazerCaber, porNoPonto, editarNoColocar, ligarColocar } from './secoes/colocar.js';
 import { abrirMarchetaria, fecharMarchetaria, verFace, mudarMarchetaria, fazerMarchetaria, ligarMarchetaria } from './secoes/marchetaria.js';
 import { abrirDetalhes, fecharDetalhes, verDetalhe, marcarDetalhe, destacar, ligarDetalhes } from './secoes/detalhes.js';
@@ -163,6 +164,7 @@ async function iniciar() {
       }
       // texto na peça: o toque escolhe o lugar
       if (tocarNoColocar(t)) return;
+      if (estado.riscar.ativo) return; // (o corte curvo risca arrastando; o toque não marca nada)
       // dividir boneco: o toque escolhe a parte
       if (tocarNoBoneco(t)) return;
       // toque rápido = varinha mágica (no pincel, o toque já pintou)
@@ -233,8 +235,8 @@ async function iniciar() {
       espelho: () => mudarTinta({ espelho: !estado.tinta.espelho }),
     },
     medida: { // (Esc: sai da régua ou do texto)
-      ativo: () => estado.medida.ativo || estado.colocar.ativo,
-      sair: () => { if (estado.medida.ativo) ligarMedida(false); else fecharColocar(); },
+      ativo: () => estado.medida.ativo || estado.colocar.ativo || estado.riscar.ativo,
+      sair: () => { if (estado.medida.ativo) ligarMedida(false); else if (estado.riscar.ativo) fecharRiscar(); else fecharColocar(); },
     },
     corte: {
       ativo: () => estado.corte.ativo && !!estado.malha,
@@ -305,6 +307,7 @@ async function iniciar() {
     purga: { medir: medirPurga, dicas: procurarEconomia, usar: usarEconomia, faixa: mostrarFaixaCara, placa: escolherPlacaDaPurga },
     preparo: { abrir: abrirPreparo, fechar: fecharPreparo, ver: verPasso, ligar: ligarPasso, ajustar: ajustarPasso, ligados: passosLigados, fazer: fazerTudo, desfazer: desfazerTudo, ar: verNoArDoPronto },
     colocar: { abrir: abrirColocar, fechar: fecharColocar, tocar: tocarNoColocar, por: porNoPonto, mudar: mudarColocar, caber: fazerCaber, aplicar: aplicarColocar, editar: editarNoColocar },
+    riscar: { abrir: abrirRiscar, fechar: fecharRiscar, usar: usarRisco, mudar: mudarRiscar, aplicar: aplicarRiscar, editar: editarNoRiscar },
     marchetaria: { abrir: abrirMarchetaria, fechar: fecharMarchetaria, ver: verFace, mudar: mudarMarchetaria, fazer: fazerMarchetaria },
     detalhes: { abrir: abrirDetalhes, fechar: fecharDetalhes, ver: verDetalhe, marcar: marcarDetalhe, destacar },
     faixas: { abrir: abrirFaixas, fechar: fecharFaixas, endireitar: endireitarFaixas, marcar: marcarFaixa, mover: moverFaixa, opcoes: mudarOpcaoFaixas, fatiar: fatiarNasFaixas },
@@ -432,6 +435,7 @@ function ligarBotoes() {
   ligarDetalhes();
   ligarMarchetaria();
   ligarColocar();
+  ligarRiscar();
   ligarPreparo();
   ligarPurga();
   ligarEncaixes();

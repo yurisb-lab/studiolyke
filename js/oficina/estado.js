@@ -104,6 +104,7 @@ export const estado = {
     opcoes: { texto: { texto: '', fonte: TEXTO.fonte, altura: TEXTO.altura, giro: 0, jeito: 'saltado', relevo: TEXTO.relevo, fundo: TEXTO.gravado, filamento: null },
       argola: { jeito: 'argola', furo: ARGOLA.furo, parede: ARGOLA.parede, espessura: ARGOLA.espessura, giro: 0, filamento: 0 },
       carimbo: { nome: CARIMBO.nome, contato: '', fonte: CARIMBO.fonte, altura: CARIMBO.altura, fundo: CARIMBO.fundo } } }, // (guardado para a próxima peça)
+  riscar: { ativo: false, riscando: false, corte: null, objeto: null, pinos: 'auto', posicao: 'deitada', editando: null, aplicando: false, aviso: '', nInd: 0 }, // corte curvo (7.4)
   marchetaria: { ativo: false, analise: null, face: null, base: 0, profundidade: 0, umaCor: false, placas: true, aplicando: false, nTri: 0, ultimo: null }, // marchetaria (3.5)
   detalhes: { ativo: false, analise: null, marcados: new Set(), ver: null, profundidade: 0, aplicando: false, nTri: 0, ultimo: null }, // destacar detalhe (2.12)
   boneco: { ativo: false, modo: 'boneco', prop: null, emPecas: 0, montadas: null, analise: null, objeto: null, grade: null, cortes: [], rep: null, ver: null, marcando: null, controle: null, tela: null, nTri: 0, ultimo: null, reserva: 1, numeros: true, aplicando: false }, // dividir boneco (7.1)

@@ -1131,6 +1131,13 @@ kbd {
   z-index: 4;
 }
 .laco[hidden] { display: none; }
+.risco polyline {
+  fill: none;
+  stroke: var(--marca);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .laco polygon {
   fill: color-mix(in srgb, var(--marca) 18%, transparent);
   stroke: var(--marca);

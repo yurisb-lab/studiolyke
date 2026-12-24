@@ -88,6 +88,7 @@ export const ABAS = [
     id: 'cortar', nome: 'Cortar', icone: 'tesoura', dica: 'Dividir a peça em partes que cabem na A1 e se encaixam.',
     grupos: [[
       f('plano', 'Plano', 'plano', 'Corte reto. Toque na peça e arraste o plano até o lugar.', { tecla: 'C', agora: 'Toque na peça e arraste o plano até onde quer cortar', secao: 'corte', modo: 'plano', busca: 'cortar conector biscoito pino ímã emenda degrau andorinha tala reto' }),
+      f('curva', 'Corte curvo', 'curva', 'Risque a linha por cima da peça e ela é cortada ali, em curva. Bom para ombro e quadril.', { agora: 'Risque por cima da peça, de um lado ao outro', secao: 'corte', modo: 'riscar', busca: 'riscar linha desenhar ombro quadril curva livre caneta S Pen torto' }),
       f('sugerir', 'Sugerir', 'sugerir', 'Procura os pontos estreitos (pescoço, cintura) e sugere onde cortar.', { agora: 'Marque os cortes que quer usar', secao: 'corte', busca: 'pescoço cintura tornozelo estreito' }),
       f('comando', 'Por comando', 'comando', 'Escreva o corte: Z = 40, 3 partes, metade.', { agora: 'Escreva o corte e veja o plano na peça', secao: 'corte', busca: 'digitar metade partes iguais frente e trás' }),
     ], [
@@ -154,6 +155,7 @@ export function ferramentaLigada(s) {
   if (s.tinta.ativo) return s.tinta.ferramenta;
   if (s.pecas.ativo) return s.pecas.deitar ? 'deitar' : s.pecas.argolas ? 'girar' : 'mover';
   if (s.colocar && s.colocar.ativo) return s.colocar.modo;
+  if (s.riscar && s.riscar.ativo) return 'curva';
   if (s.encontros.ativo) return 'encontros';
   if (s.boneco.ativo) return s.boneco.modo || 'boneco';
   if (s.faixas.ativo) return 'faixas';

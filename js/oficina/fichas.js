@@ -62,6 +62,7 @@ export const FICHAS = {
       // folga fora do comum (perfil de folga, 2.2a) aparece no rótulo
       const fg = (em && p.emenda.folga) ?? (p.biscoito && p.biscoito.folga) ?? (p.pino && p.pino.folga) ?? (p.ima && p.ima.folga) ?? (p.tala && p.tala.folga);
       const folga = (em || p.tala || nc !== 0) && fg != null && Math.abs(fg - 0.15) > 1e-9 ? `, folga ${fg.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 })} mm` : '';
+      if (p.curva) return `Corte curvo em ${p.nome || 'a peça'}${p.pino ? '' : ' (só cola)'}${p.pino ? folga : ''}${p.posicao === 'no-lugar' ? ', no lugar' : ''}${tam}`;
       return `Cortar ${onde}${comTala && com === ', sem conectores' ? '' : com}${comTala}${folga}${p.posicao === 'no-lugar' ? ', no lugar' : ''}${tam}`;
     },
     carregar: () => import('./ops/cortar.js').then((m) => m.cortar),

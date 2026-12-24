@@ -25,6 +25,8 @@
 //              corta só o contorno da seção que passa pelo ponto (a outra perna, que
 //              também cruza o plano, fica inteira com o corpo). lado = onde fica a parte
 //              que se solta. Só com um plano.
+//   curva:     (opcional, etapa 7.4) { linha, frente }: a linha riscada no lugar do plano (ver
+//              corte-curvo.js); com pino ou só cola.
 //   emenda:    (opcional, etapa 2.5b) { tipo: 'degrau' | 'andorinha', altura, giro, folga }:
 //              a emenda deixa de ser reta (ver emenda-perfil.js); sem conectores. Precisa
 //              do manifold-3d; sem ele (ou se a malha não for fechada), corta reto e avisa.
@@ -91,6 +93,7 @@ import { normalizarConector, paraReceita } from '../nucleo/encaixes.js';
 import { FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO, BISCOITO_PADRAO, IMA_PADRAO } from '../padroes.js';
 import { FICHAS } from '../fichas.js';
 import { gravarEmendas } from './numeros-emenda.js';
+import { curvaDaReceita, cortarNaCurva } from './corte-curvo.js';
 import { emendaDaReceita, escolherPerfil, cortarComPerfil, nomeDaEmenda, FAIXA_EMENDA } from './emenda-perfil.js';
 import { talaDaReceita, escolherTala, rebaixar, criarTala, nomeDaTala } from './tala.js';
 import { ErroBooleana } from './booleana.js';
@@ -167,6 +170,8 @@ export function cortarComPlanos(malha, p) {
       planos[ip] = planoDe({ origem: o, normal: pl.n });
     });
   }
+  // corte curvo (7.4): a linha riscada na tela no lugar do plano
+  const curva = curvaDaReceita(p, escala ? escala.fator : 1);
   // fatiar nas faixas (2.8b): a cor da peça fica explícita (as tampas novas não contam)
   const faixas = !!p.faixas && !p.descartar;
   if (faixas) {
@@ -174,7 +179,7 @@ export function cortarComPlanos(malha, p) {
     explicitarPintura(m, m.objetos.filter((o) => !alvo || alvo.has(o._origem)));
   }
   // tala (2.5c): plaquinha por fora, atravessando a emenda (com a emenda reta)
-  let tala = p.descartar || p.limite || emenda ? null : talaDaReceita(p);
+  let tala = p.descartar || p.limite || emenda || curva ? null : talaDaReceita(p);
   const caixasOrig = m.objetos.map((_, i) => caixaDeObjetos(m, [i]));
   const nomesOrig = m.objetos.map((o) => o.nome);
   let cortados = 0;
@@ -184,7 +189,7 @@ export function cortarComPlanos(malha, p) {
   if (emenda) emenda = { ...emenda, folga };
   if (tala) tala = { ...tala, folga, rebaixo: temBiblioteca('manifold') };
   if (tala && !tala.rebaixo) avisos.push('O rebaixo da tala precisa de uma parte do app que não carregou (sem internet na primeira vez?): a tala ficou por cima. Tente de novo com internet.');
-  const manuais = Array.isArray(p.conectores) && !p.descartar && !emenda
+  const manuais = Array.isArray(p.conectores) && !p.descartar && !emenda && !curva
     ? p.conectores.map((c, i) => ({ n: i + 1, ...normalizarConector(c, folga) }))
     : null;
   const resultados = [];
@@ -221,6 +226,7 @@ export function cortarComPlanos(malha, p) {
       alvo: alvoDoPlano,
       conector: manuais || emenda ? null : biscoito || pino || ima ? { biscoito, pino, ima } : null,
       emenda,
+      curva,
       tala,
       manuais: manuais ? manuais.filter((c) => c.plano === ip) : null,
       descartar: p.descartar || null,
@@ -303,7 +309,7 @@ export function cortarComPlanos(malha, p) {
   if (malha.pinturaCor) atualizarResumo(malha);
   const dicaTala = painel.talas.length ? ' A emenda fica com a tala.' : ' Experimente a tala (marque "Tala por fora" no corte): uma plaquinha colada por fora, atravessando a emenda.';
   if (boneco && !manuais) avisos.push(...avisosDasJuntas(painel.planos.map((q, ip) => { const l = conectores.filter((c) => c.plano === ip); return { nome: q.nome, cortou: resultados[ip].cortados > 0, tipo: p.planos[ip].conector || 'auto', conectores: l.length, gira: l.length === 1 && ((l[0].tipo === 'pino' && !l[0].chato) || l[0].tipo === 'fio'), fio: l.filter((c) => c.tipo === 'fio').map((c) => c.L) }; })));
-  if (manuais || boneco) { /* já avisou */ } else if (biscoito && !conectores.length) avisos.push(`Não coube nenhum biscoito nem pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do encaixe).${dicaTala}`);
+  if (manuais || boneco || curva) { /* já avisou */ } else if (biscoito && !conectores.length) avisos.push(`Não coube nenhum biscoito nem pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do encaixe).${dicaTala}`);
   else if (pino && !conectores.length) avisos.push(`Não coube nenhum pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do furo).${dicaTala}`);
   else if (ima && !conectores.length) avisos.push(`Não coube nenhum ímã: a seção é pequena ou rasa demais (o furo precisa de 1,2 mm de parede em volta e no fundo).${dicaTala}`);
   const pinos = conectores.filter((c) => c.tipo === 'pino').length;
@@ -444,7 +450,7 @@ function cortarJunta(m, plano0, ponto0, opcoes, serve) {
 // ---------------------------------------------------------------------------
 // um plano
 
-function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar, limite = null, emenda = null, tala = null, boneco = null, ensaio = false }) {
+function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar, limite = null, emenda = null, curva = null, tala = null, boneco = null, ensaio = false }) {
   const { n, off } = plano;
   const earcut = biblioteca('earcut');
   const trab = novoTrabalho(m);
@@ -460,6 +466,11 @@ function cortarUmaVez(m, plano, { alvo, conector, manuais, descartar, limite = n
     geo.limite = { x: q[0] * u[0] + q[1] * u[1] + q[2] * u[2], y: q[0] * v[0] + q[1] * v[1] + q[2] * v[2], lado: limite.lado || 1 };
   }
   const partes = todasAsPartes(m);
+  if (curva) {
+    const r = cortarNaCurva(trab, partes, geo, curva, alvo), total = r.cortado.reduce((a, b) => a + b, 0);
+    montarResultado(m, trab, r.porParte, r.cortado, r.soltos, descartar);
+    return { cortados: total, conectores: r.soltos.map(({ lado, fil, objeto, nomeParte, ...c }) => ({ ...c, parte: nomeParte })), avisos: r.avisos, regioes: [], lista: [], perfis: [], talas: [] };
+  }
   const porParte = new Array(partes.length).fill(null);
   const cortado = new Uint8Array(m.objetos.length);
   const lista = manuais ? manuais.map((c) => ({ c, feito: false, motivo: null })) : null;

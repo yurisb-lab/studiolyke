@@ -6,7 +6,7 @@
 // IMPORTANTE: mudou qualquer arquivo do app, mude a versão. Sem isso ninguém recebe a mudança.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.79'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.1.80'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.17'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
@@ -234,6 +234,10 @@ const ARQUIVOS_APP = [
   'js/oficina/ops/faixas-macicas.js',
   'js/oficina/ops/destacar.js',
   'js/oficina/ops/marchetaria.js',
+  'js/oficina/ui/painel-riscar.js',
+  'js/oficina/secoes/riscar.js',
+  'js/oficina/ops/corte-curvo.js',
+  'js/oficina/nucleo/risco.js',
   'js/oficina/nucleo/carimbo.js',
   'js/oficina/ops/argola.js',
   'js/oficina/nucleo/argola.js',
