@@ -32,6 +32,7 @@ import { boca, nomeDoConector, saiSolto } from '../nucleo/encaixes.js';
 import { cortarComPlanos } from './cortar.js';
 import { ErroRecorte, novoTrabalho, rotacaoParaBaixo } from './recortar.js';
 import { criarSolto } from './conectores.js';
+import { filamentoDaDobradica } from './dobradica.js';
 import { ESPESSURA_FATIA, ESPESSURA_MIN, ESPESSURA_MAX, FACE_GRANDE, fundoDaEmenda, espessuraDaFatia, tamanhoDaEmenda, sugerirSoConector } from '../nucleo/fatia.js';
 
 export const MARGEM_CONECTOR = 6; // mm de peça em volta da boca do conector ("só em volta")
@@ -67,7 +68,7 @@ export function acharEmenda(m, grupo, a, b) {
  */
 export function retanguloDoConector(e) {
   const lista = (e && e.conectores) || [];
-  if (!lista.length) return null;
+  if (!lista.length || lista.some((c) => c.tipo === 'dobradica')) return null; // (a dobradiça ocupa a face inteira)
   const tam = (c) => { const b = boca(c); return b.a * b.b; };
   const c = [...lista].sort((x, y) => tam(y) - tam(x))[0];
   const b = boca(c);
@@ -116,7 +117,8 @@ export function criarFatiaDeTeste(m, { grupo, a, b, espessura = ESPESSURA_FATIA,
   let ret = null;
   if (tamanho === 'conector') {
     ret = retanguloDoConector(e);
-    if (!ret) avisos.push('Esta emenda não tem conector (só cola): a fatia pegou a emenda inteira.');
+    if (!ret && (e.conectores || []).some((c) => c.tipo === 'dobradica')) avisos.push('A dobradiça ocupa a face inteira: a fatia pegou a emenda toda.');
+    else if (!ret) avisos.push('Esta emenda não tem conector (só cola): a fatia pegou a emenda inteira.');
   }
   const soConector = !!ret;
   // a emenda inteira também é recortada no contorno da face (com uma sobra, para os planos
@@ -199,6 +201,7 @@ export function criarFatiaDeTeste(m, { grupo, a, b, espessura = ESPESSURA_FATIA,
   if (usados.some((c) => c && c.tipo === 'ima')) avisos.push('Os ímãs não saem na fatia: use dois ímãs de verdade para testar (antes, junte os dois e marque as faces de fora).');
   const fios = usados.filter((c) => c && c.tipo === 'fio');
   if (fios.length) avisos.push(`O pino é de filamento: corte ${fios.length === 1 ? 'um pedaço' : `${fios.length} pedaços`} de ${fmt(fios[0].L)} mm do próprio filamento de 1,75 mm.`);
+  for (const c of usados) if (c && c.tipo === 'dobradica') avisos.push(`O eixo da dobradiça é de filamento: enfie pelo furinho do lado um pedaço de ${fmt(filamentoDaDobradica(c))} mm do próprio filamento de 1,75 mm.`);
   // a malha nova: filamentos e configuração da peça, tudo na placa 1
   nova.filamentos = (m.filamentos || []).map((f) => ({ ...f }));
   // do arquivo da peça só vai a configuração do projeto (impressora, filamentos); as

@@ -43,6 +43,8 @@ export function htmlDaPlaca(f) {
         <select id="placa-perfil" aria-label="Perfil da placa de teste">${dados.perfis.map((p) => `<option value="${esc(p.id)}"${p.id === id ? ' selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>
         <button type="button" class="botao" data-placa-abrir title="Abre a placa como um modelo novo (o trabalho atual fica guardado)">Abrir a placa</button>
       </div>
+      <p class="dica">Vai fazer um boneco articulado? Imprima antes as dobradiças de teste: três, com folga de 0,10, 0,20 e 0,30 mm.</p>
+      <button type="button" class="botao" data-dobradicas-abrir title="Abre três dobradiças pequenas como um modelo novo (o trabalho atual fica guardado)">Abrir as dobradiças de teste</button>
       <div class="campo-rotulo" id="rotulo-placa-resultado">Depois de imprimir: qual encaixou melhor?</div>
       <div class="segmentos" role="group" aria-labelledby="rotulo-placa-resultado">${botoes}</div>
       <p class="dica">O certo entra com a pressão do dedo, não fica jogando e não cai com a placa de cabeça para baixo. Ficou entre dois? Ponha o meio (ex.: 0,175) no campo da folga do perfil (Folgas).</p>

@@ -24,10 +24,11 @@
 
 import { ArrayCrescente } from '../../base/malha.js';
 import { coord, criarVertice } from './recortar.js';
+import { acertarNaFace, cabeNaCarne } from './dobradica.js';
 import {
   FOLGA, PAREDE, COLA, CHANFRO, PINO_PADRAO, DIAMETRO_MINIMO,
   BISCOITO_PADRAO, COMPRIMENTOS_BISCOITO, BISCOITO_NORMAL, ESPESSURA_BISCOITO,
-  IMA_PADRAO, TAMANHOS_IMA, COLA_IMA, FIO, COMPRIMENTOS_FIO, BOLA_PESCOCO,
+  IMA_PADRAO, TAMANHOS_IMA, COLA_IMA, FIO, COMPRIMENTOS_FIO, BOLA_PESCOCO, BOLAS_DA_JUNTA, hasteDaBola,
 } from '../padroes.js';
 import {
   medidasDoBiscoito, nomeDoConector, dentro, naRegiao, distanciaABorda,
@@ -58,7 +59,7 @@ export function novoLado(n) {
  * lado de cima, com a distância até a borda mais perto (das duas). Devolve null se a
  * região é pequena demais para "minimo" de folga.
  */
-function grade(R, regMais, minimo) {
+export function grade(R, regMais, minimo) {
   const xy = R.fora.xy;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let i = 0; i < xy.length; i += 2) { x0 = Math.min(x0, xy[i]); x1 = Math.max(x1, xy[i]); y0 = Math.min(y0, xy[i + 1]); y1 = Math.max(y1, xy[i + 1]); }
@@ -132,9 +133,9 @@ export function conectoresManuais(trab, geo, L, regMenos, regMais, lista) {
     const R = regMenos.find((q) => naRegiao(q, c.x, c.y));
     if (!R) continue; // de outra parte (ou fora: fica "fora" no fim)
     const outro = regMais.find((q) => naRegiao(q, c.x, c.y));
-    const prob = problemaNoPlano([R, outro], c);
+    const prob = c.tipo === 'dobradica' ? (!outro ? 'fora' : acertarNaFace(c, R, outro) ? null : 'dobradica') : problemaNoPlano([R, outro], c);
     if (prob) { item.motivo = prob; continue; }
-    const fundo = redondo(c)
+    const fundo = c.tipo === 'dobradica' ? cabeNaCarne(trab, geo, L, c) : redondo(c)
       ? cabeNaFundura(trab, geo, L, c.x, c.y, c.rh, c.h)
       : fundoDoBiscoitoCabe(trab, geo, L, c.x, c.y, c.ang, medidasDoBiscoito(c.C, c.t, c.folga));
     if (!fundo) { item.motivo = 'raso'; continue; }
@@ -384,7 +385,7 @@ export function trianguloPerto(trab, geo, L, x, y, raio, alcance = Infinity) {
  * Os raios de teste cabem nos dois lados? testes = [[x, y, precisa]] no plano: do
  * ponto, para dentro da peça (pela normal), tem de haver pelo menos "precisa" mm.
  */
-function cabemOsRaios(trab, geo, L, cand, testes) {
+export function cabemOsRaios(trab, geo, L, cand, testes) {
   const { n, off, base: { u, v } } = geo;
   for (const s of [-1, 1]) {
     const dir = [n[0] * s, n[1] * s, n[2] * s];
@@ -621,7 +622,7 @@ export function aneisDoFuro(c, lado = 1) {
  * baixo do corte) e, no fundo dela, o furo da haste, com o reservatório de cola.
  */
 function aneisDaHaste(c, S) {
-  const folga = c.folga ?? FOLGA, { R, centro } = medidasDaBola(c.D, folga), rh = BOLA_PESCOCO.haste / 2 + folga, fundo = BOLA_PESCOCO.pe + COLA, N = 5;
+  const folga = c.folga ?? FOLGA, { R, centro } = medidasDaBola(c.D, folga), { haste, pe } = hasteDaBola(c.D), rh = haste / 2 + folga, fundo = pe + COLA, N = 5;
   const anel = (r, d) => Array.from({ length: S }, (_, k) => [r * Math.cos((2 * Math.PI * k) / S), r * Math.sin((2 * Math.PI * k) / S), d]);
   const t0 = Math.acos(centro / R), t1 = Math.asin(rh / R), aneis = [];
   for (let j = 0; j <= N; j++) { const t = t0 + ((t1 - t0) * j) / N; aneis.push(anel(R * Math.sin(t), R * Math.cos(t) - centro)); }
@@ -658,7 +659,7 @@ function criarBola(trab, D) {
 
 /** A bola do pescoço de verdade: a haste, que é colada no corpo, e a bola na ponta. Sai em pé. */
 function criarBolaDoPescoco(trab, c) {
-  const S = 40, r = c.D / 2, h = BOLA_PESCOCO.haste / 2, centro = BOLA_PESCOCO.pe + medidasDaBola(c.D, c.folga ?? FOLGA).centro, t0 = Math.asin(h / r), N = 18;
+  const S = 40, r = c.D / 2, { haste, pe } = hasteDaBola(c.D), h = haste / 2, centro = pe + medidasDaBola(c.D, c.folga ?? FOLGA).centro, t0 = Math.asin(h / r), N = 18;
   const perfil = [[h - CHANFRO, 0], [h, CHANFRO]];
   for (let j = 0; j < N; j++) { const t = t0 + ((Math.PI - t0) * j) / N; perfil.push([r * Math.sin(t), centro - r * Math.cos(t)]); }
   const aneis = perfil.map(([x, z]) => Array.from({ length: S }, (_, k) => criarVertice(trab, x * Math.cos((2 * Math.PI * k) / S), x * Math.sin((2 * Math.PI * k) / S), z, false)));
@@ -667,11 +668,12 @@ function criarBolaDoPescoco(trab, c) {
 
 /**
  * Lugar da bola na face do pescoço (só uma, o mais no meio que couber com parede), ou null.
- * As medidas são fixas: é o que deixa trocar a cabeça de um boneco pela de outro.
+ * No pescoço a medida é fixa: é o que deixa trocar a cabeça de um boneco pela de outro. No
+ * ombro (membro, 7.5) vale a maior que couber.
  */
-export function escolherBola(trab, geo, L, regMenos, regMais, folga = FOLGA) {
-  const c = normalizarConector({ tipo: 'bola', D: BOLA_PESCOCO.D, pescoco: true }, folga);
-  for (const R of regMenos) {
+export function escolherBola(trab, geo, L, regMenos, regMais, folga = FOLGA, membro = false) {
+  for (const { D } of membro ? BOLAS_DA_JUNTA : [BOLA_PESCOCO]) for (const R of regMenos) {
+    const c = normalizarConector({ tipo: 'bola', D, pescoco: true, membro }, folga);
     const g = grade(R, regMais, c.rh + CHANFRO + PAREDE);
     const l = g && g.pts.length ? lugaresDosPinos(g.pts, 1, c.D, c.rh).find(([q]) => cabeNaFundura(trab, geo, L, q.x, q.y, c.rh, c.h)) : null;
     if (l) return { ...c, x: l[0].x, y: l[0].y };

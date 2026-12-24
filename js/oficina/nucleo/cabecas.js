@@ -52,7 +52,7 @@ export function pescocosDeBola(m) {
   const r = [];
   for (const g of gruposDeMontagem(m)) {
     for (const e of g.emendas) {
-      const c = (e.conectores || []).find((x) => x.tipo === 'bola' && x.pescoco);
+      const c = (e.conectores || []).find((x) => x.tipo === 'bola' && x.pescoco && !x.membro);
       if (!c || !e.plano) continue;
       const pa = g.partes.find((p) => p.numero === e.a), pb = g.partes.find((p) => p.numero === e.b);
       if (!pa || !pb) continue;

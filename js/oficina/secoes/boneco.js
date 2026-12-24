@@ -8,7 +8,7 @@ import { corSimples } from '../../base/pintura.js';
 import { todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
 import * as corte from '../nucleo/corte.js';
 import { corDaParte } from '../nucleo/divisao.js';
-import { prepararGrade, repartir, celulasDosTriangulos, triangulosDasPartes, planoAjustado, pinturaNoCorte, planoDaMarca, receitaDoBoneco } from '../nucleo/boneco-cortes.js';
+import { prepararGrade, repartir, celulasDosTriangulos, triangulosDasPartes, planoAjustado, LARGURA_DOBRADICA, pinturaNoCorte, planoDaMarca, receitaDoBoneco } from '../nucleo/boneco-cortes.js';
 import { celulaPerto } from '../nucleo/esqueleto.js';
 import { htmlBoneco, htmlBarraBoneco, COR_DO_CORPO } from '../ui/painel-boneco.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
@@ -77,7 +77,7 @@ async function jaVemEmPecas(io) {
 }
 
 function abrirPainel(dados) {
-  Object.assign(estado.boneco, { ativo: true, emPecas: 0, analise: null, grade: null, cortes: [], rep: null, ver: null, marcando: null, tela: null, nTri: estado.malha.indices.length / 3, ultimo: ultimoPassoDoModelo() }, dados);
+  Object.assign(estado.boneco, { ativo: true, emPecas: 0, analise: null, grade: null, cortes: [], rep: null, ver: null, marcando: null, tela: null, articulado: false, costas: false, nTri: estado.malha.indices.length / 3, ultimo: ultimoPassoDoModelo() }, dados);
   visualizador.modoLaco(desenhaNaPeca());
   if (estado.boneco.analise) refazer(); else renderizarPainelCorte();
   renderizarPainelSelecao();
@@ -127,7 +127,7 @@ export async function abrirBoneco(objeto = null, { forcar = false, modo = 'bonec
     renderizarPainelCorte();
     return null;
   }
-  const cortes = r.cortes.map((c) => ({ ...c, base: { origem: c.origem, normal: c.normal }, ajuste: { ...AJUSTE_ZERO }, achado: { origem: c.origem, normal: c.normal, ponta: c.ponta } }));
+  const cortes = r.cortes.map(comAjuste);
   abrirPainel({ analise: r, objeto: io, grade: prepararGrade(r.grade), cortes });
   const k = cortes.filter((c) => c.ligado).length;
   avisar(modo !== 'boneco' && k ? 'Partes achadas. Escolha uma na lista ou toque no nome dela na peça.' : k ? `Pronto em ${segundos((performance.now() - t0) / 1000)} s: achei ${k + 1} partes. Confira as cores na peça.` : 'Não achei onde dividir sozinho. Dá para marcar cada parte à mão.', k ? 'ok' : 'aviso', 8000);
@@ -146,6 +146,7 @@ export function fecharBoneco({ redesenhar = true } = {}) {
   if (redesenhar) renderizarPainelCorte();
 }
 
+const comAjuste = (c) => ({ ...c, base: { origem: c.origem, normal: c.normal }, ajuste: { ...AJUSTE_ZERO }, achado: { origem: c.origem, normal: c.normal, ponta: c.ponta } });
 const corteDe = (id) => estado.boneco.cortes.find((c) => c.id === id);
 
 /** Refaz as contas dos cortes e a prévia (na página: é rápido, usa a grade guardada). */
@@ -169,7 +170,7 @@ export const encaixesDoBoneco = (objetos) => {
 /** Conta no aviso o que saiu: "6 partes, com 7 pinos e 1 biscoito". */
 export function resumoDoBoneco(info) {
   const conta = (n, um, varios) => (n ? [`${n} ${n === 1 ? um : varios}`] : []);
-  const e = [...conta(info.pinos, 'pino', 'pinos'), ...conta(info.biscoitos, 'biscoito', 'biscoitos'), ...conta(info.fios, 'pino de filamento', 'pinos de filamento'), ...conta(info.bolas, 'bola no pescoço', 'bolas no pescoço')];
+  const e = [...conta(info.pinos, 'pino', 'pinos'), ...conta(info.biscoitos, 'biscoito', 'biscoitos'), ...conta(info.fios, 'pino de filamento', 'pinos de filamento'), ...(info.juntas.some((j) => j.membro) ? conta(info.bolas, 'bola', 'bolas') : conta(info.bolas, 'bola no pescoço', 'bolas no pescoço')), ...conta(info.dobradicas, 'dobradiça', 'dobradiças')];
   return `${info.juntas.filter((j) => j.cortou).length + 1} partes${e.length ? `, com ${e.join(' e ')}` : ''}`;
 }
 
@@ -177,7 +178,7 @@ export function resumoDoBoneco(info) {
 export async function dividirBoneco() {
   const s = estado.boneco, m = estado.malha;
   if (!bonecoValido() || !s.rep || s.marcando != null || estado.ocupado || s.aplicando) return null;
-  const { params, fora } = receitaDoBoneco({ objeto: s.objeto, nome: m.objetos[s.objeto].nome, corpo: s.analise.corpo, cortes: s.cortes, rep: s.rep, reserva: s.reserva, numeros: s.numeros });
+  const { params, fora } = receitaDoBoneco({ objeto: s.objeto, nome: m.objetos[s.objeto].nome, corpo: s.analise.corpo, cortes: s.cortes, rep: s.rep, reserva: s.reserva, numeros: s.numeros, lateral: s.analise.lateral, costas: s.costas });
   if (!params.planos.length) {
     avisar(fora.length ? `Nenhum corte solta a parte: ${fora.join(', ')}. Mova ou incline o corte.` : 'Marque pelo menos uma parte para separar.', 'aviso', 7000);
     return null;
@@ -206,11 +207,48 @@ export async function dividirBoneco() {
   return res;
 }
 
-/** Encaixe de uma parte: 'auto' | 'biscoito' | 'pinos' | 'pino' | 'fio' | 'bola' | 'nenhum'. */
+/** Encaixe de uma parte: 'auto' | 'biscoito' | 'pinos' | 'pino' | 'fio' | 'bola' | 'ombro' | 'dobradica' | 'nenhum'. */
 export function mudarEncaixe(id, conector) {
   const c = corteDe(id);
   if (c) c.conector = conector;
   renderizarPainelCorte();
+}
+
+/** Para onde a dobradiça de uma parte fecha: 'frente' | 'tras' | 'dois'. */
+export function mudarDobra(id, dobra) {
+  const c = corteDe(id);
+  if (c) c.dobra = dobra;
+  renderizarPainelCorte();
+}
+
+const JUNTA_QUE_MEXE = { cabeca: 'bola', braco: 'ombro', perna: 'dobradica', quadril: 'dobradica', antebraco: 'dobradica', canela: 'dobradica' };
+
+/** "Deixar articulado" (7.5): liga cotovelos e joelhos e põe a junta que mexe em cada parte. */
+export function articular(sim) {
+  const s = estado.boneco;
+  if (!s.analise || s.articulado === !!sim) return;
+  s.articulado = !!sim;
+  s.cortes = s.cortes.filter((c) => !c.daDobra);
+  for (const c of s.cortes) {
+    if (sim && JUNTA_QUE_MEXE[c.tipo]) { c.encaixeAntes = c.conector || 'auto'; c.conector = JUNTA_QUE_MEXE[c.tipo]; } else if (!sim && c.encaixeAntes) { c.conector = c.encaixeAntes; delete c.encaixeAntes; }
+  }
+  if (sim) {
+    let id = Math.max(0, ...s.cortes.map((c) => c.id));
+    for (const d of s.analise.dobras || []) {
+      const novo = { ...comAjuste(d), id: ++id, conector: JUNTA_QUE_MEXE[d.tipo], daDobra: true };
+      if (s.costas) Object.assign(novo, trocado(novo));
+      // na lista, logo depois do braço ou da perna dela
+      s.cortes.splice(s.cortes.findIndex((c) => c.id === d.dentroDe) + 1 || s.cortes.length, 0, novo);
+    }
+  }
+  refazer();
+  // onde a dobradiça não cabe, o cotovelo ou o joelho fica inteiro (dá para ligar na lista)
+  const finas = s.cortes.filter((c) => c.daDobra && s.rep.cortes.get(c.id).largura < LARGURA_DOBRADICA);
+  if (finas.length) {
+    for (const c of finas) c.ligado = false;
+    refazer();
+    avisar(`Fino demais para dobradiça: ${finas.map((c) => c.nome).join(', ')}. Ficou inteiro. Num boneco maior ela cabe.`, 'aviso', 9000);
+  }
 }
 
 /**
@@ -338,13 +376,12 @@ export function renomearParte(id, nome) {
   mostrarPreviaBoneco();
 }
 
+const trocado = (c) => ({ lado: -c.lado, nome: c.nome.replace(/esquerd|direit/, (x) => (x === 'direit' ? 'esquerd' : 'direit')) });
+
 /** O boneco está de costas: troca esquerda e direita nos nomes que o app deu. */
 export function trocarLados() {
-  for (const c of estado.boneco.cortes) {
-    if (!c.lado) continue;
-    c.lado = -c.lado;
-    c.nome = c.nome.replace(/esquerd|direit/, (x) => (x === 'direit' ? 'esquerd' : 'direit'));
-  }
+  estado.boneco.costas = !estado.boneco.costas; // (a dobradiça também muda de lado)
+  for (const c of estado.boneco.cortes) if (c.lado) Object.assign(c, trocado(c));
   mostrarPreviaBoneco();
   renderizarPainelCorte();
 }
@@ -435,7 +472,7 @@ export function tocarNoBoneco(t) {
 }
 
 /** Para os testes automáticos. */
-export const bonecoParaTeste = { ligar: ligarParte, ver: verParte, ajustar: ajustarCorte, voltar: voltarCorte, marcar: marcarParte, usarMarcacao, trocarLados, dividir: dividirBoneco, encaixe: mudarEncaixe };
+export const bonecoParaTeste = { ligar: ligarParte, ver: verParte, ajustar: ajustarCorte, voltar: voltarCorte, marcar: marcarParte, usarMarcacao, trocarLados, dividir: dividirBoneco, encaixe: mudarEncaixe, articular, dobra: mudarDobra };
 
 // --- ligar ------------------------------------------------------------------------
 
@@ -465,6 +502,8 @@ export function ligarBoneco() {
     const d = e.target.dataset;
     if (d.bonecoLigar !== undefined) ligarParte(Number(d.bonecoLigar), e.target.checked);
     else if (d.bonecoEncaixe !== undefined) mudarEncaixe(Number(d.bonecoEncaixe), e.target.value);
+    else if (d.bonecoArticulado !== undefined) articular(e.target.checked);
+    else if (d.bonecoDobra !== undefined) mudarDobra(Number(d.bonecoDobra), e.target.value);
     else if (d.bonecoNumeros !== undefined) estado.boneco.numeros = e.target.checked;
     else if (d.bonecoNome !== undefined) {
       renomearParte(Number(d.bonecoNome), e.target.value);

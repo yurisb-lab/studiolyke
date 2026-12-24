@@ -1,5 +1,16 @@
 # Mudanças
 
+## v0.1.83 — Boneco articulado (24/12/2026)
+
+- **Cortar › Boneco › Deixar articulado:** o app acha também os cotovelos e os joelhos e põe em cada junta o encaixe que mexe.
+- **Ombro e pescoço** giram numa bola, com um clique e sem cola na parte que mexe.
+- **Cotovelo, joelho e quadril** dobram numa dobradiça. O eixo é um pedaço do próprio filamento de 1,75 mm, enfiado por um furinho do lado; o app diz o tamanho de cada um.
+- O joelho dobra para trás, o cotovelo para a frente e o quadril para os dois lados. Dá para mudar em **Ajustar › Dobra para**. Com o braço reto a junta para, não vira ao contrário.
+- Onde a junta não cabe (precisa de uns 7 mm), o app avisa e deixa a parte inteira ou com pino.
+- **Encaixar › Placa de teste › Abrir as dobradiças de teste:** três dobradiças pequenas, com folgas diferentes.
+- **Falta imprimir:** antes de usar num pedido, imprima as dobradiças de teste e veja qual dobra firme.
+- **Consertado:** com as duas pernas cortadas na mesma altura, o mapa de montagem e a fatia de teste perdiam o encaixe de uma delas.
+
 ## v0.1.82 — Cabeças trocáveis (24/12/2026)
 
 - **Encaixar › Cabeças:** guarda a cabeça de um boneco, com nome e foto, e põe em outro boneco.

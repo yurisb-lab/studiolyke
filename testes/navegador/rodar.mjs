@@ -4884,6 +4884,88 @@ async function principal() {
       await cel.contexto.close();
     }
 
+    // ---------------- boneco articulado: bola e dobradiças (etapa 7.5) ----------------
+    console.log('\n[articulado]');
+    if (rodar('articulado')) {
+      const { bonecoSimples } = await import('../modelos-boneco.mjs');
+      const fazer = async (f, nome) => { const m = bonecoSimples(); for (let i = 0; i < m.posicoes.length; i++) m.posicoes[i] *= f; return gravarModeloDeTeste(m, nome); };
+      const grande = await fazer(1.4, 'boneco_articulado.3mf'), pequeno = await fazer(0.5, 'boneco_mini.3mf');
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const celular = nomeA === 'S23', livreA = async () => { await pagina.waitForTimeout(150); await pagina.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 180000 }); await pagina.waitForTimeout(200); };
+        const cortes = () => pagina.evaluate(() => window.__fatiador.estado.boneco.cortes.map((c) => ({ id: c.id, nome: c.nome, tipo: c.tipo, ligado: c.ligado, conector: c.conector || 'auto', dobra: c.dobra })));
+        const abrir = async (arquivo) => {
+          await abrirModelo(pagina, arquivo);
+          await pagina.evaluate(() => window.__fatiador.boneco.abrir(null, { forcar: true }));
+          await livreA();
+          if (celular) { await pagina.tap('#barra-corte [data-boneco-lista]'); await pagina.waitForTimeout(700); }
+        };
+        const chave = async (sim) => { const l = pagina.locator('#conteudo-corte label:has([data-boneco-articulado])'); await l.scrollIntoViewIfNeeded(); if (await l.locator('input').isChecked() !== sim) await (celular ? l.tap() : l.click()); await pagina.waitForTimeout(400); };
+        await abrir(grande);
+        const antes = await cortes();
+        confere(antes.length === 8 && antes.every((c) => c.conector === 'auto'), `${nomeA}: sem articular, a lista é a de sempre (${antes.length} cortes)`);
+        const alto = await pagina.locator('#conteudo-corte label:has([data-boneco-articulado])').evaluate((e) => e.getBoundingClientRect().height);
+        if (celular) confere(alto >= 44, `S23: a chave tem 44 px (${alto})`);
+        await chave(true);
+        let c = await cortes();
+        confere(c.length === 12 && c.filter((x) => x.tipo === 'canela' || x.tipo === 'antebraco').every((x) => x.ligado && x.conector === 'dobradica') && c.find((x) => x.tipo === 'cabeca').conector === 'bola' && c.filter((x) => x.tipo === 'braco').every((x) => x.conector === 'ombro'), `${nomeA}: articulado põe cotovelos e joelhos`, JSON.stringify(c));
+        await chave(false);
+        confere(JSON.stringify(await cortes()) === JSON.stringify(antes), `${nomeA}: desligar volta à lista de antes`);
+        await chave(true);
+        // para onde dobra
+        c = await cortes();
+        const canela = c.find((x) => x.tipo === 'canela');
+        await pagina.evaluate((id) => document.querySelector(`#conteudo-corte [data-boneco-ver="${id}"]`).click(), canela.id);
+        await pagina.waitForTimeout(300);
+        confere(await pagina.inputValue(`[data-boneco-dobra="${canela.id}"]`) === 'tras', `${nomeA}: o joelho dobra para trás`);
+        await pagina.locator(`[data-boneco-item="${canela.id}"]`).scrollIntoViewIfNeeded();
+        await pagina.screenshot({ path: join(RESULTADOS, `articulado-painel-${celular ? 'celular' : 'pc'}.png`) });
+        await pagina.evaluate((id) => document.querySelector(`#conteudo-corte [data-boneco-ver="${id}"]`).click(), canela.id);
+        const sobra = await pagina.evaluate(() => { const e = document.querySelector('#conteudo-corte'), d = e.getBoundingClientRect().right; return Math.max(...[...e.querySelectorAll('*')].filter((x) => x.offsetParent && !x.closest('.pe-painel') && !x.matches('.chave, .chave *')).map((x) => x.getBoundingClientRect().right - d)); });
+        confere(sobra <= 0.5, `${nomeA}: o painel não sobra para o lado (${sobra})`);
+        await pagina.evaluate(() => window.__fatiador.boneco.dividir());
+        await livreA();
+        const r = await pagina.evaluate(() => {
+          const f = window.__fatiador, m = f.estado.malha, h = f.estado.historico, p = h.passos[h.posicao - 1];
+          const l = new Map();
+          m.objetos.forEach((o, io) => { for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) for (let k = 0; k < 3; k++) { const a = m.indices[t * 3 + k], b = m.indices[t * 3 + (k + 1) % 3], q = `${io}|${Math.min(a, b)}|${Math.max(a, b)}`; l.set(q, (l.get(q) || 0) + (a < b ? 1 : -1)); } });
+          return { nomes: m.objetos.map((o) => o.nome), fechado: [...l.values()].every((n) => !n), conectores: p.painel.conectores.map((x) => x.tipo), avisos: [...document.querySelectorAll('.aviso-flutuante, .toast, #avisos > *')].map((x) => x.textContent).join(' | '), mapa: document.querySelector('#caixa-montagem') ? document.querySelector('#caixa-montagem').textContent : '' };
+        });
+        confere(r.fechado && r.nomes.filter((n) => /^Boneco/.test(n)).length === 10 && r.nomes.some((n) => /^Bola da junta/.test(n)), `${nomeA}: 10 partes fechadas: ${r.nomes.join(', ')}`);
+        confere(r.conectores.filter((x) => x === 'dobradica').length === 6 && r.conectores.filter((x) => x === 'bola').length === 3, `${nomeA}: 6 dobradiças e 3 bolas`, r.conectores.join());
+        confere(/dobradiça/.test(r.mapa), `${nomeA}: o mapa de montagem mostra a dobradiça`, r.mapa.slice(0, 300));
+        await pagina.screenshot({ path: join(RESULTADOS, `articulado-dividido-${celular ? 'celular' : 'pc'}.png`) });
+        if (!celular) {
+          // o desenho dos conectores e a dobradiça virada para o outro lado
+          const n = await pagina.evaluate(async () => { const f = window.__fatiador, h = f.estado.historico, p = h.passos[h.posicao - 1], k = p.painel.conectores.find((x) => x.tipo === 'dobradica' && !x.dois); f.estado.encaixes.plano = k.plano; f.estado.encaixes.escolhido = k.n; (await import('./js/oficina/secoes/encaixes.js')).renderizarPainelEncaixes(); return { n: k.n, ang: k.ang }; });
+          confere(await pagina.locator(`#desenho-encaixes [data-conector="${n.n}"] rect`).count() === 3, 'PC: o desenho mostra a lingueta e as bochechas');
+          await pagina.evaluate(() => document.querySelector('[data-encaixe-girar="180"]').click());
+          await livreA();
+          const depois = await pagina.evaluate((k) => { const h = window.__fatiador.estado.historico, c = h.passos[h.posicao - 1].painel.conectores.find((x) => x.n === k); return { cabe: c.cabe, ang: c.ang, motivo: c.motivo }; }, n.n);
+          confere(depois.cabe && Math.abs(Math.cos(depois.ang - n.ang) + 1) < 1e-3, 'PC: "dobrar para o outro lado" refaz o corte', JSON.stringify(depois));
+        }
+        // boneco pequeno: os cotovelos ficam inteiros, com aviso
+        await abrir(pequeno);
+        await chave(true);
+        c = await cortes();
+        confere(c.filter((x) => x.tipo === 'antebraco' || x.tipo === 'canela').every((x) => !x.ligado), `${nomeA}: num boneco pequeno, cotovelo e joelho ficam inteiros`, JSON.stringify(c));
+        // dobradiças de teste
+        await pagina.evaluate(() => { window.__fatiador.boneco.fechar && window.__fatiador.boneco.fechar(); window.__fatiador.tela.usar('teste'); });
+        await pagina.waitForTimeout(600);
+        await pagina.locator('[data-dobradicas-abrir]').scrollIntoViewIfNeeded();
+        await (celular ? pagina.tap('[data-dobradicas-abrir]') : pagina.click('[data-dobradicas-abrir]'));
+        await pagina.waitForFunction(() => window.__fatiador.estado.malha && window.__fatiador.estado.malha.objetos.some((o) => /^Dobradiça 10/.test(o.nome)), null, { timeout: 60000 }).catch(() => {});
+        await livreA();
+        const t = await pagina.evaluate(() => window.__fatiador.estado.malha.objetos.map((o) => o.nome));
+        confere(t.length === 6 && t.every((x) => /^Dobradiça (10|20|30) · de (dentro|fora)$/.test(x)), `${nomeA}: dobradiças de teste abertas`, t.join(', '));
+        await pagina.evaluate(() => { document.querySelectorAll('#avisos > * button').forEach((b) => b.click()); const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Frente' && x.offsetParent); if (b) b.click(); });
+        await pagina.waitForTimeout(900);
+        await pagina.screenshot({ path: join(RESULTADOS, `articulado-teste-${celular ? 'celular' : 'pc'}.png`) });
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     // ---------------- faixas maciças (bloco 2.11) ----------------
     console.log('\n[faixas maciças]');
     if (rodar('purga')) {

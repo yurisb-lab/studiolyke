@@ -12,6 +12,8 @@ export const LARGURA_PINO = 5.7;
 /** E para o pino de filamento de 1,75 mm (7.1c). */
 export const LARGURA_FIO = 4.5;
 export const LARGURA_BOLA = 11; // mm: pescoço que aceita a bola de 8 mm (7.1d)
+export const LARGURA_BOLA_MEMBRO = 8.5; // mm: braço que aceita a bola de 5 mm (7.5)
+export const LARGURA_DOBRADICA = 7; // mm
 
 /** Um ponto do plano dentro da peça: a célula da fatia mais perto do meio dela. */
 function pontoDaFatia(g, f, { origem, normal }) {
@@ -40,12 +42,26 @@ export function direcaoDoChato(n, lado = 0, par = null) {
   return lado < 0 ? [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]] : t;
 }
 
+/** Para onde a dobradiça desta parte fecha, se ninguém escolheu: 'frente', 'tras' ou 'dois'. */
+export const dobraDoTipo = (tipo) => (tipo === 'canela' ? 'tras' : tipo === 'perna' || tipo === 'quadril' ? 'dois' : 'frente');
+
+/** O que a dobradiça precisa na receita (7.5): dobra (direção), dois e entrada (o lado de dentro). */
+function receitaDaDobra(c, lateral, costas) {
+  const s = costas ? -1 : 1, frente = [lateral[1] * s, -lateral[0] * s, 0], jeito = c.dobra || dobraDoTipo(c.tipo);
+  const noPlano = (q) => { const k = q.reduce((a, x, e) => a + x * c.normal[e], 0); return q.map((x, e) => x - k * c.normal[e]); };
+  let d = noPlano(frente);
+  if (Math.hypot(...d) < 0.35) d = noPlano([0, 0, 1]); // (o braço já aponta para a frente: dobra para cima)
+  if (jeito === 'tras') d = d.map((x) => -x);
+  const l = Math.hypot(...d) || 1, r3 = (v) => v.map((x) => Math.round(x * 1e3) / 1e3 + 0);
+  return { dobra: r3(d.map((x) => x / l)), ...(jeito === 'dois' ? { dois: true } : {}), ...(c.lado ? { entrada: r3(lateral.map((x) => x * -c.lado * s)) } : {}) };
+}
+
 /**
  * A receita do corte (7.1b) com as partes ligadas que soltam: a maior primeiro. Nomes
  * repetidos ganham número. Cada corte leva a direção do lado chato dos pinos e, nas partes
- * que têm par, a letra do lado ('E' ou 'D'), para gravar com o número (7.1c). fora: os nomes das ligadas que um corte reto não solta.
+ * que têm par, a letra do lado (lateral e costas: de que lado está a frente, para as dobradiças da 7.5) ('E' ou 'D'), para gravar com o número (7.1c). fora: os nomes das ligadas que um corte reto não solta.
  */
-export function receitaDoBoneco({ objeto, nome, corpo, cortes, rep, reserva = 1, numeros = true }) {
+export function receitaDoBoneco({ objeto, nome, corpo, cortes, rep, reserva = 1, numeros = true, lateral = [1, 0, 0], costas = false }) {
   const ligados = cortes.filter((c) => c.ligado), usados = new Map([[corpo, 1]]);
   const soltam = ligados.filter((c) => rep.cortes.get(c.id).solta).sort((a, b) => rep.cortes.get(b.id).volume - rep.cortes.get(a.id).volume);
   const r3 = (v) => v.map((x) => Math.round(x * 1e3) / 1e3);
@@ -53,7 +69,7 @@ export function receitaDoBoneco({ objeto, nome, corpo, cortes, rep, reserva = 1,
     const n = (usados.get(c.nome) || 0) + 1;
     usados.set(c.nome, n);
     const par = c.lado ? soltam.find((x) => x.tipo === c.tipo && x.lado === -c.lado) : null;
-    return { origem: r3(c.origem), normal: c.normal.map((x) => Math.round(x * 1e6) / 1e6), ponto: r3(rep.cortes.get(c.id).dentro), nome: n > 1 ? `${c.nome} ${n}` : c.nome, conector: c.conector || 'auto', chato: r3(direcaoDoChato(c.normal, c.lado, par && par.normal)), ...(c.lado ? { lado: c.lado > 0 ? 'E' : 'D' } : {}) };
+    return { origem: r3(c.origem), normal: c.normal.map((x) => Math.round(x * 1e6) / 1e6), ponto: r3(rep.cortes.get(c.id).dentro), nome: n > 1 ? `${c.nome} ${n}` : c.nome, conector: c.conector || 'auto', chato: r3(direcaoDoChato(c.normal, c.lado, par && par.normal)), ...(c.lado ? { lado: c.lado > 0 ? 'E' : 'D' } : {}), ...(c.conector === 'dobradica' ? receitaDaDobra(c, lateral, costas) : {}) };
   });
   return {
     params: { planos, objetos: [objeto], posicao: 'deitada', biscoito: null, pino: null, boneco: { corpo, reserva, fio: true }, caber: { deitadas: false, numeros, jeitos: [] }, nome: `"${nome}" em ${planos.length + 1} partes (boneco)` },

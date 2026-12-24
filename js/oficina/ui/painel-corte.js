@@ -62,7 +62,8 @@ function conectoresDaEmenda(e) {
   if (e.pinos) p.push(`${e.pinos} pino${e.pinos === 1 ? '' : 's'}`);
   if (e.imas) p.push(`${e.imas} par${e.imas === 1 ? '' : 'es'} de ímãs`);
   if (e.fios) p.push(`${e.fios} pino${e.fios === 1 ? '' : 's'} de filamento`);
-  if (e.bolas) p.push('bola do pescoço');
+  if (e.bolas) p.push((e.conectores || []).some((c) => c.membro) ? 'bola' : 'bola do pescoço');
+  if (e.dobradicas) p.push('dobradiça');
   return p.length ? p.join(' e ') : 'sem encaixe (só cola)';
 }
 

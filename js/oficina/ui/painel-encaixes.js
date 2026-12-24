@@ -69,8 +69,11 @@ function desenhoEmD(r, f) {
 export function desenhoDoConector(c, vista, { escolhido = false, problema = null } = {}) {
   const [X, Y] = vista.paraTela(c.x, c.y);
   const { a, b } = boca(c);
-  const giro = redondo(c) && !c.chato ? 0 : vista.anguloNaTela(c.ang);
-  const forma = c.tipo === 'ima'
+  const giro = redondo(c) && !c.chato && c.tipo !== 'dobradica' ? 0 : vista.anguloNaTela(c.ang);
+  const lado = (x0, x1, r) => `<rect x="${x0.toFixed(2)}" y="${(-r).toFixed(2)}" width="${(x1 - x0).toFixed(2)}" height="${(2 * r).toFixed(2)}" rx="0.6"></rect>`;
+  const forma = c.tipo === 'dobradica' // as duas bochechas e a lingueta no meio
+    ? lado(c.a[0], -c.w / 2 - c.folga, c.r) + lado(-c.w / 2, c.w / 2, c.r) + lado(c.w / 2 + c.folga, c.a[1], c.r)
+    : c.tipo === 'ima'
     ? `<circle r="${a.toFixed(2)}"></circle><circle class="ima" r="${(a * 0.55).toFixed(2)}"></circle>`
     : c.chato
     ? desenhoEmD(a, a - (c.D / 2 - ladoChato(c.D)))
@@ -177,7 +180,8 @@ export function renderizarEncaixes(el, s) {
         ${segmento('encaixe-tipo', 'fio', sel.tipo, 'Filamento', 'Furo para um pedaço do próprio filamento de 1,75 mm: cabe onde o pino não cabe')}
         ${segmento('encaixe-tipo', 'ima', sel.tipo, 'Ímã')}
       </div>
-      ${sel.tipo === 'bola' ? '<p class="dica">Medida fixa, para trocar a cabeça entre bonecos. Arraste no desenho para mudar de lugar.</p>' : sel.tipo === 'ima'
+      ${sel.tipo === 'bola' ? `<p class="dica">${sel.membro ? 'A maior bola que coube.' : 'Medida fixa, para trocar a cabeça entre bonecos.'} Arraste no desenho para mudar de lugar.</p>` : sel.tipo === 'dobradica'
+        ? '<p class="dica">O tamanho segue a face: arraste no desenho para mudar de lugar.</p>\n        <button type="button" class="botao" data-encaixe-girar="180" title="Dobra para o lado contrário">⇄ Dobrar para o outro lado</button>' : sel.tipo === 'ima'
         ? `<label class="campo-mm" title="Diâmetro do ímã"><span class="pre">Ø</span><input type="number" id="encaixe-tamanho" min="${DIAMETRO_IMA[0]}" max="${DIAMETRO_IMA[1]}" step="0.5" value="${sel.D}" inputmode="decimal"><span>mm</span></label>
         <label class="campo-mm" title="Altura do ímã"><span class="pre">↕</span><input type="number" id="encaixe-altura" min="${ALTURA_IMA[0]}" max="${ALTURA_IMA[1]}" step="0.5" value="${sel.H}" inputmode="decimal"><span>mm</span></label>`
         : sel.tipo === 'pino'

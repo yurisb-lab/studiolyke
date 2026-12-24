@@ -108,7 +108,7 @@ export const estado = {
   riscar: { ativo: false, riscando: false, corte: null, objeto: null, pinos: 'auto', posicao: 'deitada', editando: null, aplicando: false, aviso: '', nInd: 0 }, // corte curvo (7.4)
   marchetaria: { ativo: false, analise: null, face: null, base: 0, profundidade: 0, umaCor: false, placas: true, aplicando: false, nTri: 0, ultimo: null }, // marchetaria (3.5)
   detalhes: { ativo: false, analise: null, marcados: new Set(), ver: null, profundidade: 0, aplicando: false, nTri: 0, ultimo: null }, // destacar detalhe (2.12)
-  boneco: { ativo: false, modo: 'boneco', prop: null, emPecas: 0, montadas: null, analise: null, objeto: null, grade: null, cortes: [], rep: null, ver: null, marcando: null, controle: null, tela: null, nTri: 0, ultimo: null, reserva: 1, numeros: true, aplicando: false }, // dividir boneco (7.1)
+  boneco: { ativo: false, modo: 'boneco', prop: null, emPecas: 0, montadas: null, analise: null, objeto: null, grade: null, cortes: [], rep: null, ver: null, marcando: null, controle: null, tela: null, nTri: 0, ultimo: null, reserva: 1, numeros: true, articulado: false, costas: false, aplicando: false }, // dividir boneco (7.1; articulado: 7.5)
   auto: { ativo: false, analise: null, corpo: null, acoes: [], receita: null, receitas: null, aplicando: false, cancelar: false, ver: null, nTri: 0 },
   pecas: {
     ativo: false, // modo Peças: o toque escolhe a peça inteira e arrastar move
