@@ -102,6 +102,9 @@ const RISCOS = {
   recolher: 'M6 6l6 6-6 6M12 6l6 6-6 6',
   // aba Criar
   formas: 'M4 13h7v7H4zM12 3l4 7H8zM17 13a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7',
+  desenhar: 'M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5M14 20h6',
+  escrever: 'M4 18L9 5l5 13M5.8 13.5h6.4M17 5v14M15 5h4M15 19h4',
+  vazar: 'M8 3l3.5 2v4L8 11 4.5 9V5zM16 3l3.5 2v4L16 11l-3.5-2V5zM12 10.5l3.5 2v4l-3.5 2-3.5-2v-4z',
   combinar: 'M9 5a5.5 5.5 0 1 0 0 11A5.5 5.5 0 0 0 9 5M15 8a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11',
   alinhar: 'M4 3v18M7 6h12v4H7zM7 14h7v4H7z',
   repetir: 'M3 9h5v6H3zM10 9h4v6h-4zM16 9h5v6h-5zM5 5h13M16 3l2 2-2 2',

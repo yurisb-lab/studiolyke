@@ -240,12 +240,37 @@ export function intersecao(a, b) {
   return limpar(intersect(a, b, FillRule.NonZero));
 }
 
-/** Engorda (mm > 0) ou emagrece (mm < 0) a forma, com cantos redondos. */
-export function inflar(forma, mm) {
+/**
+ * Contornos soltos [[x, y, x, y…]…] (mm) viram uma forma. trocando = true: um contorno dentro de
+ * outro é furo, em qualquer sentido (desenho e SVG "evenodd"); false: vale o sentido de cada um.
+ */
+export function deContornos(contornos, { trocando = false } = {}) {
+  const lista = contornos.filter((c) => c.length >= 6).map((c) => paraPontos(c)[0]);
+  if (!lista.length) return [];
+  const { union, FillRule } = C();
+  return limpar(union(lista, trocando ? FillRule.EvenOdd : FillRule.NonZero));
+}
+
+/** Uma linha (aberta ou fechada) com grossura: o traço do SVG. pontas: 'redonda' | 'reta' | 'quadrada'. */
+export function riscoGrosso(pontos, grossura, { fechado = false, pontas = 'reta', cantos = 'reto' } = {}) {
+  const [linha] = paraPontos(pontos);
+  if (linha.length < 2) return [];
+  const { inflatePaths, JoinType, EndType } = C();
+  const fim = fechado ? EndType.Joined : { redonda: EndType.Round, quadrada: EndType.Square }[pontas] || EndType.Butt;
+  return unir(inflatePaths([linha], um(grossura / 2), cantos === 'redondo' ? JoinType.Round : JoinType.Miter, fim, 4, TOLERANCIA_ARCO * ESCALA));
+}
+
+/** Engorda (mm > 0) ou emagrece (mm < 0) a forma, com cantos redondos (reto: cantos vivos). */
+export function inflar(forma, mm, { reto = false, erro = TOLERANCIA_ARCO } = {}) {
   if (!forma.length) return [];
   if (Math.abs(mm) < 1e-6) return forma;
   const { inflatePaths, JoinType, EndType } = C();
-  return limpar(inflatePaths(forma, um(mm), JoinType.Round, EndType.Polygon, 2, TOLERANCIA_ARCO * ESCALA));
+  return limpar(inflatePaths(forma, um(mm), reto ? JoinType.Miter : JoinType.Round, EndType.Polygon, reto ? 4 : 2, erro * ESCALA));
+}
+
+/** Menos pontos, com a linha a no máximo "erro" mm de onde estava. */
+export function aliviar(forma, erro = 0.008) {
+  return limpar(C().simplifyPaths(forma, erro * ESCALA, true));
 }
 
 /** Só os contornos de fora (tapa os furos: o "o" e o "a" viram cheios). */

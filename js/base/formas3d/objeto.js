@@ -73,7 +73,7 @@ export function dobrarEscala(forma, medidas, M) {
   const p = acertarMedidas(forma, medidas);
   if (s.every((x) => igual(x, 1))) return { medidas: p, M: [...M], esticada: false };
   const r = { ...p };
-  let ok = reto;
+  let ok = reto && !formaDe(forma).fixa;
   for (const d of formaDe(forma).medidas) {
     if (!d.eixo || !ok) continue;
     const f = d.id === 'canto' ? Math.min(...s) : { x: s[0], y: s[1], z: s[2], xy: s[0], todos: s[0] }[d.eixo];
@@ -111,13 +111,15 @@ const marcarPapel = (furo) => (furo ? 'negative_part' : 'normal_part');
  * Acrescenta formas à malha, uma peça para cada: lista = [{ item: { forma, medidas, papel,
  * filamento, nome }, M }]. Devolve os índices das peças novas (as placas ficam com quem chamou).
  */
-export function porFormas(malha, lista) {
+export function porFormas(malha, lista, aoGerar = null) {
   const geradas = lista.map(({ item }) => gerarForma(item.forma, item.medidas));
   const nV = geradas.reduce((s, g) => s + g.V.length, 0), nT = geradas.reduce((s, g) => s + g.T.length, 0);
   const nova = { posicoes: new Float64Array(nV), indices: new Uint32Array(nT), objetos: [], filamentos: [], pinturaCor: null, pinturaOutros: null, corSuave: null };
   let v = 0, t = 0;
   lista.forEach(({ item, M }, k) => {
-    const { V, T, medidas } = geradas[k], vira = determinante(M) < 0;
+    const { V, T, medidas } = geradas[k];
+    if (aoGerar) aoGerar(geradas[k], k);
+    const vira = determinante(M) < 0;
     for (let i = 0; i < V.length; i += 3) {
       const x = V[i], y = V[i + 1], z = V[i + 2];
       nova.posicoes[v + i] = x * M[0] + y * M[3] + z * M[6] + M[9];

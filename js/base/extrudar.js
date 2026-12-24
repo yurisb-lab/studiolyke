@@ -93,7 +93,7 @@ export function extrudar(montagem, polis, z0, z1) {
  * com um ponto no meio de uma aresta é dividido nele (leque a partir do canto oposto),
  * do mesmo jeito que a parede: assim cada aresta tem um par do outro lado.
  */
-function tampa(plano, furosIdx, earcut, naAresta) {
+export function tampa(plano, furosIdx, earcut, naAresta) {
   const t = earcut(plano, furosIdx, 2);
   const fila = [];
   for (let i = 0; i < t.length; i += 3) {
@@ -130,7 +130,7 @@ function tampa(plano, furosIdx, earcut, naAresta) {
  * i–j (alinhados, sem ser as pontas), em ordem de i para j. Os pontos vêm da grade de 1 µm
  * das formas, então "alinhado" é conta exata (folga bem abaixo de 1 µm²).
  */
-function indiceDeArestas(plano) {
+export function indiceDeArestas(plano) {
   const n = plano.length / 2;
   const ordem = new Uint32Array(n);
   for (let i = 0; i < n; i++) ordem[i] = i;
