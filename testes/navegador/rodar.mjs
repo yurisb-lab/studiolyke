@@ -34,7 +34,8 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const RESULTADOS = join(RAIZ, 'testes', 'resultados');
+// (rodando blocos ao mesmo tempo, dê uma pasta a cada um: regravar um modelo que outro bloco abriu tira a leitura dele)
+const RESULTADOS = process.env.RESULTADOS || join(RAIZ, 'testes', 'resultados');
 const TIPOS = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
