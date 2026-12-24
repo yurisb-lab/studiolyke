@@ -75,6 +75,19 @@ test('C9c: as cores e os furos continuam no lugar, e peça pintada lisa avisa', 
   await idaEVolta(m);
 });
 
+test('C9c: vale para peça de arquivo, e triângulo sem área não abre a malha', () => {
+  const m = por('caixa', { largura: 40, fundo: 40, altura: 60, canto: 0 }), o = m.objetos[0], n = m.indices.length;
+  // um triângulo com dois pontos iguais no fim da peça, como há em arquivos baixados
+  m.indices = Uint32Array.from([...m.indices, 0, 0, 1]);
+  o.numTriangulos++;
+  o.partes[0].numTriangulos++;
+  delete o.construcao;
+  o.matriz = null;
+  assert.equal(m.indices.length, n + 3);
+  fazer(m, 'forma-deformar', { objeto: 0, torcer: 30 });
+  tudoFechado(m);
+});
+
 test('pronto quando: a luminária torcida e vazada sai fechada, e volta igual do 3MF', async () => {
   const m = por('luminaria', { diametro: 80, altura: 100, padrao: 'losangos', formato: 'quadrada', piso: 2 }), v = volume(m, m.objetos[0]);
   fazer(m, 'forma-deformar', { objeto: 0, torcer: 60, afinar: 80 });

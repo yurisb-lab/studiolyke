@@ -43,10 +43,10 @@ export function deformarPeca(malha, p, anda = () => {}) {
     atualizarPlacasPeloCentro(malha, [p.objeto]);
   } else {
     // os pontos da peça, sem repetir; os planos passam por todas as partes de uma vez
-    const { V, T } = soDaPeca(malha, a, fim);
+    const { V, T, quais } = soDaPeca(malha, a, fim);
     let feita, folga = 1;
     for (;;) {
-      feita = { V, T, de: Uint32Array.from({ length: T.length / 3 }, (_, i) => i) };
+      feita = { V, T, de: quais };
       const teto = Math.max(MAX_TRIANGULOS, T.length);
       for (const e of [2, 0, 1]) {
         const l = cortes(c.min[e], c.max[e], d.passo[e] * folga);
@@ -85,15 +85,20 @@ function detalhada(malha, a, fim, passo) {
   return grandes <= (fim - a) * 0.005;
 }
 
+/** Os pontos (sem repetir) e os triângulos da peça; quais: de onde veio cada um. Os sem área saem. */
 function soDaPeca(malha, a, fim) {
-  const P = malha.posicoes, I = malha.indices, ids = new Map(), V = [], T = new Uint32Array((fim - a) * 3);
-  for (let i = 0; i < T.length; i++) {
-    const v = I[a * 3 + i] * 3, chave = `${P[v]},${P[v + 1]},${P[v + 2]}`;
+  const P = malha.posicoes, I = malha.indices, ids = new Map(), V = [], T = [], quais = [];
+  const ponto = (i) => {
+    const v = I[i] * 3, chave = `${P[v]},${P[v + 1]},${P[v + 2]}`;
     let k = ids.get(chave);
     if (k === undefined) { k = V.length / 3; ids.set(chave, k); V.push(P[v], P[v + 1], P[v + 2]); }
-    T[i] = k;
+    return k;
+  };
+  for (let t = a; t < fim; t++) {
+    const x = ponto(t * 3), y = ponto(t * 3 + 1), z = ponto(t * 3 + 2);
+    if (x !== y && y !== z && z !== x) { T.push(x, y, z); quais.push(t - a); }
   }
-  return { V: Float64Array.from(V), T };
+  return { V: Float64Array.from(V), T: Uint32Array.from(T), quais: Uint32Array.from(quais) };
 }
 
 /** A peça nova com as mesmas partes (os triângulos saem na ordem dos de antes). */
