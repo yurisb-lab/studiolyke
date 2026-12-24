@@ -2,8 +2,8 @@
 //
 // Receita: forma-deformar { objeto, nome, torcer, afinar, dobrar, lado } (js/base/deformar.js)
 //
-// A parede reta ganha pontos novos para virar curva. Na peça pintada os triângulos não podem
-// mudar (a pintura está neles): se ela já é detalhada, só os pontos andam; se não, avisa.
+// A parede reta ganha pontos novos para virar curva. Na peça que já é detalhada, só os pontos
+// andam. Na pintada os triângulos não podem mudar (a pintura está neles): ou ela é detalhada, ou avisa.
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
@@ -35,8 +35,10 @@ export function deformarPeca(malha, p, anda = () => {}) {
   const s = [0, 0, 0], a = o.primeiroTriangulo, fim = a + o.numTriangulos, pinta = malha.pinturaCor, outros = malha.pinturaOutros;
   const presa = [pinta, outros].some((x) => x && x.inicio[fim] > x.inicio[a]) || (!!malha.corSuave && temCorSuave(malha, a, fim));
   anda(0.1);
-  if (presa) {
-    if (!detalhada(malha, a, fim, d.passo)) throw new Error('Esta peça já está pintada e tem paredes lisas, que precisam ganhar pontos para virar curva. Deforme antes de pintar.');
+  // peça detalhada (de arquivo) já tem os pontos que a curva pede: só eles andam, sem triângulo novo
+  const pronta = detalhada(malha, a, fim, d.passo);
+  if (presa || pronta) {
+    if (!pronta) throw new Error('Esta peça já está pintada e tem paredes lisas, que precisam ganhar pontos para virar curva. Deforme antes de pintar.');
     const marca = verticesDosObjetos(malha, [p.objeto]), P = malha.posicoes;
     for (let v = 0; v < marca.length; v++) if (marca[v]) { d.mover(P[v * 3], P[v * 3 + 1], P[v * 3 + 2], s); P.set(s, v * 3); }
     delete o.construcao;
