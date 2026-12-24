@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.76 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #56 estão juntados (até a Pose, v0.1.71).
+**Versões:** Oficina v0.1.77 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76).
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -753,6 +753,18 @@ Pronto quando: o smile (inteiro) e o boneco do Tripo em 11 peças vão de aberto
 **Riscos:** peças muito emboladas (mão no bolso) podem não ter direção de montar: o app avisa e deixa sem encaixe. A folga certa depende da impressão do Patrick: o Yuri diz se ficou justo ou frouxo antes da 2.10b.
 
 **Como o Yuri confere:** abrir o Patrick, Encaixar peças, exportar, abrir no Bambu Studio e imprimir só um braço e uma manga.
+
+### Bloco 7.0 — Texto, argola e carimbo (Oficina; pedido pelo Yuri em 23/12/2026)
+
+O primeiro de seis blocos que o Yuri pediu de uma vez ("Dá pra fazer todos? 1 PR pra cada? E seguindo sem minha confirmação?"), nesta ordem: **7.0 texto, argola e carimbo → 7.4 corte curvo → 7.1d pescoço de bola → 7.3 cabeças trocáveis → 7.5 articulações → 7.6 boneco oco**. Um PR para cada, sem esperar o OK. A bola e as articulações usam as medidas propostas e ficam marcadas "falta imprimir".
+
+- [x] **7.0a Texto na peça** (v0.1.77, feita em 23/12/2026): saltado (parte nova, com a própria cor) ou gravado, em face plana ou em curva suave; 12 letras, giro, altura, "Diminuir até caber" e edição pelo lápis do histórico. As letras prontas (contornos) ficam na receita: o projeto reabre igual sem precisar da fonte.
+- [ ] **7.0b Argola ou furo:** argola que nasce da peça, com 1,2 mm de parede no mínimo, ou furo para o cordão.
+- [ ] **7.0c Carimbo L.Y.K.E embaixo:** nome e WhatsApp gravados na face da mesa, lidos por baixo.
+
+*Limites:* o texto vai reto para dentro da face (não se dobra em volta do braço ou de uma perna fina: o app avisa e não faz). Fora deste bloco: logo por imagem, QR e lote de nomes na Oficina.
+
+Pronto quando: um nome no peito do smile e numa placa, com a malha fechada e a pintura intacta; a argola presa; o carimbo legível e sem furar peça fina.
 
 ### Bloco 7.1 — Dividir boneco (Oficina; adiantado da fase 7 a pedido do Yuri em 20/12/2026; de volta ao plano em 22/12/2026)
 

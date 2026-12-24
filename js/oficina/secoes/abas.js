@@ -25,6 +25,7 @@ import { MODOS_DO_BONECO, mudarModoDoBoneco } from './proporcoes.js';
 import { fecharEncontros } from './encontros.js';
 import { fecharDetalhes } from './detalhes.js';
 import { fecharMarchetaria } from './marchetaria.js';
+import { abrirColocar, fecharColocar } from './colocar.js';
 import { fecharPreparo } from './preparar.js';
 import { esconderFaixa } from './purga.js';
 import { atualizarFrase } from './dicas.js';
@@ -211,12 +212,13 @@ export function levarAte(alvo) {
 // --- usar ---------------------------------------------------------------------------
 
 export function fecharAnalises(menos = '', { redesenhar = true } = {}) {
-  const aberta = estado.encontros.ativo || estado.boneco.ativo || estado.faixas.ativo || estado.detalhes.ativo || estado.marchetaria.ativo || estado.preparo.ativo;
+  const aberta = estado.encontros.ativo || estado.boneco.ativo || estado.faixas.ativo || estado.detalhes.ativo || estado.marchetaria.ativo || estado.preparo.ativo || estado.colocar.ativo;
   if (estado.encontros.ativo && menos !== 'encontros') fecharEncontros({ redesenhar: false });
   if (estado.boneco.ativo && !MODOS_DO_BONECO.has(menos)) fecharBoneco({ redesenhar: false });
   if (estado.faixas.ativo && menos !== 'faixas') fecharFaixas({ redesenhar: false });
   if (estado.detalhes.ativo && menos !== 'detalhe') fecharDetalhes({ redesenhar: false });
   if (estado.marchetaria.ativo && menos !== 'marchetaria') fecharMarchetaria({ redesenhar: false });
+  if (estado.colocar.ativo) fecharColocar({ redesenhar: false });
   if (estado.preparo.ativo && menos !== 'preparar') fecharPreparo({ redesenhar: false });
   if (estado.auto.ativo && !estado.auto.aplicando && menos !== 'auto') fecharAutomatico({ redesenhar });
   if (aberta && redesenhar) renderizarPainelCorte();
@@ -228,6 +230,7 @@ export function soltarModos({ pecas = true } = {}) {
   if (estado.medida.ativo) ligarMedida(false);
   if (estado.tinta.ativo) ligarTinta(false);
   if (pecas && estado.pecas.ativo) ligarModoPecas(false);
+  if (estado.colocar.ativo) fecharColocar();
 }
 
 function ligarPecasEm({ argolas = false, deitar = false } = {}) {
@@ -245,7 +248,8 @@ function ligarModo(f) {
   else if (f.modo === 'plano') {
     if (estado.corte.ativo && estado.corte.divisao) sairDoCorte();
     if (!(estado.corte.ativo && estado.corte.modo === 'plano')) ligarModoCorte('plano');
-  } else if (f.modo === 'medir') { if (!estado.medida.ativo) ligarMedida(true); }
+  } else if (f.modo === 'colocar') abrirColocar(f.id);
+  else if (f.modo === 'medir') { if (!estado.medida.ativo) ligarMedida(true); }
   else if (f.secao === 'tinta') {
     mudarTinta({ ferramenta: f.modo });
     if (!estado.tinta.ativo) ligarTinta(true);

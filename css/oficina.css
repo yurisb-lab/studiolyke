@@ -1724,3 +1724,12 @@ body:has(#barra-tinta:not([hidden])) .aviso-malha:not(.previa) { display: none; 
 .boneco-ajustes .dica { margin: 0; }
 .boneco-ajustes .segmentos .segmento { font-size: 12px; padding: 0 4px; }
 @media (pointer: coarse) { .boneco-ajustes input[type="range"] { min-height: var(--toque); } }
+
+/* Texto na peça (7.1): o campo de escrever e a escolha saltado/gravado */
+#colocar-corpo { display: grid; gap: 10px; margin-bottom: 10px; }
+#colocar-corpo > .dica { margin: 0; }
+.campo-escrever { flex: 1; min-width: 0; height: 40px; padding: 0 10px; font: inherit; font-size: 16px; color: var(--texto); background: var(--fundo); border: 1px solid var(--borda); border-radius: var(--raio); }
+.colocar-jeito { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.colocar-jeito .chip-sel, #colocar-corpo .campo-linha .chip-sel { justify-content: center; border: 1px solid var(--borda); }
+#colocar-fim > .botao { width: 100%; margin-bottom: 8px; }
+@media (pointer: coarse) { .campo-escrever, #colocar-corpo .chip-sel, #colocar-corpo select, #colocar-corpo input { min-height: var(--toque); } }

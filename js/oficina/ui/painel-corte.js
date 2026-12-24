@@ -327,6 +327,7 @@ export function renderizarCorte(el, s) {
     ${comecar('boneco', 'Para boneco inteiro numa peça só: acha cabeça, tronco, braços e pernas e mostra onde cortar cada um.', '<button type="button" class="botao principal" data-boneco-abrir>Achar as partes</button>')}
     ${comecar('proporcoes', 'Para boneco inteiro numa peça só: aumente ou diminua a cabeça, os braços, as pernas, as mãos ou os pés, de 25 a 300 %, sem cortar.', '<button type="button" class="botao principal" data-prop-abrir="proporcoes">Achar as partes</button>')}
     ${comecar('pose', 'Para boneco inteiro numa peça só: gire a cabeça, os braços ou as pernas na junta, sem cortar. O app mostra o que fica no ar.', '<button type="button" class="botao principal" data-prop-abrir="pose">Achar as partes</button>')}
+    ${comecar('texto', 'Escreve na peça: nome no peito, na base ou na placa. O texto acompanha a curva e pode sair saltado ou gravado.', '<button type="button" class="botao principal" data-ferramenta-abrir="texto">Escrever na peça</button>')}
     ${comecar('encontros', 'Para modelo que já vem em peças: mostra onde elas se encontram, quem entra em quem e se dá para montar.', '<button type="button" class="botao principal" data-encontros-abrir>Achar os encontros</button>')}
     ${plano}
     <div class="grupo-f" data-f="comando">

@@ -101,7 +101,7 @@ export const ABAS = [
     ]],
   },
   {
-    id: 'encaixar', nome: 'Encaixar', icone: 'encaixe', dica: 'Fazer as partes se encaixarem e testar a folga.',
+    id: 'encaixar', nome: 'Encaixar', icone: 'encaixe', dica: 'Fazer as partes se encaixarem, testar a folga e escrever na peça.',
     grupos: [[
       f('conectores', 'Conectores', 'conector', 'Mostra os conectores do último corte para mudar o tipo, o tamanho e o lugar.', { agora: 'Arraste os conectores no desenho da face', secao: 'corte', busca: 'biscoito pino ímã mover girar tirar pôr' }),
       f('encontros', 'Encaixar peças', 'encaixe', 'Para modelo que já vem em peças: mostra quem entra em quem.', { agora: 'Confira cada encontro e encaixe', secao: 'corte', busca: 'montar peças prontas encontro' }),
@@ -111,6 +111,8 @@ export const ABAS = [
     ], [
       f('folga', 'Folgas', 'folga', 'A folga de cada marca de filamento, usada em todo encaixe.', { agora: 'Uma folga para cada marca de filamento', secao: 'corte', precisa: '', busca: 'perfil Multifila Voolt3D espaço aperto' }),
       f('teste', 'Placa de teste', 'teste', 'Peça com vários encaixes para achar a melhor folga.', { agora: 'Imprima e diga qual encaixou melhor', secao: 'corte', precisa: '', busca: 'folga calibrar perfil' }),
+    ], [
+      f('texto', 'Texto', 'texto', 'Escreve na peça: nome no peito, na base ou na placa, saltado ou gravado, em face plana ou curva.', { agora: 'Toque na peça onde o texto vai ficar', secao: 'corte', modo: 'colocar', busca: 'nome escrever letra relevo gravar saltado fonte palavra número' }),
     ]],
   },
 ];
@@ -149,6 +151,7 @@ export function ferramentaLigada(s) {
   if (s.medida.ativo) return 'medir';
   if (s.tinta.ativo) return s.tinta.ferramenta;
   if (s.pecas.ativo) return s.pecas.deitar ? 'deitar' : s.pecas.argolas ? 'girar' : 'mover';
+  if (s.colocar && s.colocar.ativo) return s.colocar.modo;
   if (s.encontros.ativo) return 'encontros';
   if (s.boneco.ativo) return s.boneco.modo || 'boneco';
   if (s.faixas.ativo) return 'faixas';

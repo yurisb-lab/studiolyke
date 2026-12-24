@@ -15,6 +15,7 @@ import { agendarSalvamento } from './projetos.js';
 import { atualizarPaineis, atualizarMedidor } from './paineis.js';
 import { mostrarPecasNaTela } from './girar-tamanho.js';
 import { lembrarPecas } from './lembrar-pecas.js';
+import { editarNoColocar } from './colocar.js';
 
 // --- histórico ----------------------------------------------------------------
 
@@ -229,6 +230,7 @@ export function ligarHistorico() {
     const editar = e.target.closest('[data-editar-passo]');
     if (editar) {
       const i = Number(editar.dataset.editarPasso);
+      if (editarNoColocar(i)) return; // texto: o lápis abre o painel dele
       estado.editando = estado.editando === i ? null : i;
       renderizarHistorico(el, estado);
       return;

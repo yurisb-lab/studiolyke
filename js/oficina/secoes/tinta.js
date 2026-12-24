@@ -31,6 +31,7 @@ import {
   pontoDaPeca, raioDoPincel, renderizarPainelSelecao, vistaSelecao,
 } from './selecao.js';
 import { sincronizar } from './abas.js';
+import { fecharColocar } from './colocar.js';
 
 const PERTO = 0.5; // mm: o ponto da tela (malha leve) pode ficar um pouco fora da malha completa
 
@@ -47,6 +48,7 @@ export async function ligarTinta(ligar = true) {
   if (!ligar && !o.ativo) return;
   if (ligar) {
     if (estado.corte.ativo) sairDoCorte();
+    if (estado.colocar.ativo) fecharColocar();
     if (estado.pecas.ativo) ligarModoPecas(false);
     if (estado.medida.ativo) ligarMedida(false);
     if (!o.filamento || o.filamento > numFilamentos(estado.malha)) o.filamento = filamentoSugerido(estado.malha);

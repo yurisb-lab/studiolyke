@@ -14,6 +14,7 @@ import { mostrarPecasNaTela, renderizarPainelPecas } from './girar-tamanho.js';
 import { ocultosNaMalha, ocultosNaTela, ligarMedida } from './organizar.js';
 import { objetoDoTriangulo, sairDoCorte } from './corte.js';
 import { ligarTinta } from './tinta.js';
+import { fecharColocar } from './colocar.js';
 
 // --- peças (etapa 1.10a) ---------------------------------------------------------
 
@@ -22,6 +23,7 @@ export function ligarModoPecas(ligar = true) {
   const p = estado.pecas;
   if (ligar && !estado.malha) return;
   if (ligar && estado.corte.ativo) sairDoCorte();
+  if (ligar && estado.colocar.ativo) fecharColocar();
   if (ligar && estado.medida.ativo) ligarMedida(false);
   if (ligar && estado.tinta.ativo) ligarTinta(false);
   p.ativo = !!ligar;

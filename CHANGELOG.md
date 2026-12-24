@@ -1,5 +1,13 @@
 # Mudanças
 
+## v0.1.77 — Texto na peça (23/12/2026)
+
+- **Encaixar › Texto:** toque na peça, escreva e veja as letras desenhadas no lugar. Serve no peito do boneco, na base, numa placa.
+- O texto acompanha a curva da peça. **Saltado** sai numa parte nova, na cor do AMS que você escolher; **gravado** entra na peça.
+- 12 letras, altura, giro e quanto salta ou entra. **Diminuir até caber** acha o maior tamanho que cabe ali.
+- Avisa quando o texto passa da borda, quando o traço é fino demais para o bico 0,4 e quando a peça é fina para gravar (sobra sempre 1,2 mm embaixo).
+- O lápis no Histórico muda o texto depois.
+
 ## v0.1.76 — Marchetaria: uma placa para cada cor (23/12/2026)
 
 - **Uma placa para cada cor:** as peças da marchetaria já saem separadas, com a base na placa dela. Cada placa imprime com uma cor só, sem purga. Dá para desligar.

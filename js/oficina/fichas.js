@@ -178,6 +178,14 @@ export const FICHAS = {
     rotulo: (p = {}) => `Marchetaria${p.nome ? ` em ${p.nome}` : ''}`,
     carregar: () => import('./ops/marchetaria.js').then((m) => m.marchetaria),
   },
+  texto: {
+    tipo: 'texto',
+    editavel: true, // (o lápis abre o painel do Texto: secoes/colocar.js)
+    pesada: true,
+    limpaSelecao: true,
+    rotulo: (p = {}) => `Texto "${p.texto || ''}"${p.modo === 'gravado' ? ' gravado' : ''}${p.nome ? ` em ${p.nome}` : ''}`,
+    carregar: () => import('./ops/texto.js').then((m) => m.texto),
+  },
   consertar: {
     tipo: 'consertar',
     editavel: false,
