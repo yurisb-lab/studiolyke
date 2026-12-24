@@ -14,6 +14,7 @@ export function lembrarPecas() {
   return {
     proximoUid: m.proximoUid,
     ocultos: [...estado.ocultos].map(uid),
+    travadas: [...estado.travadas].map(uid),
     escolhidas: estado.pecas.escolhidas.map(uid),
     fora: estado.conserto.fora.map(uid),
     porPeca: Object.entries(cores.porPeca).map(([io, v]) => [uid(Number(io)), v]),
@@ -36,6 +37,8 @@ export function reencontrarPecas(antes, { editou = false } = {}) {
   estado.ocultos.clear();
   // fica pelo menos uma peça à mostra
   if (ocultos.length < m.objetos.length) for (const io of ocultos) estado.ocultos.add(io);
+  estado.travadas.clear();
+  for (const io of achar(antes.travadas || [])) estado.travadas.add(io);
   estado.pecas.escolhidas = achar(antes.escolhidas);
   if (!copiadasAgora()) estado.pecas.copiadas = null;
   estado.conserto.fora = achar(antes.fora);
@@ -47,6 +50,7 @@ export function reencontrarPecas(antes, { editou = false } = {}) {
 /** Modelo novo (ou outro projeto): nenhuma escolha do anterior vale. */
 export function esquecerPecas() {
   estado.ocultos.clear();
+  estado.travadas.clear();
   estado.pecas.escolhidas = [];
   estado.pecas.copiadas = null;
   estado.conserto.fora = [];

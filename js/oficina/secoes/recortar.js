@@ -312,7 +312,8 @@ export async function executarPesada(tipo, params, texto, anexos = null) {
     estado.sel.ctx = null;
     estado.editando = null;
     // os números das peças podem ter mudado: as escondidas voltam e nada fica escolhido
-    reencontrarPecas({ ...lembradas, ocultos: [], escolhidas: [] });
+    // (nas formas e nas cópias os números continuam: o que estava escondido fica escondido)
+    reencontrarPecas({ ...lembradas, ocultos: tipo === 'pecas' || tipo.startsWith('forma-') ? lembradas.ocultos : [], escolhidas: [] });
     visualizador.limparSelecao();
     mostrarModelo(telaParaMostrar(), r.caixa, aparencia());
     if (params.posicao === 'deitada' || tipo === 'por-de-pe') visualizador.enquadrar();

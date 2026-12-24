@@ -4,6 +4,7 @@
 // por cima de cada parte e, em "Ver montada", as partes de volta no lugar (só na tela:
 // a malha e as placas não mudam).
 
+import { mostrarPreviaDeJuntar } from './criar.js';
 import { estado, visualizador } from '../estado.js';
 import { corDaParte } from '../nucleo/divisao.js';
 import { mostrarEncontros, fecharEncontros } from './encontros.js';
@@ -102,6 +103,7 @@ export function atualizarMontagem() {
   if (estado.encontros.ativo) { mostrarEncontros(); return null; } // a vista dos encontros (2.10a)
   if (estado.cabecas.ativo && mostrarNoBoneco()) return null; // a cabeça guardada no boneco (7.3)
   if (estado.oco.ativo && mostrarPorDentro()) return null; // o vão de dentro (7.6)
+  if (m && estado.criar.previa && mostrarPreviaDeJuntar()) return null; // juntar formas: como fica (C2)
   const grupos = m ? gruposDeMontagem(m) : [];
   if (!grupos.length) {
     estado.montagem.ver = false;
@@ -148,6 +150,7 @@ export function montagemDepoisDeMudarModelo() {
   if (estado.detalhes.ativo && !estado.detalhes.aplicando) fecharDetalhes({ redesenhar: false });
   if (estado.marchetaria.ativo && !estado.marchetaria.aplicando) fecharMarchetaria({ redesenhar: false });
   if (estado.boneco.ativo) fecharBoneco({ redesenhar: false });
+  estado.criar.previa = null;
   estado.montagem.ver = false;
   estado.montagem.fatia = null;
   visualizador.limparMontagem();

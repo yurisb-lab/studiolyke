@@ -3,6 +3,7 @@
 import { IMPRESSORA } from '../../config.js';
 import { caixaDoObjeto } from '../../base/placas.js';
 import { translacao, compor as compor3mf, caixaDosObjetos, rotacao, escala, espelho, deitarNaFace, caixaDepoisDe, volumeEArea, estimarGramas, semEscala } from '../../base/pecas.js';
+import { calcular } from '../../base/contas.js';
 import { limparNome } from '../../base/mesa/renomear.js';
 import { MAX_COPIAS } from '../../base/mesa/pecas.js';
 import { renderizarPecas, renderizarBarraPecas } from '../../base/ui/painel-pecas.js';
@@ -13,12 +14,14 @@ import { $, estado, visualizador, paineis } from '../estado.js';
 import { aplicarOperacao } from './historico.js';
 import { executarPesada } from './recortar.js';
 import { ligarModoPecas, escolhaValida, escolherPecas, escolherTodas, faixasDaTela, objetoNoPonto, caixaVirtual, posicaoDaEscolha, avisosDaMesa, nomeDaEscolha, transformarEscolha, moverEscolha, definirPosicao, centralizarEscolha, baixarEscolha } from './pecas.js';
-import { juntarEscolha, separarEscolha, ocultosNaMalha, esconderEscolha, mostrarTodas, placaDaVista, arrumarPlacas } from './organizar.js';
-import { numero, objetoDoTriangulo, normalDoTriangulo } from './corte.js';
+import { juntarEscolha, separarEscolha, ocultosNaMalha, esconderEscolha, mostrarTodas, placaDaVista, arrumarPlacas, temTravada } from './organizar.js';
+import { objetoDoTriangulo, normalDoTriangulo } from './corte.js';
 import { tamanhoNoCorte, refazerCorteNoTamanho } from './encaixes.js';
 import { mudarTamanhoDoEncaixe } from './encontros.js';
 import { copiadasAgora } from './lembrar-pecas.js';
 import { sincronizar } from './abas.js';
+import { renderizarPainelCriar, lembrarIgual, copiarPara } from './criar.js';
+import { grudarNaGrade } from '../nucleo/arranjo.js';
 
 // --- girar, tamanho, espelhar e deitar (etapa 1.10b) -------------------------------
 
@@ -70,6 +73,7 @@ export function escalarEscolha(fatores, acao = 'tamanho') {
   const m = estado.malha;
   const lista = escolhaValida();
   const f = fatores.map(Number);
+  if (temTravada(lista)) return false;
   if (!m || !lista.length || f.some((x) => !(x > 0) || !Number.isFinite(x))) return false;
   if (f.every((x) => Math.abs(x - 1) < 1e-9)) return false;
   const pequeno = caixaVirtual(lista);
@@ -233,6 +237,7 @@ export async function duplicarEscolha(copias = estado.pecas.copias, objetos = nu
   const lista = objetos || escolhaValida();
   if (!m || !lista.length || estado.ocupado) return null;
   const n = Math.min(MAX_COPIAS, Math.max(1, Math.round(copias) || 1));
+  const fonte = [...lista];
   const antes = m.objetos.length;
   const r = await executarPesada('pecas', { acao: 'duplicar', objetos: [...lista], copias: n, nome: nomeDaEscolha(lista) }, 'Duplicando…');
   if (!r) return null;
@@ -243,6 +248,7 @@ export async function duplicarEscolha(copias = estado.pecas.copias, objetos = nu
   // as cópias ficam escolhidas (prontas para arrastar)
   const depois = estado.malha.objetos.length;
   estado.pecas.escolhidas = Array.from({ length: depois - antes }, (_, i) => antes + i);
+  if (n === 1) lembrarIgual(fonte, estado.pecas.escolhidas);
   if (!estado.pecas.ativo) ligarModoPecas(true);
   mostrarPecasNaTela();
   renderizarPainelPecas();
@@ -255,10 +261,7 @@ export async function excluirEscolha() {
   const m = estado.malha;
   const lista = escolhaValida();
   if (!m || !lista.length || estado.ocupado) return null;
-  if (lista.length >= m.objetos.length) {
-    avisar('Não dá para excluir todas as peças: fica pelo menos uma.', 'aviso', 4000);
-    return null;
-  }
+  if (temTravada(lista)) return null;
   const nome = nomeDaEscolha(lista);
   const r = await executarPesada('pecas', { acao: 'excluir', objetos: [...lista], nome }, 'Excluindo…');
   if (!r) return null;
@@ -288,6 +291,7 @@ export function podeColar() {
 
 export function colarPecas() {
   const lista = copiadasAgora();
+  if (!lista) avisar('Copie uma peça primeiro (Ctrl+C).', 'info', 2500);
   return lista ? duplicarEscolha(1, lista) : null;
 }
 
@@ -364,6 +368,7 @@ export function renderizarPainelPecas() {
   const foco = document.activeElement;
   if (!(el.contains(foco) && foco.tagName === 'INPUT' && (foco.type === 'number' || foco.type === 'text'))) renderizarPecas(el, d);
   renderizarBarraPecas($('barra-pecas'), d);
+  renderizarPainelCriar();
 }
 
 export function ligarPecas() {
@@ -414,7 +419,7 @@ export function ligarPecas() {
   el.addEventListener('click', clique);
   barra.addEventListener('click', clique);
   el.addEventListener('change', (e) => {
-    const id = e.target.id, v = numero(e.target.value);
+    const id = e.target.id, v = calcular(e.target.value);
     if (id === 'pecas-x' || id === 'pecas-y' || id === 'pecas-z') {
       e.target.blur();
       if (!definirPosicao(id.slice(-1), v)) renderizarPainelPecas();
@@ -537,6 +542,7 @@ export function ligarPecas() {
       cancelar(); // senão: pinça e dois dedos mexem na vista
       return;
     }
+    if (estado.criar.armada) return; // forma na mão (aba Criar): arrastar gira a vista e o toque põe a forma
     if (!p.ativo || !estado.malha || estado.ocupado || e.target !== canvas || e.button !== 0 || !e.isPrimary || e.ctrlKey || e.metaKey) return;
     // argola de girar
     const eixo = p.argolas ? visualizador.pegarArgola(e.clientX, e.clientY, e.pointerType === 'touch' ? 22 : 12) : null;
@@ -574,7 +580,7 @@ export function ligarPecas() {
       return;
     }
     if (!lista.includes(io)) escolherPecas(somar ? [...lista, io] : [io]);
-    arrasto = { tipo: 'mover', id: e.pointerId, x: e.clientX, y: e.clientY, altura: acerto.ponto[2], inicio: null, previa: null, d: [0, 0] };
+    arrasto = { tipo: 'mover', id: e.pointerId, x: e.clientX, y: e.clientY, altura: acerto.ponto[2], inicio: null, previa: null, d: [0, 0], copia: e.altKey }; // Alt: a cópia é que vai
     visualizador.controles.enabled = false;
     try { canvas.setPointerCapture(e.pointerId); } catch { /* sem captura */ }
   }, true);
@@ -608,8 +614,8 @@ export function ligarPecas() {
     }
     const q = visualizador.pontoNoChao(e.clientX, e.clientY, a.altura);
     if (!q) return;
-    const passo = 0.1;
-    a.d = [Math.round((q[0] - a.inicio[0]) / passo) * passo, Math.round((q[1] - a.inicio[1]) / passo) * passo];
+    if (!a.meio) { const o = posicaoDaEscolha(); a.meio = [o.x, o.y]; }
+    a.d = grudarNaGrade(a.meio, [q[0] - a.inicio[0], q[1] - a.inicio[1]], estado.criar.grade);
     visualizador.aplicarPrevia(a.previa, translacao([a.d[0], a.d[1], 0]));
     estado.pecas.pressionou = performance.now();
   }, true);
@@ -625,7 +631,9 @@ export function ligarPecas() {
     if (a.tipo === 'argola' || a.tipo === 'torcer') {
       if (a.graus) girarEscolha(a.tipo === 'torcer' ? 'z' : a.eixo, a.graus);
     } else if (a.inicio && (Math.abs(a.d[0]) >= 0.05 || Math.abs(a.d[1]) >= 0.05)) {
-      moverEscolha([Math.round(a.d[0] * 100) / 100, Math.round(a.d[1] * 100) / 100, 0]);
+      const d = [Math.round(a.d[0] * 100) / 100, Math.round(a.d[1] * 100) / 100, 0];
+      if (a.copia) copiarPara(translacao(d));
+      else moverEscolha(d);
     }
   };
   area.addEventListener('pointerup', soltar, true);

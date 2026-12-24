@@ -18,6 +18,7 @@ import { lembrarPecas } from './lembrar-pecas.js';
 import { editarNoColocar } from './colocar.js';
 import { editarNoRiscar } from './riscar.js';
 import { editarNoOco } from './oco.js';
+import { editarNoCriar } from './criar.js';
 
 // --- histórico ----------------------------------------------------------------
 
@@ -41,7 +42,7 @@ export function aplicarOperacao(tipo, params) {
 }
 
 /** Operações que não mudam a forma da peça (a conferência da malha continua valendo). */
-export const OPS_SEM_FORMA = new Set(['filamento', 'pintura-trocar', 'renomear', 'pintar', 'pincel-cor', 'balde-cor', 'trocar-cor']);
+export const OPS_SEM_FORMA = new Set(['filamento', 'pintura-trocar', 'renomear', 'pintar', 'pincel-cor', 'balde-cor', 'trocar-cor', 'papel']);
 
 /** Cores (estados) das faixas da tela: guardadas para o desfazer não refazer a tela. */
 export function fotoDaTela() {
@@ -232,7 +233,7 @@ export function ligarHistorico() {
     const editar = e.target.closest('[data-editar-passo]');
     if (editar) {
       const i = Number(editar.dataset.editarPasso);
-      if (editarNoColocar(i) || editarNoRiscar(i) || editarNoOco(i)) return; // texto, argola, corte curvo, oco: o lápis abre o painel deles
+      if (editarNoColocar(i) || editarNoRiscar(i) || editarNoOco(i) || editarNoCriar(i)) return; // texto, argola, corte curvo, oco, formas: o lápis abre o painel deles
       estado.editando = estado.editando === i ? null : i;
       renderizarHistorico(el, estado);
       return;
