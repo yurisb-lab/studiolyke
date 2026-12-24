@@ -91,3 +91,5 @@ export const TEXTO = Object.freeze({ fonte: 'titanone', altura: 10, alturaMin: 3
 // mm: argola e furo para o cordão. sobe: do fundo do furo até a peça; funda: quanto o pé entra nela;
 // assenta: a menos disto da mesa, a argola deitada desce até ela
 export const ARGOLA = Object.freeze({ furo: 4, furoMin: 1.5, furoMax: 20, parede: 2, paredeMax: 8, espessura: 3, espessuraMin: 1.2, espessuraMax: 12, sobe: 0.8, funda: 2.5, assenta: 1.5 });
+// carimbo na face da mesa: altura em mm (a maior que se tenta e a menor que ainda se lê) e quanto entra (2 camadas de 0,2)
+export const CARIMBO = Object.freeze({ nome: 'L.Y.K.E 3D', fonte: 'titanone', altura: 6, alturaMin: 3, alturaMax: 20, fundo: 0.4 });

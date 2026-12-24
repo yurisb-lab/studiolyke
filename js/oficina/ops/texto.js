@@ -1,9 +1,10 @@
 // Operação: texto na peça. As letras saem saltadas (uma parte nova do mesmo objeto, na cor
 // escolhida) ou gravadas (um sulco na própria peça), em face plana ou em curva suave.
 //
-// Receita: { ponto, normal, giro, contornos, modo: 'saltado' | 'gravado', relevo, filamento, texto, nome }
+// Receita: { ponto, normal, giro, contornos, modo: 'saltado' | 'gravado', relevo, filamento, texto, nome, carimbo }
 //   contornos: as letras já prontas, [[x, y, x, y…]] em mm, com o meio do texto em 0, 0 (assim
 //   a fonte não precisa estar aqui, e o projeto reabre igual). filamento 0 = a cor da peça.
+//   carimbo: true quando é o carimbo da face da mesa (só muda os nomes e os avisos).
 //   (fonte e altura vão junto só para o painel poder mudar o texto depois.)
 //
 //   1. o molde é um prisma reto com a forma das letras, só na altura da superfície tocada;
@@ -74,7 +75,7 @@ export function porTexto(malha, p = {}) {
     if (letras.isEmpty() || cobre < MINIMO) throw naoCabe();
     if (cobre < COBRE) avisos.push('Um pedaço das letras ficou para fora da face e não saiu. Diminua o texto ou mude o lugar.');
 
-    const nome = `Texto "${p.texto || ''}"`, filamento = p.filamento > 0 ? Math.round(p.filamento) : pega.filamento, volume = letras.volume();
+    const nome = `${p.carimbo ? 'Carimbo' : 'Texto'} "${p.texto || ''}"`, filamento = p.filamento > 0 ? Math.round(p.filamento) : pega.filamento, volume = letras.volume();
     if (gravado) trocarCorpo(malha, pega, guardar(entrada.m.subtract(letras)), filamento);
     else porParte(malha, pega, letras, nome, filamento);
     return { nome, peca: pega.objeto.nome, modo: gravado ? 'gravado' : 'saltado', relevo: h, filamento, cobre, volume, avisos, painel: { avisos } };

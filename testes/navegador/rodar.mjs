@@ -5534,6 +5534,56 @@ async function principal() {
       }
     }
 
+    if (rodar('carimbo')) {
+      const { bandeira } = await import('../modelos-marchetaria.mjs');
+      const arquivo = await gravarModeloDeTeste(bandeira(), 'bandeira-carimbo.3mf');
+      const livreC = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 60000 }); };
+      const pronto = (pg) => pg.waitForFunction(() => window.__fatiador.estado.colocar.situacao === 'pronto', null, { timeout: 10000 }).catch(() => {});
+      const lerC = (pg) => pg.evaluate(() => { const f = window.__fatiador, x = f.estado.colocar, h = f.estado.historico; return { ativo: x.ativo, situacao: x.situacao, aviso: x.aviso, altura: x.lugar && x.lugar.altura, linhas: f.visualizador.segmentosNaTela(), partes: f.estado.malha.objetos[0].partes.length, passos: h.passos.slice(0, h.posicao).map((p) => p.rotulo), camZ: f.visualizador.camera.position.z }; });
+      for (const [nomeC, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const tocar = (sel) => (nomeC === 'S23' ? pagina.tap(sel) : pagina.click(sel));
+        await abrirModelo(pagina, arquivo);
+        await tocar('[data-aba="encaixar"]');
+        await tocar('#fita [data-ferramenta="carimbo"]');
+        await pronto(pagina);
+        await pagina.waitForTimeout(600);
+        let r = await lerC(pagina);
+        confere(r.situacao === 'pronto' && r.altura === 6 && r.linhas > 50 && r.camZ < 0, `${nomeC}: achou o lugar sozinho e mostra por baixo`, JSON.stringify(r));
+        confere(await pagina.$$eval('.barra-selecao', (l) => l.filter((e) => e.offsetParent).length) <= 1, `${nomeC}: só uma barrinha sobre a peça`);
+        await pagina.screenshot({ path: join(RESULTADOS, `carimbo-previa-${nomeC.toLowerCase()}.png`) });
+        if (nomeC === 'S23') { await tocar('#barra-corte [data-colocar-opcoes]'); await pagina.waitForTimeout(400); }
+        await pagina.fill('[data-colocar="contato"]', '(85) 90000-0000');
+        await pagina.waitForTimeout(500);
+        await pronto(pagina);
+        r = await lerC(pagina);
+        confere(r.situacao === 'pronto' && /mm/.test(r.aviso), `${nomeC}: com a 2ª linha ainda cabe (${r.aviso})`, JSON.stringify(r));
+        const altos = await pagina.$$eval('#conteudo-corte button:not([hidden]), #conteudo-corte input, #conteudo-corte select', (l) => l.filter((e) => e.offsetParent).map((e) => Math.round(e.getBoundingClientRect().height)));
+        if (nomeC === 'S23') confere(altos.length > 5 && altos.every((h) => h >= 44), `${nomeC}: controles com 44 px ou mais`, altos.join(', '));
+        await tocar('#colocar-fim [data-colocar-fazer]');
+        await livreC(pagina);
+        r = await lerC(pagina);
+        confere(!r.ativo && r.linhas > 50 && r.partes === 1 && /^Carimbo "L.Y.K.E 3D · \(85\)/.test(r.passos.at(-1)), `${nomeC}: carimbou ("${r.passos.at(-1)}")`, JSON.stringify(r));
+        await pagina.waitForTimeout(400);
+        await pagina.screenshot({ path: join(RESULTADOS, `carimbo-pronto-${nomeC.toLowerCase()}.png`) });
+        // o lápis muda o nome no mesmo passo, no mesmo lugar
+        const passosC = r.passos.length;
+        await pagina.evaluate(() => { const f = window.__fatiador; f.colocar.editar(f.estado.historico.posicao - 1); });
+        await pronto(pagina);
+        await pagina.evaluate(() => window.__fatiador.colocar.mudar({ nome: 'Lyke', contato: '' }));
+        await pagina.evaluate(() => window.__fatiador.colocar.aplicar());
+        await livreC(pagina);
+        r = await lerC(pagina);
+        confere(r.passos.length === passosC && /^Carimbo "Lyke"/.test(r.passos.at(-1)), `${nomeC}: o lápis troca o nome no mesmo passo`, JSON.stringify(r));
+        // o que foi escrito fica guardado
+        await pagina.reload();
+        await pagina.waitForFunction(() => window.__fatiador && window.__fatiador.estado.perfil, null, { timeout: 20000 });
+        confere(await pagina.evaluate(() => window.__fatiador.estado.colocar.opcoes.carimbo.contato) === '(85) 90000-0000', `${nomeC}: o carimbo fica guardado para a próxima peça`);
+        confere(erros.length === 0, `${nomeC}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     if (rodar('faixas maciças')) {
       const livreM = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
       const { cilindro, pintada } = await import('../modelos-recorte.mjs');

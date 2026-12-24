@@ -1,7 +1,7 @@
 // Estado da Oficina, que todas as seções dividem: o modelo aberto, a seleção, o corte,
 // o conserto, as peças… e as peças da tela (visualizador, painéis, menu).
 
-import { TEXTO, ARGOLA, PINO_PADRAO, BISCOITO_PADRAO, IMA_PADRAO, ITENS_PADRAO, ESPESSURA_FOLHA, RESOLUCAO_PADRAO, LIMITE_PADRAO as LIMITE_ALISAR, INTENSIDADE_PADRAO, QUINA_PADRAO, DESVIO_SIMPLIFICAR, MAXIMO_FILAMENTOS_PADRAO, MANCHAS_PADRAO } from './padroes.js';
+import { TEXTO, ARGOLA, CARIMBO, PINO_PADRAO, BISCOITO_PADRAO, IMA_PADRAO, ITENS_PADRAO, ESPESSURA_FOLHA, RESOLUCAO_PADRAO, LIMITE_PADRAO as LIMITE_ALISAR, INTENSIDADE_PADRAO, QUINA_PADRAO, DESVIO_SIMPLIFICAR, MAXIMO_FILAMENTOS_PADRAO, MANCHAS_PADRAO } from './padroes.js';
 import { TOLERANCIA_PADRAO } from './nucleo/selecao-suave.js';
 import { perfisIniciais } from '../base/perfis-folga.js';
 
@@ -100,9 +100,10 @@ export const estado = {
     aplicando: false, cancelar: false, cancelado: false, fila: null, antes: null, inicio: 0, segundos: 0, // o "Fazer tudo" (2.13b)
     conferencia: null, vendoAr: false, desligados: new Set() }, // o resumo do fim e os passos desligados da última vez (2.13c)
   // pôr texto, argola… na superfície: o lugar tocado e as opções de cada um
-  colocar: { ativo: false, modo: 'texto', ponto: null, normal: null, triangulo: -1, faixa: null, nInd: 0, contornos: null, escrito: '', situacao: 'sem-lugar', aviso: '', editando: null, aplicando: false,
+  colocar: { ativo: false, modo: 'texto', ponto: null, normal: null, triangulo: -1, faixa: null, objeto: -1, perto: null, lugar: null, nInd: 0, contornos: null, escrito: '', situacao: 'sem-lugar', aviso: '', editando: null, aplicando: false,
     opcoes: { texto: { texto: '', fonte: TEXTO.fonte, altura: TEXTO.altura, giro: 0, jeito: 'saltado', relevo: TEXTO.relevo, fundo: TEXTO.gravado, filamento: null },
-      argola: { jeito: 'argola', furo: ARGOLA.furo, parede: ARGOLA.parede, espessura: ARGOLA.espessura, giro: 0, filamento: 0 } } },
+      argola: { jeito: 'argola', furo: ARGOLA.furo, parede: ARGOLA.parede, espessura: ARGOLA.espessura, giro: 0, filamento: 0 },
+      carimbo: { nome: CARIMBO.nome, contato: '', fonte: CARIMBO.fonte, altura: CARIMBO.altura, fundo: CARIMBO.fundo } } }, // (guardado para a próxima peça)
   marchetaria: { ativo: false, analise: null, face: null, base: 0, profundidade: 0, umaCor: false, placas: true, aplicando: false, nTri: 0, ultimo: null }, // marchetaria (3.5)
   detalhes: { ativo: false, analise: null, marcados: new Set(), ver: null, profundidade: 0, aplicando: false, nTri: 0, ultimo: null }, // destacar detalhe (2.12)
   boneco: { ativo: false, modo: 'boneco', prop: null, emPecas: 0, montadas: null, analise: null, objeto: null, grade: null, cortes: [], rep: null, ver: null, marcando: null, controle: null, tela: null, nTri: 0, ultimo: null, reserva: 1, numeros: true, aplicando: false }, // dividir boneco (7.1)

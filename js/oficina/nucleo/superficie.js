@@ -157,3 +157,10 @@ export function pousar(contornos, ponto, E, altura, folga = 0.15) {
   }
   return { linhas: Float32Array.from(linhas), baixo, alto, fora: total ? fora / total : 1 };
 }
+
+/** Caixa dos contornos no plano deles: [x0, y0, x1, y1]. */
+export function caixaDosContornos(contornos) {
+  const c = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const l of contornos) for (let i = 0; i < l.length; i += 2) { c[0] = Math.min(c[0], l[i]); c[1] = Math.min(c[1], l[i + 1]); c[2] = Math.max(c[2], l[i]); c[3] = Math.max(c[3], l[i + 1]); }
+  return c;
+}

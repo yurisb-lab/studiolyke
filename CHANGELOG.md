@@ -1,5 +1,17 @@
 # Mudanças
 
+## v0.1.79 — Carimbo embaixo da peça (24/12/2026)
+
+- **Encaixar › Carimbo:** grava "L.Y.K.E 3D" na face que fica na mesa. O app vira a vista para baixo, acha o lugar e usa o maior tamanho que couber.
+- Dá para mudar o nome e pôr uma segunda linha, como o WhatsApp. O que você escreve fica guardado para as próximas peças.
+- As letras entram 0,4 mm (duas camadas) e saem na cor da peça, sem troca de filamento. Se a peça for fina demais, o app avisa e não carimba.
+
+## v0.1.78 — Argola e furo (24/12/2026)
+
+- **Encaixar › Argola:** toque onde o cordão vai passar. A **argola** nasce da peça, presa por dentro; o **furo** atravessa a peça.
+- Na lateral de uma placa, a argola já fica deitada na mesa, sem suporte. Se ela ficar no ar, o app avisa.
+- Sempre sobra 1,2 mm de parede. Perto demais da borda, o app não fura e explica.
+
 ## v0.1.77 — Texto na peça (23/12/2026)
 
 - **Encaixar › Texto:** toque na peça, escreva e veja as letras desenhadas no lugar. Serve no peito do boneco, na base, numa placa.

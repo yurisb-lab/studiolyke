@@ -183,7 +183,7 @@ export const FICHAS = {
     editavel: true, // (o lápis abre o painel do Texto: secoes/colocar.js)
     pesada: true,
     limpaSelecao: true,
-    rotulo: (p = {}) => `Texto "${p.texto || ''}"${p.modo === 'gravado' ? ' gravado' : ''}${p.nome ? ` em ${p.nome}` : ''}`,
+    rotulo: (p = {}) => `${p.carimbo ? 'Carimbo' : 'Texto'} "${p.texto || ''}"${p.modo === 'gravado' && !p.carimbo ? ' gravado' : ''}${p.nome ? ` em ${p.nome}` : ''}`,
     carregar: () => import('./ops/texto.js').then((m) => m.texto),
   },
   argola: {

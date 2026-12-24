@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.77 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76).
+**Versões:** Oficina v0.1.79 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76).
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -312,9 +312,11 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 
 **Varredura do app (23/12/2026):** os defeitos achados estão corrigidos (**Bloco 1.14**, 1.14a a 1.14e). Já dá para usar **mais de uma aba** da Oficina, menos com o mesmo projeto nas duas. As ideias de melhoria do fim do bloco continuam sem aprovação.
 
-**Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois, o aviso de partes no ar na Oficina (abaixo) ou P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
+**Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois dos seis blocos, P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
-**Último bloco:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, e comparar a purga do smile com a do Bambu Studio. **Depois dele:** o bloco 2.13, botão "Preparar boneco"; pronto em 23/12/2026: lista (v0.1.72), Fazer tudo (v0.1.73), conferência e escolhas guardadas (v0.1.74). Falta o Yuri usar nos aparelhos dele e abrir o 3MF no Bambu Studio. **Depois veio a Marchetaria** (bloco 3.5, v0.1.75 e v0.1.76), também em 23/12/2026: com ela, a fase 3 só tem aberta a 3.6 (base), que não é urgente. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
+**Em andamento (pedido do Yuri em 23/12/2026):** seis blocos seguidos, um PR para cada, sem esperar o OK: **7.0 texto, argola e carimbo (feito, v0.1.77 a v0.1.79)** → 7.4 corte curvo → 7.1d pescoço de bola → 7.3 cabeças trocáveis → 7.5 articulações → 7.6 boneco oco. A ordem e o que cada um entrega estão no Bloco 7.0.
+
+**Bloco anterior:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, e comparar a purga do smile com a do Bambu Studio. **Depois dele:** o bloco 2.13, botão "Preparar boneco"; pronto em 23/12/2026: lista (v0.1.72), Fazer tudo (v0.1.73), conferência e escolhas guardadas (v0.1.74). Falta o Yuri usar nos aparelhos dele e abrir o 3MF no Bambu Studio. **Depois veio a Marchetaria** (bloco 3.5, v0.1.75 e v0.1.76), também em 23/12/2026: com ela, a fase 3 só tem aberta a 3.6 (base), que não é urgente. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
 **3. Falta o Yuri mandar ou decidir**
 
@@ -759,10 +761,12 @@ Pronto quando: o smile (inteiro) e o boneco do Tripo em 11 peças vão de aberto
 O primeiro de seis blocos que o Yuri pediu de uma vez ("Dá pra fazer todos? 1 PR pra cada? E seguindo sem minha confirmação?"), nesta ordem: **7.0 texto, argola e carimbo → 7.4 corte curvo → 7.1d pescoço de bola → 7.3 cabeças trocáveis → 7.5 articulações → 7.6 boneco oco**. Um PR para cada, sem esperar o OK. A bola e as articulações usam as medidas propostas e ficam marcadas "falta imprimir".
 
 - [x] **7.0a Texto na peça** (v0.1.77, feita em 23/12/2026): saltado (parte nova, com a própria cor) ou gravado, em face plana ou em curva suave; 12 letras, giro, altura, "Diminuir até caber" e edição pelo lápis do histórico. As letras prontas (contornos) ficam na receita: o projeto reabre igual sem precisar da fonte.
-- [ ] **7.0b Argola ou furo:** argola que nasce da peça, com 1,2 mm de parede no mínimo, ou furo para o cordão.
-- [ ] **7.0c Carimbo L.Y.K.E embaixo:** nome e WhatsApp gravados na face da mesa, lidos por baixo.
+- [x] **7.0b Argola ou furo** (v0.1.78, feita em 24/12/2026): a argola é uma parte nova, com o pé 2,5 mm para dentro da peça e 1,2 mm de parede no mínimo; na lateral, desce até a mesa quando está perto dela. O furo vai reto da face tocada até o outro lado e recusa quando falta parede em volta.
+- [x] **7.0c Carimbo L.Y.K.E embaixo** (v0.1.79, feita em 24/12/2026): nome e segunda linha (WhatsApp) gravados 0,4 mm na face da mesa, lidos por baixo; o app acha o lugar, gira 90° e diminui até 3 mm de altura. O texto fica guardado no aparelho. Um carimbo por peça de cada vez.
 
-*Limites:* o texto vai reto para dentro da face (não se dobra em volta do braço ou de uma perna fina: o app avisa e não faz). Fora deste bloco: logo por imagem, QR e lote de nomes na Oficina.
+*Limites:* o texto vai reto para dentro da face (não se dobra em volta do braço ou de uma perna fina: o app avisa e não faz). O carimbo procura um retângulo livre: pé pequeno ou redondo demais fica sem carimbo, com aviso. Fora deste bloco: logo por imagem, QR, lote de nomes na Oficina e carimbar várias peças de uma vez.
+
+*Falta o Yuri conferir* no PC de 4 GB e no S23 Ultra, e imprimir um carimbo de 3 a 4 mm para ver se lê bem. *Próxima fase:* 7.4, corte curvo.
 
 Pronto quando: um nome no peito do smile e numa placa, com a malha fechada e a pintura intacta; a argola presa; o carimbo legível e sem furar peça fina.
 

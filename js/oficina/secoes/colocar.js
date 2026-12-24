@@ -1,16 +1,19 @@
-// Seção: pôr algo na superfície da peça (texto, argola, furo). O toque escolhe o lugar, o desenho aparece
+// Seção: pôr algo na superfície da peça (texto, argola, furo, carimbo). O toque escolhe o lugar, o desenho aparece
 // na peça acompanhando a curva, e "Pôr" faz tudo num passo só do histórico. O lápis do passo
 // abre o mesmo painel, para mudar depois.
 
+import * as armazenamento from '../../base/armazenamento.js';
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
 import { corDoFilamento, rotuloFilamento, numFilamentos, todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
 import * as sel from '../nucleo/selecao.js';
-import { eixosDaFace, normalEmVolta, retalho, pousar, raioDosContornos } from '../nucleo/superficie.js';
+import { eixosDaFace, normalEmVolta, normalDoTriangulo, retalho, pousar, raioDosContornos } from '../nucleo/superficie.js';
 import { lugarDaArgola, linhasDaArgola, medirFuro, linhasDoFuro } from '../nucleo/argola.js';
+import { faceDaMesa, lugarDoCarimbo, arrumacoes } from '../nucleo/carimbo.js';
 import { htmlColocar, htmlFimColocar, htmlBarraColocar } from '../ui/painel-colocar.js';
-import { TEXTO } from '../padroes.js';
+import { TEXTO, CARIMBO } from '../padroes.js';
 import { $, estado, visualizador, paineis } from '../estado.js';
 import { renderizarPainelCorte, objetoDoTriangulo } from './corte.js';
+import { renderizarPainelSelecao } from './selecao.js';
 import { executarPesada, segundos } from './recortar.js';
 import { ocultosNaMalha } from './organizar.js';
 import { editarPasso } from './historico.js';
@@ -34,7 +37,7 @@ export function colocarValido() {
 }
 
 function largarPonto() {
-  Object.assign(estado.colocar, { ponto: null, normal: null, triangulo: -1, contornos: null, situacao: 'sem-lugar', aviso: '', editando: null });
+  Object.assign(estado.colocar, { ponto: null, normal: null, triangulo: -1, contornos: null, situacao: 'sem-lugar', aviso: '', editando: null, objeto: -1, perto: null, lugar: null });
   visualizador.limparCorte();
 }
 
@@ -60,7 +63,7 @@ export function renderizarColocar(el) {
   const fim = $('colocar-fim'), aviso = $('colocar-aviso');
   aviso.hidden = !s.aviso;
   if (aviso.textContent !== s.aviso) aviso.textContent = s.aviso;
-  fim.querySelector('[data-colocar-caber]').hidden = s.situacao !== 'nao-cabe';
+  fim.querySelector('[data-colocar-caber]').hidden = s.modo !== 'texto' || s.situacao !== 'nao-cabe';
   fim.querySelector('[data-colocar-fazer]').disabled = s.situacao !== 'pronto';
 }
 
@@ -81,15 +84,32 @@ export function abrirColocar(modo = 'texto') {
   Object.assign(s, { ativo: true, modo, aplicando: false });
   largarPonto();
   const o = opcoes();
-  if (o.filamento == null) {
+  if (o.filamento === null) {
     // uma cor que ainda não está na peça; se todas estão, uma que não seja a do corpo
     const corpo = new Set(todasAsPartes(m).map(({ parte, objeto }) => filamentoDaParte(parte, objeto)));
     const pintadas = new Set((m.pinturaCor && m.pinturaCor.resumo && m.pinturaCor.resumo.estados) || []), livre = [1, 2, 3, 4].filter((n) => !corpo.has(n));
     o.filamento = livre.find((n) => !pintadas.has(n)) || livre[0] || 0;
   }
   visualizador.modoLaco(false);
+  renderizarPainelSelecao(); // (a barrinha dela sai da frente)
   renderizarPainelCorte();
+  if (modo === 'carimbo') atualizarPrevia().then(verEmbaixo); // (não precisa de toque: o app acha o lugar)
   return true;
+}
+
+/** O fundo das letras gravadas tem a cor da face: o contorno fica à mostra um pouco, para conferir. */
+function mostrarContorno(linhas, centro) {
+  visualizador.mostrarCorte({ planos: [], segmentos: linhas, centro, tamanho: Math.hypot(...estado.caixa.tamanho), alca: false });
+  const este = visualizador.corte;
+  setTimeout(() => { if (este && visualizador.corte === este) visualizador.limparCorte(); }, 8000);
+}
+
+/** Leva a câmera para baixo da peça, de frente para o carimbo. */
+function verEmbaixo() {
+  const s = estado.colocar;
+  if (!s.ativo || s.modo !== 'carimbo' || !s.lugar) return;
+  const { caixa } = s.lugar;
+  visualizador.enquadrarCaixa(caixa[0], caixa[1], { lado: [0, 0.06, -1], animar: true });
 }
 
 export function fecharColocar({ redesenhar = true } = {}) {
@@ -99,7 +119,7 @@ export function fecharColocar({ redesenhar = true } = {}) {
   clearTimeout(espera);
   largarPonto();
   s.ativo = false;
-  if (redesenhar) renderizarPainelCorte();
+  if (redesenhar) { renderizarPainelSelecao(); renderizarPainelCorte(); }
 }
 
 /** Toque na peça: o lugar do desenho. Devolve true quando o toque é desta ferramenta. */
@@ -115,6 +135,12 @@ export function tocarNoColocar({ x, y }) {
 /** Põe o desenho num ponto da peça (mm) que está no triângulo t. */
 export function porNoPonto(ponto, t) {
   const s = estado.colocar, m = estado.malha, { parte } = parteDoTriangulo(t), o = opcoes();
+  if (s.modo === 'carimbo') {
+    // a peça tocada; se o toque foi na face de baixo, o lugar também
+    const io = objetoDoTriangulo(t), n = normalDoTriangulo(m, t), outra = io !== s.objeto;
+    Object.assign(s, { objeto: io, perto: n[2] < -0.95 * Math.hypot(...n) ? ponto.slice(0, 2) : null, nInd: m.indices.length });
+    return atualizarPrevia().then((ok) => { if (outra) verEmbaixo(); return ok; });
+  }
   const faixa = [parte.primeiroTriangulo, parte.primeiroTriangulo + parte.numTriangulos];
   // para onde a face olha: a média de um pedaço do tamanho do desenho
   const normal = normalEmVolta(m, t, ponto, Math.max(1.5, Math.min(6, (o.altura || o.furo * 1.5) * 0.6)), faixa);
@@ -184,6 +210,31 @@ const MODOS = {
     params() { const o = opcoes(); return { giro: o.giro, modo: o.jeito, furo: o.furo, parede: o.parede, espessura: o.espessura, filamento: o.filamento || 0 }; },
     deReceita: (p) => ({ giro: p.giro || 0, jeito: p.modo, furo: p.furo, parede: p.parede, espessura: p.espessura, filamento: p.filamento || 0 }),
   },
+  carimbo: {
+    tipo: 'texto', fazendo: 'Carimbando…', pronto: () => 'Carimbo pronto',
+    async previa(vale) {
+      const s = estado.colocar, o = opcoes(), m = estado.malha, jeitos = arrumacoes([o.nome, o.contato]);
+      const letras = await Promise.all(jeitos.map((l) => letrasProntas(l, o.fonte, CARIMBO.alturaMax)));
+      if (!vale()) return {};
+      const semLugar = (aviso, situacao = 'sem-lugar') => { Object.assign(s, { ponto: null, lugar: null }); return { situacao, aviso }; };
+      if (!letras.length || !letras[0].contornos.length) return semLugar('', 'vazio');
+      // a peça tocada, ou a que tem mais área na mesa. Mudando um carimbo já feito, o sulco dele conta como face
+      const fundo = s.editando != null ? s.fundoFeito + 0.05 : 0, faces = (s.objeto >= 0 ? [m.objetos[s.objeto]] : m.objetos).map((ob) => faceDaMesa(m, ob, fundo)).filter(Boolean);
+      const face = faces.sort((a, b) => b.area - a.area)[0];
+      const l = face && lugarDoCarimbo(m, face, letras.map((x) => x.contornos), { base: CARIMBO.alturaMax, maior: o.altura, menor: CARIMBO.alturaMin, perto: s.perto });
+      if (!l) return semLugar(`Não cabe embaixo desta peça, nem com letra de ${CARIMBO.alturaMin} mm. ${o.contato.trim() ? 'Tire a 2ª linha' : 'Escreva menos'} ou toque em outra peça.`);
+      const caixa = [[Infinity, Infinity, face.z - 0.5], [-Infinity, -Infinity, face.z + 0.5]], { posicoes: P, indices: I } = m;
+      for (const t of face.tris) for (let k = 0; k < 3; k++) for (let e = 0; e < 2; e++) { const x = P[I[t * 3 + k] * 3 + e]; caixa[0][e] = Math.min(caixa[0][e], x); caixa[1][e] = Math.max(caixa[1][e], x); }
+      Object.assign(s, { objeto: m.objetos.indexOf(face.objeto), ponto: l.ponto, normal: [0, 0, -1], contornos: l.contornos, escrito: letras[0].texto, triangulo: face.tris[0], nInd: I.length, lugar: { ...l, caixa } });
+      const { linhas } = pousar(l.contornos, l.ponto, eixosDaFace(s.normal, l.giro), () => 0), faltaram = letras[0].faltam;
+      return { situacao: 'pronto', linhas, aviso: faltaram.length ? faltam(faltaram) : `Letras de ${l.altura.toLocaleString('pt-BR')} mm.` };
+    },
+    params() {
+      const s = estado.colocar, o = opcoes();
+      return { giro: s.lugar.giro, contornos: s.contornos, modo: 'gravado', relevo: o.fundo, filamento: 0, texto: s.escrito, fonte: o.fonte, altura: o.altura, carimbo: true, linhas: [o.nome, o.contato] };
+    },
+    deReceita: (p) => ({ nome: p.linhas[0], contato: p.linhas[1] || '', fonte: p.fonte || CARIMBO.fonte, altura: p.altura || CARIMBO.altura, fundo: p.relevo }),
+  },
 };
 const FURO_LONGO = 15; // mm
 
@@ -213,6 +264,7 @@ export function mudarColocar(novas, { agora = true } = {}) {
   const s = estado.colocar;
   if (!s.ativo) return null;
   Object.assign(opcoes(), novas);
+  if (s.modo === 'carimbo' && s.editando == null) armazenamento.gravar('preferencias', 'opcoesCarimbo', { ...opcoes() }).catch(() => {});
   clearTimeout(espera);
   if (agora) return atualizarPrevia();
   espera = setTimeout(atualizarPrevia, 250);
@@ -230,13 +282,13 @@ export async function aplicarColocar() {
   const s = estado.colocar;
   if (!colocarValido() || estado.ocupado || s.aplicando) return null;
   if (!(await atualizarPrevia())) { if (s.aviso) avisar(s.aviso, 'aviso', 6000); return null; }
-  const r = receita(), editando = s.editando, d = MODOS[s.modo];
+  const r = receita(), editando = s.editando, d = MODOS[s.modo], contorno = r.params.carimbo && [pousar(s.contornos, s.ponto, eixosDaFace(s.normal, s.lugar.giro), () => 0).linhas, s.ponto];
   if (modoGaveta()) paineis.fechar();
   visualizador.limparCorte();
   if (editando != null) {
     s.aplicando = true;
     const ok = await editarPasso(editando, r.params).finally(() => { s.aplicando = false; });
-    if (ok) fecharColocar();
+    if (ok) { fecharColocar(); if (contorno) mostrarContorno(...contorno); }
     return ok ? { info: r.params } : null;
   }
   s.aplicando = true;
@@ -248,6 +300,7 @@ export async function aplicarColocar() {
     return f;
   }
   fecharColocar();
+  if (contorno) mostrarContorno(...contorno);
   avisar(`${d.pronto(f.info)} em ${segundos(f.segundos)} s. Ctrl+Z desfaz, e o lápis do Histórico muda depois.`, 'ok', 7000);
   for (const a of f.info.avisos) avisar(a, 'aviso', 9000);
   return f;
@@ -270,7 +323,7 @@ function trianguloDoLugar(ponto, normal) {
 /** O lápis do histórico: abre o painel com o que está no passo i. Devolve false se o passo não é daqui. */
 export function editarNoColocar(i) {
   const passo = estado.historico.passos[i];
-  const modo = passo && Object.keys(MODOS).find((k) => MODOS[k].tipo === passo.tipo);
+  const modo = passo && (passo.params.carimbo ? 'carimbo' : Object.keys(MODOS).find((k) => MODOS[k].tipo === passo.tipo));
   if (!modo || !estado.malha || estado.ocupado) return false;
   const p = passo.params, s = estado.colocar;
   fecharColocar({ redesenhar: false });
@@ -281,8 +334,9 @@ export function editarNoColocar(i) {
   if (t < 0) { avisar('O lugar deste passo não está mais na peça.', 'aviso', 5000); fecharColocar(); return true; }
   const { parte } = parteDoTriangulo(t);
   Object.assign(s, { ponto: p.ponto, normal: p.normal, triangulo: t, faixa: [parte.primeiroTriangulo, parte.primeiroTriangulo + parte.numTriangulos], nInd: estado.malha.indices.length, editando: i });
+  if (modo === 'carimbo') Object.assign(s, { objeto: objetoDoTriangulo(t), perto: p.ponto.slice(0, 2), fundoFeito: p.relevo });
   mostrarFerramenta(modo);
-  atualizarPrevia();
+  atualizarPrevia().then(verEmbaixo);
   return true;
 }
 
@@ -303,11 +357,11 @@ export function ligarColocar() {
   };
   $('conteudo-corte').addEventListener('click', clicar);
   $('barra-corte').addEventListener('click', clicar);
-  $('conteudo-corte').addEventListener('input', (e) => { if (e.target.dataset.colocar === 'texto') mudarColocar({ texto: e.target.value }, { agora: false }); });
+  $('conteudo-corte').addEventListener('input', (e) => { const t = e.target; if (t.type === 'text' && t.dataset.colocar) mudarColocar({ [t.dataset.colocar]: t.value }, { agora: false }); });
   $('conteudo-corte').addEventListener('change', (e) => {
     const t = e.target, k = t.dataset.colocar;
     if (!k) return;
-    if (k === 'texto' || k === 'fonte') { mudarColocar({ [k]: t.value }); return; }
+    if (t.type === 'text' || k === 'fonte') { mudarColocar({ [k]: t.value }); return; }
     const v = Number(String(t.value).replace(',', '.'));
     if (!Number.isFinite(v) || (t.type === 'number' && t.value === '')) { renderizarPainelCorte(); return; }
     mudarColocar({ [k]: t.type === 'number' ? Math.min(Number(t.max), Math.max(Number(t.min), v)) : v });

@@ -67,6 +67,7 @@ async function iniciar() {
   delete opcoesCorte.folga; // antes da 2.2 a folga era uma só; agora vem dos perfis
   await carregarPerfisDeFolga();
   Object.assign(estado.corte.opcoes, opcoesCorte, { corteManual: null });
+  Object.assign(estado.colocar.opcoes.carimbo, await armazenamento.ler('preferencias', 'opcoesCarimbo', {}));
   estado.perfil = perfilEmUso(estado.capacidade, estado.preferenciaLeve);
   document.documentElement.dataset.modoLeve = estado.perfil.modoLeve ? 'ligado' : 'desligado';
   // Voltas rápidas do desfazer: limite de memória menor no modo leve.

@@ -114,6 +114,7 @@ export const ABAS = [
     ], [
       f('texto', 'Texto', 'texto', 'Escreve na peça: nome no peito, na base ou na placa, saltado ou gravado, em face plana ou curva.', { agora: 'Toque na peça onde o texto vai ficar', secao: 'corte', modo: 'colocar', busca: 'nome escrever letra relevo gravar saltado fonte palavra número' }),
       f('argola', 'Argola', 'argola', 'Argola que nasce da peça, ou um furo, para virar chaveiro ou pingente.', { agora: 'Toque na peça onde o cordão vai passar', secao: 'corte', modo: 'colocar', busca: 'furo furar cordão chaveiro pingente pendurar buraco corrente' }),
+      f('carimbo', 'Carimbo', 'carimbo', 'Grava o seu nome na face que fica na mesa. O app acha o lugar e o tamanho.', { agora: 'Toque em outra peça para carimbar nela', secao: 'corte', modo: 'colocar', busca: 'marca logo assinatura embaixo base fundo whatsapp gravar lyke' }),
     ]],
   },
 ];
