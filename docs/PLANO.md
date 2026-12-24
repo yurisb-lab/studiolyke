@@ -314,7 +314,7 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 
 **Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois dos seis blocos, P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
-**Plano novo (pedido do Yuri em 24/12/2026):** criar peças do zero com formas, do básico ao avançado, numa aba **Criar** da Oficina. Está em `docs/PLANO-CRIAR.md`, blocos C1 a C9; nenhum código ainda. *Próxima fase sugerida:* C1, mesa vazia e formas prontas, quando o Yuri pedir.
+**Plano novo (pedido do Yuri em 24/12/2026):** criar peças do zero com formas, do básico ao avançado, numa aba **Criar** da Oficina. Está em `docs/PLANO-CRIAR.md`, blocos C1 a C9. **C1, C2 e C3 feitos em 24/12/2026** (v0.1.85 a v0.1.87): mesa vazia, 23 formas, somar e furar, alinhar, repetir, outra metade e as funções do dia a dia (copiar, colar, duplicar, travar…). *Falta o Yuri conferir* no Bambu Studio, no PC de 4 GB e no S23 Ultra. *Próximas fases sugeridas:* usar o básico por uns dias; depois C5 (texto e vazados), C6 (caixas e bandejas) e C4 (desenhar e SVG).
 
 **Em andamento (pedido do Yuri em 23/12/2026):** seis blocos seguidos, um PR para cada, sem esperar o OK: **7.0 texto, argola e carimbo (feito, v0.1.77 a v0.1.79)** → **7.4 corte curvo (feito, v0.1.80)** → **7.1d pescoço de bola (feito, v0.1.81; falta imprimir)** → **7.3 cabeças trocáveis (feito, v0.1.82)** → **7.5 articulações (feito, v0.1.83; falta imprimir)** → **7.6 boneco oco (feito, v0.1.84; falta imprimir)**. **Os seis blocos estão prontos.** A ordem e o que cada um entrega estão no Bloco 7.0.
 

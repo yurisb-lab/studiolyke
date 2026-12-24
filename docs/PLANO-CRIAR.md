@@ -4,7 +4,7 @@
 
 > **Regra deste plano:** ao acabar cada trabalho, registrar aqui o que foi feito e quais as próximas fases sugeridas. Sempre. Nada começa sem o Yuri pedir.
 
-**Pedido do Yuri (24/12/2026):** criar formas, parecido com o Tinkercad, só que mais completo, começando no básico e indo até o avançado.
+**Pedidos do Yuri (24/12/2026):** (1) fazer do C1 ao C3, com um PR no final, e incluir copiar, colar, espelhar e o resto que faltava; (2) criar formas, parecido com o Tinkercad, só que mais completo, começando no básico e indo até o avançado.
 
 **A ideia em uma frase:** uma aba **Criar** na Oficina, onde você junta formas, abre furos e desenha, e a peça já sai pronta para a A1, com cor e encaixe.
 
@@ -13,12 +13,45 @@
 | Quando | O que | Onde |
 | --- | --- | --- |
 | 24/12/2026 | Este plano, com medições das contas mais pesadas | Só documento, sem código |
+| 24/12/2026 | **C1** mesa vazia e 23 formas com medidas que mudam depois | Oficina v0.1.85 |
+| 24/12/2026 | **C2** sólido ou furo, juntar, separar, tirar e cruzar, com prévia e avisos | Oficina v0.1.86 |
+| 24/12/2026 | **C3** alinhar, distâncias, repetir e outra metade; mais as funções do dia a dia (abaixo) | Oficina v0.1.87 |
+
+**Falta conferir** (só o Yuri pode): abrir um 3MF criado no Bambu Studio, medir a placa de 4 furos lá, e usar no PC de 4 GB e no S23 Ultra. Aqui foi testado no navegador, com tamanhos de tela e toque iguais aos dois.
 
 ## Próximas fases sugeridas
 
-1. **C1, mesa vazia e formas prontas.** Tudo depende dela.
-2. **C2, somar e furar.** Com ela já dá para fazer peça de verdade.
-3. **C3, precisão.** Fecha o nível básico. Aí você usa por um tempo e decide o que vem depois.
+1. **Usar o básico por uns dias**, com uma peça de verdade: porta-copos, porta-caneta ou uma placa com furos. O que incomodar entra antes do resto.
+2. **C5, texto e vazados.** É o mais fácil do nível intermediário (🟢) e o que mais serve para vender: nome na peça e colmeia.
+3. **C6, oco e acabamento.** Caixas e bandejas com parede na medida.
+4. **C4, desenhar.** O maior deles. Pode ser dividido: abrir SVG primeiro, folha de desenho depois.
+
+## Funções do dia a dia
+
+Faltavam no plano. A lista saiu das páginas de atalhos do Tinkercad (fontes no fim desta parte). Todas estão na aba Criar e nos atalhos, e valem também para peça aberta de arquivo.
+
+| Função | Tecla | Situação |
+| --- | --- | --- |
+| Copiar e colar | Ctrl+C, Ctrl+V | Já existia; agora também está na aba Criar |
+| Duplicar | Ctrl+D | Novo atalho com peça escolhida |
+| Repetir igual | Ctrl+D de novo, depois de mover a cópia | Novo |
+| Levar uma cópia | Alt e arrastar | Novo |
+| Espelhar e fazer a outra metade | Botão "Outra metade" | Espelhar já existia; a metade é nova |
+| Excluir, até a última peça | Delete | Agora a mesa pode ficar vazia |
+| Virar furo ou sólido | H, S | Novo |
+| Juntar e separar formas | Ctrl+G, Ctrl+Shift+G | Novo |
+| Alinhar | L | Novo |
+| Baixar até a mesa | D | Já existia; ganhou tecla e botão |
+| Subir e descer | Ctrl+↑, Ctrl+↓ (Shift: fino) | Novo |
+| Travar e destravar | Ctrl+L | Novo |
+| Esconder e mostrar todas | Ctrl+H, Ctrl+Shift+H | Já existia; ganhou tecla |
+| Girar, tamanho, renomear, cor, escolher todas, desfazer | As de sempre | Já existia |
+| Pôr numa face | Tocar na face com a forma na mão | Novo |
+| Régua | Aba Mesa › Medir, e as distâncias do Alinhar | Medir já existia |
+
+No Tinkercad o M espelha; aqui o M já liga e desliga o modo Peças, por isso o espelhar ficou no botão.
+
+Fontes: [atalhos oficiais do Tinkercad (PDF)](https://images.tinkercad.com/jl5ii4oqrdmc/24W19aTK6wTT0YydFO3xZd/ffda269b296a25b9ce3b8a19e65bf571/Tinkercad_keyboard_shortcuts_1_up.pdf), [TERC (PDF)](https://www.terc.edu/mpact3d/wp-content/uploads/sites/48/2023/07/tinkercad-keyboard-shortcuts_revised-8-31-182.pdf), [Markham Public Library](https://markhampubliclibrary.ca/blogs/post/tinkercad-all-the-shortcuts-you-will-need-for-designing/), [Hackaday, novidades do Tinkercad](https://hackaday.com/2025/11/18/a-quick-primer-on-tinkercads-new-features).
 
 ## O caminho inteiro
 
@@ -56,10 +89,10 @@
 
 ### C1. Mesa vazia e formas prontas 🟡
 
-- [ ] **C1a Criar do zero.** Mesa vazia, sem abrir arquivo. Salvar, fechar e continuar depois funciona como nos outros projetos. Apagar a última peça volta para a mesa vazia, sem erro.
-- [ ] **C1b Formas com volume:** caixa, cilindro, esfera, meia esfera, cone (com ou sem ponta), tubo, rosquinha, cunha, pirâmide, prisma (3 a 12 lados) e cápsula. Cada uma com as suas medidas. Caixa e cilindro com **canto arredondado ou chanfrado**.
-- [ ] **C1c Formas de contorno:** estrela, coração, flor, lua, nuvem, cruz, seta, engrenagem simples e retângulo arredondado, com altura à escolha. As que já existem no Balcão são aproveitadas.
-- [ ] **C1d Pôr e mudar:** tocar na mesa ou numa face para pôr; tocar na forma depois e mudar as medidas, sem refazer.
+- [x] **C1a Criar do zero.** Mesa vazia, sem abrir arquivo. Salvar, fechar e continuar depois funciona como nos outros projetos. Apagar a última peça volta para a mesa vazia, sem erro.
+- [x] **C1b Formas com volume:** caixa, cilindro, esfera, meia esfera, cone (com ou sem ponta), tubo, rosquinha, cunha, pirâmide, prisma (3 a 12 lados) e cápsula. Cada uma com as suas medidas. Caixa e cilindro com **canto arredondado ou chanfrado**.
+- [x] **C1c Formas de contorno:** estrela, coração, flor, lua, nuvem, cruz, seta, engrenagem simples e retângulo arredondado, com altura à escolha. As que já existem no Balcão são aproveitadas.
+- [x] **C1d Pôr e mudar:** tocar na mesa ou numa face para pôr; tocar na forma depois e mudar as medidas, sem refazer.
 
 *Pronto quando:* um porta-copos (disco com borda) feito do zero sai em 3MF fechado, abre no Bambu Studio sem aviso, e o projeto reabre com as medidas ainda editáveis.
 
@@ -67,21 +100,30 @@
 
 O bloco mais importante: é o que transforma formas soltas em peça.
 
-- [ ] **C2a Sólido ou Furo, e Juntar.** Escolha as formas e clique em **Juntar formas** (Ctrl+G): os sólidos viram um só e os furos são tirados. Prévia antes de aplicar.
-- [ ] **C2b Abrir de novo:** a peça juntada lembra das formas. **Separar formas** devolve cada uma, com medida e lugar, para mudar e juntar outra vez. Pode juntar grupo dentro de grupo.
-- [ ] **C2c Somar, Tirar e Cruzar** em peça aberta de arquivo (Tripo, Bambu, STL), sem perder a pintura do que não foi cortado. Peça com malha aberta: o app avisa e oferece o Conferir.
-- [ ] **C2d Cores e avisos.** Cada forma pode ter o próprio filamento: a cor continua separada depois de juntar, sem uma peça atravessar a outra. Avisos: furo que não encosta em nada, parede com menos de 1,2 mm, peça que ficou em pedaços e furo esquecido na hora de exportar.
+- [x] **C2a Sólido ou Furo, e Juntar.** Escolha as formas e clique em **Juntar formas** (Ctrl+G): os sólidos viram um só e os furos são tirados. Prévia antes de aplicar.
+- [x] **C2b Abrir de novo:** a peça juntada lembra das formas. **Separar formas** devolve cada uma, com medida e lugar, para mudar e juntar outra vez. Pode juntar grupo dentro de grupo.
+- [x] **C2c Somar, Tirar e Cruzar** em peça aberta de arquivo (Tripo, Bambu, STL), sem perder a pintura do que não foi cortado. Peça com malha aberta: o app avisa e oferece o Conferir.
+- [x] **C2d Cores e avisos.** Cada forma pode ter o próprio filamento: a cor continua separada depois de juntar, sem uma peça atravessar a outra. Avisos: furo que não encosta em nada, parede com menos de 1,2 mm, peça que ficou em pedaços e furo esquecido na hora de exportar.
 
 *Pronto quando:* um porta-caneta (caixa + 3 furos + base de outra cor) sai fechado, com a cor certa e sem suporte; e um furo num boneco pintado não muda o resto da pintura.
 
 ### C3. Precisão 🟡
 
-- [ ] **C3a Alinhar e grudar:** alinhar pela esquerda, meio, direita, frente, trás, topo e base; centralizar uma na outra; encostar face com face; encaixe na grade (0,1, 0,5, 1 e 5 mm).
-- [ ] **C3b Medidas digitadas:** distância até a borda ou até outra forma. O campo aceita conta: `80/3`, `25,4*2`.
-- [ ] **C3c Repetir:** em linha, em grade e em círculo, com quantidade e distância. **Repetir igual** copia o último movimento.
-- [ ] **C3d Espelhar criando a outra metade.**
+- [x] **C3a Alinhar e grudar:** alinhar pela esquerda, meio, direita, frente, trás, topo e base; centralizar uma na outra; encostar face com face; encaixe na grade (0,1, 0,5, 1 e 5 mm).
+- [x] **C3b Medidas digitadas:** distância até a borda ou até outra forma. O campo aceita conta: `80/3`, `25,4*2`.
+- [x] **C3c Repetir:** em linha, em grade e em círculo, com quantidade e distância. **Repetir igual** copia o último movimento.
+- [x] **C3d Espelhar criando a outra metade.**
 
 *Pronto quando:* uma placa de 100 × 60 mm com 4 furos Ø5 a 8 mm das bordas, medida no Bambu Studio, dá a conta exata.
+
+**Como ficou o nível básico, e os limites:**
+
+- Prova do C1, C2 e C3 nos testes: porta-copos, porta-caneta com base de outra cor e placa de 100 × 60 com 4 furos, todos fechados no 3MF e com a conta exata.
+- As medidas mudam pelo painel, digitando. **Puxar por setas na peça não foi feito**; o tamanho da Mesa faz isso e vira medida.
+- O furo aparece cinza e transparente, não listrado.
+- Forma que já foi pintada, cortada ou consertada muda pelo lápis do histórico. O "Separar formas" só existe enquanto a peça é a que saiu do juntar.
+- Num boneco de 1,9 milhão de triângulos, juntar com furo levou uns 24 segundos na máquina da nuvem. No PC de 4 GB demora mais: simplifique antes.
+- Até 400 cópias de uma vez.
 
 **Aqui o básico do Tinkercad está coberto.** Vale usar por uns dias antes de continuar.
 
@@ -167,7 +209,7 @@ Tudo usa o **perfil de folga** do filamento (Multifila, Voolt3D), que o app já 
 | Aviso de parede fina e de peça solta | — | C2d |
 | Medidas com nome, que mudam a peça toda | — | C8 |
 
-A coluna do Tinkercad foi preenchida de memória, não testada item por item.
+A coluna do Tinkercad vem das páginas de atalhos e de memória; não foi testada item por item.
 
 ## O que fica de fora
 
@@ -202,7 +244,7 @@ A coluna do Tinkercad foi preenchida de memória, não testada item por item.
 7. **Medidas com nome usam um leitor de contas próprio.** Nunca `eval`.
 8. **Nenhuma biblioteca nova** até o C3. No C4, avaliar o `SVGLoader` do three.js (MIT), que já é a biblioteca do app. O manifold-3d (Apache 2.0) cobre o resto.
 9. **3MF:** o arquivo sai com a peça pronta. A receita fica no projeto do app; quem abrir só o 3MF vê uma peça comum.
-10. **Atalhos:** Ctrl+G está livre. Ctrl+D já é "Limpar", então Repetir igual usa outra tecla.
+10. **Atalhos:** com peças escolhidas (abas Mesa e Criar), Ctrl+D duplica e Ctrl+G junta formas. Nas outras abas, Ctrl+D continua sendo "Limpar".
 
 ### Medições (24/12/2026, manifold-3d 3.5.5 no Node, na máquina da nuvem)
 
