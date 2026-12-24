@@ -155,7 +155,10 @@ test('excluir: some a peça, as outras ficam com pintura, placas e faixas certas
   const r = await gravarEReler(m);
   assert.equal(r.objetos.length, n - 1);
   for (let io = 0; io < n - 1; io++) assert.deepEqual(pinturaDo(r, io), pint[io + 1]);
-  assert.throws(() => pecas.aplicar(m, { acao: 'excluir', objetos: m.objetos.map((_, i) => i) }), /todas/);
+  // todas: fica a mesa vazia (aba Criar), com as placas
+  pecas.aplicar(m, { acao: 'excluir', objetos: m.objetos.map((_, i) => i) });
+  assert.deepEqual([m.objetos.length, m.indices.length, m.posicoes.length, m.pinturaCor], [0, 0, 0, null]);
+  assert.ok(m.placas.length >= 1 && m.placas.every((p) => p.objetos.length === 0));
 });
 
 test('duplicar: cópias com a mesma pintura, sem encostar, na mesma placa; 3MF ida e volta', async () => {

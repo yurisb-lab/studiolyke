@@ -100,6 +100,16 @@ const RISCOS = {
   info: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17M12 11v5.5M12 7.6v.1',
   ajuda: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 16.5v.1',
   recolher: 'M6 6l6 6-6 6M12 6l6 6-6 6',
+  // aba Criar
+  formas: 'M4 13h7v7H4zM12 3l4 7H8zM17 13a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7',
+  combinar: 'M9 5a5.5 5.5 0 1 0 0 11A5.5 5.5 0 0 0 9 5M15 8a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11',
+  alinhar: 'M4 3v18M7 6h12v4H7zM7 14h7v4H7z',
+  repetir: 'M3 9h5v6H3zM10 9h4v6h-4zM16 9h5v6h-5zM5 5h13M16 3l2 2-2 2',
+  metade: 'M12 3v3M12 9v3M12 15v3M12 20v1M9 6L4 18h5zM15 6l5 12h-5',
+  colar: 'M8 5H5v15h14V5h-3M8 3.5h8v4H8zM12 10.5v6M9 13.5h6',
+  duplicar: 'M4 4h11v11H4zM18 9h2v11H9v-2M9.5 7v5M7 9.5h5',
+  esconder: 'M4 4l16 16M9.5 6.5A9 9 0 0 1 12 6c5.8 0 9.2 6 9.2 6a16 16 0 0 1-3 3.5M6.5 8A15 15 0 0 0 2.8 12S6.2 18 12 18a9 9 0 0 0 3-.5',
+  baixar: 'M4 20h16M12 4v11M8 11.5l4 4 4-4',
   dedo: 'M9 11V5a1.5 1.5 0 0 1 3 0v5l5 1.5c1.3.4 2 1.5 1.7 2.8L18 20h-7l-4.5-5.5a1.4 1.4 0 0 1 2-2z',
 };
 for (const [nome, d] of Object.entries(RISCOS)) DESENHOS[nome] = `<path d="${d}" ${TRACO}/>`;

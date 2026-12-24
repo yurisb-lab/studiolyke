@@ -130,6 +130,9 @@ function placaDe(malha) {
 
 export const FOLGA_AVISO = 0.05; // mm: borda da mesa e encostar
 
+/** Peça que não vai para a impressora: marcada para não imprimir, ou furo da aba Criar (só partes negativas). */
+const naoImprime = (o) => o.imprimivel === false || (o.partes.length > 0 && o.partes.every((p) => p.subtipo === 'negative_part'));
+
 /**
  * Avisos da mesa, peça por peça:
  *   { tipo: 'fora', objeto, texto }      passa da borda da placa dela (ou fora de todas)
@@ -151,7 +154,7 @@ export function avisosDasPecas(malha, { caixas = null, maxEncostas = 6, comoExpo
   const X = IMPRESSORA.mesaX, Y = IMPRESSORA.mesaY, H = IMPRESSORA.alturaMax;
   const fmt = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
   malha.objetos.forEach((o, io) => {
-    if (o.imprimivel === false) return;
+    if (naoImprime(o)) return;
     const c = cx[io];
     const alt = c.max[2] - c.min[2];
     if (alt > H + FOLGA_AVISO) avisos.push({ tipo: 'alta', objeto: io, texto: `"${o.nome}" tem ${fmt(alt)} mm de altura: a ${IMPRESSORA.nome.replace('Bambu Lab ', '')} vai até ${H} mm.` });
@@ -172,7 +175,7 @@ export function avisosDasPecas(malha, { caixas = null, maxEncostas = 6, comoExpo
   // caixas que se cruzam (na mesma placa): pode ser só a caixa, por isso "podem encostar"
   let encostas = 0;
   for (const pl of malha.placas || []) {
-    const lista = pl.objetos.filter((io) => malha.objetos[io] && malha.objetos[io].imprimivel !== false);
+    const lista = pl.objetos.filter((io) => malha.objetos[io] && !naoImprime(malha.objetos[io]));
     for (let a = 0; a < lista.length && encostas < maxEncostas; a++) {
       for (let b = a + 1; b < lista.length && encostas < maxEncostas; b++) {
         const A = cx[lista[a]], B = cx[lista[b]];

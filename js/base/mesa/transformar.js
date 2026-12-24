@@ -32,6 +32,10 @@ export const ROTULOS = {
   espelhar: 'Espelhar',
   deitar: 'Deitar pela face',
   caber: 'Caber na mesa',
+  subir: 'Subir ou descer',
+  alinhar: 'Alinhar',
+  encostar: 'Encostar',
+  distancia: 'Distância de',
 };
 
 export const transformar = {

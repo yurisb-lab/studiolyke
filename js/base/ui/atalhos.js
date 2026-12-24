@@ -10,6 +10,9 @@
 //   Pintar: T liga/desliga · B pincel · E borracha · K balde · I conta-gotas · R trocar cor · X espelho · [ ] tamanho · Esc sai
 //   Peças: M liga/desliga · Ctrl+A todas · Ctrl+C copia · Ctrl+V cola · Delete exclui
 //          setas movem (Shift = 0,1 mm) · Esc solta a escolha (de novo: sai)
+//          Ctrl+D duplica · Ctrl+G junta as formas · Ctrl+Shift+G separa · H furo · S sólido
+//          Ctrl+L trava · Ctrl+H esconde · Ctrl+Shift+H mostra tudo · D baixa até a mesa · L alinhar
+//          Ctrl+↑ e Ctrl+↓ sobem e descem
 //          R argolas de girar · F deitar pela face (fora do modo Peças, F e Z enquadram)
 
 const SEM_TEXTO = new Set(['checkbox', 'radio', 'range', 'color', 'file', 'button', 'submit', 'reset', 'image']);
@@ -90,6 +93,15 @@ export function ligarAtalhos(acoes) {
       if (ctrl && !e.shiftKey && k === 'a') pecas.todas();
       else if (ctrl && !e.shiftKey && k === 'c') pecas.copiar();
       else if (ctrl && !e.shiftKey && k === 'v') pecas.colar();
+      else if (ctrl && !e.shiftKey && k === 'd') pecas.duplicar();
+      else if (ctrl && k === 'g') (e.shiftKey ? pecas.separarFormas : pecas.juntarFormas)();
+      else if (ctrl && !e.shiftKey && k === 'l') pecas.travar();
+      else if (ctrl && k === 'h') (e.shiftKey ? pecas.mostrar : pecas.esconder)();
+      else if (ctrl && (k === 'arrowup' || k === 'arrowdown')) pecas.subir(k === 'arrowup' ? 1 : -1, e.shiftKey);
+      else if (!ctrl && k === 'h') pecas.papel('furo');
+      else if (!ctrl && k === 's') pecas.papel('solido');
+      else if (!ctrl && k === 'd') pecas.baixar();
+      else if (!ctrl && k === 'l') pecas.alinhar();
       else if (!ctrl && (k === 'delete' || k === 'backspace')) pecas.excluir();
       else if (!ctrl && k === 'escape') pecas.soltar();
       else if (!ctrl && k === 'm') pecas.alternar();

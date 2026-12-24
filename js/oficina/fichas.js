@@ -4,6 +4,7 @@
 // no worker, antes de refazer as receitas; na página, antes de desfazer.
 
 import { ESTADO_MAXIMO } from '../base/io/pintura-bambu.js';
+import { resumoDaForma } from '../base/formas3d/tabela.js';
 import {
   RESOLUCAO_PADRAO, LIMITE_PADRAO, PROFUNDIDADE_PADRAO, PROFUNDIDADE_MIN, PROFUNDIDADE_MAX, BORDA_MAX,
   MAXIMO_FILAMENTOS_PADRAO,
@@ -33,7 +34,45 @@ export function opcoesDaReceita(p = {}) {
   };
 }
 
+const NOMES_JUNTAR = { somar: 'Juntar formas', tirar: 'Tirar de', cruzar: 'Cruzar formas' };
+
 export const FICHAS = {
+  // aba Criar: formas prontas (C1), juntar e separar (C2)
+  'forma-por': {
+    tipo: 'forma-por',
+    editavel: true,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo(p) {
+      const i = (p.itens || [])[0];
+      return i ? `${i.papel === 'furo' ? 'Furo: ' : ''}${resumoDaForma(i.forma, i.medidas)}` : 'Forma';
+    },
+    carregar: () => import('./ops/formas.js').then((m) => m.formaPor),
+  },
+  'forma-medidas': {
+    tipo: 'forma-medidas',
+    editavel: true,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo: (p) => `Medidas: ${resumoDaForma(p.forma, p.medidas)}`,
+    carregar: () => import('./ops/formas.js').then((m) => m.formaMedidas),
+  },
+  'forma-juntar': {
+    tipo: 'forma-juntar',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo: (p) => `${NOMES_JUNTAR[p.modo] || NOMES_JUNTAR.somar}${p.nome ? ` ${p.nome}` : ''}`,
+    carregar: () => import('./ops/formas-juntar.js').then((m) => m.formaJuntar),
+  },
+  'forma-separar': {
+    tipo: 'forma-separar',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo: (p) => `Separar formas${p.nome ? ` de ${p.nome}` : ''}`,
+    carregar: () => import('./ops/formas-juntar.js').then((m) => m.formaSeparar),
+  },
   recortar: {
     tipo: 'recortar',
     editavel: true,

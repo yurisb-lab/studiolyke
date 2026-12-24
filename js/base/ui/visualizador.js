@@ -604,6 +604,7 @@ export class Visualizador {
     this._tirarDetalhe();
     this._descartarMateriais();
     this.caixa = null;
+    this.vazia = false;
     this.trianguloNaTela = 0;
     this.bytesGpu = 0;
     this.desenhar();
@@ -614,7 +615,15 @@ export class Visualizador {
    * a peça é apoiada na mesa (z = 0) e centralizada, só na tela; os dados não mudam.
    */
   mostrar(malhaTela, caixa, aparencia = null) {
-    const enquadrarDepois = !this.peca;
+    if (!malhaTela.indices.length) {
+      // mesa vazia (aba Criar): só a placa, com os pontos já no espaço dela
+      this.limpar();
+      this.grupoModelo.position.set(-IMPRESSORA.mesaX / 2, -IMPRESSORA.mesaY / 2, 0);
+      this.vazia = true;
+      return;
+    }
+    const enquadrarDepois = !this.peca && !this.vazia; // a primeira forma não mexe na vista
+    this.vazia = false;
     this.limparSelecao(); // o destaque usa a geometria antiga: o app refaz depois
     if (this.peca) {
       this.grupoModelo.remove(this.peca);

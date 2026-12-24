@@ -42,7 +42,7 @@ export function renderizarModelo(el, estado) {
   el.innerHTML = `
     <div data-l="modelo">
     <dl class="dados">
-      <dt>Arquivo</dt><dd class="quebra" id="info-nome">${esc(m.nome)}</dd>
+      <dt>Arquivo</dt><dd class="quebra" id="info-nome">${esc(String(m.nome).replace(/\.mesa$/, ""))}</dd>
       <dt>Medidas</dt><dd id="info-medidas">${mm(c.tamanho[0])} × ${mm(c.tamanho[1])} × ${mm(c.tamanho[2])} mm</dd>
       <dt>Triângulos</dt><dd id="info-triangulos" data-valor="${tri}">${formatarNumero(tri)}${estado.atalhos && estado.atalhos.has('simplificar') ? ' <button type="button" class="botao-ver" data-ir="simplificar" id="info-simplificar" title="Tirar triângulos sem mudar a forma (seção Consertar)">simplificar</button>' : ''}</dd>
       <dt>Na tela</dt><dd id="info-tela" data-valor="${naTela}">${textoNaTela(estado, naTela)}</dd>
@@ -72,10 +72,10 @@ export function renderizarCarimbo(el, estado) {
     return;
   }
   const t = estado.caixa.tamanho;
-  const nome = String(m.nome || 'Peça').replace(/\.(3mf|stl|obj|glb|gltf|ply|lyke|zip)$/i, '');
+  const nome = String(m.nome || 'Peça').replace(/\.(3mf|stl|obj|glb|gltf|ply|lyke|zip|mesa)$/i, '');
   el.innerHTML = `
     <dt>peça</dt><dd title="${esc(m.nome || '')}">${esc(nome)}</dd>
-    <dt>medidas</dt><dd>${mm(t[0])} × ${mm(t[1])} × ${mm(t[2])} mm</dd>
+    <dt>medidas</dt><dd>${m.objetos && !m.objetos.length ? 'mesa vazia' : `${mm(t[0])} × ${mm(t[1])} × ${mm(t[2])} mm`}</dd>
     ${m.objetos && m.objetos.length > 1 ? `<dt>objetos</dt><dd>${formatarNumero(m.objetos.length)} peças</dd>` : ''}`;
 }
 

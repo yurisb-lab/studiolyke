@@ -136,10 +136,12 @@ export function filamentoDaParte(parte, objeto) {
   return parte.extrusora > 0 ? parte.extrusora : (objeto.extrusora > 0 ? objeto.extrusora : 1);
 }
 
+export const COR_DO_FURO = '#8A929C'; // parte negativa: cinza transparente, como no Bambu Studio
+
 /** Como desenhar cada parte na tela: cor e se é "fantasma" (modificador, negativa…). */
 export function aparenciaDasPartes(malha) {
   return todasAsPartes(malha).map(({ parte, objeto }) => ({
-    cor: corDoFilamento(malha, filamentoDaParte(parte, objeto)),
+    cor: parte.subtipo === 'negative_part' ? COR_DO_FURO : corDoFilamento(malha, filamentoDaParte(parte, objeto)),
     fantasma: parte.subtipo && parte.subtipo !== 'normal_part',
     apagado: objeto.imprimivel === false,
   }));

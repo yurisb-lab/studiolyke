@@ -16,9 +16,10 @@
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
 import {
-  circulo, retangulo, capsula, elipse, poligono, unir, subtrair, intersecao, inflar, semFuros,
-  caixa, mover, escalar, arredondar, area, pecasSoltas, pontoMaisAlto, poligonosParaExtrudar, caminhoSvgDaForma,
+  circulo, retangulo, capsula, unir, subtrair, intersecao, inflar, semFuros,
+  caixa, mover, area, pecasSoltas, pontoMaisAlto, poligonosParaExtrudar, caminhoSvgDaForma,
 } from '../base/formas2d.js';
+import { DESENHOS, desenhar } from '../base/desenhos.js';
 import { novaMontagem, extrudar } from '../base/extrudar.js';
 import { criarMalha } from '../base/malha.js';
 import { IDENTIDADE } from '../base/projeto.js';
@@ -51,103 +52,10 @@ export function temMiolo(id, pingente = false) {
 /** Erro com texto para o Yuri. */
 export class ErroEnfeite extends Error {}
 
-// Desenhos em "unidades" (a forma inteira cabe mais ou menos em 1 × 1); T = mm por unidade.
-const DESENHOS = {
-  flor(T) {
-    const petalas = [];
-    for (let k = 0; k < 5; k++) {
-      const a = Math.PI / 2 + (2 * Math.PI * k) / 5;
-      petalas.push(circulo(0.3 * T * Math.cos(a), 0.3 * T * Math.sin(a), 0.24 * T));
-    }
-    return { corpo: unir(...petalas, circulo(0, 0, 0.26 * T)), miolo: circulo(0, 0, 0.14 * T), furo: [0, 0] };
-  },
-  coracao(T) {
-    const pts = [];
-    for (let k = 0; k < 160; k++) {
-      const t = (2 * Math.PI * k) / 160;
-      pts.push((16 * Math.sin(t) ** 3 * T) / 34, ((13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * T) / 34);
-    }
-    return { corpo: poligono(pts), miolo: null, furo: [0, 0.05 * T] };
-  },
-  estrela(T) {
-    const pts = [];
-    for (let k = 0; k < 10; k++) {
-      const a = Math.PI / 2 + (Math.PI * k) / 5;
-      const r = (k % 2 ? 0.235 : 0.5) * T;
-      pts.push(r * Math.cos(a), r * Math.sin(a));
-    }
-    return { corpo: poligono(pts), miolo: null, furo: [0, 0], arredondar: 0.035 };
-  },
-  borboleta(T) {
-    const asas = [
-      elipse(-0.26 * T, 0.13 * T, 0.25 * T, 0.18 * T, 35), elipse(0.26 * T, 0.13 * T, 0.25 * T, 0.18 * T, -35),
-      elipse(-0.18 * T, -0.17 * T, 0.17 * T, 0.12 * T, -30), elipse(0.18 * T, -0.17 * T, 0.17 * T, 0.12 * T, 30),
-    ];
-    const recheio = elipse(0, -0.03 * T, 0.2 * T, 0.2 * T); // fecha os vãos entre as asas, junto do corpo
-    const corpo = capsula(0, -0.3 * T, 0, 0.22 * T, 0.065 * T);
-    const antenas = [capsula(0, 0.2 * T, -0.13 * T, 0.42 * T, 0.035 * T), capsula(0, 0.2 * T, 0.13 * T, 0.42 * T, 0.035 * T)];
-    return { corpo: unir(...asas, recheio, corpo, ...antenas), miolo: inflar(corpo, -0.015 * T), furo: null };
-  },
-  laco(T) {
-    const lacadas = [elipse(-0.24 * T, 0.05 * T, 0.25 * T, 0.16 * T, 22), elipse(0.24 * T, 0.05 * T, 0.25 * T, 0.16 * T, -22)];
-    const fitas = [capsula(-0.04 * T, 0, -0.2 * T, -0.34 * T, 0.07 * T), capsula(0.04 * T, 0, 0.2 * T, -0.34 * T, 0.07 * T)];
-    const no = circulo(0, 0.02 * T, 0.13 * T);
-    return { corpo: unir(...lacadas, ...fitas, no), miolo: circulo(0, 0.02 * T, 0.11 * T), furo: [0, 0.02 * T] };
-  },
-  coroa(T) {
-    const base = poligono([-0.5, -0.3, 0.5, -0.3, 0.5, 0.22, 0.25, 0.0, 0, 0.3, -0.25, 0.0, -0.5, 0.22].map((v) => v * T));
-    const bolinhas = [circulo(-0.5 * T, 0.24 * T, 0.07 * T), circulo(0, 0.32 * T, 0.07 * T), circulo(0.5 * T, 0.24 * T, 0.07 * T)];
-    const joias = [circulo(-0.27 * T, -0.17 * T, 0.06 * T), circulo(0.27 * T, -0.17 * T, 0.06 * T)];
-    return { corpo: unir(base, ...bolinhas), miolo: unir(...joias), furo: [0, -0.13 * T], arredondar: 0.025 };
-  },
-  lua(T) {
-    return { corpo: subtrair(circulo(0, 0, 0.5 * T), circulo(0.22 * T, 0.13 * T, 0.41 * T)), miolo: null, furo: null, arredondar: 0.02 };
-  },
-  nuvem(T) {
-    const bolas = [circulo(-0.3 * T, -0.06 * T, 0.18 * T), circulo(-0.08 * T, 0.08 * T, 0.25 * T), circulo(0.2 * T, 0.03 * T, 0.21 * T), circulo(0.38 * T, -0.08 * T, 0.13 * T)];
-    const fundo = capsula(-0.32 * T, -0.12 * T, 0.38 * T, -0.12 * T, 0.09 * T);
-    return { corpo: unir(...bolas, fundo), miolo: null, furo: [-0.04 * T, -0.02 * T], arredondar: 0.03 };
-  },
-  cruz(T) {
-    return { corpo: unir(retangulo(-0.11 * T, -0.5 * T, 0.11 * T, 0.5 * T), retangulo(-0.34 * T, 0.07 * T, 0.34 * T, 0.29 * T)), miolo: null, furo: null, arredondar: 0.02 };
-  },
-  patinha(T) {
-    const almofada = unir(elipse(0, -0.17 * T, 0.25 * T, 0.19 * T), elipse(-0.12 * T, -0.08 * T, 0.12 * T, 0.11 * T), elipse(0.12 * T, -0.08 * T, 0.12 * T, 0.11 * T));
-    const dedos = [
-      elipse(-0.33 * T, 0.1 * T, 0.1 * T, 0.13 * T, 25), elipse(-0.12 * T, 0.27 * T, 0.1 * T, 0.13 * T, 8),
-      elipse(0.12 * T, 0.27 * T, 0.1 * T, 0.13 * T, -8), elipse(0.33 * T, 0.1 * T, 0.1 * T, 0.13 * T, -25),
-    ];
-    return { corpo: unir(almofada, ...dedos), miolo: null, furo: null };
-  },
-};
-
-/**
- * Desenha o enfeite: { corpo, miolo, furo: { x, y } | null }, centrado em (0, 0), com o lado
- * maior igual a "tamanho" (mm).
- */
+/** Desenha o enfeite: { corpo, miolo, furo }, com o lado maior igual a "tamanho" (ver js/base/desenhos.js). */
 export function desenharEnfeite(id, tamanho) {
-  const fazer = DESENHOS[id];
-  if (!fazer) throw new ErroEnfeite(`Não conheço o enfeite "${id}".`);
-  const d = fazer(100);
-  const c = caixa(d.corpo);
-  const cx = (c.x0 + c.x1) / 2, cy = (c.y0 + c.y1) / 2;
-  const f = tamanho / Math.max(c.largura, c.altura);
-  const ajustar = (forma) => (forma ? escalar(mover(forma, -cx, -cy), f) : null);
-  let corpo = ajustar(d.corpo);
-  let miolo = ajustar(d.miolo);
-  let furo = d.furo ? { x: (d.furo[0] - cx) * f, y: (d.furo[1] - cy) * f } : null;
-  if (d.arredondar) {
-    // arredondar come um pouco das pontas: volta ao tamanho pedido
-    corpo = arredondar(corpo, d.arredondar * tamanho);
-    const c2 = caixa(corpo);
-    const cx2 = (c2.x0 + c2.x1) / 2, cy2 = (c2.y0 + c2.y1) / 2;
-    const f2 = tamanho / Math.max(c2.largura, c2.altura);
-    corpo = escalar(mover(corpo, -cx2, -cy2), f2);
-    if (miolo) miolo = escalar(mover(miolo, -cx2, -cy2), f2);
-    if (furo) furo = { x: (furo.x - cx2) * f2, y: (furo.y - cy2) * f2 };
-  }
-  if (miolo) miolo = intersecao(miolo, corpo);
-  return { corpo, miolo: miolo && miolo.length ? miolo : null, furo };
+  if (!DESENHOS[id]) throw new ErroEnfeite(`Não conheço o enfeite "${id}".`);
+  return desenhar(id, tamanho);
 }
 
 /** Ícone para o botão: { d (caminho SVG do corpo), miolo (caminho do miolo ou ''), caixa }. */
