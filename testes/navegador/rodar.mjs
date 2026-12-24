@@ -5422,6 +5422,42 @@ async function principal() {
       }
     }
 
+    if (rodar('pescoço de bola')) {
+      const { bonecoSimples } = await import('../modelos-boneco.mjs');
+      const m = bonecoSimples();
+      for (let i = 0; i < m.posicoes.length; i++) m.posicoes[i] *= 1.3;
+      const arquivo = await gravarModeloDeTeste(m, 'boneco-pescoco.3mf');
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const celular = nomeA === 'S23', livreB = async () => { await pagina.waitForTimeout(150); await pagina.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
+        await abrirModelo(pagina, arquivo);
+        await pagina.evaluate(() => window.__fatiador.boneco.abrir(null, { forcar: true }));
+        await livreB();
+        if (celular) await pagina.tap('#barra-corte [data-boneco-lista]');
+        await pagina.waitForTimeout(400);
+        const cab = await pagina.evaluate(() => window.__fatiador.estado.boneco.cortes.find((c) => c.tipo === 'cabeca').id), braco = await pagina.evaluate(() => window.__fatiador.estado.boneco.cortes.find((c) => c.tipo === 'braco').id);
+        await pagina.click(`[data-boneco-ver="${braco}"]`);
+        confere(await pagina.locator(`[data-boneco-encaixe="${braco}"] option[value="bola"]`).count() === 0, `${nomeA}: a bola não aparece no braço`);
+        await pagina.click(`[data-boneco-ver="${cab}"]`);
+        await pagina.selectOption(`[data-boneco-encaixe="${cab}"]`, 'bola');
+        const info = await pagina.textContent(`[data-boneco-item="${cab}"] .auto-info`);
+        confere(/encaixe: bola/.test(info) && !/pescoço fino/.test(info), `${nomeA}: cabeça com a bola ("${info.trim().slice(0, 90)}")`);
+        await pagina.screenshot({ path: join(RESULTADOS, `pescoco-bola-opcao-${nomeA.toLowerCase()}.png`) });
+        await pagina.locator('#conteudo-corte [data-boneco-dividir]').scrollIntoViewIfNeeded();
+        await pagina.click('#conteudo-corte [data-boneco-dividir]');
+        await livreB();
+        await pagina.waitForTimeout(500);
+        const r = await pagina.evaluate(() => { const f = window.__fatiador; return { nomes: f.estado.malha.objetos.map((o) => o.nome), avisos: document.body.innerText }; });
+        confere(r.nomes.includes('Bola do pescoço Ø8 mm') && r.nomes.includes('Boneco · Cabeça'), `${nomeA}: a bola saiu solta e a cabeça separada`, r.nomes.join(' | '));
+        confere(/cole só a haste/.test(r.avisos), `${nomeA}: o app diz como imprimir e colar`);
+        await pagina.evaluate(() => { const f = window.__fatiador, i = f.estado.malha.objetos.findIndex((o) => /^Bola/.test(o.nome)); const o = f.estado.malha.objetos[i], P = f.estado.malha.posicoes, I = f.estado.malha.indices, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let k = o.primeiroTriangulo * 3; k < (o.primeiroTriangulo + o.numTriangulos) * 3; k++) for (let e = 0; e < 3; e++) { const x = P[I[k] * 3 + e]; lo[e] = Math.min(lo[e], x); hi[e] = Math.max(hi[e], x); } f.visualizador.enquadrarCaixa(lo, hi, { animar: false }); });
+        await pagina.waitForTimeout(600);
+        await pagina.screenshot({ path: join(RESULTADOS, `pescoco-bola-solta-${nomeA.toLowerCase()}.png`) });
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     if (rodar('corte curvo')) {
       const livreC = async (pg) => { await pg.waitForTimeout(150); await pg.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); };
       const lerC = (pg) => pg.evaluate(() => {

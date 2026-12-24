@@ -583,9 +583,11 @@ export const segmentosDoFuro = (r) => Math.max(24, Math.min(64, Math.round((2 * 
  * Anéis do furo, da boca ao fundo, em coordenadas do conector: [a, w, d] (a = ao
  * longo do comprimento, w = de través, d = profundidade). Cada anel tem o mesmo número
  * de pontos, no sentido anti-horário; pontos repetidos num anel viram um vértice só
- * (o fundo do pino é um ponto; o do biscoito, uma linha).
+ * (o fundo do pino é um ponto; o do biscoito, uma linha). lado: −1 (embaixo do corte) ou 1; só a
+ * junta do pescoço tem furos diferentes: a haste embaixo (no corpo), a bola em cima (na cabeça).
  */
-export function aneisDoFuro(c) {
+export function aneisDoFuro(c, lado = 1) {
+  if (c.pescoco && lado < 0) return aneisDaHaste(c, segmentosDoFuro(c.rh));
   if (c.tipo === 'biscoito') {
     const md = medidasDoBiscoito(c.C, c.t, c.folga);
     const ret = (a, w, d) => [[a, -w, d], [a, w, d], [-a, w, d], [-a, -w, d]];
@@ -614,6 +616,18 @@ export function aneisDoFuro(c) {
   return [anel(c.rh + CHANFRO, 0), anel(c.rh, CHANFRO), anel(c.rh, c.h), anel(0, c.h)];
 }
 
+/**
+ * O furo no corpo para a bola do pescoço: uma conchinha (a barriga da bola passa um pouco para
+ * baixo do corte) e, no fundo dela, o furo da haste, com o reservatório de cola.
+ */
+function aneisDaHaste(c, S) {
+  const folga = c.folga ?? FOLGA, { R, centro } = medidasDaBola(c.D, folga), rh = BOLA_PESCOCO.haste / 2 + folga, fundo = BOLA_PESCOCO.pe + COLA, N = 5;
+  const anel = (r, d) => Array.from({ length: S }, (_, k) => [r * Math.cos((2 * Math.PI * k) / S), r * Math.sin((2 * Math.PI * k) / S), d]);
+  const t0 = Math.acos(centro / R), t1 = Math.asin(rh / R), aneis = [];
+  for (let j = 0; j <= N; j++) { const t = t0 + ((t1 - t0) * j) / N; aneis.push(anel(R * Math.sin(t), R * Math.cos(t) - centro)); }
+  return [...aneis, anel(rh, fundo), Array.from({ length: S }, () => [0, 0, fundo])];
+}
+
 /** Encaixe da bola: chanfro, a boca (menor que a bola) e a esfera com a folga, até o fundo. */
 function aneisDaBola(c, S) {
   const { R, boca, centro } = medidasDaBola(c.D, c.folga ?? FOLGA);
@@ -628,7 +642,7 @@ function aneisDaBola(c, S) {
 /** A peça solta (pino, biscoito ou bola), deitada na mesa. Vértices novos no trab. Ímã e filamento não têm (null). */
 export function criarSolto(trab, c) {
   if (!saiSolto(c)) return null;
-  if (c.tipo === 'bola') return criarBola(trab, c.D);
+  if (c.tipo === 'bola') return c.pescoco ? criarBolaDoPescoco(trab, c) : criarBola(trab, c.D);
   return c.tipo === 'biscoito' ? criarBiscoito(trab, c.C, c.t) : criarPino(trab, c.D, c.L, !!c.chato);
 }
 
@@ -640,6 +654,29 @@ function criarBola(trab, D) {
   for (let j = 0; j < N; j++) { const t = t0 + ((Math.PI - t0) * j) / N; perfil.push([r * Math.sin(t), centro - r * Math.cos(t)]); }
   const aneis = perfil.map(([x, z]) => Array.from({ length: S }, (_, k) => criarVertice(trab, x * Math.cos((2 * Math.PI * k) / S), x * Math.sin((2 * Math.PI * k) / S), z, false)));
   return solido(trab, aneis, [criarVertice(trab, 0, 0, 0, false), criarVertice(trab, 0, 0, centro + r, false)]);
+}
+
+/** A bola do pescoço de verdade: a haste, que é colada no corpo, e a bola na ponta. Sai em pé. */
+function criarBolaDoPescoco(trab, c) {
+  const S = 40, r = c.D / 2, h = BOLA_PESCOCO.haste / 2, centro = BOLA_PESCOCO.pe + medidasDaBola(c.D, c.folga ?? FOLGA).centro, t0 = Math.asin(h / r), N = 18;
+  const perfil = [[h - CHANFRO, 0], [h, CHANFRO]];
+  for (let j = 0; j < N; j++) { const t = t0 + ((Math.PI - t0) * j) / N; perfil.push([r * Math.sin(t), centro - r * Math.cos(t)]); }
+  const aneis = perfil.map(([x, z]) => Array.from({ length: S }, (_, k) => criarVertice(trab, x * Math.cos((2 * Math.PI * k) / S), x * Math.sin((2 * Math.PI * k) / S), z, false)));
+  return solido(trab, aneis, [criarVertice(trab, 0, 0, 0, false), criarVertice(trab, 0, 0, centro + r, false)]);
+}
+
+/**
+ * Lugar da bola na face do pescoço (só uma, o mais no meio que couber com parede), ou null.
+ * As medidas são fixas: é o que deixa trocar a cabeça de um boneco pela de outro.
+ */
+export function escolherBola(trab, geo, L, regMenos, regMais, folga = FOLGA) {
+  const c = normalizarConector({ tipo: 'bola', D: BOLA_PESCOCO.D, pescoco: true }, folga);
+  for (const R of regMenos) {
+    const g = grade(R, regMais, c.rh + CHANFRO + PAREDE);
+    const l = g && g.pts.length ? lugaresDosPinos(g.pts, 1, c.D, c.rh).find(([q]) => cabeNaFundura(trab, geo, L, q.x, q.y, c.rh, c.h)) : null;
+    if (l) return { ...c, x: l[0].x, y: l[0].y };
+  }
+  return null;
 }
 
 /** Liga anéis empilhados (mesmo número de pontos) e fecha as pontas com leques. */

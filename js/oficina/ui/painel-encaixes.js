@@ -177,7 +177,7 @@ export function renderizarEncaixes(el, s) {
         ${segmento('encaixe-tipo', 'fio', sel.tipo, 'Filamento', 'Furo para um pedaço do próprio filamento de 1,75 mm: cabe onde o pino não cabe')}
         ${segmento('encaixe-tipo', 'ima', sel.tipo, 'Ímã')}
       </div>
-      ${sel.tipo === 'ima'
+      ${sel.tipo === 'bola' ? '<p class="dica">Medida fixa, para trocar a cabeça entre bonecos. Arraste no desenho para mudar de lugar.</p>' : sel.tipo === 'ima'
         ? `<label class="campo-mm" title="Diâmetro do ímã"><span class="pre">Ø</span><input type="number" id="encaixe-tamanho" min="${DIAMETRO_IMA[0]}" max="${DIAMETRO_IMA[1]}" step="0.5" value="${sel.D}" inputmode="decimal"><span>mm</span></label>
         <label class="campo-mm" title="Altura do ímã"><span class="pre">↕</span><input type="number" id="encaixe-altura" min="${ALTURA_IMA[0]}" max="${ALTURA_IMA[1]}" step="0.5" value="${sel.H}" inputmode="decimal"><span>mm</span></label>`
         : sel.tipo === 'pino'

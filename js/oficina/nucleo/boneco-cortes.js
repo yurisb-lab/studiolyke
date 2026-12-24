@@ -11,6 +11,7 @@ export { prepararGrade };
 export const LARGURA_PINO = 5.7;
 /** E para o pino de filamento de 1,75 mm (7.1c). */
 export const LARGURA_FIO = 4.5;
+export const LARGURA_BOLA = 11; // mm: pescoço que aceita a bola de 8 mm (7.1d)
 
 /** Um ponto do plano dentro da peça: a célula da fatia mais perto do meio dela. */
 function pontoDaFatia(g, f, { origem, normal }) {

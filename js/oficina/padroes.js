@@ -14,9 +14,9 @@ export const DIAMETRO_MINIMO = 3;
 export const LADO_CHATO = 0.6; // pino em D: o lado chato fica a 0,6 do raio (não gira e imprime deitado sem suporte)
 export const FIO = 1.75; // mm: pino feito de um pedaço do próprio filamento
 export const COMPRIMENTOS_FIO = Object.freeze([12, 10, 8, 6]); // mm do pedaço, do maior ao menor
-// bola do pescoço (medidas propostas, só na placa de teste até o Yuri aprovar): a boca do
+// bola do pescoço (medidas propostas, até o Yuri imprimir a placa de teste e aprovar): a boca do
 // encaixe é um pouco menor que a bola, para ela entrar com um clique
-export const BOLA_PESCOCO = Object.freeze({ D: 8, haste: 5, clique: 0.1 });
+export const BOLA_PESCOCO = Object.freeze({ D: 8, haste: 5, clique: 0.1, pe: 7 }); // (pe: quanto a haste entra no corpo)
 
 // biscoito em arco (etapa 2.1): lente chata solta, impressa deitada, metade em cada peça
 export const BISCOITO_PADRAO = Object.freeze({ comprimento: 'auto', espessura: 3, quantos: 'auto', folga: FOLGA });

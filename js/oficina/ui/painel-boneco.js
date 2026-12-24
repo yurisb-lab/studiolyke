@@ -1,7 +1,7 @@
 // Painel "Dividir boneco" (7.1a): as partes achadas, cada uma com a cor da prévia, o tamanho
 // da emenda e o pino que cabe; a escolhida abre os ajustes. Mora no lugar do painel do Corte.
 
-import { LARGURA_PINO, LARGURA_FIO } from '../nucleo/boneco-cortes.js';
+import { LARGURA_PINO, LARGURA_FIO, LARGURA_BOLA } from '../nucleo/boneco-cortes.js';
 import { PINO_PADRAO } from '../padroes.js';
 import { icone } from '../../base/ui/icones.js';
 
@@ -12,7 +12,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const fmt = (x, casas = 0) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
 const sinal = (x) => `${x > 0 ? '+' : '−'}${fmt(Math.abs(x))}`;
 
-const NOMES_ENCAIXE = { auto: 'Automático', biscoito: 'Biscoito', pinos: '2 pinos', pino: '1 pino', fio: 'Pino de filamento', nenhum: 'Nenhum (só cola)' };
+const NOMES_ENCAIXE = { auto: 'Automático', biscoito: 'Biscoito', pinos: '2 pinos', pino: '1 pino', fio: 'Pino de filamento', bola: 'Bola (gira e troca a cabeça)', nenhum: 'Nenhum (só cola)' };
 
 /** Que pino cabe nesta emenda (a largura vem da grade: é aproximada). */
 export function pinoQueCabe(largura) {
@@ -63,6 +63,7 @@ export function htmlBoneco({ boneco: s, corDaParte, nome, temMarca }) {
     const avisos = [];
     if (c.ligado && !i.solta) avisos.push('um corte reto aqui não solta esta parte: ela fica junto do corpo');
     else if (c.ligado && !pino && c.conector !== 'nenhum') avisos.push('emenda pequena demais para pino: só cola');
+    if (c.ligado && c.conector === 'bola' && i.largura < LARGURA_BOLA) avisos.push(`pescoço fino para a bola (precisa de uns ${fmt(LARGURA_BOLA)} mm): vai um pino no lugar`);
     if (c.ligado && i.solta && c.pintura) avisos.push('o corte passa por mais de uma cor pintada');
     const mudou = a.mover || a.frente || a.lado || c.manual === true;
     const ajustes = aberto ? `<div class="boneco-ajustes">
@@ -70,7 +71,7 @@ export function htmlBoneco({ boneco: s, corDaParte, nome, temMarca }) {
         <div class="boneco-linha"><span>Mover${a.mover ? ` (${sinal(a.mover)} mm)` : ''}</span><span class="faixa-mover">${passo(c, 'mover', -1, '−', 'Mover 1 mm para o lado do corpo')}${passo(c, 'mover', 1, '＋', 'Mover 1 mm para a ponta')}</span></div>
         <div class="boneco-linha"><span>Inclinar de frente${a.frente ? ` (${sinal(a.frente)}°)` : ''}</span><span class="faixa-mover">${passo(c, 'frente', -5, '↺', 'Inclinar 5 graus para um lado, visto de frente')}${passo(c, 'frente', 5, '↻', 'Inclinar 5 graus para o outro lado, visto de frente')}</span></div>
         <div class="boneco-linha"><span>Inclinar de lado${a.lado ? ` (${sinal(a.lado)}°)` : ''}</span><span class="faixa-mover">${passo(c, 'lado', -5, '↺', 'Inclinar 5 graus para um lado, visto de lado')}${passo(c, 'lado', 5, '↻', 'Inclinar 5 graus para o outro lado, visto de lado')}</span></div>
-        <label class="campo-linha" title="Automático: biscoito na junta grossa, 2 pinos na média, 1 pino na fina, um pedaço de filamento na bem fina"><span>Encaixe</span><select data-boneco-encaixe="${c.id}" class="seletor-filamento">${Object.entries(NOMES_ENCAIXE).map(([v, t]) => `<option value="${v}"${v === (c.conector || 'auto') ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label class="campo-linha" title="Automático: biscoito na junta grossa, 2 pinos na média, 1 pino na fina, um pedaço de filamento na bem fina"><span>Encaixe</span><select data-boneco-encaixe="${c.id}" class="seletor-filamento">${Object.entries(NOMES_ENCAIXE).filter(([v]) => v !== 'bola' || c.tipo === 'cabeca' || c.conector === 'bola').map(([v, t]) => `<option value="${v}"${v === (c.conector || 'auto') ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <button type="button" class="botao" data-boneco-marcar="${c.id}">Marcar à mão</button>
         ${mudou ? `<button type="button" class="botao discreto" data-boneco-voltar="${c.id}">Voltar ao que o app achou</button>` : ''}
       </div>` : '';

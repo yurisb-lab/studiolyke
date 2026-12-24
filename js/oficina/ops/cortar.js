@@ -52,7 +52,7 @@
 //   boneco:    (opcional, "Dividir boneco" da etapa 7.1b, com caber) { corpo, reserva }: cada
 //              plano corta só a junta que tem o ponto dele (a mancha da seção), com a normal
 //              para a ponta, e tem "nome" (da parte que sai: "Braço esquerdo") e "conector"
-//              ('auto', 'biscoito', 'pinos', 'pino', 'fio' ou 'nenhum'). O que fica se chama
+//              ('auto', 'biscoito', 'pinos', 'pino', 'fio', 'bola' ou 'nenhum'). O que fica se chama
 //              corpo. Desde a 7.1c cada plano leva também "chato" (para onde olha o lado chato
 //              do pino em D) e "lado" ('E' ou 'D', gravado com o número), e boneco.fio liga o
 //              pino de filamento onde não cabe outro. Sem eles (projeto antigo), sai como antes.
@@ -308,15 +308,16 @@ export function cortarComPlanos(malha, p) {
   if (malha.arquivo3mf) malha.arquivo3mf.ordemPreservada = false;
   if (malha.pinturaCor) atualizarResumo(malha);
   const dicaTala = painel.talas.length ? ' A emenda fica com a tala.' : ' Experimente a tala (marque "Tala por fora" no corte): uma plaquinha colada por fora, atravessando a emenda.';
-  if (boneco && !manuais) avisos.push(...avisosDasJuntas(painel.planos.map((q, ip) => { const l = conectores.filter((c) => c.plano === ip); return { nome: q.nome, cortou: resultados[ip].cortados > 0, tipo: p.planos[ip].conector || 'auto', conectores: l.length, gira: l.length === 1 && ((l[0].tipo === 'pino' && !l[0].chato) || l[0].tipo === 'fio'), fio: l.filter((c) => c.tipo === 'fio').map((c) => c.L) }; })));
+  if (boneco && !manuais) avisos.push(...avisosDasJuntas(painel.planos.map((q, ip) => { const l = conectores.filter((c) => c.plano === ip); return { nome: q.nome, cortou: resultados[ip].cortados > 0, tipo: p.planos[ip].conector || 'auto', conectores: l.length, gira: l.length === 1 && ((l[0].tipo === 'pino' && !l[0].chato) || l[0].tipo === 'fio'), fio: l.filter((c) => c.tipo === 'fio').map((c) => c.L), bola: l.some((c) => c.tipo === 'bola') }; })));
   if (manuais || boneco || curva) { /* já avisou */ } else if (biscoito && !conectores.length) avisos.push(`Não coube nenhum biscoito nem pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do encaixe).${dicaTala}`);
   else if (pino && !conectores.length) avisos.push(`Não coube nenhum pino: a seção é pequena ou fina demais (precisa de 1,2 mm de parede em volta do furo).${dicaTala}`);
   else if (ima && !conectores.length) avisos.push(`Não coube nenhum ímã: a seção é pequena ou rasa demais (o furo precisa de 1,2 mm de parede em volta e no fundo).${dicaTala}`);
   const pinos = conectores.filter((c) => c.tipo === 'pino').length;
   const imas = conectores.filter((c) => c.tipo === 'ima').length;
   const fios = conectores.filter((c) => c.tipo === 'fio').length;
+  const bolas = conectores.filter((c) => c.tipo === 'bola').length;
   if (imas) avisos.push(AVISO_POLOS);
-  const r = { pecas, pinos, imas, fios, biscoitos: conectores.length - pinos - imas - fios, conectores, avisos, painel, perfis: painel.perfis.length, talas: painel.talas.length };
+  const r = { pecas, pinos, imas, fios, bolas, biscoitos: conectores.length - pinos - imas - fios - bolas, conectores, avisos, painel, perfis: painel.perfis.length, talas: painel.talas.length };
   if (saida.emendas) r.emendas = saida.emendas;
   // a receita guarda o corte onde ele ficou (refazer dá o mesmo resultado)
   if (movidos.length) {
@@ -1075,7 +1076,7 @@ function tampar(trab, geo, lado, regs, conectores, s, earcut, nome) {
     // anéis do furo (a boca no sentido contrário ao do contorno), já com os vértices
     const furos = meus.map((c) => {
       const ex = Math.cos(c.ang || 0), ey = Math.sin(c.ang || 0);
-      const aneis = aneisDoFuro(c);
+      const aneis = aneisDoFuro(c, s);
       if (r.fora.area > 0) for (const a of aneis) a.reverse();
       const ids = aneis.map((anel) => {
         const mesmos = new Map();

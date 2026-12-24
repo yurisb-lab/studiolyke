@@ -1,5 +1,13 @@
 # Mudanças
 
+## v0.1.81 — Pescoço de bola (24/12/2026)
+
+- **Cortar › Boneco › Cabeça › Ajustar › Encaixe:** nova opção **Bola (gira e troca a cabeça)**. A cabeça entra com um clique, gira e sai, sem cola.
+- A bola (Ø8 mm) sai solta, com uma haste que você cola no corpo. O encaixe fica dentro da cabeça.
+- A medida é sempre a mesma: a cabeça de um boneco serve no corpo de outro.
+- O pescoço precisa de uns 11 mm de largura. Se for mais fino, o app avisa e põe um pino.
+- **Falta imprimir:** antes de usar num pedido, imprima a placa de teste de folga e veja em qual coluna a bola segura melhor.
+
 ## v0.1.80 — Corte curvo (24/12/2026)
 
 - **Cortar › Corte curvo:** risque a linha por cima da peça, com o mouse, o dedo ou a S Pen, e ela é cortada ali, em curva. Bom para ombro, quadril e emenda escondida na dobra da roupa.

@@ -649,7 +649,7 @@ export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, mo
       if (d < dm) { dm = d; melhor = par; }
     }
     if (melhor) {
-      if (c.tipo === 'pino') melhor.e.pinos++; else if (c.tipo === 'ima') melhor.e.imas++; else if (c.tipo === 'fio') melhor.e.fios++; else melhor.e.biscoitos++;
+      if (c.tipo === 'pino') melhor.e.pinos++; else if (c.tipo === 'ima') melhor.e.imas++; else if (c.tipo === 'fio') melhor.e.fios++; else if (c.tipo === 'bola') melhor.e.bolas = 1; else melhor.e.biscoitos++;
       melhor.e.conectores.push({ ...encaixeDaEmenda(c), plano: c.plano });
     }
   }
@@ -718,7 +718,7 @@ export function gravarEmendas(m, grupos, planos, conectores, { gravar = true, mo
 /** O que fica de um conector na emenda (2.7): tipo, lugar no plano, medidas e o fundo do furo. */
 function encaixeDaEmenda(c) {
   const r = { tipo: c.tipo, x: c.x, y: c.y, ang: c.ang || 0, folga: c.folga };
-  if (c.tipo === 'biscoito') { r.C = c.C; r.t = c.t; r.fundo = medidasDoBiscoito(c.C, c.t, c.folga).fundo; } else if (c.tipo === 'ima') { r.D = c.D; r.H = c.H; r.fundo = c.h; } else { r.D = c.D; r.L = c.L; r.fundo = c.h; if (c.chato) r.chato = true; }
+  if (c.tipo === 'biscoito') { r.C = c.C; r.t = c.t; r.fundo = medidasDoBiscoito(c.C, c.t, c.folga).fundo; } else if (c.tipo === 'ima') { r.D = c.D; r.H = c.H; r.fundo = c.h; } else { r.D = c.D; r.L = c.L; r.fundo = c.h; if (c.chato) r.chato = true; if (c.pescoco) r.pescoco = true; }
   return r;
 }
 

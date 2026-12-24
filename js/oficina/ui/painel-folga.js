@@ -46,7 +46,7 @@ export function htmlDaPlaca(f) {
       <div class="campo-rotulo" id="rotulo-placa-resultado">Depois de imprimir: qual encaixou melhor?</div>
       <div class="segmentos" role="group" aria-labelledby="rotulo-placa-resultado">${botoes}</div>
       <p class="dica">O certo entra com a pressão do dedo, não fica jogando e não cai com a placa de cabeça para baixo. Ficou entre dois? Ponha o meio (ex.: 0,175) no campo da folga do perfil (Folgas).</p>
-      <p class="dica">A bola do pescoço (Ø8 mm) ainda é só teste: ela deve entrar com um clique e segurar a cabeça. Anote o número da coluna em que ela ficou melhor.</p>
+      <p class="dica">A bola do pescoço (Ø8 mm, em Cortar › Boneco) deve entrar com um clique e segurar a cabeça. Anote o número da coluna em que ela ficou melhor: as medidas ainda esperam este teste.</p>
     </div>`;
 }
 

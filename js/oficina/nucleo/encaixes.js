@@ -87,7 +87,7 @@ export function normalizarConector(c, folga = FOLGA) {
   }
   if (c.tipo === 'bola') {
     const D = Number(c.D) || BOLA_PESCOCO.D, md = medidasDaBola(D, f);
-    return { ...base, tipo: 'bola', ang: 0, D, rh: md.R, h: md.fundo };
+    return { ...base, tipo: 'bola', ang: 0, D, rh: md.R, h: c.pescoco ? Math.max(md.fundo, BOLA_PESCOCO.pe + COLA) : md.fundo, ...(c.pescoco ? { pescoco: true } : {}) }; // (pescoco: a haste vai no corpo e o encaixe na cabeça)
   }
   if (c.tipo === 'ima') {
     const D = Math.min(DIAMETRO_IMA[1], Math.max(DIAMETRO_IMA[0], Number(c.D) || IMA_PADRAO.diametro));
@@ -105,7 +105,7 @@ export function paraReceita(c) {
   const r = { plano: c.plano || 0, tipo: c.tipo, x: r2(c.x), y: r2(c.y) };
   if (c.tipo === 'pino') Object.assign(r, { D: c.D, L: c.L }, c.chato ? { chato: true, ang: Math.round(c.ang * 1e4) / 1e4 } : {});
   else if (c.tipo === 'fio') r.L = c.L;
-  else if (c.tipo === 'bola') r.D = c.D;
+  else if (c.tipo === 'bola') Object.assign(r, { D: c.D }, c.pescoco ? { pescoco: true } : {});
   else if (c.tipo === 'ima') Object.assign(r, { D: c.D, H: c.H });
   else Object.assign(r, { ang: Math.round(c.ang * 1e4) / 1e4, C: c.C, t: c.t });
   if (Number.isFinite(c.folga)) r.folga = c.folga;
