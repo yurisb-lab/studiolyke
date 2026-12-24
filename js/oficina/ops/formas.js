@@ -5,7 +5,10 @@
 //                  T: o lugar (12 números, js/base/pecas.js); sem T, o lugar livre mais perto do
 //                  centro da mesa
 //                  juntar: { objeto, nome } = depois de pôr, soma (ou fura) com a peça "objeto";
-//                  sem objeto, só as novas entre si (cores: true = são as cores de um SVG)
+//                  sem objeto, só as novas entre si (cores: true = são as cores de um SVG).
+//                  modo: 'cruzar' = fica só o que têm em comum (a treliça; limpar: true tira as
+//                  migalhas); livre: true = o conjunto vai para um lugar livre da mesa.
+//                  Um item com solta: true não entra no juntar (a tampa da caixa)
 //   forma-medidas  { objeto, forma, medidas, nome, desvio: [x, y] }  a forma muda no lugar em que está: o meio do
 //                  fundo dela não sai do ponto (ou anda "desvio" mm, quando o desenho cresce só
 //                  para um lado), e o giro, a cor e o papel continuam
@@ -54,23 +57,38 @@ export function porNaMesa(malha, { itens, juntar = null } = {}, { aoProgresso = 
   const lista = (itens || []).filter((i) => i && formaDe(i.forma));
   if (!lista.length) throw new Error('Escolha uma forma.');
   levarParaPlaca(malha);
-  const usados = new Set(malha.objetos.map((o) => o.nome));
+  if (juntar && juntar.objeto != null && !malha.objetos[juntar.objeto]) throw new Error('Essa peça não existe mais.');
+  const usados = new Set(malha.objetos.map((o) => o.nome)), avisos = [];
   const nomeLivre = (base) => { let n = base; for (let i = 2; usados.has(n); i++) n = `${base} (${i})`; usados.add(n); return n; };
-  const avisos = [];
-  const novos = porFormas(malha, lista.map((i) => ({ item: { ...i, nome: nomeLivre(i.nome || (i.papel === 'furo' ? `Furo (${formaDe(i.forma).nome.toLowerCase()})` : formaDe(i.forma).nome)) }, M: valeT(i.T) ? i.T : IDENTIDADE_T })), (g) => { const l = avisosDaForma(g); if (l.length) avisos.push(...l); });
-  novos.forEach((io, k) => {
-    if (valeT(lista[k].T)) { malha.placas[0].objetos.push(io); atualizarPlacasPeloCentro(malha, [io]); } else avisos.push(...colocarGrupo(malha, [io]).avisos);
-  });
+  const nomeDe = (i) => i.nome || (i.papel === 'furo' ? `Furo (${formaDe(i.forma).nome.toLowerCase()})` : formaDe(i.forma).nome);
+  const por = (quais, noLugar = false) => {
+    const novos = porFormas(malha, quais.map((i) => ({ item: { ...i, nome: nomeLivre(nomeDe(i)) }, M: valeT(i.T) ? i.T : IDENTIDADE_T })), (g) => { const l = avisosDaForma(g); if (l.length) avisos.push(...l); });
+    novos.forEach((io, k) => {
+      if (noLugar || valeT(quais[k].T)) { malha.placas[0].objetos.push(io); atualizarPlacasPeloCentro(malha, [io]); } else avisos.push(...colocarGrupo(malha, [io]).avisos);
+    });
+    return novos;
+  };
+  // as que se juntam primeiro; as soltas (a tampa da caixa) ganham o lugar delas depois
+  const junta = juntar ? lista.filter((i) => !i.solta) : [], soltas = juntar ? lista.filter((i) => i.solta) : lista;
+  const pecas = [];
+  let info = {};
+  if (junta.length) {
+    const novos = por(junta, !!juntar.livre), objetos = juntar.objeto != null ? [juntar.objeto, ...novos] : novos;
+    let feito = novos;
+    if (objetos.length > 1) {
+      const r = combinarFormas(malha, { objetos, modo: juntar.modo === 'cruzar' ? 'cruzar' : 'somar', limpar: !!juntar.limpar, novoNome: juntar.nome }, { aoProgresso, medir: !juntar.cores && !juntar.conferida });
+      feito = [r.objeto];
+      info = { objeto: r.objeto };
+      if (!juntar.cores) avisos.push(...r.avisos); // (o painel do SVG já avisou das partes soltas e do traço fino)
+    }
+    if (juntar.livre) avisos.push(...colocarGrupo(malha, feito).avisos);
+    pecas.push(...feito.map((io) => malha.objetos[io]));
+  }
+  if (soltas.length) pecas.push(...por(soltas).map((io) => malha.objetos[io]));
   garantirFilamentos(malha, Math.max(...lista.map((i) => Math.round(Number(i.filamento)) || 1)), null, [], { definir: false });
   // (as cores de um SVG: o filamento novo fica com a cor do desenho)
   for (const i of lista) if (/^#[0-9a-f]{6}$/i.test(i.cor || '')) garantirFilamentos(malha, Math.round(Number(i.filamento)) || 1, i.cor, [], { definir: false });
-  if (!juntar) return { novos, avisos };
-  const temAlvo = juntar.objeto != null, objetos = temAlvo ? [juntar.objeto, ...novos] : novos;
-  if (temAlvo && !malha.objetos[juntar.objeto]) throw new Error('Essa peça não existe mais.');
-  if (objetos.length < 2) return { novos, avisos };
-  const r = combinarFormas(malha, { objetos, modo: 'somar', novoNome: juntar.nome }, { aoProgresso, medir: !juntar.cores });
-  if (juntar.cores) return { novos: [r.objeto], objeto: r.objeto, avisos, painel: { avisos } }; // (o painel do SVG já avisou das partes soltas e do traço fino)
-  return { novos: [r.objeto], objeto: r.objeto, avisos: [...avisos, ...r.avisos], painel: { avisos: [...avisos, ...r.avisos] } };
+  return { novos: pecas.map((o) => malha.objetos.indexOf(o)), ...info, avisos, ...(juntar ? { painel: { avisos } } : {}) };
 }
 
 export function mudarMedidas(malha, { objeto, medidas, desvio = null } = {}) {

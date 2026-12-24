@@ -49,7 +49,7 @@ const USAM_SELECAO = new Set([...SO_SELECAO, 'isto', 'recortar', 'salvas', 'pint
 function desenharAbas() {
   $('abas').innerHTML = ABAS.map((a) => `<button type="button" class="aba" role="tab" id="aba-${a.id}" data-aba="${a.id}" aria-controls="fita" title="${a.dica}">${icone(a.icone)}<span>${a.nome}</span></button>`).join('');
   $('fita').innerHTML = ABAS.map((a) => `<div class="grupo-fita" role="toolbar" data-fita="${a.id}" aria-label="Ferramentas: ${a.nome}">${a.grupos
-    .map((g) => g.map((x) => `<button type="button" class="fer" data-ferramenta="${x.id}" title="${x.dica}">${icone(x.icone)}<span>${x.nome}</span></button>`).join(''))
+    .map((g) => g.map((x) => `<button type="button" class="fer${x.acao ? ' acao' : ''}" data-ferramenta="${x.id}" title="${x.acao ? `${x.nome}: ${x.dica}` : x.dica}">${icone(x.icone)}<span>${x.nome}</span></button>`).join(''))
     .join('<span class="separador" aria-hidden="true"></span>')}</div>`).join('');
   $('trilho').innerHTML = LADO.map((l) => `<button type="button" class="aba-lado" data-lado="${l.id}" aria-controls="gaveta" title="${l.dica}">${icone(l.icone)}<span>${l.nome}</span></button>`).join('');
   // cada seção diz de quais ferramentas é; o estilo abaixo mostra só o que é da ferramenta em uso

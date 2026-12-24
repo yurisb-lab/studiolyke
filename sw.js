@@ -6,7 +6,7 @@
 // IMPORTANTE: mudou qualquer arquivo do app, mude a versão. Sem isso ninguém recebe a mudança.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.90'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.1.91'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.17'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
@@ -73,10 +73,10 @@ const ARQUIVOS_APP = [
   'js/base/mesa-vazia.js',
   'js/base/mesa/papel.js',
   'js/base/formas3d/tabela.js',
-  'js/base/formas3d/gerar.js',
+  'js/base/formas3d/gerar.js', 'js/base/formas3d/encaixes.js', 'js/base/formas3d/livres.js', 'js/base/formas3d/tabela-mais.js', 'js/base/formas3d/teste.js',
   'js/base/formas3d/objeto.js',
   'js/base/extrudar.js',
-  'js/base/camadas.js',
+  'js/base/camadas.js', 'js/base/malha-planos.js', 'js/base/solidos.js',
   'js/base/tracado.js',
   'js/base/girar.js',
   'js/base/vazados.js',
@@ -89,12 +89,12 @@ const ARQUIVOS_APP = [
   'js/oficina/nucleo/paredes-finas.js',
   'js/oficina/ops/formas.js',
   'js/oficina/ops/formas-juntar.js',
-  'js/oficina/secoes/criar.js',
+  'js/oficina/secoes/criar.js', 'js/oficina/secoes/criar-encaixes.js',
   'js/oficina/secoes/folha.js',
   'js/oficina/secoes/svg.js',
   'js/oficina/secoes/vazar.js',
   'js/oficina/ui/painel-criar.js',
-  'js/oficina/ui/painel-criar-feitas.js',
+  'js/oficina/ui/painel-criar-feitas.js', 'js/oficina/ui/painel-criar-encaixes.js',
   'js/oficina/ui/pecas-do-painel.js',
   'js/oficina/app.js',
   'js/oficina/estado.js',

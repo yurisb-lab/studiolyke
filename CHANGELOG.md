@@ -1,5 +1,15 @@
 # Mudanças
 
+## v0.1.91 — Criar: tampas, roscas e ferragem (24/12/2026)
+
+- **Criar › Tampas:** escolha uma caixa oca e o app faz a tampa dela: por fora, por dentro, de correr ou com dobradiça. A trava de clique é opcional.
+- **Roscas impressas:** pote e tampa, parafuso e porca, e furo com rosca. Imprimem em pé, sem suporte. O botão "Fazer a tampa dele" cria o par com as mesmas medidas.
+- **Dobradiça** em duas metades, com eixo de filamento de 1,75 mm e furos de parafuso na aba.
+- **Criar › Ferragem:** furo de ímã (8 × 3, 8 × 2 e outros), parafuso M2 a M5 (reto, cabeça embutida, vaga de porca ou rosca no plástico), pino de parafuso e furo de pendurar.
+- **Folga do filamento:** a peça nasce com a folga do perfil dele. Enquanto a placa de folgas não for impressa, o app avisa e usa 0,15 mm.
+- **Peça de teste** pequena para cada encaixe, com a mesma folga, o mesmo passo e a mesma parede.
+- Na aba Criar, copiar, colar, travar e os outros botões de ação ficam só com o desenho em tela de notebook, para tudo caber.
+
 ## v0.1.90 — Criar: recipiente, divisórias e bordas (24/12/2026)
 
 - **Caixa aberta:** caixa, cilindro, prisma, coração, texto ou desenho vira recipiente, com a parede e o fundo que você digitar.

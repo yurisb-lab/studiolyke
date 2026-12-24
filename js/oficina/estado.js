@@ -115,6 +115,7 @@ export const estado = {
     tocar: '', lugar: null, livre: false, abertos: new Set(), // tocar: o próximo toque escolhe uma face para 'folha' ou 'vazar'; lugar: a face onde se desenhou; livre: largura e altura do desenho separadas
     svg: null, // o SVG aberto no painel (js/oficina/secoes/svg.js)
     vazar: { padrao: 'colmeia', vao: 8, parede: 2, margem: 4, atravessa: false, face: null, quantos: 0, fundo: 0 },
+    tampa: { jeito: 'dentro', trava: false, topo: 2, encaixe: 6, parede: 1.6, folga: null }, // folga: null = a do perfil do filamento
     aviso: '',
   },
   oco: { ativo: false, objetos: [], parede: OCO.parede, nervuras: true, furo: OCO.furo, previa: null, aviso: '', aplicando: false, editando: null, nInd: -1, ultimo: null }, // deixar oco (7.6)

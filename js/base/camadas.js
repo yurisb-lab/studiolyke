@@ -277,6 +277,22 @@ function paredesNoMeio(x0, x1, vaos, d) {
   return r;
 }
 
+/** O vão sem as divisórias. sobra: a grossura delas neste nível (a borda redonda afina em cima). */
+function comDivisorias(vao, o, divisoria, sobra) {
+  const c = caixa(vao), e = (divisoria - sobra) / 2, tiras = [];
+  // (as contas dos vãos são no contorno liso, sem a borda)
+  for (const x of paredesNoMeio(c.x0 + e, c.x1 - e, o.colunas || 1, divisoria)) tiras.push(retangulo(x + e, c.y0 - 1, x + e + sobra, c.y1 + 1));
+  for (const y of paredesNoMeio(c.y0 + e, c.y1 - e, o.linhas || 1, divisoria)) tiras.push(retangulo(c.x0 - 1, y + e, c.x1 + 1, y + e + sobra));
+  return tiras.length ? subtrair(vao, unir(...tiras)) : vao;
+}
+
+/** A boca de um recipiente, para a tampa: { fora, vao } (o contorno e o vão, na altura de cima). */
+export function bocaDoRecipiente(contorno, o) {
+  const fora = inflar(aliviar(contorno), -Math.tan(((o.inclinacao || 0) * Math.PI) / 180) * o.altura - 0.002, { reto: !!o.inclinacao });
+  const vao = inflar(fora, -o.parede), d = o.divisoria || o.parede;
+  return { fora, vao: caixa(vao) ? comDivisorias(vao, o, d, d) : [] };
+}
+
 /**
  * O sólido de um contorno. opcoes (mm e graus):
  *   altura, inclinacao (graus: positivo afina para cima), cima e baixo: { r, jeito }
@@ -331,11 +347,7 @@ export function solidoDoContorno(montagem, contorno, o) {
   let vao = inflar(forma, -qMenor, { reto: reto || qMenor < 0 });
   const c = caixa(vao), sobra = divisoria - 2 * Math.max(0, qLiso - qMenor);
   if (c && sobra > 0.05) {
-    const e = (divisoria - sobra) / 2, tiras = [];
-    // (as contas dos vãos são no contorno liso, sem a borda)
-    for (const x of paredesNoMeio(c.x0 + e, c.x1 - e, o.colunas || 1, divisoria)) tiras.push(retangulo(x + e, c.y0 - 1, x + e + sobra, c.y1 + 1));
-    for (const y of paredesNoMeio(c.y0 + e, c.y1 - e, o.linhas || 1, divisoria)) tiras.push(retangulo(c.x0 - 1, y + e, c.x1 + 1, y + e + sobra));
-    if (tiras.length) vao = subtrair(vao, unir(...tiras));
+    vao = comDivisorias(vao, o, divisoria, sobra);
   }
   if (!vao.length || area(vao) < 0.5) { empilhar(montagem, niveis); return { cima: rc, baixo: rb, vaos: 0, inclinacao }; }
   const porDentro = escadinha(vao, reto);

@@ -5545,7 +5545,7 @@ async function principal() {
         await livreC();
         let r = await ler();
         confere(r.pecas.length === 0 && await pagina.isVisible('[data-criar-forma="caixa"]'), `${nomeA}: "Criar do zero" abre a mesa vazia com as formas no painel`);
-        const formas = await pagina.evaluate(() => [...document.querySelectorAll('[data-criar-forma]')].map((b) => ({ id: b.dataset.criarForma, h: b.getBoundingClientRect().height, w: b.getBoundingClientRect().width })));
+        const formas = await pagina.evaluate(() => [...document.querySelectorAll('[data-criar-forma]')].filter((b) => b.offsetParent).map((b) => ({ id: b.dataset.criarForma, h: b.getBoundingClientRect().height, w: b.getBoundingClientRect().width })));
         confere(formas.length === 25 && formas.every((f) => f.h >= 44 && f.w >= 44), `${nomeA}: 25 formas, todas com botão de 44 px ou mais`, JSON.stringify(formas.find((f) => f.h < 44 || f.w < 44)));
         await pagina.screenshot({ path: join(RESULTADOS, `criar-vazia-${nomeA.toLowerCase()}.png`) });
 
@@ -5731,6 +5731,123 @@ async function principal() {
           confere(p2.n === p1.n && p2.pintados > p1.pintados * 0.7, `${nomeA}: furo num boneco pintado mantém a pintura (${p1.pintados} → ${p2.pintados} triângulos)`);
         }
         confere(erros.length === 0, `${nomeA}: criar formas sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
+// aba Criar (C7): tampas, roscas, dobradiça, ferragem e peça de teste
+    if (rodar('criar encaixar')) {
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const celular = nomeA === 'S23', foto = (n) => pagina.screenshot({ path: join(RESULTADOS, `encaixar-${n}-${nomeA.toLowerCase()}.png`) });
+        const { livreC, ler, clicar, campo, usar } = ajudasDoCriar(pagina, celular);
+        const abrirPainel = async () => { if (celular) { await pagina.evaluate(() => { if (document.querySelector('#abrir-painel').getAttribute('aria-expanded') !== 'true') document.querySelector('#abrir-painel').click(); }); await pagina.waitForTimeout(450); } };
+        const escolher = async (sel, valor) => { await pagina.evaluate(([q, v]) => { const s = [...document.querySelectorAll(q)].find((x) => x.offsetParent) || document.querySelector(q); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, valor]); await livreC(); };
+        await (celular ? pagina.tap('#vazio [data-acao="criar"]') : pagina.click('#vazio [data-acao="criar"]'));
+        await livreC();
+
+        // C7a: caixa oca pelo botão, e as quatro tampas
+        await usar('tampas');
+        await abrirPainel();
+        await foto('painel');
+        const alvos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-criar button, #conteudo-criar select')].filter((b) => b.offsetParent).map((b) => Math.round(b.getBoundingClientRect().height)));
+        if (celular) confere(alvos.length > 6 && alvos.every((h) => h >= 44), `S23: botões das tampas com 44 px ou mais (${alvos.join(', ')})`);
+        await clicar('[data-criar-caixa-oca]');
+        await livreC();
+        await pagina.evaluate(() => window.__fatiador.criar.por());
+        await livreC();
+        let r = await ler();
+        const vazia = r.pecas[0].v;
+        confere(r.pecas.length === 1 && r.pecas[0].fechada, `${nomeA}: a caixa oca nasce pelo botão`, JSON.stringify(r.pecas));
+        for (const jeito of ['dentro', 'capa', 'corredica', 'dobradica']) {
+          await pagina.evaluate(() => window.__fatiador.pecas.escolher([0]));
+          await usar('tampas');
+          await abrirPainel();
+          await escolher('[data-tampa="jeito"]', jeito);
+          if (jeito === 'dentro') confere(/0,15 mm/.test(await pagina.textContent('#conteudo-criar')) && /Falta imprimir a placa de folgas/.test(await pagina.textContent('#conteudo-criar')), `${nomeA}: a folga é a do filamento e o app diz que falta imprimir a placa`);
+          if (jeito === 'dobradica') await foto('opcoes');
+          await clicar('[data-tampa-fazer]');
+          await livreC();
+          r = await ler();
+          const muda = jeito === 'corredica' || jeito === 'dobradica';
+          confere(r.pecas.length === 2 && r.pecas.every((p) => p.fechada) && (Math.abs(r.pecas[0].v - vazia) > 1) === muda, `${nomeA}: tampa ${jeito}: caixa e tampa fechadas${muda ? ', e a caixa ganha o encaixe' : ''}`, JSON.stringify(r.pecas));
+          await pagina.waitForTimeout(300);
+          if (muda) await foto(jeito);
+          await pagina.evaluate(() => window.__fatiador.desfazer());
+          await livreC();
+        }
+        r = await ler();
+        confere(r.pecas.length === 1 && Math.abs(r.pecas[0].v - vazia) < 0.01, `${nomeA}: desfazer devolve a caixa sem o encaixe`);
+        // caixa que não dá: o motivo aparece e o botão fica desligado
+        await pagina.evaluate(() => window.__fatiador.pecas.escolher([0]));
+        await usar('formas');
+        await campo('[data-criar-medida="canto"]', 4);
+        await livreC();
+        await usar('tampas');
+        await abrirPainel();
+        await escolher('[data-tampa="jeito"]', 'corredica');
+        confere(await pagina.evaluate(() => document.querySelector('[data-tampa-fazer]').disabled && /canto vivo/.test(document.querySelector('#conteudo-criar').textContent)), `${nomeA}: tampa que não cabe explica o motivo`);
+        await escolher('[data-tampa="jeito"]', 'dentro');
+        await clicar('[data-tampa-teste]');
+        await livreC();
+        r = await ler();
+        confere(r.pecas.length === 3 && r.pecas.slice(1).every((p) => p.fechada && p.max[0] - p.min[0] < 31), `${nomeA}: a peça de teste da tampa é pequena`, JSON.stringify(r.pecas));
+
+        // C7b: pote e a tampa dele, com as mesmas medidas
+        await pagina.evaluate(async () => { const f = window.__fatiador; f.pecas.todas(); await f.pecas.excluir(); });
+        await livreC();
+        await usar('tampas');
+        await pagina.evaluate(async () => { const x = window.__fatiador.criar; await x.forma('pote'); await x.medida('diametro', 40); await x.medida('altura', 35); await x.por(); });
+        await livreC();
+        await abrirPainel();
+        await clicar('[data-criar-par]');
+        await livreC();
+        r = await ler();
+        confere(r.pecas.length === 2 && r.pecas.every((p) => p.fechada) && /Tampa de rosca/.test(r.pecas[1].nome), `${nomeA}: o pote ganha a tampa de rosca dele`, JSON.stringify(r.pecas));
+        await abrirPainel();
+        await clicar('[data-criar-teste]');
+        await livreC();
+        r = await ler();
+        confere(r.pecas.length === 4 && r.pecas.every((p) => p.fechada), `${nomeA}: peça de teste da rosca`);
+        await pagina.waitForTimeout(300);
+        await foto('rosca');
+
+        // C7d: a dobradiça são duas peças; o lápis muda as duas
+        await pagina.evaluate(async () => { const f = window.__fatiador; f.pecas.todas(); await f.pecas.excluir(); await f.criar.forma('dobradica'); await f.criar.por(); });
+        await livreC();
+        r = await ler();
+        confere(r.pecas.length === 2 && r.pecas.every((p) => p.fechada), `${nomeA}: a dobradiça sai em duas metades`);
+        await foto('dobradica-solta');
+        await pagina.evaluate(() => { const f = window.__fatiador, h = f.estado.historico; f.criar.editar(h.posicao - 1); });
+        await campo('[data-criar-medida="largura"]', 60);
+        await clicar('[data-criar-guardar]');
+        await livreC();
+        r = await ler();
+        confere(r.pecas.length === 2 && r.pecas.every((p) => Math.abs(p.max[0] - p.min[0] - 60) < 0.01), `${nomeA}: o lápis muda as duas metades juntas`, JSON.stringify(r.pecas));
+
+        // C7c: ferragem nasce como furo e entra na face
+        await pagina.evaluate(async () => { const f = window.__fatiador; f.pecas.todas(); await f.pecas.excluir(); await f.criar.forma('placa'); await f.criar.medida('altura', 8); await f.criar.medida('canto', 0); await f.criar.por(); });
+        await livreC();
+        await usar('ferragem');
+        await clicar('[data-criar-forma="furo-ima"]');
+        await clicar('[data-criar-pronta="1"]');
+        await foto('ferragem');
+        const ima = await pagina.evaluate(() => { const c = window.__fatiador.estado.criar; return [c.papel, c.medidas['furo-ima'].diametro, c.medidas['furo-ima'].altura]; });
+        confere(ima.join() === 'furo,8,2', `${nomeA}: o furo de ímã nasce como furo, no tamanho do botão`, ima.join());
+        await pagina.evaluate(async () => { const f = window.__fatiador, m = f.estado.malha.objetos[0].matriz; await f.criar.por([1, 0, 0, 0, 1, 0, 0, 0, 1, m[9], m[10], 8 - 2.2]); f.pecas.todas(); await f.criar.juntar('somar'); });
+        await livreC();
+        r = await ler();
+        const tirou = 60 * 40 * 8 - r.pecas[0].v;
+        confere(r.pecas.length === 1 && r.pecas[0].fechada && Math.abs(tirou - Math.PI * 4.15 * 4.15 * 2.2) < 3, `${nomeA}: o ímã 8 × 2 abre um furo de 8,3 × 2,2 mm`, String(tirou));
+        for (const id of ['furo-ima', 'furo-parafuso', 'furo-parede', 'poste']) {
+          await pagina.evaluate(async (x) => { const f = window.__fatiador; await f.criar.forma(x); await f.criar.teste(); }, id);
+          await livreC();
+        }
+        r = await ler();
+        confere(r.pecas.length === 5 && r.pecas.every((p) => p.fechada && !p.furo), `${nomeA}: peça de teste de cada ferragem`, JSON.stringify(r.pecas));
+        await pagina.waitForTimeout(300);
+        await foto('testes');
+        confere(erros.length === 0, `${nomeA}: encaixar sem erros no console`, erros.join(' | '));
         await contexto.close();
       }
     }

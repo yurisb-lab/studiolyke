@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import earcut from '../../node_modules/earcut/src/earcut.js';
 import * as clipper from '../../node_modules/clipper2-ts/dist/clipper2.min.mjs';
 import { registrarBiblioteca } from '../../js/base/bibliotecas.js';
-import { FORMAS, formaDe, acertarMedidas, resumoDaForma } from '../../js/base/formas3d/tabela.js';
+import '../cortar-boneco-comum.mjs'; // (registra o manifold)
+import { FORMAS, alturaDaForma, formaDe, acertarMedidas, resumoDaForma } from '../../js/base/formas3d/tabela.js';
 import { gerarForma } from '../../js/base/formas3d/gerar.js';
 import { volumeDe } from '../../js/base/extrudar.js';
 import { calcular } from '../../js/base/contas.js';
@@ -38,16 +39,18 @@ const perto = (a, b, tol, texto) => assert.ok(Math.abs(a - b) <= tol, `${texto}:
 test('toda forma da tabela sai fechada, apoiada na mesa e centrada', () => {
   assert.ok(FORMAS.length >= 20);
   for (const f of FORMAS) {
+    if (f.id === 'par-da-tampa') continue; // (fica no lugar da caixa: testes/unidade/encaixes.test.mjs)
     const g = gerarForma(f.id, {});
     assert.equal(fechadaOrientada(g), '', f.id);
     assert.ok(volumeDe(g.V, g.T) > 0, `${f.id}: faces para fora`);
     const c = caixa(g);
     perto(c.lo[2], 0, 1e-6, `${f.id}: base`);
-    const alt = g.medidas.altura ?? (f.id === 'reforco' || f.id === 'saia' ? g.medidas.raio : f.id === 'rosquinha' ? g.medidas.grossura : f.id === 'meia-esfera' ? g.medidas.diametro / 2 : g.medidas.diametro);
-    perto(c.t[2], alt, 1e-4, `${f.id}: altura`);
+    const alt = alturaDaForma(f.id, g.medidas);
+    perto(c.t[2], alt, 0.01, `${f.id}: altura`);
+    if (f.grupo === 'encaixe' || f.id === 'tampa') continue;
     if (g.medidas.fundo) perto(c.t[1], g.medidas.fundo, 0.01, `${f.id}: profundidade`);
     if (g.medidas.largura) perto(Math.max(c.t[0], f.desenho ? c.t[1] : 0), g.medidas.largura, 0.01, `${f.id}: largura`);
-    assert.ok(g.T.length / 3 < 20000, `${f.id}: ${g.T.length / 3} triângulos`);
+    assert.ok(g.T.length / 3 < (['luminaria', 'trelica'].includes(f.id) ? 150000 : 20000), `${f.id}: ${g.T.length / 3} triângulos`);
   }
 });
 

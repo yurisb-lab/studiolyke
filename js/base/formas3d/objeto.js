@@ -17,7 +17,7 @@ import { reordenarTriangulos } from '../mesa/organizar.js';
 import { compor, determinante, IDENTIDADE_T } from '../pecas.js';
 import { filamentoDaParte } from '../projeto.js';
 import { gerarForma } from './gerar.js';
-import { formaDe, acertarMedidas } from './tabela.js';
+import { formaDe, acertarMedidas, temAcabamento } from './tabela.js';
 
 /** A peça é um furo? (todas as partes negativas: não imprime, só tira das outras) */
 export const ehFuro = (o) => !!o && o.partes.length > 0 && o.partes.every((p) => p.subtipo === 'negative_part');
@@ -74,6 +74,9 @@ export function dobrarEscala(forma, medidas, M) {
   if (s.every((x) => igual(x, 1))) return { medidas: p, M: [...M], esticada: false };
   const r = { ...p };
   let ok = reto && !formaDe(forma).fixa;
+  // esticou para um lado que nenhuma medida cobre (um furo de ímã, a grossura da dobradiça)
+  const cobre = formaDe(forma).medidas.map((d) => (d.eixo === 'todos' ? 'xyz' : d.eixo)).join('');
+  if ([...'xyz'].some((e, i) => !igual(s[i], 1) && !cobre.includes(e))) ok = false;
   for (const d of formaDe(forma).medidas) {
     if (!d.eixo || !ok) continue;
     const f = d.id === 'canto' ? Math.min(...s) : { x: s[0], y: s[1], z: s[2], xy: s[0], todos: s[0] }[d.eixo];
@@ -170,3 +173,22 @@ export function ordenarPecas(malha, ordem) {
 
 /** Onde fica um item de grupo, com o grupo em M. */
 export const lugarDoItem = (item, M) => compor(item.T || IDENTIDADE_T, M);
+
+/**
+ * O recipiente (caixa, copo, qualquer contorno oco) de uma peça, para fazer a tampa dele: a peça
+ * mesma, ou o maior recipiente do grupo. Devolve { forma, medidas, M, par } (par: as medidas do
+ * encaixe de tampa que ela já tem) ou null.
+ */
+export function recipienteDaPeca(malha, o) {
+  const item = construcaoDe(malha, o);
+  if (!item) return null;
+  const lista = item.grupo ? item.itens.filter((x) => x.forma && x.papel !== 'furo') : [item];
+  const oco = (x) => temAcabamento(x.forma) && x.medidas.parede > 0;
+  const tamanho = (x) => (x.medidas.largura || x.medidas.diametro || 1) * (x.medidas.fundo || x.medidas.diametro || x.medidas.largura || 1) * x.medidas.altura;
+  const achada = lista.filter(oco).sort((a, b) => tamanho(b) - tamanho(a))[0] || (item.grupo ? null : temAcabamento(item.forma) ? item : null);
+  if (!achada) return null;
+  const { medidas, M, esticada } = dobrarEscala(achada.forma, achada.medidas, item.grupo ? lugarDoItem(achada, o.matriz) : o.matriz);
+  if (esticada) return null;
+  const par = item.grupo ? item.itens.find((x) => x.forma === 'par-da-tampa') : null;
+  return { forma: achada.forma, medidas, M, contas: achada.contas, par: par ? par.medidas : null };
+}

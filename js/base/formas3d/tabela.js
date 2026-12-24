@@ -9,7 +9,10 @@
 // Escrito do zero para o Fatiador L.Y.K.E 3D. Tudo em mm.
 
 import { PADROES_DE_VAZADO } from '../vazados.js';
-import { PERFIS, acertarTracado, caixaDoTracado } from '../tracado.js';
+import { CAMINHOS, PERFIS, acertarTracado, caixaDoTracado } from '../tracado.js';
+import { FORMAS_MAIS } from './tabela-mais.js';
+
+export { PARAFUSOS, JEITOS_DA_TAMPA, medidasDaRosca } from './tabela-mais.js';
 
 const m = (id, nome, padrao, eixo, extra = {}) => ({ id, nome, padrao, min: 0.4, max: 256, passo: 0.1, eixo, inteiro: false, mm: true, ...extra });
 const quantos = (id, nome, padrao, min, max) => ({ id, nome, padrao, min, max, passo: 1, eixo: '', inteiro: true, mm: false });
@@ -66,9 +69,11 @@ export const FORMAS = Object.freeze([
   { id: 'torno', nome: 'Peça girada', grupo: 'feita', dado: 'tracado', medidas: [diametro(64), altura(80), { ...m('volta', 'Volta', 360, '', { min: 5, max: 360, passo: 5 }), mm: false }, m('parede', 'Parede', 2, '', { min: 0, max: 50 }), m('piso', 'Fundo', 2, '', { min: 0, max: 50 })] },
   { id: 'texto', nome: 'Texto', grupo: 'feita', dado: 'contornos', medidas: [m('letra', 'Altura da letra', 15, 'xy', { min: 2, max: 200 }), espessura(4)] },
   { id: 'vazado', nome: 'Vazado', grupo: 'feita', dado: 'regiao', fixa: true, medidas: [m('vao', 'Tamanho do furo', 8, '', { min: 1, max: 80 }), m('parede', 'Parede entre furos', 2, '', { min: 1.2, max: 50 }), m('margem', 'Margem na borda', 4, '', { min: 0, max: 100 }), m('altura', 'Fundura', 3, 'z')] },
+  ...FORMAS_MAIS,
 ]);
-/** As formas com botão no painel. */
-export const FORMAS_PRONTAS = Object.freeze(FORMAS.filter((f) => f.grupo !== 'feita'));
+/** As formas com botão no painel Formas (as de encaixe, ferragem e livres têm painel próprio). */
+export const FORMAS_PRONTAS = Object.freeze(FORMAS.filter((f) => f.grupo === 'volume' || f.grupo === 'contorno'));
+export const formasDoGrupo = (grupo) => FORMAS.filter((f) => f.grupo === grupo);
 
 /** Formas que vêm de um contorno: podem ser recipiente, ter borda, divisória e parede inclinada (C4b, C6). */
 const DE_CONTORNO = new Set(['caixa', 'cilindro', 'prisma', 'placa', 'estrela', 'coracao', 'flor', 'lua', 'nuvem', 'cruz', 'borboleta', 'coroa', 'laco', 'seta', 'engrenagem', 'desenho', 'texto']);
@@ -78,6 +83,17 @@ export const ACABAMENTO = Object.freeze({ parede: 1.6, paredeMin: 0.8, paredeMax
 
 const PELO_ID = new Map(FORMAS.map((x) => [x.id, x]));
 export const formaDe = (id) => PELO_ID.get(id) || null;
+
+/** Altura da forma, da base até em cima (mm). */
+export function alturaDaForma(id, p) {
+  const f = formaDe(id);
+  if (f.sobe) return f.sobe(p);
+  if (id === 'esfera') return p.diametro;
+  if (id === 'meia-esfera') return p.diametro / 2;
+  if (id === 'rosquinha') return p.grossura;
+  if (id === 'reforco' || id === 'saia') return p.raio;
+  return p.altura;
+}
 
 const prender = (v, a, b) => Math.min(b, Math.max(a, v));
 const um = (v) => Math.round(v * 1000) / 1000; // de 0,001 em 0,001 mm
@@ -96,6 +112,7 @@ export function acertarMedidas(forma, medidas = {}) {
     const bom = medidas[d.id] != null && medidas[d.id] !== '' && Number.isFinite(v) ? prender(v, d.min, d.max) : d.padrao;
     r[d.id] = d.inteiro ? Math.round(bom) : um(bom);
   }
+  for (const e of f.escolhas || []) r[e.id] = e.opcoes.some(([v]) => v === medidas[e.id]) ? medidas[e.id] : e.padrao;
   if (f.cantos) {
     r.jeito = medidas.jeito === 'chanfro' ? 'chanfro' : 'redondo';
     if (f.cantos === true) r.onde = medidas.onde === 'pe' ? 'pe' : 'todos';
@@ -113,6 +130,7 @@ export function acertarMedidas(forma, medidas = {}) {
     r.furo = um(Math.min(r.furo, r.diametro - 2 * r.dente - 1));
   }
   if (f.dado) dadosDaFeita(f, medidas, r);
+  if (f.acertar) f.acertar(r, medidas, acertarMedidas);
   if (temAcabamento(forma)) acabamento(medidas, r);
   if (forma === 'torno') { r.piso = um(Math.min(r.piso, r.altura * 0.9)); r.volta = Math.round(r.volta); }
   return r;
@@ -138,6 +156,15 @@ function dadosDaFeita(f, medidas, r) {
     return;
   }
   const t = acertarTracado(medidas.tracado);
+  if (f.dado === 'caminho') {
+    r.tracado = t.contornos.length ? t : { contornos: [{ fechado: CAMINHOS[0].fechado, pts: CAMINHOS[0].pts.map((q) => [...q]) }] };
+    const c = caixaDoTracado(r.tracado);
+    if (!(Number(medidas.largura) > 0)) r.largura = um(prender(c.largura + r.grossura, 0.4, 256));
+    if (!(Number(medidas.altura) > 0)) r.altura = um(prender(c.altura + r.grossura, 0.4, 256));
+    r.largura = um(Math.max(r.largura, r.grossura));
+    r.altura = um(Math.max(r.altura, r.grossura));
+    return;
+  }
   const valido = f.id === 'torno' ? t.contornos.length > 0 : t.contornos.some((c) => c.fechado || medidas.traco !== 0);
   r.tracado = valido ? t : { contornos: [f.id === 'torno' ? { fechado: false, pts: PERFIS[0].pts.map((p) => [...p]) } : { fechado: true, pts: [[-20, -20, 0, 0], [20, -20, 0, 0], [20, 0, 1, 0], [-20, 0, 0, 0]] }] };
   if (f.id !== 'desenho') return;
@@ -177,11 +204,15 @@ function acabamento(m0, r) {
   r.divisoria = um(prender(n(m0.divisoria) || r.parede, ACABAMENTO.paredeMin, ACABAMENTO.paredeMax));
 }
 
+const mmBr = (v) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 /** "Caixa 30 × 30 × 20", para o histórico. */
 export function resumoDaForma(forma, medidas) {
   const f = formaDe(forma);
   if (!f) return 'Forma';
   const nome = forma === 'texto' ? `Texto "${medidas.texto.replace(/\s+/g, ' ')}"` : forma === 'vazado' ? `Vazado (${PADROES_DE_VAZADO.find((p) => p.id === medidas.padrao).nome.toLowerCase()})` : medidas.parede > 0 && forma !== 'torno' ? `${f.nome} aberta` : f.nome;
-  const t = f.medidas.filter((d) => d.mm && d.eixo && d.id !== 'canto').map((d) => Number(medidas[d.id]).toLocaleString('pt-BR', { maximumFractionDigits: 2 }));
-  return forma === 'vazado' ? nome : `${nome} ${t.join(' × ')}`;
+  if (forma === 'tampa' || forma === 'par-da-tampa') return f.nome;
+  if (forma === 'furo-parafuso') return `${f.nome} ${medidas.tamanho.replace('.', ',')}`;
+  if (forma === 'furo-ima') return `${f.nome} ${mmBr(medidas.diametro)} × ${mmBr(medidas.altura)}`;
+  const t = f.medidas.filter((d) => d.mm && (d.eixo || d.id === 'diametro') && d.id !== 'canto').map((d) => Number(medidas[d.id]).toLocaleString('pt-BR', { maximumFractionDigits: 2 }));
+  return forma === 'vazado' || !t.length ? nome : `${nome} ${t.join(' × ')}`;
 }

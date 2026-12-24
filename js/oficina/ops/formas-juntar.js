@@ -22,6 +22,7 @@ import { filamentoDaParte, todasAsPartes } from '../../base/projeto.js';
 import { excluir } from '../../base/mesa/pecas.js';
 import { juntar, reordenarTriangulos } from '../../base/mesa/organizar.js';
 import { ehFuro, itemDaPeca, construcaoDe, guardarConstrucao, porFormas, lugarDoItem } from '../../base/formas3d/objeto.js';
+import { semMigalhas } from '../../base/formas3d/livres.js';
 import { criarContexto } from '../nucleo/selecao.js';
 import { parteEmCores } from '../nucleo/detalhes.js';
 import { paredesFinas } from '../nucleo/paredes-finas.js';
@@ -202,6 +203,8 @@ export function combinarFormas(malha, p = {}, { aoProgresso = null, medir = true
     // peças espelhadas guardam a pintura ao contrário: a base é, de preferência, uma que não seja
     const base = solidos.find((o) => determinante(o.matriz) > 0) || solidos[0];
     const M0 = [...base.matriz], receita = receitaDoGrupo(malha, lista, modo, alvo, M0);
+    if (receita && p.limpar) receita.limpar = true;
+    if (p.limpar) for (const g of ficam) g.limpar = true;
     const nome = (p.novoNome || base.nome), sobras = solidos.flatMap((o) => o.partes.filter((x) => !pedacos.some((y) => y.parte === x)));
 
     // daqui em diante a malha muda: um objeto só, com as partes na ordem das cores
@@ -318,7 +321,8 @@ function fundirParte(malha, objeto, i, g, modo, guardar) {
     m = semSobra(m, guardar);
     ms.push(m);
   });
-  const corpo = juntarCor(g, ms, modo, guardar);
+  let corpo = juntarCor(g, ms, modo, guardar);
+  if (g.limpar) corpo = semMigalhas(corpo, guardar);
   g.final = corpo;
   if (corpo.status() !== 'NoError' || corpo.isEmpty()) throw new ErroNaPeca('A conta de juntar falhou. Use Consertar › Conferir e tente de novo.');
   trocarCorpo(malha, { trab, w, k, entrada: { id0: junto.id0, chaves: junto.chaves, T: w.L, n: w.sel.length, inverter }, nome }, corpo, g.filamento);
@@ -342,14 +346,14 @@ export function separarFormas(malha, { objeto } = {}) {
 }
 
 /** Os itens do grupo viram peças (grupo dentro de grupo volta juntado). Devolve os índices. */
-function porItens(malha, item, M, agora = null) {
+export function porItens(malha, item, M, agora = null) {
   const cor = (f) => { const i = agora ? (item.cores || []).indexOf(f) : -1; return i >= 0 && agora[i] ? agora[i] : f; };
   const novos = [];
   for (const x of item.itens) {
     const T = lugarDoItem(x, M);
     if (x.forma) { novos.push(...porFormas(malha, [{ item: { ...x, filamento: cor(x.filamento) }, M: T }])); continue; }
     const filhos = porItens(malha, x, T, (x.trocas || x.cores || []).map(cor));
-    const r = combinarFormas(malha, { objetos: filhos, modo: x.grupo, alvo: filhos[x.alvo], novoNome: x.nome }, { medir: false }), o = malha.objetos[r.objeto];
+    const r = combinarFormas(malha, { objetos: filhos, modo: x.grupo, alvo: filhos[x.alvo], limpar: x.limpar, novoNome: x.nome }, { medir: false }), o = malha.objetos[r.objeto];
     if (x.papel === 'furo') for (const p of o.partes) p.subtipo = 'negative_part';
     novos.push(r.objeto);
   }
