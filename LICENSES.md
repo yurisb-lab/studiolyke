@@ -6,7 +6,7 @@ Regra do projeto: só MIT, Apache 2.0, BSD, ISC, Boost e OFL (fontes). Nada de G
 
 | Biblioteca | Versão | Licença | Para que serve | Desde |
 | --- | --- | --- | --- | --- |
-| [three.js](https://github.com/mrdoob/three.js) (com OrbitControls) | 0.187.0 | MIT | Visualizador 3D, giro/zoom/arrasto | v0.0.1 |
+| [three.js](https://github.com/mrdoob/three.js) (com OrbitControls e SVGLoader) | 0.187.0 | MIT | Visualizador 3D, giro/zoom/arrasto; abrir desenho SVG na Oficina (v0.1.88, carregado só quando usado) | v0.0.1 |
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) (simplificador em WASM) | 1.3.0 | MIT | Malha leve da tela e "simplificar ao abrir" | v0.0.1 |
 | [JSZip](https://github.com/Stuk/jszip) | 3.10.2 | MIT **ou** GPL-3.0, à escolha. **Usada pela opção MIT.** Inclui o pako (MIT). | Abrir o 3MF (que é um ZIP) | v0.0.1 |
 | [earcut](https://github.com/mapbox/earcut) | 3.0.2 | ISC | Triangular a tampa plana do recorte pela cor | v0.0.6 |
@@ -78,5 +78,7 @@ Os leitores de GLB/glTF, OBJ com cor e PLY (`js/base/io/gltf.js`, `js/base/io/ob
 A configuração de projeto usada nos 3MF de modelos que não vieram do Bambu (`assets/presets/projeto-a1.json`) é a do próprio Yuri, tirada de um 3MF dele (Bambu Lab A1, bico 0,4 mm); são só ajustes, sem código.
 
 O chaveiro do Balcão (`js/balcao/chaveiro.js`), o texto em contornos (`js/base/formas2d.js`) e a extrusão dos contornos (`js/base/extrudar.js`, etapa 4.1a) foram escritos do zero; o opentype.js só lê a fonte, o Clipper2 faz a união, a borda e os furos, e o earcut triangula a tampa. O `clipper2-js` 1.2.4 (Boost) foi testado e descartado: errava os cantos do contorno.
+
+A aba Criar (formas, folha de desenho, peça girada, recipiente, bordas e vazados: `js/base/camadas.js`, `tracado.js`, `girar.js`, `vazados.js` e `js/oficina/secoes/folha.js`) foi escrita do zero. O SVGLoader só lê o arquivo SVG; as camadas de cor são do app, com o Clipper2.
 
 Ferramentas de referência como BumpMesh/stlTexturizer e three-slicer (AGPL) servem só de inspiração: nenhum código delas é copiado.

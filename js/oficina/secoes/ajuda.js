@@ -22,6 +22,10 @@ const ATALHOS = [
     ['Ctrl G', 'Juntar formas'], ['Ctrl Shift G', 'Separar formas'], ['L', 'Alinhar'], ['D', 'Baixar até a mesa'], ['Ctrl ↑, Ctrl ↓', 'Subir e descer'],
     ['Ctrl L', 'Travar ou destravar'], ['Ctrl H', 'Esconder'], ['Ctrl Shift H', 'Mostrar todas'],
   ]],
+  ['Folha de desenho', [
+    ['Ctrl Z, Ctrl Y', 'Desfazer e refazer'], ['Ctrl D', 'Duplicar o contorno'], ['Setas', 'Andar um passo da grade'], ['Delete', 'Apagar o ponto ou o contorno'],
+    ['Enter', 'Fechar a linha; de novo, terminar'], ['Esc', 'Soltar; de novo, cancelar'], ['Rodinha', 'Zoom'],
+  ]],
   ['Selecionar', [
     ['W', 'Varinha'], ['L', 'Laço'], ['B', 'Pincel de marcar'], ['Shift', 'Somar ao que já está marcado'], ['Alt', 'Tirar do que está marcado'],
     ['Ctrl A', 'Marcar tudo'], ['Ctrl I', 'Inverter'], ['Ctrl D', 'Limpar'], ['Ctrl X', 'Recortar'],

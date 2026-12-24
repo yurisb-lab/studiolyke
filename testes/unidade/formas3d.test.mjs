@@ -43,7 +43,7 @@ test('toda forma da tabela sai fechada, apoiada na mesa e centrada', () => {
     assert.ok(volumeDe(g.V, g.T) > 0, `${f.id}: faces para fora`);
     const c = caixa(g);
     perto(c.lo[2], 0, 1e-6, `${f.id}: base`);
-    const alt = g.medidas.altura ?? (f.id === 'rosquinha' ? g.medidas.grossura : f.id === 'meia-esfera' ? g.medidas.diametro / 2 : g.medidas.diametro);
+    const alt = g.medidas.altura ?? (f.id === 'reforco' || f.id === 'saia' ? g.medidas.raio : f.id === 'rosquinha' ? g.medidas.grossura : f.id === 'meia-esfera' ? g.medidas.diametro / 2 : g.medidas.diametro);
     perto(c.t[2], alt, 1e-4, `${f.id}: altura`);
     if (g.medidas.fundo) perto(c.t[1], g.medidas.fundo, 0.01, `${f.id}: profundidade`);
     if (g.medidas.largura) perto(Math.max(c.t[0], f.desenho ? c.t[1] : 0), g.medidas.largura, 0.01, `${f.id}: largura`);

@@ -19,6 +19,7 @@ const MOTIVOS = [
   ['[data-criar-juntar], [data-criar-ver]', (s) => (s.pecas.escolhidas.length < 2 ? 'Escolha duas ou mais peças primeiro (Shift e clique).' : 'São todas furos: escolha também a peça que vai ser furada.')],
   ['[data-criar-separar]', (s) => semPeca(s) || 'Só separa peça que foi feita juntando formas.'],
   ['[data-criar-igual]', () => 'Primeiro mova, gire ou duplique a peça uma vez.'],
+  ['[data-vazar-fazer]', (s) => (s.criar.vazar.face ? 'Não cabe nenhum furo inteiro. Diminua o furo ou a margem.' : 'Toque primeiro na face plana que vai ser vazada.')],
   ['#conteudo-criar button, #conteudo-criar input, #conteudo-criar select', semPeca],
   ['#simplificar-so', (s) => semPeca(s) || 'Todas as peças já estão escolhidas.'],
   ['#conteudo-pecas button, #conteudo-pecas input, #conteudo-pecas select, #barra-pecas button', semPeca],

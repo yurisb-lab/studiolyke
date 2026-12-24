@@ -15,7 +15,7 @@ import { ABAS, LADO, FERRAMENTAS, SO_SELECAO, ferramenta, daSecao, ferramentaLig
 import { ligarModoPecas, baixarEscolha } from './pecas.js';
 import { ligarArgolas, ligarDeitar, excluirEscolha, copiarEscolha, colarPecas } from './girar-tamanho.js';
 import { ligarMedida, travarEscolha, esconderOuMostrar } from './organizar.js';
-import { sairDoCriar, duplicarOuRepetir } from './criar.js';
+import { sairDoCriar, entrarNoCriar, duplicarOuRepetir } from './criar.js';
 import { ligarModoCorte, sairDoCorte, renderizarPainelCorte } from './corte.js';
 import { ligarTinta, mudarTinta } from './tinta.js';
 import { mudarOpcaoSelecao, ajustarSelecao } from './selecao.js';
@@ -309,6 +309,7 @@ export function usarFerramenta(id) {
   mostrarFerramenta(id, { abrir: !f.modo || noPainel });
   if (f.modo && modoGaveta() && !noPainel) paineis.fechar();
   if (estado.malha) ligarModo(f);
+  if (noPainel) entrarNoCriar(id);
   sincronizarLogo();
   return true;
 }

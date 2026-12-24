@@ -6,7 +6,7 @@
 // IMPORTANTE: mudou qualquer arquivo do app, mude a versão. Sem isso ninguém recebe a mudança.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.87'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.1.90'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.17'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
@@ -76,14 +76,26 @@ const ARQUIVOS_APP = [
   'js/base/formas3d/gerar.js',
   'js/base/formas3d/objeto.js',
   'js/base/extrudar.js',
+  'js/base/camadas.js',
+  'js/base/tracado.js',
+  'js/base/girar.js',
+  'js/base/vazados.js',
   'js/base/ui/baixar.js',
   'js/base/ui/icones.js',
   'js/oficina/nucleo/arranjo.js',
+  'js/oficina/nucleo/folha.js',
+  'js/oficina/nucleo/face-plana.js',
+  'js/oficina/nucleo/camadas-svg.js',
   'js/oficina/nucleo/paredes-finas.js',
   'js/oficina/ops/formas.js',
   'js/oficina/ops/formas-juntar.js',
   'js/oficina/secoes/criar.js',
+  'js/oficina/secoes/folha.js',
+  'js/oficina/secoes/svg.js',
+  'js/oficina/secoes/vazar.js',
   'js/oficina/ui/painel-criar.js',
+  'js/oficina/ui/painel-criar-feitas.js',
+  'js/oficina/ui/pecas-do-painel.js',
   'js/oficina/app.js',
   'js/oficina/estado.js',
   'js/oficina/ferramentas.js',
@@ -333,6 +345,7 @@ const ARQUIVOS_CDN = [
   'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js',
   'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js',
   'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/OrbitControls.js',
+  'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/SVGLoader.js',
   'https://cdn.jsdelivr.net/npm/meshoptimizer@1.3.0/meshopt_simplifier.js',
   'https://cdn.jsdelivr.net/npm/earcut@3.0.2/src/earcut.js',
   // GLB comprimido (os do Tripo e do Meshy costumam ser)

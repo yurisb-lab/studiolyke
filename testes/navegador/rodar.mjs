@@ -66,6 +66,34 @@ function confere(cond, texto, detalhe = '') {
   }
 }
 
+// ---------- aba Criar: ler as peças, tocar, clicar e digitar ----------
+function ajudasDoCriar(pagina, celular) {
+  const livreC = async () => { await pagina.waitForTimeout(150); await pagina.waitForFunction(() => !window.__fatiador.estado.ocupado && window.__fatiador.estado.malha, null, { timeout: 60000 }); await pagina.waitForTimeout(120); };
+  const ler = () => pagina.evaluate(() => {
+    const f = window.__fatiador, m = f.estado.malha, I = m.indices, P = m.posicoes, h = f.estado.historico;
+    const pecas = m.objetos.map((o) => {
+      const l = new Map(), min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+      let v = 0;
+      for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
+        for (let k = 0; k < 3; k++) {
+          const a = I[t * 3 + k], b = I[t * 3 + ((k + 1) % 3)], q = a < b ? `${a},${b}` : `${b},${a}`;
+          l.set(q, (l.get(q) || 0) + (a < b ? 1 : -1));
+          for (let e = 0; e < 3; e++) { min[e] = Math.min(min[e], P[a * 3 + e]); max[e] = Math.max(max[e], P[a * 3 + e]); }
+        }
+        const [a, b, c] = [I[t * 3] * 3, I[t * 3 + 1] * 3, I[t * 3 + 2] * 3];
+        v += (P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) - P[a + 1] * (P[b] * P[c + 2] - P[b + 2] * P[c]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c])) / 6;
+      }
+      return { nome: o.nome, partes: o.partes.length, furo: o.partes.every((x) => x.subtipo === 'negative_part'), fechada: ![...l.values()].some(Boolean), v: Math.round(v * 10) / 10, min: min.map((x) => Math.round(x * 1000) / 1000), max: max.map((x) => Math.round(x * 1000) / 1000) };
+    });
+    return { pecas, escolhidas: [...f.estado.pecas.escolhidas], armada: f.estado.criar.armada, rotulo: h.posicao ? h.passos[h.posicao - 1].rotulo : '', passos: h.posicao, avisos: [...document.querySelectorAll('#avisos .aviso')].map((a) => a.textContent) };
+  });
+  const tocar = async (x, y) => { if (celular) await pagina.touchscreen.tap(x, y); else await pagina.mouse.click(x, y); };
+  const clicar = (sel2) => pagina.evaluate((s2) => { const b = document.querySelector(s2); if (!b) throw new Error(`não achei ${s2}`); if (b.disabled) throw new Error(`apagado: ${s2}`); b.click(); }, sel2);
+  const campo = async (sel2, v) => { await pagina.evaluate(() => window.__fatiador.tela.lado && document.activeElement.blur()); await pagina.evaluate(([s2, valor]) => { const i = document.querySelector(s2); if (!i) throw new Error(`não achei ${s2}`); i.value = valor; i.dispatchEvent(new Event('change', { bubbles: true })); }, [sel2, String(v)]); await livreC(); };
+  const usar = async (id) => { await pagina.evaluate((x) => window.__fatiador.tela.usar(x), id); await pagina.waitForTimeout(200); };
+  return { livreC, ler, tocar, clicar, campo, usar };
+}
+
 // ---------- servidor local ----------
 // controle (opcional): { travado: não responde nada; mudar(caminho, texto): outro conteúdo }
 function servidor(controle = {}) {
@@ -5510,29 +5538,7 @@ async function principal() {
       for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
         const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
         const celular = nomeA === 'S23';
-        const livreC = async () => { await pagina.waitForTimeout(150); await pagina.waitForFunction(() => !window.__fatiador.estado.ocupado && window.__fatiador.estado.malha, null, { timeout: 60000 }); await pagina.waitForTimeout(120); };
-        const ler = () => pagina.evaluate(() => {
-          const f = window.__fatiador, m = f.estado.malha, I = m.indices, P = m.posicoes, h = f.estado.historico;
-          const pecas = m.objetos.map((o) => {
-            const l = new Map(), min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-            let v = 0;
-            for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) {
-              for (let k = 0; k < 3; k++) {
-                const a = I[t * 3 + k], b = I[t * 3 + ((k + 1) % 3)], q = a < b ? `${a},${b}` : `${b},${a}`;
-                l.set(q, (l.get(q) || 0) + (a < b ? 1 : -1));
-                for (let e = 0; e < 3; e++) { min[e] = Math.min(min[e], P[a * 3 + e]); max[e] = Math.max(max[e], P[a * 3 + e]); }
-              }
-              const [a, b, c] = [I[t * 3] * 3, I[t * 3 + 1] * 3, I[t * 3 + 2] * 3];
-              v += (P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) - P[a + 1] * (P[b] * P[c + 2] - P[b + 2] * P[c]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c])) / 6;
-            }
-            return { nome: o.nome, partes: o.partes.length, furo: o.partes.every((x) => x.subtipo === 'negative_part'), fechada: ![...l.values()].some(Boolean), v: Math.round(v * 10) / 10, min: min.map((x) => Math.round(x * 1000) / 1000), max: max.map((x) => Math.round(x * 1000) / 1000) };
-          });
-          return { pecas, escolhidas: [...f.estado.pecas.escolhidas], armada: f.estado.criar.armada, rotulo: h.posicao ? h.passos[h.posicao - 1].rotulo : '', passos: h.posicao, avisos: [...document.querySelectorAll('#avisos .aviso')].map((a) => a.textContent) };
-        });
-        const tocar = async (x, y) => { if (celular) await pagina.touchscreen.tap(x, y); else await pagina.mouse.click(x, y); };
-        const clicar = (sel2) => pagina.evaluate((s2) => { const b = document.querySelector(s2); if (!b) throw new Error(`não achei ${s2}`); if (b.disabled) throw new Error(`apagado: ${s2}`); b.click(); }, sel2);
-        const campo = async (sel2, v) => { await pagina.evaluate(() => window.__fatiador.tela.lado && document.activeElement.blur()); await pagina.evaluate(([s2, valor]) => { const i = document.querySelector(s2); if (!i) throw new Error(`não achei ${s2}`); i.value = valor; i.dispatchEvent(new Event('change', { bubbles: true })); }, [sel2, String(v)]); await livreC(); };
-        const usar = async (id) => { await pagina.evaluate((x) => window.__fatiador.tela.usar(x), id); await pagina.waitForTimeout(200); };
+        const { livreC, ler, tocar, clicar, campo, usar } = ajudasDoCriar(pagina, celular);
 
         // C1a: criar do zero
         await (celular ? pagina.tap('#vazio [data-acao="criar"]') : pagina.click('#vazio [data-acao="criar"]'));
@@ -5540,7 +5546,7 @@ async function principal() {
         let r = await ler();
         confere(r.pecas.length === 0 && await pagina.isVisible('[data-criar-forma="caixa"]'), `${nomeA}: "Criar do zero" abre a mesa vazia com as formas no painel`);
         const formas = await pagina.evaluate(() => [...document.querySelectorAll('[data-criar-forma]')].map((b) => ({ id: b.dataset.criarForma, h: b.getBoundingClientRect().height, w: b.getBoundingClientRect().width })));
-        confere(formas.length === 23 && formas.every((f) => f.h >= 44 && f.w >= 44), `${nomeA}: 23 formas, todas com botão de 44 px ou mais`, JSON.stringify(formas.find((f) => f.h < 44 || f.w < 44)));
+        confere(formas.length === 25 && formas.every((f) => f.h >= 44 && f.w >= 44), `${nomeA}: 25 formas, todas com botão de 44 px ou mais`, JSON.stringify(formas.find((f) => f.h < 44 || f.w < 44)));
         await pagina.screenshot({ path: join(RESULTADOS, `criar-vazia-${nomeA.toLowerCase()}.png`) });
 
         // C1b: forma na mão, com medida e conta no campo; pôr na mesa com o toque
@@ -5725,6 +5731,241 @@ async function principal() {
           confere(p2.n === p1.n && p2.pintados > p1.pintados * 0.7, `${nomeA}: furo num boneco pintado mantém a pintura (${p1.pintados} → ${p2.pintados} triângulos)`);
         }
         confere(erros.length === 0, `${nomeA}: criar formas sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
+// aba Criar (C4 a C6): folha de desenho, torno, SVG, texto, vazados e recipiente
+    if (rodar('criar desenhar')) {
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const celular = nomeA === 'S23', foto = (n) => pagina.screenshot({ path: join(RESULTADOS, `desenhar-${n}-${nomeA.toLowerCase()}.png`) });
+        const { livreC, ler, tocar, clicar, campo, usar } = ajudasDoCriar(pagina, celular);
+        const naFolha = async (x, y) => { const [a, b] = await pagina.evaluate(([p, q]) => window.__fatiador.criar.folha.ponto(p, q), [x, y]); await tocar(a, b); await pagina.waitForTimeout(40); };
+        const arrastar = async (de, ate) => {
+          const [[x0, y0], [x1, y1]] = await pagina.evaluate(([a, b]) => [window.__fatiador.criar.folha.ponto(...a), window.__fatiador.criar.folha.ponto(...b)], [de, ate]);
+          await pagina.mouse.move(x0, y0); await pagina.mouse.down(); await pagina.mouse.move((x0 + x1) / 2, (y0 + y1) / 2, { steps: 4 }); await pagina.mouse.move(x1, y1, { steps: 4 }); await pagina.mouse.up(); await pagina.waitForTimeout(60);
+        };
+        const folha = () => pagina.evaluate(() => window.__fatiador.criar.folha.agora());
+        const abrirPainel = async () => { if (celular) { await pagina.evaluate(() => { if (document.querySelector('#abrir-painel').getAttribute('aria-expanded') !== 'true') document.querySelector('#abrir-painel').click(); }); await pagina.waitForTimeout(450); } };
+        const fecharPainel = async () => { if (celular) { await pagina.evaluate(() => { if (document.querySelector('#abrir-painel').getAttribute('aria-expanded') === 'true') document.querySelector('#abrir-painel').click(); }); await pagina.waitForTimeout(450); } };
+        const ultima = (r) => r.pecas[r.pecas.length - 1], tam = (p) => p.max.map((x, e) => x - p.min[e]);
+
+        await (celular ? pagina.tap('#vazio [data-acao="criar"]') : pagina.click('#vazio [data-acao="criar"]'));
+        await livreC();
+
+        // C4a: a folha: linha ponto a ponto, fechando no primeiro
+        await usar('desenhar');
+        await abrirPainel();
+        await foto('painel');
+        const cartoes = await pagina.evaluate(() => [...document.querySelectorAll('.criar-cartao')].filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect().height));
+        confere(cartoes.length === 3 && cartoes.every((h) => h >= 44), `${nomeA}: Desenhar mostra os três jeitos, com botão grande`, JSON.stringify(cartoes));
+        await clicar('[data-criar-folha="desenho,mesa"]');
+        await pagina.waitForTimeout(celular ? 500 : 150);
+        for (const p of [[-20, -10], [20, -10], [20, 0], [0, 0], [0, 10], [-20, 10], [-20, -10]]) await naFolha(...p);
+        let f = await folha();
+        confere(f.t.contornos.length === 1 && f.t.contornos[0].fechado && f.t.contornos[0].pts.length === 6, `${nomeA}: seis toques desenham o L, e tocar no primeiro ponto fecha`, JSON.stringify(f.t));
+        await foto('folha');
+        // um círculo dentro vira furo; desfazer e refazer
+        await clicar('[data-folha-f="circulo"]');
+        await arrastar([-10, 0], [-5, 0]);
+        f = await folha();
+        const raio = f.t.contornos.length === 2 ? Math.max(...f.t.contornos[1].pts.map((p) => p[0])) + 10 : 0;
+        confere(Math.abs(raio - 5) < 0.01, `${nomeA}: arrastar faz o círculo de raio 5 (${raio})`);
+        await clicar('[data-folha="desfazer"]');
+        const d1 = (await folha()).t.contornos.length;
+        await clicar('[data-folha="refazer"]');
+        confere(d1 === 1 && (await folha()).t.contornos.length === 2, `${nomeA}: desfazer e refazer na folha`);
+        // curvar uma linha pela bolinha do meio e mover um ponto pelo campo
+        await clicar('[data-folha-f="editar"]');
+        await naFolha(-19, -9);
+        await arrastar([0, -10], [0, -15]);
+        f = await folha();
+        confere(f.t.contornos[0].pts.some((p) => Math.abs(p[2]) > 0.2), `${nomeA}: a bolinha do meio curva a linha`, JSON.stringify([f.c, f.p, f.s, f.t.contornos[0].pts]));
+        await clicar('[data-folha="desfazer"]');
+        await arrastar([20, 0], [30, 0]);
+        await naFolha(30, 0);
+        await pagina.evaluate(() => { const i = document.querySelector('[data-folha-campo="x"]'); i.value = '40/2'; i.dispatchEvent(new Event('change', { bubbles: true })); });
+        f = await folha();
+        confere(f.t.contornos[0].pts[2][0] === 20 && f.t.contornos[0].pts[2][1] === 0, `${nomeA}: arrastar o ponto e acertar o X com conta (40/2)`, JSON.stringify(f.t.contornos[0].pts));
+        await clicar('[data-folha="pronto"]');
+        await pagina.waitForTimeout(200);
+        await abrirPainel();
+        await campo('[data-criar-medida="altura"]', 5);
+        await foto('na-mao');
+        await pagina.evaluate(() => window.__fatiador.criar.por());
+        await livreC();
+        let r = await ler();
+        confere(r.pecas.length === 1 && r.pecas[0].fechada && Math.abs(r.pecas[0].v - (600 - Math.PI * 25) * 5) < 8 && tam(r.pecas[0]).every((x, e) => Math.abs(x - [40, 20, 5][e]) < 0.02), `${nomeA}: o desenho vira peça de 40 × 20 × 5 com o furo`, JSON.stringify(r));
+
+        // mudar o desenho de uma peça pronta: ela não sai do lugar
+        await pagina.evaluate(() => { window.__fatiador.criar.mudarDesenho(); });
+        await pagina.waitForTimeout(celular ? 500 : 150);
+        const antesX = r.pecas[0].min[0];
+        await pagina.evaluate(() => { const g = window.__fatiador.criar.folha, t = g.agora().t.contornos; return t.length; });
+        await naFolha(19, -5);
+        await naFolha(20, -10);
+        await pagina.evaluate(() => { const i = document.querySelector('[data-folha-campo="x"]'); i.value = '30'; i.dispatchEvent(new Event('change', { bubbles: true })); });
+        await clicar('[data-folha="pronto"]');
+        await livreC();
+        r = await ler();
+        confere(r.pecas.length === 1 && r.pecas[0].fechada && Math.abs(r.pecas[0].min[0] - antesX) < 0.05 && Math.abs(tam(r.pecas[0])[0] - 50) < 0.05, `${nomeA}: mudar o desenho: um ponto anda e o resto fica parado`, JSON.stringify([antesX, r.pecas]));
+
+        // C4c: torno, do perfil pronto
+        await pagina.evaluate(() => { window.__fatiador.criar.desenhar('torno'); });
+        await pagina.waitForTimeout(celular ? 500 : 150);
+        await foto('torno');
+        if (celular) {
+          // dois dedos: a folha cresce, e o desenho não muda
+          const cdp = await contexto.newCDPSession(pagina), toque = (type, l) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: l.map(([x, y], id) => ({ x, y, id })) });
+          const mede = () => pagina.evaluate(() => { const g = window.__fatiador.criar.folha; return [g.ponto(10, 0)[0] - g.ponto(0, 0)[0], JSON.stringify(g.agora().t)]; });
+          const a = await mede();
+          await toque('touchStart', [[150, 300]]);
+          await toque('touchStart', [[150, 300], [210, 300]]);
+          for (const k of [10, 25, 40]) await toque('touchMove', [[150 - k, 300], [210 + k, 300]]);
+          await toque('touchEnd', []);
+          const b = await mede();
+          confere(b[0] > a[0] * 1.8 && a[1] === b[1], `${nomeA}: a pinça dá zoom na folha sem mexer no desenho`, JSON.stringify([a[0], b[0]]));
+        }
+        await clicar('[data-folha-perfil="tigela"]');
+        await clicar('[data-folha-perfil="vaso"]');
+        await clicar('[data-folha="pronto"]');
+        await pagina.waitForTimeout(150);
+        await pagina.evaluate(() => window.__fatiador.criar.por());
+        await livreC();
+        r = await ler();
+        confere(r.pecas.length === 2 && ultima(r).fechada && ultima(r).v > 5000 && ultima(r).v < 60000 && ultima(r).min[2] === 0, `${nomeA}: o vaso girado sai oco, fechado e na mesa`, JSON.stringify(r));
+        await foto('vaso');
+
+        // C4d: SVG de três cores
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60"><rect width="100" height="60" rx="8" fill="#e02020"/><circle cx="30" cy="30" r="20" fill="#ffffff"/><path d="M55 45 L70 15 L85 45 Z" style="fill:#1040c0"/><path d="M10 55 H90" stroke="#ffffff" stroke-width="2" fill="none"/></svg>';
+        await pagina.setInputFiles(celular ? '#entrada-arquivo' : '#entrada-svg', // (no celular, pelo Abrir comum)
+          { name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) });
+        await pagina.waitForFunction(() => window.__fatiador.estado.criar.svg, null, { timeout: 20000 });
+        await pagina.waitForTimeout(200);
+        await abrirPainel();
+        const cores = await pagina.evaluate(() => window.__fatiador.estado.criar.svg.prontas.map((c) => [c.cor, Math.round(c.area * 10) / 10, Math.round(c.finas * 10) / 10]));
+        confere(cores.length === 3, `${nomeA}: o SVG abre com 3 cores`, JSON.stringify(cores));
+        await foto('svg');
+        await campo('[data-svg="tamanho"]', 50);
+        await clicar('[data-svg-por]');
+        await livreC();
+        r = await ler();
+        const logo = ultima(r), fil = await pagina.evaluate(() => { const m = window.__fatiador.estado.malha, o = m.objetos[m.objetos.length - 1]; return { n: new Set(o.partes.map((p) => p.filamento || p.extrusor)).size, cores: m.filamentos.map((x) => x.cor.toLowerCase()) }; });
+        confere(logo.partes === 3 && logo.nome === 'logo' && logo.fechada && Math.abs(tam(logo)[0] - 50) < 0.05 && ['#e02020', '#ffffff', '#1040c0'].every((c) => fil.cores.includes(c)), `${nomeA}: logo de 50 mm numa peça só, com 3 partes e as cores certas`, JSON.stringify([logo, fil, r.avisos]));
+
+        // C5a: texto, que se muda depois
+        await usar('escrever');
+        await livreC();
+        await pagina.waitForFunction(() => window.__fatiador.estado.criar.armada && window.__fatiador.estado.criar.medidas.texto, null, { timeout: 20000 });
+        await abrirPainel();
+        await campo('[data-criar-texto]', 'Ana\nLia');
+        await campo('[data-criar-medida="letra"]', 12);
+        await pagina.waitForTimeout(400);
+        await foto('texto');
+        await pagina.evaluate(() => window.__fatiador.criar.por());
+        await livreC();
+        r = await ler();
+        const t1 = ultima(r);
+        confere(t1.nome === 'Ana Lia' && t1.fechada && tam(t1)[1] > 25 && tam(t1)[1] < 36, `${nomeA}: texto em duas linhas vira peça`, JSON.stringify(t1));
+        await pagina.evaluate(() => window.__fatiador.criar.medida('texto', 'YURI BRITO'));
+        await livreC();
+        const reto = ultima(await ler());
+        await pagina.evaluate(() => window.__fatiador.criar.medida('arco', 120));
+        await livreC();
+        r = await ler();
+        confere(reto.fechada && ultima(r).fechada && tam(ultima(r))[1] > tam(reto)[1] * 2, `${nomeA}: o texto muda depois, e o arco de 120° dobra ele`, JSON.stringify([tam(reto), tam(ultima(r)), r.avisos]));
+
+        // C6 e C5b: porta-treco: caixa aberta com divisória, colmeia num lado e nome furado
+        await pagina.evaluate(() => { const g = window.__fatiador; g.pecas.todas(); });
+        await pagina.evaluate(() => { const m = window.__fatiador.estado; m.pecas.escolhidas.length && document.querySelector('body'); });
+        await pagina.keyboard.press('Delete');
+        await livreC();
+        await usar('formas');
+        await pagina.evaluate(async () => { const c = window.__fatiador.criar; await c.forma('caixa'); await c.medida('largura', 80); await c.medida('fundo', 50); await c.medida('altura', 40); });
+        await abrirPainel();
+        await pagina.evaluate(() => { const i = document.querySelector('[data-criar-oca]'); i.checked = true; i.dispatchEvent(new Event('change', { bubbles: true })); });
+        await livreC();
+        await campo('[data-criar-medida="parede"]', 2);
+        await campo('[data-criar-medida="piso"]', 2);
+        await campo('[data-criar-vaos="colunas"]', '2');
+        await foto('recipiente');
+        await pagina.evaluate(() => window.__fatiador.criar.por());
+        await livreC();
+        r = await ler();
+        const cx = ultima(r), dv = await pagina.evaluate(() => window.__fatiador.criar.medida && window.__fatiador.estado.criar.medidas.caixa.divisoria);
+        const conta = 80 * 50 * 40 - (80 - 4 - dv) * 46 * 38;
+        confere(r.pecas.length === 1 && cx.fechada && Math.abs(cx.v - conta) < 5, `${nomeA}: caixa aberta com divisória: ${cx.v} mm³ (conta ${conta.toFixed(1)})`, JSON.stringify([cx, dv]));
+
+        await usar('vazar');
+        await fecharPainel();
+        await pagina.evaluate(() => window.__fatiador.vista && 0);
+        const frente = await pagina.evaluate(() => { const g = window.__fatiador; g.visualizador.verDe && g.visualizador.verDe('iso'); return g.visualizador.pontoParaTela([128 - 20, 128 - 25, 20]); });
+        await tocar(frente[0], frente[1]);
+        await pagina.waitForFunction(() => window.__fatiador.estado.criar.vazar.face, null, { timeout: 10000 });
+        await pagina.waitForTimeout(400);
+        await foto('vazar');
+        const vz = await pagina.evaluate(() => { const v = window.__fatiador.estado.criar.vazar; return { q: v.quantos, f: v.fundo, l: v.face.largura, a: v.face.altura, n: v.face.E[2] }; });
+        confere(vz.q > 10 && Math.abs(vz.f - 2) < 0.05 && Math.abs(vz.l - 80) < 0.01 && Math.abs(vz.a - 40) < 0.01 && Math.abs(vz.n[1] + 1) < 1e-6, `${nomeA}: a face da frente é reconhecida (80 × 40), com parede de 2 mm e ${vz.q} furos`, JSON.stringify(vz));
+        await abrirPainel();
+        await clicar('[data-vazar-fazer]');
+        await livreC();
+        r = await ler();
+        const area = 8 * 8 * Math.sqrt(3) / 2, saiu = cx.v - ultima(r).v;
+        confere(r.pecas.length === 1 && ultima(r).fechada && saiu > vz.q * area * 2 * 0.97 && saiu < vz.q * area * 2 * 1.1, `${nomeA}: a colmeia fura só a parede da frente (saíram ${saiu.toFixed(0)} mm³)`, JSON.stringify([r, vz]));
+        await foto('colmeia');
+
+        // desenhar numa face: um furo na lateral, no lugar exato
+        await pagina.evaluate(() => { const c = window.__fatiador.criar; return c.separar(); });
+        await livreC();
+        r = await ler();
+        confere(r.pecas.length === 2 && r.pecas.some((p) => p.furo) && r.pecas.every((p) => p.fechada), `${nomeA}: Separar formas devolve a caixa e o vazado`, JSON.stringify(r.pecas));
+        await pagina.keyboard.press('Control+z');
+        await livreC();
+        await pagina.keyboard.press('Control+z');
+        await livreC();
+        await usar('formas');
+        await pagina.evaluate(() => window.__fatiador.pecas.escolher([0]));
+        await pagina.waitForTimeout(200);
+        await campo('[data-criar-vaos="colunas"]', '30; 45');
+        r = await ler();
+        const d2 = 2 * 46 * 38;
+        confere(Math.abs(r.pecas[0].v - (80 * 50 * 40 - (76 - 2) * 46 * 38)) < d2 + 10 && r.pecas[0].fechada && JSON.stringify(await pagina.evaluate(() => { const m = window.__fatiador.estado.historico; return m.passos[m.posicao - 1].params.medidas.colunas; })) === '[30,45]', `${nomeA}: vãos de "30; 45" na peça já posta`, JSON.stringify(r.pecas));
+        await pagina.keyboard.press('Control+z');
+        await livreC();
+        await usar('desenhar');
+        await pagina.evaluate(() => { window.__fatiador.criar.desenhar('desenho', 'face'); });
+        await fecharPainel();
+        await tocar(frente[0], frente[1]);
+        await pagina.waitForFunction(() => window.__fatiador.criar.folha.agora(), null, { timeout: 5000 });
+        await pagina.waitForTimeout(200);
+        await clicar('[data-folha-f="retangulo"]');
+        await arrastar([-30, 5], [-20, 15]);
+        await foto('folha-face');
+        await clicar('[data-folha="pronto"]');
+        await pagina.waitForTimeout(150);
+        await pagina.evaluate(async () => { const c = window.__fatiador.criar; c.papel('furo'); await c.medida('altura', 3); await c.por(); });
+        await livreC();
+        r = await ler();
+        const fu = ultima(r);
+        confere(fu.furo && [98, 103 - 0.5, 25].every((x, e) => Math.abs(fu.min[e] - x) < 0.05) && [108, 105.5, 35].every((x, e) => Math.abs(fu.max[e] - x) < 0.05), `${nomeA}: o que se desenha na face nasce no lugar exato, furando para dentro`, JSON.stringify(fu));
+        await pagina.evaluate(async () => { const g = window.__fatiador; g.pecas.todas(); await g.criar.juntar('somar'); });
+        await livreC();
+        r = await ler();
+        confere(r.pecas.length === 1 && r.pecas[0].fechada && Math.abs(cx.v - r.pecas[0].v - 200) < 1, `${nomeA}: e a janela de 10 × 10 sai da parede de 2 mm`, JSON.stringify([cx.v, r.pecas]));
+        // o nome na frente: em pé, encostado na parede
+        await usar('escrever');
+        await pagina.waitForFunction(() => window.__fatiador.estado.criar.armada, null, { timeout: 10000 });
+        await pagina.evaluate(async () => { const c = window.__fatiador.criar; c.papel('solido'); await c.medida('texto', 'ANA'); await c.medida('letra', 12); await c.medida('altura', 1.2); });
+        await fecharPainel();
+        const lado = await pagina.evaluate(() => window.__fatiador.visualizador.pontoParaTela([128 + 12, 103, 18]));
+        await tocar(lado[0], lado[1]);
+        await livreC();
+        r = await ler();
+        const nome = ultima(r);
+        confere(nome.nome === 'ANA' && Math.abs(tam(nome)[1] - 1.2) < 0.01 && Math.abs(nome.max[1] - 103) < 0.05 && Math.abs(tam(nome)[2] - 12) < 0.6 && tam(nome)[0] > 20, `${nomeA}: o nome fica em pé na frente da caixa`, JSON.stringify(nome));
+        await foto('nome');
+        confere(erros.length === 0, `${nomeA}: criar desenhar sem erros no console`, erros.join(' | '));
         await contexto.close();
       }
     }

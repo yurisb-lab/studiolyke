@@ -1,15 +1,16 @@
 // Painel da aba Criar: as formas e as medidas, somar e furar, alinhar, repetir e a outra metade.
+// Desenhar, escrever, vazados e acabamento são de painel-criar-feitas.js.
 // Só desenha; quem faz é js/oficina/secoes/criar.js. data-f diz em qual ferramenta cada bloco
 // aparece.
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
 import { icone } from '../../base/ui/icones.js';
-import { FORMAS, formaDe, JEITOS_DO_CANTO, ONDE_O_CANTO } from '../../base/formas3d/tabela.js';
+import { FORMAS_PRONTAS, formaDe, JEITOS_DO_CANTO, ONDE_O_CANTO } from '../../base/formas3d/tabela.js';
 import { JEITOS_DE_ALINHAR, LADOS } from '../nucleo/arranjo.js';
+import { htmlAcabamento, htmlDaFeita, htmlDesenhar, htmlEscrever, htmlSvg, htmlVazar } from './painel-criar-feitas.js';
+import { avisos, campo, esc, lista, mm, segmentos } from './pecas-do-painel.js';
 
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const mm = (v) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2, useGrouping: false });
 
 // O risco de cada forma no botão, no mesmo traço dos ícones.
 const RISCOS = {
@@ -36,42 +37,41 @@ const RISCOS = {
   laco: 'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4M10 11L4 7v9l6-3M14 11l6-4v9l-6-3M11 14l-3 6M13 14l3 6',
   seta: 'M4 9.5h9V5l7 7-7 7v-4.5H4z',
   engrenagem: 'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M10.5 3h3v2.5l2 .8 1.8-1.8 2.2 2.2-1.8 1.8.8 2H21v3h-2.5l-.8 2 1.8 1.8-2.2 2.2-1.8-1.8-2 .8V21h-3v-2.5l-2-.8-1.8 1.8-2.2-2.2 1.8-1.8-.8-2H3v-3h2.5l.8-2-1.8-1.8 2.2-2.2 1.8 1.8 2-.8z',
+  reforco: 'M4 4v16h16C11 20 4 13 4 4z',
+  saia: 'M9 4v5c0 5-2 9-6 10h18c-4-1-6-5-6-10V4zM9 4c0 1 6 1 6 0s-6-1-6 0',
 };
 const risco = (id) => `<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="${RISCOS[id]}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export const FORMAS_COM_RISCO = Object.keys(RISCOS);
 
-const segmentos = (nome, opcoes, atual, rotulo) => `<div class="segmentos pequenos" role="group" aria-label="${rotulo}">${opcoes.map(([v, t, dica]) => `<button type="button" class="segmento${String(v) === String(atual) ? ' ativo' : ''}" data-criar-${nome}="${v}" aria-pressed="${String(v) === String(atual)}"${dica ? ` title="${esc(dica)}"` : ''}>${t}</button>`).join('')}</div>`;
-const campo = (atributo, nome, v, unidade = 'mm') => `<label class="campo-linha criar-campo"><span>${nome}</span><span class="campo-mm"><input type="text" inputmode="decimal" autocomplete="off" ${atributo} value="${mm(v)}" aria-label="${nome}${unidade ? `, em ${unidade}` : ''}">${unidade ? ` ${unidade}` : ''}</span></label>`;
-const lista = (atributo, nome, opcoes, atual) => `<label class="campo-linha"><span>${nome}</span><select class="seletor-filamento" ${atributo}>${opcoes.map(([v, t]) => `<option value="${v}"${String(v) === String(atual) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
-const avisos = (l) => (l && l.length ? `<ul class="avisos-corte">${l.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '');
 
 /** Os campos das medidas de uma forma. */
-function camposDaForma(forma, medidas) {
+function camposDaForma(forma, medidas, d = {}) {
   const f = formaDe(forma);
-  const campos = f.medidas.map((d) => campo(`data-criar-medida="${d.id}"`, d.nome, medidas[d.id], d.mm ? 'mm' : '')).join('');
+  const campos = f.medidas.map((d) => campo(`data-criar-medida="${d.id}"`, d.nome, medidas[d.id], d.mm ? 'mm' : d.id === 'volta' ? 'graus' : '')).join('');
   const canto = f.cantos && medidas.canto > 0
     ? segmentos('jeito', JEITOS_DO_CANTO.map((j) => [j.id, j.nome]), medidas.jeito, 'Jeito do canto') + (f.cantos === true ? segmentos('onde', ONDE_O_CANTO.map((j) => [j.id, j.nome]), medidas.onde, 'Quais cantos') : '')
     : '';
-  return `<div class="criar-medidas">${campos}</div>${canto}`;
+  const feita = htmlDaFeita(forma, medidas, d);
+  return `${feita.antes}<div class="criar-medidas">${campos}</div>${canto}${feita.depois}${htmlAcabamento(forma, medidas, d.abertos || new Set())}`;
 }
 
 const papelEFilamento = (d) => `${segmentos('papel', [['solido', 'Sólido', 'Vira peça (S)'], ['furo', 'Furo', 'Tira material das outras quando juntar (H)']], d.papel, 'Sólido ou furo')}
     ${d.papel === 'furo' || !d.filamento ? '' : lista('data-criar-filamento', 'Filamento', d.filamentos.map((n) => [n, `Filamento ${n}`]), d.filamento)}`;
 
-function htmlFormas(d) {
-  const grade = (grupo) => `<div class="criar-formas" role="group">${FORMAS.filter((f) => f.grupo === grupo).map((f) => `<button type="button" class="criar-forma${d.armada && d.forma === f.id ? ' ativo' : ''}" data-criar-forma="${f.id}" aria-pressed="${d.armada && d.forma === f.id}">${risco(f.id)}<span>${f.nome}</span></button>`).join('')}</div>`;
+/** A forma na mão, a do lápis ou a peça escolhida. */
+function htmlDaVez(d) {
   if (d.editando) {
-    return `<h3>${esc(formaDe(d.forma).nome)}</h3><p class="dica">Mude as medidas e guarde. O app refaz os passos seguintes.</p>${camposDaForma(d.forma, d.medidas)}${d.editando === 'por' ? papelEFilamento(d) : ''}
+    return `<h3>${esc(formaDe(d.forma).nome)}</h3><p class="dica">Mude as medidas e guarde. O app refaz os passos seguintes.</p>${camposDaForma(d.forma, d.medidas, d)}${d.editando === 'por' ? papelEFilamento(d) : ''}
     <div class="pe-painel"><button type="button" class="botao principal" data-criar-guardar>Guardar as mudanças</button><button type="button" class="botao discreto" data-criar-soltar>Cancelar</button></div>`;
   }
   let cima = '';
   if (d.armada) {
-    cima = `<section class="criar-nova"><h3>${esc(formaDe(d.forma).nome)}</h3>${camposDaForma(d.forma, d.medidas)}${papelEFilamento(d)}
-      <p class="dica">Toque na mesa, ou numa face da peça, onde ela vai ficar.</p>
-      <div class="ajustes-selecao"><button type="button" class="botao principal" data-criar-por>${icone('mais')}Pôr na mesa</button><button type="button" class="botao" data-criar-soltar>Cancelar</button></div></section>`;
+    cima = `<section class="criar-nova"><h3>${esc(formaDe(d.forma).nome)}</h3>${camposDaForma(d.forma, d.medidas, d)}${papelEFilamento(d)}
+      <p class="dica">${d.naFace ? 'Vai para o lugar em que foi desenhada, na face da peça.' : 'Toque na mesa, ou numa face da peça, onde ela vai ficar.'}</p>
+      <div class="ajustes-selecao"><button type="button" class="botao principal" data-criar-por>${icone('mais')}${d.naFace ? 'Pôr na peça' : 'Pôr na mesa'}</button><button type="button" class="botao" data-criar-soltar>Cancelar</button></div></section>`;
   } else if (d.escolhida) {
     const e = d.escolhida;
-    cima = `<section class="criar-nova"><h3>${esc(e.nome)}</h3>${e.forma ? camposDaForma(e.forma, e.medidas) : ''}${papelEFilamento(e)}
+    cima = `<section class="criar-nova"><h3>${esc(e.nome)}</h3>${e.forma ? camposDaForma(e.forma, e.medidas, { ...d, aviso: e.aviso }) : ''}${papelEFilamento(e)}
       ${e.esticada ? '<p class="dica">Esta forma foi esticada só para um lado. As medidas são as de antes de esticar.</p>' : ''}
       ${e.forma ? '' : `<p class="dica">${e.grupo ? 'Para mudar as medidas, separe as formas, mude e junte de novo.' : 'Para mudar o tamanho desta peça, use Mesa › Tamanho.'}</p>`}
       ${e.grupo ? '<button type="button" class="botao" data-criar-separar>Separar formas</button>' : ''}
@@ -80,7 +80,13 @@ function htmlFormas(d) {
         <button type="button" class="botao" data-criar-subir="1" title="Subir (Ctrl+↑)">Subir</button>
         <button type="button" class="botao" data-criar-subir="-1" title="Descer (Ctrl+↓)">Descer</button></div></section>`;
   }
-  return `${cima}<h3>${d.armada || d.escolhida ? 'Outra forma' : 'Sólidos'}</h3>${grade('volume')}<h3>Contornos</h3>${grade('contorno')}`;
+  return cima;
+}
+
+function htmlFormas(d) {
+  if (d.editando) return '';
+  const grade = (grupo) => `<div class="criar-formas" role="group">${FORMAS_PRONTAS.filter((f) => f.grupo === grupo).map((f) => `<button type="button" class="criar-forma${d.armada && d.forma === f.id ? ' ativo' : ''}" data-criar-forma="${f.id}" aria-pressed="${d.armada && d.forma === f.id}">${risco(f.id)}<span>${f.nome}</span></button>`).join('')}</div>`;
+  return `<h3>${d.armada || d.escolhida ? 'Outra forma' : 'Sólidos'}</h3>${grade('volume')}<h3>Contornos</h3>${grade('contorno')}`;
 }
 
 function htmlJuntar(d) {
@@ -152,7 +158,12 @@ export function htmlCriar(d) {
   const varias = '<label class="interruptor so-toque" title="Cada toque soma (ou tira) uma peça da escolha"><input type="checkbox" data-criar-varias' + (d.somar ? ' checked' : '') + '><span class="chave" aria-hidden="true"></span><span>Escolher várias tocando</span></label>';
   return `
     <div class="grupo-f" data-f="combinar repetir metade alinhar">${varias}</div>
+    <div class="grupo-f" data-f="desenhar">${htmlSvg(d)}</div>
+    <div class="grupo-f" data-f="formas desenhar escrever">${d.svg ? '' : htmlDaVez(d.formas)}</div>
     <div class="grupo-f" data-f="formas">${htmlFormas(d.formas)}</div>
+    <div class="grupo-f" data-f="desenhar">${htmlDesenhar(d)}</div>
+    <div class="grupo-f" data-f="escrever">${htmlEscrever(d)}</div>
+    <div class="grupo-f" data-f="vazar">${htmlVazar(d)}</div>
     <div class="grupo-f" data-f="combinar">${htmlJuntar(d.juntar)}</div>
     <div class="grupo-f" data-f="alinhar">${htmlAlinhar(d.alinhar)}</div>
     <div class="grupo-f" data-f="repetir">${htmlRepetir(d.repetir)}</div>

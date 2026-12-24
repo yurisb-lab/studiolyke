@@ -20,6 +20,11 @@ export function fraseDeAgora(s, f, ligada) {
   if (f.modo === 'pecas' || f.modo === 'argolas') {
     const n = s.pecas.escolhidas.length;
     if (f.id === 'formas' && s.criar && s.criar.armada) return 'Toque na mesa, ou numa face, onde ela vai ficar';
+    if (s.criar && s.criar.tocar === 'folha') return 'Toque na face plana onde quer desenhar';
+    if (f.id === 'escrever' && s.criar && s.criar.armada) return 'Toque na mesa, ou numa face, onde o texto vai ficar';
+    if (f.id === 'desenhar' && s.criar && s.criar.armada) return 'Toque na mesa, ou numa face, onde ela vai ficar';
+    if (f.id === 'desenhar' && s.criar && s.criar.svg) return 'Escolha o tamanho e clique em Pôr na mesa';
+    if (f.id === 'vazar') return s.criar && s.criar.vazar.face ? 'Confira os furos e clique em Fazer os furos' : f.agora;
     if (f.id === 'combinar') return n > 1 ? `${n} peças escolhidas. Confira quem é furo e junte` : n === 1 ? 'Segure Shift e clique nas outras peças' : f.agora;
     if (f.id === 'juntar') return n > 1 ? `${n} peças escolhidas. Junte num objeto só` : n === 1 ? 'Segure Shift e clique nas outras peças' : f.agora;
     if (n && f.id !== 'arrumar') return { mover: 'Arraste a peça ou digite a posição', girar: 'Puxe uma argola para girar', tamanho: 'Digite a medida que quer', espelhar: 'Escolha a direção do espelho', caber: 'Clique em Caber na mesa', separar: 'Clique em Separar', duplicar: 'Diga quantas cópias quer', formas: 'Mude as medidas no painel ou ponha outra forma', alinhar: 'Escolha o lado, ou digite a distância', repetir: 'Diga quantas cópias quer e a distância', metade: 'Escolha o lado da outra metade' }[f.id] || f.agora;

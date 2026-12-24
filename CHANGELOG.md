@@ -1,5 +1,28 @@
 # Mudanças
 
+## v0.1.90 — Criar: recipiente, divisórias e bordas (24/12/2026)
+
+- **Caixa aberta:** caixa, cilindro, prisma, coração, texto ou desenho vira recipiente, com a parede e o fundo que você digitar.
+- **Divisórias** em partes iguais (`3`) ou com a medida de cada vão (`30; 45`).
+- **Bordas** de cima e de baixo, redondas ou em chanfro, e um botão de **chanfro contra pé de elefante**.
+- **Duas formas novas:** Canto curvo e Pé curvo, para reforçar o encontro de duas peças.
+- **Ficou de fora:** arredondar sozinho o encontro de peças já juntadas. No estudo levou de 4 a 13 segundos com duas formas simples. As duas formas novas fazem o serviço.
+
+## v0.1.89 — Criar: texto e vazados (24/12/2026)
+
+- **Criar › Escrever:** texto como peça ou como furo, com as 12 letras, várias linhas, espaço e arco. O texto muda depois.
+- **Criar › Vazados:** colmeia, furos, losangos ou listras numa face plana, com margem e parede mínima de 1,2 mm. O app conta os furos e fura só aquela parede, ou a peça inteira.
+- **Separar formas** desfaz o vazado, mesmo com o projeto reaberto.
+- Forma posta numa parede agora nasce em pé.
+
+## v0.1.88 — Criar: desenhar, girar e SVG (24/12/2026)
+
+- **Criar › Desenhar:** folha com linha, curva, retângulo, círculo e polígono, na mesa ou numa face da peça. Tem grade, medidas digitadas, desfazer próprio e aviso de linha que se cruza.
+- **Vaso, copo ou puxador:** desenhe meio perfil e ele gira. Volta inteira ou só uma parte, com parede e fundo na medida.
+- **Abrir SVG:** cada cor vira uma parte com o seu filamento, no tamanho pedido. O app avisa de traço fino, que pode ser engrossado, e de partes soltas, que podem ganhar uma placa atrás.
+- **Parede inclinada** em todo desenho e forma de contorno.
+- **Mudar o desenho** depois, sem a peça sair do lugar.
+
 ## v0.1.87 — Criar: alinhar, repetir e outra metade (24/12/2026)
 
 - **Criar › Alinhar:** beira, meio ou encostada por fora, nas três direções, em relação à mesa ou a outra peça.

@@ -4,7 +4,7 @@
 
 > **Regra deste plano:** ao acabar cada trabalho, registrar aqui o que foi feito e quais as próximas fases sugeridas. Sempre. Nada começa sem o Yuri pedir.
 
-**Pedidos do Yuri (24/12/2026):** (1) fazer do C1 ao C3, com um PR no final, e incluir copiar, colar, espelhar e o resto que faltava; (2) criar formas, parecido com o Tinkercad, só que mais completo, começando no básico e indo até o avançado.
+**Pedidos do Yuri (24/12/2026):** (3) fazer do C4 ao C6, com um PR no final dos três; (1) fazer do C1 ao C3, com um PR no final, e incluir copiar, colar, espelhar e o resto que faltava; (2) criar formas, parecido com o Tinkercad, só que mais completo, começando no básico e indo até o avançado.
 
 **A ideia em uma frase:** uma aba **Criar** na Oficina, onde você junta formas, abre furos e desenha, e a peça já sai pronta para a A1, com cor e encaixe.
 
@@ -16,15 +16,19 @@
 | 24/12/2026 | **C1** mesa vazia e 23 formas com medidas que mudam depois | Oficina v0.1.85 |
 | 24/12/2026 | **C2** sólido ou furo, juntar, separar, tirar e cruzar, com prévia e avisos | Oficina v0.1.86 |
 | 24/12/2026 | **C3** alinhar, distâncias, repetir e outra metade; mais as funções do dia a dia (abaixo) | Oficina v0.1.87 |
+| 24/12/2026 | **C4** folha de desenho, peça girada, SVG com uma parte por cor e parede inclinada | Oficina v0.1.88 |
+| 24/12/2026 | **C5** texto como forma e vazados em face plana | Oficina v0.1.89 |
+| 24/12/2026 | **C6** recipiente, divisórias, bordas e pé de elefante; o C6d foi estudado e ficou de fora | Oficina v0.1.90 |
 
-**Falta conferir** (só o Yuri pode): abrir um 3MF criado no Bambu Studio, medir a placa de 4 furos lá, e usar no PC de 4 GB e no S23 Ultra. Aqui foi testado no navegador, com tamanhos de tela e toque iguais aos dois.
+**Falta conferir** (só o Yuri pode): abrir um 3MF criado no Bambu Studio, medir a placa de 4 furos lá, imprimir um vaso, um logo em SVG e um porta-treco com colmeia, e usar no PC de 4 GB e no S23 Ultra. Aqui foi testado no navegador, com tamanhos de tela e toque iguais aos dois.
 
 ## Próximas fases sugeridas
 
-1. **Usar o básico por uns dias**, com uma peça de verdade: porta-copos, porta-caneta ou uma placa com furos. O que incomodar entra antes do resto.
-2. **C5, texto e vazados.** É o mais fácil do nível intermediário (🟢) e o que mais serve para vender: nome na peça e colmeia.
-3. **C6, oco e acabamento.** Caixas e bandejas com parede na medida.
-4. **C4, desenhar.** O maior deles. Pode ser dividido: abrir SVG primeiro, folha de desenho depois.
+1. **Usar por uns dias**, com uma peça de venda de verdade: um porta-treco com nome, uma bandeja ou o logo de um cliente em SVG. O que incomodar entra antes do resto.
+2. **C7a e C7c, tampa e ferragem.** São os que mais completam as caixas do C6. Antes, imprimir a placa de folgas com os dois filamentos.
+3. **C8c, minhas formas.** Guardar uma criação e usar em outro projeto. É pequeno e economiza tempo todo dia.
+4. **C7b e C7d, rosca e dobradiça**, depois das folgas confirmadas.
+5. **C9, formas livres**, por último.
 
 ## Funções do dia a dia
 
@@ -133,10 +137,10 @@ O bloco mais importante: é o que transforma formas soltas em peça.
 
 ### C4. Desenhar 🔴
 
-- [ ] **C4a Folha de desenho** na mesa ou numa face plana: linha, arco, curva, retângulo, círculo e polígono, com medidas e grade. Pontos editáveis; o contorno fecha sozinho e o app avisa se a linha se cruza.
-- [ ] **C4b Dar altura:** sólido ou furo, com inclinação da parede e borda chanfrada ou arredondada.
-- [ ] **C4c Girar o desenho (torno):** meio perfil vira vaso, copo, pião ou puxador. Volta inteira ou parte dela.
-- [ ] **C4d Abrir SVG:** o logo do cliente vira forma, no tamanho pedido, com uma parte por cor. Traço fino para o bico 0,4 mm é marcado e pode ser engrossado.
+- [x] **C4a Folha de desenho** na mesa ou numa face plana: linha, arco, curva, retângulo, círculo e polígono, com medidas e grade. Pontos editáveis; o contorno fecha sozinho e o app avisa se a linha se cruza.
+- [x] **C4b Dar altura:** sólido ou furo, com inclinação da parede e borda chanfrada ou arredondada.
+- [x] **C4c Girar o desenho (torno):** meio perfil vira vaso, copo, pião ou puxador. Volta inteira ou parte dela.
+- [x] **C4d Abrir SVG:** o logo do cliente vira forma, no tamanho pedido, com uma parte por cor. Traço fino para o bico 0,4 mm é marcado e pode ser engrossado.
 
 *Fora daqui:* transformar foto ruim em logo continua no chat do Claude, como hoje. O SVG que sai de lá entra aqui.
 
@@ -144,19 +148,31 @@ O bloco mais importante: é o que transforma formas soltas em peça.
 
 ### C5. Texto e vazados 🟢
 
-- [ ] **C5a Texto como forma:** as 12 letras do app, sólido ou furo, com altura, espaço e texto em arco. Editável depois.
-- [ ] **C5b Vazados:** colmeia, furos redondos, listras e losangos dentro de uma face, com margem e parede mínima de 1,2 mm. O app conta os furos e avisa se ficar pesado.
+- [x] **C5a Texto como forma:** as 12 letras do app, sólido ou furo, com altura, espaço e texto em arco. Editável depois.
+- [x] **C5b Vazados:** colmeia, furos redondos, listras e losangos dentro de uma face, com margem e parede mínima de 1,2 mm. O app conta os furos e avisa se ficar pesado.
 
 *Pronto quando:* um porta-treco com colmeia nas laterais e nome na frente imprime sem suporte.
 
 ### C6. Oco e acabamento 🟡
 
-- [ ] **C6a Caixa aberta:** qualquer caixa, cilindro ou desenho vira recipiente, com parede e fundo na medida certa (exata, porque nasce do contorno).
-- [ ] **C6b Divisórias:** em partes iguais ou na medida de cada vão.
-- [ ] **C6c Arredondar borda** de cima ou de baixo das formas e dos desenhos, e **chanfro contra pé de elefante** na base.
-- [ ] **C6d Suavizar o encontro** entre duas formas juntadas (o reforço curvo no pé de um gancho, por exemplo). *Estudo primeiro:* em peça já juntada essa conta é lenta e pode falhar. Se o resultado não ficar bom, sai do bloco e o plano registra por quê.
+- [x] **C6a Caixa aberta:** qualquer caixa, cilindro ou desenho vira recipiente, com parede e fundo na medida certa (exata, porque nasce do contorno).
+- [x] **C6b Divisórias:** em partes iguais ou na medida de cada vão.
+- [x] **C6c Arredondar borda** de cima ou de baixo das formas e dos desenhos, e **chanfro contra pé de elefante** na base.
+- [ ] **C6d (estudado, ficou de fora) Suavizar o encontro** entre duas formas juntadas (o reforço curvo no pé de um gancho, por exemplo). *Estudo primeiro:* em peça já juntada essa conta é lenta e pode falhar. Se o resultado não ficar bom, sai do bloco e o plano registra por quê.
 
 *Pronto quando:* uma bandeja com 4 divisórias tem todas as paredes na medida pedida, medidas na malha.
+
+**Como ficou o nível intermediário, e os limites:**
+
+- Provas nos testes, no tamanho de tela do PC e do S23: desenho com furo, vaso girado, logo SVG de 3 cores, caixa com divisória e colmeia, nome em pé na frente, e bandeja com 4 divisórias medida na malha (paredes de 2 mm e 1,2 mm, com erro menor que 0,01 mm). Tudo fechado. **Falta imprimir.**
+- **Desenho:** a folha tem linha, curva que passa pelos pontos, arco (pela bolinha do meio da linha), retângulo, círculo e polígono.
+- **SVG:** até 12 cores. Degradê vira a primeira cor dele. Texto escrito e foto dentro do arquivo não aparecem; o app avisa.
+- **Vazados:** só em face plana, até 4.000 furos de uma vez. Colmeia e losango ficam com a ponta para cima, para sair sem suporte.
+- **Parede inclinada:** se a peça fosse fechar antes do topo, o app diminui a inclinação e avisa.
+- **Recipiente** vale para formas de contorno. Esfera, cone e peça de arquivo continuam com a ferramenta de boneco oco.
+- **C6d, por que ficou de fora:** arredondar o encontro de duas peças prontas levou de 4 a 13 segundos num poste redondo sobre uma base, na máquina da nuvem, e cresce com a peça. A outra conta testada (por campo de distância) gera 90 mil triângulos num L de 40 mm e perde as quinas vivas. No lugar, entraram as formas **Canto curvo** e **Pé curvo**, que se somam à peça e continuam editáveis.
+
+**Ponto bom para parar e usar:** quase toda peça simples de venda já dá para fazer.
 
 ---
 
@@ -200,7 +216,7 @@ Tudo usa o **perfil de folga** do filamento (Multifila, Voolt3D), que o app já 
 | | Tinkercad | Aqui |
 | --- | --- | --- |
 | Formas, furo, agrupar, alinhar, espelhar, repetir | Tem | C1 a C3 |
-| Texto e abrir SVG | Tem | C4 e C5 |
+| Texto e abrir SVG | Tem | C4 e C5; o SVG já entra com uma parte por cor |
 | Mudar as formas depois de juntar | Tem | C2b |
 | Cores do AMS e 3MF multipartes para o Bambu | — | Já existe, usado desde o C1 |
 | Folga por marca de filamento e peça de teste | — | Já existe, usado no C7 |
@@ -242,7 +258,7 @@ A coluna do Tinkercad vem das páginas de atalhos e de memória; não foi testad
 5. **Canto arredondado nasce com a forma**, não depois. Empilhar fatias recuadas deixou a peça em 2 pedaços no teste: a borda arredondada precisa de malha própria, em anéis ligados.
 6. **Contas em worker, com prévia leve.** Furo na tela é só visual até juntar.
 7. **Medidas com nome usam um leitor de contas próprio.** Nunca `eval`.
-8. **Nenhuma biblioteca nova** até o C3. No C4, avaliar o `SVGLoader` do three.js (MIT), que já é a biblioteca do app. O manifold-3d (Apache 2.0) cobre o resto.
+8. **Nenhuma biblioteca nova** até o C6. O SVG é lido pelo `SVGLoader` do three.js (MIT), que já é a biblioteca do app. O manifold-3d (Apache 2.0) cobre o resto.
 9. **3MF:** o arquivo sai com a peça pronta. A receita fica no projeto do app; quem abrir só o 3MF vê uma peça comum.
 10. **Atalhos:** com peças escolhidas (abas Mesa e Criar), Ctrl+D duplica e Ctrl+G junta formas. Nas outras abas, Ctrl+D continua sendo "Limpar".
 
@@ -263,6 +279,8 @@ O PC de 4 GB é mais lento; medir nele no C2.
 | Tubo seguindo um caminho | 0,3 s | 3,7 mil |
 | Treliça num cubo de 40 mm | 0,3 s | 148 mil |
 | **Arredondar uma peça pronta** | **3,5 s numa peça simples** | 4,7 mil |
+| **C6d:** arredondar o encontro de um poste com a base, já juntados | **4 a 13 s** | 2,5 a 5,4 mil |
+| C6d por campo de distância, num L de 40 mm | 1,2 s | 91 mil |
 
 **O que isso decide:** o básico é leve. Arredondar peça pronta é caro mesmo em peça simples; por isso fica como estudo no C6d. A treliça pesa em triângulos, por isso é só para peça pequena.
 

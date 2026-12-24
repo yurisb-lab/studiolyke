@@ -10,9 +10,13 @@
 
 import { desenhar } from '../desenhos.js';
 import { novaMontagem, extrudar } from '../extrudar.js';
-import { poligonosParaExtrudar } from '../formas2d.js';
+import { solidoDoContorno, malhaFechada } from '../camadas.js';
+import { caixa, deContornos, poligonosParaExtrudar, riscoGrosso, unir } from '../formas2d.js';
+import { vazar } from '../vazados.js';
 import { angulosDaVolta, tornear } from '../torno.js';
-import { formaDe, acertarMedidas } from './tabela.js';
+import { achatar, formaDoTracado } from '../tracado.js';
+import { girarRegiao, regiaoDoPerfil } from '../girar.js';
+import { formaDe, acertarMedidas, caixaDoDesenho, temAcabamento } from './tabela.js';
 
 const VOLTA = 2 * Math.PI;
 const ERRO = 0.02; // mm: até onde a reta foge da curva
@@ -151,7 +155,79 @@ function contorno(f, p) {
   return [{ fora: laco(pts), furos: p.furo > 0.2 ? [laco(aoContrario(volta(ladosDaVolta(p.furo / 2), p.furo / 2)))] : [] }];
 }
 
+/** O contorno de qualquer forma com acabamento, como forma do Clipper2. */
+export function contornoPlano(id, p) {
+  const f = formaDe(id);
+  if (id === 'desenho') return contornoDoDesenho(p);
+  if (id === 'texto') return deContornos(p.contornos.map((l) => Array.from(l, (v) => v * (p.letra / p.letraBase))));
+  if (f.desenho) return desenhar(f.desenho, p.largura).corpo;
+  if (id === 'caixa') {
+    const x = p.largura / 2, y = p.fundo / 2, r = p.canto;
+    if (!(r > 0)) return deContornos([[-x, -y, x, -y, x, y, -x, y]]);
+    if (p.jeito === 'chanfro') return deContornos([[-x + r, -y, x - r, -y, x, -y + r, x, y - r, x - r, y, -x + r, y, -x, y - r, -x, -y + r]]);
+    return deContornos([contorno(formaDe('placa'), p)[0].fora]);
+  }
+  if (id === 'cilindro' || id === 'prisma') return deContornos([volta(id === 'prisma' ? p.lados : ladosDaVolta(p.diametro / 2), p.diametro / 2, id === 'prisma' ? -QUARTO + Math.PI / p.lados : 0).flat()]);
+  return deContornos(contorno(f, p).flatMap((x) => [x.fora, ...x.furos]));
+}
+
+/** O desenho no tamanho pedido, centrado. Linha aberta vira parede com a grossura do traço. */
+function contornoDoDesenho(p) {
+  const c = caixaDoDesenho(p);
+  if (!c || !(c.largura > 0) || !(c.altura > 0)) return [];
+  const erro = ERRO / Math.max(1, p.largura / c.largura, p.fundo / c.altura);
+  const riscos = p.traco > 0 ? p.tracado.contornos.filter((x) => !x.fechado) : [];
+  let forma = formaDoTracado(p.tracado, erro);
+  if (riscos.length) forma = unir(forma, ...riscos.map((x) => riscoGrosso(achatar(x, erro).flat(), p.traco, { pontas: 'redonda', cantos: 'redondo' })));
+  // o tamanho pedido é o que sai: mede a forma pronta (a curva em pedaços é um pouco menor que a de verdade)
+  const b = caixa(forma);
+  if (!b) return [];
+  const fx = p.largura / b.largura, fy = p.fundo / b.altura, cx = (b.x0 + b.x1) * 500, cy = (b.y0 + b.y1) * 500;
+  return forma.map((l) => l.map((q) => ({ x: Math.round((q.x - cx) * fx), y: Math.round((q.y - cy) * fy) })));
+}
+
+/** A forma sai do motor de camadas? (recipiente, borda, inclinação, desenho e texto) */
+const porCamadas = (id, p) => temAcabamento(id) && (id === 'desenho' || id === 'texto' || !!(p.parede || p.cima || p.baixo || p.inclinacao));
+
+function comAcabamento(id, p) {
+  const forma = contornoPlano(id, p);
+  if (!forma.length) throw new Error(id === 'desenho' ? 'O desenho não fecha nenhuma área.' : 'Esta forma ficou vazia.');
+  // o canto da caixa ("todos") e a borda do cilindro valem para em cima e embaixo, se nada foi dito
+  const padrao = id === 'cilindro' || (id === 'caixa' && p.onde === 'todos') ? p.canto : 0;
+  const borda = (v, jeito) => ({ r: v || padrao, jeito: v ? jeito : p.jeito });
+  const o = { ...p, cima: borda(p.cima, p.jeitoCima), baixo: borda(p.baixo, p.jeitoBaixo) };
+  // um encontro azarado de pontos pode abrir a malha: um raio um pouco menor já desvia dele
+  for (const [k, reto] of [[1, true], [1, false], [0.93, false], [0.81, false], [0, true], [0, false]]) {
+    const mo = novaMontagem();
+    const info = solidoDoContorno(mo, forma, { ...o, reto, cima: { ...o.cima, r: o.cima.r * k }, baixo: { ...o.baixo, r: o.baixo.r * k } });
+    const T = mo.tri.final();
+    if (T.length && malhaFechada(T)) return { V: mo.pos.final(), T, info };
+  }
+  throw new Error('Não consegui fechar esta forma com essas medidas. Mude um pouco a parede, a borda ou a inclinação.');
+}
+
 const GERAR = {
+  vazado(p, mo) {
+    const furos = vazar(deContornos(p.regiao, { trocando: true }), p);
+    if (!furos.length) throw new Error('Não cabe nenhum furo inteiro nesta face. Diminua o furo ou a margem.');
+    extrudar(mo, poligonosParaExtrudar(furos), 0, p.altura);
+  },
+  torno(p, mo) {
+    const forma = regiaoDoPerfil(p.tracado, p);
+    if (!forma.length) throw new Error('O perfil não fecha nenhuma área.');
+    girarRegiao(mo, forma, p.volta, ladosDaVolta(p.diametro / 2));
+  },
+  reforco(p) {
+    // encosta na mesa (z = 0) e numa parede em y = +raio/2; a curva fica para a frente
+    const r = p.raio, x = p.largura / 2, k = passosDoCanto(r), perfil = [[r / 2, 0], ...arco(-r / 2, r, r, -QUARTO, 0, k)];
+    const n = perfil.length, pontos = [-x, x].flatMap((a) => perfil.map(([y, z]) => [a, y, z]));
+    const tras = perfil.map((_, i) => i);
+    return facetado(pontos, [tras, tras.map((i) => i + n).reverse(), ...tras.map((i) => { const j = (i + 1) % n; return [i, i + n, j + n, j]; })]);
+  },
+  saia(p, mo) {
+    const R = p.diametro / 2, r = p.raio;
+    redondo(mo, [[0, 0], ...arco(R + r, r, r, -QUARTO, -2 * QUARTO, passosDoCanto(r)), [0, r]], ladosDaVolta(R + r));
+  },
   caixa(p) {
     if (p.canto > 0) return caixaComCantos(p);
     const x = p.largura / 2, y = p.fundo / 2, z = p.altura;
@@ -213,11 +289,12 @@ const GERAR = {
 export function gerarForma(id, medidas) {
   const f = formaDe(id), p = acertarMedidas(id, medidas), mo = novaMontagem();
   let r = null;
-  if (f.grupo === 'contorno') extrudar(mo, contorno(f, p), 0, p.altura);
+  if (porCamadas(id, p)) r = comAcabamento(id, p);
+  else if (f.grupo === 'contorno') extrudar(mo, contorno(f, p), 0, p.altura);
   else r = GERAR[id](p, mo);
   if (!r) r = { V: mo.pos.final(), T: mo.tri.final() };
   return { ...r, medidas: p };
 }
 
-/** A forma precisa do Clipper2? (coração, flor…) */
-export const usaClipper = (id) => !!(formaDe(id) || {}).desenho;
+/** A forma precisa do Clipper2? (coração, flor, desenho, texto, e tudo o que é recipiente ou tem borda) */
+export const usaClipper = (id, medidas = {}) => { const f = formaDe(id); return !!f && (!!f.desenho || f.grupo === 'feita' || !!(medidas && (Number(medidas.parede) || Number(medidas.cima) || Number(medidas.baixo) || Number(medidas.inclinacao)))); };
