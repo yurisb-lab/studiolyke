@@ -25,6 +25,8 @@
 
 **Falta conferir** (só o Yuri pode): abrir um 3MF criado no Bambu Studio, medir a placa de 4 furos lá, imprimir um vaso, um logo em SVG, um porta-treco com colmeia, uma tampa, uma rosca e uma luminária, e usar no PC de 4 GB e no S23 Ultra. Aqui foi testado no navegador, com tamanhos de tela e toque iguais aos dois.
 
+**Levantamento de 24/12/2026:** o que falta nos três planos, lado a lado, está no `docs/PLANO.md`, em "Levantamento de 24/12/2026".
+
 ## Próximas fases sugeridas
 
 O plano Criar está todo feito (C1 a C9). O que vem agora depende de imprimir e usar:

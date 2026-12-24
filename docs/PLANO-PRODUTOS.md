@@ -24,6 +24,8 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 
 **Falta para fechar a P5 (caixa labirinto):** o Yuri imprimir o anel de teste, acertar a folga e imprimir uma caixa.
 
+**Levantamento de 24/12/2026:** o que falta nos três planos, lado a lado, está no `docs/PLANO.md`, em "Levantamento de 24/12/2026".
+
 ## Próximas fases sugeridas
 
 1. **Imprimir as amostras do bloco A:** primeiro o teste de furo do lápis, depois uma tag, um letreiro e um topo de 15 cm. Corrigir as medidas que a impressão mostrar.

@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.82 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
+**Versões:** Oficina v0.1.93 · Balcão v0.0.18 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #61 estão juntados e publicados (24/12/2026). O que falta nos três planos está no **Levantamento de 24/12/2026**, logo depois deste painel.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -327,6 +327,33 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 - Luminária (P3): qual LED, com diâmetro e altura.
 
 **Pendências técnicas (só quando precisar):** mover peças, girar e tamanho, organizar e projetos de `js/oficina/secoes/` para `js/base/ui/`; separar o núcleo do corte do que carrega ao abrir, se a memória apertar no PC de 4 GB.
+
+### Levantamento de 24/12/2026: o que falta nos três planos
+
+Pedido do Yuri: "Análise o site/App e os planos e veja o que falta implementar" e "Todos os planos". Só diagnóstico; nenhum código mudou. Vale para este plano, o `PLANO-PRODUTOS.md` e o `PLANO-CRIAR.md`.
+
+**Conferido:** 892 testes de unidade e todas as partes do teste no navegador, sem falha. Não conferido: aparelhos de verdade, Bambu Studio e impressão.
+
+**Achados no app**
+
+- **A Árvore de palavras não exporta.** O desenho está pronto, mas "Exportar 3MF" e "Abrir na Oficina" ficam sempre apagados: falta a 4.5c. É o único produto do Balcão assim.
+- **Os trabalhos só existem no aparelho.** Projetos, guardados e perfis de folga se perdem se os dados do navegador forem apagados. Dá para baixar um projeto por vez (`.lyke`), mas não tudo.
+- **Tela inicial desatualizada:** os cartões ainda anunciam como "depois" o lote de nomes, os modelos da casa e as cores por altitude, que já existem.
+- **Defeitos conhecidos sem conserto:** a fatia de teste do Tronco do cartoon boy não sai; o Dividir boneco nunca foi testado com os dois GLB inteiros do Yuri (menino do Tripo e detetive do Meshy).
+
+**Falta fazer, por app**
+
+| App | Falta |
+| --- | --- |
+| **Oficina** | Base para os pés (3.6, não urgente) · textura em relevo (fase 5 inteira) · low poly com cor por faceta · guia de montagem em PDF · desenho da sola em corte raso ou gravado · conectores baioneta, clique e parafuso no corte |
+| **Balcão, já no plano** | Árvore: aro, coração, nome na base e 3MF (4.5c) · logo, QR e ímã no chaveiro · medalhas · os primeiros modelos da casa (a ferramenta existe, os modelos não) · receber pacote de modelo feito no chat · custo pelo 3MF fatiado · caixas, organizadores, expositores, caixa de coração, casa e sobrado (fase 6) |
+| **Balcão, `PLANO-PRODUTOS.md`** | Fáceis: F5 a F8 · médias: M1 a M12 · pesadas: P1, P2, P3, P4 e P6 |
+| **Mapas** | Prédios (M3) · quebra-cabeça · moldura e bandeja com nome, coordenadas e norte · marcador de lugar · rota do Strava · formato hexágono · pôster 2D |
+| **Estúdio** | Tudo: o app não começou |
+| **Criar, `PLANO-CRIAR.md`** | Nada obrigatório: C1 a C9 feitos. O C6d ficou de fora depois do estudo |
+| **Todos** | Cópia de segurança de tudo · Google Drive · acesso só do Yuri (Cloudflare) |
+
+**Próximas fases sugeridas (sugestão, não decisão):** (1) imprimir a placa de folgas e as amostras do bloco A, que servem para a volta às aulas; (2) 4.5c, a árvore; (3) cópia de segurança de tudo e os textos da tela inicial; (4) P1, quadro de foto; (5) logo no chaveiro; (6) Estúdio básico.
 
 ### Registro antigo das conferências *(até 22/12/2026)*
 
