@@ -116,6 +116,7 @@ export const estado = {
     svg: null, // o SVG aberto no painel (js/oficina/secoes/svg.js)
     vazar: { padrao: 'colmeia', vao: 8, parede: 2, margem: 4, atravessa: false, face: null, quantos: 0, fundo: 0 },
     tampa: { jeito: 'dentro', trava: false, topo: 2, encaixe: 6, parede: 1.6, folga: null }, // folga: null = a do perfil do filamento
+    deformar: { torcer: 0, afinar: 100, dobrar: 0, lado: 'direita', passo: null }, trelica: { celula: 12, parede: 1.6, aro: 1.6 }, // passo: o do lápis no histórico
     contas: {}, nomeNovo: { nome: '', valor: '' }, // medidas com nome: as contas da forma da vez e o nome sendo criado
     tamanhos: { nomes: ['P', 'M', 'G'], valores: {} }, guardadas: [], balcao: null, // balcao: o que fica aberto da forma que vai para lá
     aviso: '',

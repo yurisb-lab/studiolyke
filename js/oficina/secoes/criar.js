@@ -36,6 +36,7 @@ import { abrirFolha } from './folha.js';
 import { letrasDaForma } from './letras.js';
 import { abrirSvg, fecharSvg, mudarSvg, porSvg } from './svg.js';
 import { avisoDaFolga, dadosDaTampa, mudarTampa, parDaRosca, perfilDaVez, receitaDaTampa, receitaDoTeste, testeDaTampa } from './criar-encaixes.js';
+import { clicarNoDeformar, dadosDaTrelica, dadosDeDeformar, editarDeformacao, entrarNoDeformar, mudarNoDeformar, sairDoDeformar } from './criar-deformar.js';
 import { abrirGuardadas, calcularAqui, clicarNosNomes, contaDoCampo, contasVivas, dadosDasGuardadas, dadosDosNomes, mudarNosNomes, valoresDaVez } from './criar-nomes.js';
 import { aplicarVazado, dadosDoVazado, escolherFace, faceVale, mudarVazado, soltarFace } from './vazar.js';
 
@@ -241,7 +242,8 @@ export function entrarNoCriar(id) {
   c.tocar = '';
   if (id !== 'vazar') soltarFace();
   if (id === 'minhas') abrirGuardadas();
-  if (id === 'nomes' || id === 'minhas') c.armada = false;
+  if (id === 'deformar') entrarNoDeformar(); else sairDoDeformar();
+  if (id === 'nomes' || id === 'minhas' || id === 'deformar') c.armada = false;
   if (id === 'vazar') { if (estado.malha) { c.tocar = 'vazar'; c.armada = false; } }
   else if (id === 'escrever') { const e = umaForma(); if (!(e && e.forma === 'texto') && !(c.armada && c.forma === 'texto')) { escolherForma('texto'); return; } }
   else if (id === 'desenhar') { if (c.armada && !['desenho', 'torno'].includes(c.forma)) c.armada = false; }
@@ -386,6 +388,7 @@ function mudarFilamentoAqui(n) {
 
 /** O lápis do histórico: as medidas daquele passo no painel. */
 export function editarNoCriar(i) {
+  if (editarDeformacao(i)) return true;
   const passo = estado.historico.passos[i];
   if (!passo || !['forma-por', 'forma-medidas'].includes(passo.tipo) || !estado.malha || estado.ocupado) return false;
   if (passo.params.juntar) { avisar('Este passo tem várias formas juntas. Escolha a peça e use Separar formas para mudar uma delas.', 'info', 6000); return true; }
@@ -630,6 +633,7 @@ function dadosDoCriar() {
     somar: estado.pecas.somar,
     formas: { forma: c.forma, armada: c.armada, medidas: medidasDaVez(), contas: contasDaVez() || {}, papel: c.papel, filamento: c.filamento, filamentos, escolhida, editando: passo ? (passo.tipo === 'forma-por' ? 'por' : 'medidas') : '', aviso: c.forma === 'texto' ? c.aviso : '', naFace: !!c.lugar, livre: c.livre, abertos: c.abertos, avisoDaFolga: avisoDaFolga() },
     tampa: dadosDaTampa(lista),
+    deformar: dadosDeDeformar(), trelica: dadosDaTrelica(),
     nomes: dadosDosNomes(), guardadas: dadosDasGuardadas(),
     svg: c.svg, tocar: c.tocar, filamentos, temPeca: objetos.length > 0,
     vazar: dadosDoVazado(),
@@ -668,7 +672,7 @@ export function ligarCriar() {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     const d = b.dataset;
-    if (clicarNosNomes(d)) return;
+    if (clicarNosNomes(d) || clicarNoDeformar(d)) return;
     if (d.criarForma) escolherForma(d.criarForma);
     else if (d.criarPor !== undefined) { if (modoGaveta()) paineis.fechar(); porForma(); }
     else if (d.criarSoltar !== undefined) soltarForma();
@@ -717,7 +721,7 @@ export function ligarCriar() {
     if (d.criarTexto !== undefined) { t.blur(); mudarMedidaDaForma('texto', t.value); return; }
     const texto = t.type === 'text';
     if (texto) t.blur();
-    if (mudarNosNomes(d, t)) return;
+    if (mudarNosNomes(d, t) || mudarNoDeformar(d, t)) return;
     const v = calcularAqui(t.value);
     if (d.criarEscolha) mudarMedidaDaForma(d.criarEscolha, t.value);
     else if (d.tampa) { mudarTampa(d.tampa, t.type === 'checkbox' ? t.checked : d.tampa === 'jeito' ? t.value : v); redesenhar(); }

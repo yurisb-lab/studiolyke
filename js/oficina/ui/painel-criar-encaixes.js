@@ -23,7 +23,6 @@ export const RISCOS_DOS_ENCAIXES = {
   ligacao: 'M8 6c0-1.1 1.8-2 4-2s4 .9 4 2-1.8 2-4 2-4-.9-4-2zM8 6L4 17M16 6l4 11M4 17l8 3 8-3M4 17l8-2 8 2',
   caminho: 'M4 20V11a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v9h-4v-8.5a1.5 1.5 0 0 0-1.5-1.5h-5A1.5 1.5 0 0 0 8 11.5V20z',
   luminaria: 'M7 4h10l3 16H4zM9 8l2 2.5L9 13l-2-2.5zM15 8l2 2.5L15 13l-2-2.5zM12 12.5l2 2.5-2 2.5-2-2.5z',
-  trelica: 'M4 4h16v16H4zM4 9c3-3 5 3 8 0s5-3 8 0M4 15c3-3 5 3 8 0s5-3 8 0M9 4c-3 3 3 5 0 8s-3 5 0 8M15 4c-3 3 3 5 0 8s-3 5 0 8',
 };
 
 const caixinha = (atributo, nome, marcado) => `<label class="interruptor"><input type="checkbox" ${atributo}${marcado ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>${nome}</span></label>`;

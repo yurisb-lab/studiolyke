@@ -1,5 +1,12 @@
 # Mudanças
 
+## v0.1.93 — Criar: formas livres, torcer e dobrar (24/12/2026)
+
+- **Criar › Livres:** liga dois contornos (quadrado embaixo, redondo em cima), segue um caminho (alça, gancho, moldura ou o que você desenhar) e faz casca vazada de luminária.
+- **Criar › Deformar:** torce, afina e dobra a peça inteira, também a de arquivo. Mudar o número refaz a deformação, sem somar com a anterior.
+- **Treliça na peça:** troca a peça escolhida por uma trama leve que imprime sem suporte. Só em peça pequena.
+- O app avisa quando a peça passa da mesa da A1 ou quando a parede fica inclinada demais para sair sem suporte.
+
 ## v0.1.92 — Criar: medidas com nome e formas guardadas (24/12/2026)
 
 - **Criar › Medidas:** dê nome a um número (`largura = 80`) e use o nome, ou uma conta (`largura - 2*parede`), nos campos das formas. Mudou o número, as peças acompanham, com tampa e encaixe. Um botão dá nome às medidas da peça escolhida.

@@ -5735,7 +5735,71 @@ async function principal() {
       }
     }
 
-// aba Criar (C8): medidas com nome, tamanhos P, M e G e formas guardadas
+// aba Criar (C9): formas livres, torcer, afinar, dobrar e treliça
+    const livresNoPc = rodar('criar livres PC'), livresNoS23 = rodar('criar livres S23');
+    if (livresNoPc || livresNoS23) {
+      for (const [nomeA, aparelho] of [...(livresNoPc ? [['PC', APARELHOS.pc4gb]] : []), ...(livresNoS23 ? [['S23', APARELHOS.s23]] : [])]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const celular = nomeA === 'S23', foto = async (n) => { await pagina.waitForTimeout(300); await pagina.screenshot({ path: join(RESULTADOS, `livres-${n}-${nomeA.toLowerCase()}.png`) }); };
+        const { livreC, ler, clicar, campo, usar } = ajudasDoCriar(pagina, celular);
+        const abrirPainel = async () => { if (celular) { await pagina.evaluate(() => { if (document.querySelector('#abrir-painel').getAttribute('aria-expanded') !== 'true') document.querySelector('#abrir-painel').click(); }); await pagina.waitForTimeout(450); } };
+        const passos = () => pagina.evaluate(() => { const h = window.__fatiador.estado.historico; return h.passos.slice(0, h.posicao).map((p) => p.rotulo); });
+        await (celular ? pagina.tap('#vazio [data-acao="criar"]') : pagina.click('#vazio [data-acao="criar"]'));
+        await livreC();
+        await pagina.evaluate(async () => { const x = window.__fatiador.criar; await x.forma('luminaria'); for (const [k, v] of [['diametro', 80], ['altura', 110], ['piso', 2]]) await x.medida(k, v); await x.escolha?.('formato', 'quadrada'); await x.por(); });
+        await livreC();
+        const antes = (await ler()).pecas[0];
+        await usar('deformar');
+        await campo('[data-deformar="torcer"]', 45);
+        await campo('[data-deformar="afinar"]', 70);
+        await foto('painel');
+        if (celular) {
+          const baixos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-criar button, #conteudo-criar input[type="text"], #conteudo-criar select')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.outerHTML.slice(0, 80)));
+          confere(baixos.length === 0, 'S23: campos e botões de deformar com 44 px', baixos.join(' | '));
+        }
+        await clicar('[data-deformar-fazer]');
+        await livreC();
+        let r = (await ler()).pecas[0], p = await passos();
+        confere(r.fechada && Math.abs(r.max[2] - antes.max[2]) < 0.01 && /Torcer 45°, Afinar 70 %/.test(p.at(-1)), `${nomeA}: a luminária torce e afina, e continua fechada`, `${p.at(-1)} ${JSON.stringify(r)}`);
+        await foto('torcida');
+        // tentar outro número refaz o mesmo passo
+        await usar('deformar');
+        await campo('[data-deformar="torcer"]', 90);
+        await clicar('[data-deformar-fazer]');
+        await livreC();
+        const p2 = await passos();
+        confere(p2.length === p.length && /Torcer 90°/.test(p2.at(-1)) && (await ler()).pecas[0].fechada, `${nomeA}: outro número refaz a deformação, sem somar`, p2.join(' | '));
+        confere(await pagina.evaluate(() => { const b = document.querySelector('[data-deformar-fazer]'), x = window.__fatiador.estado; return x.pecas.ativo && x.pecas.escolhidas.length === 1 && !b.disabled && /Refazer/.test(b.textContent); }), `${nomeA}: a peça continua escolhida para tentar de novo`);
+        await foto('torcida90');
+        const [baixado] = await Promise.all([pagina.waitForEvent('download', { timeout: 40000 }), pagina.evaluate(() => document.querySelector('[data-acao="exportar"]').click())]);
+        confere(/\.3mf$/.test(baixado.suggestedFilename()), `${nomeA}: a luminária torcida e vazada sai em 3MF`, baixado.suggestedFilename());
+        await livreC();
+
+        // dobrar para um lado, e a treliça numa esfera
+        await pagina.evaluate(async () => { const f = window.__fatiador, x = f.criar; await x.forma('placa'); for (const [k, v] of [['largura', 30], ['fundo', 12], ['altura', 60]]) await x.medida(k, v); await x.por(); });
+        await livreC();
+        const quantos = (await ler()).pecas.length - 1;
+        await pagina.evaluate((io) => window.__fatiador.pecas.escolher([io]), quantos);
+        await pagina.evaluate(() => window.__fatiador.criar.deformar({ torcer: 0, afinar: 100, dobrar: 90, lado: 'direita' }));
+        await livreC();
+        r = (await ler()).pecas[quantos];
+        confere(r.fechada && r.max[2] - r.min[2] > 50 && r.max[2] - r.min[2] < 58, `${nomeA}: dobrar deita o topo da peça`, JSON.stringify(r));
+        await pagina.evaluate(async () => { const x = window.__fatiador.criar; await x.forma('esfera'); await x.medida('diametro', 45); await x.por(); });
+        await livreC();
+        await usar('livres');
+        await abrirPainel();
+        await clicar('[data-trelica-fazer]');
+        await livreC();
+        const todas = (await ler()).pecas;
+        confere(todas.at(-1).fechada && todas.length === quantos + 2, `${nomeA}: a treliça fica no lugar da esfera`, JSON.stringify(todas.at(-1)));
+        await pagina.evaluate(() => { const v = window.__fatiador; v.pecas.todas(); });
+        await foto('trelica');
+        confere(erros.length === 0, `${nomeA}: formas livres sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
+    // aba Criar (C8): medidas com nome, tamanhos P, M e G e formas guardadas
     // (um bloco por aparelho, para rodarem ao mesmo tempo)
     const medidasNoPc = rodar('criar medidas PC'), medidasNoS23 = rodar('criar medidas S23');
     if (medidasNoPc || medidasNoS23) {

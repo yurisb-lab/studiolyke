@@ -9,6 +9,7 @@ import { icone } from '../../base/ui/icones.js';
 import { FORMAS_PRONTAS, formaDe, formasDoGrupo, JEITOS_DO_CANTO, ONDE_O_CANTO } from '../../base/formas3d/tabela.js';
 import { JEITOS_DE_ALINHAR, LADOS } from '../nucleo/arranjo.js';
 import { htmlAcabamento, htmlDaFeita, htmlDesenhar, htmlEscrever, htmlSvg, htmlVazar } from './painel-criar-feitas.js';
+import { htmlDeformar, htmlTrelica } from './painel-criar-deformar.js';
 import { htmlGuardadas, htmlNomes } from './painel-criar-nomes.js';
 import { htmlDasEscolhas, htmlDoEncaixe, htmlTampa, RISCOS_DOS_ENCAIXES } from './painel-criar-encaixes.js';
 import { avisos, campo, esc, lista, mm, segmentos } from './pecas-do-painel.js';
@@ -172,7 +173,8 @@ export function htmlCriar(d) {
     <div class="grupo-f" data-f="formas">${htmlFormas(d.formas)}</div>
     <div class="grupo-f" data-f="tampas">${d.formas.armada || d.formas.editando ? '' : htmlTampa(d)}${htmlGrupo(d.formas, 'encaixe', 'Roscas e dobradiça')}</div>
     <div class="grupo-f" data-f="ferragem">${htmlGrupo(d.formas, 'ferragem', 'Furos e pinos')}</div>
-    <div class="grupo-f" data-f="livres">${htmlGrupo(d.formas, 'livre', 'Formas livres')}</div>
+    <div class="grupo-f" data-f="livres">${htmlGrupo(d.formas, 'livre', 'Formas livres')}${d.formas.armada || d.formas.editando ? '' : htmlTrelica(d.trelica)}</div>
+    <div class="grupo-f" data-f="deformar">${htmlDeformar(d.deformar)}</div>
     <div class="grupo-f" data-f="nomes">${htmlNomes(d.nomes)}</div>
     <div class="grupo-f" data-f="minhas">${htmlGuardadas(d.guardadas)}</div>
     <div class="grupo-f" data-f="desenhar">${htmlDesenhar(d)}</div>

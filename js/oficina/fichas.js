@@ -74,6 +74,15 @@ export const FICHAS = {
     rotulo: (p) => `Separar formas${p.nome ? ` de ${p.nome}` : ''}`,
     carregar: () => import('./ops/formas-juntar.js').then((m) => m.formaSeparar),
   },
+  // torcer, afinar e dobrar (C9c)
+  'forma-deformar': {
+    tipo: 'forma-deformar',
+    editavel: true,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo: (p) => [p.torcer ? `Torcer ${p.torcer}°` : '', p.afinar && p.afinar !== 100 ? `Afinar ${p.afinar} %` : '', p.dobrar ? `Dobrar ${p.dobrar}°` : ''].filter(Boolean).join(', ') + (p.nome ? ` em ${p.nome}` : ''),
+    carregar: () => import('./ops/deformar.js').then((m) => m.formaDeformar),
+  },
   // medidas com nome, tamanhos e formas guardadas (C8)
   'forma-nomes': {
     tipo: 'forma-nomes',
