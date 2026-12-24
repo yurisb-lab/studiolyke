@@ -7,6 +7,7 @@
 import { estado, visualizador } from '../estado.js';
 import { corDaParte } from '../nucleo/divisao.js';
 import { mostrarEncontros, fecharEncontros } from './encontros.js';
+import { mostrarNoBoneco } from './cabecas.js';
 import { fecharDetalhes } from './detalhes.js';
 import { fecharMarchetaria } from './marchetaria.js';
 import { fecharBoneco } from './boneco.js';
@@ -33,8 +34,8 @@ function tamanhoDoNumero(caixas) {
   return Math.max(14, Math.min(34, d * 0.06));
 }
 
-/** A peça montada (só na tela): as partes de volta no lugar, cada uma da cor dela. */
-function dadosDaMontada(m) {
+/** A peça montada (só na tela): as partes de volta no lugar, cada uma da cor dela. sem: um objeto que não aparece (a cabeça que vai ser trocada). */
+export function dadosDaMontada(m, sem = -1) {
   const t = estado.tela;
   const tela = t ? { posicoes: t.posicoes || m.posicoes, indices: t.indices } : m;
   const solidos = [], rotulos = [], caixas = [];
@@ -42,6 +43,7 @@ function dadosDaMontada(m) {
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (const g of gruposDeMontagem(m)) {
     for (const { io, numero } of g.partes) {
+      if (io === sem) continue;
       const o = m.objetos[io];
       const T = voltaParaMontagem(m, o);
       if (!T) { semVolta++; continue; }
@@ -97,6 +99,7 @@ const rotuloDaParte = (r, tamanho) => ({ pos: r.pos, texto: r.numero, fundo: cor
 export function atualizarMontagem() {
   const m = estado.malha, c = estado.corte;
   if (estado.encontros.ativo) { mostrarEncontros(); return null; } // a vista dos encontros (2.10a)
+  if (estado.cabecas.ativo && mostrarNoBoneco()) return null; // a cabeça guardada no boneco (7.3)
   const grupos = m ? gruposDeMontagem(m) : [];
   if (!grupos.length) {
     estado.montagem.ver = false;

@@ -68,6 +68,7 @@
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
+import { pontosDeReferencia } from '../nucleo/montagem.js';
 import { LevarCores } from '../../base/cor-suave.js';
 import { todasAsPartes, filamentoDaParte, IDENTIDADE } from '../../base/projeto.js';
 import { andarSemPosicao } from '../../base/lugar-da-imagem.js';
@@ -1692,46 +1693,6 @@ function melhorJeito(m, o, planos, L, dica = null, facetas = null) {
  * Depois do "Caber na A1": cada parte ganha o número da ordem de montagem (posição
  * antes de deitar), deita do jeito mais firme que cabe e a placa é arrumada.
  */
-/**
- * Quatro vértices bem separados do objeto (o primeiro, o mais longe dele, o mais longe
- * da reta dos dois e o mais longe do plano dos três), pelo triângulo e o canto:
- * { t (desde o primeiro triângulo), k, p }.
- * Com eles a tela acha o giro e o deslocamento que levam a parte de volta à montagem.
- */
-function pontosDeReferencia(m, o) {
-  const p = m.posicoes, idx = m.indices, t0 = o.primeiroTriangulo, nT = o.numTriangulos;
-  const pt = (i) => { const v = idx[(t0 * 3) + i] * 3; return [p[v], p[v + 1], p[v + 2]]; };
-  const A = pt(0);
-  let ib = 0, db = -1;
-  for (let i = 0; i < nT * 3; i++) {
-    const q = pt(i);
-    const d = (q[0] - A[0]) ** 2 + (q[1] - A[1]) ** 2 + (q[2] - A[2]) ** 2;
-    if (d > db) { db = d; ib = i; }
-  }
-  const B = pt(ib);
-  const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
-  const lu = Math.hypot(...u) || 1;
-  let ic = 0, dc = -1;
-  for (let i = 0; i < nT * 3; i++) {
-    const q = pt(i);
-    const w = [q[0] - A[0], q[1] - A[1], q[2] - A[2]];
-    const x = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-    const d = Math.hypot(...x) / lu;
-    if (d > dc) { dc = d; ic = i; }
-  }
-  // e o mais longe do plano dos três (diz se a parte foi espelhada)
-  const C = pt(ic), w = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
-  const nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-  const ln = Math.hypot(...nn) || 1;
-  let id = 0, dd = -1;
-  for (let i = 0; i < nT * 3; i++) {
-    const q = pt(i);
-    const d = Math.abs((q[0] - A[0]) * nn[0] + (q[1] - A[1]) * nn[1] + (q[2] - A[2]) * nn[2]) / ln;
-    if (d > dd) { dd = d; id = i; }
-  }
-  return [0, ib, ic, id].map((i) => ({ t: Math.floor(i / 3), k: i % 3, p: pt(i) }));
-}
-
 /** Parte menor que isto (mm³) numa divisão é um pedacinho solto: vale avisar. */
 const PEDACINHO = 2000;
 

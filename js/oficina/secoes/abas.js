@@ -27,6 +27,7 @@ import { fecharDetalhes } from './detalhes.js';
 import { fecharMarchetaria } from './marchetaria.js';
 import { abrirColocar, fecharColocar } from './colocar.js';
 import { abrirRiscar, fecharRiscar } from './riscar.js';
+import { abrirCabecas, fecharCabecas } from './cabecas.js';
 import { fecharPreparo } from './preparar.js';
 import { esconderFaixa } from './purga.js';
 import { atualizarFrase } from './dicas.js';
@@ -213,7 +214,7 @@ export function levarAte(alvo) {
 // --- usar ---------------------------------------------------------------------------
 
 export function fecharAnalises(menos = '', { redesenhar = true } = {}) {
-  const aberta = estado.encontros.ativo || estado.boneco.ativo || estado.faixas.ativo || estado.detalhes.ativo || estado.marchetaria.ativo || estado.preparo.ativo || estado.colocar.ativo || estado.riscar.ativo;
+  const aberta = estado.encontros.ativo || estado.boneco.ativo || estado.faixas.ativo || estado.detalhes.ativo || estado.marchetaria.ativo || estado.preparo.ativo || estado.colocar.ativo || estado.riscar.ativo || estado.cabecas.ativo;
   if (estado.encontros.ativo && menos !== 'encontros') fecharEncontros({ redesenhar: false });
   if (estado.boneco.ativo && !MODOS_DO_BONECO.has(menos)) fecharBoneco({ redesenhar: false });
   if (estado.faixas.ativo && menos !== 'faixas') fecharFaixas({ redesenhar: false });
@@ -221,6 +222,7 @@ export function fecharAnalises(menos = '', { redesenhar = true } = {}) {
   if (estado.marchetaria.ativo && menos !== 'marchetaria') fecharMarchetaria({ redesenhar: false });
   if (estado.colocar.ativo) fecharColocar({ redesenhar: false });
   if (estado.riscar.ativo) fecharRiscar({ redesenhar: false });
+  if (estado.cabecas.ativo && menos !== 'cabecas') fecharCabecas({ redesenhar: false });
   if (estado.preparo.ativo && menos !== 'preparar') fecharPreparo({ redesenhar: false });
   if (estado.auto.ativo && !estado.auto.aplicando && menos !== 'auto') fecharAutomatico({ redesenhar });
   if (aberta && redesenhar) renderizarPainelCorte();
@@ -268,6 +270,7 @@ function ligarModo(f) {
     const doCorte = ['sugerir', 'comando', 'a1'].includes(f.id) && estado.corte.ativo && estado.corte.modo === 'plano';
     if (!doCorte && !['folga', 'teste'].includes(f.id)) soltarModos();
     fecharAnalises(f.id);
+    if (f.id === 'cabecas') abrirCabecas();
     if (MODOS_DO_BONECO.has(f.id) && estado.boneco.ativo) mudarModoDoBoneco(f.id); // as mesmas partes, outra ferramenta
   }
 }

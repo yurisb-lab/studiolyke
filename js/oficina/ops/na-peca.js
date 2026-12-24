@@ -28,9 +28,15 @@ const escalar = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
  * precisa ser liberado no fim. Devolve { wasm, trab, partes, k, semente, parte, objeto, io, w, entrada, filamento, nome }.
  */
 export function pegarParte(malha, ponto, d, guardar) {
-  if (!temBiblioteca('manifold')) throw new ErroNaPeca('A biblioteca do relevo (manifold) não carregou. Confira a internet e tente de novo.');
-  const wasm = biblioteca('manifold'), partes = todasAsPartes(malha), { k, t: semente } = parteTocada(malha, partes, ponto, d);
+  const partes = todasAsPartes(malha), { k, t: semente } = parteTocada(malha, partes, ponto, d);
   if (k < 0) throw new ErroNaPeca('O lugar tocado não está mais na peça.');
+  return { ...prepararParte(malha, k, guardar), semente };
+}
+
+/** A parte k (de todasAsPartes), fechada e já no manifold; a mesma saída de pegarParte, sem semente. */
+export function prepararParte(malha, k, guardar) {
+  if (!temBiblioteca('manifold')) throw new ErroNaPeca('A biblioteca do relevo (manifold) não carregou. Confira a internet e tente de novo.');
+  const wasm = biblioteca('manifold'), partes = todasAsPartes(malha);
   const { parte, objeto } = partes[k], nome = objeto.partes.length > 1 ? `${objeto.nome} › ${parte.nome}` : objeto.nome;
   const aberta = () => new ErroNaPeca(`"${nome}" não é fechada: use Consertar › Conferir antes.`);
   const trab = novoTrabalho(malha), w = parteEmCores(trab, criarContexto(malha), k);
@@ -42,7 +48,7 @@ export function pegarParte(malha, ponto, d, guardar) {
     throw e instanceof ErroBooleana ? aberta() : e;
   }
   guardar(entrada.m);
-  return { wasm, trab, partes, k, semente, parte, objeto, io: malha.objetos.indexOf(objeto), w, entrada, filamento: filamentoDaParte(parte, objeto), nome };
+  return { wasm, trab, partes, k, parte, objeto, io: malha.objetos.indexOf(objeto), w, entrada, filamento: filamentoDaParte(parte, objeto), nome };
 }
 
 /** Uma parte nova no mesmo objeto, a partir de um sólido do manifold. */

@@ -38,6 +38,7 @@ import { abrirFaixas, fecharFaixas, endireitarFaixas, marcarFaixa, moverFaixa, m
 import { medirPurga, procurarEconomia, usarEconomia, mostrarFaixaCara, escolherPlacaDaPurga, ligarPurga } from './secoes/purga.js';
 import { abrirPreparo, fecharPreparo, verPasso, ligarPasso, ajustarPasso, passosLigados, ligarPreparo } from './secoes/preparar.js';
 import { fazerTudo, desfazerTudo, verNoArDoPronto } from './secoes/preparar-fazer.js';
+import { abrirCabecas, fecharCabecas, guardarCabeca, escolherCabeca, mudarCabeca, porNoBoneco, apagarCabeca, ligarCabecas } from './secoes/cabecas.js';
 import { abrirRiscar, fecharRiscar, usarRisco, mudarRiscar, aplicarRiscar, editarNoRiscar, ligarRiscar } from './secoes/riscar.js';
 import { abrirColocar, fecharColocar, tocarNoColocar, mudarColocar, aplicarColocar, fazerCaber, porNoPonto, editarNoColocar, ligarColocar } from './secoes/colocar.js';
 import { abrirMarchetaria, fecharMarchetaria, verFace, mudarMarchetaria, fazerMarchetaria, ligarMarchetaria } from './secoes/marchetaria.js';
@@ -307,6 +308,7 @@ async function iniciar() {
     purga: { medir: medirPurga, dicas: procurarEconomia, usar: usarEconomia, faixa: mostrarFaixaCara, placa: escolherPlacaDaPurga },
     preparo: { abrir: abrirPreparo, fechar: fecharPreparo, ver: verPasso, ligar: ligarPasso, ajustar: ajustarPasso, ligados: passosLigados, fazer: fazerTudo, desfazer: desfazerTudo, ar: verNoArDoPronto },
     colocar: { abrir: abrirColocar, fechar: fecharColocar, tocar: tocarNoColocar, por: porNoPonto, mudar: mudarColocar, caber: fazerCaber, aplicar: aplicarColocar, editar: editarNoColocar },
+    cabecas: { abrir: abrirCabecas, fechar: fecharCabecas, guardar: guardarCabeca, escolher: escolherCabeca, mudar: mudarCabeca, por: porNoBoneco, apagar: apagarCabeca },
     riscar: { abrir: abrirRiscar, fechar: fecharRiscar, usar: usarRisco, mudar: mudarRiscar, aplicar: aplicarRiscar, editar: editarNoRiscar },
     marchetaria: { abrir: abrirMarchetaria, fechar: fecharMarchetaria, ver: verFace, mudar: mudarMarchetaria, fazer: fazerMarchetaria },
     detalhes: { abrir: abrirDetalhes, fechar: fecharDetalhes, ver: verDetalhe, marcar: marcarDetalhe, destacar },
@@ -436,6 +438,7 @@ function ligarBotoes() {
   ligarMarchetaria();
   ligarColocar();
   ligarRiscar();
+  ligarCabecas();
   ligarPreparo();
   ligarPurga();
   ligarEncaixes();

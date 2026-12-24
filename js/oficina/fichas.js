@@ -187,6 +187,15 @@ export const FICHAS = {
     rotulo: (p = {}) => `${p.carimbo ? 'Carimbo' : 'Texto'} "${p.texto || ''}"${p.modo === 'gravado' && !p.carimbo ? ' gravado' : ''}${p.nome ? ` em ${p.nome}` : ''}`,
     carregar: () => import('./ops/texto.js').then((m) => m.texto),
   },
+  'trocar-cabeca': {
+    tipo: 'trocar-cabeca',
+    editavel: false,
+    pesada: true,
+    limpaSelecao: true,
+    precisaAnexo: true,
+    rotulo: (p = {}) => `Cabeça "${p.nome || ''}"${p.peca ? ` em ${p.peca}` : ''}${p.fator && Math.abs(p.fator - 1) > 0.001 ? `, ${Math.round(p.fator * 100)} %` : ''}`,
+    carregar: () => import('./ops/trocar-cabeca.js').then((m) => m.trocarCabeca),
+  },
   argola: {
     tipo: 'argola',
     editavel: true, // (idem)

@@ -103,7 +103,7 @@ export function juntarMalhas(a, b) {
  * Põe as peças novas (juntas, como no arquivo) no lugar livre mais perto do centro de
  * uma placa; sem lugar em nenhuma, numa placa nova. Peças sem posição ganham uma.
  */
-function colocarGrupo(malha, novos) {
+export function colocarGrupo(malha, novos) {
   const caixas = novos.map((io) => caixaDoObjeto(malha, io));
   const g = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
   for (const c of caixas) for (let e = 0; e < 3; e++) { g.min[e] = Math.min(g.min[e], c.min[e]); g.max[e] = Math.max(g.max[e], c.max[e]); }

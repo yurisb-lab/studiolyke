@@ -76,6 +76,17 @@ function encaixar({ nx, ny, soma }, w, h, alvo) {
   return melhor;
 }
 
+/** O ponto mais folgado da face: o meio do maior quadrado que cabe nela. { x, y, lado } em mm, ou null. */
+export function meioDaFace(malha, face) {
+  const g = grade(malha, face);
+  let de = 1, ate = Math.min(g.nx, g.ny), melhor = null;
+  while (de <= ate) {
+    const n = (de + ate) >> 1, l = encaixar(g, n * CASA, n * CASA, g.meio);
+    if (l) { melhor = { x: g.x0 + l.x * CASA, y: g.y0 + l.y * CASA, lado: n * CASA }; de = n + 1; } else ate = n - 1;
+  }
+  return melhor;
+}
+
 /**
  * Onde o carimbo cabe. jeitos: os contornos de cada arrumação das linhas, na altura "base". A
  * primeira (como foi escrita) só perde a vez quando outra sai bem maior. perto: [x, y] em mm, ou

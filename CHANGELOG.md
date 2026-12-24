@@ -1,5 +1,14 @@
 # Mudanças
 
+## v0.1.82 — Cabeças trocáveis (24/12/2026)
+
+- **Encaixar › Cabeças:** guarda a cabeça de um boneco, com nome e foto, e põe em outro boneco.
+- O boneco precisa estar dividido com a **Bola** no pescoço. Se não estiver, o botão **Dividir com a Bola** leva direto para lá.
+- Antes de pôr, você vê a cabeça no boneco montado. O app sugere o tamanho pelo pescoço, e dá para aumentar, diminuir e girar.
+- O encaixe da bola é refeito no tamanho final, então a mesma cabeça serve em qualquer corpo. A pintura vai junto.
+- Uma cabeça solta (baixada pronta) também pode ser guardada, se a base for plana e estiver na mesa.
+- As cabeças ficam guardadas neste aparelho. As que você usar vão junto no projeto.
+
 ## v0.1.81 — Pescoço de bola (24/12/2026)
 
 - **Cortar › Boneco › Cabeça › Ajustar › Encaixe:** nova opção **Bola (gira e troca a cabeça)**. A cabeça entra com um clique, gira e sai, sem cola.

@@ -5422,6 +5422,87 @@ async function principal() {
       }
     }
 
+    if (rodar('cabeças trocáveis')) {
+      const { bonecoSimples, bonecoDeOlhos } = await import('../modelos-boneco.mjs');
+      const fazer = async (m, f, nome) => { for (let i = 0; i < m.posicoes.length; i++) m.posicoes[i] *= f; return gravarModeloDeTeste(m, nome); };
+      const pequeno = await fazer(bonecoDeOlhos(), 1.3, 'olhudo.3mf'), grande = await fazer(bonecoSimples(), 1.6, 'grandao.3mf');
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const celular = nomeA === 'S23', livreK = async () => { await pagina.waitForTimeout(150); await pagina.waitForFunction(() => !window.__fatiador.estado.ocupado, null, { timeout: 120000 }); await pagina.waitForTimeout(150); };
+        const dividir = async (arquivo) => {
+          if (arquivo) await abrirModelo(pagina, arquivo);
+          await pagina.evaluate(async () => { const f = window.__fatiador; await f.boneco.abrir(null, { forcar: true }); f.boneco.encaixe(f.estado.boneco.cortes.find((c) => c.tipo === 'cabeca').id, 'bola'); await f.boneco.dividir(); });
+          await livreK();
+        };
+        const abrirFerramenta = async () => { await pagina.evaluate(() => window.__fatiador.tela.usar('cabecas')); await pagina.waitForTimeout(500); };
+        // sem a bola: o painel explica
+        await abrirModelo(pagina, pequeno);
+        await abrirFerramenta();
+        confere(await pagina.locator('#conteudo-corte [data-cabeca-dividir]').isVisible() && /Nenhuma ainda/.test(await pagina.textContent('#conteudo-corte')), `${nomeA}: sem o pescoço de bola, o painel oferece dividir`);
+        // guardar
+        await dividir(null);
+        await abrirFerramenta();
+        await pagina.click('#conteudo-corte [data-cabeca-guardar]');
+        await pagina.fill('#nome-valor', 'Olhudo');
+        await pagina.click('#nome-ok');
+        await livreK();
+        await pagina.waitForSelector('.cabeca');
+        const g = await pagina.evaluate(() => { const [c] = window.__fatiador.estado.cabecas.lista; return { nome: c.nome, foto: (c.miniatura || '').length, passos: window.__fatiador.estado.historico.passos.filter((p) => p.tipo !== 'selecao').length }; });
+        const lados = await pagina.evaluate(async () => { const i = new Image(); i.src = window.__fatiador.estado.cabecas.lista[0].miniatura; await i.decode(); const c = new OffscreenCanvas(128, 128).getContext('2d'); c.drawImage(i, 0, 0); const d = c.getImageData(0, 0, 128, 128).data; let n = 0; for (let y = 0; y < 128; y++) for (const x of [0, 1, 2, 3, 124, 125, 126, 127]) n += d[(y * 128 + x) * 4 + 3] > 0; return n; });
+        confere(lados === 0, `${nomeA}: na foto só aparece a cabeça`, String(lados));
+        confere(g.nome === 'Olhudo' && g.foto > 500 && g.passos === 1, `${nomeA}: cabeça guardada com foto, sem mexer no modelo`, JSON.stringify(g));
+        // em outro boneco
+        await dividir(grande);
+        await abrirFerramenta();
+        await pagina.click('[data-cabeca-escolher]');
+        await pagina.waitForTimeout(900);
+        const v = await pagina.evaluate(() => { const f = window.__fatiador; return { fator: f.estado.cabecas.fator, solidos: f.visualizador.contarMontagem() }; });
+        confere(v.fator > 1.15 && v.fator < 1.3, `${nomeA}: o app sugere o tamanho pelo pescoço (${Math.round(v.fator * 100)} %)`, JSON.stringify(v));
+        await pagina.screenshot({ path: join(RESULTADOS, `cabecas-previa-${nomeA.toLowerCase()}.png`) });
+        if (celular) {
+          await pagina.tap('#barra-corte [data-cabeca-passo="5"]');
+          const baixo = await pagina.evaluate(() => [...document.querySelectorAll('#barra-corte button')].filter((b) => b.getBoundingClientRect().height < 44).length);
+          confere(baixo === 0, 'S23: botões da barrinha com 44 px');
+          await pagina.tap('#barra-corte [data-cabeca-opcoes]');
+          await pagina.waitForTimeout(400);
+          await pagina.screenshot({ path: join(RESULTADOS, 'cabecas-lista-s23.png') });
+        } else {
+          await pagina.fill('[data-cabeca-tamanho]', '130');
+          confere(/130 %/.test(await pagina.textContent('#cabeca-medida')), 'PC: a régua muda o tamanho');
+        }
+        await pagina.click('#conteudo-corte [data-cabeca-por]');
+        await livreK();
+        const r = await pagina.evaluate(async () => {
+          const f = window.__fatiador, m = f.estado.malha, I = m.indices, h = f.estado.historico;
+          const fechado = (o) => { const l = new Map(); for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) for (let k = 0; k < 3; k++) { const a = I[t * 3 + k], b = I[t * 3 + ((k + 1) % 3)], q = a < b ? `${a},${b}` : `${b},${a}`; l.set(q, (l.get(q) || 0) + (a < b ? 1 : -1)); } return [...l.values()].every((n) => !n); };
+          return { nomes: m.objetos.map((o) => o.nome), fechados: m.objetos.every(fechado), rotulo: h.passos[h.posicao - 1].rotulo };
+        });
+        confere(r.nomes.includes('Boneco · Olhudo') && !r.nomes.includes('Boneco · Cabeça') && r.fechados, `${nomeA}: a cabeça nova entrou e a antiga saiu`, JSON.stringify(r));
+        confere(/Cabeça "Olhudo" em Boneco/.test(r.rotulo), `${nomeA}: histórico "${r.rotulo}"`);
+        await pagina.evaluate(() => window.__fatiador.tela.usar('montada'));
+        await pagina.click('[data-ver-montada]');
+        await pagina.waitForTimeout(700);
+        await pagina.screenshot({ path: join(RESULTADOS, `cabecas-montada-${nomeA.toLowerCase()}.png`) });
+        // desfazer, refazer e reabrir o rascunho (a cabeça vai junto no projeto)
+        await pagina.evaluate(() => window.__fatiador.desfazer());
+        await livreK();
+        confere((await pagina.evaluate(() => window.__fatiador.estado.malha.objetos.map((o) => o.nome))).includes('Boneco · Cabeça'), `${nomeA}: desfazer volta a cabeça de antes`);
+        await pagina.evaluate(() => window.__fatiador.refazer());
+        await livreK();
+        confere((await pagina.evaluate(() => window.__fatiador.estado.malha.objetos.map((o) => o.nome))).includes('Boneco · Olhudo'), `${nomeA}: refazer traz a nova`);
+        // apagar da lista não mexe no boneco
+        await abrirFerramenta();
+        await pagina.click('[data-cabeca-apagar]');
+        await pagina.waitForTimeout(300);
+        confere(await pagina.locator('.cabeca').count() === 0, `${nomeA}: apagada da lista`);
+        await pagina.click('.acao-aviso');
+        await pagina.waitForTimeout(300);
+        confere(await pagina.locator('.cabeca').count() === 1, `${nomeA}: desfazer o apagar`);
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     if (rodar('pescoço de bola')) {
       const { bonecoSimples } = await import('../modelos-boneco.mjs');
       const m = bonecoSimples();

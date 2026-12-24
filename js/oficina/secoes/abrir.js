@@ -229,13 +229,13 @@ export async function carregar({ arquivo, simplificarPara = null, textura = null
   }
 }
 
-/** Os arquivos dos modelos adicionados (passos "Adicionar") que as receitas usam: { chave: Blob }. */
+/** Os arquivos que as receitas usam (Adicionar, trocar a cabeça…): { chave: Blob }. */
 export async function anexosDasReceitas(receitas) {
   const anexos = {};
   for (const r of receitas || []) {
-    if (r.tipo !== 'adicionar' || !r.params || !r.params.chave || anexos[r.params.chave]) continue;
+    if (!r.params || !r.params.chave || anexos[r.params.chave]) continue;
     const blob = await projetos.lerArquivo(r.params.chave).catch(() => null);
-    if (blob) anexos[r.params.chave] = blob instanceof File ? blob : new File([blob], r.params.nome || 'modelo');
+    if (blob) anexos[r.params.chave] = blob instanceof File ? blob : new File([blob], r.params.arquivo || r.params.nome || 'modelo');
   }
   return Object.keys(anexos).length ? anexos : null;
 }

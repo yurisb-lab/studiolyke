@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.81 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
+**Versões:** Oficina v0.1.82 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -314,7 +314,7 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 
 **Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois dos seis blocos, P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
-**Em andamento (pedido do Yuri em 23/12/2026):** seis blocos seguidos, um PR para cada, sem esperar o OK: **7.0 texto, argola e carimbo (feito, v0.1.77 a v0.1.79)** → **7.4 corte curvo (feito, v0.1.80)** → **7.1d pescoço de bola (feito, v0.1.81; falta imprimir)** → 7.3 cabeças trocáveis → 7.5 articulações → 7.6 boneco oco. A ordem e o que cada um entrega estão no Bloco 7.0.
+**Em andamento (pedido do Yuri em 23/12/2026):** seis blocos seguidos, um PR para cada, sem esperar o OK: **7.0 texto, argola e carimbo (feito, v0.1.77 a v0.1.79)** → **7.4 corte curvo (feito, v0.1.80)** → **7.1d pescoço de bola (feito, v0.1.81; falta imprimir)** → **7.3 cabeças trocáveis (feito, v0.1.82)** → 7.5 articulações → 7.6 boneco oco. A ordem e o que cada um entrega estão no Bloco 7.0.
 
 **Bloco anterior:** o **3.4 + 7.2**, purga, proporções e pose (escolhido pelo Yuri), feito em 23/12/2026 (v0.1.68 a v0.1.71). Falta ele conferir nos aparelhos dele, e comparar a purga do smile com a do Bambu Studio. **Depois dele:** o bloco 2.13, botão "Preparar boneco"; pronto em 23/12/2026: lista (v0.1.72), Fazer tudo (v0.1.73), conferência e escolhas guardadas (v0.1.74). Falta o Yuri usar nos aparelhos dele e abrir o 3MF no Bambu Studio. **Depois veio a Marchetaria** (bloco 3.5, v0.1.75 e v0.1.76), também em 23/12/2026: com ela, a fase 3 só tem aberta a 3.6 (base), que não é urgente. As faixas maciças (v0.1.66) e o **Destacar detalhe** (v0.1.67) foram feitos em 23/12/2026. A **3.6** (base) **não é urgente**, disse o Yuri em 23/12/2026: fica para a vez dela na ordem. O bloco 3.3 está completo: 3.3a, 3.3b e 3.3c foram feitas em 23/12/2026. A 7.1c está feita: no smile, o braço esquerdo, que ficava sem pino, agora leva um pedaço de filamento. A **7.1d** (pescoço de bola no corte) só depois de o Yuri imprimir a placa nova e aprovar as medidas da bola. O bloco 7.1 é prioridade do Yuri desde 20/12/2026 e segundo da ordem "Preparar boneco", aprovada por ele. A posição da 3.3 em relação ao resto do "Preparar boneco" e a ordem do Balcão são sugestão, não decisão.
 
@@ -782,6 +782,19 @@ Pronto quando: um nome no peito do smile e numa placa, com a malha fechada e a p
 *Falta o Yuri conferir* no PC de 4 GB e no S23 Ultra com a S Pen, e imprimir um ombro. *Próxima fase:* 7.1d, pescoço de bola.
 
 Pronto quando: um ombro cortado em curva, com as duas peças fechadas encaixando e a pintura preservada.
+
+### Bloco 7.3 — Cabeças trocáveis (Oficina; quarto dos seis blocos)
+
+- [x] **7.3 Cabeças trocáveis** (v0.1.82, feita em 24/12/2026): Encaixar › Cabeças. Guarda a cabeça de um boneco dividido com a bola (nome, foto, pintura) e põe em outro, com prévia no boneco montado, tamanho sugerido pela largura do pescoço, giro e a opção de deixar a antiga na mesa.
+  - *Encaixe:* a cabeça muda de tamanho primeiro. Depois o furo antigo é tapado e o da bola é refeito na medida fixa, com a folga do filamento de agora. Se não sobrar 1,2 mm de parede, o app recusa e pede uma cabeça maior.
+  - *Guardado:* a lista passa pela camada única de armazenamento (coleção "perfis"). Usar uma cabeça copia o arquivo para dentro do projeto: apagar da lista não estraga nada.
+  - *No mapa:* a cabeça nova toma o número da antiga no mapa de montagem e no "Ver montada".
+
+*Limites:* as cabeças ficam só no aparelho em que foram guardadas (o Google Drive resolve isso quando entrar); os filamentos continuam com o número que tinham no outro boneco; um corpo que já veio sem cabeça ainda não ganha o pescoço de bola.
+
+*Falta o Yuri conferir* no PC de 4 GB e no S23 Ultra, e imprimir duas cabeças para o mesmo corpo. *Próxima fase:* 7.5, articulações.
+
+Pronto quando: duas cabeças diferentes encaixam no mesmo corpo.
 
 ### Bloco 7.1 — Dividir boneco (Oficina; adiantado da fase 7 a pedido do Yuri em 20/12/2026; de volta ao plano em 22/12/2026)
 

@@ -107,6 +107,7 @@ export const ABAS = [
       f('conectores', 'Conectores', 'conector', 'Mostra os conectores do último corte para mudar o tipo, o tamanho e o lugar.', { agora: 'Arraste os conectores no desenho da face', secao: 'corte', busca: 'biscoito pino ímã mover girar tirar pôr' }),
       f('encontros', 'Encaixar peças', 'encaixe', 'Para modelo que já vem em peças: mostra quem entra em quem.', { agora: 'Confira cada encontro e encaixe', secao: 'corte', busca: 'montar peças prontas encontro' }),
     ], [
+      f('cabecas', 'Cabeças', 'cabeca', 'Guarda a cabeça de um boneco e põe em outro. A bola do pescoço tem sempre a mesma medida.', { agora: 'Escolha uma cabeça guardada para ver no boneco', secao: 'corte', busca: 'trocar cabeça pescoço bola kit personagem guardar encaixe padrão rosto' }),
       f('montada', 'Ver montada', 'montagem', 'Mostra as partes juntas, como ficam depois de coladas.', { agora: 'Junte as faces com o mesmo número', secao: 'corte', busca: 'montagem emendas números colar' }),
       f('fatia', 'Fatia de teste', 'fatia', 'Imprime só um pedacinho da emenda para ver se encaixa.', { agora: 'Escolha a emenda que quer testar', secao: 'corte', busca: 'testar emenda' }),
     ], [
@@ -162,6 +163,7 @@ export function ferramentaLigada(s) {
   if (s.detalhes.ativo) return 'detalhe';
   if (s.marchetaria && s.marchetaria.ativo) return 'marchetaria';
   if (s.auto.ativo) return 'auto';
+  if (s.cabecas && s.cabecas.ativo) return 'cabecas';
   if (s.preparo && s.preparo.ativo) return 'preparar';
   return { laco: 'laco', pincel: 'marcador' }[s.sel.opcoes.ferramenta] || 'varinha';
 }
