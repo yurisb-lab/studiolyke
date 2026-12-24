@@ -1,7 +1,7 @@
 // Contas de alinhar, encostar, distância, repetir e a outra metade (aba Criar, C1d e C3).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FORMAS_PRONTAS } from '../../js/base/formas3d/tabela.js';
+import { formasDoGrupo } from '../../js/base/formas3d/tabela.js';
 import { FORMAS_COM_RISCO } from '../../js/oficina/ui/painel-criar.js';
 import { alinhar, andarAte, distancias, emCirculo, emGrade, emLinha, grudarNaGrade, JEITOS_DE_ALINHAR, LADOS, lugarNaFace, outraMetade } from '../../js/oficina/nucleo/arranjo.js';
 
@@ -13,7 +13,7 @@ const placa = { min: [10, 20, 0], max: [110, 80, 5] };
 const furo = { min: [50, 50, -2], max: [55, 55, 8] };
 
 test('toda forma da tabela tem desenho no botão', () => {
-  assert.deepEqual([...FORMAS_COM_RISCO].sort(), FORMAS_PRONTAS.map((f) => f.id).sort());
+  assert.deepEqual([...FORMAS_COM_RISCO].sort(), ['volume', 'contorno', 'encaixe', 'ferragem', 'livre'].flatMap(formasDoGrupo).map((f) => f.id).sort());
 });
 
 test('alinhar e encostar: os 5 jeitos nas 3 direções', () => {

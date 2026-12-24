@@ -4,7 +4,7 @@
 
 > **Regra deste plano:** ao acabar cada trabalho, registrar aqui o que foi feito e quais as próximas fases sugeridas. Sempre. Nada começa sem o Yuri pedir.
 
-**Pedidos do Yuri (24/12/2026):** (3) fazer do C4 ao C6, com um PR no final dos três; (1) fazer do C1 ao C3, com um PR no final, e incluir copiar, colar, espelhar e o resto que faltava; (2) criar formas, parecido com o Tinkercad, só que mais completo, começando no básico e indo até o avançado.
+**Pedidos do Yuri (24/12/2026):** (4) fazer do C7 ao C9, com um PR no final; (3) fazer do C4 ao C6, com um PR no final dos três; (1) fazer do C1 ao C3, com um PR no final, e incluir copiar, colar, espelhar e o resto que faltava; (2) criar formas, parecido com o Tinkercad, só que mais completo, começando no básico e indo até o avançado.
 
 **A ideia em uma frase:** uma aba **Criar** na Oficina, onde você junta formas, abre furos e desenha, e a peça já sai pronta para a A1, com cor e encaixe.
 
@@ -19,16 +19,21 @@
 | 24/12/2026 | **C4** folha de desenho, peça girada, SVG com uma parte por cor e parede inclinada | Oficina v0.1.88 |
 | 24/12/2026 | **C5** texto como forma e vazados em face plana | Oficina v0.1.89 |
 | 24/12/2026 | **C6** recipiente, divisórias, bordas e pé de elefante; o C6d foi estudado e ficou de fora | Oficina v0.1.90 |
+| 24/12/2026 | **C7** tampas, roscas, dobradiça, furos de ímã e parafuso, com peça de teste | Oficina v0.1.91 |
+| 24/12/2026 | **C8** medidas com nome, tamanhos P/M/G, formas guardadas e modelos da casa | Oficina v0.1.92 e Balcão v0.0.18 |
+| 24/12/2026 | **C9** ligar contornos, caminho, casca vazada, torcer, afinar, dobrar e treliça | Oficina v0.1.93 |
 
-**Falta conferir** (só o Yuri pode): abrir um 3MF criado no Bambu Studio, medir a placa de 4 furos lá, imprimir um vaso, um logo em SVG e um porta-treco com colmeia, e usar no PC de 4 GB e no S23 Ultra. Aqui foi testado no navegador, com tamanhos de tela e toque iguais aos dois.
+**Falta conferir** (só o Yuri pode): abrir um 3MF criado no Bambu Studio, medir a placa de 4 furos lá, imprimir um vaso, um logo em SVG, um porta-treco com colmeia, uma tampa, uma rosca e uma luminária, e usar no PC de 4 GB e no S23 Ultra. Aqui foi testado no navegador, com tamanhos de tela e toque iguais aos dois.
 
 ## Próximas fases sugeridas
 
-1. **Usar por uns dias**, com uma peça de venda de verdade: um porta-treco com nome, uma bandeja ou o logo de um cliente em SVG. O que incomodar entra antes do resto.
-2. **C7a e C7c, tampa e ferragem.** São os que mais completam as caixas do C6. Antes, imprimir a placa de folgas com os dois filamentos.
-3. **C8c, minhas formas.** Guardar uma criação e usar em outro projeto. É pequeno e economiza tempo todo dia.
-4. **C7b e C7d, rosca e dobradiça**, depois das folgas confirmadas.
-5. **C9, formas livres**, por último.
+O plano Criar está todo feito (C1 a C9). O que vem agora depende de imprimir e usar:
+
+1. **Imprimir a placa de folgas** com Multifila e Voolt3D. É ela que tira o "falta imprimir" das tampas, da rosca, da dobradiça e do pino.
+2. **Imprimir as peças de teste do C7**, nesta ordem: tampa de encaixe, rosca, dobradiça. O que ficar justo ou frouxo muda a folga, não a forma.
+3. **Um modelo da casa de verdade no Balcão**, de um pedido que se repete, para ver se faltam campos.
+4. **Pequenos acréscimos, se fizerem falta no uso:** prévia da deformação enquanto o número muda; arrastar os pontos do caminho direto na peça; formas guardadas em arquivo, para passar do PC para o celular (hoje ficam no aparelho; entra junto com o Google Drive).
+5. **Voltar ao `PLANO-PRODUTOS.md`:** a caixa com dobradiça (P4) já pode usar a conta de tampa e dobradiça daqui.
 
 ## Funções do dia a dia
 
@@ -182,10 +187,10 @@ O bloco mais importante: é o que transforma formas soltas em peça.
 
 Tudo usa o **perfil de folga** do filamento (Multifila, Voolt3D), que o app já tem. Cada item sai com **peça de teste pequena** antes da grande.
 
-- [ ] **C7a Tampa** de encaixe, deslizante e com borda por dentro.
-- [ ] **C7b Rosca:** tampa de pote e parafuso grande impresso, com perfil que sai sem suporte. A partir de uns 12 mm de diâmetro; menor que isso, parafuso de metal.
-- [ ] **C7c Ferragem:** furo de ímã 8 × 3 e 8 × 2, furo de parafuso M2 a M5 (passante, com cabeça embutida ou com vaga de porca) e furo de pendurar na parede.
-- [ ] **C7d Dobradiça e trava de clique:** dobradiça com eixo de filamento 1,75 mm, como a do boneco articulado, e trava para tampa.
+- [x] **C7a Tampa** de encaixe, deslizante e com borda por dentro.
+- [x] **C7b Rosca:** tampa de pote e parafuso grande impresso, com perfil que sai sem suporte. A partir de uns 12 mm de diâmetro; menor que isso, parafuso de metal.
+- [x] **C7c Ferragem:** furo de ímã 8 × 3 e 8 × 2, furo de parafuso M2 a M5 (passante, com cabeça embutida ou com vaga de porca) e furo de pendurar na parede.
+- [x] **C7d Dobradiça e trava de clique:** dobradiça com eixo de filamento 1,75 mm, como a do boneco articulado, e trava para tampa.
 
 *Pronto quando:* a tampa de rosca abre e fecha na primeira impressão com o perfil de folga certo.
 
@@ -193,21 +198,33 @@ Tudo usa o **perfil de folga** do filamento (Multifila, Voolt3D), que o app já 
 
 ### C8. Medidas com nome e biblioteca 🟡
 
-- [ ] **C8a Medidas com nome:** `largura = 80`, `parede = 2`. As formas usam o nome ou uma conta (`largura - 2*parede`). Muda um número e a peça toda acompanha.
-- [ ] **C8b Tabela de tamanhos:** P, M e G da mesma peça, cada um numa placa.
-- [ ] **C8c Minhas formas:** guardar uma criação com nome e foto e usar em outro projeto.
-- [ ] **C8d Mandar para o Balcão:** a criação vira modelo da casa, com só os campos que você quiser deixar abertos (nome, largura, cor).
+- [x] **C8a Medidas com nome:** `largura = 80`, `parede = 2`. As formas usam o nome ou uma conta (`largura - 2*parede`). Muda um número e a peça toda acompanha.
+- [x] **C8b Tabela de tamanhos:** P, M e G da mesma peça, cada um numa placa.
+- [x] **C8c Minhas formas:** guardar uma criação com nome e foto e usar em outro projeto.
+- [x] **C8d Mandar para o Balcão:** a criação vira modelo da casa, com só os campos que você quiser deixar abertos (nome, largura, cor).
 
 *Pronto quando:* a mesma caixa sai em 3 tamanhos mudando 1 número em cada, com a folga da tampa igual nas três.
 
 ### C9. Formas livres 🔴
 
-- [ ] **C9a Ligar dois contornos:** embaixo quadrado, em cima redondo.
-- [ ] **C9b Seguir um caminho:** alça de xícara, gancho, moldura.
-- [ ] **C9c Torcer, afinar e dobrar** a peça inteira.
-- [ ] **C9d Treliça** por dentro ou como casca, para luminária e peça leve. Só em peça pequena no PC de 4 GB.
+- [x] **C9a Ligar dois contornos:** embaixo quadrado, em cima redondo.
+- [x] **C9b Seguir um caminho:** alça de xícara, gancho, moldura.
+- [x] **C9c Torcer, afinar e dobrar** a peça inteira.
+- [x] **C9d Treliça** por dentro ou como casca, para luminária e peça leve. Só em peça pequena no PC de 4 GB.
 
 *Pronto quando:* uma luminária torcida e vazada sai fechada e abre no Bambu Studio sem aviso.
+
+**Como ficou o nível avançado, e os limites:**
+
+- Provas nos testes, no tamanho de tela do PC e do S23: caixa com cada tipo de tampa, pote e tampa de rosca, a mesma caixa em P, M e G com a folga igual nas três, forma guardada usada em outro projeto e no Balcão, e luminária torcida e vazada fechada, que volta igual do 3MF. **Falta imprimir e abrir no Bambu Studio.**
+- **Folga:** vale 0,15 mm até a placa de folgas ser impressa, e o app avisa isso em cada encaixe.
+- **Tampa:** só para recipiente feito na aba Criar. A de correr e a de dobradiça pedem caixa de paredes retas, em pé. Se a caixa mudar por medida com nome, a tampa muda junto; se mudar pelo campo dela, faça a tampa de novo.
+- **Medidas com nome:** até 24 por projeto. Aceitam conta com outro nome. Conta em círculo é recusada. Peça esticada na mesa, torcida ou cortada deixa de seguir o nome.
+- **Tamanhos:** até 6 de uma vez. As cópias ficam com o tamanho delas e não mudam mais com os nomes.
+- **Formas guardadas** ficam no aparelho. Só entra o que foi feito na aba Criar; modelo de arquivo continua em projeto salvo.
+- **Modelos da casa:** aparecem no Balcão ao abrir a página. Texto comprido diminui para caber, com a menor letra em 3 mm.
+- **Deformar:** a base fica parada e tudo muda até o topo. Dobrar demais para a largura é recusado, com o máximo na mensagem. Peça já pintada só deforma se a malha for detalhada: em parede lisa a pintura não teria onde ficar.
+- **Treliça:** troca a peça inteira pela trama. Para deixar a casca lisa e só o miolo leve, o preenchimento do Bambu Studio faz melhor (giroide, 10 a 15 %), por isso não foi feito aqui. Peça grande demais para a célula é recusada antes da conta.
 
 ---
 
@@ -224,6 +241,8 @@ Tudo usa o **perfil de folga** do filamento (Multifila, Voolt3D), que o app já 
 | Consertar e editar modelo do Tripo ou Meshy | — | Já existe; furar e somar neles no C2c |
 | Aviso de parede fina e de peça solta | — | C2d |
 | Medidas com nome, que mudam a peça toda | — | C8 |
+| Tampa, rosca e dobradiça com a folga certa | — | C7 |
+| Torcer, afinar e dobrar a peça inteira | — | C9 |
 
 A coluna do Tinkercad vem das páginas de atalhos e de memória; não foi testada item por item.
 

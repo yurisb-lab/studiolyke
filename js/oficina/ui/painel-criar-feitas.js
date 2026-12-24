@@ -10,14 +10,15 @@ import { icone } from '../../base/ui/icones.js';
 import { campo, esc, mm, segmentos, avisos } from './pecas-do-painel.js';
 
 const caixinha = (atributo, nome, marcado, dica = '') => `<label class="interruptor"${dica ? ` title="${esc(dica)}"` : ''}><input type="checkbox" ${atributo}${marcado ? ' checked' : ''}><span class="chave" aria-hidden="true"></span><span>${nome}</span></label>`;
-const medida = (id, nome, v, un) => campo(`data-criar-medida="${id}"`, nome, v, un);
+const comContas = (contas) => (id, nome, v, un) => campo(`data-criar-medida="${id}"`, nome, v, un, contas[id]);
 const bloco = (id, nome, aberto, dentro) => `<details class="criar-bloco" data-criar-bloco="${id}"${aberto ? ' open' : ''}><summary>${nome}</summary><div class="criar-medidas">${dentro}</div></details>`;
 const textoDosVaos = (v) => (Array.isArray(v) ? v.map(mm).join('; ') : String(v || 1));
 const vaos = (id, nome, v) => `<label class="campo-linha criar-campo"><span>${nome}</span><span class="campo-mm"><input type="text" autocomplete="off" data-criar-vaos="${id}" value="${textoDosVaos(v)}" aria-label="${nome}"></span></label>`;
 
 /** Recipiente, divisórias, bordas e parede inclinada. */
-export function htmlAcabamento(forma, m, abertos) {
+export function htmlAcabamento(forma, m, abertos, contas = {}) {
   if (!temAcabamento(forma)) return '';
+  const medida = comContas(contas);
   const oca = m.parede > 0;
   const recipiente = caixinha('data-criar-oca', 'Oca, aberta em cima', oca)
     + (oca ? `${medida('parede', 'Parede', m.parede)}${medida('piso', 'Fundo', m.piso)}${vaos('colunas', 'Vãos para o lado', m.colunas)}${vaos('linhas', 'Vãos para trás', m.linhas)}
@@ -31,7 +32,8 @@ export function htmlAcabamento(forma, m, abertos) {
 }
 
 /** O que cada forma "feita" tem além das medidas comuns: { antes, depois }. */
-export function htmlDaFeita(forma, m, { livre = false, aviso = '' } = {}) {
+export function htmlDaFeita(forma, m, { livre = false, aviso = '', contas = {} } = {}) {
+  const medida = comContas(contas || {});
   const botao = '<button type="button" class="botao" data-criar-mudar-desenho>Mudar o desenho</button>';
   if (forma === 'torno') return { antes: '', depois: botao };
   if (forma === 'desenho') return { antes: '', depois: `${m.tracado.contornos.some((c) => !c.fechado) ? `<div class="criar-medidas">${medida('traco', 'Grossura da linha', m.traco)}</div>` : ''}${caixinha('data-criar-livre', 'Manter a proporção', !livre)}${botao}` };

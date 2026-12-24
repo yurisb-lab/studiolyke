@@ -79,6 +79,6 @@ A configuração de projeto usada nos 3MF de modelos que não vieram do Bambu (`
 
 O chaveiro do Balcão (`js/balcao/chaveiro.js`), o texto em contornos (`js/base/formas2d.js`) e a extrusão dos contornos (`js/base/extrudar.js`, etapa 4.1a) foram escritos do zero; o opentype.js só lê a fonte, o Clipper2 faz a união, a borda e os furos, e o earcut triangula a tampa. O `clipper2-js` 1.2.4 (Boost) foi testado e descartado: errava os cantos do contorno.
 
-A aba Criar (formas, folha de desenho, peça girada, recipiente, bordas e vazados: `js/base/camadas.js`, `tracado.js`, `girar.js`, `vazados.js` e `js/oficina/secoes/folha.js`) foi escrita do zero. O SVGLoader só lê o arquivo SVG; as camadas de cor são do app, com o Clipper2.
+A aba Criar (formas, folha de desenho, peça girada, recipiente, bordas e vazados: `js/base/camadas.js`, `tracado.js`, `girar.js`, `vazados.js` e `js/oficina/secoes/folha.js`) foi escrita do zero, e também as tampas, roscas, dobradiças, formas livres, deformações e medidas com nome (`js/base/formas3d/encaixes.js`, `livres.js`, `js/base/deformar.js`, `nomes.js`). O manifold-3d faz a conta dos sólidos e a grade da treliça. O SVGLoader só lê o arquivo SVG; as camadas de cor são do app, com o Clipper2.
 
 Ferramentas de referência como BumpMesh/stlTexturizer e three-slicer (AGPL) servem só de inspiração: nenhum código delas é copiado.

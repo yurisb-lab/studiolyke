@@ -16,6 +16,8 @@ import { vazar } from '../vazados.js';
 import { angulosDaVolta, tornear } from '../torno.js';
 import { achatar, formaDoTracado } from '../tracado.js';
 import { girarRegiao, regiaoDoPerfil } from '../girar.js';
+import { ENCAIXES } from './encaixes.js';
+import { LIVRES } from './livres.js';
 import { formaDe, acertarMedidas, caixaDoDesenho, temAcabamento } from './tabela.js';
 
 const VOLTA = 2 * Math.PI;
@@ -290,6 +292,8 @@ export function gerarForma(id, medidas) {
   const f = formaDe(id), p = acertarMedidas(id, medidas), mo = novaMontagem();
   let r = null;
   if (porCamadas(id, p)) r = comAcabamento(id, p);
+  else if (ENCAIXES[id]) r = ENCAIXES[id](id === 'tampa' ? { ...p, forma: contornoPlano(p.caixa.forma, p.caixa.medidas) } : p);
+  else if (LIVRES[id]) r = LIVRES[id](p);
   else if (f.grupo === 'contorno') extrudar(mo, contorno(f, p), 0, p.altura);
   else r = GERAR[id](p, mo);
   if (!r) r = { V: mo.pos.final(), T: mo.tri.final() };
@@ -297,4 +301,6 @@ export function gerarForma(id, medidas) {
 }
 
 /** A forma precisa do Clipper2? (coração, flor, desenho, texto, e tudo o que é recipiente ou tem borda) */
-export const usaClipper = (id, medidas = {}) => { const f = formaDe(id); return !!f && (!!f.desenho || f.grupo === 'feita' || !!(medidas && (Number(medidas.parede) || Number(medidas.cima) || Number(medidas.baixo) || Number(medidas.inclinacao)))); };
+export const usaClipper = (id, medidas = {}) => { const f = formaDe(id); return !!f && (!!f.desenho || !!f.clipper || f.grupo === 'feita' || !!(medidas && (Number(medidas.parede) || Number(medidas.cima) || Number(medidas.baixo) || Number(medidas.inclinacao)))); };
+/** A forma precisa do manifold-3d? (dobradiça, tampa com encaixe, treliça) */
+export const usaManifold = (id, medidas = {}) => { const f = formaDe(id); return !!f && (typeof f.solidos === 'function' ? !!f.solidos(medidas || {}) : !!f.solidos); };

@@ -119,3 +119,11 @@ export const PERFIS = Object.freeze([
   { id: 'tigela', nome: 'Tigela', fechado: false, pts: [[22, 0, 0, 0], [46, 18, 0, 1], [55, 45, 0, 0]] },
   { id: 'puxador', nome: 'Puxador', fechado: false, macico: true, pts: [[8, 0, 0, 0], [6, 8, 0, 1], [14, 20, 0, 1], [0, 27, 0, 0]] },
 ]);
+
+/** Caminhos para uma barra seguir (C9b). Aberto: alça e gancho; fechado: moldura. */
+export const CAMINHOS = Object.freeze([
+  { id: 'alca', nome: 'Alça', fechado: false, pts: [[-32, 0, 0, 0], [-32, 14, -0.414, 0], [-20, 26, 0, 0], [20, 26, -0.414, 0], [32, 14, 0, 0], [32, 0, 0, 0]] },
+  { id: 'gancho', nome: 'Gancho', fechado: false, pts: [[0, 30, 0, 0], [0, 0, -1, 0], [22, 0, 0, 0], [22, 8, 0, 0]] },
+  { id: 'moldura', nome: 'Moldura', fechado: true, pts: [[-35, -25, 0, 0], [35, -25, 0, 0], [35, 25, 0, 0], [-35, 25, 0, 0]] },
+  { id: 'onda', nome: 'Onda', fechado: false, pts: [[-40, 0, 0, 0], [-26, 10, 0, 1], [-9, -10, 0, 1], [9, 10, 0, 1], [26, -10, 0, 1], [40, 0, 0, 0]] },
+]);

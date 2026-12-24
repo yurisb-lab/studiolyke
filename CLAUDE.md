@@ -72,13 +72,14 @@ js/base/     comum a todos os apps: malha, projeto, histórico, armazenamento, c
              fontes, formas 2D (texto em contornos), extrusão e torno (peças redondas), traçado (desenho da pessoa),
              camadas (recipiente, bordas, parede inclinada), girar um perfil, vazados,
              mesa vazia, contas dos campos, desenhos (coração, estrela…)
-js/base/formas3d/ formas prontas da aba Criar (tabela de medidas, malha, receita na peça)
+js/base/formas3d/ formas da aba Criar: tabela de medidas, malha, encaixes (tampa, rosca), formas livres,
+             receita na peça, refazer pelas medidas com nome e montar sem a mesa (modelos da casa)
 js/base/io/  3MF, STL, OBJ, GLB, PLY, pintura do Bambu
 js/base/mesa/ operações da mesa (mover, girar, tamanho, placas, organizar, filamento…)
 js/base/ui/  visualizador, gestos, painéis, atalhos, painéis de peças e histórico
 js/oficina/  a Oficina: app.js, ferramentas.js (a tabela das abas e ferramentas),
              operacoes.js (registra as dela), nucleo/ (seleção, corte, conserto…), ops/ (uma operação por arquivo), ui/, workers/
-js/balcao/   o Balcão: app.js, chaveiro.js, padroes.js
+js/balcao/   o Balcão: app.js, chaveiro.js, padroes.js, planos/ (um arquivo por produto; casa.js = formas guardadas na Oficina)
 js/mapas/, js/estudio/  os outros apps, quando começarem
 assets/      fontes livres, presets, logo
 testes/      testes automáticos + testes/modelos/ (arquivos de referência)

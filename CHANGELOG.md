@@ -1,5 +1,29 @@
 # Mudanças
 
+## v0.1.93 — Criar: formas livres, torcer e dobrar (24/12/2026)
+
+- **Criar › Livres:** liga dois contornos (quadrado embaixo, redondo em cima), segue um caminho (alça, gancho, moldura ou o que você desenhar) e faz casca vazada de luminária.
+- **Criar › Deformar:** torce, afina e dobra a peça inteira, também a de arquivo. Mudar o número refaz a deformação, sem somar com a anterior.
+- **Treliça na peça:** troca a peça escolhida por uma trama leve que imprime sem suporte. Só em peça pequena.
+- O app avisa quando a peça passa da mesa da A1 ou quando a parede fica inclinada demais para sair sem suporte.
+
+## v0.1.92 — Criar: medidas com nome e formas guardadas (24/12/2026)
+
+- **Criar › Medidas:** dê nome a um número (`largura = 80`) e use o nome, ou uma conta (`largura - 2*parede`), nos campos das formas. Mudou o número, as peças acompanham, com tampa e encaixe. Um botão dá nome às medidas da peça escolhida.
+- **Vários tamanhos:** a mesma peça em P, M e G (até 6), cada tamanho na própria placa e com a folga igual.
+- **Criar › Guardadas:** guarde uma forma com nome e foto e use em outro projeto.
+- **Modelos da casa no Balcão (v0.0.18):** mande uma forma guardada para o Balcão e escolha o que dá para mudar lá: medidas, texto e cor. Texto comprido diminui para caber na peça, e modelo com texto aceita lista de nomes.
+
+## v0.1.91 — Criar: tampas, roscas e ferragem (24/12/2026)
+
+- **Criar › Tampas:** escolha uma caixa oca e o app faz a tampa dela: por fora, por dentro, de correr ou com dobradiça. A trava de clique é opcional.
+- **Roscas impressas:** pote e tampa, parafuso e porca, e furo com rosca. Imprimem em pé, sem suporte. O botão "Fazer a tampa dele" cria o par com as mesmas medidas.
+- **Dobradiça** em duas metades, com eixo de filamento de 1,75 mm e furos de parafuso na aba.
+- **Criar › Ferragem:** furo de ímã (8 × 3, 8 × 2 e outros), parafuso M2 a M5 (reto, cabeça embutida, vaga de porca ou rosca no plástico), pino de parafuso e furo de pendurar.
+- **Folga do filamento:** a peça nasce com a folga do perfil dele. Enquanto a placa de folgas não for impressa, o app avisa e usa 0,15 mm.
+- **Peça de teste** pequena para cada encaixe, com a mesma folga, o mesmo passo e a mesma parede.
+- Na aba Criar, copiar, colar, travar e os outros botões de ação ficam só com o desenho em tela de notebook, para tudo caber.
+
 ## v0.1.90 — Criar: recipiente, divisórias e bordas (24/12/2026)
 
 - **Caixa aberta:** caixa, cilindro, prisma, coração, texto ou desenho vira recipiente, com a parede e o fundo que você digitar.

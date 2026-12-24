@@ -30,7 +30,8 @@ import { criarTelaPingentes } from './pingentes-tela.js';
 import { CHAVEIRO_PADRAO, SLOTS, MAX_NOMES, EXEMPLO_LOTE } from './padroes.js';
 import { nomesDoLote, linhasDoNome, montarMesa, juntarLadoALado, gramasDaMalha, avisosPorNome } from './lote.js';
 import { montarFontes, montarSlots, montarFormas, desenharIcones } from './campos.js';
-import { PLANOS } from './planos/lista.js';
+import { PLANOS as DE_FABRICA } from './planos/lista.js';
+import { modelosDaCasa } from './planos/casa.js';
 import { criarTelaPlano } from './planos/tela.js';
 import { criarTelaArvore } from './arvore-tela.js';
 
@@ -50,6 +51,7 @@ const ESPERA_MS = 120; // espera o dedo parar de digitar antes de refazer
 const CHAVE_PRODUTO = 'balcao-produto'; // em 'preferencias': o último produto aberto
 const CHAVE_LOTE = 'balcao-lote'; // em 'preferencias': { modo: 'um'|'lote', texto } (a lista do lote)
 const MAX_CACHE = 240; // chaveiros do lote guardados prontos (mudar só um nome não refaz os outros)
+const PLANOS = [...DE_FABRICA]; // mais os modelos da casa, que vêm da Oficina (C8d)
 const PRODUTOS = ['chaveiro', 'pingentes', 'arvore', ...PLANOS.map((p) => p.id)];
 
 const estado = {
@@ -430,7 +432,8 @@ function montarPlanos() {
   for (const p of PLANOS) {
     const l = document.createElement('label');
     l.className = 'segmento';
-    l.innerHTML = `<input type="radio" name="produto" value="${p.id}"><span>${p.nome}</span>`;
+    l.innerHTML = `<input type="radio" name="produto" value="${p.id}"><span></span>`;
+    l.querySelector('span').textContent = p.nome; // (o nome de um modelo da casa é digitado)
     document.querySelector('.seletor-produto').append(l);
     telasPlanos[p.id] = criarTelaPlano(p, { caixa: $('planos'), mostrar: mostrarPlano, erro: erroPlano, progresso: (t) => { $('medidas').textContent = t; } });
   }
@@ -775,6 +778,7 @@ async function iniciar() {
   await telaArvore.iniciar();
   telaPingentes = criarTelaPingentes({ mostrar: mostrarPingentes, erro: erroPingentes });
   await telaPingentes.iniciar();
+  for (const p of await modelosDaCasa().catch((e) => { console.warn('Modelos da casa:', e); return []; })) { PLANOS.push(p); PRODUTOS.push(p.id); }
   montarPlanos();
   document.querySelectorAll('input[name="produto"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) trocarProduto(r.value); }));
 
