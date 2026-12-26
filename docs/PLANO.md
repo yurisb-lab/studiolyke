@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.82 · Balcão v0.0.17 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
+**Versões:** Oficina v0.1.82 · Balcão v0.0.19 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -324,7 +324,7 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 
 - Clicker: se quer entrar nesse produto e comprar switches para medir.
 - Tag com NFC: diâmetro e espessura do adesivo.
-- Luminária (P3): qual LED, com diâmetro e altura.
+- Luminária (P3): a cúpula está feita (Balcão v0.0.19); para a base, qual LED, com diâmetro e altura.
 
 **Pendências técnicas (só quando precisar):** mover peças, girar e tamanho, organizar e projetos de `js/oficina/secoes/` para `js/base/ui/`; separar o núcleo do corte do que carrega ao abrir, se a memória apertar no PC de 4 GB.
 

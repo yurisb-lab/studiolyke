@@ -402,7 +402,7 @@ function erroPingentes(texto) {
   ligarBotoes(false);
 }
 
-// --- produtos planos (tag, lápis, letreiro, topo) e a caixa labirinto ------------------------------
+// --- produtos planos (tag, lápis, letreiro, topo), a caixa labirinto e a luminária ------------------------------
 
 function mostrarPlano(res) {
   if (estado.produto !== res.produto.id) return;

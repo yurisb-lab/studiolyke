@@ -1531,6 +1531,47 @@ async function principal() {
       await conferirNoCelular('labirinto');
     }
 
+    console.log('\n[plano: luminária]');
+    if (rodar('plano: luminária')) {
+      const { contexto, pagina, erros, pronto, baixarPlano, f } = await abrirPlano(APARELHOS.pc4gb, 'luminaria');
+      confere(/^150 × [\d,]+ × 200 mm.*boca de 69 mm/.test(await pagina.textContent('#medidas')), 'abre pelo endereço #luminaria, com a cúpula montada', await pagina.textContent('#medidas'));
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-luminaria-losangos.png') });
+      confere(!(await f('input[name="torcao"]').isVisible()), 'a torção só aparece nas ondas');
+      for (const d of ['ondas', 'canelada', 'lisa']) {
+        await f(`label:has(input[name="desenho"][value="${d}"])`).click();
+        await pronto(`r.receita.desenho === "${d}"`);
+        await pagina.screenshot({ path: join(RESULTADOS, `plano-luminaria-${d}.png`) });
+        if (d === 'ondas') confere(await f('input[name="torcao"]').isVisible() && await f('input[name="relevo"]').inputValue() === '3', 'ondas: mostra a torção e já vem com o relevo dela');
+      }
+      confere(!(await f('input[name="relevo"]').isVisible()), 'na lisa, o relevo some');
+      await f('label:has(input[name="desenho"][value="losangos"])').click();
+      await f('label:has(input[name="corpo"][value="curvas"])').click();
+      await f('input[name="altura"]').fill('232');
+      await pronto('r.receita.desenho === "losangos" && r.receita.corpo === "curvas" && r.receita.altura === 232');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-luminaria-curvas.png') });
+      const c = await baixarPlano();
+      confere(c.nome === 'Cupula_losangos_232x150mm.3mf' && c.m.objetos.length === 1, `cúpula exportada (${c.nome})`);
+      const cfg = JSON.parse(await (await JSZip.loadAsync(await readFile(join(RESULTADOS, c.nome)))).file('Metadata/project_settings.config').async('string'));
+      confere(cfg.enable_support === '0', '3MF sem suporte');
+      await f('[data-plano="guardar"]').click();
+      await pagina.waitForFunction(() => window.__planos.luminaria.guardados.length === 1);
+      confere(/Trançado 232 × 150 mm/.test(await f('.abrir-guardado strong').textContent()), 'guarda com o desenho e o tamanho');
+      await f('input[name="largura"]').fill('75');
+      await pagina.waitForFunction(() => !window.__planos.luminaria.calculando && !window.__planos.luminaria.resultado);
+      confere(/Estreita demais/.test(await f('.avisos-chaveiro').textContent()) && await pagina.locator('.topo [data-acao="exportar"]').isDisabled(), 'estreita demais: explica e não deixa exportar');
+      await f('.abrir-guardado').click();
+      await pronto('r.receita.largura === 150');
+      await f('label:has(input[name="fazer"][value="teste"])').click();
+      await pronto('r.bocas');
+      confere(!(await f('input[name="altura"]').isVisible()) && await f('input[name="boca"]').isVisible(), 'no anel de teste, só fica a boca');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-luminaria-teste.png') });
+      const t = await baixarPlano();
+      confere(t.m.objetos.length === 3 && t.nome === 'Teste_boca_69mm.3mf', `anel de teste exportado (${t.nome})`);
+      confere(erros.length === 0, 'sem erros no console (luminária)', erros.join(' | '));
+      await contexto.close();
+      await conferirNoCelular('luminaria');
+    }
+
     // ---------------- Balcão: chaveiro com nome (etapa 4.1a) ----------------
     console.log('\n[balcão]');
     if (rodar('balcão')) {
