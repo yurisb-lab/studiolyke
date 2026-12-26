@@ -37,6 +37,8 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 6. **Bloco C, pequenos com nome (F6 e F7):** letras com argola, marcador de taça e porta-copos.
 7. **Bloco D, clicker com nome (M3):** o mais repetido nos posts, mas só depois de comprar e medir os switches.
 
+8. **Canecas porta-copo personalizadas:** estudadas em 26/12/2026, com plano próprio em `docs/PLANO-CANECAS.md` (blocos K1 a K7). Falta o Yuri dizer onde elas entram nesta fila.
+
 A tabela completa está em "Ordem sugerida". Nada começa sem o Yuri pedir.
 
 ## Resumo
