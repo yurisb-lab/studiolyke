@@ -20,10 +20,13 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | 23/12/2026 | **P5b.** Capa com pino, nome na tampa e anel de teste | Balcão v0.0.15 (PR #48) |
 | 23/12/2026 | **P5c.** Tela da caixa labirinto e imagem da solução | Balcão v0.0.16 (PR #48) |
 | 24/12/2026 | **P3a (cúpula).** Luminária: cúpula com quatro desenhos e três formatos, boca de 69 mm e anel de teste | Balcão v0.0.19 |
+| 26/12/2026 | **Porta-lata com tampa e alça** (lata de 350 ml), em quatro formas: gomos, torcido, onda e faixa. Modelado do zero, 3 peças, sem suporte, com anel de teste | Arquivo 3MF avulso, fora do app e fora do repositório (que é público), porque é para vender |
 
 **Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
 
 **Falta para fechar a P5 (caixa labirinto):** o Yuri imprimir o anel de teste, acertar a folga e imprimir uma caixa.
+
+**Falta para fechar o porta-lata:** o Yuri medir a lata, imprimir o anel de teste (1h32 com a tampa, 53 g; alça 22 min, 10 g), acertar as folgas e imprimir uma peça inteira. Nada foi impresso ainda.
 
 **Falta para fechar a P3a (luminária):** o Yuri abrir a cúpula no Bambu Studio, imprimir o anel de teste e uma cúpula, e passar a medida do LED para a base.
 
@@ -36,6 +39,7 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 5. **Bloco B, frases e placas (F5):** é a mais barata agora, porque a base comum já faz fonte, espaço, guardados e exportação.
 6. **Bloco C, pequenos com nome (F6 e F7):** letras com argola, marcador de taça e porta-copos.
 7. **Bloco D, clicker com nome (M3):** o mais repetido nos posts, mas só depois de comprar e medir os switches.
+8. **Porta-lata:** com o encaixe aprovado, fazer as fotos de venda e, se o Yuri quiser, os tamanhos de 269 e 473 ml. Depois, dá para virar produto no Balcão (forma, cores e nome do cliente na tampa).
 
 A tabela completa está em "Ordem sugerida". Nada começa sem o Yuri pedir.
 
