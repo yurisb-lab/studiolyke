@@ -21,12 +21,13 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | 23/12/2026 | **P5c.** Tela da caixa labirinto e imagem da solução | Balcão v0.0.16 (PR #48) |
 | 24/12/2026 | **P3a (cúpula).** Luminária: cúpula com quatro desenhos e três formatos, boca de 69 mm e anel de teste | Balcão v0.0.19 |
 | 26/12/2026 | **Porta-lata com tampa e alça** (lata de 350 ml), em quatro formas: gomos, torcido, onda e faixa. Modelado do zero, 3 peças, sem suporte, com anel de teste | Arquivo 3MF avulso, fora do app e fora do repositório (que é público), porque é para vender |
+| 27/12/2026 | **Porta-lata v2: pino separado da haste** (pedido do Yuri). Cada porta-lata agora tem corpo, tampa, haste e 2 pinos de pressão, com cabeça e trava. Pino Ø 6,17, furo Ø 6,30, trava Ø 6,9 em rebaixo Ø 7,8, furo da haste Ø 6,7. Corpo 3 mm mais alto e faixa redesenhada. Teste novo com bloco de 3 furos (6,20, 6,30 e 6,45) | Arquivo 3MF avulso, fora do repositório, como a v1. Substitui a v1 |
 
 **Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
 
 **Falta para fechar a P5 (caixa labirinto):** o Yuri imprimir o anel de teste, acertar a folga e imprimir uma caixa.
 
-**Falta para fechar o porta-lata:** o Yuri medir a lata, imprimir o anel de teste (1h32 com a tampa, 53 g; alça 22 min, 10 g), acertar as folgas e imprimir uma peça inteira. Nada foi impresso ainda.
+**Falta para fechar o porta-lata:** o Yuri imprimir a mesa 1 do teste (bloco de furos e 2 pinos, 28 min, 7 g) e escolher o furo; depois a mesa 2 (anel e tampa, 1h30, 53 g) e a mesa 3 (haste e 2 pinos, 32 min, 15 g); medir a lata, acertar as folgas e imprimir uma peça inteira. Nada foi impresso ainda.
 
 **Falta para fechar a P3a (luminária):** o Yuri abrir a cúpula no Bambu Studio, imprimir o anel de teste e uma cúpula, e passar a medida do LED para a base.
 
@@ -39,7 +40,7 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 5. **Bloco B, frases e placas (F5):** é a mais barata agora, porque a base comum já faz fonte, espaço, guardados e exportação.
 6. **Bloco C, pequenos com nome (F6 e F7):** letras com argola, marcador de taça e porta-copos.
 7. **Bloco D, clicker com nome (M3):** o mais repetido nos posts, mas só depois de comprar e medir os switches.
-8. **Porta-lata:** com o encaixe aprovado, fazer as fotos de venda e, se o Yuri quiser, os tamanhos de 269 e 473 ml. Depois, dá para virar produto no Balcão (forma, cores e nome do cliente na tampa).
+8. **Porta-lata:** com o furo do pino e a tampa aprovados no teste, fazer as fotos de venda e, se o Yuri quiser, os tamanhos de 269 e 473 ml e um pino com argola para pendurar pingente. Depois, dá para virar produto no Balcão (forma, cores e nome do cliente na tampa).
 
 A tabela completa está em "Ordem sugerida". Nada começa sem o Yuri pedir.
 
