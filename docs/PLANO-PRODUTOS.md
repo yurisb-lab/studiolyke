@@ -25,12 +25,13 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | 27/12/2026 | **Porta-lata v3, em prévia** (correção do Yuri): sem a "orelha" no corpo, o furo do pino sai direto na parte mais larga; corpo mais baixo (de 127 para 104 mm) e tampa mais alta (de 8 para 26 mm), 130 mm fechado. O encaixe do pino continua o mesmo | Só imagem. O 3MF sai depois do ok do Yuri e substitui a v2 |
 | 27/12/2026 | **Porta-lata v4, em prévia** (pedido do Yuri): corpo 118, tampa 28, 146 mm fechado e 195 com a haste; haste de 16 × 6,4 mm com a cabeça do pino embutida; furo do canudo redondo. A Faixa virou uma espiral de seis fitas arredondadas, a 30°, girando para a esquerda. O Gomos passou a ter 11 anéis (9 no corpo e 2 na tampa). Nos quatro, o furo do pino fica no alto do corpo, na boca, onde a parede é mais fina | Só imagem. O 3MF sai depois do ok e substitui a v3 |
 | 27/12/2026 | **Porta-lata Canelado, em prévia** (quinto modelo, por foto do Yuri): 10 gomos retos em pé no corpo e na tampa, com as mesmas medidas, haste, pinos e furo na boca da v4 | Só imagem. O 3MF sai depois do ok |
+| 27/12/2026 | **15 ideias próprias de porta-lata, em prévia**, numeradas para o Yuri escolher: 1 Colmeia, 2 Matelassê, 3 Sereia, 4 Coral, 5 Cacto, 6 Folhas, 7 Bolhas, 8 Dunas, 9 Tricô, 10 Margaridas, 11 Corações, 12 Bambu, 13 Lapidado, 14 Chocolate, 15 Corda. Mesmas medidas, haste e pinos da v4; conferidas no computador (encaixe e sem suporte) | Só imagem. O 3MF sai só das escolhidas |
 
 **Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
 
 **Falta para fechar a P5 (caixa labirinto):** o Yuri imprimir o anel de teste, acertar a folga e imprimir uma caixa.
 
-**Falta para fechar o porta-lata:** o Yuri aprovar a imagem da v4; gerar os 3MF e o teste de encaixe novo; o Yuri medir a lata, imprimir o teste, escolher o furo do pino (6,20, 6,30 ou 6,45), acertar as folgas e imprimir uma peça inteira. Nada foi impresso ainda. Daqui em diante, a imagem vem sempre antes do 3MF.
+**Falta para fechar o porta-lata:** o Yuri aprovar a imagem da v4 e do Canelado e escolher, pelo número, quais das 15 ideias seguem; gerar os 3MF e o teste de encaixe novo; o Yuri medir a lata, imprimir o teste, escolher o furo do pino (6,20, 6,30 ou 6,45), acertar as folgas e imprimir uma peça inteira. Nada foi impresso ainda. Daqui em diante, a imagem vem sempre antes do 3MF.
 
 **Falta para fechar a P3a (luminária):** o Yuri abrir a cúpula no Bambu Studio, imprimir o anel de teste e uma cúpula, e passar a medida do LED para a base.
 
