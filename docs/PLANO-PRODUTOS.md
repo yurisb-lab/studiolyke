@@ -23,12 +23,13 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | 26/12/2026 | **Porta-lata com tampa e alça** (lata de 350 ml), em quatro formas: gomos, torcido, onda e faixa. Modelado do zero, 3 peças, sem suporte, com anel de teste | Arquivo 3MF avulso, fora do app e fora do repositório (que é público), porque é para vender |
 | 27/12/2026 | **Porta-lata v2: pino separado da haste** (pedido do Yuri). Cada porta-lata agora tem corpo, tampa, haste e 2 pinos de pressão, com cabeça e trava. Pino Ø 6,17, furo Ø 6,30, trava Ø 6,9 em rebaixo Ø 7,8, furo da haste Ø 6,7. Corpo 3 mm mais alto e faixa redesenhada. Teste novo com bloco de 3 furos (6,20, 6,30 e 6,45) | Arquivo 3MF avulso, fora do repositório, como a v1. Substitui a v1 |
 | 27/12/2026 | **Porta-lata v3, em prévia** (correção do Yuri): sem a "orelha" no corpo, o furo do pino sai direto na parte mais larga; corpo mais baixo (de 127 para 104 mm) e tampa mais alta (de 8 para 26 mm), 130 mm fechado. O encaixe do pino continua o mesmo | Só imagem. O 3MF sai depois do ok do Yuri e substitui a v2 |
+| 27/12/2026 | **Porta-lata v4, em prévia** (pedido do Yuri): corpo 118, tampa 28, 146 mm fechado e 195 com a haste; haste de 16 × 6,4 mm com a cabeça do pino embutida; furo do canudo redondo. A Faixa virou uma espiral de seis fitas arredondadas, a 30°, girando para a esquerda | Só imagem. O 3MF sai depois do ok e substitui a v3 |
 
 **Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
 
 **Falta para fechar a P5 (caixa labirinto):** o Yuri imprimir o anel de teste, acertar a folga e imprimir uma caixa.
 
-**Falta para fechar o porta-lata:** o Yuri aprovar a imagem da v3; gerar os 3MF e o teste de encaixe novo; o Yuri medir a lata, imprimir o teste, escolher o furo do pino (6,20, 6,30 ou 6,45), acertar as folgas e imprimir uma peça inteira. Nada foi impresso ainda. Daqui em diante, a imagem vem sempre antes do 3MF.
+**Falta para fechar o porta-lata:** o Yuri aprovar a imagem da v4; gerar os 3MF e o teste de encaixe novo; o Yuri medir a lata, imprimir o teste, escolher o furo do pino (6,20, 6,30 ou 6,45), acertar as folgas e imprimir uma peça inteira. Nada foi impresso ainda. Daqui em diante, a imagem vem sempre antes do 3MF.
 
 **Falta para fechar a P3a (luminária):** o Yuri abrir a cúpula no Bambu Studio, imprimir o anel de teste e uma cúpula, e passar a medida do LED para a base.
 
