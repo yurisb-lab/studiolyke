@@ -10,7 +10,9 @@ import { novaMontagem, extrudar } from '../../js/base/extrudar.js';
 import { comSolidos } from '../../js/base/solidos.js';
 import { criarMalha } from '../../js/base/malha.js';
 import { garantirEstrutura, IDENTIDADE } from '../../js/base/projeto.js';
+import { origemPlaca } from '../../js/base/placas.js';
 import { ler3mf } from '../../js/base/io/3mf.js';
+import { solidoDoFuro } from '../../js/personalizacao/furo.js';
 
 export const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
@@ -71,6 +73,32 @@ export const soldada = (base, letras, { z = 3, relevo = 2 } = {}) =>
 /** Letras afundadas na base. */
 export const gravada = (base, letras, { z = 4, fundo = 1.2 } = {}) =>
   malhaDe([comSolidos(({ de, menos }) => menos(de(solido([[base, 0, z]])), de(solido([[letras, z - fundo, z + 1]]))))], { umaParte: true });
+
+/** Uma ponteira de lápis soldada numa malha só, com 11 mm de base e furo de 8 mm. eixo 'y': furo de 15 mm por baixo, com caixinha; 'x': atravessa o nome. */
+export function ponteira(texto, eixo, giro = 0) {
+  const ALTO = 11, L = nomeEm(texto, 'titanone', { altura: eixo === 'y' ? 20 : 14 }), c = caixa(L), borda = 3.5;
+  const contorno = contornoDoNome(L, borda), boca = c.y0 - borda - 2.5;
+  const base = eixo === 'y' ? unir(contorno, arredondar(retangulo(-5.5, boca, 5.5, boca + 16.5), 2)) : contorno;
+  const lugar = eixo === 'y' ? { u: 0, boca, fundo: boca + 15, dentro: 1 } : { u: 0, boca: c.x0 - 10, fundo: c.x1 + 10, dentro: 1, passa: true };
+  const furo = solidoDoFuro({ eixo, z: ALTO / 2, r: 4 }, lugar, giro), g = (f) => girar(f, giro);
+  return malhaDe([comSolidos(({ de, soma, menos }) => menos(soma(de(solido([[g(base), 0, ALTO]])), de(solido([[g(L), ALTO - 1, ALTO + 2]]))), de(furo)))], { umaParte: true });
+}
+
+/** Placa 1: a tampa, de outra cor. Placa 2: a caixa, o nome "Sofia" solto e bolinhas dos dois lados. */
+export function estojo(alturas = [-14, 0, 14]) {
+  const nome = mover(nomeEm('Sofia', 'titanone', { altura: 16 }), 128, 128), c = caixa(nome), bolas = [-1, 1].flatMap((s) => alturas.map((dy) => circulo(s < 0 ? c.x0 - 9 : c.x1 + 9, 128 + dy, 4)));
+  const [ox, oy] = origemPlaca(1, 2), la = (f) => mover(f, ox, oy);
+  const m = malhaDe([
+    { nome: 'Tampa', fil: 2, ...solido([[retangulo(48, 98, 208, 158), 0, 3]]) },
+    { nome: 'Caixa', fil: 1, ...solido([[la(retangulo(48, 30, 208, 90)), 0, 20]]) },
+    { nome: 'Nome', fil: 1, ...solido([[la(nome), 0, 1.6]]) },
+    ...bolas.map((b, i) => ({ nome: `Bolinha ${i + 1}`, fil: 1, ...solido([[la(b), 0, 1.6]]) })),
+  ], { filamentos: ['#FFB6D5', '#CE1959'] });
+  const [o] = m.objetos;
+  m.objetos = o.partes.map((p) => ({ ...o, nome: p.nome, matriz: IDENTIDADE, extrusora: p.extrusora, primeiroTriangulo: p.primeiroTriangulo, numTriangulos: p.numTriangulos, partes: [p] }));
+  m.placas = [[0], m.objetos.map((_, i) => i).slice(1)].map((objetos, i) => ({ id: i + 1, nome: '', bloqueada: false, objetos, config: [] }));
+  return { m, bolas: unir(...bolas.map(la)), caixaDele: la(retangulo(48, 30, 208, 90)), nome: la(nome) };
+}
 
 export { solido };
 

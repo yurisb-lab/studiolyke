@@ -1114,15 +1114,20 @@ O Yuri mandou 12 arquivos na conversa: no app o reconhecimento sozinho erra, ent
 
    - [x] **4.11a Todos os projetos abertos** (Personalização v0.0.3; pedido e desenho aprovados pelo Yuri em 28/12/2026). *Feito em 28/12/2026:* a tela inicial mostra todos os projetos, por grupo (`galeria.js`). **1 arquivo = 1 projeto:** o redondo é um projeto com 12 desenhos, escolhidos dentro dele (`projetos.js`). Digitando um nome em cima, a foto de cada projeto troca, uma por vez (são fotos, `foto.js`: o PC de 4 GB abre uma malha por vez), e o projeto abre já com o nome. Nome e grupo mudam em "Este projeto" e sobem para a nuvem sem reenviar o arquivo. Quem já tinha trazido os 16 cartões vê os 5 projetos sem fazer nada. Falta o Yuri conferir no PC de 4 GB, no S23 e no iPhone, com o login de verdade, e abrir os 3MF no Bambu Studio.
 
-*Propostas (sem aprovação), o que os outros 7 pedem do app:*
+*Propostas (sem aprovação), o que os outros pedem do app:*
 
-   - [ ] **4.11b Acertos e estojo:** nome do estojo limitado à largura da tampa, sem bater nos corações; moldura mais baixa que as letras também conta como limite; fonte parecida não espreme nem vira o nome; texto vazado como tipo próprio (avisa miolo que cairia, sem pintar a parede do furo); fonte enviada que o leitor não abre dá aviso.
-   - [ ] **4.11c Ponteiras de lápis** (2 modelos): a base e o furo do lápis acompanham o nome.
+   - [x] **4.11b Estojo** (Personalização v0.0.5; pedido pelo Yuri em 28/12/2026). *Feito em 28/12/2026:* o nome solto na mesa (colado depois na tampa) usa o espaço livre da placa: não bate nos corações nem nas outras peças, e o comprido diminui, com aviso. Arquivo de várias placas mostra só a do nome; o 3MF leva todas. Com as cores do AMS, a tampa tem uma cor, e o nome, a caixa e os enfeites têm a outra. Fonte: Pacifico, com o espaço entre as letras marcado à mão.
+   - [x] **4.11c Ponteiras de lápis** (2 modelos; Personalização v0.0.4; pedido pelo Yuri em 28/12/2026). *Feito em 28/12/2026:* a base acompanha o nome e o furo do lápis vai junto (`furo.js`), com a mesma medida e pelo menos 1,2 mm de parede: por baixo, com a caixinha (Lily), ou de ponta a ponta (Lucas). O reconhecimento também passou a achar as letras em cima de base com furo por dentro. Fontes: Titan One e Cherry Bomb One, quase idênticas às do criador.
+
+   Os três modelos vão num ZIP à parte (Modelos-LYKE-2), que só funciona certo depois desta versão no ar. Testados com os arquivos de verdade no PC e no celular simulados; falta o Yuri abrir no Bambu Studio, imprimir e provar num lápis.
+
    - [ ] **4.11d Letra grande com nome** (2 modelos): a inicial muda junto com o nome.
    - [ ] **4.11e Letras avulsas para lápis:** digita o nome e o app separa as letras do arquivo na placa.
    - [ ] **4.11f Chaveiro escolar:** a régua e o fundo esticam entre o caderno e o porta-lápis, do tamanho do nome.
 
-*Próximas fases sugeridas (sem aprovação):* 4.11b e 4.11c primeiro; um arquivo com vários desenhos enviado pelo próprio app já virar um projeto com os desenhos dentro; busca por nome quando passar de uns 30 projetos.
+   - [ ] **4.11g Acertos** (saíram do 4.11b): moldura mais baixa que as letras também conta como limite; fonte parecida não espreme nem vira o nome; texto vazado como tipo próprio (avisa miolo que cairia, sem pintar a parede do furo); fonte enviada que o leitor não abre dá aviso.
+
+*Próximas fases sugeridas (sem aprovação):* 4.11d e 4.11e; no estojo, escolher o puxador (coração, estrela, foguete, bola ou flor) e levar no 3MF só as placas dele; um arquivo com vários desenhos enviado pelo próprio app já virar um projeto com os desenhos dentro; busca por nome quando passar de uns 30 projetos.
 
 ### Bloco 4.5 — Árvore de palavras (Balcão; pedido pelo Yuri em 17/12/2026)
 

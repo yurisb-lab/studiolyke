@@ -15,12 +15,14 @@ import { aliviar, area, caixa, girar, inflar, intersecao, mover, partesFinas, pe
 import { letrasDaFonte, fichaDaFonte } from '../base/fontes.js';
 import { novaMontagem, extrudar } from '../base/extrudar.js';
 import { filamentoDaParte, todasAsPartes, faixasDasPartes } from '../base/projeto.js';
+import { noEspacoDaPlaca, origemPlaca, placaDeCadaObjeto } from '../base/placas.js';
 import { ESTADO_MAXIMO } from '../base/io/pintura-bambu.js';
 import { extrudarMacio, raioMacio } from '../base/beirada-macia.js';
 import { distanciaDasCores } from '../base/nomes-das-cores.js';
 import { vistaDe, cascas, caixaDosTris, niveis, corte } from './cortes.js';
 import { perimetro } from './reconhecer.js';
 import { lerBase, baseDoNome } from './base-do-nome.js';
+import { solidoDoFuro } from './furo.js';
 import { TAMANHO } from './medidas.js';
 import { encaixar, escrever } from './fonte-parecida.js';
 import { MalhaAberta, tirarRetalho, retalhoNovo, operar, montar, estadoDominante, areasPorEstado, areasNoRetalho, parteEspelhada } from './retalho.js';
@@ -111,6 +113,21 @@ function lugarLivre(face, enfeites, velhas) {
 }
 
 /**
+ * Nome solto na mesa, sem base (o do estojo, que é colado depois): o espaço livre é a placa menos as
+ * outras peças dela. Assim o nome não bate nelas, e fica do tamanho que os enfeites deixam na tampa.
+ */
+function lugarNaMesa(malha, P, itens, velhas, io, z) {
+  const placa = placaDeCadaObjeto(malha), minha = placa[io], ix = malha.indices, c = caixa(velhas);
+  const vizinhas = itens.filter((x) => x.ip >= 0 && x.tris.length && (minha < 0 || placa[x.io] === minha));
+  if (!vizinhas.length) return null;
+  const outras = unir(...vizinhas.map((x) => corte(P, ix, x.tris, z)));
+  const [ox, oy] = minha >= 0 && noEspacoDaPlaca(malha) ? origemPlaca(minha, malha.placas.length) : [(c.x0 + c.x1 - IMPRESSORA.mesaX) / 2, (c.y0 + c.y1 - IMPRESSORA.mesaY) / 2];
+  const mesa = retangulo(ox + 4, oy + 4, ox + IMPRESSORA.mesaX - 4, oy + IMPRESSORA.mesaY - 4);
+  for (const longe of [2, 1, 0.5]) { const livre = subtrair(mesa, inflar(outras, longe)); if (area(subtrair(velhas, livre)) < 0.01) return livre; }
+  return null;
+}
+
+/**
  * Deixa a peça pronta para receber nomes. ficha: { achado, texto, fonte, medida } (guardar.js).
  */
 export function preparar(malha, { achado, texto, fonte, medida }) {
@@ -180,16 +197,20 @@ export function preparar(malha, { achado, texto, fonte, medida }) {
     if (area(intersecao(face, velhas)) < 0.3 * area(velhas)) face = [];
     enfeites = subtrair(corte(P, ix, resto, z1 - Math.min(0.1, (z1 - z0) / 4)), largas);
   }
-  const base = itens.find((x) => x.ip === (vao ? vao.ip : achado.parte)) || itens.find((x) => x.ip >= 0 && x.tris.length);
+  // nome solto na mesa (o do estojo, que é colado depois): a "base" é a primeira peça de outra cor (a tampa)
+  const solto = !!letras && !vao && !face.length;
+  const outraCor = solto && itens.find((x) => x.ip >= 0 && x.tris.length && normal(x.parte) && filamentoVisto(malha, x.tris, partes[x.ip]) !== letras.parte.extrusora);
+  const base = outraCor || itens.find((x) => x.ip === (vao ? vao.ip : achado.parte)) || itens.find((x) => x.ip >= 0 && x.tris.length);
   const io = (letras || base).io, tampa = vao ? { forma: inflar(velhas, vao.folga + 0.05), z0: vao.zc, z1: vao.zt, tris: vao.tris || new Set() } : null;
   // a peça toda em que o nome está: se houver nela algo que não contorna o nome, a base fica igual
   const daBase = itens.filter((x) => x.ip >= 0 && x.tris.length && normal(x.parte)), minhas = daBase.filter((x) => x.io === io);
   const modelo = lerBase((minhas.length ? minhas : daBase).map(({ ip, tris, retalho: R }) => (R
     ? { ip, P: R.V, ix: R.T, tris: seguidos({ primeiroTriangulo: 0, numTriangulos: R.de.length }), areas: (l) => areasNoRetalho(malha, R, l) }
     : { ip, P, ix, tris, areas: (l) => areasPorEstado(malha, l) })), velhas, medida.giro, tampa);
+  const livre = lugarLivre(face, enfeites, velhas) || (solto && lado === 'cima' ? lugarNaMesa(malha, P, itens, velhas, io, z0 + (z1 - z0) * 0.4137) : null);
   return {
     malha, lado, z0, z1, tipo, modelo, texto, fonte, medida, itens, letras, vao, quina, avisos, velhas, face,
-    livre: lugarLivre(face, enfeites, velhas), io, filLetras: letras ? letras.parte.extrusora : (vao && vao.cores.fundo) || null,
+    livre, io, solto, filLetras: letras ? letras.parte.extrusora : (vao && vao.cores.fundo) || null,
     filBase: base && base.tris.length ? filamentoVisto(malha, base.tris, partes[base.ip]) : null, ipBase: base ? base.ip : -1,
     medidas: new Map([[fonte, medida]]),
   };
@@ -242,11 +263,15 @@ function porNoLugar(pronto, texto, fonte, medida, pedido, segue) {
 
 /** Troca as partes da base pelas fatias em volta do nome novo. */
 function refazerBase({ malha, modelo }, itens, forma) {
-  const fatias = baseDoNome(modelo, girar(forma, -modelo.giro)).map((f) => ({ ...f, forma: girar(f.forma, modelo.giro) }));
+  const nova = baseDoNome(modelo, girar(forma, -modelo.giro)), fatias = nova.fatias.map((f) => ({ ...f, forma: girar(f.forma, modelo.giro) }));
   for (const ip of new Set(fatias.map((f) => f.ip))) {
     const [primeira, ...outras] = fatias.filter((f) => f.ip === ip), it = itens.find((x) => x.ip === ip);
     const um = retalhoNovo(solidoDe(primeira.forma, primeira.z0, primeira.z1), primeira.estado);
     it.retalho = outras.length ? operar(malha, um, ({ corpo, solido, guardar }) => outras.reduce((m, f) => guardar(m.add(solido(solidoDe(f.forma, f.z0, f.z1), () => f.estado))), corpo)) : um;
+    if (nova.furo && modelo.furo.ip === ip) { // o furo do lápis
+      const { estado } = modelo.camadas.find((c) => c.comFuro), lapis = solidoDoFuro(modelo.furo, nova.furo, modelo.giro);
+      it.retalho = operar(malha, it.retalho, ({ corpo, solido, guardar }) => guardar(corpo.subtract(solido(lapis, () => estado))));
+    }
     it.tris = null;
   }
 }
@@ -259,9 +284,10 @@ const MARCA = ESTADO_MAXIMO; // cor de mentira do fundo das letras afundadas, at
  */
 function coresDoAms(pronto, { ams }) {
   if (!ams) return null;
-  const { malha, filBase } = pronto, lista = ams.filamentos;
+  const { malha, filBase, filLetras, solto } = pronto, lista = ams.filamentos;
   const de = (f) => {
     if (!f || f === filBase) return ams.corBase;
+    if (solto && f === filLetras) return ams.corLetras; // as peças que combinam com o nome continuam combinando
     const cor = (malha.filamentos[f - 1] || {}).cor;
     if (!cor) return Math.min(f, lista.length);
     return lista.reduce((m, x, i) => { const d = distanciaDasCores(x.cor.slice(0, 7), cor.slice(0, 7)); return d < m.d ? { d, n: i + 1 } : m; }, { d: Infinity, n: 1 }).n;
@@ -283,7 +309,8 @@ function usarAms(pronto, itens, { de, corBase, corLetras }) {
 
 /**
  * A peça com o nome novo. receita: { texto, fonte?, tamanho? (%), ams?, base? } (base:
- * 'fica' = não acompanha o nome). Devolve { malha, avisos, medidas, escala, letras (a forma) }.
+ * 'fica' = não acompanha o nome). Devolve { malha, avisos, medidas, escala, forma (a das letras),
+ * objeto (em qual objeto da malha está o nome) }.
  */
 export function personalizar(pronto, receita, fontes) {
   const texto = String(receita.texto || '').replace(/\s+/g, ' ').trim(), id = fontes.has(receita.fonte) ? receita.fonte : pronto.fonte, fonte = fontes.get(id);
@@ -323,15 +350,17 @@ export function personalizar(pronto, receita, fontes) {
   for (const it of itens) it.parte = { ...it.parte, nome: trocarNome(it.parte.nome) };
   const nova = montar(ams ? { ...malha, filamentos: ams.filamentos, objetos: malha.objetos.map((o) => ({ ...o, extrusora: ams.de(o.extrusora || 1) })) } : malha, lado, itens);
   for (const o of nova.objetos) o.nome = trocarNome(o.nome);
-  const medidas = medidasDoObjeto(nova, pronto, itens);
+  const objeto = objetoDoNome(pronto, itens), medidas = medidasDoObjeto(nova, objeto);
   if (Math.min(medidas.largura, medidas.altura) > IMPRESSORA.mesaY || Math.max(medidas.largura, medidas.altura) > IMPRESSORA.mesaX) avisos.push('A peça ficou maior que a mesa da A1.');
-  return { malha: nova, avisos, medidas, escala, forma, texto };
+  return { malha: nova, avisos, medidas, escala, forma, texto, objeto };
 }
 
+/** O número, na malha nova, do objeto em que está o nome. */
+const objetoDoNome = (pronto, itens) => [...new Set(itens.filter((x) => (x.tris ? x.tris.length : x.retalho && x.retalho.T.length)).map((x) => x.io))].indexOf(pronto.io);
+
 /** O tamanho da peça em que está o nome (as outras do arquivo não contam). */
-function medidasDoObjeto(nova, pronto, itens) {
-  const ficou = [...new Set(itens.filter((x) => (x.tris ? x.tris.length : x.retalho && x.retalho.T.length)).map((x) => x.io))].indexOf(pronto.io);
-  const o = nova.objetos[ficou] || nova.objetos[0];
+function medidasDoObjeto(nova, qual) {
+  const o = nova.objetos[qual] || nova.objetos[0];
   const c = caixaDosTris(nova.posicoes, nova.indices, Uint32Array.from({ length: o.numTriangulos }, (_, i) => o.primeiroTriangulo + i));
   return { largura: c.x1 - c.x0, altura: c.y1 - c.y0, espessura: c.z1 - c.z0 };
 }

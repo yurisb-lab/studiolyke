@@ -17,6 +17,7 @@ const MAX_ACHADOS = 8;
 const MAX_CASCAS = 600; // mais corpos soltos que isso não é um nome (é uma malha quebrada)
 const PEDACO_MINIMO = 0.25; // mm²: menor que isso é sobra
 const NOTA_MINIMA = 0.1;
+const RELEVO_MINIMO = 0.15; // mm: mais baixo que isso não é letra
 
 /** Comprimento de todos os contornos (mm). */
 export function perimetro(forma) {
@@ -129,7 +130,7 @@ function olharLado(malha, lado, corpos) {
   if (corpos.length <= MAX_CASCAS) corpos.forEach((c, i) => {
     if (c.tris.length < 8 || !quais.includes(c.parte)) return;
     const cx = caixaDosTris(P, ix, c.tris);
-    if (cx.z1 - cx.z0 < 0.15) return;
+    if (cx.z1 - cx.z0 < RELEVO_MINIMO) return;
     const k = `${Math.round(cx.z0 * 10)}_${Math.round(cx.z1 * 10)}`;
     if (!grupos.has(k)) grupos.set(k, { z0: cx.z0, z1: cx.z1, itens: [] });
     grupos.get(k).itens.push({ corpo: i, tris: c.tris });
@@ -155,8 +156,11 @@ function olharLado(malha, lado, corpos) {
     const fatias = nv.slice(0, -1).map((z, i) => corte(P, ix, tris, z + (nv[i + 1] - z) * 0.4137));
     sombras.push(...fatias);
     for (let i = 1; i < fatias.length; i++) {
-      const baixo = fatias[i - 1], cima = fatias[i];
+      const cima = fatias[i];
+      let baixo = fatias[i - 1];
       if (quaseVazia(baixo) || quaseVazia(cima)) continue;
+      // um furo deitado por dentro da base (o do lápis) some com o meio dela: olha logo embaixo das letras
+      if (nv[i] - nv[i - 1] > 4 && area(intersecao(cima, baixo)) < 0.8 * area(cima)) baixo = unir(baixo, corte(P, ix, tris, nv[i] - Math.min(0.1, (nv[i] - nv[i - 1]) * 0.05)));
       const ate = (forma, ocupado) => { // até que altura a letra (ou o buraco dela) continua
         let j = i;
         while (j + 1 < fatias.length && (area(intersecao(forma, fatias[j + 1])) > 0.5 * area(forma)) === ocupado && (ocupado || area(intersecao(inflar(forma, 0.6), fatias[j + 1])) > 0.05 * area(forma))) j++;
@@ -167,7 +171,7 @@ function olharLado(malha, lado, corpos) {
       if (sobe.length && area(cima) < 0.97 * area(baixo) && area(novo) < 0.3 * area(cima)) {
         const maior = sobe.reduce((a, b) => (area(b.forma) > area(a.forma) ? b : a));
         const a = montarAchado({ tipo: 'saltada', lado, z0: nv[i], z1: ate(maior.forma, true), parte: ip }, sobe, 0.95);
-        if (a) achados.push(a);
+        if (a && a.z1 - a.z0 >= RELEVO_MINIMO) achados.push(a);
       }
       const cheia = semFuros(cima);
       const desce = separar(inflar(inflar(subtrair(intersecao(baixo, cheia), cima), -0.02), 0.02)).map((forma) => ({ forma }));

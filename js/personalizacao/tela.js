@@ -149,7 +149,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
         el('div', { class: 'segmentos', role: 'radiogroup', 'aria-label': 'Cores', 'data-de-onde': true },
           ...[['arquivo', 'Do arquivo'], ['ams', 'Do meu AMS']].map(([v, t]) => el('label', { class: 'segmento' }, el('input', { type: 'radio', name: 'cores', value: v }), el('span', {}, t)))),
         el('div', { 'data-ams': true },
-          el('div', { class: 'linha-cor' }, el('span', {}, 'Base'), el('div', { class: 'slots', role: 'radiogroup', 'aria-label': 'Filamento: Base', 'data-slots': 'corBase' })),
+          el('div', { class: 'linha-cor' }, el('span', { 'data-rotulo-base': true }, 'Base'), el('div', { class: 'slots', role: 'radiogroup', 'aria-label': 'Filamento: Base', 'data-slots': 'corBase' })),
           el('div', { class: 'linha-cor' }, el('span', { 'data-rotulo-letras': true }, 'Letras'), el('div', { class: 'slots', role: 'radiogroup', 'aria-label': 'Filamento: Letras', 'data-slots': 'corLetras' })))),
       el('section', { 'data-passo': 'usar', hidden: true },
         el('h2', {}, 'Este projeto'),
@@ -562,7 +562,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     }
     const dados = await lerArquivo(id);
     if (!ficha || !dados) { await carregarLista(); throw new Error('Não achei este arquivo guardado.'); }
-    const r = await trabalhador.pedir('abrir', { arquivo: dados.arquivo, nome: dados.nomeDoArquivo, procurar: false, limite: limite() });
+    const r = await trabalhador.pedir('abrir', { arquivo: dados.arquivo, nome: dados.nomeDoArquivo, procurar: false, limite: limite(), parte: dados.achado.parte });
     if (pedido !== estado.pedido) return;
     ocupar(false);
     const receita = levar ? levar.receita : nomeNaLista ? { ...ficha.receita, quantos: 'um' } : ficha.receita || {};
@@ -614,7 +614,9 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     mostrarQuantos();
     mostrarPartes();
     mostrarCores();
-    $('[data-resumo]').textContent = `No arquivo está escrito "${texto}".`;
+    $('[data-rotulo-base]').textContent = info.solto ? 'Da outra cor' : 'Base';
+    if (info.solto) $('[data-rotulo-letras]').textContent = 'Da cor do nome';
+    $('[data-resumo]').textContent = `No arquivo está escrito "${texto}".${info.placas > 1 ? ` Ele tem ${info.placas} placas: aqui aparece a do nome, e o 3MF leva todas.` : ''}`;
   }
 
   const marcado = (nome) => { const e = form.querySelector(`[name="${nome}"]:checked`); return e ? e.value : ''; };

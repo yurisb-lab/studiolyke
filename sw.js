@@ -10,7 +10,7 @@ const VERSAO = 'v0.1.96'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.36'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const VERSAO_ECONOMIZAR = 'v0.0.2'; // idem
-const VERSAO_PERSONALIZACAO = 'v0.0.3'; // idem
+const VERSAO_PERSONALIZACAO = 'v0.0.5'; // idem
 const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}-economizar-${VERSAO_ECONOMIZAR}-personalizacao-${VERSAO_PERSONALIZACAO}`;
 const CACHE_APP = `fatiador-app-${TODAS}`;
 const CACHE_CDN = 'fatiador-cdn';
@@ -93,6 +93,7 @@ const ARQUIVOS_APP = [
   'js/personalizacao/fonte-parecida.js',
   'js/personalizacao/fontes-proprias.js',
   'js/personalizacao/foto.js',
+  'js/personalizacao/furo.js',
   'js/personalizacao/galeria.js',
   'js/personalizacao/guardar.js',
   'js/personalizacao/lista.js',

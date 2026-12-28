@@ -6,7 +6,23 @@
 import { caixaDaMalha } from '../base/malha.js';
 import { aparenciaDasPartes, corDoFilamento, faixasDasPartes, filamentoDaParte, todasAsPartes } from '../base/projeto.js';
 import { prepararTela, atualizarResumo } from '../base/pintura.js';
-import { noEspacoDaPlaca } from '../base/placas.js';
+import { noEspacoDaPlaca, origemPlaca, placaDeCadaObjeto } from '../base/placas.js';
+import { montar } from './retalho.js';
+
+/**
+ * Arquivo com várias placas (o estojo tem seis): na tela, só a placa do objeto do nome, no lugar da
+ * primeira. O 3MF continua levando todas. Com uma placa só, devolve a própria malha.
+ */
+export function soAPlaca(malha, objeto) {
+  const placa = placaDeCadaObjeto(malha), qual = placa[objeto];
+  if (malha.placas.length < 2 || qual === undefined || qual < 0) return malha;
+  const faixas = faixasDasPartes(malha);
+  const itens = todasAsPartes(malha).map(({ parte, indiceObjeto: io }, i) => ({ io, parte, tris: Uint32Array.from({ length: faixas[i].numTriangulos }, (_, k) => faixas[i].primeiroTriangulo + k) }));
+  const r = montar(malha, 'cima', itens.filter((x) => placa[x.io] === qual)), o = origemPlaca(qual, malha.placas.length);
+  r.placas = [r.placas[qual]];
+  if (noEspacoDaPlaca(malha)) for (let i = 0; i < r.posicoes.length; i++) r.posicoes[i] -= o[i % 3];
+  return r;
+}
 
 /** { posicoes, indices, aparencia, detalhe, caixa, layout } (typed arrays próprios: podem ser transferidos). */
 export async function paraTela(malha, limite, obterMeshopt) {
