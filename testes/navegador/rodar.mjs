@@ -28,6 +28,7 @@ import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
 import { todasAsPartes } from '../../js/base/projeto.js';
 import { cubinhos } from '../modelos-recorte.mjs';
 import { criarMalha } from '../../js/base/malha.js';
+import { chaveiroOSS, emPartes, soldada, gravada, placa, comArgola, nomeEm, emStl, ligarManifold } from '../ajuda/arquivos.mjs';
 import { solado, comSulcos, soladoPintado } from '../modelos-sola.mjs';
 import { cuboPintadoEstragado, bolaEmPedacos, bonecoPicado, capa, cuboGrade, peca, juntarObjetos, bola, pote } from '../modelos-reparo.mjs';
 
@@ -2701,6 +2702,68 @@ async function principal() {
       confere(/\(2\)$/.test(await g('.abrir-guardado strong').first().textContent()), 'tag: guardar outro com o mesmo nome e desfazer o apagar');
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
       await contexto.close();
+    }
+
+    // ---------------- Balcão: Meus arquivos (bloco 4.9) ----------------
+    // (cada aparelho é uma parte: dá para rodar os dois ao mesmo tempo)
+    if (rodar('balcão: meus arquivos no pc') || rodar('balcão: meus arquivos no s23')) {
+      const OSS = readFileSync(new URL('../modelos/Name_Keychain_Font_Basic(2).3mf', import.meta.url));
+      await ligarManifold();
+      const maria = nomeEm('Maria', 'lilitaone'), PLACA_STL = emStl(gravada(placa(maria), maria));
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const sufixo = aparelho === APARELHOS.s23 ? 's23' : 'pc';
+        if (!rodar(`balcão: meus arquivos no ${sufixo}`)) continue;
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html#arquivos');
+        const livre = (c = 'true') => pagina.waitForFunction((t) => { const e = window.__planos.arquivos; return !e.calculando && new Function('e', `return ${t}`)(e); }, c, { timeout: 25000 });
+        const F = '#form-arquivos', foto = (nome) => pagina.screenshot({ path: join(RESULTADOS, `arquivos-${nome}-${sufixo}.png`) });
+        const enviar = (nome, buffer) => pagina.setInputFiles(`${F} input[type="file"]`, { name: nome, mimeType: 'application/octet-stream', buffer });
+        // 4.9a: enviar, conferir as letras, escrever o que está lá e guardar
+        confere(await pagina.locator(`${F} .cartoes-arquivos li`).count() === 0 && /Escolha um arquivo/.test(await pagina.textContent('#medidas')), `${aparelho.nome}: começa sem nenhum arquivo`);
+        await foto('vazio');
+        await enviar('Chaveiro_OSS.3mf', OSS);
+        await livre('e.passo === "preparar"');
+        const marcadas = () => pagina.locator(`${F} .pedaco[aria-checked="true"]`).count();
+        confere(await marcadas() === 3 && await pagina.locator(`${F} [data-arq="guardar"]`).isDisabled(), `${aparelho.nome}: acha as 3 letras do chaveiro comprado, e só guarda depois de escrever o que está lá`);
+        await pagina.fill(`${F} [name="atual"]`, 'OSS');
+        await livre('e.aberto.fonte');
+        confere(await pagina.evaluate(() => window.__planos.arquivos.aberto.fonte) === 'fredoka' && await pagina.locator(`${F} .parecidas .fonte`).count() === 6, `${aparelho.nome}: sugere a fonte mais parecida (Fredoka)`);
+        const letra = pagina.locator(`${F} .pedaco`).nth(1);
+        if (sufixo === 's23') await letra.tap(); else await letra.click();
+        const depoisDoToque = await marcadas();
+        if (sufixo === 's23') await letra.tap(); else await letra.click();
+        await livre('e.aberto.fonte === "fredoka" && e.aberto.textoComparado === "OSS"');
+        confere(depoisDoToque === 2 && await marcadas() === 3, `${aparelho.nome}: tocar tira e põe uma letra`);
+        await foto('preparar');
+        await pagina.locator(`${F} [data-arq="guardar"]`).click();
+        await livre('e.passo === "usar"');
+        await foto('usar');
+        await pagina.click(`${F} [data-passo="usar"] [data-arq="voltar"]`);
+        await livre('e.passo === "lista" && e.lista.length === 1');
+        await enviar('Placa_Maria.stl', PLACA_STL);
+        await livre('e.passo === "preparar"');
+        await pagina.fill(`${F} [name="atual"]`, 'Maria');
+        await livre('e.aberto.fonte === "lilitaone"');
+        confere(await pagina.evaluate(() => window.__planos.arquivos.aberto.achados[0].tipo) === 'afundada' && await marcadas() === 6, `${aparelho.nome}: STL com o nome afundado, com o pingo do i`);
+        await pagina.locator(`${F} [data-arq="guardar"]`).click();
+        await livre('e.passo === "usar"');
+        await pagina.reload({ waitUntil: 'load' });
+        await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
+        await livre('e.lista.length === 2');
+        confere(await pagina.locator(`${F} .cartao-arquivo img`).count() === 2, `${aparelho.nome}: os arquivos continuam lá depois de recarregar, com foto`);
+        await foto('lista');
+        // arquivo que não serve: explica e não quebra
+        await enviar('pacote.zip', Buffer.from('PK'));
+        await pagina.waitForSelector('#avisos-arquivos li.erro');
+        confere(/compactado/.test(await pagina.textContent('#avisos-arquivos')), `${aparelho.nome}: ZIP explica o que fazer`);
+        await pagina.locator(`${F} [data-apagar]`).first().click();
+        await livre('e.lista.length === 1');
+        await pagina.locator('.avisos button', { hasText: 'Desfazer' }).click();
+        await livre('e.lista.length === 2');
+        confere(true, `${aparelho.nome}: apagar e desfazer`);
+        // 4.9b em diante: fim da parte
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
     }
 
     // ---------------- Balcão: a fonte de cada nome (etapa 4.6b) ----------------

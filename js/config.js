@@ -4,7 +4,7 @@
 export const VERSAO = 'v0.1.96'; // a Oficina
 
 // Cada app tem a própria versão (a Oficina segue a numeração de antes, em VERSAO).
-export const VERSAO_BALCAO = 'v0.0.31';
+export const VERSAO_BALCAO = 'v0.0.32';
 export const VERSAO_MAPAS = 'v0.0.8';
 export const VERSAO_ECONOMIZAR = 'v0.0.2';
 

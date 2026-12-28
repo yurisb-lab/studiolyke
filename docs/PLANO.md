@@ -284,7 +284,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.96 · Balcão v0.0.31 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
+**Versões:** Oficina v0.1.96 · Balcão v0.0.32 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -1076,6 +1076,17 @@ O Yuri mandou 14 fotos de referência (13 diferentes) de chaveiros de letra, nom
 - Furo para ímã atrás das letras do alfabeto avulso (alfabeto de geladeira).
 - As cores livres também no Chaveiro, se fizer falta no uso.
 - Correntinha, mosquetão, argola que abre e guizo impressos.
+
+### Bloco 4.9 — Meus arquivos (Balcão; pedido pelo Yuri em 28/12/2026)
+
+O Yuri tem modelos comprados com licença para editar e vender, cada um com um nome de exemplo ("Maria"). Ele quer deixar esses arquivos guardados no app e, a cada pedido, **só trocar o nome**: o app acha o texto, troca, mostra a prévia e salva em 3MF. Aprovado em 28/12/2026: da 4.9a até a 4.9d em seguida.
+
+**Regra do bloco:** os arquivos comprados ficam **só no aparelho** dele. Nunca entram no repositório, que é público. Os testes usam peças inventadas e o chaveiro "OSS", que já estava em `testes/modelos/`.
+
+   - [x] **4.9a Enviar, guardar e reconhecer** (Balcão v0.0.32). *Feito em 28/12/2026:* `js/balcao/arquivos/`. O texto pode estar em letras soltas, saltadas ou afundadas, em qualquer lado da peça, reto, em pé ou torto (`cortes.js` fatia a peça, `reconhecer.js` dá nota ao que parece texto). O Yuri confere num desenho em que toca nas letras, escreve o que está lá, e `fonte-parecida.js` acha a fonte, a altura, o espaço e a grossura. O arquivo é lido num trabalhador à parte; a tela recebe só a cópia leve.
+   - [ ] **4.9b Trocar o nome** em base que não muda, com prévia e 3MF.
+   - [ ] **4.9c Base que acompanha o nome** (contorno e argola refeitos).
+   - [ ] **4.9d Lista de nomes**, fonte própria e cópia de segurança.
 
 ### Bloco 4.5 — Árvore de palavras (Balcão; pedido pelo Yuri em 17/12/2026)
 

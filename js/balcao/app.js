@@ -38,6 +38,7 @@ import { PLANOS as DE_FABRICA } from './planos/lista.js';
 import { modelosDaCasa } from './planos/casa.js';
 import { carregarCoresLivres } from './cores-livres.js';
 import { criarTelaPlano } from './planos/tela.js';
+import { ARQUIVOS, criarTelaArquivos } from './arquivos/tela.js';
 import { criarTelaArvore } from './arvore-tela.js';
 
 const $ = (id) => document.getElementById(id);
@@ -56,7 +57,7 @@ const ESPERA_MS = 120; // espera o dedo parar de digitar antes de refazer
 const CHAVE_PRODUTO = 'balcao-produto'; // em 'preferencias': o último produto aberto
 const CHAVE_LOTE = 'balcao-lote'; // em 'preferencias': { modo: 'um'|'lote', texto } (a lista do lote)
 const MAX_CACHE = 240; // chaveiros do lote guardados prontos (mudar só um nome não refaz os outros)
-const PLANOS = [...DE_FABRICA]; // mais os modelos da casa, que vêm da Oficina (C8d)
+const PLANOS = [ARQUIVOS, ...DE_FABRICA]; // mais os modelos da casa, que vêm da Oficina (C8d)
 const PRODUTOS = ['chaveiro', 'pingentes', 'arvore', ...PLANOS.map((p) => p.id)];
 
 const estado = {
@@ -488,6 +489,28 @@ function erroPlano(produto, texto) {
   ligarBotoes(false);
 }
 
+/** "Meus arquivos" (4.9): a peça vem pronta do trabalhador, com as cores e as placas do arquivo. */
+function mostrarArquivo(res) {
+  if (estado.produto !== ARQUIVOS.id) return;
+  const v = estado.visualizador, { tela } = res, chave = `arquivos:${tela.layout.placas}:${tela.layout.espacoDaPlaca}`;
+  if (estado.layout !== chave) v.definirLayout(tela.layout);
+  v.mostrar({ posicoes: tela.posicoes, indices: tela.indices, detalhe: tela.detalhe }, tela.caixa, tela.aparencia);
+  const w = tela.caixa.max[0] - tela.caixa.min[0];
+  if (estado.layout !== chave || estado.estiloMostrado !== `arquivos:${res.quem}` || Math.abs(w - estado.larguraMostrada) > 0.25 * w) v.enquadrar('iso');
+  Object.assign(estado, { layout: chave, estiloMostrado: `arquivos:${res.quem}`, larguraMostrada: w });
+  const m = res.medidas;
+  $('medidas').innerHTML = `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong>${res.detalhe ? ` · ${res.detalhe}` : ''}`;
+  ligarBotoes(true);
+}
+
+function semArquivo() {
+  if (estado.produto !== ARQUIVOS.id) return;
+  estado.visualizador.limpar();
+  estado.estiloMostrado = '';
+  $('medidas').textContent = 'Escolha um arquivo';
+  ligarBotoes(false);
+}
+
 /** Os botões dos produtos planos no seletor, e a tela de cada um. */
 function montarPlanos() {
   for (const p of PLANOS) {
@@ -496,6 +519,13 @@ function montarPlanos() {
     l.innerHTML = `<input type="radio" name="produto" value="${p.id}"><span></span>`;
     l.querySelector('span').textContent = p.nome; // (o nome de um modelo da casa é digitado)
     document.querySelector('.seletor-produto').append(l);
+    if (p === ARQUIVOS) {
+      telasPlanos[p.id] = criarTelaArquivos(p, {
+        caixa: $('planos'), mostrar: mostrarArquivo, vazio: semArquivo, progresso: (t) => { if (estado.produto === p.id) $('medidas').textContent = t; },
+        limite: () => estado.visualizador.perfil.limiteTela, fotografar: (lado) => estado.visualizador.capturarMiniatura(lado),
+      });
+      continue;
+    }
     telasPlanos[p.id] = criarTelaPlano(p, { caixa: $('planos'), mostrar: mostrarPlano, erro: erroPlano, progresso: (t) => { $('medidas').textContent = t; } });
   }
 }

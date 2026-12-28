@@ -1,5 +1,12 @@
 # Mudanças
 
+## Balcão v0.0.32 — Meus arquivos: enviar e reconhecer (28/12/2026)
+
+- **Meus arquivos**, novo no Balcão: envie os modelos que você comprou (3MF, STL ou OBJ) e eles ficam guardados no aparelho, com foto.
+- **O app acha o nome na peça** e pinta de azul. Se pegou algo a mais ou a menos, é só tocar no pedaço.
+- **Sugere a fonte mais parecida** depois que você escreve o que está no arquivo.
+- Os arquivos não saem do aparelho.
+
 ## Economizar v0.0.2 — Devolve o arquivo corrigido (28/12/2026)
 
 - **Você marca o que quer mudar** e o total de gramas e tempo é refeito na hora. O que é seguro já vem marcado.

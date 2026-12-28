@@ -1,0 +1,83 @@
+// Peças "compradas" de mentira para os testes de "Meus arquivos": o texto conhecido, de cada jeito.
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { fontes } from './planos.mjs';
+import { registrarBiblioteca } from '../../js/base/bibliotecas.js';
+import { textoEmForma, unir, subtrair, inflar, circulo, caixa, mover, girar, retangulo, arredondar, poligonosParaExtrudar } from '../../js/base/formas2d.js';
+import { novaMontagem, extrudar } from '../../js/base/extrudar.js';
+import { comSolidos } from '../../js/base/solidos.js';
+import { criarMalha } from '../../js/base/malha.js';
+import { garantirEstrutura, IDENTIDADE } from '../../js/base/projeto.js';
+import { ler3mf } from '../../js/base/io/3mf.js';
+
+export const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const require = createRequire(import.meta.url);
+export const JSZip = require('jszip');
+
+export async function ligarManifold() {
+  const wasm = await (await import('manifold-3d')).default();
+  wasm.setup();
+  registrarBiblioteca('manifold', wasm);
+}
+
+export const lerModeloDeTeste = async (nome) => garantirEstrutura(await ler3mf(new Blob([readFileSync(join(RAIZ, 'testes', 'modelos', nome))]), JSZip, () => {}));
+export const chaveiroOSS = () => lerModeloDeTeste('Name_Keychain_Font_Basic(2).3mf');
+
+const solido = (fatias) => { const m = novaMontagem(); for (const [f, a, b] of fatias) extrudar(m, poligonosParaExtrudar(f), a, b); return { V: m.pos.final(), T: m.tri.final() }; };
+
+/** Junta sólidos { V, T } numa malha: um objeto com uma parte por item (ou tudo numa parte só). */
+export function malhaDe(partes, { umaParte = false, filamentos = null } = {}) {
+  let nv = 0, nt = 0;
+  for (const p of partes) { nv += p.V.length; nt += p.T.length; }
+  const posicoes = new Float32Array(nv), indices = new Uint32Array(nt), lista = [];
+  let v = 0, t = 0;
+  for (const p of partes) {
+    posicoes.set(p.V, v);
+    for (let i = 0; i < p.T.length; i++) indices[t + i] = p.T[i] + v / 3;
+    lista.push({ nome: p.nome || 'Parte', subtipo: 'normal_part', primeiroTriangulo: t / 3, numTriangulos: p.T.length / 3, matriz: IDENTIDADE, extrusora: p.fil || 1, config: [] });
+    v += p.V.length; t += p.T.length;
+  }
+  const um = { nome: 'Peça', primeiroTriangulo: 0, numTriangulos: nt / 3 };
+  const m = criarMalha({ posicoes, indices, objetos: [umaParte ? um : { ...um, matriz: null, extrusora: lista[0].extrusora, imprimivel: true, config: [], partes: lista }] });
+  if (filamentos) m.filamentos = filamentos.map((cor) => ({ cor, tipo: 'PLA', perfil: '', marca: '', novo: true, definido: true }));
+  return m;
+}
+
+/** O nome, centrado em (0, 0) e girado. */
+export function nomeEm(texto, fonte, { altura = 12, giro = 0 } = {}) {
+  const f = textoEmForma(fontes.get(fonte), texto, { altura }).forma, c = caixa(f);
+  return girar(mover(f, -(c.x0 + c.x1) / 2, -(c.y0 + c.y1) / 2), giro);
+}
+
+export const placa = (letras, borda = 5) => { const c = caixa(letras); return arredondar(retangulo(c.x0 - borda, c.y0 - borda, c.x1 + borda, c.y1 + borda), 3); };
+export const contornoDoNome = (letras, borda = 3) => inflar(inflar(letras, borda + 2), -2);
+
+/** Um chaveiro que acompanha o nome, com argola à esquerda: { base, furo }. */
+export function comArgola(letras, borda = 3) {
+  const base = contornoDoNome(letras, borda), c = caixa(base), x = c.x0 - 1.5, y = (c.y0 + c.y1) / 2;
+  return subtrair(unir(base, circulo(x, y, 5)), circulo(x, y, 2.5));
+}
+
+/** As letras numa parte à parte, em cima da base. */
+export const emPartes = (base, letras, { z = 3, relevo = 2, cores = [4, 1], filamentos } = {}) =>
+  malhaDe([{ nome: 'Base', fil: cores[0], ...solido([[base, 0, z]]) }, { nome: 'Letras', fil: cores[1], ...solido([[letras, z, z + relevo]]) }], { filamentos });
+
+/** Tudo soldado numa malha só, letras saltadas (como os STL costumam vir). */
+export const soldada = (base, letras, { z = 3, relevo = 2 } = {}) =>
+  malhaDe([comSolidos(({ de, soma }) => soma(de(solido([[base, 0, z]])), de(solido([[letras, z - 1, z + relevo]]))))], { umaParte: true });
+
+/** Letras afundadas na base. */
+export const gravada = (base, letras, { z = 4, fundo = 1.2 } = {}) =>
+  malhaDe([comSolidos(({ de, menos }) => menos(de(solido([[base, 0, z]])), de(solido([[letras, z - fundo, z + 1]]))))], { umaParte: true });
+
+export { solido };
+
+/** A malha como STL binário (para enviar no navegador). */
+export function emStl({ posicoes: p, indices: ix }) {
+  const n = ix.length / 3, b = Buffer.alloc(84 + n * 50);
+  b.writeUInt32LE(n, 80);
+  for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) for (let e = 0; e < 3; e++) b.writeFloatLE(p[ix[t * 3 + k] * 3 + e], 84 + t * 50 + 12 + k * 12 + e * 4);
+  return b;
+}
