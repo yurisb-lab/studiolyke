@@ -79,7 +79,7 @@ test('alfabeto: repetidas, quantidade, botões prontos e limites', () => {
   assert.equal(s.placas, 1);
   const r = normalizarReceita(ALFABETO, {});
   assert.equal(letrasDoTexto(ALFABETO.acoes.alfabeto(r).texto).length, 26);
-  assert.match(ALFABETO.acoes.simbolos(r).texto, /ABC123♥♥★✿☁/);
+  assert.match(ALFABETO.acoes.simbolos(r).texto, /^ABC123♥★✿☁$/);
   assert.throws(() => gerar(ALFABETO, { texto: ' ' }), ErroPlano);
   assert.throws(() => gerar(ALFABETO, { texto: 'ABCDE', quantidade: 50 }), /até 200/);
   assert.match(gerar(ALFABETO, { texto: 'A漢' }).avisos.join(), /não tem: 漢/);

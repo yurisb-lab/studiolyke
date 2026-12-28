@@ -5,7 +5,7 @@
 import { unir } from '../../base/formas2d.js';
 import { montarMesa } from '../lote.js';
 import { MAX_LETRAS } from '../padroes.js';
-import { letrasDoTexto, letraSolta, pecaDaLetra, coresDasLetras, camposDasCores, nomeDaLetra, avisarFaltam } from './letras-soltas.js';
+import { TODOS_OS_SIMBOLOS, letrasDoTexto, letraSolta, pecaDaLetra, coresDasLetras, camposDasCores, nomeDaLetra, avisarFaltam } from './letras-soltas.js';
 import { ErroPlano, texto, numero, campoEngrossar, fmt } from './comum.js';
 
 const MAX_LETRAS_ALFABETO = 3 * MAX_LETRAS, MAX_PECAS = 200;
@@ -18,12 +18,12 @@ export const ALFABETO = {
   grupos: [{ id: 'letra', rotulo: 'Fonte', fonte: 'fredoka', textos: ['texto'], soFonte: true, comPingo: true }],
   acoes: {
     alfabeto: por('ABCDEFGHIJKLMNOPQRSTUVWXYZ'), minusculas: por('abcdefghijklmnopqrstuvwxyz'), numeros: por('0123456789'), vogais: por('AEIOU'),
-    simbolos: (r) => ({ ...r, texto: `${r.texto}♥★✿☁`.slice(0, MAX_LETRAS_ALFABETO) }), limpar: por(''),
+    simbolos: (r) => ({ ...r, texto: `${r.texto}${TODOS_OS_SIMBOLOS}`.slice(0, MAX_LETRAS_ALFABETO) }), limpar: por(''),
   },
   secoes: [
     { titulo: 'Letras', id: 'texto', campos: [
-      texto('texto', 'Letras, números e símbolos', 'ABC123♥', { max: MAX_LETRAS_ALFABETO, exemplo: 'Ex.: ANA BIA 2026', dica: 'Pode digitar um nome ou uma lista: letra repetida sai repetida.' }),
-      { tipo: 'botoes', acao: 'prontos', rotulo: 'Prontos', botoes: [['alfabeto', 'A a Z'], ['minusculas', 'a a z'], ['numeros', '0 a 9'], ['vogais', 'Vogais'], ['simbolos', 'Mais ♥★✿☁'], ['limpar', 'Limpar']] },
+      texto('texto', 'Letras, números e símbolos', 'ABC123', { max: MAX_LETRAS_ALFABETO, exemplo: 'Ex.: ANA BIA 2026', dica: 'Pode digitar um nome ou uma lista: letra repetida sai repetida. "Desenhos" põe um coração, uma estrela, uma flor e uma nuvem.' }),
+      { tipo: 'botoes', acao: 'prontos', rotulo: 'Prontos', botoes: [['alfabeto', 'A a Z'], ['minusculas', 'a a z'], ['numeros', '0 a 9'], ['vogais', 'Vogais'], ['simbolos', 'Desenhos'], ['limpar', 'Limpar']] },
       numero('quantidade', 'Quantas de cada', 1, 1, 50, 1, '', { inteiro: true }),
     ] },
     { titulo: 'Tamanho', campos: [

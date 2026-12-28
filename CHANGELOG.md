@@ -6,7 +6,7 @@
   - O vão usa a folga do seu filamento. Acento e pingo ficam presos à letra por uma barrinha escondida na base.
   - Nome comprido diminui as letras sozinho, para a placa caber na mesa.
   - Aceita lista de até 20 nomes, cada um com a própria placa.
-- **Produto novo: Alfabeto avulso.** Letras, números e ♥ ★ ✿ ☁ soltos, com a quantidade de cada um. Botões prontos: A a Z, a a z, 0 a 9, vogais.
+- **Produto novo: Alfabeto avulso.** Letras, números e desenhos (coração, estrela, flor e nuvem) soltos, com a quantidade de cada um. Botões prontos: A a Z, a a z, 0 a 9, vogais e desenhos.
 - Nos dois: uma cor só, coloridas, ou **tocar em cada letra para escolher a cor**. As letras saem em placas separadas por cor, sem troca de filamento.
 - O **coração no pingo do i** (v0.0.24) vale também nos produtos novos: Inicial, Letra em pé, Placa e Alfabeto. Na fonte Modak o pingo é grudado na letra, e o app avisa.
 

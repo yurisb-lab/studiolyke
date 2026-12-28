@@ -14,7 +14,15 @@ import { formaDeBase } from './formas-de-base.js';
 import { camadaMacia } from './pecas-de-letra.js';
 import { ErroPlano, conferirTraco, montarPeca, ligar, opcao, filamento } from './comum.js';
 
-const SIMBOLOS = [['coracao', /^[♥❤♡💙💚💛💜🧡🖤🤍🤎💗💖]/u, 'coração'], ['estrela', /^[★☆⭐🌟]/u, 'estrela'], ['flor', /^[✿❀🌸🌼🌺]/u, 'flor'], ['nuvem', /^[☁]/u, 'nuvem']];
+// o que se digita (coração, estrela, flor, nuvem) e o desenho em que vira
+const SIMBOLOS = [
+  ['coracao', /^[\u{2665}\u{2764}\u{2661}\u{1F499}\u{1F49A}\u{1F49B}\u{1F49C}\u{1F9E1}\u{1F5A4}\u{1F90D}\u{1F90E}\u{1F497}\u{1F496}]/u, 'coração'],
+  ['estrela', /^[\u{2605}\u{2606}\u{2B50}\u{1F31F}]/u, 'estrela'],
+  ['flor', /^[\u{273F}\u{2740}\u{1F338}\u{1F33C}\u{1F33A}]/u, 'flor'],
+  ['nuvem', /^[\u{2601}]/u, 'nuvem'],
+];
+/** Um de cada, para pôr no texto. */
+export const TODOS_OS_SIMBOLOS = '\u2665\u2605\u273F\u2601';
 const PE = 0.4, PE_RECUO = 0.2; // mm: o pé da letra é menor, para a primeira camada amassada não travar no vão
 const CONTRASTE = 170; // (distanciaDasCores)
 

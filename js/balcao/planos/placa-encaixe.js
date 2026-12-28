@@ -29,7 +29,7 @@ export const PLACA = {
   grupos: [{ id: 'letra', rotulo: 'Fonte', fonte: 'fredoka', textos: ['texto'], soFonte: true, comPingo: true }],
   lote: { campos: ['texto'], exemplo: 'Helena\nDavi\nLaura', dica: 'Um nome por linha, até 20: cada um com a própria placa.', max: 20 },
   secoes: [
-    { titulo: 'Nome', id: 'texto', campos: [texto('texto', 'Nome', 'Helena', { dica: 'Também aceita ♥ ★ ✿ ☁ no meio do nome.' })] },
+    { titulo: 'Nome', id: 'texto', campos: [texto('texto', 'Nome', 'Helena', { dica: 'Também aceita coração, estrela, flor e nuvem do teclado do celular.' })] },
     { titulo: 'Tamanho', campos: [
       numero('altura', 'Altura das letras', 40, ALTURA_MINIMA, 120, 1, 'mm', { nota: 'nome comprido diminui sozinho' }),
       numero('sai', 'Letras acima da base', 5, 1, 20, 0.5), numero('vao', 'Espaço entre as letras', 0, 0, 20, 0.5, 'mm', { nota: 'além do mínimo' }),
