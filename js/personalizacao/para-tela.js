@@ -3,10 +3,10 @@
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
-import { caixaDaMalha } from '../../base/malha.js';
-import { aparenciaDasPartes, corDoFilamento, faixasDasPartes, filamentoDaParte, todasAsPartes } from '../../base/projeto.js';
-import { prepararTela, atualizarResumo } from '../../base/pintura.js';
-import { noEspacoDaPlaca } from '../../base/placas.js';
+import { caixaDaMalha } from '../base/malha.js';
+import { aparenciaDasPartes, corDoFilamento, faixasDasPartes, filamentoDaParte, todasAsPartes } from '../base/projeto.js';
+import { prepararTela, atualizarResumo } from '../base/pintura.js';
+import { noEspacoDaPlaca } from '../base/placas.js';
 
 /** { posicoes, indices, aparencia, detalhe, caixa, layout } (typed arrays próprios: podem ser transferidos). */
 export async function paraTela(malha, limite, obterMeshopt) {

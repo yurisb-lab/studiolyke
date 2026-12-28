@@ -1,23 +1,21 @@
-// "Meus arquivos" (bloco 4.9): os modelos que o Yuri comprou, com o nome trocado a cada pedido.
+// O formulário da Personalização (bloco 4.9): os modelos que o Yuri comprou, com o nome trocado a cada pedido.
 //
 //   lista      os arquivos guardados no aparelho, e o botão de enviar
 //   preparar   uma vez por arquivo: conferir as letras achadas, escrever o que está lá, escolher
 //              a fonte mais parecida e guardar
 //   usar       a cada pedido: digitar o nome novo (ou colar a lista), ver a prévia e exportar
 //
-// A tela tem a mesma "tomada" dos produtos planos (js/balcao/planos/tela.js): o app chama ativar,
-// desativar e pedirPrevia. O trabalho pesado fica no trabalhador (trabalhador.js).
+// Quem mostra a peça no 3D e exporta é o app.js. O trabalho pesado fica no trabalhador (trabalhador.js).
 
-import { avisar } from '../../base/ui/paineis.js';
-import { baixar } from '../../base/ui/baixar.js';
-import { protegerGuardados } from '../../base/armazenamento.js';
-import { FONTES } from '../../base/fontes.js';
-import { unir } from '../../base/formas2d.js';
-import { SLOTS_AMS, filamentosDaMalha } from '../../base/filamentos-ams.js';
-import { el, montarSlots, seletorDeFonte } from '../campos.js';
+import { avisar } from '../base/ui/paineis.js';
+import { baixar } from '../base/ui/baixar.js';
+import { protegerGuardados } from '../base/armazenamento.js';
+import { FONTES } from '../base/fontes.js';
+import { unir } from '../base/formas2d.js';
+import { SLOTS_AMS, filamentosDaMalha } from '../base/filamentos-ams.js';
+import { el, montarSlots, seletorDeFonte } from '../base/ui/campos.js';
 import { TAMANHO } from './medidas.js';
-import { nomesDoLote } from '../lote.js';
-import { MAX_NOMES } from '../padroes.js';
+import { nomesDoLote, MAX_NOMES } from '../base/lote.js';
 import { listarFontes, guardarFonte, tirarFonte, verFonte, mostrarFontesNaTela, MAX_MB_DA_FONTE } from './fontes-proprias.js';
 import { listarArquivos, guardarArquivo, trazerArquivo, lerArquivo, mudarArquivo, tirarArquivo, MAX_NOME_DO_ARQUIVO } from './guardar.js';
 import { desenharAchado, marcarNoDesenho } from './desenho.js';
@@ -28,8 +26,6 @@ const MAX_TEXTO = 40;
 const fmt = (x, casas = 0) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
 const DE_USAR = ['quantos', 'lista', 'novo', 'maiusculas', 'fonteNova', 'tamanho', 'cores', 'corBase', 'corLetras', 'base']; // os campos do passo "usar"
 const COMO = { solta: 'letras soltas', saltada: 'letras saltadas', afundada: 'letras afundadas' };
-
-export const ARQUIVOS = { id: 'arquivos', nome: 'Meus arquivos', plural: 'peças', arquivo: 'Peca' };
 
 /** Fala com o trabalhador: um pedido por vez na fila dele, cada um com a própria resposta. */
 function criarTrabalhador(progresso, fontes) {
@@ -56,18 +52,17 @@ function criarTrabalhador(progresso, fontes) {
     },
     /** As fontes enviadas mudaram. */
     fontesMudaram() { if (w) w.postMessage({ pedido: 0, tipo: 'fontesProprias', dados: { fontes: fontes() } }); },
-    /** Fecha e devolve a memória (saiu do produto, ou abriu outro arquivo no meio de uma conta). */
+    /** Fecha e devolve a memória (voltou para a lista, ou abriu outro arquivo no meio de uma conta). */
     fechar() { cair('Cancelado.'); },
   };
 }
 
-export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, limite, fotografar }) {
+export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fotografar }) {
   const estado = {
-    passo: 'lista', lista: [], proprias: [], calculando: false, ativa: false, resultado: null, pedido: 0,
+    passo: 'lista', lista: [], proprias: [], calculando: false, resultado: null, pedido: 0,
     aberto: null, // o que está sendo preparado ou usado: { id?, nome, arquivo, nomeDoArquivo, achados, qual, texto, fontes, fonte, tela }
   };
-  (window.__planos ||= {})[produto.id] = estado; // para os testes no navegador
-  let form = null, inicio = null, espera = 0;
+  let form = null, espera = 0;
   const trabalhador = criarTrabalhador((fase, f) => progresso(`${fase}${f > 0 ? ` ${Math.round(f * 100)}%` : ''}`), () => estado.proprias.map(({ id, nome, arquivo }) => ({ id, nome, arquivo })));
   const $ = (s) => form.querySelector(s);
   const achado = () => estado.aberto && estado.aberto.achados && estado.aberto.achados[estado.aberto.qual];
@@ -78,7 +73,7 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
   function montar() {
     const enviarArquivo = (name, texto, accept, rotulo) => el('label', { class: 'botao enviar-arquivo' }, el('span', {}, texto), el('input', { type: 'file', name, accept, 'aria-label': rotulo }));
     const voltar = () => el('button', { type: 'button', class: 'botao discreto voltar', 'data-arq': 'voltar' }, '‹ Meus arquivos');
-    form = el('form', { id: `form-${produto.id}`, class: 'form-arquivos', autocomplete: 'off', novalidate: true },
+    form = el('form', { id: 'form-arquivos', class: 'form-arquivos', autocomplete: 'off', novalidate: true },
       el('section', { 'data-passo': 'lista' },
         el('h2', {}, 'Meus arquivos'),
         el('label', { class: 'botao principal enviar-arquivo' }, el('span', {}, 'Enviar arquivo'), el('input', { type: 'file', name: 'arquivo', accept: '.3mf,.stl,.obj,model/3mf,model/stl', 'aria-label': 'Enviar arquivo 3MF, STL ou OBJ' })),
@@ -140,7 +135,7 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
           el('div', { class: 'linha-cor' }, el('span', { 'data-rotulo-letras': true }, 'Letras'), el('div', { class: 'slots', role: 'radiogroup', 'aria-label': 'Filamento: Letras', 'data-slots': 'corLetras' })))),
       el('section', { 'data-passo': 'usar', hidden: true },
         el('button', { type: 'button', class: 'botao', 'data-arq': 'refazer' }, el('span', {}, 'Escolher as letras de novo'))),
-      el('ul', { class: 'avisos-chaveiro', id: `avisos-${produto.id}`, hidden: true }));
+      el('ul', { class: 'avisos-chaveiro', id: 'avisos-arquivos', hidden: true }));
     const fonte = seletorDeFonte('Fonte do nome novo', '', 'A mesma do arquivo');
     fonte.name = 'fonteNova';
     $('[data-lugar-fonte]').append(fonte);
@@ -170,7 +165,7 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
   }
 
   function limparAvisos(lista = [], ruim = false) {
-    const ul = $(`#avisos-${produto.id}`);
+    const ul = $('#avisos-arquivos');
     ul.replaceChildren(...lista.map((t) => el('li', { class: ruim ? 'erro' : null }, t)));
     ul.hidden = !lista.length;
   }
@@ -179,7 +174,8 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
     if (e && e.message === 'Cancelado.') return;
     console.warn(e);
     ocupar(false);
-    if (estado.ativa) { limparAvisos([e.message], true); $(`#avisos-${produto.id}`).scrollIntoView({ block: 'nearest' }); }
+    limparAvisos([e.message], true);
+    $('#avisos-arquivos').scrollIntoView({ block: 'nearest' });
   }
 
   async function clicou(b) {
@@ -261,7 +257,7 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
     vazio();
     const d = new Date(), dia = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     baixar(zip, `Copia_Meus_Arquivos_${dia}.zip`);
-    avisar(`Cópia pronta, com ${itens.length} ${itens.length === 1 ? 'arquivo' : 'arquivos'}. No outro aparelho, abra o Balcão e toque em "Trazer cópia".`, 'ok', 9000);
+    avisar(`Cópia pronta, com ${itens.length} ${itens.length === 1 ? 'arquivo' : 'arquivos'}. No outro aparelho, abra a Personalização e toque em "Trazer cópia".`, 'ok', 9000);
   }
 
   async function trazerCopia(arquivo) {
@@ -331,7 +327,7 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
 
   function verOriginal() {
     const { tela } = estado.aberto, t = tela.caixa.max.map((x, i) => x - tela.caixa.min[i]);
-    estado.resultado = { produto, tela, avisos: [], medidas: { largura: t[0], altura: t[1], espessura: t[2] }, detalhe: 'arquivo original', original: true, quem: estado.aberto.id || estado.pedido };
+    estado.resultado = { tela, avisos: [], medidas: { largura: t[0], altura: t[1], espessura: t[2] }, detalhe: 'arquivo original', original: true, quem: estado.aberto.id || estado.pedido };
     mostrar(estado.resultado);
   }
 
@@ -554,9 +550,9 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
           if (pedido !== estado.pedido) return;
           ocupar(false);
           if (deNovo) continue;
-          estado.resultado = { produto, ...g, texto, slots: r.cores === 'ams' ? SLOTS_AMS : null, quem: b.id };
+          estado.resultado = { ...g, texto, slots: r.cores === 'ams' ? SLOTS_AMS : null, quem: b.id };
           limparAvisos(g.avisos);
-          if (estado.ativa) mostrar(estado.resultado);
+          mostrar(estado.resultado);
         } catch (e) {
           if (pedido !== estado.pedido) return;
           estado.resultado = null;
@@ -581,7 +577,7 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
     ocupar(true);
     try {
       return { blob: await trabalhador.pedir('gravar', { miniatura }), nome: `${nomeDoNovo(estado.aberto, sai)}.3mf` };
-    } finally { ocupar(false); if (estado.ativa) mostrar(r); }
+    } finally { ocupar(false); mostrar(r); }
   }
 
   const refazer = () => enviar(estado.aberto.arquivo, { ...estado.aberto });
@@ -592,18 +588,12 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
     montar();
     await carregarFontes();
     await carregarLista();
+    vazio();
   }
 
   return {
     estado,
-    async ativar() {
-      estado.ativa = true;
-      await (inicio ||= iniciar());
-      form.hidden = !estado.ativa;
-      if (!estado.ativa) return;
-      if (estado.resultado) mostrar(estado.resultado); else vazio();
-    },
-    desativar() { estado.ativa = false; if (form) form.hidden = true; },
+    iniciar,
     pedirPrevia: () => (estado.passo === 'usar' ? gerar() : null),
     prontaParaExportar: () => !!(estado.passo === 'usar' && estado.resultado && !estado.resultado.original),
     gravar,

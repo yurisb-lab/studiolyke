@@ -32,7 +32,7 @@ test('a letra Archivo vem do próprio app (funciona sem internet)', () => {
   assert.match(base, /@font-face\s*\{[^}]*font-family: "Archivo"[^}]*app\/Archivo\.woff2/);
   assert.match(base, /--letra: "Archivo"/);
   assert.ok(ler('sw.js').includes(`'${FONTE}'`), 'a letra está no service worker');
-  for (const p of ['index.html', 'oficina.html', 'balcao.html', 'economizar.html']) {
+  for (const p of ['index.html', 'oficina.html', 'balcao.html', 'economizar.html', 'personalizacao.html']) {
     assert.match(ler(p), new RegExp(`rel="preload" href="${FONTE.replaceAll('.', '\\.')}" as="font"`), `${p} carrega a letra cedo`);
   }
   // nenhuma letra de fora (Google Fonts etc.): só caminhos relativos
@@ -50,7 +50,7 @@ test('títulos sem caixa alta e cantos pelo tema', () => {
 
 test('ícones desenhados no lugar dos emojis coloridos', () => {
   const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}]\u{FE0F}?/u;
-  const telas = [...arquivos('js', '.js'), 'oficina.html', 'balcao.html', 'index.html', 'economizar.html'];
+  const telas = [...arquivos('js', '.js'), 'oficina.html', 'balcao.html', 'index.html', 'economizar.html', 'personalizacao.html'];
   for (const arq of telas) {
     const t = ler(arq).replace(/^\s*\/\/.*$/gm, '');
     const m = emoji.exec(t);

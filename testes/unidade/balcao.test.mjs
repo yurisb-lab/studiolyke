@@ -108,7 +108,7 @@ test('extrusão: sólido fechado com o volume certo (com furo)', () => {
 test('fontes: as 38 abrem, têm letras com acento, contorno certo, amostra e licença livre', () => {
   assert.equal(FONTES.length, 38);
   assert.equal(new Set(FONTES.map((f) => f.id)).size, 38);
-  const css = readFileSync(join(RAIZ, 'css', 'balcao.css'), 'utf8');
+  const css = readFileSync(join(RAIZ, 'css', 'formulario.css'), 'utf8');
   const licencas = readdirSync(join(RAIZ, 'assets', 'fontes', 'licencas'));
   for (const f of FONTES) {
     assert.match(f.licenca, /^(OFL|Apache)/, f.id);

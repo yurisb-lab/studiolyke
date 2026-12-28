@@ -2,7 +2,7 @@
 // cada combinação de cores nas próprias placas; na prévia, tudo montado.
 
 import { criarMalha } from '../../base/malha.js';
-import { montarMesa } from '../lote.js';
+import { montarMesa } from '../../base/lote.js';
 
 /** Várias malhas numa só, cada uma andando { x, y, z } (só para a tela). */
 export function juntarMalhas(lista) {

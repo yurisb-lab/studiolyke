@@ -64,15 +64,16 @@ App web do Yuri (L.Y.K.E 3D, Pacatuba-CE) para dividir, conectar, pintar, textur
 ```
 index.html   tela inicial (escolher o app); oficina.html = a Oficina (o editor);
              balcao.html = o Balcão (chaveiros e pedidos rápidos, versão própria);
+             personalizacao.html = a Personalização (trocar o nome nos modelos comprados, versão própria);
              economizar.html = o Economizar (gastar menos filamento e tempo, versão própria)
-css/         base.css (comum a todos os apps) + um por app (inicio.css, oficina.css, balcao.css)
+css/         base.css (comum a todos os apps) + um por app (inicio.css, oficina.css, balcao.css…); formulario.css = o formulário ao lado da prévia, comum ao Balcão e à Personalização
 js/config.js configurações (ex.: ID de cliente do Google, vazio por enquanto)
 js/inicio.js tela inicial
 js/base/     comum a todos os apps: malha, projeto, histórico, armazenamento, caixa de
              entrada, pintura, capacidade, memória, registro de operações (operacoes.js),
              fontes, formas 2D (texto em contornos), extrusão e torno (peças redondas), traçado (desenho da pessoa),
              camadas (recipiente, bordas, parede inclinada), girar um perfil, vazados,
-             mesa vazia, contas dos campos, desenhos (coração, estrela…), purga e apoio da peça
+             mesa vazia, lote de nomes nas placas (lote.js), beirada macia, ligar pedaços soltos, nomes das cores, contas dos campos, desenhos (coração, estrela…), purga e apoio da peça
 js/base/formas3d/ formas da aba Criar: tabela de medidas, malha, encaixes (tampa, rosca), formas livres,
              receita na peça, refazer pelas medidas com nome e montar sem a mesa (modelos da casa)
 js/base/io/  3MF, STL, OBJ, GLB, PLY, pintura do Bambu
@@ -81,9 +82,9 @@ js/base/ui/  visualizador, gestos, painéis, atalhos, painéis de peças e hist�
 js/oficina/  a Oficina: app.js, ferramentas.js (a tabela das abas e ferramentas),
              operacoes.js (registra as dela), nucleo/ (seleção, corte, conserto…), ops/ (uma operação por arquivo), ui/, workers/
 js/balcao/   o Balcão: app.js, chaveiro.js, acabamento.js (beirada macia, miolo aberto, brilho), padroes.js, planos/ (um arquivo por produto; casa.js = formas guardadas na Oficina; pecas-de-letra.js, letras-soltas.js, formas-de-base.js e varias-pecas.js = o que os produtos de letra usam em comum),
-             arquivos/ (Meus arquivos: reconhecer o nome num modelo comprado, trocar.js, base-do-nome.js, lista.js, copia.js; o trabalho pesado no trabalhador.js.
-             Arquivo comprado NUNCA vai para o repositório: ele é público),
              cores-livres.js (as 4 cores do AMS livres, só nos produtos com coresLivres), cores-dos-nomes.js (cores de cada nome da lista)
+js/personalizacao/ a Personalização: app.js, tela.js, reconhecer.js (acha o nome no modelo comprado), trocar.js, base-do-nome.js, lista.js, copia.js; o trabalho pesado no trabalhador.js.
+             Os arquivos comprados ficam no aparelho e vão de um para o outro pela cópia (ZIP), não pelo repositório: ele é público, e a licença do MakerWorld não deixa distribuir o arquivo
 js/economizar/ o Economizar: medir.js, conta.js (gramas e tempo), sugestoes.js (as regras), aplicar.js (grava o 3MF).
              Nunca iluminação; nunca menos de 2 paredes
 js/mapas/, js/estudio/  os outros apps, quando começarem

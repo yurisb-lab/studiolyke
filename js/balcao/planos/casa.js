@@ -14,7 +14,7 @@ import { letrasDaForma } from '../../base/letras-da-forma.js';
 import { compor, inversa, IDENTIDADE_T } from '../../base/pecas.js';
 import { IDENTIDADE } from '../../base/projeto.js';
 import { criarMalha, caixaDaMalha } from '../../base/malha.js';
-import { juntarLadoALado } from '../lote.js';
+import { juntarLadoALado } from '../../base/lote.js';
 import { SLOTS } from '../padroes.js';
 import { ErroPlano, filamento, fmt, numero, texto } from './comum.js';
 

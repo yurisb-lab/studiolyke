@@ -12,7 +12,7 @@ import { fichaDaFonte } from '../../js/base/fontes.js';
 import { caixa, area, pecasSoltas, subtrair, intersecao, circulo, mover } from '../../js/base/formas2d.js';
 import { volumeDe } from '../../js/base/extrudar.js';
 import { caixaDaMalha } from '../../js/base/malha.js';
-import { nomesDoLote, linhasDoNome } from '../../js/balcao/lote.js';
+import { nomesDoLote, linhasDoNome } from '../../js/base/lote.js';
 import { gerarChaveiro, desenhar, normalizar } from '../../js/balcao/chaveiro.js';
 
 import { PAREDE } from '../../js/balcao/padroes.js';

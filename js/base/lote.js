@@ -1,5 +1,5 @@
-// Lote de nomes (Balcão, etapa 4.3a): uma lista de nomes vira chaveiros iguais (mesma
-// fonte, tamanho, furo e cores), arrumados nas placas da A1.
+// Lote de nomes (etapa 4.3a): uma lista de nomes vira peças iguais (mesma fonte, tamanho e
+// cores), arrumadas nas placas da A1. Serve ao Balcão e à Personalização.
 //
 // O que fica aqui (sem tela, para os testes rodarem no Node):
 //   nomesDoLote(texto)        a lista colada (um nome por linha) em nomes limpos
@@ -18,11 +18,20 @@
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
 import { IMPRESSORA } from '../config.js';
-import { origemPlaca } from '../base/placas.js';
-import { criarMalha, caixaDaMalha } from '../base/malha.js';
-import { volumeDe } from '../base/extrudar.js';
-import { filamentoDaParte } from '../base/projeto.js';
-import { MAX_NOMES, MARGEM_LOTE, FOLGA_LOTE, DENSIDADE_PLA, FATOR_CHEIO, MAX_LETRAS, SLOTS } from './padroes.js';
+import { origemPlaca } from './placas.js';
+import { criarMalha, caixaDaMalha } from './malha.js';
+import { volumeDe } from './extrudar.js';
+import { filamentoDaParte } from './projeto.js';
+import { SLOTS_AMS as SLOTS } from './filamentos-ams.js';
+
+export const MAX_LETRAS = 40; // letras num nome
+export const MAX_NOMES = 60; // nomes num lote (mais que isso: dividir em dois pedidos)
+export const MARGEM_LOTE = 5; // mm da borda da mesa até a primeira peça
+export const FOLGA_LOTE = 4; // mm entre uma peça e outra na placa
+
+// estimativa de gramas pelo volume (o Bambu Studio dá o número exato depois de fatiar)
+const DENSIDADE_PLA = 1.24; // g/cm³
+const FATOR_CHEIO = 0.85; // peça fina sai quase cheia (paredes + 15% de enchimento): ajustar comparando com o Bambu
 
 // "[10:32, 22/12/2026] Yuri: Bia" (computador), "[22/12/2026, 10:32:15] Yuri: Bia" (iPhone) e
 // "22/12/2026 10:32 - Yuri: Bia" (conversa exportada)

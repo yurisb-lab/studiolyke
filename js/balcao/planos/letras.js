@@ -16,11 +16,12 @@
 
 import { textoEmForma, alturaMaiusculaDaFonte, unir, mover, caixa, area, intersecao } from '../../base/formas2d.js';
 import { FONTES, fichaDaFonte, letrasDaFonte } from '../../base/fontes.js';
+import { ErroDeForma as ErroPlano } from '../../base/ligar.js';
 import { limparFontes } from '../fontes-dos-nomes.js';
 import { enfeitarPingos, acharPingos, tirarPingos, porNosPingos } from '../pingos.js';
 
 /** Erro com texto para o Yuri. */
-export class ErroPlano extends Error {}
+export { ErroPlano };
 
 export const LIMITES_LETRAS = Object.freeze({ letras: [-20, 60], palavras: [-20, 150] });
 const IDS_FONTES = new Set(FONTES.map((f) => f.id));

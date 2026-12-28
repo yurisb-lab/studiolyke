@@ -1,4 +1,4 @@
-// Balcão, bloco 4.9 "Meus arquivos": lista de nomes, fontes enviadas e cópia de segurança (4.9d).
+// Personalização, bloco 4.9: lista de nomes, fontes enviadas e cópia de segurança (4.9d).
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { fontes, arestasRuins } from '../ajuda/planos.mjs';
@@ -9,13 +9,13 @@ import { corSimples } from '../../js/base/pintura.js';
 import { filamentosDaMalha } from '../../js/base/filamentos-ams.js';
 import { caixaDoObjeto, origemPlaca, placaDeCadaObjeto } from '../../js/base/placas.js';
 import * as armazenamento from '../../js/base/armazenamento.js';
-import { reconhecer, textoDoAchado } from '../../js/balcao/arquivos/reconhecer.js';
-import { fontesParecidas } from '../../js/balcao/arquivos/fonte-parecida.js';
-import { preparar, personalizar } from '../../js/balcao/arquivos/trocar.js';
-import { juntarLista } from '../../js/balcao/arquivos/lista.js';
-import { fazerCopia, lerCopia } from '../../js/balcao/arquivos/copia.js';
-import { guardarArquivo, lerArquivo, listarArquivos, tirarArquivo, trazerArquivo } from '../../js/balcao/arquivos/guardar.js';
-import { guardarFonte, listarFontes, tirarFonte, verFonte } from '../../js/balcao/arquivos/fontes-proprias.js';
+import { reconhecer, textoDoAchado } from '../../js/personalizacao/reconhecer.js';
+import { fontesParecidas } from '../../js/personalizacao/fonte-parecida.js';
+import { preparar, personalizar } from '../../js/personalizacao/trocar.js';
+import { juntarLista } from '../../js/personalizacao/lista.js';
+import { fazerCopia, lerCopia } from '../../js/personalizacao/copia.js';
+import { guardarArquivo, lerArquivo, listarArquivos, tirarArquivo, trazerArquivo } from '../../js/personalizacao/guardar.js';
+import { guardarFonte, listarFontes, tirarFonte, verFonte } from '../../js/personalizacao/fontes-proprias.js';
 
 before(ligarManifold);
 const partes = (m) => m.objetos.flatMap((o) => o.partes);

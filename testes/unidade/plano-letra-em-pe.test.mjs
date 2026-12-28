@@ -5,7 +5,7 @@ import { gerar, conferirPeca, noAr, arestasRuins } from '../ajuda/planos.mjs';
 import { area, inflar, intersecao, pecasSoltas, retangulo, caixa, circulo, subtrair } from '../../js/base/formas2d.js';
 import { caixaDaMalha } from '../../js/base/malha.js';
 import { LETRA_EM_PE, aplainarPe } from '../../js/balcao/planos/letra-em-pe.js';
-import { gramasDaMalha } from '../../js/balcao/lote.js';
+import { gramasDaMalha } from '../../js/base/lote.js';
 import { ErroPlano } from '../../js/balcao/planos/comum.js';
 
 const comFonte = (fonte, x) => ({ ...x, ver: 'mesa', grupos: { letra: { fonte } } });

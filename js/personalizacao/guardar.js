@@ -6,8 +6,8 @@
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
-import * as armazenamento from '../../base/armazenamento.js';
-import { novoId } from '../../base/historico.js';
+import * as armazenamento from '../base/armazenamento.js';
+import { novoId } from '../base/historico.js';
 
 const LISTA = 'meus-arquivos';
 const chave = (id) => `meu-arquivo:${id}`;

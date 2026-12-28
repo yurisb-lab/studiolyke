@@ -5,7 +5,7 @@
 // A forma está em luminaria-cupula.js. A boca começa em 69 mm, com aba de 1,8 mm: é a
 // medida das bases de rosca com cúpula trocável.
 
-import { montarMesa } from '../lote.js';
+import { montarMesa } from '../../base/lote.js';
 import { medidasDaCupula, cupula, anelDeBoca, DESENHOS, CORPOS, ABA_MINIMA, INCLINACAO_MAXIMA } from './luminaria-cupula.js';
 import { ErroPlano, montarPeca, numero, opcao, filamento, fmt } from './comum.js';
 

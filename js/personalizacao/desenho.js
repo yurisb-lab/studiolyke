@@ -2,7 +2,7 @@
 // Tocar num pedaço marca ou desmarca. É um SVG leve: acerta letra pequena no celular melhor que
 // tocar no 3D, e não pesa no PC de 4 GB.
 
-import { caixa, caminhoSvgDaForma, girar, unir, aliviar } from '../../base/formas2d.js';
+import { caixa, caminhoSvgDaForma, girar, unir, aliviar } from '../base/formas2d.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const no = (nome, atributos) => { const e = document.createElementNS(NS, nome); for (const [k, v] of Object.entries(atributos)) e.setAttribute(k, v); return e; };

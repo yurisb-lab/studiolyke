@@ -9,7 +9,7 @@
 // uma ligação baixa, por trás. Para mesa, um trilho embaixo entra no rasgo de um pé separado.
 
 import { inflar, semFuros, unir, subtrair, retangulo, arredondar, caixa, mover, esticar } from '../../base/formas2d.js';
-import { montarMesa } from '../lote.js';
+import { montarMesa } from '../../base/lote.js';
 import { linhaDeTexto, palavrasDe } from './letras.js';
 import { ErroPlano, conferirTraco, montarPeca, ligar, centroDe, campoEngrossar, texto, numero, opcao, filamento, fmt } from './comum.js';
 

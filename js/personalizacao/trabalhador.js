@@ -1,20 +1,20 @@
 // Worker de "Meus arquivos": lê o arquivo comprado, acha o texto e compara as fontes. A malha
-// inteira fica só aqui; para a tela vai a cópia leve (js/balcao/arquivos/para-tela.js).
+// inteira fica só aqui; para a tela vai a cópia leve (para-tela.js).
 
-import { CDN } from '../../config.js';
-import { biblioteca, registrarBiblioteca, temBiblioteca } from '../../base/bibliotecas.js';
-import { garantirEstrutura } from '../../base/projeto.js';
-import { FONTES, carregarFonte, lerFonte } from '../../base/fontes.js';
-import { carregarBibliotecasDeTexto } from '../../base/letras-da-forma.js';
+import { CDN } from '../config.js';
+import { biblioteca, registrarBiblioteca, temBiblioteca } from '../base/bibliotecas.js';
+import { garantirEstrutura } from '../base/projeto.js';
+import { FONTES, carregarFonte, lerFonte } from '../base/fontes.js';
+import { carregarBibliotecasDeTexto } from '../base/letras-da-forma.js';
 import { reconhecer } from './reconhecer.js';
 import { fontesParecidas } from './fonte-parecida.js';
 import { preparar, personalizar } from './trocar.js';
-import { avisosPorNome, gramasDaMalha } from '../lote.js';
+import { avisosPorNome, gramasDaMalha } from '../base/lote.js';
 import { juntarLista, MAX_TRIANGULOS } from './lista.js';
 import { fazerCopia, lerCopia } from './copia.js';
-import { nomeDaCorLivre } from '../cores-livres.js';
-import { carregarManifold } from '../../base/solidos.js';
-import { gravar3mf } from '../../base/io/3mf-gravar.js';
+import { nomeDaCorLivre } from '../base/nomes-das-cores.js';
+import { carregarManifold } from '../base/solidos.js';
+import { gravar3mf } from '../base/io/3mf-gravar.js';
 import { paraTela, buffersDaTela } from './para-tela.js';
 
 const FORMATOS = ['3mf', 'stl', 'obj'];
@@ -52,9 +52,9 @@ async function ler(arquivo, nome, aoProgresso) {
   if (!FORMATOS.includes(ext)) throw new Error(`Aqui não abre .${ext || '?'}. Use 3MF, STL ou OBJ.`);
   if (arquivo.size > LIMITE_MB * 1048576) throw new Error(`O arquivo tem mais de ${LIMITE_MB} MB. Simplifique na Oficina e envie de novo.`);
   let m;
-  if (ext === '3mf') m = await (await import('../../base/io/3mf.js')).ler3mf(arquivo, await obterJSZip(), aoProgresso);
-  else if (ext === 'stl') m = (await import('../../base/io/stl.js')).lerStl(await arquivo.arrayBuffer(), aoProgresso);
-  else m = (await import('../../base/io/obj.js')).lerObj(await arquivo.arrayBuffer(), aoProgresso);
+  if (ext === '3mf') m = await (await import('../base/io/3mf.js')).ler3mf(arquivo, await obterJSZip(), aoProgresso);
+  else if (ext === 'stl') m = (await import('../base/io/stl.js')).lerStl(await arquivo.arrayBuffer(), aoProgresso);
+  else m = (await import('../base/io/obj.js')).lerObj(await arquivo.arrayBuffer(), aoProgresso);
   if (!m.indices.length) throw new Error('O arquivo não tem nenhum triângulo.');
   garantirEstrutura(m);
   m.nome = nome;
@@ -170,7 +170,7 @@ const TAREFAS = {
   /** O 3MF da última peça gerada. */
   async gravar({ miniatura }, avisar) {
     if (!feita) throw new Error('A peça ainda não está pronta.');
-    const r = await fetch(new URL('../../../assets/presets/projeto-a1.json', import.meta.url));
+    const r = await fetch(new URL('../../assets/presets/projeto-a1.json', import.meta.url));
     if (!r.ok) throw new Error('Não achei a configuração da A1.');
     const g = await gravar3mf(feita, { miniatura, modeloProjeto: await r.json(), aoProgresso: (fase, f) => avisar(fase, f) });
     return { resultado: new Blob(g.pedacos, { type: 'model/3mf' }) };

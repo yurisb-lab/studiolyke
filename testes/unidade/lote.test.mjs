@@ -13,7 +13,7 @@ import { registrarBiblioteca } from '../../js/base/bibliotecas.js';
 import { fichaDaFonte } from '../../js/base/fontes.js';
 import { origemPlaca } from '../../js/base/placas.js';
 import { gerarChaveiro } from '../../js/balcao/chaveiro.js';
-import { nomesDoLote, arrumarEmPlacas, montarMesa, gramasDaMalha } from '../../js/balcao/lote.js';
+import { nomesDoLote, arrumarEmPlacas, montarMesa, gramasDaMalha } from '../../js/base/lote.js';
 import { MAX_NOMES, MARGEM_LOTE, FOLGA_LOTE } from '../../js/balcao/padroes.js';
 import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
 import { ler3mf } from '../../js/base/io/3mf.js';

@@ -7,8 +7,8 @@
 // As formas estão no quadro do texto já desentortado (o nome deitado, da esquerda para a direita).
 // Escrito do zero para o Fatiador L.Y.K.E 3D. Tudo em mm.
 
-import { aliviar, area, caixa, circulo, girar, inflar, intersecao, poligonos, semFuros, separar, subtrair, unir } from '../../base/formas2d.js';
-import { ligar } from '../planos/comum.js';
+import { aliviar, area, caixa, circulo, girar, inflar, intersecao, poligonos, semFuros, separar, subtrair, unir } from '../base/formas2d.js';
+import { ligar } from '../base/ligar.js';
 import { niveis, corte } from './cortes.js';
 
 const IGUAL = 0.93; // quanto a conta tem de cobrir a peça de verdade (0 a 1)

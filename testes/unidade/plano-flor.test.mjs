@@ -6,7 +6,7 @@ import { area, inflar, pecasSoltas, caixa, circulo, intersecao, subtrair } from 
 import { caixaDaMalha } from '../../js/base/malha.js';
 import { FLOR } from '../../js/balcao/planos/flor.js';
 import { FORMAS_DE_BASE, formaDeBase, nuvem } from '../../js/balcao/planos/formas-de-base.js';
-import { montarMesa, coresDaPeca } from '../../js/balcao/lote.js';
+import { montarMesa, coresDaPeca } from '../../js/base/lote.js';
 import { ErroPlano } from '../../js/balcao/planos/comum.js';
 
 const FORMAS = Object.keys(FORMAS_DE_BASE);

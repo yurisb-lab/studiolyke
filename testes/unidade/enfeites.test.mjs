@@ -16,7 +16,7 @@ import { volumeDe } from '../../js/base/extrudar.js';
 import { caixaDaMalha } from '../../js/base/malha.js';
 import { ENFEITES, desenharEnfeite, desenharPingente, gerarPingente, normalizarPingente, temMiolo } from '../../js/balcao/enfeites.js';
 import { gerarChaveiro, desenhar, normalizar, receitaDoPingente } from '../../js/balcao/chaveiro.js';
-import { juntarLadoALado } from '../../js/balcao/lote.js';
+import { juntarLadoALado } from '../../js/base/lote.js';
 import { PAREDE } from '../../js/balcao/padroes.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');

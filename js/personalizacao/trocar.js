@@ -10,15 +10,14 @@
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D. Tudo em mm.
 
-import { IMPRESSORA } from '../../config.js';
-import { aliviar, area, caixa, girar, inflar, intersecao, mover, partesFinas, pecasSoltas, poligonosParaExtrudar, retangulo, semFuros, separar, subtrair, unir } from '../../base/formas2d.js';
-import { letrasDaFonte, fichaDaFonte } from '../../base/fontes.js';
-import { novaMontagem, extrudar } from '../../base/extrudar.js';
-import { filamentoDaParte, todasAsPartes, faixasDasPartes } from '../../base/projeto.js';
-import { ESTADO_MAXIMO } from '../../base/io/pintura-bambu.js';
-import { extrudarMacio, raioMacio } from '../acabamento.js';
-import { distanciaDasCores } from '../cores-livres.js';
-import { TRACO_MINIMO } from '../padroes.js';
+import { IMPRESSORA } from '../config.js';
+import { aliviar, area, caixa, girar, inflar, intersecao, mover, partesFinas, pecasSoltas, poligonosParaExtrudar, retangulo, semFuros, separar, subtrair, unir, TRACO_MINIMO } from '../base/formas2d.js';
+import { letrasDaFonte, fichaDaFonte } from '../base/fontes.js';
+import { novaMontagem, extrudar } from '../base/extrudar.js';
+import { filamentoDaParte, todasAsPartes, faixasDasPartes } from '../base/projeto.js';
+import { ESTADO_MAXIMO } from '../base/io/pintura-bambu.js';
+import { extrudarMacio, raioMacio } from '../base/beirada-macia.js';
+import { distanciaDasCores } from '../base/nomes-das-cores.js';
 import { vistaDe, cascas, caixaDosTris, niveis, corte } from './cortes.js';
 import { perimetro } from './reconhecer.js';
 import { lerBase, baseDoNome } from './base-do-nome.js';

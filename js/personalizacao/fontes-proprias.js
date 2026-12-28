@@ -5,10 +5,10 @@
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
-import * as armazenamento from '../../base/armazenamento.js';
-import { novoId } from '../../base/historico.js';
-import { fichaDaFonte } from '../../base/fontes.js';
-import { familiaCss } from '../campos.js';
+import * as armazenamento from '../base/armazenamento.js';
+import { novoId } from '../base/historico.js';
+import { fichaDaFonte } from '../base/fontes.js';
+import { familiaCss } from '../base/ui/campos.js';
 
 const CHAVE = 'minhas-fontes';
 export const MAX_MB_DA_FONTE = 20;

@@ -4,9 +4,9 @@
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D. Tudo em mm.
 
-import { criarMalha } from '../../base/malha.js';
-import { caixaDoObjeto, origemPlaca, placaDeCadaObjeto } from '../../base/placas.js';
-import { arrumarEmPlacas } from '../lote.js';
+import { criarMalha } from '../base/malha.js';
+import { caixaDoObjeto, origemPlaca, placaDeCadaObjeto } from '../base/placas.js';
+import { arrumarEmPlacas } from '../base/lote.js';
 
 export const MAX_TRIANGULOS = 4e6; // na lista toda: passa disso, o PC de 4 GB não aguenta
 

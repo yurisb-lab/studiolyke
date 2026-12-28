@@ -1,14 +1,14 @@
-// Balcão, bloco 4.9 "Meus arquivos": a base que contorna o nome acompanha o nome novo (4.9c).
+// Personalização, bloco 4.9: a base que contorna o nome acompanha o nome novo (4.9c).
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { fontes, arestasRuins } from '../ajuda/planos.mjs';
 import { ligarManifold, chaveiroOSS, nomeEm, placa, contornoDoNome, comArgola, emPartes, soldada, gravada, malhaDe, solido } from '../ajuda/arquivos.mjs';
 import { area, caixa, circulo, inflar, intersecao, poligonos, separar, subtrair, unir } from '../../js/base/formas2d.js';
 import { corSimples } from '../../js/base/pintura.js';
-import { reconhecer, textoDoAchado } from '../../js/balcao/arquivos/reconhecer.js';
-import { fontesParecidas } from '../../js/balcao/arquivos/fonte-parecida.js';
-import { corte, vistaDe } from '../../js/balcao/arquivos/cortes.js';
-import { preparar, personalizar } from '../../js/balcao/arquivos/trocar.js';
+import { reconhecer, textoDoAchado } from '../../js/personalizacao/reconhecer.js';
+import { fontesParecidas } from '../../js/personalizacao/fonte-parecida.js';
+import { corte, vistaDe } from '../../js/personalizacao/cortes.js';
+import { preparar, personalizar } from '../../js/personalizacao/trocar.js';
 
 before(ligarManifold);
 const perto = (a, b, folga, texto) => assert.ok(Math.abs(a - b) <= folga, `${texto}: ${a} (esperado ${b})`);

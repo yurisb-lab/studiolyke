@@ -9,10 +9,10 @@
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D. Tudo em mm.
 
-import { biblioteca } from '../../base/bibliotecas.js';
-import { ArrayCrescente, Soldador, criarMalha } from '../../base/malha.js';
-import { corSimples, parteEspelhada } from '../../base/pintura.js';
-import { ESTADO_MAXIMO, analisar, folha, pedacos, pintarPorRegiao, trocarCores } from '../../base/io/pintura-bambu.js';
+import { biblioteca } from '../base/bibliotecas.js';
+import { ArrayCrescente, Soldador, criarMalha } from '../base/malha.js';
+import { corSimples, parteEspelhada } from '../base/pintura.js';
+import { ESTADO_MAXIMO, analisar, folha, pedacos, pintarPorRegiao, trocarCores } from '../base/io/pintura-bambu.js';
 import { daVista } from './cortes.js';
 
 export class MalhaAberta extends Error {}
