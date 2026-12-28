@@ -4,7 +4,7 @@
 // O vão tem a folga do perfil do filamento. As letras saem em placas separadas por cor. O acento
 // e o pingo são presos à letra por uma barrinha que fica escondida na altura da base.
 
-import { inflar, unir, subtrair, intersecao, semFuros, mover, caixa, area } from '../../base/formas2d.js';
+import { inflar, aliviar, unir, subtrair, intersecao, semFuros, mover, caixa, area } from '../../base/formas2d.js';
 import { formaDaBase } from '../contornos.js';
 import { desenharEnfeite } from '../enfeites.js';
 import { raioMacio } from '../acabamento.js';
@@ -17,6 +17,7 @@ import { ErroPlano, montarPeca, ligar, texto, numero, opcao, filamento, campoEng
 
 const MESA = 246; // mm
 const PAREDE = 1.6; // mm entre um vão e outro (4 linhas do bico de 0,4)
+const ERRO = 0.015; // mm: quanto o contorno pode mudar para ficar mais leve
 const LASCA = 1.2; // mm: parede da base mais fina que isso sai
 const ALTURA_MINIMA = 14; // mm: letra menor que isso fica ruim de encaixar
 const DESENHO_FUNDO = 1.2; // mm: o desenho das pontas é raso
@@ -26,7 +27,7 @@ export const PLACA = {
   id: 'placa', nome: 'Placa de encaixar', arquivo: 'Placa', plural: 'placas', coresLivres: true,
   ajustes: { enable_support: '0' },
   grupos: [{ id: 'letra', rotulo: 'Fonte', fonte: 'fredoka', textos: ['texto'], soFonte: true }],
-  lote: { campos: ['texto'], exemplo: 'Helena\nDavi\nLaura', dica: 'Um nome por linha: cada um com a própria placa.' },
+  lote: { campos: ['texto'], exemplo: 'Helena\nDavi\nLaura', dica: 'Um nome por linha, até 20: cada um com a própria placa.', max: 20 },
   secoes: [
     { titulo: 'Nome', id: 'texto', campos: [texto('texto', 'Nome', 'Helena', { dica: 'Também aceita ♥ ★ ✿ ☁ no meio do nome.' })] },
     { titulo: 'Tamanho', campos: [
@@ -97,9 +98,9 @@ function gerar(r, fontes) {
   avisarFaltam(feito.faltam, g.fonte, avisos);
   if (feito.altura < r.altura - 0.05) avisos.push(`Nome comprido: as letras ficaram com ${fmt(feito.altura)} mm para a placa caber na mesa.`);
 
-  const cb = caixa(feito.base), dx = -(cb.x0 + cb.x1) / 2, dy = -(cb.y0 + cb.y1) / 2, no = (f) => mover(f, dx, dy);
+  const cb = caixa(feito.base), dx = -(cb.x0 + cb.x1) / 2, dy = -(cb.y0 + cb.y1) / 2, no = (f) => aliviar(mover(f, dx, dy), ERRO); // (menos pontos: um lote de placas cabe no PC de 4 GB)
   const base = no(feito.base), rasos = desenhos.length ? no(desenhos) : [];
-  const chaoRaso = r.base - Math.min(DESENHO_FUNDO, r.base - fundo - 0.4), aberta = semLascas(subtrair(base, no(unir(...letras.map((x) => inflar(x.vao, r.folga)))))), vaos = subtrair(base, aberta), topo = rasos.length ? subtrair(aberta, rasos) : aberta;
+  const chaoRaso = r.base - Math.min(DESENHO_FUNDO, r.base - fundo - 0.4), aberta = aliviar(semLascas(subtrair(base, no(unir(...letras.map((x) => inflar(x.vao, r.folga)))))), ERRO), vaos = subtrair(base, aberta), topo = rasos.length ? subtrair(aberta, rasos) : aberta;
   const nome = PLACA.rotulo(r), macio = r.macia ? Math.min(0.8, r.base - chaoRaso - 0.2) : 0;
   const pecaBase = montarPeca(`Base ${nome}`, [{ nome: 'Base', fil: r.filBase, fatias: [[base, 0, fundo], [aberta, fundo, chaoRaso]],
     solidos: [camadaMacia(base, chaoRaso, r.base, Math.max(0, macio), unir(vaos, rasos))] }]);

@@ -5,6 +5,7 @@
 - **Produto novo: Placa de encaixar.** O nome em letras soltas, cada uma no próprio vão de uma base de nuvem (ou retângulo, cápsula, em volta do nome), com um desenho afundado nas pontas. Peça de decoração: um pingo de cola deixa as letras firmes.
   - O vão usa a folga do seu filamento. Acento e pingo ficam presos à letra por uma barrinha escondida na base.
   - Nome comprido diminui as letras sozinho, para a placa caber na mesa.
+  - Aceita lista de até 20 nomes, cada um com a própria placa.
 - **Produto novo: Alfabeto avulso.** Letras, números e ♥ ★ ✿ ☁ soltos, com a quantidade de cada um. Botões prontos: A a Z, a a z, 0 a 9, vogais.
 - Nos dois: uma cor só, coloridas, ou **tocar em cada letra para escolher a cor**. As letras saem em placas separadas por cor, sem troca de filamento.
 

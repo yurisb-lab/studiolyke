@@ -5,7 +5,7 @@
 //   pecaDaLetra    a peça: beirada macia em cima e o pé um tiquinho menor, para entrar no vão
 //   coresDasLetras o filamento de cada uma: todas iguais, coloridas ou escolhidas
 
-import { inflar, intersecao, mover, escalar, caixa, area, textoEmForma } from '../../base/formas2d.js';
+import { inflar, aliviar, intersecao, mover, escalar, caixa, area, textoEmForma } from '../../base/formas2d.js';
 import { letrasDaFonte, letrasVistas, fichaDaFonte } from '../../base/fontes.js';
 import { raioMacio } from '../acabamento.js';
 import { distanciaDasCores } from '../cores-livres.js';
@@ -39,7 +39,7 @@ export function letraSolta(fonte, l, altura, { engrossar = false, avisos = [] } 
     forma = conferirTraco(mover(forma, -caixa(forma).x0, 0), engrossar, avisos);
   }
   const ligacao = ligar(forma, { largura: Math.max(3, altura * 0.12) });
-  return { forma, ligacao: ligacao.length ? ligacao : [] };
+  return { forma: aliviar(forma, 0.01), ligacao: ligacao.length ? ligacao : [] };
 }
 
 /** As peças lado a lado: "vao" mm no ponto mais apertado. formas: [forma ou número (um espaço, em mm)]. Devolve os x. */
@@ -86,7 +86,7 @@ export function coresDasLetras(r, quantas, fundo = null) {
 
 /** Os campos de cor das letras (os dois produtos usam). letras(r): as que estão no texto; fundo(r): a cor embaixo delas. */
 export const camposDasCores = (letras, fundo = () => null) => [
-  opcao('pintar', 'Cores das letras', 'variadas', [['uma', 'Uma cor'], ['variadas', 'Coloridas'], ['escolher', 'Eu escolho']]),
+  opcao('pintar', 'Cores das letras', 'variadas', [['uma', 'Uma cor'], ['variadas', 'Coloridas'], ['escolher', 'Eu escolho', (r, lote) => !lote]], { efetiva: (r, lote) => (lote && r.pintar === 'escolher' ? 'variadas' : r.pintar) }),
   filamento('filLetras', 'Letras', 2, { mostrar: (r) => r.pintar === 'uma' }),
   { k: 'coresLetras', tipo: 'letras', rotulo: 'Toque na letra para trocar a cor', padrao: [], letras, cores: (r) => coresDasLetras(r, letras(r).length, fundo(r)), mostrar: (r, lote) => r.pintar === 'escolher' && !lote },
 ];

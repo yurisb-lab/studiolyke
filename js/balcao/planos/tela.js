@@ -24,6 +24,7 @@ import { fontesDoGrupo, grupoDoNome, palavrasDe, LIMITES_LETRAS } from './letras
 
 const ESPERA_MS = 200;
 const MAX_CACHE = 240;
+const MAX_PLACAS = 36; // as que cabem num projeto do Bambu Studio
 // na coleção 'projetos'; o começo "__" esconde da lista da Oficina, e é diferente do dos chaveiros
 const PREFIXO = '__balcao-plano:';
 const pausa = () => new Promise((ok) => setTimeout(ok, 0));
@@ -49,6 +50,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   let linhasDePalavras = ''; // o que está montado nas linhas "por palavra"
 
   const secao = (g) => form.querySelector(`[data-grupo="${g.id}"]`);
+  const maxNomes = (produto.lote && produto.lote.max) || MAX_NOMES, nomesDe = (lista) => listaDoLote(lista, produto.lote.campos, maxNomes);
   const caixaDo = (c) => form.querySelector(`[data-de="${c.k || c.acao}"]`);
   const lote = () => !!produto.lote && estado.modo === 'lote' && (!produto.lote.mostrar || produto.lote.mostrar(estado.receita));
   const textoDe = (r, k) => (produto.textoDe ? produto.textoDe(r, k) : r[k]);
@@ -218,7 +220,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   /** As palavras de cada campo do grupo: no lote, as posições que existem na lista. */
   function palavrasDoGrupo(g) {
     const r = estado.receita, saida = [];
-    const itens = lote() ? listaDoLote(estado.lista, produto.lote.campos).itens : null;
+    const itens = lote() ? nomesDe(estado.lista).itens : null;
     for (const k of g.textos) {
       const textos = itens ? itens.map((i) => palavrasDe(textoDe({ ...r, ...i.valores }, k))) : [palavrasDe(textoDe(r, k))];
       const n = Math.max(0, ...textos.map((t) => t.length));
@@ -288,10 +290,10 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
         e.hidden = (!!c.mostrar && !c.mostrar(r, emLote)) || (emLote && c.k === 'texto');
         if (c.tipo === 'letras' && !e.hidden) atualizarLetras(c, e, r);
         if (c.tipo !== 'opcao') continue;
-        const vale = c.efetiva ? c.efetiva(r) : r[c.k];
+        const vale = c.efetiva ? c.efetiva(r, emLote) : r[c.k];
         e.querySelectorAll('.segmento').forEach((l, i) => {
           const [v, rotulo, pode] = c.opcoes[i];
-          l.hidden = !!pode && !pode(r);
+          l.hidden = !!pode && !pode(r, emLote);
           l.classList.toggle('ativa', v === vale);
           if (typeof rotulo === 'function') l.querySelector('span').textContent = rotulo(r);
         });
@@ -299,12 +301,12 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     }
     if (produto.lote) {
       form.querySelector('.linha-lista').hidden = !emLote;
-      const { itens, cortados } = listaDoLote(estado.lista, produto.lote.campos);
+      const { itens, cortados } = nomesDe(estado.lista);
       if (coresDosNomes) {
         coresDosNomes.elemento.hidden = !emLote;
         if (emLote) r.coresNomes = coresDosNomes.atualizar(itens.map((i) => i.nome), partesComCor(r), r.cores ? slotsDasCores(r.cores) : SLOTS);
       }
-      form.querySelector('[data-conta]').textContent = `${itens.length} ${itens.length === 1 ? 'nome' : 'nomes'}${cortados ? ` (passou de ${MAX_NOMES}: ${cortados} ficaram de fora)` : ''}`;
+      form.querySelector('[data-conta]').textContent = `${itens.length} ${itens.length === 1 ? 'nome' : 'nomes'}${cortados ? ` (passou de ${maxNomes}: ${cortados} ficaram de fora)` : ''}`;
     }
     const montadas = produto.grupos.map((g) => {
       secao(g).hidden = !!g.mostrar && !g.mostrar(r);
@@ -313,7 +315,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
         // a lista mudou: cada nome continua com a fonte dele
         const linhas = fontesDosNomes[g.id];
         linhas.elemento.hidden = !emLote;
-        if (emLote) r.grupos[g.id].nomes = linhas.atualizar(listaDoLote(estado.lista, produto.lote.campos).itens.map((i) => i.nome), r.grupos[g.id].fonte);
+        if (emLote) r.grupos[g.id].nomes = linhas.atualizar(nomesDe(estado.lista).itens.map((i) => i.nome), r.grupos[g.id].fonte);
       }
       const primeira = palavrasDoGrupo(g)[0];
       secao(g).querySelectorAll('.fonte').forEach((l) => {
@@ -427,7 +429,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   }
 
   async function gerarLote(receita, fontes, velho) {
-    const { itens, cortados, longos } = listaDoLote(estado.lista, produto.lote.campos);
+    const { itens, cortados, longos } = nomesDe(estado.lista);
     if (!itens.length) throw new ErroPlano('Cole a lista de nomes, um por linha.');
     const prontos = [], receitas = [];
     let t = performance.now();
@@ -436,7 +438,8 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       const grupos = Object.fromEntries(Object.entries(receita.grupos).map(([id, g]) => [id, grupoDoNome(g, chaves[i])]));
       const propria = { ...receita, ...item.valores, ...receita.coresNomes[chaves[i]], coresNomes: {}, ...(receita.coresLetras ? { coresLetras: [] } : {}), grupos, ...(receita.ver ? { ver: 'mesa' } : {}) }; // (no lote não tem prévia montada)
       receitas.push({ nome: item.nome, receita: propria });
-      const chave = JSON.stringify({ ...propria, cores: 0 }); // (trocar a cor não refaz as peças)
+      // trocar a cor do AMS não refaz as peças, a não ser que as letras escolham o filamento pelo contraste
+      const chave = JSON.stringify({ ...propria, cores: propria.pintar && propria.pintar !== 'uma' ? propria.cores : 0 });
       let r = cache.get(chave);
       if (!r) {
         if (performance.now() - t > 60) { // deixa a tela respirar (e um pedido mais novo passar na frente)
@@ -468,8 +471,9 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       if (iguais) avisos.push(iguais);
       if (!porCor) avisos.push(AVISO_MISTURA);
     }
+    if (placas > MAX_PLACAS) avisos.push(`São ${placas} placas, e o Bambu Studio abre até ${MAX_PLACAS}: divida a lista em duas.`);
     if (grandes.length) avisos.push('Alguma peça ficou maior que a mesa da A1 (256 mm): diminua o tamanho.');
-    if (cortados) avisos.push(`A lista passou de ${MAX_NOMES} nomes: ${cortados} ficaram de fora. Faça outro lote com o resto.`);
+    if (cortados) avisos.push(`A lista passou de ${maxNomes} nomes: ${cortados} ficaram de fora. Faça outro lote com o resto.`);
     if (longos.length) avisos.push(`Textos com mais de ${MAX_LETRAS} letras foram cortados: ${longos.slice(0, 3).join(', ')}${longos.length > 3 ? '…' : ''}.`);
     return { malha, placas, avisos, quantos: bons.length, medidas: bons[0].r.medidas, arquivo: `${produto.arquivo}_lote_${bons.length}_nomes` };
   }
@@ -478,7 +482,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
 
   const nomeSemNumero = (g) => {
     if (!g.lista) return produto.rotulo(g.receita);
-    const { itens } = listaDoLote(g.lista, produto.lote.campos);
+    const { itens } = nomesDe(g.lista);
     return `Lista: ${itens.slice(0, 3).map((i) => i.nome).join(', ')}${itens.length > 3 ? ` e mais ${itens.length - 3}` : ''}`;
   };
   const nomeDoGuardado = (g) => comNumero(nomeSemNumero(g), g); // "Ana (2)": outro pedido com o mesmo nome
@@ -486,7 +490,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   const identidadeDe = (g) => (g.lista ? `lista:${g.lista.replace(/\s+/g, ' ').trim()}` : nomeSemNumero(g)).toLowerCase();
   const detalheDe = (g) => (produto.detalhe ? produto.detalhe(g.receita) : '') || produto.grupos.map((x) => {
     const y = g.receita.grupos[x.id];
-    const ids = g.lista ? new Set(chavesDosNomes(listaDoLote(g.lista, produto.lote.campos).itens.map((i) => i.nome)).map((k) => y.nomes[k] || y.fonte)) : new Set([y.fonte]);
+    const ids = g.lista ? new Set(chavesDosNomes(nomesDe(g.lista).itens.map((i) => i.nome)).map((k) => y.nomes[k] || y.fonte)) : new Set([y.fonte]);
     return ids.size > 1 ? `${ids.size} fontes` : fichaDaFonte([...ids][0] || y.fonte).nome;
   }).join(' + ');
 

@@ -1046,7 +1046,7 @@ O Yuri mandou 14 fotos de referência (13 diferentes) de chaveiros de letra, nom
 **Bloco 4.8 — Placas e letras de mesa** (no mesmo PR)
 
    - [x] **4.8a Letra em pé** (Balcão v0.0.27). *Feito em 28/12/2026:* `js/balcao/planos/letra-em-pe.js`. Letra deitada e nome em peças e placas separadas, com rebaixo de 0,6 mm. O pé é aplainado só o quanto precisa (até 6% da altura); quem ainda balança ganha aviso e a "Barra embaixo". Conta de gramas própria para peça grossa (`recheio` na ficha do produto): a casca mais 12%.
-   - [x] **4.8b Placa de encaixar as letras** (Balcão v0.0.28). *Feito em 28/12/2026:* `js/balcao/planos/placa-encaixe.js`. A base não fica com parede mais fina que 1,2 mm (o pino do meio de um "e" pequeno sai). O pé da letra é 0,2 mm menor nos primeiros 0,4 mm, para a primeira camada amassada não travar no vão.
+   - [x] **4.8b Placa de encaixar as letras** (Balcão v0.0.28). *Feito em 28/12/2026:* `js/balcao/planos/placa-encaixe.js`. A base não fica com parede mais fina que 1,2 mm (o pino do meio de um "e" pequeno sai). O pé da letra é 0,2 mm menor nos primeiros 0,4 mm, para a primeira camada amassada não travar no vão. Lista de até 20 nomes, para caber no PC de 4 GB.
    - [x] **4.8c Alfabeto avulso** (Balcão v0.0.28, junto da 4.8b, porque usam a mesma letra solta: `letras-soltas.js`). *Feito em 28/12/2026:* `js/balcao/planos/alfabeto.js`, até 200 letras por vez, uma cor por placa.
 
 **O que o estudo mediu:**

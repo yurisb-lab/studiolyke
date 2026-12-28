@@ -7,7 +7,7 @@ import { caixaDaMalha } from '../../js/base/malha.js';
 import { PLACA } from '../../js/balcao/planos/placa-encaixe.js';
 import { ALFABETO } from '../../js/balcao/planos/alfabeto.js';
 import { letraSolta, letrasDoTexto, enfileirar, coresDasLetras } from '../../js/balcao/planos/letras-soltas.js';
-import { normalizarReceita, ErroPlano } from '../../js/balcao/planos/comum.js';
+import { normalizarReceita, listaDoLote, ErroPlano } from '../../js/balcao/planos/comum.js';
 
 const comFonte = (fonte, x) => ({ ...x, ver: 'mesa', grupos: { letra: { fonte } } });
 const fechadas = (malha, rotulo) => { for (const o of malha.objetos) for (const p of o.partes) assert.equal(arestasRuins(malha, p), 0, `${rotulo}: ${o.nome}`); };
@@ -83,4 +83,10 @@ test('alfabeto: repetidas, quantidade, botões prontos e limites', () => {
   assert.throws(() => gerar(ALFABETO, { texto: ' ' }), ErroPlano);
   assert.throws(() => gerar(ALFABETO, { texto: 'ABCDE', quantidade: 50 }), /até 200/);
   assert.match(gerar(ALFABETO, { texto: 'A漢' }).avisos.join(), /não tem: 漢/);
+});
+
+test('peças leves: a placa inteira e a lista cabem no PC de 4 GB', () => {
+  assert.ok(gerar(PLACA, { texto: 'Helena', ver: 'mesa' }).malha.indices.length / 3 < 50000);
+  const { itens, cortados } = listaDoLote(Array.from({ length: 25 }, (_, i) => `Nome ${i}`).join('\n'), PLACA.lote.campos, PLACA.lote.max);
+  assert.deepEqual([itens.length, cortados], [20, 5]);
 });

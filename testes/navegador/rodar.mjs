@@ -1586,6 +1586,14 @@ async function principal() {
       await f('textarea[name="lista"]').fill('Ana\nDavi');
       await pronto('r.quantos === 2');
       confere(await pagina.evaluate(() => window.__planos.placa.resultado.malha.objetos.length) === 9, 'lista: uma placa para cada nome');
+      confere(await f('label:has(input[name="pintar"][value="escolher"])').isHidden() && await f('label:has(input[name="pintar"][value="variadas"])').evaluate((e) => e.classList.contains('ativa')), 'na lista não dá para escolher letra por letra: valem as coloridas');
+      // o filamento 1 fica quase da cor da base (branca): as letras param de usar ele
+      const usa1 = () => pagina.evaluate(() => window.__planos.placa.resultado.malha.objetos.filter((o) => o.partes[0].extrusora === 1).length);
+      const antes1 = await usa1();
+      await f('.cores-livres [data-filamento="1"]').click();
+      await f('.cor-pronta[data-cor="#F7EBD0"]').click();
+      await pronto('r.quantos === 2 && r.receita.cores[0] === "#F7EBD0"');
+      confere(antes1 > 0 && await usa1() === 0, 'lista: trocar a cor do AMS refaz a escolha das letras', `${antes1} → ${await usa1()}`);
       confere(erros.length === 0, 'sem erros no console (placa)', erros.join(' | '));
       await contexto.close();
       await conferirNoCelular('placa', async (c) => { await c.f('label:has(input[name="pintar"][value="escolher"])').click(); await c.pronto('r.receita.pintar === "escolher"'); });

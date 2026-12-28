@@ -57,14 +57,14 @@ export function normalizarReceita(produto, r = {}) {
 }
 
 /** Uma criança (ou convidado) por linha; os campos do produto separados por ponto e vírgula. */
-export function listaDoLote(texto, campos) {
+export function listaDoLote(texto, campos, max = MAX_NOMES) {
   const itens = [];
   const longos = [];
   let cortados = 0;
   for (const l of linhasDaLista(texto, { virgulas: false })) {
     const partes = l.split(';').map((x) => x.replace(/\s+/g, ' ').trim());
     if (!partes[0]) continue;
-    if (itens.length >= MAX_NOMES) { cortados++; continue; }
+    if (itens.length >= max) { cortados++; continue; }
     const valores = {};
     campos.forEach((k, i) => {
       if (i >= partes.length) return; // não escreveu: vale o campo comum a todos
