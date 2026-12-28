@@ -45,7 +45,7 @@ function mostrar(res) {
   const mesa = res.placas ? ` · ${res.placas} ${res.placas === 1 ? 'placa' : 'placas'} da A1` : '';
   const forte = document.createElement('strong');
   forte.textContent = titulo;
-  $('medidas').replaceChildren(forte, `${res.detalhe ? ` · ${res.detalhe}` : ''}${mesa}${res.gramas ? ` · ${textoGramas(res.gramas, res.slots || res.cores)}` : ''}`);
+  $('medidas').replaceChildren(forte, `${res.detalhe ? ` · ${res.detalhe}` : ''}${mesa}${res.gramas ? ` · ${textoGramas(res.gramas, res.slots || res.cores)}${res.doArquivo > 1 ? ` nas ${res.doArquivo} placas do arquivo` : ''}` : ''}`);
   ligarBotoes();
 }
 

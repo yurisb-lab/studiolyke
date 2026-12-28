@@ -28,7 +28,7 @@ import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
 import { todasAsPartes } from '../../js/base/projeto.js';
 import { cubinhos } from '../modelos-recorte.mjs';
 import { criarMalha } from '../../js/base/malha.js';
-import { chaveiroOSS, emPartes, soldada, gravada, placa, comArgola, nomeEm, emStl, ligarManifold } from '../ajuda/arquivos.mjs';
+import { chaveiroOSS, emPartes, soldada, gravada, placa, comArgola, estojo, ponteira, nomeEm, emStl, ligarManifold } from '../ajuda/arquivos.mjs';
 import { fazerCopia, lerCopia } from '../../js/personalizacao/copia.js';
 import { nuvemFalsa, rotaDaNuvem, LOGIN_FALSO } from '../ajuda/nuvem.mjs';
 import { solado, comSulcos, soladoPintado } from '../modelos-sola.mjs';
@@ -2714,6 +2714,7 @@ async function principal() {
       const OSS = readFileSync(new URL('../modelos/Name_Keychain_Font_Basic(2).3mf', import.meta.url));
       await ligarManifold();
       const maria = nomeEm('Maria', 'lilitaone'), PLACA_STL = emStl(gravada(placa(maria), maria));
+      const PONTEIRA = emStl(ponteira('LILY', 'y')), ESTOJO = Buffer.from(await new Blob((await gravar3mf(estojo([-14, 14]).m, {})).pedacos).arrayBuffer());
       for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
         const sufixo = aparelho === APARELHOS.s23 ? 's23' : 'pc';
         if (!rodar(`personalização no ${sufixo}`)) continue;
@@ -2778,6 +2779,30 @@ async function principal() {
         confere(x3.nome === 'Placa_Joao.3mf' && x3.malha.objetos[0].partes.length === 1 && x3.malha.filamentos.length === 4 && !x3.malha.pinturaCor, `${aparelho.nome}: STL com nome afundado sai em 3MF, inteiro numa cor (${x3.nome})`);
         confere(await pagina.locator(`${F} .segmento`, { hasText: 'Fica igual' }).isHidden(), `${aparelho.nome}: placa lisa não oferece "acompanha o nome"`);
         await foto('afundada');
+        // 4.11c: ponteira de lápis; 4.11b: estojo (nome solto, várias placas)
+        await pagina.click(`${F} [data-passo="usar"] [data-arq="voltar"]`);
+        for (const [nome, arquivo, texto, novo] of [['Ponteira_LILY.stl', PONTEIRA, 'LILY', 'João'], ['Estojo_Sofia.3mf', ESTOJO, 'Sofia', 'Guilherme']]) {
+          await livre('e.passo === "lista"');
+          await enviar(nome, arquivo);
+          await livre('e.passo === "preparar"');
+          await pagina.fill(`${F} [name="atual"]`, texto);
+          await livre('e.aberto.fonte === "titanone"');
+          await pagina.locator(`${F} [data-arq="guardar"]`).click();
+          await livre('e.passo === "usar" && e.aberto.info');
+          await pagina.fill(`${F} [name="novo"]`, novo);
+          await livre(`e.resultado && (e.resultado.texto || "").toLowerCase() === "${novo.toLowerCase()}"`);
+          const x = await exportar(), v = await pagina.evaluate(() => { const { caixa: c } = window.__personalizacao.resultado.tela; return c.max.map((q, i) => q - c.min[i]); });
+          if (texto === 'LILY') {
+            const eu = await pagina.evaluate(() => { const { aberto, resultado } = window.__personalizacao; return { segue: aberto.info.segue, escala: resultado.escala }; });
+            confere(eu.segue && eu.escala === 1 && x.nome === 'Ponteira_JOAO.3mf' && await pagina.locator(`${F} .segmento`, { hasText: 'Fica igual' }).isVisible(), `${aparelho.nome}: ponteira de lápis acompanha o nome (${v[0].toFixed(0)} mm)`);
+          } else {
+            confere(x.malha.placas.length === 2 && x.malha.objetos.length === 7 && /2 placas/.test(await pagina.textContent(`${F} [data-resumo]`)) && /nas 2 placas/.test(await pagina.textContent('#medidas')) && v[0] < 170, `${aparelho.nome}: estojo mostra só a placa do nome, e o 3MF leva as 2`);
+            confere(await pagina.locator('#avisos-arquivos li', { hasText: 'para caber' }).count() === 1, `${aparelho.nome}: no estojo, o nome comprido diminui para não bater nos enfeites`);
+          }
+          await foto(texto === 'LILY' ? 'ponteira' : 'estojo');
+          await pagina.click(`${F} [data-arq="apagar"]`);
+          await livre('e.passo === "lista"');
+        }
         await pagina.reload({ waitUntil: 'load' });
         await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
         await livre('e.lista.length === 2');

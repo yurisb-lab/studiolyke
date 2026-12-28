@@ -1,5 +1,11 @@
 # Mudanças
 
+## Personalização v0.0.5 — Estojo (28/12/2026)
+
+- **O nome do estojo não bate nos corações:** ele usa o espaço livre entre as peças, e o nome comprido diminui, com aviso.
+- **Arquivo com várias placas** mostra só a placa do nome. O 3MF continua levando todas.
+- **Cores do AMS no estojo:** a tampa tem uma cor; o nome, a caixa e os enfeites têm a outra.
+
 ## Personalização v0.0.4 — Ponteiras de lápis (28/12/2026)
 
 - **O furo do lápis acompanha o nome:** a base muda de tamanho com o nome, e o furo vai junto, com a mesma medida e parede em volta. Serve para o furo por baixo do nome e para o que atravessa de ponta a ponta.

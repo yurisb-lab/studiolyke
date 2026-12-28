@@ -3,7 +3,7 @@
 
 import { CDN } from '../config.js';
 import { biblioteca, registrarBiblioteca, temBiblioteca } from '../base/bibliotecas.js';
-import { garantirEstrutura } from '../base/projeto.js';
+import { garantirEstrutura, todasAsPartes } from '../base/projeto.js';
 import { FONTES, carregarFonte, lerFonte } from '../base/fontes.js';
 import { carregarBibliotecasDeTexto } from '../base/letras-da-forma.js';
 import { reconhecer } from './reconhecer.js';
@@ -15,7 +15,7 @@ import { fazerCopia, lerCopia } from './copia.js';
 import { nomeDaCorLivre } from '../base/nomes-das-cores.js';
 import { carregarManifold } from '../base/solidos.js';
 import { gravar3mf } from '../base/io/3mf-gravar.js';
-import { paraTela, buffersDaTela } from './para-tela.js';
+import { paraTela, soAPlaca, buffersDaTela } from './para-tela.js';
 
 const FORMATOS = ['3mf', 'stl', 'obj'];
 const LIMITE_MB = 150;
@@ -127,8 +127,9 @@ const TAREFAS = {
     avisar('Lendo a cópia…', 0);
     return { resultado: await lerCopia(arquivo, await obterJSZip(), (f) => avisar('Lendo a cópia…', f)) };
   },
-  /** Lê o arquivo, mostra e (se pedir) procura o texto. semTela: só lê (as fotos da tela inicial). */
-  async abrir({ arquivo, nome, procurar, limite, semTela }, avisar) {
+  /** Lê o arquivo, mostra e (se pedir) procura o texto. semTela: só lê (as fotos da tela inicial).
+   *  parte: a do nome, se já se sabe (mostra só a placa dela). */
+  async abrir({ arquivo, nome, procurar, limite, semTela, parte = null }, avisar) {
     malha = pronto = feita = null;
     avisar('Lendo o arquivo…', 0);
     const [m] = await Promise.all([ler(arquivo, nome, (f) => avisar('Lendo o arquivo…', f)), carregarBibliotecasDeTexto()]);
@@ -139,7 +140,8 @@ const TAREFAS = {
       avisar('Procurando o texto…', 0);
       achados = reconhecer(m, { aoProgresso: (f) => avisar('Procurando o texto…', f) }).achados;
     }
-    const tela = await paraTela(m, limite, obterMeshopt);
+    const doNome = parte === null ? null : todasAsPartes(m)[parte];
+    const tela = await paraTela(doNome ? soAPlaca(m, doNome.indiceObjeto) : m, limite, obterMeshopt);
     return { resultado: { tela, achados, triangulos: m.indices.length / 3 }, passar: buffersDaTela(tela) };
   },
   /** As fontes da mais parecida para a menos, com a medida de cada uma. */
@@ -155,7 +157,7 @@ const TAREFAS = {
     await Promise.all([carregarBibliotecasDeTexto(), carregarManifold(), carregarEarcut()]);
     pronto = preparar(malha, ficha);
     const cor = (f) => (f && malha.filamentos[f - 1] ? malha.filamentos[f - 1].cor.slice(0, 7) : null);
-    return { resultado: { filamentos: malha.filamentos.length, corBase: cor(pronto.filBase), corLetras: cor(pronto.filLetras), afundada: !pronto.letras, segue: !!pronto.modelo } };
+    return { resultado: { filamentos: malha.filamentos.length, corBase: cor(pronto.filBase), corLetras: cor(pronto.filLetras), afundada: !pronto.letras, segue: !!pronto.modelo, solto: pronto.solto, placas: malha.placas.length } };
   },
   /** A peça com o nome da receita (ou uma por nome da lista, nas placas), para a tela. */
   async gerar({ receita, nomes = null, limite }, avisar) {
@@ -163,10 +165,10 @@ const TAREFAS = {
     if (!fontesAbertas.has(id)) { avisar('Baixando a fonte…', 0); fontesAbertas.set(id, proprias.has(id) || id.startsWith('propria:') ? await abrirPropria(id) : await carregarFonte(id)); }
     feita = null;
     const r = nomes ? gerarLista(receita, nomes, avisar) : personalizar(pronto, receita, fontesAbertas);
-    const tela = await paraTela(r.malha, limite, obterMeshopt);
+    const tela = await paraTela(nomes ? r.malha : soAPlaca(r.malha, r.objeto), limite, obterMeshopt);
     feita = r.malha;
     const alto = Math.min(r.medidas.largura, r.medidas.altura, r.medidas.espessura);
-    return { resultado: { tela, avisos: r.avisos, medidas: r.medidas, escala: r.escala, quantos: r.quantos || null, placas: r.placas || null, gramas: gramasDaMalha(feita, { recheio: alto > 6 ? 0.15 : null }), cores: feita.filamentos.map((f, i) => ({ n: i + 1, cor: f.cor.slice(0, 7), nome: nomeDaCorLivre(f.cor.slice(0, 7)) })) }, passar: buffersDaTela(tela) };
+    return { resultado: { tela, avisos: r.avisos, medidas: r.medidas, escala: r.escala, quantos: r.quantos || null, placas: r.placas || null, doArquivo: nomes ? 0 : r.malha.placas.length, gramas: gramasDaMalha(feita, { recheio: alto > 6 ? 0.15 : null }), cores: feita.filamentos.map((f, i) => ({ n: i + 1, cor: f.cor.slice(0, 7), nome: nomeDaCorLivre(f.cor.slice(0, 7)) })) }, passar: buffersDaTela(tela) };
   },
   /** O 3MF da última peça gerada. */
   async gravar({ miniatura }, avisar) {
