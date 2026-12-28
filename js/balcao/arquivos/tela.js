@@ -3,6 +3,7 @@
 //   lista      os arquivos guardados no aparelho, e o botão de enviar
 //   preparar   uma vez por arquivo: conferir as letras achadas, escrever o que está lá, escolher
 //              a fonte mais parecida e guardar
+//   usar       a cada pedido: digitar o nome novo, ver a prévia e exportar (4.9b)
 //
 // A tela tem a mesma "tomada" dos produtos planos (js/balcao/planos/tela.js): o app chama ativar,
 // desativar e pedirPrevia. O trabalho pesado fica no trabalhador (trabalhador.js).
@@ -11,7 +12,9 @@ import { avisar } from '../../base/ui/paineis.js';
 import { protegerGuardados } from '../../base/armazenamento.js';
 import { FONTES, fichaDaFonte } from '../../base/fontes.js';
 import { unir } from '../../base/formas2d.js';
-import { el, familiaCss } from '../campos.js';
+import { SLOTS_AMS, filamentosDaMalha } from '../../base/filamentos-ams.js';
+import { el, familiaCss, montarSlots, seletorDeFonte } from '../campos.js';
+import { TAMANHO } from './medidas.js';
 import { listarArquivos, guardarArquivo, lerArquivo, mudarArquivo, tirarArquivo, MAX_NOME_DO_ARQUIVO } from './guardar.js';
 import { desenharAchado, marcarNoDesenho } from './desenho.js';
 
@@ -19,6 +22,7 @@ const ESPERA_MS = 450;
 const SUGESTOES = 6;
 const MAX_TEXTO = 40;
 const fmt = (x, casas = 0) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
+const DE_USAR = ['novo', 'maiusculas', 'fonteNova', 'tamanho', 'cores', 'corBase', 'corLetras']; // os campos do passo "usar"
 const COMO = { solta: 'letras soltas', saltada: 'letras saltadas', afundada: 'letras afundadas' };
 
 export const ARQUIVOS = { id: 'arquivos', nome: 'Meus arquivos', plural: 'peças', arquivo: 'Peca' };
@@ -92,16 +96,36 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
         el('input', { type: 'text', name: 'nome', class: 'campo-nome campo-linha2', maxlength: MAX_NOME_DO_ARQUIVO, enterkeyhint: 'done', 'aria-label': 'Nome para achar este arquivo depois' }),
         el('button', { type: 'button', class: 'botao principal', 'data-arq': 'guardar', disabled: true }, el('span', {}, 'Guardar arquivo'))),
       el('section', { 'data-passo': 'usar', hidden: true },
-        voltar(), el('h2', { 'data-titulo': true }), el('p', { class: 'dica', 'data-resumo': true }),
+        voltar(), el('h2', { 'data-titulo': true }),
+        el('input', { type: 'text', name: 'novo', class: 'campo-nome', maxlength: MAX_TEXTO, spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'Nome novo' }),
+        el('label', { class: 'caixa-marcar' }, el('input', { type: 'checkbox', name: 'maiusculas' }), el('span', { class: 'marca', 'aria-hidden': 'true' }), el('span', {}, 'Tudo em maiúsculas')),
+        el('p', { class: 'dica', 'data-resumo': true })),
+      el('section', { 'data-passo': 'usar', hidden: true },
+        el('h2', {}, 'Letras'),
+        el('label', { class: 'linha-fonte2', 'data-lugar-fonte': true }, el('span', {}, 'Fonte')),
+        el('label', { class: 'campo-mm' }, el('span', {}, 'Tamanho', el('small', {}, ' (100 = igual ao arquivo)')), el('input', { type: 'number', name: 'tamanho', min: TAMANHO.min, max: TAMANHO.max, step: 5, inputmode: 'numeric' }), el('span', { class: 'un' }, '%'))),
+      el('section', { 'data-passo': 'usar', hidden: true },
+        el('h2', {}, 'Cores'),
+        el('div', { class: 'segmentos', role: 'radiogroup', 'aria-label': 'Cores', 'data-de-onde': true },
+          ...[['arquivo', 'Do arquivo'], ['ams', 'Do meu AMS']].map(([v, t]) => el('label', { class: 'segmento' }, el('input', { type: 'radio', name: 'cores', value: v }), el('span', {}, t)))),
+        el('div', { 'data-ams': true },
+          el('div', { class: 'linha-cor' }, el('span', {}, 'Base'), el('div', { class: 'slots', role: 'radiogroup', 'aria-label': 'Filamento: Base', 'data-slots': 'corBase' })),
+          el('div', { class: 'linha-cor' }, el('span', { 'data-rotulo-letras': true }, 'Letras'), el('div', { class: 'slots', role: 'radiogroup', 'aria-label': 'Filamento: Letras', 'data-slots': 'corLetras' })))),
+      el('section', { 'data-passo': 'usar', hidden: true },
         el('button', { type: 'button', class: 'botao', 'data-arq': 'refazer' }, el('span', {}, 'Escolher as letras de novo'))),
       el('ul', { class: 'avisos-chaveiro', id: `avisos-${produto.id}`, hidden: true }));
+    const fonte = seletorDeFonte('Fonte do nome novo', '', 'A mesma do arquivo');
+    fonte.name = 'fonteNova';
+    $('[data-lugar-fonte]').append(fonte);
     caixa.append(form);
     form.addEventListener('submit', (e) => e.preventDefault());
     form.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.type === 'text') e.target.blur(); });
     form.addEventListener('click', (e) => { const b = e.target.closest('[data-arq], [data-abrir], [data-apagar]'); if (b && !b.disabled) clicou(b).catch(falhou); });
     form.elements.arquivo.addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) enviar(f).catch(falhou); });
     form.elements.atual.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(() => compararFontes().catch(falhou), ESPERA_MS); atualizarBotao(); });
+    form.addEventListener('input', (e) => { if (DE_USAR.includes(e.target.name)) mudouReceita(); });
     form.addEventListener('change', (e) => {
+      if (DE_USAR.includes(e.target.name)) mudouReceita(true);
       if (e.target.name === 'parecida' || e.target.name === 'outraFonte') { if (e.target.value) escolherFonte(e.target.value); }
     });
   }
@@ -196,7 +220,7 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
 
   function verOriginal() {
     const { tela } = estado.aberto, t = tela.caixa.max.map((x, i) => x - tela.caixa.min[i]);
-    estado.resultado = { produto, tela, avisos: [], medidas: { largura: t[0], altura: t[1], espessura: t[2] }, detalhe: 'arquivo original', original: true, quem: estado.pedido };
+    estado.resultado = { produto, tela, avisos: [], medidas: { largura: t[0], altura: t[1], espessura: t[2] }, detalhe: 'arquivo original', original: true, quem: estado.aberto.id || estado.pedido };
     mostrar(estado.resultado);
   }
 
@@ -311,12 +335,120 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
     const r = await trabalhador.pedir('abrir', { arquivo: dados.arquivo, nome: dados.nomeDoArquivo, procurar: false, limite: limite() });
     if (pedido !== estado.pedido) return;
     ocupar(false);
-    estado.aberto = { ...dados, id, nome: ficha.nome, tela: r.tela };
+    estado.aberto = { ...dados, id, nome: ficha.nome, tela: r.tela, receita: ficha.receita || {}, info: null };
     irPara('usar');
     $('[data-titulo]').textContent = ficha.nome;
-    $('[data-resumo]').textContent = `Nome no arquivo: ${dados.texto} · fonte ${fichaDaFonte(dados.fonte).nome}`;
+    form.elements.novo.value = '';
+    form.elements.novo.placeholder = dados.texto;
     verOriginal();
     mudarArquivo(id, { usado: Date.now() }).catch(() => {});
+    ocupar(true);
+    const { achado: a, texto, fonte, medida } = dados;
+    const info = await trabalhador.pedir('preparar', { ficha: { achado: a, texto, fonte, medida } });
+    if (pedido !== estado.pedido) return;
+    ocupar(false);
+    estado.aberto.info = info;
+    preencherReceita();
+    verOriginal();
+    if (form.elements.novo.value.trim()) await gerar(); // (digitou enquanto abria)
+  }
+
+  /** Os campos com o que ele usou da última vez neste arquivo (menos o nome). */
+  function preencherReceita() {
+    const { receita: r, texto, fonte, info } = estado.aberto, f = form.elements;
+    f.maiusculas.checked = r.maiusculas ?? (texto === texto.toLocaleUpperCase('pt-BR') && texto !== texto.toLocaleLowerCase('pt-BR'));
+    f.fonteNova.options[0].textContent = `Do arquivo (${fichaDaFonte(fonte).nome})`;
+    f.fonteNova.value = r.fonte || '';
+    f.tamanho.value = r.tamanho || 100;
+    form.querySelectorAll('[data-slots]').forEach((e) => montarSlots(e, e.dataset.slots));
+    $('[data-de-onde]').hidden = !info.filamentos;
+    $('[data-rotulo-letras]').textContent = info.afundada ? 'Fundo das letras' : 'Letras';
+    const marcar = (nome, v) => { const e = form.querySelector(`[name="${nome}"][value="${v}"]`); if (e) e.checked = true; };
+    marcar('cores', !info.filamentos || r.cores === 'ams' ? 'ams' : 'arquivo');
+    marcar('corBase', r.corBase || 4);
+    marcar('corLetras', r.corLetras || (info.afundada ? r.corBase || 4 : 1)); // afundada: sem troca de cor, a não ser que ele peça
+    mostrarCores();
+    $('[data-resumo]').textContent = `No arquivo está escrito "${texto}".`;
+  }
+
+  const marcado = (nome) => { const e = form.querySelector(`[name="${nome}"]:checked`); return e ? e.value : ''; };
+  const mostrarCores = () => { $('[data-ams]').hidden = marcado('cores') !== 'ams'; };
+
+  /** O que está nos campos (sem o nome). */
+  function lerReceita() {
+    const f = form.elements, t = Math.round(Number(f.tamanho.value));
+    return {
+      maiusculas: f.maiusculas.checked, fonte: f.fonteNova.value, tamanho: t ? Math.min(TAMANHO.max, Math.max(TAMANHO.min, t)) : 100,
+      cores: marcado('cores') || 'arquivo', corBase: Number(marcado('corBase')) || 4, corLetras: Number(marcado('corLetras')) || 1,
+    };
+  }
+
+  const comoSai = (texto, r) => { const t = String(texto).replace(/\s+/g, ' ').trim(); return r.maiusculas ? t.toLocaleUpperCase('pt-BR') : t; };
+
+  function mudouReceita(ja = false) {
+    const b = estado.aberto;
+    if (estado.passo !== 'usar' || !b.info) return;
+    b.receita = lerReceita();
+    mostrarCores();
+    clearTimeout(espera);
+    espera = setTimeout(() => {
+      gerar().catch(falhou);
+      mudarArquivo(b.id, { receita: b.receita }).catch(() => {});
+    }, ja ? 0 : ESPERA_MS);
+  }
+
+  /** A receita do trabalhador: o nome como sai e os filamentos de verdade. */
+  const receitaCheia = (texto, r) => ({
+    texto: comoSai(texto, r), fonte: r.fonte, tamanho: r.tamanho,
+    ams: r.cores === 'ams' ? { filamentos: filamentosDaMalha(), corBase: r.corBase, corLetras: r.corLetras } : null,
+  });
+
+  let gerando = null, deNovo = false;
+  /** Faz a prévia com o que está nos campos. Mudou no meio da conta: refaz só a última. */
+  function gerar() {
+    clearTimeout(espera);
+    if (gerando) { deNovo = true; return gerando; }
+    gerando = (async () => {
+      do {
+        deNovo = false;
+        const b = estado.aberto;
+        if (estado.passo !== 'usar' || !b || !b.info) return;
+        const r = lerReceita(), texto = comoSai(form.elements.novo.value, r), pedido = estado.pedido;
+        if (!texto) { limparAvisos(); verOriginal(); continue; }
+        ocupar(true);
+        try {
+          const g = await trabalhador.pedir('gerar', { receita: receitaCheia(texto, r), limite: limite() });
+          if (pedido !== estado.pedido) return;
+          ocupar(false);
+          if (deNovo) continue;
+          estado.resultado = { produto, ...g, texto, slots: r.cores === 'ams' ? SLOTS_AMS : null, quem: b.id };
+          limparAvisos(g.avisos);
+          if (estado.ativa) mostrar(estado.resultado);
+        } catch (e) {
+          if (pedido !== estado.pedido) return;
+          estado.resultado = null;
+          vazio('Sem prévia');
+          throw e;
+        }
+      } while (deNovo);
+    })().finally(() => { gerando = null; });
+    return gerando;
+  }
+
+  /** "Chaveiro Maria.3mf" vira "Chaveiro João"; sem o nome antigo no arquivo, o novo vai no fim. */
+  function nomeDoNovo(b, texto) {
+    const n = b.nome, i = n.toLocaleLowerCase('pt-BR').indexOf(b.texto.toLocaleLowerCase('pt-BR'));
+    return (i >= 0 && b.texto.length > 1 ? n.slice(0, i) + texto + n.slice(i + b.texto.length) : `${n} ${texto}`).replace(/\s+/g, '_');
+  }
+
+  /** O 3MF da prévia: { blob, nome }. */
+  async function gravar(miniatura) {
+    const r = estado.resultado;
+    if (!r || r.original) throw new Error('digite o nome novo primeiro.');
+    ocupar(true);
+    try {
+      return { blob: await trabalhador.pedir('gravar', { miniatura }), nome: `${nomeDoNovo(estado.aberto, r.texto)}.3mf` };
+    } finally { ocupar(false); if (estado.ativa) mostrar(r); }
   }
 
   const refazer = () => enviar(estado.aberto.arquivo, { ...estado.aberto });
@@ -338,7 +470,8 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
       if (estado.resultado) mostrar(estado.resultado); else vazio();
     },
     desativar() { estado.ativa = false; if (form) form.hidden = true; },
-    pedirPrevia: () => null,
-    prontaParaExportar: () => false,
+    pedirPrevia: () => (estado.passo === 'usar' ? gerar() : null),
+    prontaParaExportar: () => !!(estado.passo === 'usar' && estado.resultado && !estado.resultado.original),
+    gravar,
   };
 }

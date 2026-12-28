@@ -8,11 +8,19 @@ import { FONTES, carregarFonte } from '../../base/fontes.js';
 import { carregarBibliotecasDeTexto } from '../../base/letras-da-forma.js';
 import { reconhecer } from './reconhecer.js';
 import { fontesParecidas } from './fonte-parecida.js';
+import { preparar, personalizar } from './trocar.js';
+import { gramasDaMalha } from '../lote.js';
+import { nomeDaCorLivre } from '../cores-livres.js';
+import { carregarManifold } from '../../base/solidos.js';
+import { gravar3mf } from '../../base/io/3mf-gravar.js';
 import { paraTela, buffersDaTela } from './para-tela.js';
 
 const FORMATOS = ['3mf', 'stl', 'obj'];
 const LIMITE_MB = 150;
 let malha = null; // o arquivo aberto, como veio
+let pronto = null; // a peça sem o nome velho, pronta para receber outro (trocar.js)
+let feita = null; // a última peça com o nome novo
+const fontesAbertas = new Map();
 const extensao = (nome) => ((/\.([a-z0-9]+)$/i.exec(nome || '') || [])[1] || '').toLowerCase();
 
 async function obterJSZip() {
@@ -28,6 +36,10 @@ async function obterMeshopt() {
     registrarBiblioteca('meshopt', MeshoptSimplifier);
   }
   return biblioteca('meshopt');
+}
+
+async function carregarEarcut() {
+  if (!temBiblioteca('earcut')) registrarBiblioteca('earcut', (await import(CDN.earcut)).default);
 }
 
 async function ler(arquivo, nome, aoProgresso) {
@@ -58,7 +70,7 @@ async function todasAsFontes(avisar) {
 const TAREFAS = {
   /** Lê o arquivo, mostra e (se pedir) procura o texto. */
   async abrir({ arquivo, nome, procurar, limite }, avisar) {
-    malha = null;
+    malha = pronto = feita = null;
     avisar('Lendo o arquivo…', 0);
     const [m] = await Promise.all([ler(arquivo, nome, (f) => avisar('Lendo o arquivo…', f)), carregarBibliotecasDeTexto()]);
     malha = m;
@@ -76,6 +88,33 @@ const TAREFAS = {
     const fontes = await todasAsFontes(avisar);
     avisar('Comparando as letras…', 0);
     return { resultado: fontesParecidas(forma, angulo, texto, fontes, (f) => avisar('Comparando as letras…', f)) };
+  },
+  /** Tira o nome velho da peça aberta. ficha: { achado, texto, fonte, medida }. */
+  async preparar({ ficha }, avisar) {
+    avisar('Preparando a peça…', 0);
+    await Promise.all([carregarBibliotecasDeTexto(), carregarManifold(), carregarEarcut()]);
+    pronto = preparar(malha, ficha);
+    const cor = (f) => (f && malha.filamentos[f - 1] ? malha.filamentos[f - 1].cor.slice(0, 7) : null);
+    return { resultado: { filamentos: malha.filamentos.length, corBase: cor(pronto.filBase), corLetras: cor(pronto.filLetras), afundada: !pronto.letras } };
+  },
+  /** A peça com o nome da receita, para a tela. */
+  async gerar({ receita, limite }, avisar) {
+    const id = receita.fonte || pronto.fonte;
+    if (!fontesAbertas.has(id)) { avisar('Baixando a fonte…', 0); fontesAbertas.set(id, await carregarFonte(id)); }
+    feita = null;
+    const r = personalizar(pronto, receita, fontesAbertas);
+    const tela = await paraTela(r.malha, limite, obterMeshopt);
+    feita = r.malha;
+    const alto = Math.min(r.medidas.largura, r.medidas.altura, r.medidas.espessura);
+    return { resultado: { tela, avisos: r.avisos, medidas: r.medidas, escala: r.escala, gramas: gramasDaMalha(feita, { recheio: alto > 6 ? 0.15 : null }), cores: feita.filamentos.map((f, i) => ({ n: i + 1, cor: f.cor.slice(0, 7), nome: nomeDaCorLivre(f.cor.slice(0, 7)) })) }, passar: buffersDaTela(tela) };
+  },
+  /** O 3MF da última peça gerada. */
+  async gravar({ miniatura }, avisar) {
+    if (!feita) throw new Error('A peça ainda não está pronta.');
+    const r = await fetch(new URL('../../../assets/presets/projeto-a1.json', import.meta.url));
+    if (!r.ok) throw new Error('Não achei a configuração da A1.');
+    const g = await gravar3mf(feita, { miniatura, modeloProjeto: await r.json(), aoProgresso: (fase, f) => avisar(fase, f) });
+    return { resultado: new Blob(g.pedacos, { type: 'model/3mf' }) };
   },
 };
 

@@ -499,15 +499,15 @@ function mostrarArquivo(res) {
   if (estado.layout !== chave || estado.estiloMostrado !== `arquivos:${res.quem}` || Math.abs(w - estado.larguraMostrada) > 0.25 * w) v.enquadrar('iso');
   Object.assign(estado, { layout: chave, estiloMostrado: `arquivos:${res.quem}`, larguraMostrada: w });
   const m = res.medidas;
-  $('medidas').innerHTML = `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong>${res.detalhe ? ` · ${res.detalhe}` : ''}`;
+  $('medidas').innerHTML = `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong>${res.detalhe ? ` · ${res.detalhe}` : ''}${res.gramas ? ` · ${textoGramas(res.gramas, res.slots || res.cores)}` : ''}`;
   ligarBotoes(true);
 }
 
-function semArquivo() {
+function semArquivo(texto = 'Escolha um arquivo') {
   if (estado.produto !== ARQUIVOS.id) return;
   estado.visualizador.limpar();
   estado.estiloMostrado = '';
-  $('medidas').textContent = 'Escolha um arquivo';
+  $('medidas').textContent = texto;
   ligarBotoes(false);
 }
 
@@ -651,9 +651,10 @@ async function gerar3mfPlano(tela) {
   await tela.pedirPrevia(true);
   const res = tela.estado.resultado;
   if (!res) throw new Error('a peça ainda não está pronta. Veja o aviso em vermelho no formulário.');
-  const { gravar3mf } = await import('../base/io/3mf-gravar.js');
   let miniatura = null;
   try { miniatura = (await estado.visualizador.capturarMiniatura(512)) || null; } catch { /* sem miniatura */ }
+  if (tela.gravar) { const g = await tela.gravar(miniatura); return { ...g, nome: nomeSeguro(g.nome) }; } // (grava no trabalhador)
+  const { gravar3mf } = await import('../base/io/3mf-gravar.js');
   const { comAjustes } = await import('../base/io/projeto-bambu.js');
   const g = await gravar3mf(res.malha, { miniatura, modeloProjeto: comAjustes(await configuracaoDaA1(), res.produto.ajustes) });
   return { blob: new Blob(g.pedacos, { type: 'model/3mf' }), nome: nomeSeguro(`${res.arquivo}.3mf`) };

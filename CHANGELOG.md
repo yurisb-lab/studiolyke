@@ -1,5 +1,13 @@
 # Mudanças
 
+## Balcão v0.0.33 — Meus arquivos: trocar o nome (28/12/2026)
+
+- **Digite o nome novo** e a peça aparece com ele no lugar do antigo, na mesma fonte, altura e linha. Depois é só exportar o 3MF ou abrir na Oficina.
+- **O resto da peça não muda:** a base, a pintura, os filamentos e os ajustes do arquivo continuam.
+- **Nome comprido diminui sozinho** para caber, com aviso.
+- **Cores** do arquivo ou do seu AMS (base e letras). Dá para trocar a fonte e o tamanho.
+- O app lembra a fonte, o tamanho e as cores que você usou em cada arquivo.
+
 ## Balcão v0.0.32 — Meus arquivos: enviar e reconhecer (28/12/2026)
 
 - **Meus arquivos**, novo no Balcão: envie os modelos que você comprou (3MF, STL ou OBJ) e eles ficam guardados no aparelho, com foto.

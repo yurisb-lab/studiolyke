@@ -2714,7 +2714,7 @@ async function principal() {
         const sufixo = aparelho === APARELHOS.s23 ? 's23' : 'pc';
         if (!rodar(`balcão: meus arquivos no ${sufixo}`)) continue;
         const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html#arquivos');
-        const livre = (c = 'true') => pagina.waitForFunction((t) => { const e = window.__planos.arquivos; return !e.calculando && new Function('e', `return ${t}`)(e); }, c, { timeout: 25000 });
+        const livre = (c = 'true') => pagina.waitForFunction((t) => { const e = window.__planos.arquivos; return !e.calculando && new Function('e', `return ${t}`)(e); }, c, { timeout: 12000 }).catch(async (e) => { throw new Error(`${c}: ${await pagina.evaluate(() => { const x = window.__planos.arquivos; return `${x.passo} ${x.calculando} ${document.querySelector('#medidas').textContent} ${document.querySelector('#avisos-arquivos').textContent}`; })} ${erros.join(' | ')} ${e.message}`); });
         const F = '#form-arquivos', foto = (nome) => pagina.screenshot({ path: join(RESULTADOS, `arquivos-${nome}-${sufixo}.png`) });
         const enviar = (nome, buffer) => pagina.setInputFiles(`${F} input[type="file"]`, { name: nome, mimeType: 'application/octet-stream', buffer });
         // 4.9a: enviar, conferir as letras, escrever o que está lá e guardar
@@ -2735,8 +2735,22 @@ async function principal() {
         confere(depoisDoToque === 2 && await marcadas() === 3, `${aparelho.nome}: tocar tira e põe uma letra`);
         await foto('preparar');
         await pagina.locator(`${F} [data-arq="guardar"]`).click();
-        await livre('e.passo === "usar"');
+        // 4.9b: digitar outro nome, ver e exportar
+        await livre('e.passo === "usar" && e.aberto.info');
+        const exportar = async () => { const [d] = await Promise.all([pagina.waitForEvent('download'), pagina.locator('[data-acao="exportar"]:visible').first().click()]); return { nome: d.suggestedFilename(), malha: await ler3mf(new Blob([readFileSync(await d.path())]), JSZip) }; };
+        confere(await pagina.locator('[data-acao="exportar"]:visible').first().isDisabled() && await pagina.isChecked(`${F} [name="maiusculas"]`, { strict: false }), `${aparelho.nome}: sem nome digitado não exporta; "OSS" já liga as maiúsculas`);
+        await pagina.fill(`${F} [name="novo"]`, 'Yuri');
+        await livre('e.resultado && e.resultado.texto === "YURI"');
         await foto('usar');
+        const x1 = await exportar(), partes1 = x1.malha.objetos[0].partes;
+        confere(x1.nome === 'Chaveiro_YURI.3mf' && partes1.map((p) => p.nome).join() === 'Parametric_Model_Maker_1,Letras' && partes1[1].extrusora === 2 && x1.malha.pinturaCor && x1.malha.filamentos[0].cor.startsWith('#FF0000'), `${aparelho.nome}: 3MF com o nome novo, a pintura da base e os filamentos do arquivo (${x1.nome})`);
+        await pagina.locator(`${F} .segmento`, { hasText: 'Do meu AMS' }).click();
+        await livre('e.resultado && e.resultado.slots');
+        await pagina.locator(`${F} [data-slots="corLetras"] .slot`).nth(1).click();
+        await livre('e.resultado && e.aberto.receita.corLetras === 2');
+        const x2 = await exportar();
+        confere(x2.malha.filamentos.length === 4 && x2.malha.objetos[0].partes[1].extrusora === 2 && x2.malha.pinturaCor.codigos.every((c) => c !== 4 && c !== 8), `${aparelho.nome}: com as cores do AMS, a base pintada passa para o branco e as letras para o escolhido`);
+        await foto('ams');
         await pagina.click(`${F} [data-passo="usar"] [data-arq="voltar"]`);
         await livre('e.passo === "lista" && e.lista.length === 1');
         await enviar('Placa_Maria.stl', PLACA_STL);
@@ -2745,7 +2759,12 @@ async function principal() {
         await livre('e.aberto.fonte === "lilitaone"');
         confere(await pagina.evaluate(() => window.__planos.arquivos.aberto.achados[0].tipo) === 'afundada' && await marcadas() === 6, `${aparelho.nome}: STL com o nome afundado, com o pingo do i`);
         await pagina.locator(`${F} [data-arq="guardar"]`).click();
-        await livre('e.passo === "usar"');
+        await livre('e.passo === "usar" && e.aberto.info');
+        await pagina.fill(`${F} [name="novo"]`, 'João');
+        await livre('e.resultado && e.resultado.texto === "João"');
+        const x3 = await exportar();
+        confere(x3.nome === 'Placa_Joao.3mf' && x3.malha.objetos[0].partes.length === 1 && x3.malha.filamentos.length === 4 && !x3.malha.pinturaCor, `${aparelho.nome}: STL com nome afundado sai em 3MF, inteiro numa cor (${x3.nome})`);
+        await foto('afundada');
         await pagina.reload({ waitUntil: 'load' });
         await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
         await livre('e.lista.length === 2');
