@@ -6,8 +6,8 @@
 // IMPORTANTE: mudou qualquer arquivo do app, mude a versão. Sem isso ninguém recebe a mudança.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.95'; // igual a js/config.js (um teste confere)
-const VERSAO_BALCAO = 'v0.0.24'; // idem
+const VERSAO = 'v0.1.96'; // igual a js/config.js (um teste confere)
+const VERSAO_BALCAO = 'v0.0.31'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const VERSAO_ECONOMIZAR = 'v0.0.2'; // idem
 const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}-economizar-${VERSAO_ECONOMIZAR}`;
@@ -29,11 +29,16 @@ const ARQUIVOS_APP = [
   'css/mapas.css',
   'css/economizar.css',
   'js/inicio.js',
+  'js/balcao/acabamento.js',
   'js/balcao/app.js',
   'js/balcao/arvore.js',
   'js/balcao/arvore-tela.js',
   'js/balcao/campos.js',
   'js/balcao/chaveiro.js',
+  'js/balcao/cores-dos-nomes-tela.js',
+  'js/balcao/cores-dos-nomes.js',
+  'js/balcao/cores-livres-tela.js',
+  'js/balcao/cores-livres.js',
   'js/balcao/enfeites.js',
   'js/balcao/contornos.js',
   'js/balcao/fontes-dos-nomes.js',
@@ -41,21 +46,31 @@ const ARQUIVOS_APP = [
   'js/balcao/padroes.js',
   'js/balcao/pingentes-tela.js',
   'js/balcao/pingos.js',
+  'js/balcao/planos/alfabeto.js',
   'js/balcao/planos/comum.js',
+  'js/balcao/planos/flor.js',
+  'js/balcao/planos/formas-de-base.js',
+  'js/balcao/planos/inicial.js',
   'js/balcao/planos/labirinto-caminho.js',
   'js/balcao/planos/labirinto-pecas.js',
   'js/balcao/planos/labirinto-solucao.js',
   'js/balcao/planos/labirinto.js',
   'js/balcao/planos/lapis.js',
+  'js/balcao/planos/letra-em-pe.js',
   'js/balcao/planos/letras.js',
+  'js/balcao/planos/letras-soltas.js',
   'js/balcao/planos/letreiro.js',
   'js/balcao/planos/lista.js',
   'js/balcao/planos/luminaria-cupula.js',
   'js/balcao/planos/luminaria.js',
+  'js/balcao/planos/nome-na-letra.js',
+  'js/balcao/planos/pecas-de-letra.js',
+  'js/balcao/planos/placa-encaixe.js',
   'js/balcao/planos/casa.js',
   'js/balcao/planos/tag.js',
   'js/balcao/planos/tela.js',
   'js/balcao/planos/topo.js',
+  'js/balcao/planos/varias-pecas.js',
   'js/economizar/ajustes.js',
   'js/economizar/analisar.js',
   'js/economizar/aplicar.js',
@@ -399,6 +414,8 @@ const ARQUIVOS_APP = [
   'assets/fontes/Righteous-Regular.ttf',
   'assets/fontes/SansitaSwashed-ExtraBold.ttf',
   'assets/fontes/Sniglet-ExtraBold.ttf',
+  'assets/fontes/Modak-Regular.ttf',
+  'assets/fontes/Bevan-Regular.ttf',
   'assets/fontes/TitanOne-Regular.ttf',
   'assets/fontes/Yellowtail-Regular.ttf',
   'assets/icones/icone-192.png',

@@ -39,12 +39,14 @@ export const FONTES = Object.freeze([
   { id: 'bubblegumsans', nome: 'Bubblegum Sans', arquivo: 'BubblegumSans-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'dynapuff', nome: 'DynaPuff', arquivo: 'DynaPuff-Bold.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'chango', nome: 'Chango', arquivo: 'Chango-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
+  { id: 'modak', nome: 'Modak', arquivo: 'Modak-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'boogaloo', nome: 'Boogaloo', arquivo: 'Boogaloo-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'bebasneue', nome: 'Bebas Neue', arquivo: 'BebasNeue-Regular.ttf', estilo: 'alta', licenca: 'OFL' },
   { id: 'anton', nome: 'Anton', arquivo: 'Anton-Regular.ttf', estilo: 'alta', licenca: 'OFL' },
   { id: 'oswald', nome: 'Oswald', arquivo: 'Oswald-Bold.ttf', estilo: 'alta', licenca: 'OFL' },
   { id: 'passionone', nome: 'Passion One', arquivo: 'PassionOne-Bold.ttf', estilo: 'alta', licenca: 'OFL' },
   { id: 'alfaslabone', nome: 'Alfa Slab One', arquivo: 'AlfaSlabOne-Regular.ttf', estilo: 'alta', licenca: 'OFL' },
+  { id: 'bevan', nome: 'Bevan', arquivo: 'Bevan-Regular.ttf', estilo: 'alta', licenca: 'OFL' },
   { id: 'bungee', nome: 'Bungee', arquivo: 'Bungee-Regular.ttf', estilo: 'alta', licenca: 'OFL' },
   { id: 'bangers', nome: 'Bangers', arquivo: 'Bangers-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
   { id: 'pressstart2p', nome: 'Press Start 2P', arquivo: 'PressStart2P-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
@@ -74,7 +76,7 @@ const INVISIVEIS = /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufe00-\ufe0f\ufeff]
 const CORACAO = /[\u2661\u2665\u2763-\u2765\u{1F493}-\u{1F49F}\u{1F5A4}\u{1F90D}\u{1F90E}\u{1F9E1}\u{1FA75}-\u{1FA77}]/u;
 
 /** As letras como a pessoa vê: um emoji é uma só, mesmo feito de vários códigos. */
-function letrasVistas(texto) {
+export function letrasVistas(texto) {
   if (typeof Intl !== 'undefined' && Intl.Segmenter) return [...new Intl.Segmenter('pt-BR', { granularity: 'grapheme' }).segment(texto)].map((s) => s.segment);
   return Array.from(texto);
 }

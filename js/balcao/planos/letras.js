@@ -109,7 +109,7 @@ export function linhaDeTexto(fontes, g, campo, texto, altura, { colar = false } 
     formas.push(mover(forma, x, 0));
     x += fim;
   });
-  for (const id of semPingo) avisos.push(`Na fonte ${fichaDaFonte(id).nome} o "i" não tem pingo: o coração não entra. Escolha outra fonte.`);
+  for (const id of semPingo) avisos.push(`Na fonte ${fichaDaFonte(id).nome} o "i" não tem pingo solto: o coração não entra. Escolha outra fonte.`);
   return { forma: unir(...formas), avisos };
 }
 

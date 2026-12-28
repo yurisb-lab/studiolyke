@@ -80,7 +80,8 @@ js/base/mesa/ operações da mesa (mover, girar, tamanho, placas, organizar, fil
 js/base/ui/  visualizador, gestos, painéis, atalhos, painéis de peças e histórico
 js/oficina/  a Oficina: app.js, ferramentas.js (a tabela das abas e ferramentas),
              operacoes.js (registra as dela), nucleo/ (seleção, corte, conserto…), ops/ (uma operação por arquivo), ui/, workers/
-js/balcao/   o Balcão: app.js, chaveiro.js, padroes.js, planos/ (um arquivo por produto; casa.js = formas guardadas na Oficina)
+js/balcao/   o Balcão: app.js, chaveiro.js, acabamento.js (beirada macia, miolo aberto, brilho), padroes.js, planos/ (um arquivo por produto; casa.js = formas guardadas na Oficina; pecas-de-letra.js, letras-soltas.js, formas-de-base.js e varias-pecas.js = o que os produtos de letra usam em comum),
+             cores-livres.js (as 4 cores do AMS livres, só nos produtos com coresLivres), cores-dos-nomes.js (cores de cada nome da lista)
 js/economizar/ o Economizar: medir.js, conta.js (gramas e tempo), sugestoes.js (as regras), aplicar.js (grava o 3MF).
              Nunca iluminação; nunca menos de 2 paredes
 js/mapas/, js/estudio/  os outros apps, quando começarem

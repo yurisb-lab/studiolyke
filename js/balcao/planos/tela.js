@@ -10,26 +10,24 @@ import { escolherOndeGuardar, apagarComDesfazer } from '../../base/ui/guardados.
 import { baixar, nomeSeguro } from '../../base/ui/baixar.js';
 import { carregarFonte, fichaDaFonte } from '../../base/fontes.js';
 import { lerPerfis, perfilPadrao } from '../../base/perfis-folga.js';
-import { montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDosNomes, montarSlots, montarFormas, montarContornos, desenharIcones, familiaCss } from '../campos.js';
+import { filamentosDaMalha } from '../../base/filamentos-ams.js';
+import { el, clara, montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDosNomes, montarSlots, montarFormas, montarContornos, desenharIcones, familiaCss } from '../campos.js';
 import { montarMesa, avisosPorNome } from '../lote.js';
-import { MAX_NOMES, MAX_LETRAS } from '../padroes.js';
+import { slotsDasCores, coresEmUso, mudarCoresLivres } from '../cores-livres.js';
+import { criarCoresLivres } from '../cores-livres-tela.js';
+import { criarCoresDosNomes } from '../cores-dos-nomes-tela.js';
+import { CAMPO, avisoDeIguais, AVISO_MISTURA } from '../cores-dos-nomes.js';
+import { MAX_NOMES, MAX_LETRAS, SLOTS } from '../padroes.js';
 import { normalizarReceita, camposDe, listaDoLote, ErroPlano } from './comum.js';
 import { chavesDosNomes } from '../fontes-dos-nomes.js';
 import { fontesDoGrupo, grupoDoNome, palavrasDe, LIMITES_LETRAS } from './letras.js';
 
 const ESPERA_MS = 200;
 const MAX_CACHE = 240;
+const MAX_PLACAS = 36; // as que cabem num projeto do Bambu Studio
 // na coleção 'projetos'; o começo "__" esconde da lista da Oficina, e é diferente do dos chaveiros
 const PREFIXO = '__balcao-plano:';
 const pausa = () => new Promise((ok) => setTimeout(ok, 0));
-
-/** Cria um elemento: el('p', { class: 'dica' }, 'texto', filho…). */
-function el(nome, atributos = {}, ...filhos) {
-  const e = document.createElement(nome);
-  for (const [k, v] of Object.entries(atributos)) if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
-  e.append(...filhos.filter((f) => f != null));
-  return e;
-}
 
 /**
  * produto: a ficha do produto. caixa: onde o formulário entra.
@@ -47,9 +45,12 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   const cache = new Map(); // peças do lote já prontas
   let form = null;
   const fontesDosNomes = {}; // id do grupo -> as linhas "fonte de cada nome" (só na lista)
+  let quadroDeCores = null; // as 4 cores do AMS (só nos produtos de cores livres)
+  let coresDosNomes = null; // as linhas "cores de cada nome" (só na lista)
   let linhasDePalavras = ''; // o que está montado nas linhas "por palavra"
 
   const secao = (g) => form.querySelector(`[data-grupo="${g.id}"]`);
+  const maxNomes = (produto.lote && produto.lote.max) || MAX_NOMES, nomesDe = (lista) => listaDoLote(lista, produto.lote.campos, maxNomes);
   const caixaDo = (c) => form.querySelector(`[data-de="${c.k || c.acao}"]`);
   const lote = () => !!produto.lote && estado.modo === 'lote' && (!produto.lote.mostrar || produto.lote.mostrar(estado.receita));
   const textoDe = (r, k) => (produto.textoDe ? produto.textoDe(r, k) : r[k]);
@@ -77,13 +78,17 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     } else if (c.tipo === 'filamento') {
       const slots = el('div', { class: 'slots', role: 'radiogroup', 'aria-label': `Filamento: ${c.rotulo}` });
       montarSlots(slots, c.k);
+      slots.dataset.filamentoDe = c.k;
       e = el('div', { class: 'linha-cor' }, el('span', {}, c.rotulo), slots);
     } else if (c.tipo === 'enfeite') {
       e = el('div', { class: 'formas', role: 'radiogroup', 'aria-label': c.rotulo, 'data-campo': c.k, 'data-nenhum': 'sim' });
       montarFormas(e);
+    } else if (c.tipo === 'letras') {
+      e = el('div', { class: 'campo-plano letras-cores' }, el('p', { class: 'dica' }, c.rotulo), el('div', { class: 'fila-letras', role: 'group', 'aria-label': c.rotulo }));
     } else if (c.tipo === 'botao') {
       e = el('button', { type: 'button', class: 'botao', 'data-plano': c.acao }, el('span', {}, c.rotulo));
     }
+    if (c.tipo === 'botoes') e = el('div', { class: 'botoes-prontos', role: 'group', 'aria-label': c.rotulo }, ...c.botoes.map(([acao, t]) => el('button', { type: 'button', class: 'botao', 'data-plano': acao }, el('span', {}, t))));
     return el('div', { class: 'campo-plano', 'data-de': c.k || c.acao }, e, c.dica ? el('p', { class: 'dica' }, c.dica) : null);
   }
 
@@ -93,12 +98,14 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     if (produto.lote) fontesDosNomes[g.id] = criarFontesDosNomes({ titulo: 'Fonte de cada nome', grade: fontes, aoMudar: () => mudou() });
     const numero = (k, rotulo) => el('label', { class: 'campo-mm', 'data-espaco': k }, el('span', {}, rotulo, el('small', {}, ' (0 = normal)')),
       el('input', { type: 'number', name: `${g.id}-${k}`, min: LIMITES_LETRAS[k][0], max: LIMITES_LETRAS[k][1], step: 1, inputmode: 'numeric' }), el('span', { class: 'un' }, '%'));
+    // soFonte: sem espaço para ajustar (os campos ficam escondidos, no padrão); comPingo: mesmo assim aceita o coração
     return el('section', { 'data-grupo': g.id }, el('h2', {}, g.rotulo), fontes, produto.lote ? fontesDosNomes[g.id].elemento : null,
-      numero('letras', 'Espaço entre as letras'), numero('palavras', 'Espaço entre as palavras'),
       el('label', { class: 'caixa-marcar', 'data-coracao': true }, el('input', { type: 'checkbox', name: `${g.id}-coracao` }), el('span', { class: 'marca', 'aria-hidden': 'true' }), el('span', {}, 'Coração no pingo do i', el('small', {}, ' (e do j, nas letras minúsculas)'))),
+      el('div', { hidden: !!g.soFonte },
+      numero('letras', 'Espaço entre as letras'), numero('palavras', 'Espaço entre as palavras'),
       el('label', { class: 'caixa-marcar' }, el('input', { type: 'checkbox', name: `${g.id}-porPalavra` }), el('span', { class: 'marca', 'aria-hidden': 'true' }), el('span', {}, 'Ajustar por palavra')),
       el('div', { class: 'por-palavra', hidden: true }, el('div', { class: 'palavras' }), el('p', { class: 'dica' }),
-        el('button', { type: 'button', class: 'botao discreto', 'data-geral': g.id }, 'Voltar ao geral')));
+        el('button', { type: 'button', class: 'botao discreto', 'data-geral': g.id }, 'Voltar ao geral'))));
   }
 
   function partesDoLote() {
@@ -115,6 +122,14 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     form = el('form', { id: `form-${produto.id}`, autocomplete: 'off', novalidate: true });
     for (const s of produto.secoes) {
       const filhos = s.campos.map(campo);
+      if (s.id === 'cores' && produto.coresLivres) {
+        quadroDeCores = criarCoresLivres({ aoMudar: (cores) => { mudarCoresLivres(cores); usarCores(cores); pedirPrevia(true); } });
+        filhos.unshift(quadroDeCores.elemento);
+      }
+      if (produto.lote && !coresDosNomes && s.campos.some((c) => c.tipo === 'filamento' && CAMPO.test(c.k))) {
+        coresDosNomes = criarCoresDosNomes({ aoMudar: () => mudou() });
+        filhos.push(coresDosNomes.elemento);
+      }
       if (s.id === 'texto' && produto.lote) filhos.unshift(...partesDoLote());
       const e = s.fechada
         ? el('details', { class: 'finos' }, el('summary', {}, s.titulo), ...filhos, el('button', { type: 'button', class: 'botao discreto', 'data-plano': 'padrao' }, 'Voltar ao padrão'))
@@ -135,6 +150,14 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     form.addEventListener('click', clicou);
   }
 
+  /** As quatro cores nos botões de filamento do formulário e na receita. */
+  function usarCores(cores) {
+    estado.receita.cores = cores;
+    const slots = slotsDasCores(cores);
+    form.querySelectorAll('[data-filamento-de]').forEach((e) => montarSlots(e, e.dataset.filamentoDe, slots));
+    quadroDeCores.mostrar(cores);
+  }
+
   // --- campos <-> receita ----------------------------------------------------------
 
   const marcado = (nome) => { const e = form.querySelector(`input[name="${nome}"]:checked`); return e ? e.value : undefined; };
@@ -142,6 +165,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
 
   function preencher() {
     const r = estado.receita;
+    if (quadroDeCores) usarCores(r.cores);
     for (const c of campos) {
       if (c.tipo === 'texto' || c.tipo === 'numero') form.elements[c.k].value = String(r[c.k]);
       else if (c.tipo === 'marcar') form.elements[c.k].checked = r[c.k];
@@ -161,6 +185,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       marcar('quantos', estado.modo);
       form.elements.lista.value = estado.lista;
     }
+    if (coresDosNomes) coresDosNomes.definir(r.coresNomes, r.placasPorCor);
     linhasDePalavras = '';
     atualizar();
   }
@@ -187,6 +212,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       estado.modo = marcado('quantos') === 'lote' ? 'lote' : 'um';
       estado.lista = form.elements.lista.value;
     }
+    if (coresDosNomes) { r.coresNomes = coresDosNomes.cores; r.placasPorCor = coresDosNomes.separar; }
     estado.receita = normalizarReceita(produto, r);
     if (produto.aoMudar) {
       const outra = produto.aoMudar(estado.receita, antes);
@@ -197,9 +223,9 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   /** As palavras de cada campo do grupo: no lote, as posições que existem na lista. */
   function palavrasDoGrupo(g) {
     const r = estado.receita, saida = [];
-    const itens = lote() ? listaDoLote(estado.lista, produto.lote.campos).itens : null;
+    const itens = lote() ? nomesDe(estado.lista).itens : null;
     for (const k of g.textos) {
-      const textos = itens ? itens.map((i) => palavrasDe(i.valores[k] ?? textoDe(r, k))) : [palavrasDe(textoDe(r, k))];
+      const textos = itens ? itens.map((i) => palavrasDe(textoDe({ ...r, ...i.valores }, k))) : [palavrasDe(textoDe(r, k))];
       const n = Math.max(0, ...textos.map((t) => t.length));
       const nomeDoCampo = (campos.find((c) => c.k === k) || {}).rotulo;
       for (let i = 0; i < n; i++) {
@@ -235,19 +261,42 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     return assinatura;
   }
 
+  /** As cores que cada nome pode trocar, a base primeiro (as que valem agora; até 4). */
+  const partesComCor = (r) => campos.filter((c) => c.tipo === 'filamento' && (!c.mostrar || c.mostrar(r))).slice(0, 4).map((c) => ({ k: c.k, curto: c.curto || c.rotulo.split(' ')[0], geral: r[c.k], sobre: c.sobre }));
+
+  /** Um botão para cada letra, na cor dela; tocar passa para o filamento seguinte. */
+  function atualizarLetras(c, e, r) {
+    const cores = c.cores(r), slots = r.cores ? slotsDasCores(r.cores) : SLOTS, fila = e.querySelector('.fila-letras');
+    const focada = [...fila.children].indexOf(document.activeElement);
+    fila.replaceChildren(...c.letras(r).map((l, i) => {
+      const s = slots[cores[i] - 1], b = el('button', { type: 'button', class: 'slot letra-cor', 'aria-label': `${l}: ${s.nome}. Trocar a cor` }, l);
+      b.style.background = s.cor;
+      b.style.color = clara(s.cor) ? '#15171a' : '#ffffff';
+      b.addEventListener('click', () => {
+        const novas = Array.from({ length: cores.length }, (_, k) => cores[k]);
+        novas[i] = (cores[i] % 4) + 1;
+        estado.receita[c.k] = novas;
+        mudou();
+      });
+      return b;
+    }));
+    if (focada >= 0 && fila.children[focada]) fila.children[focada].focus();
+  }
+
   /** Mostra só o que vale para as escolhas feitas. */
   function atualizar() {
     const r = estado.receita, emLote = lote();
     for (const s of produto.secoes) {
-      s.elemento.hidden = !!s.mostrar && !s.mostrar(r);
+      s.elemento.hidden = !!s.mostrar && !s.mostrar(r, emLote);
       for (const c of s.campos) {
         const e = caixaDo(c);
-        e.hidden = (!!c.mostrar && !c.mostrar(r)) || (emLote && c.k === 'texto');
+        e.hidden = (!!c.mostrar && !c.mostrar(r, emLote)) || (emLote && c.k === 'texto');
+        if (c.tipo === 'letras' && !e.hidden) atualizarLetras(c, e, r);
         if (c.tipo !== 'opcao') continue;
-        const vale = c.efetiva ? c.efetiva(r) : r[c.k];
+        const vale = c.efetiva ? c.efetiva(r, emLote) : r[c.k];
         e.querySelectorAll('.segmento').forEach((l, i) => {
           const [v, rotulo, pode] = c.opcoes[i];
-          l.hidden = !!pode && !pode(r);
+          l.hidden = !!pode && !pode(r, emLote);
           l.classList.toggle('ativa', v === vale);
           if (typeof rotulo === 'function') l.querySelector('span').textContent = rotulo(r);
         });
@@ -255,18 +304,22 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     }
     if (produto.lote) {
       form.querySelector('.linha-lista').hidden = !emLote;
-      const { itens, cortados } = listaDoLote(estado.lista, produto.lote.campos);
-      form.querySelector('[data-conta]').textContent = `${itens.length} ${itens.length === 1 ? 'nome' : 'nomes'}${cortados ? ` (passou de ${MAX_NOMES}: ${cortados} ficaram de fora)` : ''}`;
+      const { itens, cortados } = nomesDe(estado.lista);
+      if (coresDosNomes) {
+        coresDosNomes.elemento.hidden = !emLote;
+        if (emLote) r.coresNomes = coresDosNomes.atualizar(itens.map((i) => i.nome), partesComCor(r), r.cores ? slotsDasCores(r.cores) : SLOTS);
+      }
+      form.querySelector('[data-conta]').textContent = `${itens.length} ${itens.length === 1 ? 'nome' : 'nomes'}${cortados ? ` (passou de ${maxNomes}: ${cortados} ficaram de fora)` : ''}`;
     }
     const montadas = produto.grupos.map((g) => {
       secao(g).hidden = !!g.mostrar && !g.mostrar(r);
-      secao(g).querySelector('[data-coracao]').hidden = !!(g.semPingo && g.semPingo(r)); // maiúscula não tem pingo
+      secao(g).querySelector('[data-coracao]').hidden = (!!g.soFonte && !g.comPingo) || !!(g.semPingo && g.semPingo(r)); // maiúscula não tem pingo
       secao(g).querySelector('[data-espaco="letras"]').hidden = !!(g.semEspaco && g.semEspaco(r));
       if (fontesDosNomes[g.id]) {
         // a lista mudou: cada nome continua com a fonte dele
         const linhas = fontesDosNomes[g.id];
         linhas.elemento.hidden = !emLote;
-        if (emLote) r.grupos[g.id].nomes = linhas.atualizar(listaDoLote(estado.lista, produto.lote.campos).itens.map((i) => i.nome), r.grupos[g.id].fonte);
+        if (emLote) r.grupos[g.id].nomes = linhas.atualizar(nomesDe(estado.lista).itens.map((i) => i.nome), r.grupos[g.id].fonte);
       }
       const primeira = palavrasDoGrupo(g)[0];
       secao(g).querySelectorAll('.fonte').forEach((l) => {
@@ -286,6 +339,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
 
   function trocarReceita(r) {
     estado.receita = normalizarReceita(produto, r);
+    if (produto.coresLivres) mudarCoresLivres(estado.receita.cores); // abriu um guardado: as cores dele valem
     preencher();
     return pedirPrevia(true);
   }
@@ -298,7 +352,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       trocarReceita({ ...r, grupos: { ...r.grupos, [b.dataset.geral]: { ...r.grupos[b.dataset.geral], porPalavra: false, itens: {} } } });
     } else if (b.dataset.plano === 'padrao') {
       const textos = Object.fromEntries(campos.filter((c) => c.tipo === 'texto').map((c) => [c.k, r[c.k]]));
-      trocarReceita(textos);
+      trocarReceita({ ...textos, cores: r.cores });
     } else if (b.dataset.plano === 'guardar') guardar().catch((x) => avisar(`Não consegui guardar: ${x.message}`, 'erro', 0));
     else if (produto.imagens && produto.imagens[b.dataset.plano]) baixarImagem(produto.imagens[b.dataset.plano](r)).catch((x) => avisar(`Não consegui fazer a imagem: ${x.message}`, 'erro', 0));
     else if (b.dataset.plano) trocarReceita(produto.acoes[b.dataset.plano](r));
@@ -354,6 +408,10 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       if (velho()) return;
       const res = lote() ? await gerarLote(receita, fontes, velho) : await gerarUma(receita, fontes);
       if (!res || velho()) return;
+      if (produto.coresLivres) {
+        res.slots = slotsDasCores(receita.cores);
+        for (const m of [res.malha, res.previa]) if (m) m.filamentos = filamentosDaMalha(res.slots);
+      }
       estado.resultado = { produto, receita, ...res };
       mostrar(estado.resultado);
     } catch (e) {
@@ -375,15 +433,17 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   }
 
   async function gerarLote(receita, fontes, velho) {
-    const { itens, cortados, longos } = listaDoLote(estado.lista, produto.lote.campos);
+    const { itens, cortados, longos } = nomesDe(estado.lista);
     if (!itens.length) throw new ErroPlano('Cole a lista de nomes, um por linha.');
-    const prontos = [];
+    const prontos = [], receitas = [];
     let t = performance.now();
     const chaves = chavesDosNomes(itens.map((i) => i.nome));
     for (const [i, item] of itens.entries()) {
       const grupos = Object.fromEntries(Object.entries(receita.grupos).map(([id, g]) => [id, grupoDoNome(g, chaves[i])]));
-      const propria = { ...receita, ...item.valores, grupos };
-      const chave = JSON.stringify(propria);
+      const propria = { ...receita, ...item.valores, ...receita.coresNomes[chaves[i]], coresNomes: {}, ...(receita.coresLetras ? { coresLetras: [] } : {}), grupos, ...(receita.ver ? { ver: 'mesa' } : {}) }; // (no lote não tem prévia montada)
+      receitas.push({ nome: item.nome, receita: propria });
+      // trocar a cor do AMS não refaz as peças, a não ser que as letras escolham o filamento pelo contraste
+      const chave = JSON.stringify({ ...propria, cores: propria.pintar && propria.pintar !== 'uma' ? propria.cores : 0 });
       let r = cache.get(chave);
       if (!r) {
         if (performance.now() - t > 60) { // deixa a tela respirar (e um pedido mais novo passar na frente)
@@ -393,8 +453,9 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
           t = performance.now();
         }
         try {
-          const { malha, medidas, avisos } = await produto.gerar(propria, fontes);
-          r = { malha, medidas, avisos };
+          // produto de várias peças (bandeja e flor): cada uma vai para a placa das cores dela
+          const { malha, medidas, avisos, pecas } = await produto.gerar(propria, fontes);
+          r = { pecas: Array.isArray(pecas) ? pecas : [{ malha }], medidas, avisos };
         } catch (e) {
           if (!(e instanceof ErroPlano)) console.error(e);
           r = { erro: e.message };
@@ -406,10 +467,17 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     }
     const bons = prontos.filter((x) => !x.r.erro);
     if (!bons.length) throw new ErroPlano(prontos[0].r.erro);
-    const { malha, placas, grandes } = montarMesa(bons.map((x) => ({ malha: x.r.malha })));
+    const comCores = chaves.some((k) => receita.coresNomes[k]), porCor = comCores ? receita.placasPorCor : bons.some((x) => x.r.pecas.length > 1);
+    const { malha, placas, grandes } = montarMesa(bons.flatMap((x) => x.r.pecas), { porCor });
     const avisos = avisosPorNome(prontos);
+    if (comCores) {
+      const iguais = avisoDeIguais(receitas, partesComCor(receita));
+      if (iguais) avisos.push(iguais);
+      if (!porCor) avisos.push(AVISO_MISTURA);
+    }
+    if (placas > MAX_PLACAS) avisos.push(`São ${placas} placas, e o Bambu Studio abre até ${MAX_PLACAS}: divida a lista em duas.`);
     if (grandes.length) avisos.push('Alguma peça ficou maior que a mesa da A1 (256 mm): diminua o tamanho.');
-    if (cortados) avisos.push(`A lista passou de ${MAX_NOMES} nomes: ${cortados} ficaram de fora. Faça outro lote com o resto.`);
+    if (cortados) avisos.push(`A lista passou de ${maxNomes} nomes: ${cortados} ficaram de fora. Faça outro lote com o resto.`);
     if (longos.length) avisos.push(`Textos com mais de ${MAX_LETRAS} letras foram cortados: ${longos.slice(0, 3).join(', ')}${longos.length > 3 ? '…' : ''}.`);
     return { malha, placas, avisos, quantos: bons.length, medidas: bons[0].r.medidas, arquivo: `${produto.arquivo}_lote_${bons.length}_nomes` };
   }
@@ -418,7 +486,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
 
   const nomeSemNumero = (g) => {
     if (!g.lista) return produto.rotulo(g.receita);
-    const { itens } = listaDoLote(g.lista, produto.lote.campos);
+    const { itens } = nomesDe(g.lista);
     return `Lista: ${itens.slice(0, 3).map((i) => i.nome).join(', ')}${itens.length > 3 ? ` e mais ${itens.length - 3}` : ''}`;
   };
   const nomeDoGuardado = (g) => comNumero(nomeSemNumero(g), g); // "Ana (2)": outro pedido com o mesmo nome
@@ -426,7 +494,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   const identidadeDe = (g) => (g.lista ? `lista:${g.lista.replace(/\s+/g, ' ').trim()}` : nomeSemNumero(g)).toLowerCase();
   const detalheDe = (g) => (produto.detalhe ? produto.detalhe(g.receita) : '') || produto.grupos.map((x) => {
     const y = g.receita.grupos[x.id];
-    const ids = g.lista ? new Set(chavesDosNomes(listaDoLote(g.lista, produto.lote.campos).itens.map((i) => i.nome)).map((k) => y.nomes[k] || y.fonte)) : new Set([y.fonte]);
+    const ids = g.lista ? new Set(chavesDosNomes(nomesDe(g.lista).itens.map((i) => i.nome)).map((k) => y.nomes[k] || y.fonte)) : new Set([y.fonte]);
     return ids.size > 1 ? `${ids.size} fontes` : fichaDaFonte([...ids][0] || y.fonte).nome;
   }).join(' + ');
 
@@ -505,6 +573,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       estado.ativa = true;
       estado.calculando = true;
       await (inicio ||= iniciar());
+      if (quadroDeCores) usarCores(coresEmUso()); // as cores do AMS são as mesmas em todos os produtos livres
       form.hidden = !estado.ativa;
       if (estado.ativa) await pedirPrevia(true);
     },

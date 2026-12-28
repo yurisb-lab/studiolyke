@@ -6,6 +6,14 @@ import { SLOTS } from './padroes.js';
 import { JEITOS, FORMATOS, iconeDoContorno } from './contornos.js';
 import { chavesDosNomes, acompanharFontes, variarFontes } from './fontes-dos-nomes.js';
 
+/** Cria um elemento: el('p', { class: 'dica' }, 'texto', filho…). */
+export function el(nome, atributos = {}, ...filhos) {
+  const e = document.createElement(nome);
+  for (const [k, v] of Object.entries(atributos)) if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+  e.append(...filhos.filter((f) => f != null));
+  return e;
+}
+
 export const familiaCss = (f) => `"L ${f.arquivo.replace(/-[^-]*\.ttf$/, '')}"`;
 
 /**
@@ -153,10 +161,11 @@ export function criarFontesDosNomes({ titulo, grade, aoMudar, rotuloGeral = 'Fon
   };
 }
 
-/** Os quatro filamentos do AMS. */
-export function montarSlots(caixa, nomeCampo) {
+/** Os quatro filamentos do AMS (ou os de uma lista própria: js/balcao/cores-livres.js). */
+export function montarSlots(caixa, nomeCampo, slots = SLOTS) {
+  const escolhido = (caixa.querySelector('input:checked') || {}).value;
   caixa.replaceChildren();
-  for (const s of SLOTS) {
+  for (const s of slots) {
     const l = document.createElement('label');
     l.className = 'slot';
     l.title = `Filamento ${s.n}: ${s.nome}`;
@@ -170,6 +179,7 @@ export function montarSlots(caixa, nomeCampo) {
     b.style.background = s.cor;
     b.style.color = clara(s.cor) ? '#15171a' : '#ffffff';
     b.textContent = String(s.n);
+    r.checked = r.value === escolhido;
     l.append(r, b);
     caixa.append(l);
   }
@@ -231,7 +241,8 @@ export function desenharIcones() {
   });
 }
 
-function clara(cor) {
+/** Cor clara? (texto escuro por cima) */
+export function clara(cor) {
   const n = parseInt(cor.slice(1), 16);
   return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150;
 }
