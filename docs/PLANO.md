@@ -296,7 +296,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 | 3 | Placa de folgas (a nova, de 70 × 69 mm), com Multifila e com Voolt3D | Oficina | Os dois perfis de folga, a folga do furo em D e do filamento, e **as medidas da bola do pescoço** (a 7.1d já está no app com as medidas propostas) |
 | 4 | Fatia de teste de uma emenda, impressa e colada | Oficina | Fecha a fase 2: o app passa para v0.2 |
 | 5 | Chaveiro com flor no pingo, pingente de flor e coração de três cores | Balcão | Fecha os blocos 4.1 e 4.3 |
-| 5b | Um arquivo dele no Economizar, antes e depois, fatiado no Bambu Studio | Economizar | Se os gramas e o tempo estimados estão perto; decide se vale fazer a E1c |
+| 5b | Um arquivo dele no Economizar, antes e depois, fatiado no Bambu Studio | Economizar | Se os gramas e o tempo estimados estão perto; dá os números de que o bloco E3 precisa |
 | 6 | Um relevo pequeno | Mapas | Fecha os blocos M1 e M2 |
 | 6b | Um olho com pupila do Destacar detalhe (2.12), encaixado com 0,15 mm | Oficina | Se a folga serve em peça pequena |
 | 7 | Um boneco dividido (7.1b e 7.1c): primeiro a fatia de teste de uma junta, depois um braço e o corpo | Oficina | Se o pino em D segura e não gira, e se o pedaço de filamento serve no braço ou pulso fino |
@@ -318,7 +318,7 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 
 **Plano novo (pedido do Yuri em 24/12/2026):** criar peças do zero com formas, do básico ao avançado, numa aba **Criar** da Oficina. Está em `docs/PLANO-CRIAR.md`, blocos C1 a C9. **C1, C2 e C3 feitos em 24/12/2026** (v0.1.85 a v0.1.87): mesa vazia, 23 formas, somar e furar, alinhar, repetir, outra metade e as funções do dia a dia (copiar, colar, duplicar, travar…). **C4, C5 e C6 feitos em 24/12/2026** (v0.1.88 a v0.1.90): folha de desenho, peça girada, SVG por cores, texto, vazados, recipiente, divisórias e bordas. **C7, C8 e C9 feitos em 24/12/2026** (v0.1.91 a v0.1.93): tampas, roscas, dobradiça e ferragem; medidas com nome, tamanhos P/M/G, formas guardadas e modelos da casa no Balcão; caminho, luminária, torcer, dobrar e treliça. *Falta o Yuri conferir* no Bambu Studio, no PC de 4 GB e no S23 Ultra, e imprimir. *Próximas fases sugeridas:* imprimir a placa de folgas e as peças de teste do C7; pôr um modelo da casa de verdade no Balcão; depois voltar ao `docs/PLANO-PRODUTOS.md`.
 
-**App novo (pedido do Yuri em 28/12/2026):** o **Economizar**, com a análise (v0.0.1) e o arquivo corrigido (v0.0.2) prontos. O que ficou, os limites e as próximas fases sugeridas estão no **Bloco E1**.
+**App novo (pedido do Yuri em 28/12/2026):** o **Economizar**, com a análise (v0.0.1) e o arquivo corrigido (v0.0.2) prontos e juntados no PR #67. O que ficou e os limites estão no **Bloco E1**; o plano das próximas fases, nos **Blocos E2 a E5** (esperando o OK do Yuri).
 
 **Em andamento (pedido do Yuri em 23/12/2026):** seis blocos seguidos, um PR para cada, sem esperar o OK: **7.0 texto, argola e carimbo (feito, v0.1.77 a v0.1.79)** → **7.4 corte curvo (feito, v0.1.80)** → **7.1d pescoço de bola (feito, v0.1.81; falta imprimir)** → **7.3 cabeças trocáveis (feito, v0.1.82)** → **7.5 articulações (feito, v0.1.83; falta imprimir)** → **7.6 boneco oco (feito, v0.1.84; falta imprimir)**. **Os seis blocos estão prontos.** A ordem e o que cada um entrega estão no Bloco 7.0.
 
@@ -1134,13 +1134,54 @@ O pedido: analisar o arquivo, dizer como poupar filamento e tempo sem esquecer q
 
 - [x] **E1a Análise** (Economizar v0.0.1, Oficina v0.1.96). *Feito em 28/12/2026:* página própria e cartão na tela inicial. Abre 3MF, STL, OBJ, GLB e PLY; pergunta o uso (enfeite, uso normal, aguenta força) e mostra o gasto de hoje, o de depois e um cartão por mudança: ganho, por que é melhor, o que pode acontecer, qualidade e resistência. Olha camada, paredes, preenchimento, topo e fundo, suporte, torre e purga; virar a peça e imprimir várias entram como dica. A purga e o apoio da peça passaram da Oficina para a base.
 - [x] **E1b Arquivo corrigido** (Economizar v0.0.2). *Feito em 28/12/2026:* marcar e desmarcar refaz o total; baixa um 3MF novo só com os ajustes trocados (peças, cores, pintura e placas iguais), com resumo para copiar e "Abrir na Oficina".
-- [ ] **E1c Comparar com o fatiado** (não começar sem o Yuri pedir): ler o 3MF já fatiado, mostrar os gramas e o tempo de verdade e acertar a estimativa com eles.
 
 **Regras fixas:** nunca iluminação (se o arquivo chega com ela, vira grade, sem poder desmarcar, também nas peças, nas partes, nas faixas de altura e nos perfis guardados); nunca menos de 2 paredes; nunca menos de 10% de preenchimento; o suporte só sai se nenhuma peça tem parte pendurada, e o pintado à mão fica; quem aguenta força pode gastar mais; se nada vale a pena, o app diz isso. Ajuste próprio de uma peça não é mudado (o app avisa).
 
-**Como a conta foi conferida:** os gramas ficam a até 10% das placas da abelha fatiadas sem suporte, e a uns 4% no arco inteiro. O tempo foi acertado só pela abelha e fica a até 20%. **Não entram na conta** o filamento e o tempo do suporte. Nenhum arquivo colorido foi comparado com o fatiador: é o que mais falta conferir.
+**Como a conta foi conferida:** os gramas ficam a até 10% das placas da abelha fatiadas sem suporte, e a uns 4% no arco inteiro. O tempo foi acertado só pela abelha e fica a até 20%. **Não entram na conta** o filamento e o tempo do suporte. Nenhum arquivo pintado foi comparado com o fatiador: é o que mais falta conferir.
 
-**Próximas fases sugeridas (sugestão, não decisão):** 1) o Yuri comparar um arquivo antes e depois no Bambu Studio; 2) E1c; 3) estimar o suporte; 4) girar a peça direto no Economizar, em vez de só dar a dica; 5) mandar um 3MF da Oficina e do Balcão para o Economizar por um botão.
+**Próximas fases:** blocos E2 a E5, logo abaixo.
+
+### Blocos E2 a E5 — Próximas fases do Economizar *(plano pedido pelo Yuri em 28/12/2026; nada começa sem o OK dele)*
+
+**De onde partiu:** a abelha, já fatiada, comparada placa por placa com a conta do app (v0.0.2):
+
+| Placa | O que tem | Gramas: Bambu / app | Tempo: Bambu / app |
+| --- | --- | --- | --- |
+| 2, 3, 7 e 8 | Uma cor, sem suporte | erro de 0 a 9% | erro de 3 a 10% |
+| 5 e 6 | Pouco suporte | 14,3 / 13,3 g e 12,4 / 11,1 g | erro de 6 a 9% |
+| 1 (cabeça) | Muito suporte | 58,6 / 43,6 g (26% a menos) | 124 / 60 min (52% a menos) |
+| 4 (olhos) | Troca de cor por altura | 8,9 / 6,0 g (32% a menos) | 23 / 16 min (31% a menos) |
+
+Os dois buracos são a troca de cor por altura e o suporte.
+
+#### Bloco E2 — Troca por altura e botões de enviar (pequeno; recomendado primeiro)
+
+- [ ] **E2a Troca de cor por altura.** A troca feita na barra de camadas do Bambu fica em `Metadata/custom_gcode_per_layer.xml`, e o app não lê esse arquivo. Hoje ele guarda a troca no 3MF novo, mas não conta a purga dela, e ao mudar a altura da camada não avisa que a troca (ou uma pausa, para pôr ímã, por exemplo) pode cair em outra camada. Passa a: contar essas trocas; dizer quantas trocas e pausas o arquivo tem; e, quando houver alguma, deixar a altura da camada desmarcada, mostrando a altura de hoje e a camada nova mais próxima. *Pronto quando:* os olhos da abelha ficam a até 15% nos gramas, e a troca e a pausa saem no 3MF novo na mesma altura.
+- [ ] **E2b Mandar para o Economizar.** Botão na Oficina (menu Arquivo) e no Balcão, pela caixa de entrada que já existe. *Pronto quando:* a peça abre no Economizar sem baixar nada, no PC e no S23. Sobe a versão dos três apps.
+
+#### Bloco E3 — Comparar com o fatiado (médio; precisa de arquivos do Yuri)
+
+- [ ] **E3a Ler o número de verdade.** O 3MF salvo depois de fatiar traz gramas, tempo e gramas por cor de cada placa (`slice_info.config`). O app mostra "Bambu" ao lado de "app", por placa. Se o arquivo é um `.gcode.3mf`, só mostra os números, porque não dá para mudar os ajustes dele. Arquivo mudado depois de fatiar pode trazer número velho: o app avisa para fatiar e salvar de novo.
+- [ ] **E3b Antes e depois.** Abrir o original e o economizado, os dois fatiados, e ver quanto poupou de verdade.
+- [ ] **E3c Acertar a conta.** Com os arquivos dele, corrigir as constantes para todos e, se ainda sobrar erro, guardar no aparelho um acerto da impressora dele, com botão para voltar ao padrão. *Pronto quando:* peça pintada e sem suporte fica a até 15% nos gramas e 20% no tempo.
+
+**Precisa do Yuri:** 3 projetos fatiados e salvos no Bambu Studio: um boneco pintado, uma peça com bastante suporte e um par antes e depois do Economizar.
+
+#### Bloco E4 — Suporte na conta (pesado, sozinho; depois do E3)
+
+- [ ] **E4a Estimar o suporte.** Pelo tamanho da parte pendurada, pela altura até o apoio de baixo e pelo tipo (árvore ou normal), somar gramas e tempo. Aparece como linha própria, "Suporte: cerca de X g".
+- [ ] **E4b Sugestões com número.** "Desligar o suporte" e "trocar para árvore" passam a dizer quanto poupam. *Pronto quando:* a cabeça da abelha fica a até 15% nos gramas e 25% no tempo, e as placas sem suporte não pioram.
+
+#### Bloco E5 — Girar a peça no Economizar (pesado, sozinho; depois do E4)
+
+- [ ] **E5a Achar a posição.** Testar as seis faces na mesa e comparar suporte, purga, altura e apoio. Só depois do E4, porque sem o suporte na conta o app poderia indicar uma posição pior.
+- [ ] **E5b Mostrar e aplicar.** Desenho da peça antes e depois, com ganho e risco como as outras. **Vem sempre desmarcada:** girar muda onde ficam as linhas e as marcas, e a peça fica fraca entre as camadas. Em "Aguenta força", o app diz para que lado ela quebra mais fácil. Não aparece em arquivo com suporte pintado à mão, ajuste por faixa de altura ou troca por altura. *Pronto quando:* a peça girada sai na mesa, com pintura e encaixes iguais.
+
+**Valem para todas:** nunca iluminação; nunca menos de 2 paredes; o original não é mexido; nada muda sem aparecer na lista; roda no PC de 4 GB e no S23 Ultra. Cada etapa tem versão, testes e commit próprios, e cada bloco um PR.
+
+**Fora do plano, por enquanto:** mexer na velocidade (poupa tempo, mas pode estragar a peça e precisa de teste impresso) e preço em reais (fica na Calculadora 3D).
+
+**Ordem recomendada:** E2 → E3 → E4 → E5.
 
 ### Fases 5 a 8
 
