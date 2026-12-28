@@ -35,6 +35,7 @@ test('uma peça só, na largura pedida, sem nada no ar', () => {
     ['minúsculas', { maiusculas: false }], ['sem contorno', { contorno: false }], ['pequeno', { largura: 60 }], ['máximo', { largura: 246 }],
     ['manual espaçado', { colar: false, ...grupo('atras', { letras: 60, palavras: 150 }) }], ['manual apertado', { colar: false, ...grupo('atras', { letras: -20 }) }],
     ['frente para fora', { sobe: 80, anda: 60 }], ['frente longe', { sobe: -80, anda: -60, tamanhoFrente: 15 }], ['frente enorme', { tamanhoFrente: 120 }],
+    ['letra larga', { larguraAtras: 180 }], ['letra estreita', { larguraAtras: 60 }], ['inicial larga', { variacao: 'inicial', larguraAtras: 180 }], ['larga e na mesa', { larguraAtras: 150, uso: 'mesa' }],
     ['cursiva atrás', { grupos: { atras: { fonte: 'pacifico' }, frente: { fonte: 'anton', letras: 60 } } }],
     ['fontes por palavra', { texto: 'Rosa Maria Flor', ...grupo('frente', { porPalavra: true, itens: { 'frente:1': { fonte: 'lobster' } } }) }],
   ]) {
@@ -49,6 +50,37 @@ test('cores: três filamentos, e aviso quando a frente some', () => {
   assert.deepEqual(gerar(LETREIRO).malha.objetos[0].partes.map((p) => [p.nome, p.extrusora]), [['Atrás', 2], ['Contorno', 4], ['Frente', 1]]);
   assert.ok(gerar(LETREIRO, { filFrente: 4 }).avisos.some((a) => /mesma cor/.test(a)));
   assert.ok(gerar(LETREIRO, { colar: false, ...grupo('atras', { letras: 30 }) }).avisos.some((a) => /ligação baixa/.test(a)));
+});
+
+test('largura da letra de trás: só ela estica, e a largura total não muda', () => {
+  const inicial = (larguraAtras) => gerar(LETREIRO, { variacao: 'inicial', larguraAtras });
+  const [um, dois] = [inicial(100), inicial(140)];
+  assert.ok(Math.abs(caixa(dois.grande).largura / caixa(um.grande).largura - 1.4) < 0.01, 'a inicial fica 40% mais larga');
+  assert.ok(Math.abs(caixa(dois.grande).altura - caixa(um.grande).altura) < 0.1, 'na mesma altura');
+  assert.ok(Math.abs(caixa(dois.nome).largura - caixa(um.nome).largura) < 0.1, 'o nome da frente não muda');
+  const prop = (s) => caixa(s.grande).largura / caixa(s.grande).altura;
+  const [normal, larga, fina] = [100, 150, 70].map((larguraAtras) => gerar(LETREIRO, { larguraAtras }));
+  assert.ok(Math.abs(prop(larga) / prop(normal) - 1.5) < 0.01 && Math.abs(prop(fina) / prop(normal) - 0.7) < 0.01);
+  assert.ok(caixa(larga.grande).altura < caixa(normal.grande).altura && caixa(fina.grande).altura > caixa(normal.grande).altura, 'palavra: mais larga fica mais baixa');
+  const propNome = (s) => caixa(s.nome).largura / caixa(s.nome).altura;
+  assert.ok(Math.abs(propNome(larga) - propNome(normal)) < 0.02, 'as letras da frente não são esticadas');
+});
+
+test('espessuras: cada camada com a sua, e a receita antiga igual', () => {
+  const alturas = (s) => s.malha.objetos.flatMap((o) => o.partes.map((p) => {
+    let a = Infinity, b = -Infinity;
+    for (let i = p.primeiroTriangulo * 3; i < (p.primeiroTriangulo + p.numTriangulos) * 3; i++) { const z = s.malha.posicoes[s.malha.indices[i] * 3 + 2]; a = Math.min(a, z); b = Math.max(b, z); }
+    return [p.nome, +a.toFixed(2), +b.toFixed(2)];
+  }));
+  const muda = { base: 10, relevoContorno: 2, relevo: 3, fundoPe: 5, uso: 'mesa' };
+  const s = gerar(LETREIRO, muda);
+  conferirPeca(s, 'grosso');
+  assert.deepEqual(alturas(s), [['Atrás', 0, 10], ['Contorno', 10, 12], ['Frente', 12, 15], ['Pé', 0, 13]]);
+  assert.ok(Math.abs(s.pe.vao.fundo - 10 - 2 * receita(muda).folga) < 1e-6, 'o rasgo do pé acompanha a espessura');
+  assert.deepEqual(alturas(gerar(LETREIRO, { ...muda, uso: 'parede', contorno: false })), [['Atrás', 0, 10], ['Frente', 10, 13]]);
+  // guardado de antes da v0.0.23: um número só para o contorno e o nome
+  assert.deepEqual(alturas(gerar(LETREIRO, { base: 5, relevo: 2 })), [['Atrás', 0, 5], ['Contorno', 5, 7], ['Frente', 7, 9]]);
+  assert.equal(receita({}).relevoContorno, 1.2);
 });
 
 test('mesa: o trilho entra no rasgo do pé com a folga pedida', () => {

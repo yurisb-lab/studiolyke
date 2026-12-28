@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.94 · Balcão v0.0.22 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
+**Versões:** Oficina v0.1.94 · Balcão v0.0.24 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 

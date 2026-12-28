@@ -20,6 +20,8 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | 23/12/2026 | **P5b.** Capa com pino, nome na tampa e anel de teste | Balcão v0.0.15 (PR #48) |
 | 23/12/2026 | **P5c.** Tela da caixa labirinto e imagem da solução | Balcão v0.0.16 (PR #48) |
 | 24/12/2026 | **P3a (cúpula).** Luminária: cúpula com quatro desenhos e três formatos, boca de 69 mm e anel de teste | Balcão v0.0.19 |
+| 28/12/2026 | **A3b.** Letra grande + nome: largura da letra de trás e espessura de cada parte | Balcão v0.0.23 |
+| 28/12/2026 | **Coração no pingo do i** em todos os produtos com nome (letreiro, tag, lápis, topo e caixa labirinto) | Balcão v0.0.24 |
 
 **Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
 
@@ -29,13 +31,14 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 
 ## Próximas fases sugeridas
 
-1. **Imprimir as amostras do bloco A:** primeiro o teste de furo do lápis, depois uma tag, um letreiro e um topo de 15 cm. Corrigir as medidas que a impressão mostrar.
+1. **Imprimir as amostras do bloco A:** primeiro o teste de furo do lápis, depois uma tag, um letreiro (com a largura e as espessuras novas e um coração no pingo) e um topo de 15 cm. Corrigir as medidas que a impressão mostrar.
 2. **Imprimir o anel de teste da caixa labirinto** (58 min, 16,5 g) e, com a folga certa, uma caixa.
 3. **P1, quadro de foto em camadas:** a próxima das pesadas pedidas pelo Yuri em 23/12/2026. Começa pela placa de teste dos filamentos (P1a). Plano em "Bloco P".
 4. **P3, luminária:** a cúpula está feita (24/12/2026). Imprimir o anel de teste da boca e uma cúpula. Depois, a **base**, quando o Yuri disser qual LED vai usar (diâmetro e altura), e então o nome e a foto na cúpula (P3b).
 5. **Bloco B, frases e placas (F5):** é a mais barata agora, porque a base comum já faz fonte, espaço, guardados e exportação.
 6. **Bloco C, pequenos com nome (F6 e F7):** letras com argola, marcador de taça e porta-copos.
 7. **Bloco D, clicker com nome (M3):** o mais repetido nos posts, mas só depois de comprar e medir os switches.
+8. **Sugestões que saíram do coração no pingo:** cor própria para o coração também nos produtos planos, e outros desenhos no pingo (estrela, flor), como no chaveiro.
 
 A tabela completa está em "Ordem sugerida". Nada começa sem o Yuri pedir.
 
@@ -194,6 +197,17 @@ O Yuri digita o nome uma vez e escolhe a variação:
 - **Peça única:** no espaçamento **automático** (o padrão), as letras de trás se aproximam até se unirem. Se o Yuri escolher o espaço à mão, o app respeita e liga as letras por trás. No estudo, FLOR ainda ficou com um vão pequeno entre o F e o L, então o app precisa conferir isso sozinho nos dois casos.
 - **Tamanho:** pela largura total, até 246 mm. Nome comprido fica mais baixo: MARIA com 50 mm de altura já dá 220 mm de largura.
 - **Uso:** parede (atrás liso, para fita dupla face) ou mesa (pé separado, com encaixe pela folga do filamento).
+
+**A3b. Largura e espessuras (Balcão v0.0.23) — feita** *(pedida pelo Yuri em 28/12/2026)*
+
+- **Largura da letra de trás** (60 a 180%): estica só a letra grande (`esticar` em `js/base/formas2d.js`). A largura total continua mandando: com uma palavra atrás, letra mais larga fica mais baixa; com só a inicial, a altura não muda enquanto ela couber na largura do nome da frente. Apertada (menos de 100%), o aviso de traço fino também confere a letra de trás.
+- **Espessura** de cada parte: letra de trás, contorno, nome da frente e base do pé. Antes, contorno e nome dividiam um número só; a receita antiga usa esse número nos dois (`antes` no campo).
+
+### Coração no pingo do i (Balcão v0.0.24) — feito *(pedido pelo Yuri em 28/12/2026)*
+
+- Uma caixinha por grupo de fonte (`coracao` no grupo, em `js/balcao/planos/letras.js`), em vez de fontes novas: vale nas 28 fontes que têm pingo. As 8 só de maiúsculas avisam.
+- O coração sai na mesma cor das letras. No chaveiro ele já existia como **Enfeite > Coração > No pingo do i**, com cor própria; os dois usam agora `js/balcao/pingos.js`.
+- O pingo é achado letra por letra, e a junção "fi" (Sofia) é separada só quando há enfeite no pingo.
 
 ### A4. Topo de bolo (Balcão v0.0.13) — feita
 
