@@ -1,5 +1,13 @@
 # Mudanças
 
+## Economizar v0.0.1 e Oficina v0.1.95 — App novo: analisar o arquivo (28/12/2026)
+
+- **App novo, o Economizar**, com cartão na tela inicial. Abra o 3MF (ou STL, OBJ, GLB, PLY) e o app mostra quanto a impressão gasta hoje, em gramas e em tempo, e o que dá para mudar.
+- **Para que serve a peça:** enfeite, uso normal ou aguenta força. As sugestões mudam com a resposta: quem aguenta força ganha parede, mesmo gastando mais.
+- **Cada mudança explica** quanto poupa, por que é melhor, o que pode acontecer, e o que muda na qualidade e na resistência. O que mexe na aparência ou tem risco fica em "Você decide".
+- **Nunca iluminação:** o app não sugere esse preenchimento, e quando o arquivo chega com ele, troca por grade. Também nunca deixa menos de 2 paredes.
+- **Oficina:** só mudou de lugar o código da purga, que agora serve aos dois apps.
+
 ## Balcão v0.0.24 — Coração no pingo do i (28/12/2026)
 
 - **Coração no pingo do i:** uma caixinha embaixo da lista de fontes troca o pingo do "i" e do "j" por um coração. Vale na letra grande + nome, na tag, no nome no lápis, no topo de bolo e na caixa labirinto.

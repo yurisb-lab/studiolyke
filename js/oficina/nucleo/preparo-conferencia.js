@@ -10,7 +10,7 @@ import { gradeDoObjeto } from './divisao.js';
 import { prepararGrade } from './esqueleto.js';
 import { partesNoAr, semApoio } from './noar.js';
 import { extrair, soldar, arestasDe } from './reparo.js';
-import { medirPurga } from './purga.js';
+import { medirPurga } from '../../base/purga.js';
 import { filamentosUsados } from './preparo.js';
 
 const CELULAS = 30000; // por peça: bem menos que a do boneco inteiro, e cada peça é menor
@@ -34,7 +34,7 @@ function ladosSoltos(m, parte) {
 /**
  * Confere o modelo pronto. cfg: configuração do Bambu (para a purga). Devolve { pecas, pinos, reserva,
  * placas, filamentos: [números], abertas: [nomes], grandes: [nomes], noAr: [{ nome, soltas:
- * [{ pos, altura, livre }] }], semApoio: [{ nome, area (mm², virada para baixo) }], purga (de nucleo/purga.js) }.
+ * [{ pos, altura, livre }] }], semApoio: [{ nome, area (mm², virada para baixo) }], purga (de base/purga.js) }.
  */
 export async function conferirPronto(m, { cfg = null, aoProgresso = null, respirar = null } = {}) {
   const r = { pecas: 0, pinos: 0, reserva: 0, placas: m.placas.filter((p) => p.objetos.length).length, filamentos: filamentosUsados(m), abertas: [], grandes: [], noAr: [], semApoio: [], purga: null };

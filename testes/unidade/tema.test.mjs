@@ -99,7 +99,7 @@ test('estilos sem as cores fixas do tema escuro antigo', () => {
 });
 
 test('toda página aplica o tema cedo e tem o botão de trocar', () => {
-  for (const p of ['index.html', 'oficina.html', 'balcao.html']) {
+  for (const p of ['index.html', 'oficina.html', 'balcao.html', 'economizar.html']) {
     const h = ler(p);
     const cedo = h.indexOf('js/base/tema-cedo.js');
     assert.ok(cedo > 0 && cedo < h.indexOf('css/base.css'), `${p}: tema-cedo antes do CSS`);
@@ -107,7 +107,7 @@ test('toda página aplica o tema cedo e tem o botão de trocar', () => {
     assert.match(h, /data-acao="tema"/, `${p} sem o botão de tema`);
     assert.match(h, /name="theme-color" content="#ffffff"/, `${p}: barra do navegador clara`);
   }
-  for (const js of ['js/inicio.js', 'js/oficina/app.js', 'js/balcao/app.js']) assert.match(ler(js), /iniciarTema\(\)/, `${js} não liga o tema`);
+  for (const js of ['js/inicio.js', 'js/oficina/app.js', 'js/balcao/app.js', 'js/economizar/app.js']) assert.match(ler(js), /iniciarTema\(\)/, `${js} não liga o tema`);
   // padrão: sempre claro (pedido do Yuri)
   assert.match(ler('js/base/tema.js'), /TEMA_PADRAO = 'claro'/);
   assert.match(ler('js/base/tema-cedo.js'), /var tema = 'claro'/);

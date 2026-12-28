@@ -1,0 +1,141 @@
+/* Economizar (L.Y.K.E 3D) — o que mudar no arquivo para gastar menos.
+   O que todos os apps usam (cores, botões, marca) fica em css/base.css.
+   Computador >= 900 px: resumo à esquerda (acompanha a rolagem), mudanças à direita.
+   Celular e tablet em pé < 900 px: tudo numa coluna. */
+
+body.economizar { min-height: 100dvh; }
+h1, h2, h3 { margin: 0; font-stretch: 85%; }
+h1 { font-size: 28px; line-height: 1.15; }
+h2 { font-size: 19px; }
+h3 { font-size: 16px; }
+.dica { margin: 6px 0 0; font-size: 13.5px; line-height: 1.4; color: var(--texto-3); }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+button:disabled { opacity: .45; cursor: default; }
+
+.topo {
+  position: sticky; top: 0; z-index: 10;
+  min-height: var(--topo);
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 12px;
+  background: var(--painel);
+  border-bottom: 2px solid var(--linha-topo);
+}
+.topo-direita { margin-left: auto; }
+.topo-direita .botao { white-space: nowrap; }
+.topo-direita[hidden] { display: none; }
+.topo-direita[hidden] + .botao-tema { margin-left: auto; }
+
+main { max-width: 1120px; margin: 0 auto; padding: 24px 16px calc(32px + var(--seguro-baixo)); }
+
+/* ---------- antes de abrir ---------- */
+
+.vazio { max-width: 560px; margin: 8vh auto 0; padding: 28px 24px; border: 1px dashed var(--borda-forte); border-radius: var(--raio-g); background: var(--painel); }
+.vazio[hidden], .resultado[hidden] { display: none; }
+.vazio p { color: var(--texto-2); }
+.vazio .botao { margin: 8px 0 6px; }
+.soltando .vazio, .soltando .lado { border-color: var(--destaque); background: var(--destaque-2); }
+
+/* ---------- resultado ---------- */
+
+.resultado { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 28px; align-items: start; }
+.lado { position: sticky; top: calc(var(--topo) + 20px); padding: 16px; border: 1px solid var(--borda); border-radius: var(--raio-g); background: var(--painel); }
+.lado > h3 { margin: 18px 0 8px; }
+.cabeca-arquivo { display: flex; gap: 12px; align-items: center; }
+.cabeca-arquivo > div { min-width: 0; }
+.cabeca-arquivo h2 { font-size: 17px; overflow-wrap: anywhere; }
+.cabeca-arquivo img { flex: none; object-fit: contain; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--painel-2); }
+.contas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.conta { padding: 10px 12px; border-radius: var(--raio); background: var(--painel-2); }
+.conta h3 { font-size: 13px; font-weight: 600; color: var(--texto-2); }
+.conta p { margin: 0; font-variant-numeric: tabular-nums; }
+.conta .numero { font-size: 26px; font-weight: 700; line-height: 1.2; }
+.conta .numero-tempo { color: var(--texto-2); }
+.conta.depois { background: var(--destaque-2); }
+.ganho-total { margin: 12px 0 0; font-weight: 650; }
+
+.segmentos {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--painel-2);
+}
+.segmento {
+  position: relative;
+  min-height: var(--toque);
+  display: grid; place-items: center;
+  padding: 4px 6px;
+  border-radius: var(--raio-p);
+  color: var(--texto-2);
+  font-size: 13px; line-height: 1.15; text-align: center;
+  cursor: pointer;
+  transition: background-color .15s, color .15s, box-shadow .15s;
+}
+.segmento input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.segmento:hover:not(:has(input:checked)) { color: var(--texto); }
+.segmento:has(input:checked) { background: var(--campo); color: var(--destaque); font-weight: 650; box-shadow: 0 1px 2px var(--sombra), 0 0 0 1px var(--borda); }
+.segmento:has(input:focus-visible) { outline: 2px solid var(--destaque); outline-offset: 1px; }
+
+.grupo + .grupo, #dicas .grupo { margin-top: 28px; }
+.mudancas { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.mudanca { padding: 14px 16px; border: 1px solid var(--borda); border-radius: var(--raio-g); background: var(--painel); }
+.mudanca.regra { border-color: var(--marca); }
+.mudanca-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; }
+.ganho { margin: 0; font-size: 14px; font-weight: 650; color: var(--ok-texto); }
+.reforco .ganho, .regra .ganho { color: var(--texto-2); }
+.mudanca dl { display: grid; grid-template-columns: 158px minmax(0, 1fr); gap: 5px 12px; margin: 10px 0 0; font-size: 14.5px; }
+.mudanca dt { color: var(--texto-3); }
+.mudanca dd { margin: 0; color: var(--texto); }
+.ja-bom { margin: 0 0 24px; padding: 14px 16px; border-radius: var(--raio-g); border: 1px solid color-mix(in srgb, var(--ok) 50%, var(--borda)); background: color-mix(in srgb, var(--ok) 8%, var(--painel)); }
+.dicas { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 8px; color: var(--texto-2); }
+
+/* ---------- progresso ---------- */
+
+.progresso {
+  position: fixed; z-index: 30; left: 50%; top: calc(var(--topo) + 16px); transform: translateX(-50%);
+  width: min(360px, calc(100% - 32px)); padding: 12px 16px;
+  display: grid; gap: 8px;
+  border: 1px solid var(--borda); border-radius: var(--raio-g); background: var(--painel); box-shadow: 0 14px 34px -14px var(--sombra);
+}
+.progresso[hidden] { display: none; }
+.progresso progress { width: 100%; height: 8px; }
+
+/* avisos rápidos (js/base/ui/paineis.js) */
+.avisos {
+  position: fixed; z-index: 40; left: 50%; bottom: 16px; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: 8px;
+  width: min(460px, calc(100% - 32px)); pointer-events: none;
+}
+.aviso-rapido {
+  pointer-events: auto; display: flex; align-items: flex-start; gap: 8px;
+  padding: 10px 6px 10px 14px; border-radius: var(--raio-g);
+  background: var(--painel); border: 1px solid var(--borda); box-shadow: 0 14px 34px -14px var(--sombra), 0 2px 6px var(--sombra);
+  animation: aviso-entra .35s var(--mov);
+  font-size: 14px;
+}
+@keyframes aviso-entra { from { opacity: 0; transform: translateY(8px); } }
+.aviso-rapido.aviso { border-color: color-mix(in srgb, var(--atencao) 50%, var(--borda)); }
+.aviso-rapido.ok { border-color: color-mix(in srgb, var(--ok) 55%, var(--borda)); }
+.aviso-rapido.erro { border-color: color-mix(in srgb, var(--perigo) 60%, var(--borda)); background: var(--perigo-fundo); }
+.fechar-aviso {
+  flex: none; width: var(--toque); height: var(--toque); margin: -10px -2px -10px auto;
+  border: 0; background: transparent; color: var(--texto-2); font-size: 20px; line-height: 1;
+}
+
+/* ---------- celular e tablet em pé ---------- */
+
+@media (max-width: 899px) {
+  main { padding-top: 16px; }
+  .vazio { margin-top: 2vh; }
+  .resultado { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .lado { position: static; }
+}
+@media (max-width: 559px) {
+  .topo .sub, .topo .versao, .topo-direita .resto { display: none; }
+  h1 { font-size: 24px; }
+  .mudanca dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .mudanca dd { margin-bottom: 8px; }
+}

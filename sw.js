@@ -6,10 +6,11 @@
 // IMPORTANTE: mudou qualquer arquivo do app, mude a versão. Sem isso ninguém recebe a mudança.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.94'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.1.95'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.24'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
-const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
+const VERSAO_ECONOMIZAR = 'v0.0.1'; // idem
+const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}-economizar-${VERSAO_ECONOMIZAR}`;
 const CACHE_APP = `fatiador-app-${TODAS}`;
 const CACHE_CDN = 'fatiador-cdn';
 
@@ -19,12 +20,14 @@ const ARQUIVOS_APP = [
   'oficina.html',
   'balcao.html',
   'mapas.html',
+  'economizar.html',
   'manifest.webmanifest',
   'css/base.css',
   'css/inicio.css',
   'css/oficina.css',
   'css/balcao.css',
   'css/mapas.css',
+  'css/economizar.css',
   'js/inicio.js',
   'js/balcao/app.js',
   'js/balcao/arvore.js',
@@ -53,6 +56,16 @@ const ARQUIVOS_APP = [
   'js/balcao/planos/tag.js',
   'js/balcao/planos/tela.js',
   'js/balcao/planos/topo.js',
+  'js/economizar/ajustes.js',
+  'js/economizar/analisar.js',
+  'js/economizar/app.js',
+  'js/economizar/conta.js',
+  'js/economizar/ler.js',
+  'js/economizar/medir.js',
+  'js/economizar/sugestoes.js',
+  'js/economizar/tela.js',
+  'js/economizar/textos.js',
+  'js/economizar/trabalhador.js',
   'js/mapas/app.js',
   'js/mapas/busca.js',
   'js/mapas/camadas.js',
@@ -69,6 +82,8 @@ const ARQUIVOS_APP = [
   'js/base/filamentos-ams.js',
   'js/base/fontes.js',
   'js/base/rede.js',
+  'js/base/purga.js',
+  'js/base/apoio.js',
   'js/base/ui/atualizar.js',
   'js/base/guardados.js',
   'js/base/ui/guardados.js',
@@ -198,7 +213,6 @@ const ARQUIVOS_APP = [
   'js/oficina/nucleo/encontros-escolha.js',
   'js/oficina/nucleo/detalhes-marcas.js',
   'js/oficina/nucleo/macicas.js',
-  'js/oficina/nucleo/purga.js',
   'js/oficina/nucleo/proporcoes.js',
   'js/oficina/nucleo/noar.js',
   'js/oficina/ops/proporcoes.js',
@@ -418,7 +432,7 @@ self.addEventListener('install', (e) => {
     await app.addAll(ARQUIVOS_APP.map((a) => new Request(a, { cache: 'reload' })));
     // o site pode estar no meio da troca: se os arquivos são de outra versão, tenta outra hora
     const config = await (await app.match('js/config.js')).text();
-    if (![VERSAO, VERSAO_BALCAO, VERSAO_MAPAS].every((v) => config.includes(`'${v}'`))) {
+    if (![VERSAO, VERSAO_BALCAO, VERSAO_MAPAS, VERSAO_ECONOMIZAR].every((v) => config.includes(`'${v}'`))) {
       await caches.delete(CACHE_APP);
       throw new Error('Os arquivos do site ainda são de outra versão.');
     }

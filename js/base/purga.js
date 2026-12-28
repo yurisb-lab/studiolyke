@@ -7,9 +7,9 @@
 //
 // É estimativa: o Bambu Studio dá o número certo depois de fatiar. Só lê a malha.
 
-import { pedacos } from '../../base/io/pintura-bambu.js';
-import { filamentoDaParte } from '../../base/projeto.js';
-import { placaDeCadaObjeto } from '../../base/placas.js';
+import { pedacos } from './io/pintura-bambu.js';
+import { filamentoDaParte } from './projeto.js';
+import { placaDeCadaObjeto } from './placas.js';
 
 export const PURGA_PADRAO = 280; // mm³ por troca, quando a tabela não tem o par
 const CORES = 20; // cabem nas máscaras (o formato do Bambu pinta até 18)
@@ -191,12 +191,14 @@ export function juntarCamadas(listas) {
 
 /**
  * Mede a purga do projeto. cfg: configuração do Bambu a usar (padrão: a do arquivo).
+ * mudar: ajustes trocados por cima dela ({ layer_height: '0.2' }), para simular uma mudança.
+ * detalhe: cada placa leva também passos: [{ k, trocas, volume }], camada a camada.
  * Devolve { camada, doArquivo, placas: [{ placa (−1 = sem placa), objetos, altura, trocas, gramas, torre (g),
  *   minutos, camadas, camadasComTroca, umaCor, alturas (porAltura), cores: [{ cor, economia (g) }],
  *   pecas: [{ objeto, nome, altura, trocas, gramas }] }], trocas, gramas, torre, minutos, corSuave }.
  */
-export function medirPurga(malha, { cfg = null, aoProgresso = null } = {}) {
-  const doArquivo = configDoArquivo(malha), aj = ajustesDaPurga(doArquivo || cfg);
+export function medirPurga(malha, { cfg = null, mudar = null, detalhe = false, aoProgresso = null } = {}) {
+  const doArquivo = configDoArquivo(malha), aj = ajustesDaPurga({ ...(doArquivo || cfg), ...mudar });
   const placaDe = placaDeCadaObjeto(malha), grupos = new Map();
   malha.objetos.forEach((o, io) => { if (o.imprimivel === false) return; const p = placaDe[io]; if (!grupos.has(p)) grupos.set(p, []); grupos.get(p).push(io); });
   const total = [...grupos.values()].reduce((s, g) => s + g.length, 0) || 1;
@@ -213,6 +215,7 @@ export function medirPurga(malha, { cfg = null, aoProgresso = null } = {}) {
       torre: conta.trocas && aj.torre ? ((ultima * TORRE_CAMADA + conta.trocas * aj.torrePorTroca) * aj.densidade(1)) / 1000 : 0,
       minutos: (conta.trocas * aj.segundosPorTroca) / 60,
       alturas: porAltura(conta, aj, altura),
+      ...(detalhe ? { passos: conta.camadas } : {}),
       cores: cores.map((cor) => ({ cor, economia: conta.trocas ? Math.max(0, conta.gramas - contarPurga(usa, aj, { sem: cor }).gramas) : 0 })).sort((a, b) => b.economia - a.economia),
       pecas: objetos.map((io, i) => { const c = contarPurga(cam[i].usa, aj); return { objeto: io, nome: malha.objetos[io].nome, altura: cam[i].altura, trocas: c.trocas, gramas: c.gramas }; }).sort((a, b) => b.gramas - a.gramas),
     };

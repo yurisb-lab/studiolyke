@@ -3,10 +3,10 @@
 // e espera; aqui a página pergunta se é para trocar agora. Sem resposta, a troca acontece
 // sozinha quando o app é fechado.
 
-import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS } from '../../config.js';
+import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS, VERSAO_ECONOMIZAR } from '../../config.js';
 import { avisar } from './paineis.js';
 
-const DESTA_PAGINA = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
+const DESTA_PAGINA = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}-economizar-${VERSAO_ECONOMIZAR}`;
 const UMA_HORA = 3600000;
 
 /** Manda uma mensagem ao service worker e espera a resposta (null se ele não responder). */
