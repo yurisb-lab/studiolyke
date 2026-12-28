@@ -1468,6 +1468,13 @@ async function principal() {
       await f('label:has(input[name="uso"][value="mesa"])').click();
       await pronto('r.receita.uso === "mesa"');
       const mesa = await baixarPlano();
+      const alturaAntes = await pagina.evaluate(() => window.__planos.letreiro.resultado.medidas);
+      for (const [k, v] of [['larguraAtras', 140], ['base', 6], ['relevoContorno', 2], ['relevo', 3], ['fundoPe', 4]]) await f(`input[name="${k}"]`).fill(String(v));
+      await pronto('r.receita.larguraAtras === 140 && r.receita.fundoPe === 4');
+      const grossa = await pagina.evaluate(() => window.__planos.letreiro.resultado.medidas);
+      confere(Math.abs(grossa.espessura - 11) < 0.01 && Math.abs(grossa.largura - alturaAntes.largura) < 1, `letra de trás a 140% e as espessuras: 6 + 2 + 3 = 11 mm, na mesma largura (${grossa.espessura.toFixed(1)} mm)`);
+      await f('input[name="larguraAtras"]').scrollIntoViewIfNeeded();
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-letreiro-largura-pc.png') });
       confere(mesa.m.objetos.length === 2, `para mesa: letreiro e pé separados (${mesa.nome})`);
       confere(erros.length === 0, 'sem erros no console (letreiro)', erros.join(' | '));
       await contexto.close();

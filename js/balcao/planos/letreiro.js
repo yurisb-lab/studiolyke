@@ -4,16 +4,16 @@
 //   fundo     a palavra de trás e a sombra do contorno, desde a mesa: nada fica no ar
 //   contorno  a volta do nome da frente, noutra cor, para dar leitura
 //   frente    o nome pequeno, em cima do contorno
+// Cada camada tem a própria espessura, e a letra de trás estica ou aperta só na largura (v0.0.23).
 // Sai sempre uma peça só: no automático as letras de trás se encostam; o que faltar ganha
 // uma ligação baixa, por trás. Para mesa, um trilho embaixo entra no rasgo de um pé separado.
 
-import { inflar, semFuros, unir, subtrair, retangulo, arredondar, caixa, mover } from '../../base/formas2d.js';
+import { inflar, semFuros, unir, subtrair, retangulo, arredondar, caixa, mover, esticar } from '../../base/formas2d.js';
 import { montarMesa } from '../lote.js';
 import { linhaDeTexto, palavrasDe } from './letras.js';
 import { ErroPlano, conferirTraco, montarPeca, ligar, centroDe, campoEngrossar, texto, numero, opcao, filamento, fmt } from './comum.js';
 
 const TRILHO = 8; // mm do letreiro que entram no pé
-const FUNDO_PE = 2.4; // mm embaixo do rasgo
 const LIGACAO = 2; // mm: altura das ligações por trás (mais baixas que as letras)
 const livre = (r) => r.variacao === 'livre';
 
@@ -67,10 +67,17 @@ export const LETREIRO = {
     ] },
     { titulo: 'Tamanho e posição', campos: [
       numero('largura', 'Largura total', 200, 60, 246),
+      numero('larguraAtras', 'Largura da letra de trás', 100, 60, 180, 5, '%', { nota: '100 = normal', dica: 'Estica ou aperta só a letra grande. A largura total continua a mesma: com uma palavra atrás, letra mais larga fica mais baixa.' }),
       numero('tamanhoFrente', 'Altura do nome da frente', 55, 15, 120, 5, '%', { nota: 'da letra de trás' }),
       numero('sobe', 'Nome da frente para cima', -12, -80, 80, 2, '%', { nota: 'negativo desce' }),
       numero('anda', 'Nome da frente para o lado', 0, -60, 60, 2, '%', { nota: 'negativo vai para a esquerda' }),
       { k: 'colar', tipo: 'marcar', rotulo: 'Juntar as letras de trás sozinho', nota: 'desmarque para escolher o espaço', padrao: true },
+    ] },
+    { titulo: 'Espessura', campos: [
+      numero('base', 'Letra de trás', 4, 2, 20, 0.2),
+      numero('relevoContorno', 'Contorno', 1.2, 0.4, 10, 0.2, 'mm', { nota: 'acima da letra de trás', antes: 'relevo', mostrar: (r) => r.contorno }),
+      numero('relevo', 'Nome da frente', 1.2, 0.4, 10, 0.2, 'mm', { nota: 'acima do que fica atrás dele' }),
+      numero('fundoPe', 'Pé, embaixo do encaixe', 2.4, 1.2, 10, 0.2, 'mm', { mostrar: (r) => r.uso === 'mesa' }),
     ] },
     { titulo: 'Uso', campos: [
       opcao('uso', 'Uso', 'parede', [['parede', 'Parede'], ['mesa', 'Mesa, com pé']], { dica: 'Parede: as costas são lisas, para fita dupla face. Mesa: o pé sai separado e o letreiro encaixa no rasgo.' }),
@@ -81,8 +88,7 @@ export const LETREIRO = {
       { k: 'contorno', tipo: 'marcar', rotulo: 'Contorno em volta do nome da frente', padrao: true },
     ] },
     { titulo: 'Ajustes finos', fechada: true, campos: [
-      numero('base', 'Espessura de trás', 4, 2, 12, 0.2), numero('larguraContorno', 'Largura do contorno', 2.6, 1.2, 8, 0.1),
-      numero('relevo', 'Altura de cada camada da frente', 1.2, 0.4, 4, 0.2), campoEngrossar,
+      numero('larguraContorno', 'Largura do contorno', 2.6, 1.2, 8, 0.1), campoEngrossar,
     ] },
   ],
   rotulo: (r) => { const p = partesDoNome(r); return p.variacao === 'inicial' ? r.texto : `${deTras(r)} + ${p.frente}`; },
@@ -95,12 +101,14 @@ function desenhar(r, fontes, altura) {
   const f = linhaDeTexto(fontes, r.grupos.frente, 'frente', frente, (altura * r.tamanhoFrente) / 100);
   if (!g.forma.length || !f.forma.length) throw new ErroPlano('A fonte escolhida não tem essas letras.');
   const avisos = [...g.avisos, ...f.avisos];
-  const cg = centroDe(g.forma), cf = centroDe(f.forma);
-  const grande = mover(g.forma, -cg.x, -cg.y);
+  const larga = esticar(g.forma, r.larguraAtras / 100);
+  const cg = centroDe(larga), cf = centroDe(f.forma);
+  let grande = mover(larga, -cg.x, -cg.y);
+  if (r.larguraAtras < 100) grande = conferirTraco(grande, r.engrossar, avisos); // apertada, os traços em pé afinam
   const nome = conferirTraco(mover(f.forma, -cf.x + (cg.c.largura * r.anda) / 100, -cf.y + (altura * r.sobe) / 100), r.engrossar, avisos);
   const contorno = semFuros(inflar(nome, r.larguraContorno));
   const fundo = unir(grande, contorno);
-  return { grande, nome, contorno, fundo, avisos };
+  return { grande, nome, contorno, fundo, avisos: [...new Set(avisos)] };
 }
 
 function gerar(r, fontes) {
@@ -131,7 +139,7 @@ function gerar(r, fontes) {
   if (barras.length && !r.colar) avisos.push('Com esse espaço as letras de trás ficariam soltas: entrou uma ligação baixa por trás delas.');
   const c = caixa(unir(fundo, barras)), dx = -(c.x0 + c.x1) / 2, dy = -(c.y0 + c.y1) / 2;
   const m = (f) => mover(f, dx, dy);
-  const inteiro = m(unir(fundo, barras)), z1 = r.base + (r.contorno ? r.relevo : 0);
+  const inteiro = m(unir(fundo, barras)), z1 = r.base + (r.contorno ? r.relevoContorno : 0);
   const baixo = Math.min(LIGACAO, r.base);
   const peca = montarPeca(`Letreiro ${LETREIRO.rotulo(r)}`, [
     { nome: 'Atrás', fil: r.filFundo, fatias: barras.length ? [[inteiro, 0, baixo], [m(fundo), baixo, r.base]] : [[inteiro, 0, r.base]] },
@@ -139,11 +147,11 @@ function gerar(r, fontes) {
     { nome: 'Frente', fil: r.filFrente, fatias: [[m(d.nome), z1, z1 + r.relevo]] },
   ]);
   if (r.filFrente === (r.contorno ? r.filContorno : r.filFundo)) avisos.push('O nome da frente está na mesma cor do que fica atrás dele: não vai aparecer bem.');
-  const saida = { ...peca, avisos, base: inteiro, fundo: m(fundo), nome: m(d.nome), alturaLetra: altura };
+  const saida = { ...peca, avisos, base: inteiro, fundo: m(fundo), grande: m(d.grande), nome: m(d.nome), alturaLetra: altura };
   if (r.uso === 'mesa') {
     const cg = caixa(d.grande);
     const vao = { largura: cg.largura * 0.88 + 2 * r.folga, fundo: r.base + 2 * r.folga };
-    const pe = fazerPe(vao, Math.max(36, c.altura * 0.42), r.filFundo);
+    const pe = fazerPe(vao, Math.max(36, c.altura * 0.42), r.fundoPe, r.filFundo);
     saida.pe = { ...pe, vao };
     const mesa = montarMesa([{ malha: peca.malha }, { malha: pe.malha }]);
     saida.malha = mesa.malha;
@@ -154,9 +162,9 @@ function gerar(r, fontes) {
 }
 
 /** O pé: uma base deitada com o rasgo onde o trilho entra. */
-function fazerPe(vao, profundidade, fil) {
+function fazerPe(vao, profundidade, fundo, fil) {
   const L = vao.largura + 8, P = Math.max(profundidade, vao.fundo + 12);
   const fora = arredondar(retangulo(-L / 2, -P / 2, L / 2, P / 2), 4);
   const rasgo = retangulo(-vao.largura / 2, -vao.fundo / 2, vao.largura / 2, vao.fundo / 2);
-  return montarPeca('Pé do letreiro', [{ nome: 'Pé', fil, fatias: [[fora, 0, FUNDO_PE], [subtrair(fora, rasgo), FUNDO_PE, FUNDO_PE + TRILHO]] }]);
+  return montarPeca('Pé do letreiro', [{ nome: 'Pé', fil, fatias: [[fora, 0, fundo], [subtrair(fora, rasgo), fundo, fundo + TRILHO]] }]);
 }

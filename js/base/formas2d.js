@@ -196,6 +196,11 @@ export function escalar(forma, f, cx = 0, cy = 0) {
   return limpar(forma.map((p) => p.map((q) => ({ x: Math.round(ix + (q.x - ix) * f), y: Math.round(iy + (q.y - iy) * f) }))));
 }
 
+/** Estica (f > 1) ou aperta a forma só na largura, a partir de x = 0. */
+export function esticar(forma, f) {
+  return f === 1 ? forma : limpar(forma.map((p) => p.map((q) => ({ x: Math.round(q.x * f), y: q.y }))));
+}
+
 /** Arredonda os cantos vivos (de fora e de dentro) com raio r (mm). */
 export function arredondar(forma, r) {
   if (!(r > 0)) return forma;

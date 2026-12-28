@@ -20,6 +20,7 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | 23/12/2026 | **P5b.** Capa com pino, nome na tampa e anel de teste | Balcão v0.0.15 (PR #48) |
 | 23/12/2026 | **P5c.** Tela da caixa labirinto e imagem da solução | Balcão v0.0.16 (PR #48) |
 | 24/12/2026 | **P3a (cúpula).** Luminária: cúpula com quatro desenhos e três formatos, boca de 69 mm e anel de teste | Balcão v0.0.19 |
+| 28/12/2026 | **A3b.** Letra grande + nome: largura da letra de trás e espessura de cada parte | Balcão v0.0.23 |
 
 **Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
 
@@ -194,6 +195,11 @@ O Yuri digita o nome uma vez e escolhe a variação:
 - **Peça única:** no espaçamento **automático** (o padrão), as letras de trás se aproximam até se unirem. Se o Yuri escolher o espaço à mão, o app respeita e liga as letras por trás. No estudo, FLOR ainda ficou com um vão pequeno entre o F e o L, então o app precisa conferir isso sozinho nos dois casos.
 - **Tamanho:** pela largura total, até 246 mm. Nome comprido fica mais baixo: MARIA com 50 mm de altura já dá 220 mm de largura.
 - **Uso:** parede (atrás liso, para fita dupla face) ou mesa (pé separado, com encaixe pela folga do filamento).
+
+**A3b. Largura e espessuras (Balcão v0.0.23) — feita** *(pedida pelo Yuri em 28/12/2026)*
+
+- **Largura da letra de trás** (60 a 180%): estica só a letra grande (`esticar` em `js/base/formas2d.js`). A largura total continua mandando: com uma palavra atrás, letra mais larga fica mais baixa; com só a inicial, a altura não muda enquanto ela couber na largura do nome da frente. Apertada (menos de 100%), o aviso de traço fino também confere a letra de trás.
+- **Espessura** de cada parte: letra de trás, contorno, nome da frente e base do pé. Antes, contorno e nome dividiam um número só; a receita antiga usa esse número nos dois (`antes` no campo).
 
 ### A4. Topo de bolo (Balcão v0.0.13) — feita
 
