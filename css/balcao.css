@@ -31,10 +31,12 @@ body.balcao { overflow: hidden; overscroll-behavior: none; }
 @font-face { font-family: "L BubblegumSans"; src: url("../assets/fontes/BubblegumSans-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L DynaPuff"; src: url("../assets/fontes/DynaPuff-Bold.ttf"); font-display: swap; }
 @font-face { font-family: "L Chango"; src: url("../assets/fontes/Chango-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L Modak"; src: url("../assets/fontes/Modak-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L Boogaloo"; src: url("../assets/fontes/Boogaloo-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L Oswald"; src: url("../assets/fontes/Oswald-Bold.ttf"); font-display: swap; }
 @font-face { font-family: "L PassionOne"; src: url("../assets/fontes/PassionOne-Bold.ttf"); font-display: swap; }
 @font-face { font-family: "L AlfaSlabOne"; src: url("../assets/fontes/AlfaSlabOne-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L Bevan"; src: url("../assets/fontes/Bevan-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L Bungee"; src: url("../assets/fontes/Bungee-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L Bangers"; src: url("../assets/fontes/Bangers-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L PressStart2P"; src: url("../assets/fontes/PressStart2P-Regular.ttf"); font-display: swap; }
@@ -206,7 +208,7 @@ h2 {
 .rotulo-linha2 { display: block; margin-bottom: 6px; font-size: 14px; color: var(--texto-2); }
 .rotulo-linha2 small { color: var(--texto-3); }
 .campo-linha2 { min-height: 46px; font-size: 18px; }
-#linha-2[hidden], #secao-formato[hidden], #cor-aro[hidden], #linha-aro[hidden], #linha-tamanho2[hidden] { display: none; }
+#linha-2[hidden], #secao-formato[hidden], #cor-aro[hidden], #linha-aro[hidden], #linha-tamanho2[hidden], #secao-acabamento[hidden], #linha-macia[hidden] { display: none; }
 
 .campo-mm { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; color: var(--texto-2); }
 .campo-mm > span:first-child { flex: 1; }

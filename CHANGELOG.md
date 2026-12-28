@@ -1,5 +1,13 @@
 # Mudanças
 
+## Balcão v0.0.23 e Oficina v0.1.95 — Acabamento do chaveiro e duas fontes (28/12/2026)
+
+- **Beirada macia:** a quina de cima das letras e da base fica arredondada. Com as letras 2 mm acima da base, o nome fica fofinho.
+- **Miolo aberto:** o buraco do "a", do "o" e do "B" atravessa a base. Buraco pequeno demais para o bico continua fechado.
+- **Brilho:** um risquinho e um pingo em cada letra, na cor da base. É um corte na letra: não gasta troca de filamento a mais. Se a letra for fina demais, o app avisa.
+- **Argola em cima, no meio do nome.** A de antes, sobre a primeira letra, continua ("no começo").
+- **Fontes Modak** (bem gordinha) **e Bevan** (com serifa), as duas livres. Agora são 38, no Balcão e nos textos da Oficina.
+
 ## Balcão v0.0.22 — Mais contornos (28/12/2026)
 
 - **Contorno do chaveiro em cinco jeitos:** liso (o de sempre), fofo, duplo, sombra e costura. Duplo, sombra e costura usam uma terceira cor, à sua escolha.

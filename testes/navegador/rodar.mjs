@@ -18,6 +18,7 @@ import JSZip from 'jszip';
 import { gerarTodos, esfera } from '../gerar-modelos.mjs';
 import { gerarColoridos, montarGlb, cuboTexturizado, fracoesRosto } from '../modelos-cor.mjs';
 import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS } from '../../js/config.js';
+import { FONTES } from '../../js/base/fontes.js';
 import { gravarPng } from '../png.mjs';
 import { doMundo } from '../../js/mapas/geo.js';
 import { respostaOverpassFalsa, bboxDaConsulta } from '../osm-falso.mjs';
@@ -1594,9 +1595,9 @@ async function principal() {
       await esperarB(null);
       let b = await lerB();
       confere(b.medidas && b.medidas.alturaLetra === 14 && b.partes.join('|') === 'Base,1|Letras,4', `já abre com um chaveiro de exemplo (${b.rotulo})`);
-      confere(await pagina.locator('#fontes .fonte').count() === 36 && await pagina.locator('#fontes .fonte:visible').count() === 11, '36 fontes para escolher, com amostra: começa nas cursivas');
+      confere(await pagina.locator('#fontes .fonte').count() === FONTES.length && await pagina.locator('#fontes .fonte:visible').count() === 11, `${FONTES.length} fontes para escolher, com amostra: começa nas cursivas`);
       await pagina.click('#fontes [data-grupo-fontes="todas"]');
-      confere(await pagina.locator('#fontes .fonte:visible').count() === 36, '"Todas" mostra as 36');
+      confere(await pagina.locator('#fontes .fonte:visible').count() === FONTES.length, '"Todas" mostra todas');
       await pagina.click('#fontes [data-grupo-fontes="redonda"]');
       await pagina.fill('#campo-texto', 'Lúcia');
       await esperarB('Lúcia');
@@ -2551,6 +2552,49 @@ async function principal() {
       confere(await pagina.getAttribute('#caminho-arvore', 'd') !== caminho, 'árvore: uma palavra com outra fonte');
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
       await contexto.close();
+    }
+
+    // ---------------- Balcão: acabamento das letras (etapa 4.7a) ----------------
+    if (rodar('balcão: acabamento')) {
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html');
+        const pronto = (t) => pagina.waitForFunction((c) => { const e = window.__balcao; return !e.calculando && new Function('e', `return ${c}`)(e); }, t, { timeout: 30000 });
+        await pronto('e.resultado');
+        await pagina.fill('#campo-texto', 'Emily');
+        await pagina.click('#fontes [data-grupo-fontes="todas"]');
+        await pagina.click('#fontes .fonte:has(input[value="modak"])');
+        await pagina.click('label:has(input[name="furo"][value="meio"])');
+        for (const k of ['macia', 'mioloAberto', 'brilho']) await pagina.click(`label:has(> input[name="${k}"])`);
+        await pronto('e.resultado && e.resultado.receita.texto === "Emily" && e.resultado.receita.brilho');
+        confere(await pagina.isVisible('#dica-macia'), `${aparelho.nome}: letras baixas mostram a dica de 2 mm`);
+        await pagina.evaluate(() => { document.querySelector('#form-chaveiro details.finos').open = true; });
+        await pagina.fill('#form-chaveiro input[name="relevo"]', '2');
+        await pronto('e.resultado && e.resultado.receita.relevo === 2');
+        confere(await pagina.isHidden('#dica-macia'), `${aparelho.nome}: com 2 mm a dica some`);
+        const furo = await pagina.evaluate(() => window.__balcao.resultado.furo);
+        confere(Math.abs(furo.x) < 0.6 && furo.y > 5, `${aparelho.nome}: argola em cima, no meio (${furo.x.toFixed(1)}, ${furo.y.toFixed(1)})`);
+        await pagina.evaluate(() => { document.querySelector('.formulario').scrollTop = 0; });
+        await pagina.screenshot({ path: join(RESULTADOS, `balcao-acabamento-${aparelho === APARELHOS.s23 ? 's23' : 'pc'}.png`) });
+        const ruins = await alvosPequenos(pagina);
+        confere(ruins.length === 0 || aparelho !== APARELHOS.s23, `${aparelho.nome}: alvos de toque`, ruins.join(', '));
+        const [dl] = await Promise.all([pagina.waitForEvent('download', { timeout: 60000 }), pagina.evaluate(() => document.querySelector('[data-acao="exportar"]').click())]);
+        const caminho = join(RESULTADOS, `acabamento-${dl.suggestedFilename()}`);
+        await dl.saveAs(caminho);
+        const lido = await ler3mf(readFileSync(caminho), JSZip);
+        confere(lido.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join('|') === 'Base:1|Letras:4' && arestasRuins(lido) === 0, `${aparelho.nome}: 3MF fechado, sem cor a mais`);
+        await pagina.click('[data-acao="guardar"]');
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
+        const item = await pagina.textContent('#lista-guardados small');
+        confere(/beirada macia · miolo aberto · brilho/.test(item), `${aparelho.nome}: guardado com o acabamento`, item);
+        await pagina.click('label:has(input[name="estilo"][value="embutido"])');
+        await pronto('e.resultado && e.resultado.receita.estilo === "embutido"');
+        confere(await pagina.isHidden('#linha-macia') && await pagina.isVisible('#secao-acabamento'), `${aparelho.nome}: embutido não tem beirada macia`);
+        await pagina.click('label:has(input[name="estilo"][value="mesa"])');
+        await pronto('e.resultado && e.resultado.receita.estilo === "mesa"');
+        confere(await pagina.isHidden('#secao-acabamento'), `${aparelho.nome}: nome de mesa sem acabamento`);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
     }
 
     // ---------------- Balcão: contornos e formatos da base (etapa 4.6c) ----------------

@@ -97,6 +97,8 @@ const CAMPOS_MM = ['altura', 'largura', 'diametroFuro', 'borda', 'base', 'relevo
 const RADIOS = [['fonte'], ['medida'], ['furo'], ['estilo'], ['filBase', 1], ['filLetras', 1], ['enfeite'], ['posEnfeite'], ['filEnfeite', 1], ['filMiolo', 1],
   ['pingente'], ['furoPingente'], ['filPingente', 1], ['filMioloPingente', 1], ['formato'], ['filAro', 1], ['contorno'], ['filDetalhe', 1]];
 
+const CAIXINHAS = ['engrossar', 'aro', 'macia', 'mioloAberto', 'brilho'];
+
 /** Põe a receita nos campos. */
 function preencher(r) {
   const f = $('form-chaveiro');
@@ -106,8 +108,7 @@ function preencher(r) {
   f.elements.fonte2.value = r.fonte2;
   fontesNomes.definir(r.fontesNomes);
   fontesPalavras.definir(r.fontesPalavras);
-  f.elements.engrossar.checked = !!r.engrossar;
-  f.elements.aro.checked = !!r.aro;
+  for (const k of CAIXINHAS) f.elements[k].checked = !!r[k];
   f.elements.lote.value = estado.textoLote;
   for (const [nome, valor] of [['quantos', estado.modo]]) {
     const el = f.querySelector(`input[name="${nome}"][value="${valor}"]`);
@@ -139,8 +140,7 @@ function lerCampos() {
   r.fonte2 = f.elements.fonte2.value;
   r.fontesNomes = fontesNomes.fontes;
   r.fontesPalavras = fontesPalavras.fontes;
-  r.engrossar = f.elements.engrossar.checked;
-  r.aro = f.elements.aro.checked;
+  for (const k of CAIXINHAS) r[k] = f.elements[k].checked;
   estado.modo = marcado('quantos') === 'lote' ? 'lote' : 'um';
   estado.textoLote = f.elements.lote.value;
   return normalizar(r);
@@ -172,6 +172,9 @@ function atualizarCampos() {
   $('linha-2').hidden = mesa;
   $('linha-tamanho2').hidden = mesa;
   $('secao-formato').hidden = mesa;
+  $('secao-acabamento').hidden = mesa;
+  $('linha-macia').hidden = estilo === 'embutido'; // topo liso: não tem quina
+  $('dica-macia').hidden = estilo !== 'relevo' || !f.elements.macia.checked || Number(f.elements.relevo.value) >= 1.6;
   const aro = f.elements.aro.checked && !mesa;
   $('cor-aro').hidden = !aro;
   $('linha-aro').hidden = !aro;
@@ -694,7 +697,7 @@ function nomeDasFontes(r, lote) {
   const ids = lote ? [...new Set(chavesDosNomes(nomesDoLote(lote).nomes).map((k) => r.fontesNomes[k] || r.fonte))] : fontesDoChaveiro(r);
   return ids.length > 2 ? `${ids.length} fontes` : ids.map((id) => fichaDaFonte(id).nome).join(' + ');
 }
-const descricao = (r, lote = '') => `${nomeDasFontes(r, lote)} · ${r.medida === 'largura' ? `${fmt(r.largura)} mm de comprimento` : `letras de ${fmt(r.altura)} mm`} · ${NOMES_ESTILO[r.estilo]}${r.enfeite !== 'nenhum' ? ` · ${nomeDoEnfeite(r.enfeite).toLowerCase()}` : ''}${r.pingente !== 'nenhum' ? ` · pingente ${nomeDoEnfeite(r.pingente).toLowerCase()}` : ''}${r.estilo !== 'mesa' && r.formato !== 'contorno' ? ` · ${nomeDe(FORMATOS, r.formato)}` : ''}${r.estilo !== 'mesa' && r.contorno !== 'liso' ? ` · contorno ${nomeDe(JEITOS, r.contorno)}` : ''}${r.estilo !== 'mesa' && r.aro ? ' · borda colorida' : ''}`;
+const descricao = (r, lote = '') => `${nomeDasFontes(r, lote)} · ${r.medida === 'largura' ? `${fmt(r.largura)} mm de comprimento` : `letras de ${fmt(r.altura)} mm`} · ${NOMES_ESTILO[r.estilo]}${r.enfeite !== 'nenhum' ? ` · ${nomeDoEnfeite(r.enfeite).toLowerCase()}` : ''}${r.pingente !== 'nenhum' ? ` · pingente ${nomeDoEnfeite(r.pingente).toLowerCase()}` : ''}${r.estilo !== 'mesa' && r.formato !== 'contorno' ? ` · ${nomeDe(FORMATOS, r.formato)}` : ''}${r.estilo !== 'mesa' && r.contorno !== 'liso' ? ` · contorno ${nomeDe(JEITOS, r.contorno)}` : ''}${r.estilo !== 'mesa' && r.aro ? ' · borda colorida' : ''}${r.estilo !== 'mesa' ? [['macia', 'beirada macia'], ['mioloAberto', 'miolo aberto'], ['brilho', 'brilho']].filter(([k]) => r[k] && (k !== 'macia' || r.estilo === 'relevo')).map(([, t]) => ` · ${t}`).join('') : ''}`;
 const nomeDe = (lista, id) => lista.find((x) => x.id === id).nome.toLowerCase();
 /** Nome de um lote guardado: "Lote: Ana, João, Maria e mais 3". */
 function nomeDoLote(nomes) {

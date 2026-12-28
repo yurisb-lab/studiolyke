@@ -79,7 +79,7 @@ js/base/mesa/ operações da mesa (mover, girar, tamanho, placas, organizar, fil
 js/base/ui/  visualizador, gestos, painéis, atalhos, painéis de peças e histórico
 js/oficina/  a Oficina: app.js, ferramentas.js (a tabela das abas e ferramentas),
              operacoes.js (registra as dela), nucleo/ (seleção, corte, conserto…), ops/ (uma operação por arquivo), ui/, workers/
-js/balcao/   o Balcão: app.js, chaveiro.js, padroes.js, planos/ (um arquivo por produto; casa.js = formas guardadas na Oficina)
+js/balcao/   o Balcão: app.js, chaveiro.js, acabamento.js (beirada macia, miolo aberto, brilho), padroes.js, planos/ (um arquivo por produto; casa.js = formas guardadas na Oficina)
 js/mapas/, js/estudio/  os outros apps, quando começarem
 assets/      fontes livres, presets, logo
 testes/      testes automáticos + testes/modelos/ (arquivos de referência)
