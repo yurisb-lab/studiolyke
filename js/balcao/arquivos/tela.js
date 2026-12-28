@@ -22,7 +22,7 @@ const ESPERA_MS = 450;
 const SUGESTOES = 6;
 const MAX_TEXTO = 40;
 const fmt = (x, casas = 0) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
-const DE_USAR = ['novo', 'maiusculas', 'fonteNova', 'tamanho', 'cores', 'corBase', 'corLetras']; // os campos do passo "usar"
+const DE_USAR = ['novo', 'maiusculas', 'fonteNova', 'tamanho', 'cores', 'corBase', 'corLetras', 'base']; // os campos do passo "usar"
 const COMO = { solta: 'letras soltas', saltada: 'letras saltadas', afundada: 'letras afundadas' };
 
 export const ARQUIVOS = { id: 'arquivos', nome: 'Meus arquivos', plural: 'peças', arquivo: 'Peca' };
@@ -104,6 +104,10 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
         el('h2', {}, 'Letras'),
         el('label', { class: 'linha-fonte2', 'data-lugar-fonte': true }, el('span', {}, 'Fonte')),
         el('label', { class: 'campo-mm' }, el('span', {}, 'Tamanho', el('small', {}, ' (100 = igual ao arquivo)')), el('input', { type: 'number', name: 'tamanho', min: TAMANHO.min, max: TAMANHO.max, step: 5, inputmode: 'numeric' }), el('span', { class: 'un' }, '%'))),
+      el('section', { 'data-passo': 'usar', 'data-so-se-segue': true, hidden: true },
+        el('h2', {}, 'Base'),
+        el('div', { class: 'segmentos', role: 'radiogroup', 'aria-label': 'Base' },
+          ...[['acompanha', 'Acompanha o nome'], ['fica', 'Fica igual']].map(([v, t]) => el('label', { class: 'segmento' }, el('input', { type: 'radio', name: 'base', value: v }), el('span', {}, t))))),
       el('section', { 'data-passo': 'usar', hidden: true },
         el('h2', {}, 'Cores'),
         el('div', { class: 'segmentos', role: 'radiogroup', 'aria-label': 'Cores', 'data-de-onde': true },
@@ -133,7 +137,7 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
   function irPara(passo) {
     estado.passo = passo;
     clearTimeout(espera);
-    form.querySelectorAll('[data-passo]').forEach((s) => { s.hidden = s.dataset.passo !== passo; });
+    form.querySelectorAll('[data-passo]').forEach((s) => { s.hidden = s.dataset.passo !== passo || ('soSeSegue' in s.dataset && !estado.aberto?.info?.segue); });
     limparAvisos();
     if (caixa.parentElement) caixa.parentElement.scrollTop = 0;
   }
@@ -367,6 +371,8 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
     marcar('cores', !info.filamentos || r.cores === 'ams' ? 'ams' : 'arquivo');
     marcar('corBase', r.corBase || 4);
     marcar('corLetras', r.corLetras || (info.afundada ? r.corBase || 4 : 1)); // afundada: sem troca de cor, a não ser que ele peça
+    marcar('base', r.base || 'acompanha');
+    $('[data-so-se-segue]').hidden = !info.segue;
     mostrarCores();
     $('[data-resumo]').textContent = `No arquivo está escrito "${texto}".`;
   }
@@ -379,7 +385,7 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
     const f = form.elements, t = Math.round(Number(f.tamanho.value));
     return {
       maiusculas: f.maiusculas.checked, fonte: f.fonteNova.value, tamanho: t ? Math.min(TAMANHO.max, Math.max(TAMANHO.min, t)) : 100,
-      cores: marcado('cores') || 'arquivo', corBase: Number(marcado('corBase')) || 4, corLetras: Number(marcado('corLetras')) || 1,
+      cores: marcado('cores') || 'arquivo', corBase: Number(marcado('corBase')) || 4, corLetras: Number(marcado('corLetras')) || 1, base: marcado('base') || 'acompanha',
     };
   }
 
@@ -399,7 +405,7 @@ export function criarTelaArquivos(produto, { caixa, mostrar, vazio, progresso, l
 
   /** A receita do trabalhador: o nome como sai e os filamentos de verdade. */
   const receitaCheia = (texto, r) => ({
-    texto: comoSai(texto, r), fonte: r.fonte, tamanho: r.tamanho,
+    texto: comoSai(texto, r), fonte: r.fonte, tamanho: r.tamanho, base: r.base,
     ams: r.cores === 'ams' ? { filamentos: filamentosDaMalha(), corBase: r.corBase, corLetras: r.corLetras } : null,
   });
 

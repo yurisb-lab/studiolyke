@@ -217,13 +217,27 @@ export function montar(malha, lado, itens, nome = malha.nome) {
 }
 
 /** Que cor (estado da pintura) cobre mais área nestes triângulos do arquivo. */
-export function estadoDominante(malha, tris) {
+export const estadoDominante = (malha, tris) => { const s = areasPorEstado(malha, tris); return s.indexOf(Math.max(...s)); };
+
+/** A área pintada com cada estado (0 = a cor da parte). */
+export function areasPorEstado(malha, tris) {
   const p = malha.posicoes, ix = malha.indices, soma = new Float64Array(ESTADO_MAXIMO + 1);
   for (const t of tris) {
     const [a, b, c] = [0, 1, 2].map((k) => ix[t * 3 + k] * 3), u = [0, 1, 2].map((e) => p[b + e] - p[a + e]), v = [0, 1, 2].map((e) => p[c + e] - p[a + e]);
     soma[estadoDoTriangulo(malha, t)] += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
   }
-  return soma.indexOf(Math.max(...soma));
+  return soma;
+}
+
+/** O mesmo, para um retalho. */
+export function areasNoRetalho(malha, R, tris) {
+  const soma = new Float64Array(ESTADO_MAXIMO + 1), V = R.V;
+  for (const t of tris) {
+    const [a, b, c] = [0, 1, 2].map((k) => R.T[t * 3 + k] * 3), u = [0, 1, 2].map((e) => V[b + e] - V[a + e]), v = [0, 1, 2].map((e) => V[c + e] - V[a + e]);
+    const [cod, i, f] = codigoDe(malha, R, t);
+    soma[i === f ? 0 : analisar(cod, i, f).dominante] += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+  }
+  return soma;
 }
 
 export { parteEspelhada };

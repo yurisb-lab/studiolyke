@@ -21,9 +21,10 @@ import { distanciaDasCores } from '../cores-livres.js';
 import { TRACO_MINIMO } from '../padroes.js';
 import { vistaDe, cascas, caixaDosTris, niveis, corte } from './cortes.js';
 import { perimetro } from './reconhecer.js';
+import { lerBase, baseDoNome } from './base-do-nome.js';
 import { TAMANHO } from './medidas.js';
 import { encaixar, escrever } from './fonte-parecida.js';
-import { MalhaAberta, tirarRetalho, retalhoNovo, operar, montar, estadoDominante, parteEspelhada } from './retalho.js';
+import { MalhaAberta, tirarRetalho, retalhoNovo, operar, montar, estadoDominante, areasPorEstado, areasNoRetalho, parteEspelhada } from './retalho.js';
 
 const fmt = (x) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 const FOLGA_CORTE = 0.04; // mm: o corte das letras velhas passa um pouco delas, para não sobrar casquinha
@@ -96,7 +97,7 @@ function tampar(malha, P, tris, velhas, { ip, zc, zt, folga }) {
   }
   const cores = { topo: estadoDominante(malha, topo), fundo: fundo.length ? estadoDominante(malha, fundo) : 0, parede: parede.length ? estadoDominante(malha, parede) : 0 };
   const R = operar(malha, tirarRetalho(malha, P, tris), ({ corpo, solido, guardar }) => guardar(corpo.add(solido(solidoDe(cheia, zc, zt), () => cores.topo))), espelha(ip, malha));
-  return { R, cores };
+  return { R, cores, tris: new Set([...fundo, ...parede]) };
 }
 
 /** O lugar do nome: o que está livre na base (sem a beirada e sem os enfeites), ou null se não há base. */
@@ -161,7 +162,7 @@ export function preparar(malha, { achado, texto, fonte, medida }) {
     const it = itens.find((x) => x.ip === vao.ip);
     try {
       const t = tampar(malha, P, it.tris, velhas, vao);
-      Object.assign(vao, { cheio: t.R, cores: t.cores });
+      Object.assign(vao, { cheio: t.R, cores: t.cores, tris: t.tris });
     } catch (e) {
       if (!(e instanceof MalhaAberta)) throw e;
       const s = refazerEmFatias(P, ix, it.tris);
@@ -181,9 +182,15 @@ export function preparar(malha, { achado, texto, fonte, medida }) {
     enfeites = subtrair(corte(P, ix, resto, z1 - Math.min(0.1, (z1 - z0) / 4)), largas);
   }
   const base = itens.find((x) => x.ip === (vao ? vao.ip : achado.parte)) || itens.find((x) => x.ip >= 0 && x.tris.length);
+  const io = (letras || base).io, tampa = vao ? { forma: inflar(velhas, vao.folga + 0.05), z0: vao.zc, z1: vao.zt, tris: vao.tris || new Set() } : null;
+  // a peça toda em que o nome está: se houver nela algo que não contorna o nome, a base fica igual
+  const daBase = itens.filter((x) => x.ip >= 0 && x.tris.length && normal(x.parte)), minhas = daBase.filter((x) => x.io === io);
+  const modelo = lerBase((minhas.length ? minhas : daBase).map(({ ip, tris, retalho: R }) => (R
+    ? { ip, P: R.V, ix: R.T, tris: seguidos({ primeiroTriangulo: 0, numTriangulos: R.de.length }), areas: (l) => areasNoRetalho(malha, R, l) }
+    : { ip, P, ix, tris, areas: (l) => areasPorEstado(malha, l) })), velhas, medida.giro, tampa);
   return {
-    malha, lado, z0, z1, tipo, texto, fonte, medida, itens, letras, vao, quina, avisos, velhas, face,
-    livre: lugarLivre(face, enfeites, velhas), io: (letras || base).io, filLetras: letras ? letras.parte.extrusora : (vao && vao.cores.fundo) || null,
+    malha, lado, z0, z1, tipo, modelo, texto, fonte, medida, itens, letras, vao, quina, avisos, velhas, face,
+    livre: lugarLivre(face, enfeites, velhas), io, filLetras: letras ? letras.parte.extrusora : (vao && vao.cores.fundo) || null,
     filBase: base && base.tris.length ? filamentoVisto(malha, base.tris, partes[base.ip]) : null, ipBase: base ? base.ip : -1,
     medidas: new Map([[fonte, medida]]),
   };
@@ -199,7 +206,7 @@ function medidaDaFonte(pronto, id, fonte) {
 }
 
 /** O nome no lugar do antigo, do tamanho que couber: { forma, escala }. */
-function porNoLugar(pronto, texto, fonte, medida, pedido) {
+function porNoLugar(pronto, texto, fonte, medida, pedido, segue) {
   const { giro } = medida, velha = caixa(girar(pronto.velhas, -giro)), crua = escrever(fonte, texto, medida), c = caixa(crua);
   const xm = (velha.x0 + velha.x1) / 2, ym = (velha.y0 + velha.y1) / 2;
   // a mesma linha de base; ao mudar de tamanho, o meio do nome continua no mesmo lugar
@@ -207,6 +214,11 @@ function porNoLugar(pronto, texto, fonte, medida, pedido) {
     const f = s === 1 ? crua : escrever(fonte, texto, { altura: medida.altura * s, espacamento: medida.espacamento * s, engrossar: medida.engrossar * s }), k = caixa(f);
     return mover(f, x - (k.x0 + k.x1) / 2, ym + (medida.y - ym) * s);
   };
+  if (segue) { // a base cresce junto: só a mesa limita
+    const borda = 2 * Math.max(...pronto.modelo.camadas.map((q) => q.borda)) + (pronto.modelo.argola ? 2 * pronto.modelo.argola.R : 0);
+    const s = Math.min(pedido, (IMPRESSORA.mesaX - 8 - borda) / c.largura);
+    return { forma: girar(em(s, xm), giro), escala: s };
+  }
   if (!pronto.livre) {
     // sem base (ou com as letras passando dela): no máximo a largura do que já havia
     const larga = Math.max(velha.largura, pronto.face.length ? caixa(girar(pronto.face, -giro)).largura : IMPRESSORA.mesaX - 10);
@@ -227,6 +239,17 @@ function porNoLugar(pronto, texto, fonte, medida, pedido) {
     if (faixa) { const x2 = (faixa.x0 + faixa.x1) / 2, s2 = maior(x2); if (s2 > s * 1.15) { x = x2; s = s2; } }
   }
   return { forma: girar(em(Math.max(s, MENOR), x), giro), escala: Math.max(s, MENOR), naoCoube: s < MENOR };
+}
+
+/** Troca as partes da base pelas fatias em volta do nome novo. */
+function refazerBase({ malha, modelo }, itens, forma) {
+  const fatias = baseDoNome(modelo, girar(forma, -modelo.giro)).map((f) => ({ ...f, forma: girar(f.forma, modelo.giro) }));
+  for (const ip of new Set(fatias.map((f) => f.ip))) {
+    const [primeira, ...outras] = fatias.filter((f) => f.ip === ip), it = itens.find((x) => x.ip === ip);
+    const um = retalhoNovo(solidoDe(primeira.forma, primeira.z0, primeira.z1), primeira.estado);
+    it.retalho = outras.length ? operar(malha, um, ({ corpo, solido, guardar }) => outras.reduce((m, f) => guardar(m.add(solido(solidoDe(f.forma, f.z0, f.z1), () => f.estado))), corpo)) : um;
+    it.tris = null;
+  }
 }
 
 const MARCA = ESTADO_MAXIMO; // cor de mentira do fundo das letras afundadas, até saber a de verdade
@@ -260,8 +283,8 @@ function usarAms(pronto, itens, { de, corBase, corLetras }) {
 }
 
 /**
- * A peça com o nome novo. receita: { texto, fonte?, tamanho? (%), ams? }.
- * Devolve { malha, avisos, medidas, escala, letras (a forma) }.
+ * A peça com o nome novo. receita: { texto, fonte?, tamanho? (%), ams?, base? } (base:
+ * 'fica' = não acompanha o nome). Devolve { malha, avisos, medidas, escala, letras (a forma) }.
  */
 export function personalizar(pronto, receita, fontes) {
   const texto = String(receita.texto || '').replace(/\s+/g, ' ').trim(), id = fontes.has(receita.fonte) ? receita.fonte : pronto.fonte, fonte = fontes.get(id);
@@ -271,12 +294,13 @@ export function personalizar(pronto, receita, fontes) {
   const nomeFonte = (fichaDaFonte(id) || { nome: 'escolhida' }).nome, { faltam } = letrasDaFonte(fonte, texto);
   if (faltam.length) avisos.push(`A fonte ${nomeFonte} não tem: ${faltam.join(' ')}. Escolha outra fonte.`);
   const pedido = Math.min(TAMANHO.max, Math.max(TAMANHO.min, Number(receita.tamanho) || 100)) / 100;
-  const { forma, escala, naoCoube } = porNoLugar(pronto, texto, fonte, medidaDaFonte(pronto, id, fonte), pedido);
+  const segue = !!pronto.modelo && receita.base !== 'fica';
+  const { forma, escala, naoCoube } = porNoLugar(pronto, texto, fonte, medidaDaFonte(pronto, id, fonte), pedido, segue);
   if (!forma.length) throw new Error(`A fonte ${nomeFonte} não tem essas letras.`);
   if (naoCoube) avisos.push('O nome é comprido demais para esta peça e passou da beirada.');
   else if (escala < pedido - 0.01) avisos.push(`O nome ficou com ${fmt(escala * 100)}% da altura do original, para caber.`);
   if (partesFinas(forma, TRACO_MINIMO).length) avisos.push(`Há traços com menos de ${fmt(TRACO_MINIMO)} mm: podem falhar na impressão.`);
-  if (!pronto.face.length && pecasSoltas(forma) > pecasSoltas(pronto.velhas)) avisos.push('Não há base embaixo do nome: as letras vão sair soltas.');
+  if (!segue && !pronto.face.length && pecasSoltas(forma) > pecasSoltas(pronto.velhas)) avisos.push('Não há base embaixo do nome: as letras vão sair soltas.');
 
   const itens = pronto.itens.map((it) => ({ ...it })), ams = coresDoAms(pronto, receita);
   if (letras) {
@@ -285,10 +309,14 @@ export function personalizar(pronto, receita, fontes) {
     const it = itens.find((x) => x.letras);
     Object.assign(it, { retalho: retalhoNovo({ V: m.pos.final(), T: m.tri.final() }), tris: null });
   }
+  if (segue) {
+    refazerBase(pronto, itens, forma);
+    if (pronto.modelo.pintada) avisos.push('A base do arquivo tem pintura em mais de uma cor: acompanhando o nome, ela sai numa cor só. Para manter a pintura, escolha "Fica igual".');
+  }
   if (vao) {
     const { zc, zt, folga, cores } = vao, it = itens.find((x) => x.ip === vao.ip), corte1 = solidoDe(folga ? inflar(forma, folga) : forma, zc, zt + 1);
     const fundo = ams && !letras ? MARCA : cores.fundo, parede = ams && !letras ? MARCA : cores.parede;
-    it.retalho = operar(malha, vao.cheio, ({ corpo, solido, guardar }) => guardar(corpo.subtract(solido(corte1, (z, deitada) => (deitada ? fundo : parede)))), espelha(vao.ip, malha));
+    it.retalho = operar(malha, segue ? it.retalho : vao.cheio, ({ corpo, solido, guardar }) => guardar(corpo.subtract(solido(corte1, (z, deitada) => (deitada ? fundo : parede)))), espelha(vao.ip, malha));
     it.tris = null;
   } else for (const it of itens) if (it.retalho) it.tris = null;
   if (ams) usarAms(pronto, itens, ams);

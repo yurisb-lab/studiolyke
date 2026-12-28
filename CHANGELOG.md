@@ -1,5 +1,10 @@
 # Mudanças
 
+## Balcão v0.0.34 — Meus arquivos: base que acompanha o nome (28/12/2026)
+
+- **Chaveiro de contorno:** a base cresce ou encolhe junto com o nome novo, com a mesma borda e a mesma argola do arquivo. Nome comprido não precisa mais diminuir.
+- Em **Base**, dá para escolher "Acompanha o nome" ou "Fica igual". A escolha só aparece quando a base contorna as letras.
+
 ## Balcão v0.0.33 — Meus arquivos: trocar o nome (28/12/2026)
 
 - **Digite o nome novo** e a peça aparece com ele no lugar do antigo, na mesma fonte, altura e linha. Depois é só exportar o 3MF ou abrir na Oficina.

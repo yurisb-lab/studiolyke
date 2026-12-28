@@ -33,7 +33,7 @@ const ams = (corBase = 4, corLetras = 1) => ({ filamentos: filamentosDaMalha(), 
 for (const giro of [0, 20, 90]) test(`trocar "Maria" por "João" (${giro}°): base igual, letras no lugar, com a mesma altura`, () => {
   const L = nomeEm('Maria', 'lilitaone', { giro }), certo = nomeEm('João', 'lilitaone', { giro }), base = giro === 20 ? inflar(L, 12) : placa(L, 7);
   for (const [caso, m] of [['partes', emPartes(base, L)], ['saltada', soldada(base, L)], ['afundada', gravada(base, L)]]) {
-    const antes = m.posicoes.slice(), r = personalizar(abrir(m, 'Maria', 'lilitaone'), { texto: 'João' }, fontes), ps = partes(r.malha);
+    const antes = m.posicoes.slice(), r = personalizar(abrir(m, 'Maria', 'lilitaone'), { texto: 'João', base: 'fica' }, fontes), ps = partes(r.malha);
     assert.deepEqual(m.posicoes, antes, `${caso}: o arquivo original não muda`);
     fechada(r.malha, caso);
     assert.equal(r.escala, 1);

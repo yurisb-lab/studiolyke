@@ -2744,6 +2744,13 @@ async function principal() {
         await foto('usar');
         const x1 = await exportar(), partes1 = x1.malha.objetos[0].partes;
         confere(x1.nome === 'Chaveiro_YURI.3mf' && partes1.map((p) => p.nome).join() === 'Parametric_Model_Maker_1,Letras' && partes1[1].extrusora === 2 && x1.malha.pinturaCor && x1.malha.filamentos[0].cor.startsWith('#FF0000'), `${aparelho.nome}: 3MF com o nome novo, a pintura da base e os filamentos do arquivo (${x1.nome})`);
+        // 4.9c: a base contorna o nome; "Fica igual" volta para a base do arquivo
+        const largura = () => pagina.evaluate(() => window.__planos.arquivos.resultado.medidas.largura), w1 = await largura();
+        await pagina.locator(`${F} .segmento`, { hasText: 'Fica igual' }).click();
+        await livre('e.aberto.receita.base === "fica" && e.resultado && e.resultado.medidas.largura < 47');
+        confere(w1 > 50 && await pagina.locator('#avisos-arquivos li', { hasText: 'para caber' }).count() === 1, `${aparelho.nome}: a base acompanha o nome (${w1.toFixed(1)} mm) ou fica igual (${(await largura()).toFixed(1)} mm)`);
+        await pagina.locator(`${F} .segmento`, { hasText: 'Acompanha' }).click();
+        await livre('e.aberto.receita.base === "acompanha" && e.resultado && e.resultado.medidas.largura > 50');
         await pagina.locator(`${F} .segmento`, { hasText: 'Do meu AMS' }).click();
         await livre('e.resultado && e.resultado.slots');
         await pagina.locator(`${F} [data-slots="corLetras"] .slot`).nth(1).click();
@@ -2764,6 +2771,7 @@ async function principal() {
         await livre('e.resultado && e.resultado.texto === "João"');
         const x3 = await exportar();
         confere(x3.nome === 'Placa_Joao.3mf' && x3.malha.objetos[0].partes.length === 1 && x3.malha.filamentos.length === 4 && !x3.malha.pinturaCor, `${aparelho.nome}: STL com nome afundado sai em 3MF, inteiro numa cor (${x3.nome})`);
+        confere(await pagina.locator(`${F} .segmento`, { hasText: 'Fica igual' }).isHidden(), `${aparelho.nome}: placa lisa não oferece "acompanha o nome"`);
         await foto('afundada');
         await pagina.reload({ waitUntil: 'load' });
         await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');

@@ -95,7 +95,7 @@ const TAREFAS = {
     await Promise.all([carregarBibliotecasDeTexto(), carregarManifold(), carregarEarcut()]);
     pronto = preparar(malha, ficha);
     const cor = (f) => (f && malha.filamentos[f - 1] ? malha.filamentos[f - 1].cor.slice(0, 7) : null);
-    return { resultado: { filamentos: malha.filamentos.length, corBase: cor(pronto.filBase), corLetras: cor(pronto.filLetras), afundada: !pronto.letras } };
+    return { resultado: { filamentos: malha.filamentos.length, corBase: cor(pronto.filBase), corLetras: cor(pronto.filLetras), afundada: !pronto.letras, segue: !!pronto.modelo } };
   },
   /** A peça com o nome da receita, para a tela. */
   async gerar({ receita, limite }, avisar) {
