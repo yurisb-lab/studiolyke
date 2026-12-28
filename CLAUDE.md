@@ -91,6 +91,7 @@ js/oficina/  a Oficina: app.js, ferramentas.js (a tabela das abas e ferramentas)
 js/balcao/   o Balcão: app.js, chaveiro.js, acabamento.js (beirada macia, miolo aberto, brilho), padroes.js, planos/ (um arquivo por produto; casa.js = formas guardadas na Oficina; pecas-de-letra.js, letras-soltas.js, formas-de-base.js e varias-pecas.js = o que os produtos de letra usam em comum),
              cores-livres.js (as 4 cores do AMS livres, só nos produtos com coresLivres), cores-dos-nomes.js (cores de cada nome da lista)
 js/personalizacao/ a Personalização: app.js, tela.js, reconhecer.js (acha o nome no modelo comprado), trocar.js, base-do-nome.js, lista.js, copia.js; o trabalho pesado no trabalhador.js.
+             A tela inicial é a galeria.js: 1 arquivo = 1 projeto (projetos.js; vários desenhos ficam dentro dele), com fotos (foto.js), nunca várias malhas abertas
              Os arquivos comprados ficam no aparelho e vão de um para o outro pela nuvem (nuvem.js, sincronizar.js) ou pela cópia (ZIP), nunca pelo repositório: ele é público, e a licença do MakerWorld não deixa distribuir o arquivo
 js/economizar/ o Economizar: medir.js, conta.js (gramas e tempo), sugestoes.js (as regras), aplicar.js (grava o 3MF).
              Nunca iluminação; nunca menos de 2 paredes

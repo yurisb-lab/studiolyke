@@ -8,7 +8,7 @@ import { emFila } from '../../js/base/fila.js';
 import { nuvemFalsa } from '../ajuda/nuvem.mjs';
 import { fazerPacote, abrirPacote } from '../../js/personalizacao/pacote.js';
 import { sincronizar, baixarModelo, esperando, TAMANHO_DO_PEDACO, ESPERA_DO_DESFAZER } from '../../js/personalizacao/sincronizar.js';
-import { guardarArquivo, listarArquivos, lerArquivo, mudarArquivo, tirarArquivo, trazerArquivo } from '../../js/personalizacao/guardar.js';
+import { guardarArquivo, listarArquivos, lerArquivo, mudarArquivo, mudarProjeto, tirarArquivo, trazerArquivo } from '../../js/personalizacao/guardar.js';
 import { guardarFonte, listarFontes, tirarFonte } from '../../js/personalizacao/fontes-proprias.js';
 
 // Dois aparelhos num teste só: troca o que está guardado.
@@ -100,6 +100,53 @@ test('letras refeitas num aparelho: o outro recebe a versão nova e a velha sai 
   assert.ok(c.semDados && c.nome === 'Tag nova' && c.receita.corBase === 2);
   await baixarModelo(banco, f.id, () => {});
   assert.equal((await lerArquivo(f.id)).texto, 'Ana');
+});
+
+test('mudar o nome e o grupo do projeto: sobe só a ficha, até do celular que não baixou o arquivo', async () => {
+  const f = await novo('Tag');
+  await sincronizar(banco);
+  await irPara('celular');
+  await sincronizar(banco);
+  const antes = nuvem.pedidos.length, pedacos = nuvem.pedacos().join();
+  await mudarProjeto([f.id], { nome: 'Tag da escola', grupo: 'Escola' });
+  assert.equal(await esperando(), 1);
+  await sincronizar(banco);
+  assert.deepEqual([await esperando(), nuvem.pedidos.slice(antes).join(), nuvem.pedacos().join() === pedacos], [0, 'runQuery,commit', true]);
+  await irPara('pc');
+  assert.equal((await sincronizar(banco)).recebidos, 1);
+  let [c] = await listarArquivos();
+  assert.deepEqual([c.nome, c.grupo, !!c.semDados], ['Tag da escola', 'Escola', false]);
+  assert.ok(await lerArquivo(f.id));
+  assert.equal((await sincronizar(banco)).recebidos, 0, 'não fica recebendo o mesmo');
+  // mudou o nome aqui e as letras lá: ficam os dois
+  await mudarProjeto([f.id], { nome: 'Do PC' });
+  await irPara('celular');
+  await baixarModelo(banco, f.id, () => {});
+  await mudarArquivo(f.id, {}, { ...dadosDe(bytes(400, 3)), texto: 'Ana' });
+  await sincronizar(banco);
+  await irPara('pc');
+  await sincronizar(banco);
+  [c] = await listarArquivos();
+  assert.deepEqual([c.nome, c.semDados], ['Do PC', true]);
+  await baixarModelo(banco, f.id, () => {});
+  assert.equal((await lerArquivo(f.id)).texto, 'Ana');
+  await irPara('celular');
+  await sincronizar(banco);
+  assert.equal((await listarArquivos())[0].nome, 'Do PC');
+});
+
+test('os 16 cartões da primeira leva já na nuvem: o nome antigo não volta por cima', async () => {
+  await trazerArquivo({ id: 'lyke-redondo1', nome: 'Redondo vazado, coração', texto: 'VERA', quando: 1, miniatura: FOTO }, dadosDe(bytes(300)));
+  await sincronizar(banco);
+  // como a versão de antes gravou: sem projeto, com o desenho no nome
+  const d = nuvem.docs.get('casa/principal/itens/lyke-redondo1');
+  d.ficha = { stringValue: JSON.stringify({ nome: 'Redondo vazado, coração', texto: 'VERA', quando: 1, bytes: 300, miniatura: FOTO }) };
+  const certo = (f) => assert.deepEqual([f.nome, f.desenho, f.projeto, f.grupo], ['Redondo vazado', 'coração', 'lyke-redondo', 'Chaveiros']);
+  await sincronizar(banco);
+  certo((await listarArquivos())[0]);
+  await irPara('celular');
+  await sincronizar(banco);
+  certo((await listarArquivos())[0]);
 });
 
 test('apagar some no outro aparelho, mas só depois do "Desfazer"', async () => {

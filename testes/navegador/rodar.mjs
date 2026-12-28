@@ -29,6 +29,7 @@ import { todasAsPartes } from '../../js/base/projeto.js';
 import { cubinhos } from '../modelos-recorte.mjs';
 import { criarMalha } from '../../js/base/malha.js';
 import { chaveiroOSS, emPartes, soldada, gravada, placa, comArgola, nomeEm, emStl, ligarManifold } from '../ajuda/arquivos.mjs';
+import { fazerCopia, lerCopia } from '../../js/personalizacao/copia.js';
 import { nuvemFalsa, rotaDaNuvem, LOGIN_FALSO } from '../ajuda/nuvem.mjs';
 import { solado, comSulcos, soladoPintado } from '../modelos-sola.mjs';
 import { cuboPintadoEstragado, bolaEmPedacos, bonecoPicado, capa, cuboGrade, peca, juntarObjetos, bola, pote } from '../modelos-reparo.mjs';
@@ -2786,7 +2787,8 @@ async function principal() {
         await enviar('pacote.zip', Buffer.from('PK'));
         await pagina.waitForSelector('#avisos-arquivos li.erro');
         confere(/compactado/.test(await pagina.textContent('#avisos-arquivos')), `${aparelho.nome}: ZIP explica o que fazer`);
-        await pagina.locator(`${F} [data-apagar]`).first().click();
+        const apagar = async (nome) => { await pagina.locator(`${F} .cartao-arquivo`, { hasText: nome }).click(); await livre('e.passo === "usar" && e.aberto.info'); await pagina.click(`${F} [data-arq="apagar"]`); await livre('e.passo === "lista"'); };
+        await apagar('Placa');
         await livre('e.lista.length === 1');
         await pagina.locator('.avisos button', { hasText: 'Desfazer' }).click();
         await livre('e.lista.length === 2');
@@ -2813,7 +2815,8 @@ async function principal() {
         // cópia de segurança: baixa, apaga tudo, traz de volta
         const [dc] = await Promise.all([pagina.waitForEvent('download'), pagina.locator(`${F} [data-arq="copiar"]`).click()]), copia = readFileSync(await dc.path());
         await livre('e.passo === "lista"');
-        for (let k = 2; k > 0; k--) { await pagina.locator(`${F} [data-apagar]`).first().click(); await livre(`e.lista.length === ${k - 1}`); }
+        for (const nome of ['Placa', 'Chaveiro']) await apagar(nome);
+        await livre('e.lista.length === 0');
         await pagina.locator(`${F} [data-apagar-fonte]`).click();
         await livre('e.proprias.length === 0');
         await pagina.setInputFiles(`${F} [name="copia"]`, { name: 'copia.zip', mimeType: 'application/zip', buffer: copia });
@@ -2822,6 +2825,41 @@ async function principal() {
         await pagina.locator(`${F} .cartao-arquivo`, { hasText: 'Chaveiro' }).click();
         await livre('e.passo === "usar" && e.aberto.info && e.resultado && e.resultado.quantos === 3');
         confere(/^Copia_Meus_Arquivos_\d{4}-\d\d-\d\d\.zip$/.test(dc.suggestedFilename()), `${aparelho.nome}: a cópia traz arquivos, fonte e a última lista de volta`);
+        // 4.11a: um arquivo com três desenhos é um projeto só; o nome digitado em cima vale para todos
+        await pagina.click(`${F} [data-passo="usar"] [data-arq="voltar"]`);
+        await livre('e.passo === "lista"');
+        const lida = await lerCopia(new Blob([copia]), JSZip), modelo = lida.itens.find((x) => x.dados.texto === 'OSS');
+        const varios = await fazerCopia({ fontes: [], itens: ['Sol', 'Lua', 'Mar'].map((desenho, i) => ({ dados: modelo.dados, ficha: { ...modelo.ficha, receita: undefined, id: `t${i}`, quando: 100 - i, usado: 100 - i, nome: 'Redondo', desenho, projeto: 'red', grupo: 'Chaveiros' } })) });
+        await pagina.setInputFiles(`${F} [name="copia"]`, { name: 'varios.zip', mimeType: 'application/zip', buffer: Buffer.from(await varios.arrayBuffer()) });
+        await livre('e.lista.length === 5');
+        const redondo = pagina.locator(`${F} .cartao-arquivo`, { hasText: 'Redondo' });
+        confere(await pagina.locator(`${F} .cartao-arquivo`).count() === 3 && /3 desenhos/.test(await redondo.textContent()) && await redondo.locator('img').count() === 3 && (await pagina.locator(`${F} [data-projetos] h2`).allTextContents()).join() === 'Chaveiros,Outros' && /1 projeto veio/.test(await pagina.textContent('#avisos')), `${aparelho.nome}: três desenhos do mesmo arquivo viram um projeto, no grupo dele`);
+        confere(await pagina.locator('[data-acao="exportar"]:visible').count() === 0, `${aparelho.nome}: na lista não há o que exportar`);
+        await pagina.fill(`${F} [name="emTodos"]`, 'Ana');
+        await livre('e.galeria.nome === "Ana" && !e.galeria.fazendo && !document.querySelector(".esperando")');
+        confere(await pagina.locator(`${F} .cartao-arquivo .foto img[src^="blob:"]`).count() === 3 && await pagina.locator(`${F} .recado`).count() === 0, `${aparelho.nome}: o nome digitado em cima aparece em todos`);
+        await foto('todos-com-nome');
+        await redondo.click();
+        await livre('e.passo === "usar" && e.aberto.desenho === "Sol" && e.resultado && e.resultado.texto === "ANA"');
+        await pagina.fill(`${F} [name="tamanho"]`, '80');
+        await livre('e.aberto.receita.tamanho === 80 && e.resultado && e.resultado.texto === "ANA"');
+        await pagina.locator(`${F} .desenho`).nth(1).click();
+        await livre('e.aberto.desenho === "Lua" && e.resultado && e.resultado.texto === "ANA" && e.aberto.receita.tamanho === 80');
+        const x5 = await exportar();
+        confere(x5.nome === 'Redondo_Lua_ANA.3mf' && await pagina.inputValue(`${F} [name="tamanho"]`) === '80', `${aparelho.nome}: trocar o desenho mantém o nome e os ajustes (${x5.nome})`);
+        await pagina.fill(`${F} [name="nomeDoProjeto"]`, 'Bolinha');
+        await pagina.locator(`${F} [name="nomeDoProjeto"]`).press('Enter');
+        await livre('e.lista.filter((f) => f.nome === "Bolinha").length === 3');
+        await pagina.selectOption(`${F} [name="grupo"]`, '+');
+        await pagina.fill(`${F} [name="grupoNovo"]`, 'Festa');
+        await pagina.locator(`${F} [name="grupoNovo"]`).press('Enter');
+        await livre('e.lista.filter((f) => f.grupo === "Festa").length === 3');
+        await foto('desenhos');
+        await pagina.click(`${F} [data-arq="apagar"]`);
+        await livre('e.passo === "lista" && e.lista.length === 2');
+        await pagina.locator('.avisos button', { hasText: 'Desfazer' }).last().click();
+        await livre('e.lista.length === 5');
+        confere(await pagina.locator(`${F} .cartao-arquivo`, { hasText: 'Bolinha' }).count() === 1 && (await pagina.locator(`${F} [data-projetos] h2`).allTextContents()).join() === 'Festa,Outros', `${aparelho.nome}: nome e grupo valem para o projeto inteiro; apagar e desfazer também`);
         // fim da parte
         confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
         await contexto.close();

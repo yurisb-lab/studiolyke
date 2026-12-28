@@ -20,7 +20,7 @@ export function nuvemFalsa({ crachas = ['yuri'] } = {}) {
       if (acao === 'commit') {
         for (const w of corpo.writes) {
           if (w.delete) { docs.delete(w.delete.replace(DOCS, '')); continue; }
-          const fields = { ...w.update.fields };
+          const fields = { ...(w.updateMask ? docs.get(w.update.name.replace(DOCS, '')) : {}), ...w.update.fields };
           if (Object.values(fields).some((v) => (v.bytesValue ? v.bytesValue.length * 0.75 : JSON.stringify(v).length) > 1048487)) return { status: 400, corpo: {} };
           for (const t of w.updateTransforms || []) fields[t.fieldPath] = { timestampValue: new Date(hora += 5).toISOString() };
           docs.set(w.update.name.replace(DOCS, ''), fields);

@@ -1,9 +1,10 @@
 // O formulário da Personalização (bloco 4.9): os modelos que o Yuri comprou, com o nome trocado a cada pedido.
 //
-//   lista      os arquivos guardados no aparelho, e o botão de enviar
+//   lista      todos os projetos abertos, por grupo (galeria.js), e o botão de enviar
 //   preparar   uma vez por arquivo: conferir as letras achadas, escrever o que está lá, escolher
 //              a fonte mais parecida e guardar
-//   usar       a cada pedido: digitar o nome novo (ou colar a lista), ver a prévia e exportar
+//   usar       a cada pedido: digitar o nome novo (ou colar a lista), escolher o desenho (se o
+//              arquivo tem vários), ver a prévia e exportar
 //
 // Quem mostra a peça no 3D e exporta é o app.js. O trabalho pesado fica no trabalhador (trabalhador.js).
 
@@ -17,13 +18,17 @@ import { el, montarSlots, seletorDeFonte } from '../base/ui/campos.js';
 import { TAMANHO } from './medidas.js';
 import { nomesDoLote, MAX_NOMES } from '../base/lote.js';
 import { listarFontes, guardarFonte, tirarFonte, verFonte, mostrarFontesNaTela, MAX_MB_DA_FONTE } from './fontes-proprias.js';
-import { listarArquivos, guardarArquivo, trazerArquivo, lerArquivo, mudarArquivo, tirarArquivo, MAX_NOME_DO_ARQUIVO } from './guardar.js';
+import { listarArquivos, guardarArquivo, trazerArquivo, lerArquivo, mudarArquivo, mudarProjeto, tirarArquivo, MAX_NOME_DO_ARQUIVO } from './guardar.js';
 import { criarNuvem } from './nuvem.js';
 import { desenharAchado, marcarNoDesenho } from './desenho.js';
+import { criarGaleria } from './galeria.js';
+import { GRUPOS, SEM_GRUPO, MAX_GRUPO, arrumar, juntarProjetos } from './projetos.js';
 
 const ESPERA_MS = 450;
 const SUGESTOES = 6;
 const MAX_TEXTO = 40;
+const NOVO_GRUPO = '+';
+const FOTO_GUARDADA = 320, FOTO_NA_TELA = 480; // px
 const fmt = (x, casas = 0) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
 const DE_USAR = ['quantos', 'lista', 'novo', 'maiusculas', 'fonteNova', 'tamanho', 'cores', 'corBase', 'corLetras', 'base']; // os campos do passo "usar"
 const COMO = { solta: 'letras soltas', saltada: 'letras saltadas', afundada: 'letras afundadas' };
@@ -63,8 +68,10 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     passo: 'lista', lista: [], proprias: [], calculando: false, resultado: null, pedido: 0,
     aberto: null, // o que está sendo preparado ou usado: { id?, nome, arquivo, nomeDoArquivo, achados, qual, texto, fontes, fonte, tela }
   };
-  let form = null, espera = 0;
-  const trabalhador = criarTrabalhador((fase, f) => progresso(`${fase}${f > 0 ? ` ${Math.round(f * 100)}%` : ''}`), () => estado.proprias.map(({ id, nome, arquivo }) => ({ id, nome, arquivo })));
+  let form = null, espera = 0, galeria = null;
+  /** O que está fazendo: em cima da prévia ou, na lista, no aviso embaixo. */
+  const andamento = (texto) => { progresso(texto); if (form) $('.andamento').textContent = texto; };
+  const trabalhador = criarTrabalhador((fase, f) => andamento(`${fase}${f > 0 ? ` ${Math.round(f * 100)}%` : ''}`), () => estado.proprias.map(({ id, nome, arquivo }) => ({ id, nome, arquivo })));
   const nuvem = criarNuvem({
     // chegou alguma coisa: refaz a lista (e as fontes); quem está no meio de um pedido não perde nada
     aoMudar: async () => { await carregarFontes(); await carregarLista(); },
@@ -72,22 +79,24 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
   estado.nuvem = nuvem.estado;
   const $ = (s) => form.querySelector(s);
   const achado = () => estado.aberto && estado.aberto.achados && estado.aberto.achados[estado.aberto.qual];
-  const ocupar = (sim) => { estado.calculando = sim; form.classList.toggle('ocupado', sim); };
+  const ocupar = (sim) => { if (sim && !estado.calculando) $('.andamento').textContent = 'Só um instante…'; estado.calculando = sim; form.classList.toggle('ocupado', sim); };
 
   // --- montar -------------------------------------------------------------------------
 
   function montar() {
     const enviarArquivo = (name, texto, accept, rotulo) => el('label', { class: 'botao enviar-arquivo' }, el('span', {}, texto), el('input', { type: 'file', name, accept, 'aria-label': rotulo }));
-    const voltar = () => el('button', { type: 'button', class: 'botao discreto voltar', 'data-arq': 'voltar' }, '‹ Meus arquivos');
+    const voltar = () => el('button', { type: 'button', class: 'botao discreto voltar', 'data-arq': 'voltar' }, '‹ Todos os projetos');
     form = el('form', { id: 'form-arquivos', class: 'form-arquivos', autocomplete: 'off', novalidate: true },
+      el('section', { 'data-passo': 'lista', class: 'galeria' },
+        el('label', { class: 'nome-em-todos' }, el('span', {}, 'Ver todos com o nome'), el('input', { type: 'text', name: 'emTodos', class: 'campo-nome', maxlength: MAX_TEXTO, spellcheck: 'false', autocapitalize: 'words', enterkeyhint: 'done', placeholder: 'Digite um nome' })),
+        el('div', { 'data-projetos': true })),
       el('section', { 'data-passo': 'lista' },
-        el('h2', {}, 'Meus arquivos'),
+        el('h2', {}, 'Novo projeto'),
         el('label', { class: 'botao principal enviar-arquivo' }, el('span', {}, 'Enviar arquivo'), el('input', { type: 'file', name: 'arquivo', accept: '.3mf,.stl,.obj,model/3mf,model/stl', 'aria-label': 'Enviar arquivo 3MF, STL ou OBJ' })),
-        el('p', { class: 'dica' }, 'Envie o modelo que você comprou (3MF, STL ou OBJ). O app acha o nome que está nele, e depois é só digitar outro.'),
-        el('ul', { class: 'cartoes-arquivos' })),
+        el('p', { class: 'dica' }, 'Envie o modelo que você comprou (3MF, STL ou OBJ). O app acha o nome que está nele, e depois é só digitar outro.')),
       nuvem.secao,
       el('section', { 'data-passo': 'lista', 'data-minhas-fontes': true },
-        el('h2', {}, 'Minhas fontes'), el('ul', { class: 'cartoes-arquivos lista-fontes' })),
+        el('h2', {}, 'Minhas fontes'), el('ul', { class: 'lista-fontes' })),
       el('section', { 'data-passo': 'lista' },
         el('h2', {}, 'Cópia de segurança'),
         el('p', { class: 'dica' }, 'Um arquivo com tudo o que está guardado aqui. Serve para levar do computador ao celular, ou para não perder nada.'),
@@ -123,12 +132,15 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
         el('input', { type: 'text', name: 'novo', class: 'campo-nome', maxlength: MAX_TEXTO, spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'Nome novo' }),
         el('label', { class: 'caixa-marcar' }, el('input', { type: 'checkbox', name: 'maiusculas' }), el('span', { class: 'marca', 'aria-hidden': 'true' }), el('span', {}, 'Tudo em maiúsculas')),
         el('p', { class: 'dica', 'data-resumo': true })),
+      el('section', { 'data-passo': 'usar', 'data-so-se': 'varios', hidden: true },
+        el('h2', {}, 'Desenho'),
+        el('div', { class: 'desenhos', role: 'radiogroup', 'aria-label': 'Desenho' })),
       el('section', { 'data-passo': 'usar', hidden: true },
         el('h2', {}, 'Letras'),
         el('label', { class: 'linha-fonte2', 'data-lugar-fonte': true }, el('span', {}, 'Fonte')),
         enviarArquivo('fonteNova2', 'Enviar outra fonte (TTF ou OTF)', '.ttf,.otf,font/ttf,font/otf', 'Enviar uma fonte, TTF ou OTF'),
         el('label', { class: 'campo-mm' }, el('span', {}, 'Tamanho', el('small', {}, ' (100 = igual ao arquivo)')), el('input', { type: 'number', name: 'tamanho', min: TAMANHO.min, max: TAMANHO.max, step: 5, inputmode: 'numeric' }), el('span', { class: 'un' }, '%'))),
-      el('section', { 'data-passo': 'usar', 'data-so-se-segue': true, hidden: true },
+      el('section', { 'data-passo': 'usar', 'data-so-se': 'segue', hidden: true },
         el('h2', {}, 'Base'),
         el('div', { class: 'segmentos', role: 'radiogroup', 'aria-label': 'Base' },
           ...[['acompanha', 'Acompanha o nome'], ['fica', 'Fica igual']].map(([v, t]) => el('label', { class: 'segmento' }, el('input', { type: 'radio', name: 'base', value: v }), el('span', {}, t))))),
@@ -140,15 +152,23 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
           el('div', { class: 'linha-cor' }, el('span', {}, 'Base'), el('div', { class: 'slots', role: 'radiogroup', 'aria-label': 'Filamento: Base', 'data-slots': 'corBase' })),
           el('div', { class: 'linha-cor' }, el('span', { 'data-rotulo-letras': true }, 'Letras'), el('div', { class: 'slots', role: 'radiogroup', 'aria-label': 'Filamento: Letras', 'data-slots': 'corLetras' })))),
       el('section', { 'data-passo': 'usar', hidden: true },
-        el('button', { type: 'button', class: 'botao', 'data-arq': 'refazer' }, el('span', {}, 'Escolher as letras de novo'))),
-      el('ul', { class: 'avisos-chaveiro', id: 'avisos-arquivos', hidden: true }));
+        el('h2', {}, 'Este projeto'),
+        el('label', { class: 'linha-fonte2' }, el('span', {}, 'Nome'), el('input', { type: 'text', name: 'nomeDoProjeto', class: 'campo-nome campo-linha2', maxlength: MAX_NOME_DO_ARQUIVO, enterkeyhint: 'done' })),
+        el('label', { class: 'linha-fonte2' }, el('span', {}, 'Grupo'), el('select', { name: 'grupo' })),
+        el('input', { type: 'text', name: 'grupoNovo', class: 'campo-nome campo-linha2', maxlength: MAX_GRUPO, enterkeyhint: 'done', placeholder: 'Nome do grupo', 'aria-label': 'Nome do grupo novo', hidden: true }),
+        el('button', { type: 'button', class: 'botao', 'data-arq': 'refazer' }, el('span', {}, 'Escolher as letras de novo')),
+        el('button', { type: 'button', class: 'botao discreto', 'data-arq': 'apagar' }, el('span', {}, 'Apagar projeto'))),
+      el('ul', { class: 'avisos-chaveiro', id: 'avisos-arquivos', hidden: true }),
+      el('p', { class: 'andamento', role: 'status' }));
     const fonte = seletorDeFonte('Fonte do nome novo', '', 'A mesma do arquivo');
     fonte.name = 'fonteNova';
     $('[data-lugar-fonte]').append(fonte);
     caixa.append(form);
+    galeria = criarGaleria({ campo: form.elements.emTodos, lugar: $('[data-projetos]'), maxTexto: MAX_TEXTO, aoFotografar: fotoComNome, aoAcabar: () => vazio() });
+    estado.galeria = galeria.estado;
     form.addEventListener('submit', (e) => e.preventDefault());
     form.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.type === 'text') e.target.blur(); });
-    form.addEventListener('click', (e) => { const b = e.target.closest('[data-arq], [data-abrir], [data-apagar], [data-apagar-fonte]'); if (b && !b.disabled) clicou(b).catch(falhou); });
+    form.addEventListener('click', (e) => { const b = e.target.closest('[data-arq], [data-abrir], [data-apagar-fonte]'); if (b && !b.disabled) clicou(b).catch(falhou); });
     const aoEnviar = (nome, fazer) => form.elements[nome].addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) fazer(f).catch(falhou); });
     aoEnviar('arquivo', (f) => enviar(f));
     aoEnviar('copia', trazerCopia);
@@ -158,17 +178,32 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     form.addEventListener('input', (e) => { if (DE_USAR.includes(e.target.name)) mudouReceita(); });
     form.addEventListener('change', (e) => {
       if (DE_USAR.includes(e.target.name)) mudouReceita(true);
+      if (e.target.name === 'desenho') trocarDesenho(e.target.value).catch(falhou);
+      if (['nomeDoProjeto', 'grupo', 'grupoNovo'].includes(e.target.name)) mudouProjeto(e.target.name).catch(falhou);
       if (e.target.name === 'parecida' || e.target.name === 'outraFonte') { if (e.target.value) escolherFonte(e.target.value); }
     });
   }
 
-  function irPara(passo) {
+  /** Mostra as partes de um passo. ficar: não volta para o começo da página (trocou só o desenho). */
+  function irPara(passo, ficar = false) {
+    const rolagem = caixa.parentElement;
+    if (estado.passo === 'lista' && passo !== 'lista') estado.rolagem = rolagem.scrollTop;
     estado.passo = passo;
     clearTimeout(espera);
-    form.querySelectorAll('[data-passo]').forEach((s) => { s.hidden = s.dataset.passo !== passo || ('soSeSegue' in s.dataset && !estado.aberto?.info?.segue); });
+    if (passo !== 'lista') galeria.parar();
+    document.body.classList.toggle('na-galeria', passo === 'lista');
+    mostrarPartes();
     limparAvisos();
-    if (caixa.parentElement) caixa.parentElement.scrollTop = 0;
+    if (!ficar) rolagem.scrollTop = 0;
   }
+
+  function mostrarPartes() {
+    const vale = { segue: !!estado.aberto?.info?.segue, varios: irmaos().length > 1 };
+    form.querySelectorAll('[data-passo]').forEach((s) => { s.hidden = s.dataset.passo !== estado.passo || ('soSe' in s.dataset && !vale[s.dataset.soSe]); });
+  }
+
+  /** Os desenhos do projeto aberto, na ordem do arquivo. */
+  const irmaos = () => (estado.aberto && estado.aberto.id && galeria.estado.projetos.find((p) => p.itens.some((f) => f.id === estado.aberto.id)) || { itens: [] }).itens;
 
   function limparAvisos(lista = [], ruim = false) {
     const ul = $('#avisos-arquivos');
@@ -180,15 +215,15 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     if (e && e.message === 'Cancelado.') return;
     console.warn(e);
     ocupar(false);
+    if (estado.passo === 'lista') { galeria.voltar(); galeria.mostrar(estado.lista); }
     limparAvisos([e.message], true);
     $('#avisos-arquivos').scrollIntoView({ block: 'nearest' });
   }
 
   async function clicou(b) {
     if (b.dataset.abrir) return abrir(b.dataset.abrir);
-    if (b.dataset.apagar) return apagar(b.dataset.apagar);
     if (b.dataset.apagarFonte) return apagarFonte(b.dataset.apagarFonte);
-    const fazer = { voltar: voltarParaLista, outro: outroLugar, guardar, refazer, copiar };
+    const fazer = { voltar: voltarParaLista, outro: outroLugar, guardar, refazer, copiar, apagar };
     return fazer[b.dataset.arq] ? fazer[b.dataset.arq]() : null;
   }
 
@@ -197,11 +232,21 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
   async function carregarLista() {
     estado.lista = await listarArquivos();
     $('[data-arq="copiar"]').disabled = !estado.lista.length && !estado.proprias.length;
-    $('.cartoes-arquivos').replaceChildren(...estado.lista.map((f) => el('li', {},
-      el('button', { type: 'button', class: 'abrir-guardado cartao-arquivo', 'data-abrir': f.id },
-        f.miniatura ? el('img', { src: f.miniatura, alt: '', width: 64, height: 64, loading: 'lazy' }) : el('span', { class: 'sem-foto', 'aria-hidden': 'true' }),
-        el('span', { class: 'textos' }, el('strong', {}, f.nome), el('small', {}, `Nome no arquivo: ${f.texto}`), f.semDados ? el('small', { class: 'na-nuvem' }, 'Na nuvem: baixa ao abrir') : null)),
-      el('button', { type: 'button', class: 'botao-icone apagar-guardado', 'data-apagar': f.id, title: `Apagar "${f.nome}"`, 'aria-label': `Apagar ${f.nome}` }, '×'))));
+    galeria.mostrar(estado.lista);
+  }
+
+  /** A foto de um projeto com o nome digitado na lista: { png, escala }. */
+  async function fotoComNome(ficha, nome, vale) {
+    const passo = async (p) => { const r = await p; if (!vale()) throw new Error('Cancelado.'); return r; };
+    if (ficha.semDados) { await passo(nuvem.baixar(ficha.id, () => {})); ficha.semDados = false; }
+    const dados = await passo(lerArquivo(ficha.id));
+    if (!dados) throw new Error('Não achei este arquivo guardado.');
+    await passo(trabalhador.pedir('abrir', { arquivo: dados.arquivo, nome: dados.nomeDoArquivo, procurar: false, semTela: true }));
+    const { achado: a, texto, fonte, medida } = dados;
+    const info = await passo(trabalhador.pedir('preparar', { ficha: { achado: a, texto, fonte, medida } }));
+    const r = receitaCompleta(ficha.receita || {}, texto, info);
+    const g = await passo(trabalhador.pedir('gerar', { receita: receitaCheia(comoSai(nome, r), r), limite: limite() }));
+    return { png: await fotografar(g.tela, { lado: a.lado, giro: medida.giro }, FOTO_NA_TELA), escala: g.escala };
   }
 
   // --- fontes enviadas e cópia de segurança ---------------------------------------------
@@ -260,64 +305,108 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     ocupar(true);
     const itens = [];
     let faltou = 0;
-    for (const { nuvem: la, mandar, semDados, ...ficha } of await listarArquivos()) {
-      if (semDados) await nuvem.baixar(ficha.id, (f) => progresso(`Baixando "${ficha.nome}"… ${Math.round(f * 100)}%`)).catch((e) => console.warn(ficha.nome, e));
+    for (const { nuvem: la, mandar, mandarFicha, semDados, ...ficha } of await listarArquivos()) {
+      if (semDados) await nuvem.baixar(ficha.id, (f) => andamento(`Baixando "${ficha.nome}"… ${Math.round(f * 100)}%`)).catch((e) => console.warn(ficha.nome, e));
       const dados = await lerArquivo(ficha.id);
       if (dados) itens.push({ ficha, dados }); else faltou++;
     }
     const zip = await trabalhador.pedir('copiar', { itens, fontes: estado.proprias.map(({ nuvem: la, mandar, ...f }) => f) });
     ocupar(false);
     vazio();
+    const prontos = juntarProjetos(itens.map((x) => x.ficha)).length;
     const d = new Date(), dia = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     baixar(zip, `Copia_Meus_Arquivos_${dia}.zip`);
-    avisar(`Cópia pronta, com ${itens.length} ${itens.length === 1 ? 'arquivo' : 'arquivos'}. No outro aparelho, abra a Personalização e toque em "Trazer cópia".${faltou ? ` Faltou baixar da nuvem: ${faltou}. Tente de novo com internet.` : ''}`, faltou ? 'aviso' : 'ok', 9000);
+    avisar(`Cópia pronta, com ${prontos} ${prontos === 1 ? 'projeto' : 'projetos'}. No outro aparelho, abra a Personalização e toque em "Trazer cópia".${faltou ? ` Faltou baixar da nuvem: ${faltou}. Tente de novo com internet.` : ''}`, faltou ? 'aviso' : 'ok', 9000);
   }
 
   async function trazerCopia(arquivo) {
     limparAvisos();
     ocupar(true);
     const { itens, fontes, ruins } = await trabalhador.pedir('lerCopia', { arquivo });
-    let novos = 0;
+    const novas = [], quantos = (l) => juntarProjetos(l.map(arrumar)).length;
     for (const f of fontes) await guardarFonte(f);
-    for (const { ficha, dados } of itens) if (await trazerArquivo(ficha, dados)) novos++;
+    for (const { ficha, dados } of itens) if (await trazerArquivo(ficha, dados)) novas.push(ficha);
     protegerGuardados();
     ocupar(false);
     vazio();
     await carregarFontes();
     await carregarLista();
     nuvem.mudou();
-    const havia = itens.length - novos;
-    avisar([`${novos} ${novos === 1 ? 'arquivo veio' : 'arquivos vieram'} da cópia.`, havia ? `${havia} já ${havia === 1 ? 'estava' : 'estavam'} aqui e não ${havia === 1 ? 'mudou' : 'mudaram'}.` : '', ruins ? `${ruins} ${ruins === 1 ? 'veio estragado' : 'vieram estragados'} e ficou de fora.` : ''].filter(Boolean).join(' '), ruins ? 'aviso' : 'ok', 8000);
+    const novos = quantos(novas), havia = quantos(itens.map((x) => x.ficha).filter((f) => !novas.includes(f)));
+    avisar([`${novos} ${novos === 1 ? 'projeto veio' : 'projetos vieram'} da cópia.`, havia ? `${havia} já ${havia === 1 ? 'estava' : 'estavam'} aqui e não ${havia === 1 ? 'mudou' : 'mudaram'}.` : '', ruins ? `${ruins} ${ruins === 1 ? 'veio estragado' : 'vieram estragados'} e ficou de fora.` : ''].filter(Boolean).join(' '), ruins ? 'aviso' : 'ok', 8000);
   }
 
   async function voltarParaLista() {
+    const b = estado.aberto, mexido = b && (b.projeto || b.id);
     trabalhador.fechar(); // devolve a memória do arquivo
     ocupar(false);
     estado.aberto = null;
     estado.resultado = null;
     estado.pedido++;
-    irPara('lista');
+    galeria.voltar(mexido);
+    irPara('lista', true);
     await carregarLista();
+    caixa.parentElement.scrollTop = estado.rolagem || 0; // o cartão que ele abriu continua no lugar
     vazio();
     nuvem.mudou();
   }
 
-  async function apagar(id) {
-    const f = estado.lista.find((x) => x.id === id);
-    if (!f) return;
-    const voltar = await tirarArquivo(id);
-    await carregarLista();
-    nuvem.mudou();
-    avisar(`"${f.nome}" apagado dos seus arquivos.`, 'ok', 10000, {
+  /** Apaga o projeto aberto, com todos os desenhos dele. */
+  async function apagar() {
+    const { nome } = estado.aberto, voltas = [];
+    for (const f of irmaos()) voltas.push(await tirarArquivo(f.id));
+    await voltarParaLista();
+    avisar(`"${nome}" apagado dos seus projetos.`, 'ok', 10000, {
       rotulo: 'Desfazer',
-      fazer: () => voltar().then(carregarLista).then(() => { nuvem.mudou(); avisar(`"${f.nome}" voltou.`, 'ok', 2500); }, (e) => avisar(`Não consegui desfazer: ${e.message}`, 'erro', 0)),
+      fazer: async () => {
+        try {
+          for (const v of voltas) await v();
+          if (estado.passo === 'lista') await carregarLista(); // (no meio de outro projeto, aparece quando voltar)
+          nuvem.mudou();
+          avisar(`"${nome}" voltou.`, 'ok', 2500);
+        } catch (e) { avisar(`Não consegui desfazer: ${e.message}`, 'erro', 0); }
+      },
     });
+  }
+
+  /** O nome ou o grupo mudou: vale para todos os desenhos. */
+  async function mudouProjeto(campo) {
+    const f = form.elements, b = estado.aberto;
+    if (campo === 'grupo') {
+      f.grupoNovo.hidden = f.grupo.value !== NOVO_GRUPO;
+      if (!f.grupoNovo.hidden) { f.grupoNovo.focus(); return; }
+    }
+    const nome = f.nomeDoProjeto.value.trim(), grupo = f.grupo.value === NOVO_GRUPO ? f.grupoNovo.value.replace(/\s+/g, ' ').trim() : f.grupo.value;
+    if (campo === 'nomeDoProjeto' && !nome) { f.nomeDoProjeto.value = b.nome; return; }
+    await mudarProjeto(irmaos().map((x) => x.id), campo === 'nomeDoProjeto' ? { nome } : { grupo });
+    await carregarLista();
+    if (b !== estado.aberto) return;
+    const ficha = estado.lista.find((x) => x.id === b.id);
+    if (ficha) Object.assign(b, { nome: ficha.nome, grupo: ficha.grupo });
+    mostrarProjeto();
+    nuvem.mudou();
+  }
+
+  function mostrarProjeto() {
+    const b = estado.aberto, f = form.elements, atual = b.grupo || '';
+    $('[data-titulo]').textContent = b.nome;
+    f.nomeDoProjeto.value = b.nome;
+    const grupos = [...new Set([...GRUPOS, ...estado.lista.map((x) => x.grupo).filter(Boolean)])];
+    f.grupo.replaceChildren(...grupos.map((g) => el('option', { value: g }, g)), el('option', { value: '' }, SEM_GRUPO), el('option', { value: NOVO_GRUPO }, 'Novo grupo…'));
+    f.grupo.value = atual;
+    f.grupoNovo.hidden = true;
+    f.grupoNovo.value = '';
+    const l = irmaos();
+    $('.desenhos').replaceChildren(...(l.length > 1 ? l : []).map((x) => el('label', { class: 'desenho', title: x.desenho || x.texto },
+      el('input', { type: 'radio', name: 'desenho', value: x.id, checked: x.id === b.id, 'aria-label': x.desenho || x.texto }),
+      x.miniatura ? el('img', { src: x.miniatura, alt: '' }) : el('span', {}, x.desenho || x.texto))));
   }
 
   // --- preparar -----------------------------------------------------------------------
 
   /** Lê o arquivo e procura o texto. */
   async function enviar(arquivo, daFicha = null) {
+    galeria.parar();
     trabalhador.fechar();
     const pedido = ++estado.pedido;
     limparAvisos();
@@ -331,10 +420,12 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     if (!r.achados.length) throw new Error('Não achei um nome que dê para trocar neste arquivo. O app reconhece letras soltas, saltadas ou afundadas, com o topo reto. Texto em curva ou misturado com o desenho ainda não dá.');
     estado.aberto = {
       id: daFicha ? daFicha.id : null, arquivo, nomeDoArquivo, achados: r.achados, qual: 0, fontes: [], fonte: null, tela: r.tela,
+      projeto: daFicha ? daFicha.projeto : undefined, desenho: daFicha ? daFicha.desenho : undefined, grupo: daFicha ? daFicha.grupo : undefined,
       nome: daFicha ? daFicha.nome : nomeDoArquivo.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim(),
     };
     form.elements.atual.value = daFicha ? daFicha.texto : '';
     form.elements.nome.value = estado.aberto.nome;
+    form.elements.nome.hidden = !!daFicha; // (o nome do projeto se muda em "Este projeto")
     irPara('preparar');
     verOriginal();
     mostrarAchado();
@@ -424,12 +515,12 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     $('[data-arq="guardar"]').disabled = !(b && b.fonte && textoAtual() && b.textoComparado === textoAtual() && b.achados && marcados().length);
   }
 
-  /** A foto pequena do cartão. */
-  async function miniatura() {
+  /** A foto do cartão. */
+  async function miniatura(giro) {
     try {
-      const png = await fotografar(160);
-      return png ? await new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = falha; r.readAsDataURL(new Blob([png], { type: 'image/png' })); }) : null;
-    } catch { return null; }
+      const png = await fotografar(estado.aberto.tela, { lado: achado().lado, giro }, FOTO_GUARDADA);
+      return await new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = falha; r.readAsDataURL(png); });
+    } catch (e) { console.warn(e); return null; }
   }
 
   async function guardar() {
@@ -437,12 +528,13 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     const { id: fonte, nota, ...medida } = b.fontes.find((f) => f.id === b.fonte);
     const t = b.tela.caixa.max.map((x, i) => x - b.tela.caixa.min[i]);
     const dados = { arquivo: b.arquivo, nomeDoArquivo: b.nomeDoArquivo, achado: { ...a, pedacos: marcados() }, texto, fonte, nota, medida };
-    const ficha = { nome: form.elements.nome.value, texto, tamanho: t, miniatura: await miniatura() };
+    const ficha = { ...(b.id ? {} : { nome: form.elements.nome.value }), texto, tamanho: t, miniatura: await miniatura(medida.giro) };
     ocupar(true);
     const f = b.id ? await mudarArquivo(b.id, ficha, dados) : await guardarArquivo({ ...ficha, dados });
     ocupar(false);
     if (!f) throw new Error('Este arquivo foi apagado em outra aba. Envie de novo.');
     protegerGuardados();
+    await carregarLista();
     nuvem.mudou();
     avisar(`"${f.nome}" guardado.`, 'ok', 3000);
     await abrir(f.id);
@@ -450,15 +542,17 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
 
   // --- usar ---------------------------------------------------------------------------
 
-  async function abrir(id) {
-    const ficha = (await listarArquivos()).find((f) => f.id === id);
-    trabalhador.fechar();
+  /** levar: o que já estava nos campos ({ nome, receita }), quando troca só o desenho. */
+  async function abrir(id, levar = null) {
+    const ficha = (await listarArquivos()).find((f) => f.id === id), nomeNaLista = estado.passo === 'lista' ? galeria.nome() : '';
+    galeria.parar();
+    if (!levar || estado.calculando || gerando) trabalhador.fechar();
     const pedido = ++estado.pedido;
     limparAvisos();
     ocupar(true);
     if (ficha && ficha.semDados) {
       try {
-        await nuvem.baixar(id, (f) => { if (pedido === estado.pedido) progresso(`Baixando da nuvem… ${Math.round(f * 100)}%`); });
+        await nuvem.baixar(id, (f) => { if (pedido === estado.pedido) andamento(`Baixando da nuvem… ${Math.round(f * 100)}%`); });
       } catch (e) {
         if (pedido !== estado.pedido) return;
         vazio();
@@ -471,13 +565,14 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     const r = await trabalhador.pedir('abrir', { arquivo: dados.arquivo, nome: dados.nomeDoArquivo, procurar: false, limite: limite() });
     if (pedido !== estado.pedido) return;
     ocupar(false);
-    estado.aberto = { ...dados, id, nome: ficha.nome, tela: r.tela, receita: ficha.receita || {}, info: null };
-    irPara('usar');
-    $('[data-titulo]').textContent = ficha.nome;
-    form.elements.novo.value = '';
+    const receita = levar ? levar.receita : nomeNaLista ? { ...ficha.receita, quantos: 'um' } : ficha.receita || {};
+    estado.aberto = { ...dados, id, nome: ficha.nome, projeto: ficha.projeto, desenho: ficha.desenho, grupo: ficha.grupo, tela: r.tela, receita, info: null };
+    irPara('usar', !!levar);
+    mostrarProjeto();
+    form.elements.novo.value = levar ? levar.nome : nomeNaLista;
     form.elements.novo.placeholder = dados.texto;
-    verOriginal();
-    mudarArquivo(id, { usado: Date.now() }).catch(() => {});
+    if (!form.elements.novo.value) verOriginal();
+    mudarArquivo(id, { usado: Date.now(), ...(levar ? { receita } : {}) }).catch(() => {});
     ocupar(true);
     const { achado: a, texto, fonte, medida } = dados;
     const info = await trabalhador.pedir('preparar', { ficha: { achado: a, texto, fonte, medida } });
@@ -485,30 +580,39 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     ocupar(false);
     estado.aberto.info = info;
     preencherReceita();
-    verOriginal();
     if (form.elements.novo.value.trim() || marcado('quantos') === 'lote') await gerar(); // (digitou enquanto abria)
+    else verOriginal();
+  }
+
+  /** Outro desenho do mesmo projeto: o nome e os ajustes continuam. */
+  const trocarDesenho = (id) => abrir(id, { nome: form.elements.novo.value, receita: estado.aberto.info ? lerReceita() : estado.aberto.receita });
+
+  /** O que ele usou da última vez, com o que falta no lugar. */
+  function receitaCompleta(r, texto, info) {
+    return {
+      maiusculas: r.maiusculas ?? (texto === texto.toLocaleUpperCase('pt-BR') && texto !== texto.toLocaleLowerCase('pt-BR')),
+      fonte: r.fonte && (!r.fonte.startsWith('propria:') || estado.proprias.some((f) => f.id === r.fonte)) ? r.fonte : '', // (fonte enviada que ele apagou: volta para a do arquivo)
+      tamanho: r.tamanho || 100, cores: !info.filamentos || r.cores === 'ams' ? 'ams' : 'arquivo',
+      corBase: r.corBase || 4, corLetras: r.corLetras || (info.afundada ? r.corBase || 4 : 1), // afundada: sem troca de cor, a não ser que ele peça
+      base: r.base || 'acompanha', quantos: r.quantos === 'lote' ? 'lote' : 'um', lista: r.lista || '',
+    };
   }
 
   /** Os campos com o que ele usou da última vez neste arquivo (menos o nome). */
   function preencherReceita() {
-    const { receita: r, texto, fonte, info } = estado.aberto, f = form.elements;
-    f.maiusculas.checked = r.maiusculas ?? (texto === texto.toLocaleUpperCase('pt-BR') && texto !== texto.toLocaleLowerCase('pt-BR'));
+    const { texto, fonte, info } = estado.aberto, r = receitaCompleta(estado.aberto.receita, texto, info), f = form.elements;
+    f.maiusculas.checked = r.maiusculas;
     f.fonteNova.options[0].textContent = `Do arquivo (${verFonte(fonte, estado.proprias).nome})`;
-    f.fonteNova.value = r.fonte || '';
-    if (f.fonteNova.selectedIndex < 0) f.fonteNova.value = ''; // (fonte enviada que ele apagou)
-    f.tamanho.value = r.tamanho || 100;
+    f.fonteNova.value = r.fonte;
+    f.tamanho.value = r.tamanho;
     form.querySelectorAll('[data-slots]').forEach((e) => montarSlots(e, e.dataset.slots));
     $('[data-de-onde]').hidden = !info.filamentos;
     $('[data-rotulo-letras]').textContent = info.afundada ? 'Fundo das letras' : 'Letras';
     const marcar = (nome, v) => { const e = form.querySelector(`[name="${nome}"][value="${v}"]`); if (e) e.checked = true; };
-    marcar('cores', !info.filamentos || r.cores === 'ams' ? 'ams' : 'arquivo');
-    marcar('corBase', r.corBase || 4);
-    marcar('corLetras', r.corLetras || (info.afundada ? r.corBase || 4 : 1)); // afundada: sem troca de cor, a não ser que ele peça
-    marcar('base', r.base || 'acompanha');
-    marcar('quantos', r.quantos === 'lote' ? 'lote' : 'um');
-    f.lista.value = r.lista || '';
+    for (const k of ['cores', 'corBase', 'corLetras', 'base', 'quantos']) marcar(k, r[k]);
+    f.lista.value = r.lista;
     mostrarQuantos();
-    $('[data-so-se-segue]').hidden = !info.segue;
+    mostrarPartes();
     mostrarCores();
     $('[data-resumo]').textContent = `No arquivo está escrito "${texto}".`;
   }
@@ -595,7 +699,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
 
   /** "Chaveiro Maria.3mf" vira "Chaveiro João"; sem o nome antigo no arquivo, o novo vai no fim. */
   function nomeDoNovo(b, texto) {
-    const n = b.nome, i = n.toLocaleLowerCase('pt-BR').indexOf(b.texto.toLocaleLowerCase('pt-BR'));
+    const n = b.desenho ? `${b.nome} ${b.desenho}` : b.nome, i = n.toLocaleLowerCase('pt-BR').indexOf(b.texto.toLocaleLowerCase('pt-BR'));
     return (i >= 0 && b.texto.length > 1 ? n.slice(0, i) + texto + n.slice(i + b.texto.length) : `${n} ${texto}`).replace(/\s+/g, '_');
   }
 

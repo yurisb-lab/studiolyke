@@ -1,5 +1,12 @@
 # Mudanças
 
+## Personalização v0.0.3 — Todos os projetos abertos (28/12/2026)
+
+- **Tela nova:** todos os projetos aparecem juntos, separados por tipo (Chaveiros, Placas, Lápis e estojo ou um grupo seu).
+- **Um arquivo é um projeto.** Arquivo com vários desenhos, como o chaveiro redondo, é um projeto só: o desenho se escolhe lá dentro, e o nome digitado continua ao trocar.
+- **Ver todos com o nome:** digite um nome em cima e a foto de cada projeto muda. Toque em um e ele abre já com o nome. Se a letra ficar pequena demais, o cartão avisa.
+- **Este projeto:** mudar o nome, mudar o grupo e apagar ficam dentro do projeto.
+
 ## Personalização v0.0.2 — Modelos em todos os aparelhos (28/12/2026)
 
 - **Entrar com o Google:** o modelo que você guarda no computador aparece no celular, com foto, e o contrário também. As fontes enviadas vão junto.

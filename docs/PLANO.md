@@ -1091,6 +1091,8 @@ O Yuri tem modelos comprados com licença para editar e vender, cada um com um n
    - [x] **4.9c Base que acompanha o nome** (Balcão v0.0.34). *Feito em 28/12/2026:* `base-do-nome.js` olha cada fatia da base e mede a borda em volta das letras (e quanto as reentrâncias são preenchidas), com a argola. Se essa conta reproduz a peça (93% ou mais), a base é refeita em volta do nome novo: mesma borda, alturas, filamentos, furo e aro, do mesmo lado. Vale para várias camadas de contorno. Opção "Base: Acompanha o nome / Fica igual"; placa, forma livre ou enfeite ao lado ficam iguais. Base pintada em mais de uma cor sai numa cor só, com aviso.
    - [x] **4.9d Lista de nomes, fonte própria e cópia de segurança** (Balcão v0.0.35). *Feito em 28/12/2026:* `lista.js` faz uma peça por nome (até 60), arrumadas nas placas da A1, sem perder a pintura, os filamentos e os ajustes; o que estava na mesma placa do arquivo anda junto. `fontes-proprias.js`: enviar TTF ou OTF, que entra na comparação e no seletor. `copia.js`: um ZIP com os arquivos, as fontes e o que o app sabe de cada um; ao trazer, o que já está no aparelho não muda. Tudo só no aparelho dele.
    - [x] **4.9e App separado** (Personalização v0.0.1, Balcão v0.0.36). *Feito em 28/12/2026, a pedido do Yuri ("acho melhor esse módulo não ficar no balcão e sim um módulo separado"):* `personalizacao.html` e `js/personalizacao/`, com cartão na tela inicial, atalho e versão própria; saiu do Balcão. O que os dois usam foi para a base (`lote.js`, `ligar.js`, `beirada-macia.js`, `nomes-das-cores.js`, `ui/campos.js`) e para `css/formulario.css`. O que já estava guardado no aparelho aparece no app novo. (Nas etapas acima, `js/balcao/arquivos/` é hoje `js/personalizacao/`.)
+   - **Falta o Yuri conferir:** dois ou três arquivos comprados de verdade (se o app acha o nome, se a fonte fica parecida e se o 3MF abre certo no Bambu Studio).
+   - **Próximas fases sugeridas (sem aprovação):** segundo texto no mesmo arquivo (nome e data); texto vazado (atravessa a peça); nome em curva; placa lisa que estica com o nome; um 3MF por nome num ZIP, como no lote de chaveiros.
 
 ### Bloco 4.10 — Modelos em todos os aparelhos (nuvem; pedido pelo Yuri em 28/12/2026)
 
@@ -1103,8 +1105,24 @@ O Yuri quer abrir a Personalização e já encontrar os modelos comprados, sem p
 *Falta o Yuri fazer no painel do Firebase:* autorizar o domínio do app no login e colar a regra com os dois e-mails.
 
 *Próximas fases sugeridas (sem aprovação):* pôr os modelos comprados do Yuri e conferir no Bambu Studio (item 5c); busca e pastas quando a lista crescer; mostrar quanto do 1 GB já foi usado; usar a mesma nuvem para os projetos da Oficina e os guardados do Balcão, no lugar do Google Drive.
-   - **Falta o Yuri conferir:** dois ou três arquivos comprados de verdade (se o app acha o nome, se a fonte fica parecida e se o 3MF abre certo no Bambu Studio).
-   - **Próximas fases sugeridas (sem aprovação):** segundo texto no mesmo arquivo (nome e data); texto vazado (atravessa a peça); nome em curva; placa lisa que estica com o nome; um 3MF por nome num ZIP, como no lote de chaveiros.
+
+### Bloco 4.11 — Os modelos comprados do Yuri (arquivos enviados em 28/12/2026)
+
+O Yuri mandou 12 arquivos na conversa: no app o reconhecimento sozinho erra, então cada modelo é marcado à mão aqui e volta para ele num ZIP ("Trazer cópia"). Os arquivos comprados não vão para o repositório.
+
+   - [x] **Fichas prontas de 5 arquivos** (16 cartões; sem mudança no app). *Feito em 28/12/2026:* etiqueta com joaninha, placa com flores, placa de ondinhas, chaveiro com coração e o redondo vazado (12 desenhos, um cartão cada). Fontes achadas: Chewy, Cherry Bomb One, Saira Stencil One; nas ondinhas e no coração a fonte do criador não é livre e entrou a Londrina Solid. Testados com nomes curto, comprido e com acento, no PC e no celular simulados; falta o Bambu Studio e a impressão.
+
+   - [x] **4.11a Todos os projetos abertos** (Personalização v0.0.3; pedido e desenho aprovados pelo Yuri em 28/12/2026). *Feito em 28/12/2026:* a tela inicial mostra todos os projetos, por grupo (`galeria.js`). **1 arquivo = 1 projeto:** o redondo é um projeto com 12 desenhos, escolhidos dentro dele (`projetos.js`). Digitando um nome em cima, a foto de cada projeto troca, uma por vez (são fotos, `foto.js`: o PC de 4 GB abre uma malha por vez), e o projeto abre já com o nome. Nome e grupo mudam em "Este projeto" e sobem para a nuvem sem reenviar o arquivo. Quem já tinha trazido os 16 cartões vê os 5 projetos sem fazer nada. Falta o Yuri conferir no PC de 4 GB, no S23 e no iPhone, com o login de verdade, e abrir os 3MF no Bambu Studio.
+
+*Propostas (sem aprovação), o que os outros 7 pedem do app:*
+
+   - [ ] **4.11b Acertos e estojo:** nome do estojo limitado à largura da tampa, sem bater nos corações; moldura mais baixa que as letras também conta como limite; fonte parecida não espreme nem vira o nome; texto vazado como tipo próprio (avisa miolo que cairia, sem pintar a parede do furo); fonte enviada que o leitor não abre dá aviso.
+   - [ ] **4.11c Ponteiras de lápis** (2 modelos): a base e o furo do lápis acompanham o nome.
+   - [ ] **4.11d Letra grande com nome** (2 modelos): a inicial muda junto com o nome.
+   - [ ] **4.11e Letras avulsas para lápis:** digita o nome e o app separa as letras do arquivo na placa.
+   - [ ] **4.11f Chaveiro escolar:** a régua e o fundo esticam entre o caderno e o porta-lápis, do tamanho do nome.
+
+*Próximas fases sugeridas (sem aprovação):* 4.11b e 4.11c primeiro; um arquivo com vários desenhos enviado pelo próprio app já virar um projeto com os desenhos dentro; busca por nome quando passar de uns 30 projetos.
 
 ### Bloco 4.5 — Árvore de palavras (Balcão; pedido pelo Yuri em 17/12/2026)
 

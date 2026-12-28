@@ -13,6 +13,7 @@ import { iniciarTema } from '../base/tema.js';
 import { SLOTS_AMS, carregarFilamentosAms } from '../base/filamentos-ams.js';
 import { guardarNaCaixa, endereco } from '../base/caixa-entrada.js';
 import { criarTelaArquivos } from './tela.js';
+import { vistaDaFoto, aparar } from './foto.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
@@ -53,6 +54,16 @@ function semPeca(texto = 'Escolha um arquivo') {
   mostrado.quem = '';
   $('medidas').textContent = texto;
   ligarBotoes();
+}
+
+/** A foto de uma peça que veio do trabalhador, vista do lado do nome: PNG (Blob). */
+async function fotografar(t, { lado, giro }, maior) {
+  visualizador.definirLayout(t.layout);
+  visualizador.mostrar({ posicoes: t.posicoes, indices: t.indices, detalhe: t.detalhe }, t.caixa, t.aparencia);
+  Object.assign(mostrado, { layout: '', quem: '' }); // a próxima prévia enquadra de novo
+  const png = await visualizador.capturarMiniatura(Math.min(1024, maior * 2), vistaDaFoto(t.caixa, lado, giro));
+  if (!png) throw new Error('Não consegui fazer a foto.');
+  return aparar(png, maior);
 }
 
 function ligarBotoes() {
@@ -103,7 +114,7 @@ async function iniciar() {
   visualizador = new Visualizador($('area-3d'), perfilEmUso(medirCapacidade(), 'auto'));
   tela = criarTelaArquivos({
     caixa: $('telas'), mostrar, vazio: semPeca, progresso: (t) => { $('medidas').textContent = t; },
-    limite: () => visualizador.perfil.limiteTela, fotografar: (lado) => visualizador.capturarMiniatura(lado),
+    limite: () => visualizador.perfil.limiteTela, fotografar,
   });
   window.__personalizacao = tela.estado; // para os testes no navegador
   document.addEventListener('click', (e) => {
@@ -120,6 +131,7 @@ async function iniciar() {
 
 iniciar().catch((e) => {
   console.error(e);
+  document.body.classList.remove('na-galeria'); // o recado fica no lugar da prévia
   const el = $('erro-inicio');
   el.textContent = `Não consegui abrir a Personalização: ${e.message}. Confira a internet (na primeira vez as bibliotecas vêm de fora) e recarregue a página.`;
   el.hidden = false;

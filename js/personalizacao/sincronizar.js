@@ -6,6 +6,7 @@
 // Primeiro recebe o que mudou lá (só a ficha: o modelo baixa quando abre), depois manda o que
 // mudou aqui. Os pedaços sobem antes da ficha: subida que cai no meio não aparece para ninguém,
 // e na próxima vez continua com o mesmo nome. Mudou nos dois lados: vale o último a mandar.
+// Mudou só o nome ou o grupo do projeto: sobe só a ficha, por cima da que está lá.
 // O que o Yuri digita (nomes de clientes, cores usadas) não sobe.
 // (Sem tela e sem login: quem chama passa o banco.)
 //
@@ -17,6 +18,7 @@ import { ErroDaNuvem } from '../base/nuvem/firestore.js';
 import { listarArquivos, lerArquivo, mudarPelaNuvem, receberDados, listarApagados, esquecerApagado } from './guardar.js';
 import { listarFontes, mudarFontePelaNuvem } from './fontes-proprias.js';
 import { fazerPacote, abrirPacote } from './pacote.js';
+import { arrumar, arrumacaoBoa } from './projetos.js';
 import { fichaBoa, FOTO_BOA, ID_BOM, ID_DE_FONTE } from './copia.js';
 
 const CASA = 'casa/principal';
@@ -29,6 +31,11 @@ const item = (id) => `${CASA}/itens/${id}`;
 const pedaco = (id, geracao, n) => `${CASA}/pedacos/${id}_${geracao}_${n}`;
 const caminhos = (id, { geracao, pedacos }) => Array.from({ length: pedacos }, (_, n) => pedaco(id, geracao, n));
 const precisa = (f) => !f.semDados && (!!f.mandar || !f.nuvem);
+const soFicha = (f) => !!f.mandarFicha && !!f.nuvem && !precisa(f);
+const DA_FICHA = ['nome', 'texto', 'quando', 'tamanho', 'bytes', 'miniatura', 'projeto', 'desenho', 'grupo'];
+const DO_PROJETO = ['nome', 'projeto', 'desenho', 'grupo'];
+const tirar = (f, quais) => Object.fromEntries(quais.filter((k) => f[k] !== undefined).map((k) => [k, f[k]]));
+const mudouAlgo = (f, r) => Object.keys(r).some((k) => JSON.stringify(f[k]) !== JSON.stringify(r[k]));
 
 /** Faz n contas, algumas ao mesmo tempo. */
 async function emParalelo(n, fazer) {
@@ -43,12 +50,13 @@ function lerItem(d) {
   if (d.apagado) return { id: d.id, tipo: d.tipo, apagado: true };
   let f;
   try { f = JSON.parse(d.ficha); } catch { return null; }
+  if (f && typeof f.nome === 'string') f = arrumar({ ...f, id: d.id }); // (gravada antes dos projetos)
   if (!f || typeof f.nome !== 'string' || !f.nome || !/^[\w-]{1,60}$/.test(d.geracao) || !(d.pedacos > 0) || !(d.bytes > 0)) return null;
   return {
     id: d.id, tipo: d.tipo, nuvem: { geracao: d.geracao, pedacos: d.pedacos, bytes: d.bytes, gzip: d.gzip === true },
     ficha: {
       nome: f.nome.slice(0, 60), texto: String(f.texto ?? ''), quando: Number(f.quando) || Date.now(), bytes: Number(f.bytes) || 0,
-      tamanho: Array.isArray(f.tamanho) ? f.tamanho.map(Number) : null, miniatura: FOTO_BOA.test(f.miniatura || '') ? f.miniatura : null,
+      tamanho: Array.isArray(f.tamanho) ? f.tamanho.map(Number) : null, miniatura: FOTO_BOA.test(f.miniatura || '') ? f.miniatura : null, ...arrumacaoBoa(f),
     },
   };
 }
@@ -84,10 +92,10 @@ function receberArquivo(r) {
     if (r.apagado) return f && f.nuvem && !f.mandar ? null : undefined;
     if (!f) return { ...r.ficha, id: r.id, nuvem: r.nuvem, semDados: true };
     if (f.mandar === r.nuvem.geracao) return { ...f, nuvem: r.nuvem, mandar: null }; // subiu, e a resposta se perdeu
-    if (f.nuvem && f.nuvem.geracao === r.nuvem.geracao) return undefined;
+    if (f.nuvem && f.nuvem.geracao === r.nuvem.geracao) return !f.mandar && !f.mandarFicha && mudouAlgo(f, r.ficha) ? { ...f, ...r.ficha } : undefined; // só o nome ou o grupo
     if (f.nuvem && f.mandar) return { ...f, nuvem: r.nuvem }; // mudou nos dois: o daqui sobe por cima deste
     if (!f.nuvem) return { ...f, nuvem: r.nuvem, mandar: null }; // o mesmo, que já tinha vindo pela cópia (ZIP)
-    return { ...f, ...r.ficha, nuvem: r.nuvem, mandar: null, semDados: true };
+    return { ...f, ...r.ficha, ...(f.mandarFicha ? tirar(f, DO_PROJETO) : {}), nuvem: r.nuvem, mandar: null, semDados: true };
   });
 }
 
@@ -135,6 +143,9 @@ async function mandarApagado(banco, id) {
   await esquecerApagado(id);
 }
 
+// (mudou de novo enquanto subia: continua marcado)
+const fichaSubiu = (agora, f) => (f.mandarFicha && agora.mandarFicha === f.mandarFicha ? { mandarFicha: null } : {});
+
 async function mandar(banco, aoProgresso) {
   for (const { id, quando } of await listarApagados()) if (Date.now() - quando >= ESPERA_DO_DESFAZER) await mandarApagado(banco, id);
   const fontes = (await listarFontes()).filter(precisa), arquivos = (await listarArquivos()).filter(precisa), total = fontes.length + arquivos.length;
@@ -153,9 +164,13 @@ async function mandar(banco, aoProgresso) {
     if (!dados) continue;
     const { arquivo, receita, ...saber } = dados, geracao = f.mandar || novoId();
     if (!f.mandar) await mudarPelaNuvem(f.id, (x) => (x ? { ...x, mandar: geracao } : undefined));
-    const ficha = { nome: f.nome, texto: f.texto, quando: f.quando, tamanho: f.tamanho, bytes: f.bytes, miniatura: f.miniatura };
+    const ficha = tirar(f, DA_FICHA);
     const nuvem = await subir(banco, { id: f.id, tipo: 'arquivo', ficha, saber, arquivo, geracao, antes: f.nuvem, comprimido: /\.3mf$/i.test(dados.nomeDoArquivo) }, contar(f.nome));
-    await mudarPelaNuvem(f.id, (x) => (x ? { ...x, nuvem, mandar: x.mandar === geracao ? null : x.mandar } : undefined));
+    await mudarPelaNuvem(f.id, (x) => (x ? { ...x, nuvem, mandar: x.mandar === geracao ? null : x.mandar, ...fichaSubiu(x, f) } : undefined));
+  }
+  for (const f of (await listarArquivos()).filter(soFicha)) {
+    await banco.gravar(item(f.id), { ficha: JSON.stringify(tirar(f, DA_FICHA)) }, 'alterado', true);
+    await mudarPelaNuvem(f.id, (x) => (x ? { ...x, ...fichaSubiu(x, f) } : undefined));
   }
   return total;
 }
@@ -171,7 +186,7 @@ export async function sincronizar(banco, { aoProgresso = () => {}, aoReceber = (
 
 /** Quantos ainda esperam para subir. */
 export async function esperando() {
-  return [...await listarFontes(), ...await listarArquivos()].filter(precisa).length + (await listarApagados()).length;
+  return [...await listarFontes(), ...await listarArquivos()].filter((f) => precisa(f) || soFicha(f)).length + (await listarApagados()).length;
 }
 
 /** Baixa o que pesa de um modelo que só tem a ficha aqui. */
