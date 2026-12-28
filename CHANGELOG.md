@@ -1,5 +1,12 @@
 # Mudanças
 
+## Balcão v0.0.27 — Letra em pé (28/12/2026)
+
+- **Produto novo: Letra em pé.** A inicial grande e grossa (120 × 25 mm, dá para mudar), que fica em pé na mesa, com o nome colado na frente. Fonte com serifa (Bevan) de começo.
+- Sai em duas peças, cada uma na própria placa. A letra imprime deitada, sem suporte, e tem um rebaixo raso que mostra onde colar o nome.
+- Letra redonda (O, C, S) ganha um pezinho reto. Se a letra balançar, o app avisa e oferece uma **barra embaixo**.
+- As gramas desta peça são calculadas com o miolo quase oco (12%), e o 3MF já vai com esse ajuste.
+
 ## Balcão v0.0.26 — Cores de cada nome (28/12/2026)
 
 - **Lista de nomes com cores diferentes.** Em "Cores de cada nome", toque na bolinha da base ou das letras para trocar a cor só daquele nome, sempre entre os quatro filamentos do AMS. Vale no Chaveiro, na Inicial, na Flor, na Tag e no Nome no lápis.

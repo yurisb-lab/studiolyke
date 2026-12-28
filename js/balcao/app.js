@@ -476,7 +476,7 @@ function mostrarPlano(res) {
     : `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong>`;
   const mesa = res.placas ? ` · ${res.placas} ${res.placas === 1 ? 'placa' : 'placas'} da A1` : '';
   const detalhe = res.detalhe ? ` · ${res.detalhe}` : '';
-  $('medidas').innerHTML = `${titulo}${detalhe}${mesa} · ${textoGramas(gramasDaMalha(res.malha), res.slots)}`;
+  $('medidas').innerHTML = `${titulo}${detalhe}${mesa} · ${textoGramas(gramasDaMalha(res.malha, { recheio: res.produto.recheio }), res.slots)}`;
   mostrarAvisos(res.avisos, [], null, `avisos-${res.produto.id}`);
   ligarBotoes(true);
 }

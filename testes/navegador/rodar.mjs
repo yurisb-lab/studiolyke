@@ -1545,6 +1545,26 @@ async function principal() {
       await conferirNoCelular('letreiro');
     }
 
+    console.log('\n[plano: letra em pé]');
+    if (rodar('plano: letra em pé')) {
+      const { contexto, pagina, erros, pronto, baixarPlano, f } = await abrirPlano(APARELHOS.pc4gb, 'letraempe');
+      const altura = await pagina.evaluate(() => { const p = window.__planos.letraempe.resultado.previa.posicoes; let a = Infinity, b = -Infinity; for (let i = 2; i < p.length; i += 3) { a = Math.min(a, p[i]); b = Math.max(b, p[i]); } return [a, b]; });
+      confere(Math.abs(altura[0]) < 0.01 && Math.abs(altura[1] - 120) < 6, 'aparece em pé, apoiada na mesa', altura.join());
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-letra-em-pe-pc.png') });
+      await f('label:has(input[name="ver"][value="mesa"])').click();
+      await pronto('!r.previa && r.placas === 2');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-letra-em-pe-mesa-pc.png') });
+      const { nome, m } = await baixarPlano();
+      confere(m.objetos.map((o) => o.nome).join('|') === 'Letra Natália|Nome Natália' && m.placas.length === 2 && /^Letra_em_pe_Nat/.test(nome), `3MF com a letra e o nome, cada um na sua placa (${nome})`);
+      await f('label:has(input[name="quantos"][value="lote"])').click();
+      await f('textarea[name="lista"]').fill('Ana\nJoão');
+      await pronto('r.quantos === 2');
+      confere(await pagina.evaluate(() => window.__planos.letraempe.resultado.malha.objetos.length) === 4, 'lista: uma letra e um nome para cada');
+      confere(erros.length === 0, 'sem erros no console (letra em pé)', erros.join(' | '));
+      await contexto.close();
+      await conferirNoCelular('letraempe');
+    }
+
     console.log('\n[plano: topo de bolo]');
     if (rodar('plano: topo de bolo')) {
       const { contexto, pagina, erros, pronto, baixarPlano, f } = await abrirPlano(APARELHOS.pc4gb, 'topo');

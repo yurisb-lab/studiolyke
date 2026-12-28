@@ -1045,7 +1045,7 @@ O Yuri mandou 14 fotos de referência (13 diferentes) de chaveiros de letra, nom
 
 **Bloco 4.8 — Placas e letras de mesa** (no mesmo PR)
 
-   - [ ] **4.8a Letra em pé:** 20 a 25 mm de espessura, fonte com serifa (Bevan, OFL), nome em peça separada para colar, com um rebaixo raso na letra mostrando o lugar. Impressa deitada, sem suporte.
+   - [x] **4.8a Letra em pé** (Balcão v0.0.27). *Feito em 28/12/2026:* `js/balcao/planos/letra-em-pe.js`. Letra deitada e nome em peças e placas separadas, com rebaixo de 0,6 mm. O pé é aplainado só o quanto precisa (até 6% da altura); quem ainda balança ganha aviso e a "Barra embaixo". Conta de gramas própria para peça grossa (`recheio` na ficha do produto): a casca mais 12%.
    - [ ] **4.8b Placa de encaixar as letras:** base de nuvem, desenho afundado nas pontas, cada letra solta no vão com a folga do filamento. As letras saem em placas separadas por cor, sem purga.
    - [ ] **4.8c Alfabeto avulso:** letras, números e símbolos escolhidos, com a quantidade de cada um, uma cor por placa.
 

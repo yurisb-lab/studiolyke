@@ -7,7 +7,7 @@
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
 const VERSAO = 'v0.1.95'; // igual a js/config.js (um teste confere)
-const VERSAO_BALCAO = 'v0.0.26'; // idem
+const VERSAO_BALCAO = 'v0.0.27'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
 const CACHE_APP = `fatiador-app-${TODAS}`;
@@ -51,6 +51,7 @@ const ARQUIVOS_APP = [
   'js/balcao/planos/labirinto-solucao.js',
   'js/balcao/planos/labirinto.js',
   'js/balcao/planos/lapis.js',
+  'js/balcao/planos/letra-em-pe.js',
   'js/balcao/planos/letras.js',
   'js/balcao/planos/letreiro.js',
   'js/balcao/planos/lista.js',
