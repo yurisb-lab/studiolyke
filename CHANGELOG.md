@@ -1,5 +1,12 @@
 # Mudanças
 
+## Balcão v0.0.25 — Flor com inicial (28/12/2026)
+
+- **Produto novo: Flor com inicial.** A letra do nome no meio de uma flor, margarida, coração, nuvem, estrela ou círculo. O app põe a maior letra que cabe.
+- **Três camadas:** contorno, flor e letra numa peça só, com duas trocas de filamento.
+- **Na bandeja:** uma bandejinha com beirada e a flor dentro. Sai em duas peças para colar: juntas, o AMS trocaria de filamento em toda camada. Dá para ver montada ou na mesa.
+- Produto de várias peças: cada combinação de cores vai para a própria placa. Numa lista de nomes, as bandejas ficam juntas e as flores também.
+
 ## Balcão v0.0.24 — Inicial e as quatro cores livres (28/12/2026)
 
 - **Produto novo: Inicial.** Digite o nome e a letra sai sozinha (ou escreva outra). Três jeitos:

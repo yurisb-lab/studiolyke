@@ -1481,6 +1481,27 @@ async function principal() {
       await conferirNoCelular('inicial', async (c) => { await c.f('.cores-livres [data-filamento="2"]').click(); await c.f('label:has(input[name="jeito"][value="atravessado"])').click(); await c.pronto('r.receita.jeito === "atravessado"'); });
     }
 
+    console.log('\n[plano: flor com inicial]');
+    if (rodar('plano: flor com inicial')) {
+      const { contexto, pagina, erros, pronto, baixarPlano, f } = await abrirPlano(APARELHOS.pc4gb, 'flor');
+      confere(await f('input[name="ver"]').first().isHidden(), 'três camadas: não pergunta como mostrar');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-flor-pc.png') });
+      await f('label:has(input[name="jeito"][value="bandeja"])').click();
+      await pronto('r.receita.jeito === "bandeja" && r.previa && r.placas === 2');
+      confere(/2 placas/.test(await pagina.textContent('#medidas')), 'bandeja: montada na tela, duas placas no arquivo', await pagina.textContent('#medidas'));
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-flor-bandeja-pc.png') });
+      const { m } = await baixarPlano();
+      confere(m.objetos.map((o) => o.nome).join('|') === 'Bandeja Marina|Flor Marina' && m.placas.length === 2, '3MF com a bandeja e a flor, uma placa para cada', JSON.stringify(m.objetos.map((o) => o.nome)));
+      await f('label:has(input[name="quantos"][value="lote"])').click();
+      await f('textarea[name="lista"]').fill('Ana\nJoão\nMaria');
+      await pronto('r.quantos === 3');
+      const lote = await baixarPlano();
+      confere(lote.m.objetos.length === 6 && lote.m.placas.length === 2 && await f('input[name="ver"]').first().isHidden(), 'lote: bandejas numa placa, flores na outra', `${lote.m.objetos.length} ${lote.m.placas.length}`);
+      confere(erros.length === 0, 'sem erros no console (flor)', erros.join(' | '));
+      await contexto.close();
+      await conferirNoCelular('flor', async (c) => { await c.f('label:has(input[name="jeito"][value="bandeja"])').click(); await c.pronto('r.receita.jeito === "bandeja"'); });
+    }
+
     console.log('\n[plano: nome no lápis]');
     if (rodar('plano: nome no lápis')) {
       const { contexto, pagina, erros, pronto, baixarPlano, f } = await abrirPlano(APARELHOS.pc4gb, 'lapis');

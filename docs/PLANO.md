@@ -1040,7 +1040,7 @@ O Yuri mandou 14 fotos de referência (13 diferentes) de chaveiros de letra, nom
 
    - [x] **4.7a Acabamento do chaveiro** (Balcão v0.0.23, Oficina v0.1.95). *Feito em 28/12/2026:* beirada macia, miolo aberto, brilho, argola em cima no meio e as fontes Modak e Bevan (OFL). Tudo em `js/balcao/acabamento.js`, que os produtos novos também usam. O brilho é um corte na letra até a base: aparece na cor da base, sem troca de filamento a mais. A curva da beirada tem três degraus, para um lote de 60 nomes caber na memória do PC.
    - [x] **4.7b Inicial** (Balcão v0.0.24). *Feito em 28/12/2026:* produto `js/balcao/planos/inicial.js`, com três jeitos (contorno, nome dentro, nome atravessado). O lugar do nome é achado em `nome-na-letra.js`: subindo pela perna da letra, em arco ou deitado, o que der o nome maior. As quatro cores livres ficam em `js/balcao/cores-livres.js`; um produto entra nelas com `coresLivres: true`.
-   - [ ] **4.7c Flor com inicial:** três camadas, ou bandeja com a flor no fundo. Também com coração, nuvem e estrela.
+   - [x] **4.7c Flor com inicial** (Balcão v0.0.25). *Feito em 28/12/2026:* `js/balcao/planos/flor.js`, em três camadas ou na bandeja, com seis formas (`formas-de-base.js`: flor, margarida, coração, nuvem, estrela, círculo). A bandeja e a flor saem em peças separadas, para colar. `varias-pecas.js` cuida dos produtos de mais de uma peça, e o `montarMesa` ganhou `porCor` (uma placa por combinação de cores).
    - [ ] **4.7d Cores por nome no lote:** cada criança com as cores dela, dentro das quatro do AMS.
 
 **Bloco 4.8 — Placas e letras de mesa** (no mesmo PR)

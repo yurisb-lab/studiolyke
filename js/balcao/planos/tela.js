@@ -248,7 +248,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   function atualizar() {
     const r = estado.receita, emLote = lote();
     for (const s of produto.secoes) {
-      s.elemento.hidden = !!s.mostrar && !s.mostrar(r);
+      s.elemento.hidden = !!s.mostrar && !s.mostrar(r, emLote);
       for (const c of s.campos) {
         const e = caixaDo(c);
         e.hidden = (!!c.mostrar && !c.mostrar(r)) || (emLote && c.k === 'texto');
@@ -395,7 +395,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     const chaves = chavesDosNomes(itens.map((i) => i.nome));
     for (const [i, item] of itens.entries()) {
       const grupos = Object.fromEntries(Object.entries(receita.grupos).map(([id, g]) => [id, grupoDoNome(g, chaves[i])]));
-      const propria = { ...receita, ...item.valores, grupos };
+      const propria = { ...receita, ...item.valores, grupos, ...(receita.ver ? { ver: 'mesa' } : {}) }; // (no lote não tem prévia montada)
       const chave = JSON.stringify({ ...propria, cores: 0 }); // (trocar a cor não refaz as peças)
       let r = cache.get(chave);
       if (!r) {
@@ -406,8 +406,9 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
           t = performance.now();
         }
         try {
-          const { malha, medidas, avisos } = await produto.gerar(propria, fontes);
-          r = { malha, medidas, avisos };
+          // produto de várias peças (bandeja e flor): cada uma vai para a placa das cores dela
+          const { malha, medidas, avisos, pecas } = await produto.gerar(propria, fontes);
+          r = { pecas: Array.isArray(pecas) ? pecas : [{ malha }], medidas, avisos };
         } catch (e) {
           if (!(e instanceof ErroPlano)) console.error(e);
           r = { erro: e.message };
@@ -419,7 +420,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     }
     const bons = prontos.filter((x) => !x.r.erro);
     if (!bons.length) throw new ErroPlano(prontos[0].r.erro);
-    const { malha, placas, grandes } = montarMesa(bons.map((x) => ({ malha: x.r.malha })));
+    const { malha, placas, grandes } = montarMesa(bons.flatMap((x) => x.r.pecas), { porCor: bons.some((x) => x.r.pecas.length > 1) });
     const avisos = avisosPorNome(prontos);
     if (grandes.length) avisos.push('Alguma peça ficou maior que a mesa da A1 (256 mm): diminua o tamanho.');
     if (cortados) avisos.push(`A lista passou de ${MAX_NOMES} nomes: ${cortados} ficaram de fora. Faça outro lote com o resto.`);

@@ -187,6 +187,23 @@ function umaPorPlaca(tamanhos) {
   };
 }
 
+/** Os filamentos da peça, na ordem das partes ("4|2"): peças iguais nisto dividem a placa sem purga. */
+export const coresDaPeca = (malha) => malha.objetos.flatMap((o) => o.partes.map((p) => filamentoDaParte(p, o))).join('|');
+
+/** Cada combinação de cores nas placas dela (mesma saída de arrumarEmPlacas). */
+function porCores(pecas, tamanhos) {
+  const grupos = new Map();
+  pecas.forEach((p, i) => { const k = coresDaPeca(p.malha); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(i); });
+  const saida = { lugares: new Array(pecas.length), placas: 0, grandes: [], combinacoes: grupos.size };
+  for (const quais of grupos.values()) {
+    const a = arrumarEmPlacas(quais.map((i) => tamanhos[i]));
+    a.lugares.forEach((l, j) => { saida.lugares[quais[j]] = { ...l, placa: l.placa + saida.placas }; });
+    saida.grandes.push(...a.grandes.map((j) => quais[j]));
+    saida.placas += a.placas;
+  }
+  return saida;
+}
+
 /**
  * Junta as peças (cada uma uma malha com um objeto, como gerarChaveiro devolve) numa malha
  * só, arrumada nas placas da A1: cada objeto ganha a posição dele na placa (como os 3MF
@@ -194,11 +211,13 @@ function umaPorPlaca(tamanhos) {
  * pecas: [{ malha, nome? }] (nome troca o nome do objeto).
  * separadas: cada peça na sua placa (peças altas de cores diferentes na mesma placa fariam
  * o AMS trocar de filamento em toda camada).
+ * porCor: divide a placa só quem tem as mesmas cores (etapa 4.7d); devolve também quantas
+ * combinações de cores são.
  */
-export function montarMesa(pecas, { separadas = false } = {}) {
+export function montarMesa(pecas, { separadas = false, porCor = false } = {}) {
   const caixas = pecas.map((p) => caixaDaMalha(p.malha));
   const tamanhos = caixas.map((c) => ({ largura: c.max[0] - c.min[0], altura: c.max[1] - c.min[1] }));
-  const { lugares, placas: nPlacas, grandes } = separadas ? umaPorPlaca(tamanhos) : arrumarEmPlacas(tamanhos);
+  const { lugares, placas: nPlacas, grandes, combinacoes = 1 } = separadas ? umaPorPlaca(tamanhos) : porCor ? porCores(pecas, tamanhos) : arrumarEmPlacas(tamanhos);
   let nv = 0, nt = 0;
   for (const p of pecas) { nv += p.malha.posicoes.length / 3; nt += p.malha.indices.length / 3; }
   const posicoes = new Float32Array(nv * 3);
@@ -237,7 +256,7 @@ export function montarMesa(pecas, { separadas = false } = {}) {
   malha.placas = placas;
   malha.filamentos = SLOTS.map((s) => ({ cor: s.cor, tipo: 'PLA', perfil: '', marca: '', novo: true, definido: true }));
   malha.nome = pecas.length === 1 ? objetos[0].nome : `Lote de ${pecas.length}`;
-  return { malha, placas: nPlacas, grandes };
+  return { malha, placas: nPlacas, grandes, combinacoes };
 }
 
 /**

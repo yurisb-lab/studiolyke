@@ -5,7 +5,8 @@ import { LAPIS } from './lapis.js';
 import { LETREIRO } from './letreiro.js';
 import { TOPO } from './topo.js';
 import { INICIAL } from './inicial.js';
+import { FLOR } from './flor.js';
 import { LABIRINTO } from './labirinto.js';
 import { LUMINARIA } from './luminaria.js';
 
-export const PLANOS = [INICIAL, TAG, LAPIS, LETREIRO, TOPO, LABIRINTO, LUMINARIA];
+export const PLANOS = [INICIAL, FLOR, TAG, LAPIS, LETREIRO, TOPO, LABIRINTO, LUMINARIA];
