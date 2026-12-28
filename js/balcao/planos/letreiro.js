@@ -43,7 +43,7 @@ const exemplo = (variacao) => (r) => {
 export const LETREIRO = {
   id: 'letreiro', nome: 'Letra grande + nome', arquivo: 'Letreiro', plural: 'letreiros',
   grupos: [
-    { id: 'atras', rotulo: 'Letra de trás', fonte: 'titanone', textos: ['atras'], semEspaco: (r) => r.colar },
+    { id: 'atras', rotulo: 'Letra de trás', fonte: 'titanone', textos: ['atras'], semEspaco: (r) => r.colar, semPingo: (r) => r.maiusculas },
     { id: 'frente', rotulo: 'Letra da frente', fonte: 'pacifico', textos: ['frente'] },
   ],
   textoDe: (r, k) => (k === 'atras' ? deTras(r) : partesDoNome(r).frente),

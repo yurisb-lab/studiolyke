@@ -1465,6 +1465,10 @@ async function principal() {
       await f('input[name="texto"]').fill('Alice');
       await pronto('r.receita.texto === "Alice"');
       confere((await opcoes()).join('|') === 'A + Alice|Escrever eu mesmo' && await f('.segmento.ativa:visible').first().textContent() === 'A + Alice', 'nome de uma palavra usa a inicial', (await opcoes()).join('|'));
+      await f('label:has(input[name="frente-coracao"])').click();
+      await pronto('r.receita.grupos.frente.coracao');
+      confere(!(await f('label:has(input[name="atras-coracao"])').isVisible()), 'coração no pingo do i: liga na frente; atrás, com maiúsculas, a opção some');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-letreiro-coracao-pc.png') });
       await f('label:has(input[name="uso"][value="mesa"])').click();
       await pronto('r.receita.uso === "mesa"');
       const mesa = await baixarPlano();

@@ -95,6 +95,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       el('input', { type: 'number', name: `${g.id}-${k}`, min: LIMITES_LETRAS[k][0], max: LIMITES_LETRAS[k][1], step: 1, inputmode: 'numeric' }), el('span', { class: 'un' }, '%'));
     return el('section', { 'data-grupo': g.id }, el('h2', {}, g.rotulo), fontes, produto.lote ? fontesDosNomes[g.id].elemento : null,
       numero('letras', 'Espaço entre as letras'), numero('palavras', 'Espaço entre as palavras'),
+      el('label', { class: 'caixa-marcar', 'data-coracao': true }, el('input', { type: 'checkbox', name: `${g.id}-coracao` }), el('span', { class: 'marca', 'aria-hidden': 'true' }), el('span', {}, 'Coração no pingo do i', el('small', {}, ' (e do j, nas letras minúsculas)'))),
       el('label', { class: 'caixa-marcar' }, el('input', { type: 'checkbox', name: `${g.id}-porPalavra` }), el('span', { class: 'marca', 'aria-hidden': 'true' }), el('span', {}, 'Ajustar por palavra')),
       el('div', { class: 'por-palavra', hidden: true }, el('div', { class: 'palavras' }), el('p', { class: 'dica' }),
         el('button', { type: 'button', class: 'botao discreto', 'data-geral': g.id }, 'Voltar ao geral')));
@@ -154,6 +155,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       form.elements[`${g.id}-letras`].value = String(x.letras);
       form.elements[`${g.id}-palavras`].value = String(x.palavras);
       form.elements[`${g.id}-porPalavra`].checked = x.porPalavra;
+      form.elements[`${g.id}-coracao`].checked = x.coracao;
     }
     if (produto.lote) {
       marcar('quantos', estado.modo);
@@ -179,7 +181,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
         itens[l.dataset.palavra] = { fonte: l.querySelector('select').value, letras: l.querySelector('input').value };
       });
       const n = (k) => (form.elements[`${g.id}-${k}`].value === '' ? x[k] : form.elements[`${g.id}-${k}`].value);
-      r.grupos[g.id] = { fonte: marcado(`${g.id}-fonte`) || x.fonte, letras: n('letras'), palavras: n('palavras'), porPalavra: form.elements[`${g.id}-porPalavra`].checked, itens, nomes: fontesDosNomes[g.id] ? fontesDosNomes[g.id].fontes : {} };
+      r.grupos[g.id] = { fonte: marcado(`${g.id}-fonte`) || x.fonte, letras: n('letras'), palavras: n('palavras'), porPalavra: form.elements[`${g.id}-porPalavra`].checked, coracao: form.elements[`${g.id}-coracao`].checked, itens, nomes: fontesDosNomes[g.id] ? fontesDosNomes[g.id].fontes : {} };
     }
     if (produto.lote) {
       estado.modo = marcado('quantos') === 'lote' ? 'lote' : 'um';
@@ -258,6 +260,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     }
     const montadas = produto.grupos.map((g) => {
       secao(g).hidden = !!g.mostrar && !g.mostrar(r);
+      secao(g).querySelector('[data-coracao]').hidden = !!(g.semPingo && g.semPingo(r)); // maiúscula não tem pingo
       secao(g).querySelector('[data-espaco="letras"]').hidden = !!(g.semEspaco && g.semEspaco(r));
       if (fontesDosNomes[g.id]) {
         // a lista mudou: cada nome continua com a fonte dele
@@ -368,7 +371,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
 
   async function gerarUma(receita, fontes) {
     const r = await produto.gerar(receita, fontes);
-    return { ...r, arquivo: (produto.nomeDoArquivo && produto.nomeDoArquivo(receita)) || `${produto.arquivo}_${produto.rotulo(receita)}` };
+    return { ...r, avisos: [...new Set(r.avisos)], arquivo: (produto.nomeDoArquivo && produto.nomeDoArquivo(receita)) || `${produto.arquivo}_${produto.rotulo(receita)}` };
   }
 
   async function gerarLote(receita, fontes, velho) {

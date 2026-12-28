@@ -1,5 +1,11 @@
 # Mudanças
 
+## Balcão v0.0.24 — Coração no pingo do i (28/12/2026)
+
+- **Coração no pingo do i:** uma caixinha embaixo da lista de fontes troca o pingo do "i" e do "j" por um coração. Vale na letra grande + nome, na tag, no nome no lápis, no topo de bolo e na caixa labirinto.
+- **Funciona em 28 das 36 fontes.** As outras 8 só têm letras maiúsculas, sem pingo, e o app avisa.
+- **Chaveiro:** o enfeite no pingo agora também entra em nomes como "Sofia", em que a fonte junta o "f" e o "i".
+
 ## Balcão v0.0.23 — Letra grande: largura e espessuras (28/12/2026)
 
 - **Letra grande + nome, largura da letra de trás:** estica ou aperta só a letra grande, de 60% a 180%. O nome da frente não é esticado e a largura total da peça continua a que você pediu.
