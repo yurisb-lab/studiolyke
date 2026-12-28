@@ -72,3 +72,9 @@ O tempo estimado varia um pouco a cada fatiamento **do mesmo arquivo** (no arco,
 - `unidade/boneco.test.mjs`: achar as partes (7.1a).
 - `unidade/cortar-boneco.test.mjs`: cortar com pinos (7.1b): partes fechadas, parede de 1,2 mm, reserva, nomes, fatia de teste, receita repetida, folga, conectores à mão, tamanho e 3MF ida e volta. `cortar-boneco-modelos.test.mjs`: o mesmo no smile (com a pintura), no cartoon boy e no Patrick.
 - Navegador: `SO=boneco node testes/navegador/rodar.mjs` (`SO=cortar-boneco` roda só o corte).
+
+## Economizar (bloco E1)
+
+- `unidade/economizar.test.mjs`: fatias de cubo e esfera, gramas e tempo perto da abelha e do arco fatiados, regras das sugestões (nunca iluminação, nunca menos de 2 paredes, suporte, camada, purga), textos.
+- `unidade/economizar-gravar.test.mjs`: 3MF novo ida e volta com a geometria e a pintura iguais, só os ajustes escolhidos mudados, iluminação fora de todos os cantos, STL com o perfil da A1.
+- Navegador: `SO="economizar"` (PC de 4 GB e S23: abrir, trocar o uso, marcar, baixar, resumo, abrir na Oficina).

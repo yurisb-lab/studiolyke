@@ -1375,12 +1375,44 @@ async function principal() {
         const pequenos = await pagina.evaluate(() => [...document.querySelectorAll('button, a, .segmento, .marcar')].filter((x) => x.getClientRects().length).map((x) => ({ t: x.textContent.trim().slice(0, 20) || x.id, r: x.getBoundingClientRect() })).filter((x) => x.r.height < 43.5 || x.r.width < 43.5).map((x) => x.t));
         if (curto === 'celular') confere(pequenos.length === 0, `${nomeA}: alvos de toque com 44 px`, pequenos.join(', '));
         confere(await pagina.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${nomeA}: nada passa da largura da tela`);
+        // desmarcar e marcar refaz o total
+        const camada = pagina.locator('.mudanca[data-id="camada"] input');
+        await camada.uncheck();
+        confere(/Nenhuma mudança/.test(await pagina.textContent('#ganho-total')) && await pagina.isDisabled('[data-acao="baixar"]'), `${nomeA}: sem nada marcado, não há o que baixar`);
+        await camada.check();
+        await pagina.locator('.mudanca[data-id="multiplicador"] input').check();
+        confere(/^2 mudanças/.test((await pagina.textContent('#ganho-total')).trim()), `${nomeA}: marcar uma de "Você decide" entra no total`, (await pagina.textContent('#ganho-total')).trim());
+        const [novo] = await Promise.all([pagina.waitForEvent('download', { timeout: 90000 }), pagina.click('[data-acao="baixar"]')]);
+        const caminhoNovo = join(RESULTADOS, `${curto}-${novo.suggestedFilename()}`);
+        await novo.saveAs(caminhoNovo);
+        const cfgNova = JSON.parse(await (await JSZip.loadAsync(readFileSync(caminhoNovo))).file('Metadata/project_settings.config').async('string'));
+        confere(/economizado\.3mf$/.test(novo.suggestedFilename()) && cfgNova.layer_height === '0.2' && [].concat(cfgNova.flush_multiplier)[0] === '0.8' && !JSON.stringify(cfgNova).includes('lightning'), `${nomeA}: baixa ${novo.suggestedFilename()} com os ajustes novos`);
+        await pagina.waitForSelector('#pronto li');
+        confere(await pagina.locator('#pronto li').count() === 2 && /original continua igual/.test(await pagina.textContent('#pronto')), `${nomeA}: resumo do que mudou na tela`);
+        await pagina.screenshot({ path: join(RESULTADOS, `economizar-pronto-${curto}.png`) });
         // arquivo errado: explica e continua com o que estava aberto
         await pagina.setInputFiles('#arquivo', { name: 'peca.gcode.3mf', mimeType: 'model/3mf', buffer: Buffer.from('x') });
         await pagina.waitForSelector('.aviso-rapido.erro');
         confere(/já está fatiado/.test(await pagina.textContent('.aviso-rapido.erro')) && await pagina.isVisible('#resultado'), `${nomeA}: arquivo fatiado é recusado com explicação`);
         const serios = erros.filter((e) => !/já está fatiado/.test(e));
         confere(serios.length === 0, `${nomeA}: Economizar sem erros no console`, serios.join(' | '));
+        if (curto === 'pc') {
+          await abrir(join(RAIZ, 'testes', 'modelos', 'Minecraft_Bee_All_Parts_Bambu_Studio.3mf'));
+          await pagina.locator('#usos .segmento', { hasText: 'Aguenta força' }).click();
+          const [abelha] = await Promise.all([pagina.waitForEvent('download'), pagina.click('[data-acao="baixar"]')]);
+          await abelha.saveAs(join(RESULTADOS, abelha.suggestedFilename()));
+          await conferirXml(pagina, readFileSync(join(RESULTADOS, abelha.suggestedFilename())), 'abelha economizada');
+        }
+        // STL: usa o perfil da A1; depois segue para a Oficina
+        if (curto === 'pc') {
+          await abrir(arq.esferaStl);
+          confere(/perfil da sua A1/.test(await pagina.textContent('#dicas')), 'STL: avisa que a conta usa o perfil da A1');
+          await pagina.locator('#usos .segmento', { hasText: 'Aguenta força' }).click();
+          await pagina.click('[data-acao="oficina"]');
+          await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim' && window.__fatiador, null, { timeout: 60000 });
+          await pagina.waitForFunction(() => /economizado/.test((window.__fatiador.estado.malha || {}).nome || '') && !window.__fatiador.estado.ocupado, null, { timeout: 60000 });
+          confere(await pagina.evaluate(() => !!window.__fatiador.estado.malha), 'o arquivo novo abre na Oficina');
+        }
         await contexto.close();
       }
     }

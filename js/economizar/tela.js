@@ -15,8 +15,9 @@ export function htmlResumo({ nome, foto, hoje, depois, feitas }) {
 }
 
 const cartao = (s) => `<li class="mudanca ${s.tipo}" data-id="${s.id}">
-  <div class="mudanca-topo"><h3>${s.titulo}: ${esc(s.de)} <span aria-hidden="true">→</span><span class="so-leitor"> para </span> ${esc(s.para)}</h3>
-  <p class="ganho">${textoDoGanho(s.ganho)}</p></div>
+  <label class="marcar"><input type="checkbox" value="${s.id}"${s.recomendada ? ' checked' : ''}${s.travada ? ' disabled' : ''}>
+  <span class="mudanca-topo"><strong>${s.titulo}: ${esc(s.de)} <span aria-hidden="true">→</span><span class="so-leitor"> para </span> ${esc(s.para)}</strong>
+  <span class="ganho">${textoDoGanho(s.ganho)}</span></span></label>
   <dl><dt>Por que é melhor</dt><dd>${esc(s.porque)}</dd><dt>O que pode acontecer</dt><dd>${esc(s.acontece)}</dd>
   <dt>Qualidade</dt><dd>${esc(s.qualidade)}</dd><dt>Resistência</dt><dd>${esc(s.resistencia)}</dd></dl></li>`;
 
@@ -35,5 +36,10 @@ export function htmlSugestoes(sugestoes) {
   const boas = sugestoes.some((s) => s.recomendada);
   return `${boas ? '' : '<p class="ja-bom" id="ja-bom"><strong>Este arquivo já está econômico para este uso.</strong> Não há mudança que valha a pena sem abrir mão de alguma coisa.</p>'}${grupos}`;
 }
+
+/** Depois de gravar: o que foi mudado, para conferir no Bambu. */
+export const htmlPronto = (nome, feitas) => `<h2>Arquivo novo pronto</h2><p><strong>${esc(nome)}</strong> foi baixado. O original continua igual.</p>
+  <ul>${feitas.map((s) => `<li>${s.titulo}: de ${esc(s.de)} para <strong>${esc(s.para)}</strong></li>`).join('')}</ul>
+  <p>Abra no Bambu Studio e fatie para ver os gramas e o tempo de verdade.</p><button type="button" class="botao" data-acao="copiar">Copiar resumo</button>`;
 
 export const htmlDicas = (l) => (l.length ? `<section class="grupo"><h2>Bom saber</h2><ul class="dicas">${l.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></section>` : '');

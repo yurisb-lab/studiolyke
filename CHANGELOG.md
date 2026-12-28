@@ -1,5 +1,13 @@
 # Mudanças
 
+## Economizar v0.0.2 — Devolve o arquivo corrigido (28/12/2026)
+
+- **Você marca o que quer mudar** e o total de gramas e tempo é refeito na hora. O que é seguro já vem marcado.
+- **Baixar o 3MF novo:** sai um arquivo `_economizado.3mf`, só com os ajustes trocados. Peças, cores, pintura e placas continuam iguais, e o arquivo original não é mexido.
+- **Resumo do que mudou** na tela depois de baixar, com botão para copiar.
+- **Abrir na Oficina** leva o arquivo novo direto, sem baixar.
+- STL, OBJ, GLB e PLY não trazem ajustes: o 3MF sai com o perfil da A1 e as mudanças.
+
 ## Economizar v0.0.1 e Oficina v0.1.95 — App novo: analisar o arquivo (28/12/2026)
 
 - **App novo, o Economizar**, com cartão na tela inicial. Abra o 3MF (ou STL, OBJ, GLB, PLY) e o app mostra quanto a impressão gasta hoje, em gramas e em tempo, e o que dá para mudar.

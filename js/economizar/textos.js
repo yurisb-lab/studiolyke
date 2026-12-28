@@ -19,6 +19,16 @@ export function tempo(minutos) {
 const contam = ({ gramas: g, minutos: m }) => ({ g: Math.abs(g) >= 0.3, m: Math.abs(m) >= 1 });
 const junto = (l) => l.join(' e ');
 
+/** O resumo do que mudou, para guardar ou mandar para alguém. */
+export function resumoEmTexto({ nome, hoje, depois, feitas }) {
+  const conta = (c) => `${gramas(c.gramas)} e ${tempo(c.minutos)}`;
+  return [`${nome}: o que mudou`, '', ...feitas.map((s) => `- ${s.titulo}: de ${s.de} para ${s.para}. ${s.porque} O que pode acontecer: ${s.acontece}`), '',
+    `Antes: cerca de ${conta(hoje)}. Agora: cerca de ${conta(depois)}. (Estimativa; o número certo aparece no Bambu Studio.)`].join('\n').replaceAll('\u00a0', ' ');
+}
+
+/** "boneco.3mf" → "boneco (economizado).3mf" */
+export const nomeEconomizado = (nome) => `${String(nome).replace(/( \(economizado\)|_economizado)?\.[a-z0-9]+$/i, '')} (economizado).3mf`;
+
 /** O ganho em palavras: "poupa cerca de 36 g e 1 h 30 min", "gasta cerca de 20 g a mais". */
 export function textoDoGanho(ganho) {
   if (!ganho) return 'sem estimativa';

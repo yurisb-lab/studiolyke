@@ -13,7 +13,7 @@ import { ajustesDaPeca, plasticoDaPeca, calcular } from '../../js/economizar/con
 import { analisar } from '../../js/economizar/analisar.js';
 import { acharRelampago, comMudancas, mudarNasPecas } from '../../js/economizar/ajustes.js';
 import { USOS, sugerir, recomendadas, comEscolhas, dicas, camadaAlvo, PAREDES_MIN } from '../../js/economizar/sugestoes.js';
-import { textoDoGanho, tempo, gramas } from '../../js/economizar/textos.js';
+import { nomeEconomizado, resumoEmTexto, textoDoGanho, tempo, gramas } from '../../js/economizar/textos.js';
 import { htmlSugestoes } from '../../js/economizar/tela.js';
 import { cubo, esfera, stlBinario } from '../gerar-modelos.mjs';
 
@@ -194,4 +194,14 @@ test('textos: gramas, tempo e ganho', () => {
   igual(textoDoGanho({ gramas: -20, minutos: 30 }), 'poupa cerca de 30 min, mas gasta cerca de 20 g a mais');
   igual(textoDoGanho({ gramas: 0.1, minutos: 0.2 }), 'quase não muda o gasto');
   igual(textoDoGanho(null), 'sem estimativa');
+});
+
+test('nome do arquivo novo e resumo para copiar', () => {
+  assert.equal(nomeEconomizado('boneco.3mf'), 'boneco (economizado).3mf');
+  assert.equal(nomeEconomizado('boneco (economizado).3mf'), 'boneco (economizado).3mf');
+  assert.equal(nomeEconomizado('peca_economizado.3mf'), 'peca (economizado).3mf');
+  assert.equal(nomeEconomizado('vaso.v2.stl'), 'vaso.v2 (economizado).3mf');
+  const c = comEscolhas(caixa.estado, caixa.medidas, 'forca', new Set(['paredes']));
+  const t = resumoEmTexto({ nome: 'caixa.3mf', ...c });
+  assert.match(t, /^caixa\.3mf: o que mudou/); assert.match(t, /Paredes: de 2 para 4\./); assert.match(t, /Antes: cerca de .* g e .*Agora: cerca de/);
 });

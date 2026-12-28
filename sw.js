@@ -9,7 +9,7 @@
 const VERSAO = 'v0.1.95'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.24'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
-const VERSAO_ECONOMIZAR = 'v0.0.1'; // idem
+const VERSAO_ECONOMIZAR = 'v0.0.2'; // idem
 const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}-economizar-${VERSAO_ECONOMIZAR}`;
 const CACHE_APP = `fatiador-app-${TODAS}`;
 const CACHE_CDN = 'fatiador-cdn';
@@ -58,6 +58,7 @@ const ARQUIVOS_APP = [
   'js/balcao/planos/topo.js',
   'js/economizar/ajustes.js',
   'js/economizar/analisar.js',
+  'js/economizar/aplicar.js',
   'js/economizar/app.js',
   'js/economizar/conta.js',
   'js/economizar/ler.js',

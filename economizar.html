@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Economizar — L.Y.K.E 3D</title>
-  <meta name="description" content="Abra o 3MF e veja como gastar menos filamento e tempo, com o motivo e o risco de cada mudança.">
+  <meta name="description" content="Abra o 3MF e veja como gastar menos filamento e tempo, com o motivo e o risco de cada mudança, e baixe o arquivo corrigido.">
   <meta name="theme-color" content="#ffffff">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icones/icone.svg" type="image/svg+xml">
@@ -30,7 +30,7 @@
         <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path class="faixa" d="M5 17.5l22-6" stroke-width="2.4" stroke-linecap="round"/></svg>
       </span>
       <span class="nome-app"><strong>Economizar</strong> <span class="sub">L.Y.K.E 3D</span></span>
-      <span class="versao" data-versao id="versao">v0.0.1</span>
+      <span class="versao" data-versao id="versao">v0.0.2</span>
     </div>
     <div class="topo-direita" id="trocar-arquivo" hidden>
       <button type="button" class="botao" data-acao="escolher" data-trava>Abrir <span class="resto">outro arquivo</span></button>
@@ -55,8 +55,13 @@
         <h3 id="titulo-uso">Para que serve a peça?</h3>
         <div class="segmentos" id="usos" role="radiogroup" aria-labelledby="titulo-uso"></div>
         <p class="dica" id="dica-uso"></p>
+        <div class="acoes">
+          <button type="button" class="botao principal" data-acao="baixar" data-grava>Baixar o 3MF novo</button>
+          <button type="button" class="botao" data-acao="oficina" data-grava>Abrir na Oficina</button>
+        </div>
       </aside>
       <div class="corpo">
+        <section class="pronto" id="pronto" role="status" hidden></section>
         <div id="lista"></div>
         <div id="dicas"></div>
       </div>

@@ -48,9 +48,9 @@ const camadasPara = (espessura, h) => Math.max(3, Math.ceil(espessura / h - 0.3)
 
 const REGRAS = [
   // --- a regra da casa ---
-  ({ estado }) => {
+  ({ estado, medidas }) => {
     const mudancas = acharRelampago(estado);
-    if (!mudancas.length) return null;
+    if (!mudancas.length && !medidas.relampagoGuardado) return null; // (nas faixas de altura quem troca é o aplicar.js)
     return {
       id: 'relampago', tipo: 'regra', recomendada: true, travada: true, titulo: 'Preenchimento', de: 'iluminação', para: 'grade',
       porque: 'Iluminação só segura o teto por dentro: a peça fica leve e fraca. A grade apoia a peça inteira. É regra da casa e não dá para desmarcar.',

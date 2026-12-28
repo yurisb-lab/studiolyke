@@ -21,7 +21,7 @@ button:disabled { opacity: .45; cursor: default; }
   border-bottom: 2px solid var(--linha-topo);
 }
 .topo-direita { margin-left: auto; }
-.topo-direita .botao { white-space: nowrap; }
+.topo-direita .botao { white-space: nowrap; gap: .28em; }
 .topo-direita[hidden] { display: none; }
 .topo-direita[hidden] + .botao-tema { margin-left: auto; }
 
@@ -42,7 +42,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 24px 16px calc(32px + var(--s
 .lado > h3 { margin: 18px 0 8px; }
 .cabeca-arquivo { display: flex; gap: 12px; align-items: center; }
 .cabeca-arquivo > div { min-width: 0; }
-.cabeca-arquivo h2 { font-size: 17px; overflow-wrap: anywhere; }
+.cabeca-arquivo h2 { font-size: 16px; overflow-wrap: anywhere; }
 .cabeca-arquivo img { flex: none; object-fit: contain; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--painel-2); }
 .contas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
 .conta { padding: 10px 12px; border-radius: var(--raio); background: var(--painel-2); }
@@ -83,12 +83,21 @@ main { max-width: 1120px; margin: 0 auto; padding: 24px 16px calc(32px + var(--s
 .mudancas { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
 .mudanca { padding: 14px 16px; border: 1px solid var(--borda); border-radius: var(--raio-g); background: var(--painel); }
 .mudanca.regra { border-color: var(--marca); }
-.mudanca-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; }
+.marcar { display: flex; gap: 12px; align-items: center; min-height: var(--toque); margin: -6px 0 0; cursor: pointer; }
+.marcar input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--destaque); }
+.marcar strong { font-size: 16.5px; font-stretch: 85%; }
+.marcar:has(input:disabled) { cursor: default; }
+.mudanca-topo { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; }
 .ganho { margin: 0; font-size: 14px; font-weight: 650; color: var(--ok-texto); }
 .reforco .ganho, .regra .ganho { color: var(--texto-2); }
-.mudanca dl { display: grid; grid-template-columns: 158px minmax(0, 1fr); gap: 5px 12px; margin: 10px 0 0; font-size: 14.5px; }
+.mudanca dl { display: grid; grid-template-columns: 158px minmax(0, 1fr); gap: 5px 12px; margin: 6px 0 0 34px; font-size: 14.5px; }
 .mudanca dt { color: var(--texto-3); }
 .mudanca dd { margin: 0; color: var(--texto); }
+.acoes { display: grid; gap: 8px; margin-top: 16px; }
+.pronto { margin: 0 0 28px; padding: 16px; border-radius: var(--raio-g); border: 1px solid color-mix(in srgb, var(--ok) 50%, var(--borda)); background: color-mix(in srgb, var(--ok) 8%, var(--painel)); }
+.pronto[hidden] { display: none; }
+.pronto p { margin: 8px 0; overflow-wrap: anywhere; }
+.pronto ul { margin: 8px 0; padding-left: 20px; }
 .ja-bom { margin: 0 0 24px; padding: 14px 16px; border-radius: var(--raio-g); border: 1px solid color-mix(in srgb, var(--ok) 50%, var(--borda)); background: color-mix(in srgb, var(--ok) 8%, var(--painel)); }
 .dicas { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 8px; color: var(--texto-2); }
 
@@ -132,10 +141,18 @@ main { max-width: 1120px; margin: 0 auto; padding: 24px 16px calc(32px + var(--s
   .vazio { margin-top: 2vh; }
   .resultado { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .lado { position: static; }
+  main:has(.resultado:not([hidden])) { padding-bottom: calc(110px + var(--seguro-baixo)); }
+  .acoes {
+    position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; margin: 0;
+    grid-template-columns: 1.4fr 1fr; padding: 10px 16px calc(10px + var(--seguro-baixo));
+    background: var(--painel); border-top: 1px solid var(--borda);
+  }
+  .acoes .botao { padding-inline: 8px; }
+  .avisos { bottom: calc(76px + var(--seguro-baixo)); }
 }
 @media (max-width: 559px) {
   .topo .sub, .topo .versao, .topo-direita .resto { display: none; }
   h1 { font-size: 24px; }
-  .mudanca dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .mudanca dl { grid-template-columns: minmax(0, 1fr); gap: 0; margin-left: 0; }
   .mudanca dd { margin-bottom: 8px; }
 }
