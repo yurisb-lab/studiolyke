@@ -11,7 +11,8 @@ import { TAG } from '../../js/balcao/planos/tag.js';
 import { LAPIS } from '../../js/balcao/planos/lapis.js';
 import { TOPO } from '../../js/balcao/planos/topo.js';
 
-const SO_MAIUSCULAS = ['luckiestguy', 'bebasneue', 'bungee', 'bangers', 'creepster', 'cinzeldecorative', 'graduate', 'permanentmarker'];
+// só maiúsculas, ou (modak) com o pingo grudado na letra
+const SEM_PINGO = ['luckiestguy', 'bebasneue', 'bungee', 'bangers', 'creepster', 'cinzeldecorative', 'graduate', 'permanentmarker', 'modak'];
 const linha = (id, texto, coracao, mais) => linhaDeTexto(fontes, { ...grupoPadrao(id), coracao }, 'texto', texto, 20, mais);
 /** Quanto a forma sobe acima das maiúsculas e os corações: pedaços lá em cima com a cara do desenho (mais largos em cima). */
 const coracoes = (forma) => separar(forma).filter((p) => {
@@ -25,7 +26,7 @@ test('coração em todas as fontes que têm pingo, solto ou colado, até no "fi"
   for (const { id } of FONTES) for (const colar of [false, true]) for (const [nome, quantos] of [['Alice', 1], ['Beatriz', 1], ['Sofia', 1], ['Benjamin', 2], ['Lívia', 1]]) {
     const rotulo = `${id} ${nome}${colar ? ' colado' : ''}`;
     const com = linha(id, nome, true, { colar }), sem = linha(id, nome, false, { colar });
-    if (SO_MAIUSCULAS.includes(id)) {
+    if (SEM_PINGO.includes(id)) {
       assert.ok(com.avisos.some((a) => /não tem pingo/.test(a)), rotulo);
       assert.ok(area(subtrair(com.forma, sem.forma)) + area(subtrair(sem.forma, com.forma)) < 0.5, `${rotulo}: fica igual`);
     } else {

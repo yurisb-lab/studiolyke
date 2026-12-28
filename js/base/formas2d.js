@@ -331,6 +331,12 @@ export function mover(forma, dx, dy) {
   return forma.map((p) => p.map((q) => ({ x: q.x + ix, y: q.y + iy })));
 }
 
+/** Gira a forma em volta de (0, 0): graus no sentido contrário ao do relógio. */
+export function girar(forma, graus) {
+  const a = (graus * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  return limpar(forma.map((p) => p.map((q) => ({ x: Math.round(q.x * c - q.y * s), y: Math.round(q.x * s + q.y * c) }))));
+}
+
 /** Espelha em x (em volta de x = 0). */
 export function espelharX(forma) {
   return forma.map((p) => p.map((q) => ({ x: -q.x, y: q.y })).reverse());

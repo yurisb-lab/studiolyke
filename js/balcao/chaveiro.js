@@ -2,18 +2,20 @@
 //
 // Receita (só números e textos; o mesmo chaveiro sai igual de novo):
 //   { texto, fonte, medida: 'altura'|'largura', altura, largura, espacamento,
-//     borda, base, relevo, furo: 'esquerda'|'direita'|'cima'|'cordao'|'nenhum',
+//     borda, base, relevo, furo: 'esquerda'|'direita'|'cima'|'meio'|'cordao'|'nenhum',
 //     diametroFuro, anel, filBase, filLetras,
 //     estilo: 'relevo'|'embutido'|'mesa', engrossar, espessuraMesa,
 //     enfeite, posEnfeite: 'depois'|'antes'|'pingo', tamanhoEnfeite, filEnfeite, filMiolo,
 //     pingente, qtdPingente, tamanhoPingente, furoPingente, filPingente, filMioloPingente,
 //     texto2, tamanhoLinha2, formato, aro, larguraAro, filAro, contorno, filDetalhe,
-//     fonte2, fontesPalavras, fontesNomes }
+//     fonte2, fontesPalavras, fontesNomes, macia, mioloAberto, brilho }
 //
 // Extras (4.3c): segunda linha (menor, centrada embaixo do nome; data ou sobrenome),
 // formato da base (contorno do nome, cápsula, oval, osso…, em js/balcao/contornos.js, sempre
 // cobrindo o contorno), jeito do contorno (4.6c: liso, fofo, duplo, sombra ou costura) e borda em outra cor (um aro na volta de fora da base, em relevo
 // como as letras, ou rente no estilo embutido). O nome de mesa não usa nada disso.
+//
+// Acabamento (4.7a, js/balcao/acabamento.js): beirada macia, miolo das letras aberto e brilho.
 //
 // Enfeites (4.3b): uma forma de js/balcao/enfeites.js presa no chaveiro, antes ou depois do
 // nome ou no lugar do pingo do "i" e do "j", na altura das letras e com cor própria (e o
@@ -49,8 +51,10 @@ import {
   CHAVEIRO_PADRAO, LIMITES, MAX_LETRAS, PAREDE, SLOTS, TRACO_MINIMO, FUNDO_MINIMO, FUNDO_MESA, POSICOES_ENFEITE,
 } from './padroes.js';
 import { fichaDaFonte, letrasDaFonte } from '../base/fontes.js';
+import { limparCores } from './cores-dos-nomes.js';
 import { limparFontes } from './fontes-dos-nomes.js';
 import { ehEnfeite, desenharEnfeite, nomeDoEnfeite } from './enfeites.js';
+import { extrudarMacio, raioMacio, RAIO_BASE, miolosAbertos, brilhoDasLetras } from './acabamento.js';
 import { enfeitarPingos } from './pingos.js';
 import { FORMATOS, JEITOS, formaDaBase, prepararContorno, acabarContorno, longeDoFuro, alturaDoDetalhe, nomeDoDetalhe } from './contornos.js';
 
@@ -58,7 +62,7 @@ import { FORMATOS, JEITOS, formaDaBase, prepararContorno, acabarContorno, longeD
 export class ErroChaveiro extends Error {}
 
 const fmt = (x) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-const FUROS = ['esquerda', 'direita', 'cima', 'cordao', 'nenhum'];
+const FUROS = ['esquerda', 'direita', 'cima', 'meio', 'cordao', 'nenhum'];
 const ESTILOS = ['relevo', 'embutido', 'mesa'];
 
 /** Receita completa e dentro dos limites (campos que faltam = padrão). */
@@ -70,6 +74,8 @@ export function normalizar(p = {}) {
   if (p.fonte2 && fichaDaFonte(p.fonte2).id === p.fonte2) r.fonte2 = p.fonte2;
   r.fontesPalavras = limparFontes(p.fontesPalavras, { formato: /^texto2?:\d+$/ });
   r.fontesNomes = limparFontes(p.fontesNomes);
+  r.coresNomes = limparCores(p.coresNomes);
+  r.placasPorCor = p.placasPorCor !== false;
   if (p.medida === 'largura' || p.medida === 'altura') r.medida = p.medida;
   for (const [k, [lo, hi]] of Object.entries(LIMITES)) {
     const v = Number(p[k]);
@@ -77,8 +83,7 @@ export function normalizar(p = {}) {
   }
   if (FUROS.includes(p.furo)) r.furo = p.furo;
   if (ESTILOS.includes(p.estilo)) r.estilo = p.estilo;
-  if (p.engrossar != null) r.engrossar = p.engrossar === true || p.engrossar === 'sim';
-  if (p.aro != null) r.aro = p.aro === true || p.aro === 'sim';
+  for (const k of ['engrossar', 'aro', 'macia', 'mioloAberto', 'brilho']) if (p[k] != null) r[k] = p[k] === true || p[k] === 'sim';
   if (FORMATOS.some((f) => f.id === p.formato)) r.formato = p.formato;
   if (JEITOS.some((j) => j.id === p.contorno)) r.contorno = p.contorno;
   for (const k of ['filBase', 'filLetras', 'filEnfeite', 'filMiolo', 'filPingente', 'filMioloPingente', 'filAro', 'filDetalhe']) {
@@ -252,6 +257,10 @@ function desenharComAltura(p, linhas, alturaLetra) {
   base = acabado.base;
   let detalhe = comDetalhe || acabado.detalhe;
 
+  // miolo aberto (4.7a): só o das letras; o anel de base em volta de cada letra continua inteiro
+  const buracos = p.mioloAberto ? miolosAbertos(letras) : [];
+  if (buracos.length && detalhe) detalhe = subtrair(detalhe, buracos);
+
   // argola ou furo
   let furo = null;
   if (p.furo !== 'nenhum') {
@@ -268,9 +277,9 @@ function desenharComAltura(p, linhas, alturaLetra) {
       const c = [borda + s * rf, meio];
       base = unir(base, capsula(c[0], c[1], borda - s * (R + 1), c[1], R));
       furo = { x: c[0], y: c[1], r: rf };
-    } else if (p.furo === 'cima') {
+    } else if (p.furo === 'cima' || p.furo === 'meio') {
       const g = glifos.find((x) => x.tinhaDesenho) || glifos[0];
-      const xc = Math.max(cl.x0 + R * 0.5, Math.min(cl.x1 - R * 0.5, (g.x0 + g.x1) / 2));
+      const xc = p.furo === 'meio' ? (cb.x0 + cb.x1) / 2 : Math.max(cl.x0 + R * 0.5, Math.min(cl.x1 - R * 0.5, (g.x0 + g.x1) / 2));
       const faixa = caixa(intersecao(base, retangulo(xc - R, cb.y0 - 1, xc + R, cb.y1 + 1))) || cb;
       const c = [xc, faixa.y1 + rf];
       base = unir(base, capsula(c[0], c[1], c[0], faixa.y1 - (R + 1), R));
@@ -289,6 +298,9 @@ function desenharComAltura(p, linhas, alturaLetra) {
     }
   }
 
+  // (depois da argola: o pé dela entra na base e taparia o miolo de uma letra grande)
+  if (buracos.length) base = subtrair(base, buracos);
+
   // borda em outra cor (4.3c): a volta de fora da base, longe das letras
   let aro = null;
   if (p.aro) {
@@ -303,13 +315,21 @@ function desenharComAltura(p, linhas, alturaLetra) {
     if (!area(aro)) aro = null;
   }
 
+  // brilho (4.7a): só nas letras do nome (a segunda linha é pequena demais)
+  const brilho = p.brilho ? brilhoDasLetras(letras, glifos, alturaLetra) : { forma: [], recuo: Infinity };
+  if (p.brilho && brilho.sem) avisos.push(brilho.forma.length ? 'Algumas letras são finas demais para o brilho: aumente o tamanho ou escolha uma fonte mais cheia.' : 'As letras são finas demais para o brilho: aumente o tamanho ou escolha uma fonte cheia (Modak, DynaPuff, Chango).');
+
   // centro do chaveiro no (0, 0)
   const cb = caixa(base);
   const dx = -(cb.x0 + cb.x1) / 2, dy = -(cb.y0 + cb.y1) / 2;
   return {
     aro: aro ? mover(aro, dx, dy) : null,
     detalhe: detalhe ? mover(detalhe, dx, dy) : null,
-    letras: mover(letras, dx, dy),
+    letras: mover(brilho.forma.length ? subtrair(letras, brilho.forma) : letras, dx, dy),
+    letrasInteiras: mover(letras, dx, dy), // sem o corte do brilho
+    brilho: mover(brilho.forma, dx, dy),
+    recuoBrilho: brilho.recuo,
+    buracos: mover(buracos, dx, dy),
     base: mover(base, dx, dy),
     enfeite: enfeite ? mover(enfeite, dx, dy) : null,
     miolo: miolo ? mover(miolo, dx, dy) : null,
@@ -436,9 +456,12 @@ export function gerarChaveiro(p, fontes) {
     if (d.detalhe) nDetalhe = extrudar(m, poligonosParaExtrudar(d.detalhe), fundo, p.base);
     espessura = p.base;
   } else {
-    nBase = extrudar(m, poligonosParaExtrudar(d.base), 0, p.base);
-    nLetras = extrudar(m, poligonosParaExtrudar(d.letras), p.base, p.base + p.relevo);
-    extrudarEnfeite(p.base, p.base + p.relevo);
+    const z1 = p.base + p.relevo, r = p.macia ? raioMacio(p.relevo) : 0;
+    // (com a borda colorida, a beirada da base é dela)
+    nBase = extrudarMacio(m, d.base, 0, p.base, p.macia && !d.aro ? Math.min(RAIO_BASE, p.base * 0.3) : 0);
+    nLetras = extrudarMacio(m, d.letrasInteiras, p.base, z1, Math.min(r, d.recuoBrilho - 0.25), d.brilho);
+    if (miolo || !r) extrudarEnfeite(p.base, z1);
+    else if (d.enfeite) nEnfeite = extrudarMacio(m, d.enfeite, p.base, z1, r);
     if (d.aro) nAro = extrudar(m, poligonosParaExtrudar(d.aro), p.base, p.base + p.relevo); // em relevo, como as letras
     if (d.detalhe) nDetalhe = extrudar(m, poligonosParaExtrudar(d.detalhe), p.base, p.base + alturaDoDetalhe(p.relevo)); // mais baixo que as letras
     espessura = p.base + p.relevo;

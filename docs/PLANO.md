@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.94 · Balcão v0.0.24 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
+**Versões:** Oficina v0.1.95 · Balcão v0.0.30 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -1010,6 +1010,68 @@ O Yuri pediu mais fontes, cada nome dos chaveiros (e dos outros produtos) com a 
    1. **Cores por nome no lote:** cada criança com a cor das letras dela, como já é com a fonte.
    2. **Contornos na tag, no letreiro e nos pingentes:** os mesmos jeitos (`js/balcao/contornos.js` já serve para os três).
    3. **Fontes favoritas:** marcar as que mais usa e abrir a lista nelas.
+
+### Blocos 4.7 e 4.8 — Letras, iniciais e placas (Balcão; ideias do Yuri, aprovados em 28/12/2026)
+
+O Yuri mandou 14 fotos de referência (13 diferentes) de chaveiros de letra, nome, flor com inicial, placa de nome e letra de mesa. As formas são desenhadas no app; nenhum arquivo dos autores das fotos entra aqui.
+
+![Estudo das peças](imagens/bloco-4.7-estudo.png)
+
+*Estudo de 28/12/2026, com as fontes e as funções de desenho do app. As cores são só exemplo.*
+
+**O que as fotos tinham e o app não fazia (antes do bloco):**
+
+| Na foto | Como era no app |
+| --- | --- |
+| Miolo da letra aberto, atravessando a base | A base é sempre cheia por dentro |
+| Coração ou estrela no lugar do miolo do A e do B | Não tem |
+| Beirada de cima macia | Letra sempre reta |
+| Risquinho de brilho | Não tem |
+| Argola em cima, no meio do nome | "Argola em cima" fica sobre a primeira letra |
+| Nome pequeno dentro da perna da letra, em arco nas redondas | Não tem |
+| Inicial com nome atravessado, em chaveiro | Só no letreiro (mínimo de 60 mm, sem argola) |
+| Flor com inicial em camadas, ou em bandeja | A flor só existe como enfeite e pingente |
+| Letras soltas que encaixam na placa | Não tem |
+| Letra grossa que fica em pé sozinha | O letreiro vai até 12 mm de espessura e usa pé |
+
+**Decisões do Yuri (28/12/2026):** fazer o 4.7 e o 4.8 em seguida, num PR só; liberar as **quatro cores do AMS** (vale para os produtos novos destes blocos; nos outros o 1 continua preto e o 4, branco); a placa de encaixar é **decoração**.
+
+**Bloco 4.7 — Iniciais e nome fofinho**
+
+   - [x] **4.7a Acabamento do chaveiro** (Balcão v0.0.25, Oficina v0.1.95). *Feito em 28/12/2026:* beirada macia, miolo aberto, brilho, argola em cima no meio e as fontes Modak e Bevan (OFL). Tudo em `js/balcao/acabamento.js`, que os produtos novos também usam. O brilho é um corte na letra até a base: aparece na cor da base, sem troca de filamento a mais. A curva da beirada tem três degraus, para um lote de 60 nomes caber na memória do PC.
+   - [x] **4.7b Inicial** (Balcão v0.0.26). *Feito em 28/12/2026:* produto `js/balcao/planos/inicial.js`, com três jeitos (contorno, nome dentro, nome atravessado). O lugar do nome é achado em `nome-na-letra.js`: subindo pela perna da letra, em arco ou deitado, o que der o nome maior. As quatro cores livres ficam em `js/balcao/cores-livres.js`; um produto entra nelas com `coresLivres: true`.
+   - [x] **4.7c Flor com inicial** (Balcão v0.0.27). *Feito em 28/12/2026:* `js/balcao/planos/flor.js`, em três camadas ou na bandeja, com seis formas (`formas-de-base.js`: flor, margarida, coração, nuvem, estrela, círculo). A bandeja e a flor saem em peças separadas, para colar. `varias-pecas.js` cuida dos produtos de mais de uma peça, e o `montarMesa` ganhou `porCor` (uma placa por combinação de cores).
+   - [x] **4.7d Cores por nome no lote** (Balcão v0.0.28). *Feito em 28/12/2026:* `js/balcao/cores-dos-nomes.js` (sem tela) e `cores-dos-nomes-tela.js`. Vale no Chaveiro e em todo produto da tela comum que tem lista. "Variar" usa no máximo quatro combinações, para não encher de placas; cada combinação vai para a própria placa.
+
+**Bloco 4.8 — Placas e letras de mesa** (no mesmo PR)
+
+   - [x] **4.8a Letra em pé** (Balcão v0.0.29). *Feito em 28/12/2026:* `js/balcao/planos/letra-em-pe.js`. Letra deitada e nome em peças e placas separadas, com rebaixo de 0,6 mm. O pé é aplainado só o quanto precisa (até 6% da altura); quem ainda balança ganha aviso e a "Barra embaixo". Conta de gramas própria para peça grossa (`recheio` na ficha do produto): a casca mais 12%.
+   - [x] **4.8b Placa de encaixar as letras** (Balcão v0.0.30). *Feito em 28/12/2026:* `js/balcao/planos/placa-encaixe.js`. A base não fica com parede mais fina que 1,2 mm (o pino do meio de um "e" pequeno sai). O pé da letra é 0,2 mm menor nos primeiros 0,4 mm, para a primeira camada amassada não travar no vão. Lista de até 20 nomes, para caber no PC de 4 GB.
+   - [x] **4.8c Alfabeto avulso** (Balcão v0.0.30, junto da 4.8b, porque usam a mesma letra solta: `letras-soltas.js`). *Feito em 28/12/2026:* `js/balcao/planos/alfabeto.js`, até 200 letras por vez, uma cor por placa.
+
+**O que o estudo mediu:**
+
+   - **Nome dentro da letra:** cabe nas 26 letras. Em letra de 50 mm (Fredoka), "Gabriela" fica com 8 a 9 mm de altura na maioria. O pior caso é o S, com 4,3 mm, ainda sem traço abaixo de 0,8 mm. C, G, O e Q pedem o nome em arco (9 mm, contra 5,5 a 6,3 mm em linha reta).
+   - **Placa de encaixar:** com letras de 34 mm, LUNA dá 204 mm e SOPHIE 248 mm, já no limite da mesa. GABRIELA não cabe nem com letras de 30 mm (298 mm): nome comprido diminui as letras ou divide a placa.
+   - **Letra em pé:** um N de 120 × 25 mm gasta perto de 90 g pela conta de duas paredes e 12% de enchimento. A conta de gramas do Balcão supõe peça quase cheia e diria uns 300 g: precisa de outra conta para peça grossa.
+
+**Depois, sem data:** correntinha, mosquetão, argola que abre e guizo impressos (precisam de várias impressões de teste). As letras com argola (F6) e as letras balão (M2) continuam no `PLANO-PRODUTOS.md`; a beirada macia da 4.7a adianta parte da M2.
+
+**Para o Yuri conferir imprimindo** (o app só confere a geometria):
+
+1. **Folga da placa de encaixar:** começa em 0,15 mm por lado. Se a letra não entrar, aumentar 0,05 em "Ajustes finos".
+2. **Beirada macia:** se a curva de três degraus aparece bem com camada de 0,16 mm.
+3. **Brilho:** se o risquinho fica limpo nas letras de 14 a 17 mm.
+4. **Gramas da letra em pé:** comparar com o Bambu Studio (o app estima ≈ 85 g para o N de 120 × 25 mm).
+5. **Nome colado na letra em pé:** se o rebaixo de 0,6 mm basta para acertar o lugar.
+
+**Próximas fases sugeridas:**
+
+- Placa de encaixar dividida em duas partes, para nome comprido com letra grande.
+- Duas linhas na placa (nome e sobrenome).
+- Furo para ímã atrás das letras do alfabeto avulso (alfabeto de geladeira).
+- As cores livres também no Chaveiro, se fizer falta no uso.
+- Correntinha, mosquetão, argola que abre e guizo impressos.
 
 ### Bloco 4.5 — Árvore de palavras (Balcão; pedido pelo Yuri em 17/12/2026)
 

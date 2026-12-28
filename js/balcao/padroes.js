@@ -11,7 +11,7 @@ export const CHAVEIRO_PADRAO = Object.freeze({
   borda: 2.5, // mm de contorno em volta das letras
   base: 3, // mm de espessura da base
   relevo: 1, // mm das letras acima da base
-  furo: 'esquerda', // 'esquerda' | 'direita' | 'cima' | 'cordao' | 'nenhum'
+  furo: 'esquerda', // 'esquerda' | 'direita' | 'cima' (na primeira letra) | 'meio' (em cima, no meio) | 'cordao' | 'nenhum'
   diametroFuro: 4, // mm
   anel: 2, // mm de parede em volta do furo
   filBase: 1, // slot 1 do AMS = preto (regra da L.Y.K.E)
@@ -43,9 +43,16 @@ export const CHAVEIRO_PADRAO = Object.freeze({
   fonte2: '', // fonte da segunda linha ('' = a mesma do nome)
   fontesPalavras: {}, // { 'texto:0': id, 'texto2:1': id }: a fonte de uma palavra (um nome só)
   fontesNomes: {}, // { 'ana': id }: a fonte de cada nome do lote (js/balcao/fontes-dos-nomes.js)
+  // etapa 4.7d: as cores de cada nome do lote (js/balcao/cores-dos-nomes.js)
+  coresNomes: {}, // { 'ana': { filBase: 2 } }
+  placasPorCor: true, // cada combinação de cores na sua placa (sem purga em toda camada)
   // etapa 4.6c: jeito do contorno
   contorno: 'liso', // 'liso' | 'fofo' | 'duplo' | 'sombra' | 'costura'
   filDetalhe: 3, // a terceira cor: a faixa do duplo, a sombra ou a costura
+  // etapa 4.7a: acabamento (js/balcao/acabamento.js)
+  macia: false, // beirada de cima arredondada (letras em relevo e base)
+  mioloAberto: false, // o buraco das letras atravessa a base
+  brilho: false, // risquinho e pingo na cor da base
 });
 
 /** Limites de cada campo [mínimo, máximo] (mm). */

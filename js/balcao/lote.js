@@ -187,6 +187,23 @@ function umaPorPlaca(tamanhos) {
   };
 }
 
+/** Os filamentos da peça, na ordem das partes ("4|2"): peças iguais nisto dividem a placa sem purga. */
+export const coresDaPeca = (malha) => malha.objetos.flatMap((o) => o.partes.map((p) => filamentoDaParte(p, o))).join('|');
+
+/** Cada combinação de cores nas placas dela (mesma saída de arrumarEmPlacas). */
+function porCores(pecas, tamanhos) {
+  const grupos = new Map();
+  pecas.forEach((p, i) => { const k = coresDaPeca(p.malha); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(i); });
+  const saida = { lugares: new Array(pecas.length), placas: 0, grandes: [], combinacoes: grupos.size };
+  for (const quais of grupos.values()) {
+    const a = arrumarEmPlacas(quais.map((i) => tamanhos[i]));
+    a.lugares.forEach((l, j) => { saida.lugares[quais[j]] = { ...l, placa: l.placa + saida.placas }; });
+    saida.grandes.push(...a.grandes.map((j) => quais[j]));
+    saida.placas += a.placas;
+  }
+  return saida;
+}
+
 /**
  * Junta as peças (cada uma uma malha com um objeto, como gerarChaveiro devolve) numa malha
  * só, arrumada nas placas da A1: cada objeto ganha a posição dele na placa (como os 3MF
@@ -194,11 +211,13 @@ function umaPorPlaca(tamanhos) {
  * pecas: [{ malha, nome? }] (nome troca o nome do objeto).
  * separadas: cada peça na sua placa (peças altas de cores diferentes na mesma placa fariam
  * o AMS trocar de filamento em toda camada).
+ * porCor: divide a placa só quem tem as mesmas cores (etapa 4.7d); devolve também quantas
+ * combinações de cores são.
  */
-export function montarMesa(pecas, { separadas = false } = {}) {
+export function montarMesa(pecas, { separadas = false, porCor = false } = {}) {
   const caixas = pecas.map((p) => caixaDaMalha(p.malha));
   const tamanhos = caixas.map((c) => ({ largura: c.max[0] - c.min[0], altura: c.max[1] - c.min[1] }));
-  const { lugares, placas: nPlacas, grandes } = separadas ? umaPorPlaca(tamanhos) : arrumarEmPlacas(tamanhos);
+  const { lugares, placas: nPlacas, grandes, combinacoes = 1 } = separadas ? umaPorPlaca(tamanhos) : porCor ? porCores(pecas, tamanhos) : arrumarEmPlacas(tamanhos);
   let nv = 0, nt = 0;
   for (const p of pecas) { nv += p.malha.posicoes.length / 3; nt += p.malha.indices.length / 3; }
   const posicoes = new Float32Array(nv * 3);
@@ -237,7 +256,7 @@ export function montarMesa(pecas, { separadas = false } = {}) {
   malha.placas = placas;
   malha.filamentos = SLOTS.map((s) => ({ cor: s.cor, tipo: 'PLA', perfil: '', marca: '', novo: true, definido: true }));
   malha.nome = pecas.length === 1 ? objetos[0].nome : `Lote de ${pecas.length}`;
-  return { malha, placas: nPlacas, grandes };
+  return { malha, placas: nPlacas, grandes, combinacoes };
 }
 
 /**
@@ -292,17 +311,39 @@ export function juntarLadoALado(pecas, folga = FOLGA_LOTE) {
   return malha;
 }
 
+const CASCA = 0.9; // mm: as duas paredes de 0,42 (o topo e o fundo ficam perto disso)
+
+/** A área de fora da parte (mm²): os lados, e o fundo duas vezes (o topo tem a mesma sombra do fundo). */
+function areaDe({ posicoes: p, indices: ix }, parte) {
+  const de = parte.primeiroTriangulo * 3, ate = de + parte.numTriangulos * 3;
+  let s = 0, baixo = Infinity;
+  for (let k = de; k < ate; k++) baixo = Math.min(baixo, p[ix[k] * 3 + 2]);
+  for (let k = de; k < ate; k += 3) {
+    const [a, b, c] = [0, 1, 2].map((e) => ix[k + e] * 3), u = [0, 1, 2].map((e) => p[b + e] - p[a + e]), v = [0, 1, 2].map((e) => p[c + e] - p[a + e]);
+    const x = u[1] * v[2] - u[2] * v[1], y = u[2] * v[0] - u[0] * v[2], z = u[0] * v[1] - u[1] * v[0], t = Math.hypot(x, y, z) / 2;
+    if (Math.abs(z) / 2 < t * 0.999) s += t; // (deitados no meio da altura são emendas de camada, não contam)
+    else if (z < 0 && p[a + 2] < baixo + 1e-3) s += 2 * t;
+  }
+  return s;
+}
+
 /**
  * Estimativa de gramas por filamento, pelo volume das partes (PLA, quase cheio).
+ * recheio (0 a 1): peça grossa não sai cheia; conta a casca de fora e o recheio por dentro.
  * Devolve { total, porFilamento: { 1: g, 4: g, … } }.
  */
-export function gramasDaMalha(malha) {
+export function gramasDaMalha(malha, { recheio = null } = {}) {
   const porFilamento = {};
   let total = 0;
   for (const o of malha.objetos) {
     for (const p of o.partes) {
       const cm3 = volumeDe(malha.posicoes, malha.indices, p.primeiroTriangulo, p.primeiroTriangulo + p.numTriangulos) / 1000;
-      const g = Math.max(0, cm3) * DENSIDADE_PLA * FATOR_CHEIO;
+      let cheio = FATOR_CHEIO;
+      if (recheio != null && cm3 > 0) {
+        const casca = Math.min(1, (areaDe(malha, p) * CASCA) / 1000 / cm3);
+        cheio = casca + (1 - casca) * recheio;
+      }
+      const g = Math.max(0, cm3) * DENSIDADE_PLA * cheio;
       const f = filamentoDaParte(p, o);
       porFilamento[f] = (porFilamento[f] || 0) + g;
       total += g;
