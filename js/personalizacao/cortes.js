@@ -8,8 +8,8 @@
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D. Tudo em mm.
 
-import { Soldador } from '../../base/malha.js';
-import { deContornos } from '../../base/formas2d.js';
+import { Soldador } from '../base/malha.js';
+import { deContornos } from '../base/formas2d.js';
 
 // Para cada lado: de onde sai cada eixo da vista ([eixo da peça, sinal]). Sempre um giro
 // (nunca um espelho), então o texto continua legível.

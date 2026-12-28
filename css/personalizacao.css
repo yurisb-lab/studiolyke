@@ -1,0 +1,33 @@
+/* Personalização (L.Y.K.E 3D) — os arquivos comprados, com o nome trocado a cada pedido.
+   O que todos os apps usam (cores, botões, marca) fica em css/base.css; o formulário ao lado
+   da prévia, igual ao do Balcão, em css/formulario.css. */
+
+.formulario .form-arquivos [hidden] { display: none; }
+.form-arquivos .linha-lista, .form-arquivos .escolha-lote ~ .campo-nome { margin-top: 10px; }
+.formulario .form-arquivos > section { margin-top: 0; padding-top: 0; border-top: 0; }
+.formulario .form-arquivos > section + section { margin-top: 18px; }
+.enviar-arquivo { position: relative; width: 100%; justify-content: center; cursor: pointer; }
+.enviar-arquivo input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.enviar-arquivo:has(input:focus-visible) { outline: 2px solid var(--destaque); outline-offset: 2px; }
+.cartoes-arquivos { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+.cartoes-arquivos:empty { display: none; }
+.cartoes-arquivos li { display: flex; align-items: stretch; gap: 6px; }
+.cartao-arquivo { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; padding: 6px 12px 6px 6px; }
+.cartao-arquivo img, .cartao-arquivo .sem-foto { flex: none; width: 64px; height: 64px; border-radius: var(--raio-p); background: var(--painel-2); object-fit: contain; }
+.cartao-arquivo .textos { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.form-arquivos .voltar { margin: 0 0 6px -10px; }
+.form-arquivos .botao { justify-content: center; }
+.form-arquivos section > .botao:not(.voltar) { width: 100%; margin-top: 10px; }
+.lugar-desenho { border: 1px solid var(--borda); border-radius: var(--raio); background: var(--campo); overflow: hidden; }
+.lugar-desenho svg.desenho-texto { display: block; width: 100%; height: clamp(120px, 24vh, 220px); touch-action: manipulation; }
+.desenho-texto .fundo { fill: var(--painel-3); }
+.desenho-texto .pedaco { fill: var(--campo); stroke: var(--texto-3); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; cursor: pointer; }
+.desenho-texto .pedaco[aria-checked="true"] { fill: var(--destaque); stroke: var(--destaque); stroke-dasharray: none; }
+.desenho-texto .pedaco:focus { outline: none; }
+.desenho-texto .pedaco:focus-visible { stroke: var(--texto); stroke-width: 3; stroke-dasharray: none; }
+.form-arquivos .linha-fonte2 { margin-top: 10px; }
+.form-arquivos .sem-nada { display: none; }
+.form-arquivos .lista-fontes { margin-top: 8px; }
+.nome-fonte-minha { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; overflow-wrap: anywhere; }
+.form-arquivos .dois-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.form-arquivos.ocupado .parecidas { opacity: .5; }

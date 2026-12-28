@@ -4,7 +4,7 @@
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
-import { GravadorZip } from '../../base/io/zip-gravar.js';
+import { GravadorZip } from '../base/io/zip-gravar.js';
 
 const FORMATO = 'lyke-meus-arquivos';
 const VERSAO = 1;

@@ -2,14 +2,14 @@
 // outro app deixou na caixa de entrada. Fica leve de propósito: não carrega o 3D nem
 // as operações da Oficina (só a camada de armazenamento).
 
-import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS, VERSAO_ECONOMIZAR } from './config.js';
+import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS, VERSAO_ECONOMIZAR, VERSAO_PERSONALIZACAO } from './config.js';
 import * as armazenamento from './base/armazenamento.js';
 import { iniciarTema } from './base/tema.js';
 import { listarCaixa, endereco } from './base/caixa-entrada.js';
 import { rascunhoParaContinuar } from './base/rascunhos.js';
 import { ligarAtualizacao } from './base/ui/atualizar.js';
 
-const NOMES_APPS = { oficina: 'Oficina', mapas: 'Mapas', balcao: 'Balcão', economizar: 'Economizar', estudio: 'Estúdio', chat: 'chat' };
+const NOMES_APPS = { oficina: 'Oficina', mapas: 'Mapas', balcao: 'Balcão', economizar: 'Economizar', personalizacao: 'Personalização', estudio: 'Estúdio', chat: 'chat' };
 
 const $ = (id) => document.getElementById(id);
 
@@ -55,6 +55,7 @@ async function iniciar() {
   document.querySelectorAll('[data-versao-balcao]').forEach((el) => { el.textContent = VERSAO_BALCAO; });
   document.querySelectorAll('[data-versao-mapas]').forEach((el) => { el.textContent = VERSAO_MAPAS; });
   document.querySelectorAll('[data-versao-economizar]').forEach((el) => { el.textContent = VERSAO_ECONOMIZAR; });
+  document.querySelectorAll('[data-versao-personalizacao]').forEach((el) => { el.textContent = VERSAO_PERSONALIZACAO; });
   const onde = await armazenamento.onde();
   $('onde-salva').textContent = onde === 'local'
     ? 'Seus trabalhos ficam salvos neste aparelho.'

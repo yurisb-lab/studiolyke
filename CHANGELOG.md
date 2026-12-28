@@ -1,5 +1,10 @@
 # Mudanças
 
+## Personalização v0.0.1 e Balcão v0.0.36 — App separado (28/12/2026)
+
+- **Personalização** agora é um app próprio, com cartão na tela inicial. É onde ficam os modelos comprados: guardar, trocar o nome (um ou a lista) e exportar o 3MF.
+- **Meus arquivos saiu do Balcão.** O que você já tinha guardado aparece no app novo, no mesmo aparelho.
+
 ## Balcão v0.0.35 — Meus arquivos: lista de nomes, fonte própria e cópia de segurança (28/12/2026)
 
 - **Lista de nomes:** cole até 60 nomes e sai um 3MF com uma peça para cada um, já arrumadas nas placas da A1.

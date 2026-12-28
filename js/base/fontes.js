@@ -13,7 +13,7 @@ import { biblioteca } from './bibliotecas.js';
  * Catálogo. estilo: 'cursiva' (letras ligadas), 'redonda' (cheia, boa para criança),
  * 'alta' (estreita ou bem cheia, boa para nome comprido e placa), 'tema' (quadrinhos,
  * videogame, terror…). soltas: cursiva em que as letras não se ligam. A primeira é a padrão.
- * Fonte nova: o arquivo em assets/fontes/, a licença ao lado, a linha do css/balcao.css e a
+ * Fonte nova: o arquivo em assets/fontes/, a licença ao lado, a linha do css/formulario.css e a
  * do sw.js (um teste confere).
  */
 export const FONTES = Object.freeze([

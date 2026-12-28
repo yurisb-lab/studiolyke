@@ -7,7 +7,7 @@
 
 import { poligono, subtrair, unir, caixa, mover, escalar, espelharX } from '../../base/formas2d.js';
 import { criarMalha } from '../../base/malha.js';
-import { montarMesa } from '../lote.js';
+import { montarMesa } from '../../base/lote.js';
 import { linhaDeTexto, palavrasDe } from './letras.js';
 import { criarLabirinto, DIFICULDADES } from './labirinto-caminho.js';
 import { medidasDaCaixa, pote, capa, conferirCaminho, labirintoDoTeste, raioMaximo, FOLGA_MINIMA, CHANFRO_TOPO } from './labirinto-pecas.js';

@@ -15,7 +15,7 @@ import { montarItens } from '../../js/base/formas3d/montar.js';
 import { letrasDaForma } from '../../js/base/letras-da-forma.js';
 import { carregarOperacoes, operacaoPronta, numerarDepoisDe } from '../../js/oficina/operacoes.js';
 import { normalizarReceita, camposDe } from '../../js/balcao/planos/comum.js';
-import { montarMesa } from '../../js/balcao/lote.js';
+import { montarMesa } from '../../js/base/lote.js';
 import { produtoDaCasa } from '../../js/balcao/planos/casa.js';
 
 const fetchDeAntes = globalThis.fetch;

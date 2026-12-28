@@ -4,7 +4,7 @@
 
 import * as armazenamento from '../base/armazenamento.js';
 import { gerarPingente, normalizarPingente, temMiolo, nomeDoEnfeite, ErroEnfeite } from './enfeites.js';
-import { montarMesa } from './lote.js';
+import { montarMesa } from '../base/lote.js';
 import { PINGENTE_PADRAO } from './padroes.js';
 
 const $ = (id) => document.getElementById(id);

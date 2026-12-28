@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS, VERSAO_ECONOMIZAR, CDN } from '../../js/config.js';
+import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS, VERSAO_ECONOMIZAR, VERSAO_PERSONALIZACAO, CDN } from '../../js/config.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ler = (c) => readFileSync(join(RAIZ, c), 'utf8');
 /** As páginas do site: a tela inicial e um arquivo por app (cada app com a sua versão). */
-const VERSOES = { 'index.html': VERSAO, 'oficina.html': VERSAO, 'balcao.html': VERSAO_BALCAO, 'mapas.html': VERSAO_MAPAS, 'economizar.html': VERSAO_ECONOMIZAR };
+const VERSOES = { 'index.html': VERSAO, 'oficina.html': VERSAO, 'balcao.html': VERSAO_BALCAO, 'mapas.html': VERSAO_MAPAS, 'economizar.html': VERSAO_ECONOMIZAR, 'personalizacao.html': VERSAO_PERSONALIZACAO };
 const PAGINAS = Object.keys(VERSOES);
 
 function arquivosJs(pasta) {
@@ -28,13 +28,15 @@ test('versão igual no config, no service worker e nas páginas', () => {
   assert.match(sw, new RegExp(`const VERSAO_BALCAO = '${VERSAO_BALCAO.replaceAll('.', '\\.')}'`));
   assert.match(sw, new RegExp(`const VERSAO_MAPAS = '${VERSAO_MAPAS.replaceAll('.', '\\.')}'`));
   assert.match(sw, new RegExp(`const VERSAO_ECONOMIZAR = '${VERSAO_ECONOMIZAR.replaceAll('.', '\\.')}'`));
+  assert.match(sw, new RegExp(`const VERSAO_PERSONALIZACAO = '${VERSAO_PERSONALIZACAO.replaceAll('.', '\\.')}'`));
   for (const p of PAGINAS) assert.ok(ler(p).includes(`>${VERSOES[p]}<`), `${p} sem a versão ${VERSOES[p]}`);
   assert.ok(ler('index.html').includes(`>${VERSAO_BALCAO}<`), 'cartão do Balcão sem a versão');
   assert.ok(ler('index.html').includes(`>${VERSAO_MAPAS}<`), 'cartão dos Mapas sem a versão');
   assert.ok(ler('index.html').includes(`data-versao-economizar>${VERSAO_ECONOMIZAR}<`), 'cartão do Economizar sem a versão');
+  assert.ok(ler('index.html').includes(`data-versao-personalizacao>${VERSAO_PERSONALIZACAO}<`), 'cartão da Personalização sem a versão');
 });
 
-test('tela inicial, Oficina, Balcão, Mapas e Economizar: páginas certas no service worker e no manifest', () => {
+test('tela inicial, Oficina, Balcão, Personalização, Mapas e Economizar: páginas certas no service worker e no manifest', () => {
   const sw = ler('sw.js');
   for (const p of PAGINAS) assert.ok(sw.includes(`'${p}'`), `${p} falta no sw.js`);
   for (const css of readdirSync(join(RAIZ, 'css'))) assert.ok(sw.includes(`'css/${css}'`), `css/${css} falta no sw.js`);
@@ -43,13 +45,15 @@ test('tela inicial, Oficina, Balcão, Mapas e Economizar: páginas certas no ser
   assert.ok(m.shortcuts.some((a) => a.url === 'balcao.html'), 'atalho do Balcão no manifest');
   assert.ok(m.shortcuts.some((a) => a.url === 'mapas.html'), 'atalho dos Mapas no manifest');
   assert.ok(m.shortcuts.some((a) => a.url === 'economizar.html'), 'atalho do Economizar no manifest');
+  assert.ok(m.shortcuts.some((a) => a.url === 'personalizacao.html'), 'atalho da Personalização no manifest');
   for (const a of m.shortcuts) assert.ok(existsSync(join(RAIZ, a.url)), a.url);
   // a tela inicial leva à Oficina e a Oficina volta à tela inicial
   assert.match(ler('index.html'), /href="oficina\.html"/);
   assert.match(ler('index.html'), /href="balcao\.html"/);
   assert.match(ler('index.html'), /href="mapas\.html"/);
   assert.match(ler('index.html'), /href="economizar\.html"/);
-  for (const p of ['oficina.html', 'balcao.html', 'mapas.html', 'economizar.html']) assert.match(ler(p), /<a [^>]*href="\.\/"[^>]*id="botao-apps"/, `${p} sem o botão Apps`);
+  assert.match(ler('index.html'), /href="personalizacao\.html"/);
+  for (const p of ['oficina.html', 'balcao.html', 'mapas.html', 'economizar.html', 'personalizacao.html']) assert.match(ler(p), /<a [^>]*href="\.\/"[^>]*id="botao-apps"/, `${p} sem o botão Apps`);
   // a tela inicial é leve: não carrega o 3D nem a Oficina
   const inicio = ler('js/inicio.js');
   assert.ok(!/three|app\.js|historico|ops\//.test(inicio.replace(/^\s*\/\/.*$/gm, '')), 'inicio.js não importa coisas da Oficina');
@@ -77,7 +81,7 @@ test('service worker: uma versão inteira por vez, e tudo o que o app busca no C
   assert.ok(!/cache\.put\(req/.test(sw.slice(sw.indexOf('async function doApp'), sw.indexOf('async function guardadoPrimeiro'))), 'não troca arquivos soltos na cópia guardada');
   assert.equal((sw.match(/skipWaiting\(\)/g) || []).length, 1, 'só assume quando a página manda');
   for (const [nome, url] of Object.entries(CDN)) if (nome !== 'threeAddons') assert.ok(sw.includes(`'${url}'`), `${nome} não fica guardado para usar sem internet`);
-  for (const js of ['js/inicio.js', 'js/oficina/app.js', 'js/balcao/app.js', 'js/mapas/app.js', 'js/economizar/app.js']) assert.match(ler(js), /ligarAtualizacao\(/, js);
+  for (const js of ['js/inicio.js', 'js/oficina/app.js', 'js/balcao/app.js', 'js/mapas/app.js', 'js/economizar/app.js', 'js/personalizacao/app.js']) assert.match(ler(js), /ligarAtualizacao\(/, js);
 });
 
 test('manifest válido com ícones que existem', () => {

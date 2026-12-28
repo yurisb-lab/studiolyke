@@ -1,20 +1,12 @@
 // Campos que se repetem nos formulários do Balcão: fontes, filamentos do AMS e enfeites.
 
 import { FONTES, NOMES_ESTILO, fichaDaFonte } from '../base/fontes.js';
+import { el, familiaCss, montarSlots, seletorDeFonte, clara } from '../base/ui/campos.js';
 import { ENFEITES, iconeDoEnfeite } from './enfeites.js';
-import { SLOTS } from './padroes.js';
 import { JEITOS, FORMATOS, iconeDoContorno } from './contornos.js';
 import { chavesDosNomes, acompanharFontes, variarFontes } from './fontes-dos-nomes.js';
 
-/** Cria um elemento: el('p', { class: 'dica' }, 'texto', filho…). */
-export function el(nome, atributos = {}, ...filhos) {
-  const e = document.createElement(nome);
-  for (const [k, v] of Object.entries(atributos)) if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
-  e.append(...filhos.filter((f) => f != null));
-  return e;
-}
-
-export const familiaCss = (f) => `"L ${f.arquivo.replace(/-[^-]*\.ttf$/, '')}"`;
+export { el, familiaCss, montarSlots, seletorDeFonte, clara };
 
 /**
  * A grade de fontes (cada cartão mostra a amostra na própria letra), com os botões que
@@ -68,21 +60,6 @@ function filtrarFontes(caixa, grupo) {
 export function mostrarFonteEscolhida(caixa) {
   const r = caixa.querySelector('.fonte input:checked');
   if (r && r.closest('.fonte').hidden) filtrarFontes(caixa, fichaDaFonte(r.value).estilo);
-}
-
-/** Lista suspensa de fontes, por grupo. geral: o texto da primeira opção (segue a fonte geral). */
-export function seletorDeFonte(rotulo, valor = '', geral = 'Fonte geral') {
-  const s = document.createElement('select');
-  s.setAttribute('aria-label', rotulo);
-  s.append(new Option(geral, ''));
-  for (const [id, nome] of Object.entries(NOMES_ESTILO)) {
-    const g = document.createElement('optgroup');
-    g.label = nome;
-    g.append(...FONTES.filter((f) => f.estilo === id).map((f) => new Option(f.nome, f.id)));
-    s.append(g);
-  }
-  s.value = valor;
-  return s;
 }
 
 /**
@@ -161,30 +138,6 @@ export function criarFontesDosNomes({ titulo, grade, aoMudar, rotuloGeral = 'Fon
   };
 }
 
-/** Os quatro filamentos do AMS (ou os de uma lista própria: js/balcao/cores-livres.js). */
-export function montarSlots(caixa, nomeCampo, slots = SLOTS) {
-  const escolhido = (caixa.querySelector('input:checked') || {}).value;
-  caixa.replaceChildren();
-  for (const s of slots) {
-    const l = document.createElement('label');
-    l.className = 'slot';
-    l.title = `Filamento ${s.n}: ${s.nome}`;
-    const r = document.createElement('input');
-    r.type = 'radio';
-    r.name = nomeCampo;
-    r.value = String(s.n);
-    r.setAttribute('aria-label', `Filamento ${s.n}, ${s.nome}`);
-    const b = document.createElement('span');
-    b.className = 'bolinha';
-    b.style.background = s.cor;
-    b.style.color = clara(s.cor) ? '#15171a' : '#ffffff';
-    b.textContent = String(s.n);
-    r.checked = r.value === escolhido;
-    l.append(r, b);
-    caixa.append(l);
-  }
-}
-
 /** Os botões das formas de enfeite (o ícone é desenhado depois que o Clipper2 chega). */
 export function montarFormas(caixa) {
   const campo = caixa.dataset.campo;
@@ -239,10 +192,4 @@ export function desenharIcones() {
     const ic = iconeDoContorno(...svg.dataset.contorno.split(':'));
     svg.innerHTML = `<path class="corpo" fill-rule="evenodd" d="${ic.d}"/>${ic.miolo ? `<path class="miolo" fill-rule="evenodd" d="${ic.miolo}"/>` : ''}`;
   });
-}
-
-/** Cor clara? (texto escuro por cima) */
-export function clara(cor) {
-  const n = parseInt(cor.slice(1), 16);
-  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150;
 }

@@ -73,11 +73,13 @@ export const LIMITES = Object.freeze({
   larguraAro: [0.8, 4],
 });
 
-export const MAX_LETRAS = 40;
 export const PAREDE = 1.2; // mm de parede mínima (regra do projeto)
-export const TRACO_MINIMO = 0.5; // mm: traço mais fino que isso sai falhado com o bico de 0,4 mm
 export const FUNDO_MINIMO = 0.8; // mm de base que sobra embaixo das letras embutidas
 export const FUNDO_MESA = 10; // mm: profundidade mínima da base do nome de mesa (para ficar de pé)
+
+/** Os limites que a base usa também no lote e nos traços finos. */
+export { MAX_LETRAS, MAX_NOMES, MARGEM_LOTE, FOLGA_LOTE } from '../base/lote.js';
+export { TRACO_MINIMO } from '../base/formas2d.js';
 
 /** Os quatro filamentos do AMS: a lista comum da base (o Yuri edita os slots 2 e 3 nos Mapas). */
 export { SLOTS_AMS as SLOTS } from '../base/filamentos-ams.js';
@@ -119,14 +121,7 @@ export const DENSIDADES = ['leve', 'media', 'cheia'];
 export const ALTURA_MAXIMA_ARVORE = 250; // mm: a árvore deitada precisa caber na mesa da A1
 
 // lote de nomes (etapa 4.3a): a lista vira chaveiros arrumados nas placas da A1
-export const MAX_NOMES = 60; // nomes num lote (mais que isso: dividir em dois pedidos)
-export const MARGEM_LOTE = 5; // mm da borda da mesa até o primeiro chaveiro
-export const FOLGA_LOTE = 4; // mm entre um chaveiro e outro na placa
 export const EXEMPLO_LOTE = 'Ana\nJoão\nMaria Clara\nPedro\nLuísa\nRafael';
-
-// estimativa de gramas pelo volume (o Bambu Studio dá o número exato depois de fatiar)
-export const DENSIDADE_PLA = 1.24; // g/cm³
-export const FATOR_CHEIO = 0.85; // peça fina sai quase cheia (paredes + 15% de enchimento): ajustar comparando com o Bambu
 
 // enfeites (etapa 4.3b): formas desenhadas no app, presas no chaveiro ou soltas (pingentes)
 export const POSICOES_ENFEITE = ['depois', 'antes', 'pingo']; // depois do nome, antes, no pingo do "i"

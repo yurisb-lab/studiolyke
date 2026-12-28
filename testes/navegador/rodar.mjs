@@ -17,7 +17,7 @@ import { createRequire } from 'node:module';
 import JSZip from 'jszip';
 import { gerarTodos, esfera } from '../gerar-modelos.mjs';
 import { gerarColoridos, montarGlb, cuboTexturizado, fracoesRosto } from '../modelos-cor.mjs';
-import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS, VERSAO_ECONOMIZAR } from '../../js/config.js';
+import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS, VERSAO_ECONOMIZAR, VERSAO_PERSONALIZACAO } from '../../js/config.js';
 import { FONTES } from '../../js/base/fontes.js';
 import { gravarPng } from '../png.mjs';
 import { doMundo } from '../../js/mapas/geo.js';
@@ -1280,10 +1280,11 @@ async function principal() {
     if (rodar('tela inicial')) {
       const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, '');
       confere(await pagina.textContent('#versao') === VERSAO, `tela inicial mostra a versão ${VERSAO}`);
-      confere(await pagina.locator('.cartao').count() === 5 && await pagina.locator('a.cartao').count() === 4, 'cinco apps: Oficina, Mapas, Balcão e Economizar abertos, Estúdio "em breve"');
+      confere(await pagina.locator('.cartao').count() === 6 && await pagina.locator('a.cartao').count() === 5, 'seis apps: Oficina, Mapas, Balcão, Personalização e Economizar abertos, Estúdio "em breve"');
       confere(await pagina.textContent('[data-versao-balcao]') === VERSAO_BALCAO, `cartão do Balcão mostra ${VERSAO_BALCAO}`);
       confere(await pagina.textContent('[data-versao-mapas]') === VERSAO_MAPAS, `cartão dos Mapas mostra ${VERSAO_MAPAS}`);
       confere(await pagina.textContent('[data-versao-economizar]') === VERSAO_ECONOMIZAR, `cartão do Economizar mostra ${VERSAO_ECONOMIZAR}`);
+      confere(await pagina.textContent('[data-versao-personalizacao]') === VERSAO_PERSONALIZACAO, `cartão da Personalização mostra ${VERSAO_PERSONALIZACAO}`);
       confere(await pagina.isHidden('#continuar') && await pagina.isHidden('#caixa'), 'sem trabalho: sem "Continuar" e sem caixa de entrada');
       confere(await pagina.evaluate(() => !window.THREE && !document.querySelector('script[type="importmap"]')), 'tela inicial leve (sem o 3D)');
       // outro app deixa um modelo na caixa de entrada para a Oficina
@@ -2704,20 +2705,21 @@ async function principal() {
       await contexto.close();
     }
 
-    // ---------------- Balcão: Meus arquivos (bloco 4.9) ----------------
+    // ---------------- Personalização (bloco 4.9) ----------------
     // (cada aparelho é uma parte: dá para rodar os dois ao mesmo tempo)
-    if (rodar('balcão: meus arquivos no pc') || rodar('balcão: meus arquivos no s23')) {
+    if (rodar('personalização no pc') || rodar('personalização no s23')) {
       const OSS = readFileSync(new URL('../modelos/Name_Keychain_Font_Basic(2).3mf', import.meta.url));
       await ligarManifold();
       const maria = nomeEm('Maria', 'lilitaone'), PLACA_STL = emStl(gravada(placa(maria), maria));
       for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
         const sufixo = aparelho === APARELHOS.s23 ? 's23' : 'pc';
-        if (!rodar(`balcão: meus arquivos no ${sufixo}`)) continue;
-        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html#arquivos');
-        const livre = (c = 'true') => pagina.waitForFunction((t) => { const e = window.__planos.arquivos; return !e.calculando && new Function('e', `return ${t}`)(e); }, c, { timeout: 12000 }).catch(async (e) => { throw new Error(`${c}: ${await pagina.evaluate(() => { const x = window.__planos.arquivos; return `${x.passo} ${x.calculando} ${document.querySelector('#medidas').textContent} ${document.querySelector('#avisos-arquivos').textContent}`; })} ${erros.join(' | ')} ${e.message}`); });
+        if (!rodar(`personalização no ${sufixo}`)) continue;
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'personalizacao.html');
+        const livre = (c = 'true') => pagina.waitForFunction((t) => { const e = window.__personalizacao; return !e.calculando && new Function('e', `return ${t}`)(e); }, c, { timeout: 12000 }).catch(async (e) => { throw new Error(`${c}: ${await pagina.evaluate(() => { const x = window.__personalizacao; return `${x.passo} ${x.calculando} ${document.querySelector('#medidas').textContent} ${document.querySelector('#avisos-arquivos').textContent}`; })} ${erros.join(' | ')} ${e.message}`); });
         const F = '#form-arquivos', foto = (nome) => pagina.screenshot({ path: join(RESULTADOS, `arquivos-${nome}-${sufixo}.png`) });
         const enviar = (nome, buffer) => pagina.setInputFiles(`${F} input[type="file"]`, { name: nome, mimeType: 'application/octet-stream', buffer });
         // 4.9a: enviar, conferir as letras, escrever o que está lá e guardar
+        confere(await pagina.textContent('#versao') === VERSAO_PERSONALIZACAO, `${aparelho.nome}: Personalização ${VERSAO_PERSONALIZACAO}`);
         confere(await pagina.locator(`${F} .cartoes-arquivos li`).count() === 0 && /Escolha um arquivo/.test(await pagina.textContent('#medidas')), `${aparelho.nome}: começa sem nenhum arquivo`);
         await foto('vazio');
         await enviar('Chaveiro_OSS.3mf', OSS);
@@ -2726,7 +2728,7 @@ async function principal() {
         confere(await marcadas() === 3 && await pagina.locator(`${F} [data-arq="guardar"]`).isDisabled(), `${aparelho.nome}: acha as 3 letras do chaveiro comprado, e só guarda depois de escrever o que está lá`);
         await pagina.fill(`${F} [name="atual"]`, 'OSS');
         await livre('e.aberto.fonte');
-        confere(await pagina.evaluate(() => window.__planos.arquivos.aberto.fonte) === 'fredoka' && await pagina.locator(`${F} .parecidas .fonte`).count() === 6, `${aparelho.nome}: sugere a fonte mais parecida (Fredoka)`);
+        confere(await pagina.evaluate(() => window.__personalizacao.aberto.fonte) === 'fredoka' && await pagina.locator(`${F} .parecidas .fonte`).count() === 6, `${aparelho.nome}: sugere a fonte mais parecida (Fredoka)`);
         const letra = pagina.locator(`${F} .pedaco`).nth(1);
         if (sufixo === 's23') await letra.tap(); else await letra.click();
         const depoisDoToque = await marcadas();
@@ -2745,7 +2747,7 @@ async function principal() {
         const x1 = await exportar(), partes1 = x1.malha.objetos[0].partes;
         confere(x1.nome === 'Chaveiro_YURI.3mf' && partes1.map((p) => p.nome).join() === 'Parametric_Model_Maker_1,Letras' && partes1[1].extrusora === 2 && x1.malha.pinturaCor && x1.malha.filamentos[0].cor.startsWith('#FF0000'), `${aparelho.nome}: 3MF com o nome novo, a pintura da base e os filamentos do arquivo (${x1.nome})`);
         // 4.9c: a base contorna o nome; "Fica igual" volta para a base do arquivo
-        const largura = () => pagina.evaluate(() => window.__planos.arquivos.resultado.medidas.largura), w1 = await largura();
+        const largura = () => pagina.evaluate(() => window.__personalizacao.resultado.medidas.largura), w1 = await largura();
         await pagina.locator(`${F} .segmento`, { hasText: 'Fica igual' }).click();
         await livre('e.aberto.receita.base === "fica" && e.resultado && e.resultado.medidas.largura < 47');
         confere(w1 > 50 && await pagina.locator('#avisos-arquivos li', { hasText: 'para caber' }).count() === 1, `${aparelho.nome}: a base acompanha o nome (${w1.toFixed(1)} mm) ou fica igual (${(await largura()).toFixed(1)} mm)`);
@@ -2764,7 +2766,7 @@ async function principal() {
         await livre('e.passo === "preparar"');
         await pagina.fill(`${F} [name="atual"]`, 'Maria');
         await livre('e.aberto.fonte === "lilitaone"');
-        confere(await pagina.evaluate(() => window.__planos.arquivos.aberto.achados[0].tipo) === 'afundada' && await marcadas() === 6, `${aparelho.nome}: STL com o nome afundado, com o pingo do i`);
+        confere(await pagina.evaluate(() => window.__personalizacao.aberto.achados[0].tipo) === 'afundada' && await marcadas() === 6, `${aparelho.nome}: STL com o nome afundado, com o pingo do i`);
         await pagina.locator(`${F} [data-arq="guardar"]`).click();
         await livre('e.passo === "usar" && e.aberto.info');
         await pagina.fill(`${F} [name="novo"]`, 'João');

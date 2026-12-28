@@ -12,7 +12,7 @@ import { registrarBiblioteca } from '../../js/base/bibliotecas.js';
 import { FONTES, letrasDaFonte, semFigurinhas } from '../../js/base/fontes.js';
 import { usarAdaptador } from '../../js/base/armazenamento.js';
 import { iguais, chaveLivre, numeroLivre, comNumero, tirarGuardado } from '../../js/base/guardados.js';
-import { nomesDoLote } from '../../js/balcao/lote.js';
+import { nomesDoLote } from '../../js/base/lote.js';
 import { listaDoLote } from '../../js/balcao/planos/comum.js';
 import { linhaDeTexto, grupoPadrao } from '../../js/balcao/planos/letras.js';
 import { gerarChaveiro } from '../../js/balcao/chaveiro.js';

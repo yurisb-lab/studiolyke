@@ -7,10 +7,11 @@
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
 const VERSAO = 'v0.1.96'; // igual a js/config.js (um teste confere)
-const VERSAO_BALCAO = 'v0.0.35'; // idem
+const VERSAO_BALCAO = 'v0.0.36'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const VERSAO_ECONOMIZAR = 'v0.0.2'; // idem
-const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}-economizar-${VERSAO_ECONOMIZAR}`;
+const VERSAO_PERSONALIZACAO = 'v0.0.1'; // idem
+const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}-economizar-${VERSAO_ECONOMIZAR}-personalizacao-${VERSAO_PERSONALIZACAO}`;
 const CACHE_APP = `fatiador-app-${TODAS}`;
 const CACHE_CDN = 'fatiador-cdn';
 
@@ -21,6 +22,7 @@ const ARQUIVOS_APP = [
   'balcao.html',
   'mapas.html',
   'economizar.html',
+  'personalizacao.html',
   'manifest.webmanifest',
   'css/base.css',
   'css/inicio.css',
@@ -28,25 +30,12 @@ const ARQUIVOS_APP = [
   'css/balcao.css',
   'css/mapas.css',
   'css/economizar.css',
+  'css/formulario.css',
+  'css/personalizacao.css',
   'js/inicio.js',
   'js/balcao/acabamento.js',
   'js/balcao/app.js',
   'js/balcao/arvore.js',
-  'js/balcao/arquivos/base-do-nome.js',
-  'js/balcao/arquivos/copia.js',
-  'js/balcao/arquivos/cortes.js',
-  'js/balcao/arquivos/desenho.js',
-  'js/balcao/arquivos/fonte-parecida.js',
-  'js/balcao/arquivos/fontes-proprias.js',
-  'js/balcao/arquivos/guardar.js',
-  'js/balcao/arquivos/lista.js',
-  'js/balcao/arquivos/medidas.js',
-  'js/balcao/arquivos/para-tela.js',
-  'js/balcao/arquivos/reconhecer.js',
-  'js/balcao/arquivos/retalho.js',
-  'js/balcao/arquivos/tela.js',
-  'js/balcao/arquivos/trabalhador.js',
-  'js/balcao/arquivos/trocar.js',
   'js/balcao/arvore-tela.js',
   'js/balcao/campos.js',
   'js/balcao/chaveiro.js',
@@ -57,7 +46,6 @@ const ARQUIVOS_APP = [
   'js/balcao/enfeites.js',
   'js/balcao/contornos.js',
   'js/balcao/fontes-dos-nomes.js',
-  'js/balcao/lote.js',
   'js/balcao/padroes.js',
   'js/balcao/pingentes-tela.js',
   'js/balcao/pingos.js',
@@ -97,6 +85,22 @@ const ARQUIVOS_APP = [
   'js/economizar/tela.js',
   'js/economizar/textos.js',
   'js/economizar/trabalhador.js',
+  'js/personalizacao/app.js',
+  'js/personalizacao/base-do-nome.js',
+  'js/personalizacao/copia.js',
+  'js/personalizacao/cortes.js',
+  'js/personalizacao/desenho.js',
+  'js/personalizacao/fonte-parecida.js',
+  'js/personalizacao/fontes-proprias.js',
+  'js/personalizacao/guardar.js',
+  'js/personalizacao/lista.js',
+  'js/personalizacao/medidas.js',
+  'js/personalizacao/para-tela.js',
+  'js/personalizacao/reconhecer.js',
+  'js/personalizacao/retalho.js',
+  'js/personalizacao/tela.js',
+  'js/personalizacao/trabalhador.js',
+  'js/personalizacao/trocar.js',
   'js/mapas/app.js',
   'js/mapas/busca.js',
   'js/mapas/camadas.js',
@@ -262,6 +266,10 @@ const ARQUIVOS_APP = [
   'js/base/projetos.js',
   'js/base/rascunhos.js',
   'js/base/abas.js',
+  'js/base/beirada-macia.js',
+  'js/base/ligar.js',
+  'js/base/lote.js',
+  'js/base/nomes-das-cores.js',
   'js/oficina/nucleo/reparo.js',
   'js/oficina/nucleo/folhas.js',
   'js/oficina/nucleo/fundir.js',
@@ -376,6 +384,7 @@ const ARQUIVOS_APP = [
   'js/base/mesa/transformar.js',
   'js/base/torno.js',
   'js/base/ui/atalhos.js',
+  'js/base/ui/campos.js',
   'js/base/ui/dialogo-projetos.js',
   'js/base/ui/gestos.js',
   'js/base/ui/painel-historico.js',
@@ -465,7 +474,7 @@ self.addEventListener('install', (e) => {
     await app.addAll(ARQUIVOS_APP.map((a) => new Request(a, { cache: 'reload' })));
     // o site pode estar no meio da troca: se os arquivos são de outra versão, tenta outra hora
     const config = await (await app.match('js/config.js')).text();
-    if (![VERSAO, VERSAO_BALCAO, VERSAO_MAPAS, VERSAO_ECONOMIZAR].every((v) => config.includes(`'${v}'`))) {
+    if (![VERSAO, VERSAO_BALCAO, VERSAO_MAPAS, VERSAO_ECONOMIZAR, VERSAO_PERSONALIZACAO].every((v) => config.includes(`'${v}'`))) {
       await caches.delete(CACHE_APP);
       throw new Error('Os arquivos do site ainda são de outra versão.');
     }

@@ -6,7 +6,7 @@ import { caixa, area, subtrair, inflar, pecasSoltas, retangulo, unir } from '../
 import { linhaDeTexto, normalizarGrupo, grupoPadrao, ajusteDaPalavra, fontesDoGrupo } from '../../js/balcao/planos/letras.js';
 import { listaDoLote, normalizarReceita, ligar } from '../../js/balcao/planos/comum.js';
 import { TAG } from '../../js/balcao/planos/tag.js';
-import { montarMesa } from '../../js/balcao/lote.js';
+import { montarMesa } from '../../js/base/lote.js';
 
 const g = (x = {}) => normalizarGrupo(x, grupoPadrao('titanone'));
 const largura = (x, texto = 'Maria Flor') => caixa(linhaDeTexto(fontes, g(x), 'texto', texto, 20).forma).largura;

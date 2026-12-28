@@ -1,12 +1,12 @@
-// Balcão, bloco 4.9 "Meus arquivos": achar o texto numa peça comprada e a fonte parecida (4.9a).
+// Personalização, bloco 4.9: achar o texto numa peça comprada e a fonte parecida (4.9a).
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { fontes } from '../ajuda/planos.mjs';
 import { ligarManifold, chaveiroOSS, lerModeloDeTeste, nomeEm, placa, comArgola, contornoDoNome, emPartes, soldada, gravada } from '../ajuda/arquivos.mjs';
 import { area, caixa, circulo, inflar, pecasSoltas, subtrair, unir } from '../../js/base/formas2d.js';
-import { LADOS, vistaDe, daVista, niveis, corte } from '../../js/balcao/arquivos/cortes.js';
-import { reconhecer, textoDoAchado } from '../../js/balcao/arquivos/reconhecer.js';
-import { fontesParecidas } from '../../js/balcao/arquivos/fonte-parecida.js';
+import { LADOS, vistaDe, daVista, niveis, corte } from '../../js/personalizacao/cortes.js';
+import { reconhecer, textoDoAchado } from '../../js/personalizacao/reconhecer.js';
+import { fontesParecidas } from '../../js/personalizacao/fonte-parecida.js';
 
 before(ligarManifold);
 const perto = (a, b, folga, texto) => assert.ok(Math.abs(a - b) <= folga, `${texto}: ${a} (esperado ${b})`);

@@ -1,7 +1,7 @@
 // Balcão (L.Y.K.E 3D): pedidos rápidos sem mexer em malha. Etapa 4.1a: chaveiro com nome;
 // 4.1b: traços finos, letras embutidas, nome de mesa e chaveiros guardados pelo nome;
 // bloco 4.5: árvore de palavras (js/balcao/arvore-tela.js), escolhida no alto do formulário;
-// 4.3a: lote de nomes (a lista vira chaveiros iguais arrumados nas placas, js/balcao/lote.js);
+// 4.3a: lote de nomes (a lista vira chaveiros iguais arrumados nas placas, js/base/lote.js);
 // 4.3b: enfeites no chaveiro, pingentes soltos junto e o produto "Pingentes" (js/balcao/enfeites.js).
 // Bloco A do plano de produtos: tag, lápis, letreiro e topo de bolo (js/balcao/planos/).
 // Digita o nome, escolhe a fonte, o tamanho, o furo e as cores, e sai o 3MF pronto para
@@ -32,13 +32,12 @@ import { nomeDoDetalhe, avisosDoDetalhe, FORMATOS, JEITOS } from './contornos.js
 import { temMiolo, gerarPingente, nomeDoEnfeite } from './enfeites.js';
 import { criarTelaPingentes } from './pingentes-tela.js';
 import { CHAVEIRO_PADRAO, SLOTS, MAX_NOMES, EXEMPLO_LOTE } from './padroes.js';
-import { nomesDoLote, linhasDoNome, montarMesa, juntarLadoALado, gramasDaMalha, avisosPorNome } from './lote.js';
+import { nomesDoLote, linhasDoNome, montarMesa, juntarLadoALado, gramasDaMalha, avisosPorNome } from '../base/lote.js';
 import { montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDosNomes, montarSlots, montarFormas, montarContornos, desenharIcones } from './campos.js';
 import { PLANOS as DE_FABRICA } from './planos/lista.js';
 import { modelosDaCasa } from './planos/casa.js';
 import { carregarCoresLivres } from './cores-livres.js';
 import { criarTelaPlano } from './planos/tela.js';
-import { ARQUIVOS, criarTelaArquivos } from './arquivos/tela.js';
 import { criarTelaArvore } from './arvore-tela.js';
 
 const $ = (id) => document.getElementById(id);
@@ -57,7 +56,7 @@ const ESPERA_MS = 120; // espera o dedo parar de digitar antes de refazer
 const CHAVE_PRODUTO = 'balcao-produto'; // em 'preferencias': o último produto aberto
 const CHAVE_LOTE = 'balcao-lote'; // em 'preferencias': { modo: 'um'|'lote', texto } (a lista do lote)
 const MAX_CACHE = 240; // chaveiros do lote guardados prontos (mudar só um nome não refaz os outros)
-const PLANOS = [ARQUIVOS, ...DE_FABRICA]; // mais os modelos da casa, que vêm da Oficina (C8d)
+const PLANOS = [...DE_FABRICA]; // mais os modelos da casa, que vêm da Oficina (C8d)
 const PRODUTOS = ['chaveiro', 'pingentes', 'arvore', ...PLANOS.map((p) => p.id)];
 
 const estado = {
@@ -489,30 +488,6 @@ function erroPlano(produto, texto) {
   ligarBotoes(false);
 }
 
-/** "Meus arquivos" (4.9): a peça vem pronta do trabalhador, com as cores e as placas do arquivo. */
-function mostrarArquivo(res) {
-  if (estado.produto !== ARQUIVOS.id) return;
-  const v = estado.visualizador, { tela } = res, chave = `arquivos:${tela.layout.placas}:${tela.layout.espacoDaPlaca}`;
-  if (estado.layout !== chave) v.definirLayout(tela.layout);
-  v.mostrar({ posicoes: tela.posicoes, indices: tela.indices, detalhe: tela.detalhe }, tela.caixa, tela.aparencia);
-  const w = tela.caixa.max[0] - tela.caixa.min[0];
-  if (estado.layout !== chave || estado.estiloMostrado !== `arquivos:${res.quem}` || Math.abs(w - estado.larguraMostrada) > 0.25 * w) v.enquadrar('iso');
-  Object.assign(estado, { layout: chave, estiloMostrado: `arquivos:${res.quem}`, larguraMostrada: w });
-  const m = res.medidas;
-  const titulo = res.quantos ? `${res.quantos} ${res.quantos === 1 ? 'peça' : 'peças'}` : `${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm`;
-  const mesa = res.placas ? ` · ${res.placas} ${res.placas === 1 ? 'placa' : 'placas'} da A1` : '';
-  $('medidas').innerHTML = `<strong>${titulo}</strong>${res.detalhe ? ` · ${res.detalhe}` : ''}${mesa}${res.gramas ? ` · ${textoGramas(res.gramas, res.slots || res.cores)}` : ''}`;
-  ligarBotoes(true);
-}
-
-function semArquivo(texto = 'Escolha um arquivo') {
-  if (estado.produto !== ARQUIVOS.id) return;
-  estado.visualizador.limpar();
-  estado.estiloMostrado = '';
-  $('medidas').textContent = texto;
-  ligarBotoes(false);
-}
-
 /** Os botões dos produtos planos no seletor, e a tela de cada um. */
 function montarPlanos() {
   for (const p of PLANOS) {
@@ -521,13 +496,6 @@ function montarPlanos() {
     l.innerHTML = `<input type="radio" name="produto" value="${p.id}"><span></span>`;
     l.querySelector('span').textContent = p.nome; // (o nome de um modelo da casa é digitado)
     document.querySelector('.seletor-produto').append(l);
-    if (p === ARQUIVOS) {
-      telasPlanos[p.id] = criarTelaArquivos(p, {
-        caixa: $('planos'), mostrar: mostrarArquivo, vazio: semArquivo, progresso: (t) => { if (estado.produto === p.id) $('medidas').textContent = t; },
-        limite: () => estado.visualizador.perfil.limiteTela, fotografar: (lado) => estado.visualizador.capturarMiniatura(lado),
-      });
-      continue;
-    }
     telasPlanos[p.id] = criarTelaPlano(p, { caixa: $('planos'), mostrar: mostrarPlano, erro: erroPlano, progresso: (t) => { $('medidas').textContent = t; } });
   }
 }
@@ -655,7 +623,6 @@ async function gerar3mfPlano(tela) {
   if (!res) throw new Error('a peça ainda não está pronta. Veja o aviso em vermelho no formulário.');
   let miniatura = null;
   try { miniatura = (await estado.visualizador.capturarMiniatura(512)) || null; } catch { /* sem miniatura */ }
-  if (tela.gravar) { const g = await tela.gravar(miniatura); return { ...g, nome: nomeSeguro(g.nome) }; } // (grava no trabalhador)
   const { gravar3mf } = await import('../base/io/3mf-gravar.js');
   const { comAjustes } = await import('../base/io/projeto-bambu.js');
   const g = await gravar3mf(res.malha, { miniatura, modeloProjeto: comAjustes(await configuracaoDaA1(), res.produto.ajustes) });

@@ -6,8 +6,8 @@
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D. Tudo em mm.
 
-import { textoEmForma, area, caixa, girar, inflar, intersecao, mover, aliviar } from '../../base/formas2d.js';
-import { letrasDaFonte } from '../../base/fontes.js';
+import { textoEmForma, area, caixa, girar, inflar, intersecao, mover, aliviar } from '../base/formas2d.js';
+import { letrasDaFonte } from '../base/fontes.js';
 import { perimetro } from './reconhecer.js';
 
 const preso = (x, a, b) => Math.min(b, Math.max(a, x));

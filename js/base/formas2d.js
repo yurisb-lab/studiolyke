@@ -396,6 +396,8 @@ export function separar(forma) {
   return poligonos(forma).map((p) => [paraPontos(p.fora)[0], ...p.furos.map((h) => paraPontos(h)[0])]);
 }
 
+export const TRACO_MINIMO = 0.5; // mm: traço mais fino que isso sai falhado com o bico de 0,4 mm
+
 /**
  * As partes da forma mais finas que "minimo" mm (o que o bico não imprime direito): o que
  * some quando a forma emagrece minimo/2 e engorda de volta. Sobras de cantos vivos (curtas)

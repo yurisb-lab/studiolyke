@@ -1,4 +1,4 @@
-// Balcão, bloco 4.9 "Meus arquivos": trocar o nome sem estragar o resto da peça (4.9b).
+// Personalização, bloco 4.9: trocar o nome sem estragar o resto da peça (4.9b).
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { fontes, arestasRuins } from '../ajuda/planos.mjs';
@@ -10,11 +10,11 @@ import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
 import { corSimples, atualizarResumo } from '../../js/base/pintura.js';
 import { pintarPorRegiao } from '../../js/base/io/pintura-bambu.js';
 import { filamentosDaMalha } from '../../js/base/filamentos-ams.js';
-import { extrudarMacio } from '../../js/balcao/acabamento.js';
-import { reconhecer, textoDoAchado } from '../../js/balcao/arquivos/reconhecer.js';
-import { fontesParecidas } from '../../js/balcao/arquivos/fonte-parecida.js';
-import { corte, vistaDe } from '../../js/balcao/arquivos/cortes.js';
-import { preparar, personalizar } from '../../js/balcao/arquivos/trocar.js';
+import { extrudarMacio } from '../../js/base/beirada-macia.js';
+import { reconhecer, textoDoAchado } from '../../js/personalizacao/reconhecer.js';
+import { fontesParecidas } from '../../js/personalizacao/fonte-parecida.js';
+import { corte, vistaDe } from '../../js/personalizacao/cortes.js';
+import { preparar, personalizar } from '../../js/personalizacao/trocar.js';
 
 before(ligarManifold);
 const perto = (a, b, folga, texto) => assert.ok(Math.abs(a - b) <= folga, `${texto}: ${a} (esperado ${b})`);

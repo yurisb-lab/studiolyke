@@ -3,7 +3,7 @@
 // não troca de filamento nenhuma vez.
 
 import { unir } from '../../base/formas2d.js';
-import { montarMesa } from '../lote.js';
+import { montarMesa } from '../../base/lote.js';
 import { MAX_LETRAS } from '../padroes.js';
 import { TODOS_OS_SIMBOLOS, letrasDoTexto, letraSolta, pecaDaLetra, coresDasLetras, camposDasCores, nomeDaLetra, avisarFaltam } from './letras-soltas.js';
 import { ErroPlano, texto, numero, campoEngrossar, fmt } from './comum.js';

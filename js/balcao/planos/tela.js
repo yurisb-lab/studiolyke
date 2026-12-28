@@ -12,7 +12,7 @@ import { carregarFonte, fichaDaFonte } from '../../base/fontes.js';
 import { lerPerfis, perfilPadrao } from '../../base/perfis-folga.js';
 import { filamentosDaMalha } from '../../base/filamentos-ams.js';
 import { el, clara, montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDosNomes, montarSlots, montarFormas, montarContornos, desenharIcones, familiaCss } from '../campos.js';
-import { montarMesa, avisosPorNome } from '../lote.js';
+import { montarMesa, avisosPorNome } from '../../base/lote.js';
 import { slotsDasCores, coresEmUso, mudarCoresLivres } from '../cores-livres.js';
 import { criarCoresLivres } from '../cores-livres-tela.js';
 import { criarCoresDosNomes } from '../cores-dos-nomes-tela.js';

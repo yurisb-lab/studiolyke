@@ -9,8 +9,8 @@
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D. Tudo em mm.
 
-import { area, caixa, girar, inflar, intersecao, separar, semFuros, subtrair, unir, ESCALA } from '../../base/formas2d.js';
-import { faixasDasPartes, todasAsPartes } from '../../base/projeto.js';
+import { area, caixa, girar, inflar, intersecao, separar, semFuros, subtrair, unir, ESCALA } from '../base/formas2d.js';
+import { faixasDasPartes, todasAsPartes } from '../base/projeto.js';
 import { LADOS, vistaDe, areaDosLados, cascas, caixaDosTris, niveis, corte } from './cortes.js';
 
 const MAX_ACHADOS = 8;
