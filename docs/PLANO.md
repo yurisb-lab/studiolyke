@@ -1011,6 +1011,52 @@ O Yuri pediu mais fontes, cada nome dos chaveiros (e dos outros produtos) com a 
    2. **Contornos na tag, no letreiro e nos pingentes:** os mesmos jeitos (`js/balcao/contornos.js` já serve para os três).
    3. **Fontes favoritas:** marcar as que mais usa e abrir a lista nelas.
 
+### Blocos 4.7 e 4.8 — Letras, iniciais e placas (Balcão; ideias do Yuri em 28/12/2026) — *PROPOSTA, esperando o OK*
+
+O Yuri mandou 14 fotos de referência (13 diferentes) de chaveiros de letra, nome, flor com inicial, placa de nome e letra de mesa. Nada foi programado ainda. As formas serão desenhadas no app; nenhum arquivo dos autores das fotos entra aqui.
+
+![Estudo das peças](imagens/bloco-4.7-estudo.png)
+
+*Estudo de 28/12/2026, com as fontes e as funções de desenho do app. As cores são só exemplo.*
+
+**O que as fotos têm e o app ainda não faz:**
+
+| Na foto | Hoje no app |
+| --- | --- |
+| Miolo da letra aberto, atravessando a base | A base é sempre cheia por dentro |
+| Coração ou estrela no lugar do miolo do A e do B | Não tem |
+| Beirada de cima macia | Letra sempre reta |
+| Risquinho de brilho | Não tem |
+| Argola em cima, no meio do nome | "Argola em cima" fica sobre a primeira letra |
+| Nome pequeno dentro da perna da letra, em arco nas redondas | Não tem |
+| Inicial com nome atravessado, em chaveiro | Só no letreiro (mínimo de 60 mm, sem argola) |
+| Flor com inicial em camadas, ou em bandeja | A flor só existe como enfeite e pingente |
+| Letras soltas que encaixam na placa | Não tem |
+| Letra grossa que fica em pé sozinha | O letreiro vai até 12 mm de espessura e usa pé |
+
+**Bloco 4.7 — Iniciais e nome fofinho** (um PR)
+
+   - [ ] **4.7a Acabamento do chaveiro:** beirada macia, miolo aberto, brilho, argola em cima no meio e a fonte Modak (OFL, com todos os acentos). O brilho é um corte na letra até a base: aparece na cor da base, sem troca de filamento a mais.
+   - [ ] **4.7b Produto "Inicial":** três jeitos. **Com contorno** (miolo aberto, coração ou estrela), **nome dentro** (o app acha o lugar e o ângulo) e **nome atravessado**. Lista de nomes: cada um sai com a própria inicial.
+   - [ ] **4.7c Flor com inicial:** três camadas, ou bandeja com a flor no fundo. Também com coração, nuvem e estrela.
+   - [ ] **4.7d Cores por nome no lote:** cada criança com as cores dela, dentro das quatro do AMS.
+
+**Bloco 4.8 — Placas e letras de mesa** (outro PR)
+
+   - [ ] **4.8a Letra em pé:** 20 a 25 mm de espessura, fonte com serifa (Bevan, OFL), nome em peça separada para colar, com um rebaixo raso na letra mostrando o lugar. Impressa deitada, sem suporte.
+   - [ ] **4.8b Placa de encaixar as letras:** base de nuvem, desenho afundado nas pontas, cada letra solta no vão com a folga do filamento. As letras saem em placas separadas por cor, sem purga.
+   - [ ] **4.8c Alfabeto avulso:** letras, números e símbolos escolhidos, com a quantidade de cada um, uma cor por placa.
+
+**O que o estudo mediu:**
+
+   - **Nome dentro da letra:** cabe nas 26 letras. Em letra de 50 mm (Fredoka), "Gabriela" fica com 8 a 9 mm de altura na maioria. O pior caso é o S, com 4,3 mm, ainda sem traço abaixo de 0,8 mm. C, G, O e Q pedem o nome em arco (9 mm, contra 5,5 a 6,3 mm em linha reta).
+   - **Placa de encaixar:** com letras de 34 mm, LUNA dá 204 mm e SOPHIE 248 mm, já no limite da mesa. GABRIELA não cabe nem com letras de 30 mm (298 mm): nome comprido diminui as letras ou divide a placa.
+   - **Letra em pé:** um N de 120 × 25 mm gasta perto de 90 g pela conta de duas paredes e 12% de enchimento. A conta de gramas do Balcão supõe peça quase cheia e diria uns 300 g: precisa de outra conta para peça grossa.
+
+**Falta o Yuri decidir:** a ordem; se estes produtos podem usar as quatro cores livres (hoje o 1 é sempre preto e o 4 sempre branco); e se a placa de encaixar é decoração ou brinquedo (brinquedo infantil tem regra do Inmetro).
+
+**Depois, sem data:** correntinha, mosquetão, argola que abre e guizo impressos (precisam de várias impressões de teste). As letras com argola (F6) e as letras balão (M2) continuam no `PLANO-PRODUTOS.md`; a beirada macia da 4.7a adianta parte da M2.
+
 ### Bloco 4.5 — Árvore de palavras (Balcão; pedido pelo Yuri em 17/12/2026)
 
 Gerador de **arte vazada** como as árvores da vida de MDF: a árvore com galhos ramificados e folhas em todos os ramos, as palavras e os nomes espalhados pela copa, pendurados ou apoiados nos galhos, tudo numa **peça única**, personalizada por cliente. Fica **dentro do Balcão**, com um seletor no alto do formulário ("Chaveiro | Árvore de palavras"). Uma primeira versão feita no chat (`arvore-de-palavras.html`, um arquivo só) desenhava num quadro de pixels, juntava as palavras no centro e ligava as peças soltas com pontes; serviu só de ponto de partida. Na nova, tudo é desenhado em contornos exatos (Clipper2) e a árvore cresce por **colonização de espaço** (código próprio).
