@@ -10,6 +10,7 @@
 // Tudo sai deitado, em camadas retas empilhadas: imprime sem suporte.
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
+import { JEITOS, nomeDoDetalhe, alturaDoDetalhe } from '../contornos.js';
 import {
   unir, inflar, caixa, area, capsula, separar, pecasSoltas, partesFinas, poligonosParaExtrudar, ESCALA,
 } from '../../base/formas2d.js';
@@ -159,6 +160,12 @@ export function montarPeca(nome, camadas) {
 
 // ---------------------------------------------------------------------------
 // campos que se repetem nos produtos
+
+/** O jeito do contorno (etapa 4.6c) e a cor do detalhe dele, para o topo e o lápis. */
+export const campoContorno = (mais = {}) => opcao('contorno', 'Contorno', 'liso', JEITOS.map((j) => [j.id, j.nome]), { icones: true, dica: 'Duplo, sombra e costura usam mais uma cor.', ...mais });
+export const campoDetalhe = (padrao, mostrar = () => true) => filamento('filDetalhe', 'Detalhe do contorno', padrao, { mostrar: (r) => mostrar(r) && !!nomeDoDetalhe(r.contorno) });
+/** O detalhe do contorno como camada do montarPeca (mais baixo que as letras). */
+export const camadaDoDetalhe = (r, forma) => ({ nome: nomeDoDetalhe(r.contorno), fil: r.filDetalhe, fatias: [[forma, r.base, r.base + alturaDoDetalhe(r.relevo)]] });
 
 export const campoEngrossar = { k: 'engrossar', tipo: 'marcar', rotulo: 'Engrossar traços finos', nota: 'menos de 0,5 mm; o bico é de 0,4 mm', padrao: false };
 export const texto = (k, rotulo, padrao, mais = {}) => ({ k, tipo: 'texto', rotulo, padrao, ...mais });

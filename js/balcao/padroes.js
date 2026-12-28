@@ -35,7 +35,7 @@ export const CHAVEIRO_PADRAO = Object.freeze({
   // etapa 4.3c: segunda linha, formato da base e borda em outra cor
   texto2: '', // segunda linha (data, sobrenome); vazia = uma linha só
   tamanhoLinha2: 60, // % da altura das letras da primeira linha
-  formato: 'contorno', // 'contorno' (em volta do nome) | 'capsula' | 'retangulo' | 'coracao'
+  formato: 'contorno', // 'contorno' (em volta do nome) ou outro de FORMATOS (js/balcao/contornos.js)
   aro: false, // borda colorida em volta da base (terceira cor)
   larguraAro: 1.2, // mm, largura da borda colorida
   filAro: 2, // slot 2 do AMS (a terceira cor)
@@ -43,10 +43,10 @@ export const CHAVEIRO_PADRAO = Object.freeze({
   fonte2: '', // fonte da segunda linha ('' = a mesma do nome)
   fontesPalavras: {}, // { 'texto:0': id, 'texto2:1': id }: a fonte de uma palavra (um nome só)
   fontesNomes: {}, // { 'ana': id }: a fonte de cada nome do lote (js/balcao/fontes-dos-nomes.js)
+  // etapa 4.6c: jeito do contorno
+  contorno: 'liso', // 'liso' | 'fofo' | 'duplo' | 'sombra' | 'costura'
+  filDetalhe: 3, // a terceira cor: a faixa do duplo, a sombra ou a costura
 });
-
-/** Formatos da base do chaveiro (4.3c). */
-export const FORMATOS_BASE = Object.freeze(['contorno', 'capsula', 'retangulo', 'coracao']);
 
 /** Limites de cada campo [mínimo, máximo] (mm). */
 export const LIMITES = Object.freeze({

@@ -45,7 +45,7 @@
           <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path class="faixa" d="M5 17.5l22-6" stroke-width="2.4" stroke-linecap="round"/></svg>
         </span>
         <span class="nome-app"><strong>Balcão</strong> <span class="sub">L.Y.K.E 3D</span></span>
-        <span class="versao" data-versao id="versao">v0.0.21</span>
+        <span class="versao" data-versao id="versao">v0.0.22</span>
       </div>
       <div class="topo-direita fora-celular">
         <button type="button" class="botao" data-acao="oficina" disabled><svg aria-hidden="true"><use href="#i-oficina"/></svg>Abrir na Oficina</button>
@@ -139,13 +139,10 @@
         </section>
 
         <section id="secao-formato">
-          <h2>Formato da base</h2>
-          <div class="segmentos grade-formatos" role="radiogroup" aria-label="Formato da base">
-            <label class="segmento"><input type="radio" name="formato" value="contorno" checked><span>Contorno do nome</span></label>
-            <label class="segmento"><input type="radio" name="formato" value="capsula"><span>Cápsula</span></label>
-            <label class="segmento"><input type="radio" name="formato" value="retangulo"><span>Retângulo</span></label>
-            <label class="segmento"><input type="radio" name="formato" value="coracao"><span>Coração</span></label>
-          </div>
+          <h2>Contorno</h2>
+          <div class="formas largas" role="radiogroup" aria-label="Jeito do contorno" data-contornos="contorno"></div>
+          <h3>Formato da base</h3>
+          <div class="formas largas" role="radiogroup" aria-label="Formato da base" data-contornos="formato"></div>
           <label class="caixa-marcar"><input type="checkbox" name="aro" value="sim"><span class="marca" aria-hidden="true"></span><span>Borda em outra cor <small>(um aro em volta, a terceira cor)</small></span></label>
         </section>
 
@@ -181,6 +178,7 @@
           <div class="linha-cor"><span>Base</span><div class="slots" id="slots-base" role="radiogroup" aria-label="Filamento da base"></div></div>
           <div class="linha-cor"><span>Letras</span><div class="slots" id="slots-letras" role="radiogroup" aria-label="Filamento das letras"></div></div>
           <div class="linha-cor" id="cor-aro"><span>Borda</span><div class="slots" id="slots-aro" role="radiogroup" aria-label="Filamento da borda colorida"></div></div>
+          <div class="linha-cor" id="cor-detalhe"><span>Detalhe</span><div class="slots" id="slots-detalhe" role="radiogroup" aria-label="Filamento do detalhe do contorno"></div></div>
           <div class="linha-cor" id="cor-enfeite"><span>Enfeite</span><div class="slots" id="slots-enfeite" role="radiogroup" aria-label="Filamento do enfeite"></div></div>
           <div class="linha-cor" id="cor-miolo"><span>Miolo</span><div class="slots" id="slots-miolo" role="radiogroup" aria-label="Filamento do miolo do enfeite"></div></div>
           <div class="linha-cor" id="cor-pingente"><span>Pingente</span><div class="slots" id="slots-pingente" role="radiogroup" aria-label="Filamento do pingente"></div></div>
@@ -209,7 +207,7 @@
           <ul class="lista-guardados" id="lista-guardados"></ul>
           <p class="dica" id="sem-guardados">Guarde os pedidos que se repetem: depois é só tocar no nome para abrir igual.</p>
         </section>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.21</span> · fontes livres (OFL e Apache 2.0)</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.22</span> · fontes livres (OFL e Apache 2.0)</p>
       </form>
 
       <form id="form-pingentes" autocomplete="off" novalidate hidden>
@@ -248,7 +246,7 @@
         </details>
 
         <ul class="avisos-chaveiro" id="avisos-pingentes" hidden></ul>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.21</span> · pingentes e enfeites</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.22</span> · pingentes e enfeites</p>
       </form>
 
       <form id="form-arvore" autocomplete="off" novalidate hidden>
@@ -300,7 +298,7 @@
         </details>
 
         <ul class="avisos-chaveiro" id="avisos-arvore" hidden></ul>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.21</span> · árvore de palavras</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.22</span> · árvore de palavras</p>
       </form>
 
       <!-- produtos planos (tag, lápis…): cada formulário é montado ao ser escolhido (js/balcao/planos/tela.js) -->

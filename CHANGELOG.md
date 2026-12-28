@@ -1,5 +1,13 @@
 # Mudanças
 
+## Balcão v0.0.22 — Mais contornos (28/12/2026)
+
+- **Contorno do chaveiro em cinco jeitos:** liso (o de sempre), fofo, duplo, sombra e costura. Duplo, sombra e costura usam uma terceira cor, à sua escolha.
+- **Oito formatos novos de base:** oval, círculo, osso, etiqueta, hexágono, faixa, nuvem e placa, além do contorno do nome, cápsula, retângulo e coração. Todos combinam com os contornos e com a borda em outra cor.
+- **Topo de bolo e nome no lápis** também ganharam os cinco contornos.
+- Os botões mostram o desenho de cada um.
+- O app avisa quando a terceira cor vai sumir na base ou se misturar com as letras, e quando o nome é comprido demais para o círculo, a oval ou a nuvem.
+
 ## Balcão v0.0.21 — Fonte de cada nome (28/12/2026)
 
 - **Lote de chaveiros, tag e nome no lápis:** cada nome da lista pode ter a própria fonte. Quem não tiver segue a geral.

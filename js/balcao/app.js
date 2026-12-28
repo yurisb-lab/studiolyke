@@ -26,11 +26,12 @@ import { comNumero } from '../base/guardados.js';
 import { escolherOndeGuardar, apagarComDesfazer } from '../base/ui/guardados.js';
 import { gerarChaveiro, normalizar, ErroChaveiro, receitaDoPingente, fontesDoChaveiro } from './chaveiro.js';
 import { chavesDosNomes } from './fontes-dos-nomes.js';
+import { nomeDoDetalhe, avisosDoDetalhe, FORMATOS, JEITOS } from './contornos.js';
 import { temMiolo, gerarPingente, nomeDoEnfeite } from './enfeites.js';
 import { criarTelaPingentes } from './pingentes-tela.js';
 import { CHAVEIRO_PADRAO, SLOTS, MAX_NOMES, EXEMPLO_LOTE } from './padroes.js';
 import { nomesDoLote, linhasDoNome, montarMesa, juntarLadoALado, gramasDaMalha, avisosPorNome } from './lote.js';
-import { montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDosNomes, montarSlots, montarFormas, desenharIcones } from './campos.js';
+import { montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDosNomes, montarSlots, montarFormas, montarContornos, desenharIcones } from './campos.js';
 import { PLANOS as DE_FABRICA } from './planos/lista.js';
 import { modelosDaCasa } from './planos/casa.js';
 import { criarTelaPlano } from './planos/tela.js';
@@ -94,7 +95,7 @@ async function carregarBibliotecas() {
 const CAMPOS_MM = ['altura', 'largura', 'diametroFuro', 'borda', 'base', 'relevo', 'espacamento', 'anel', 'espessuraMesa', 'tamanhoEnfeite', 'tamanhoPingente', 'qtdPingente', 'tamanhoLinha2', 'larguraAro'];
 // rádios do formulário do chaveiro: [nome do campo, é número]
 const RADIOS = [['fonte'], ['medida'], ['furo'], ['estilo'], ['filBase', 1], ['filLetras', 1], ['enfeite'], ['posEnfeite'], ['filEnfeite', 1], ['filMiolo', 1],
-  ['pingente'], ['furoPingente'], ['filPingente', 1], ['filMioloPingente', 1], ['formato'], ['filAro', 1]];
+  ['pingente'], ['furoPingente'], ['filPingente', 1], ['filMioloPingente', 1], ['formato'], ['filAro', 1], ['contorno'], ['filDetalhe', 1]];
 
 /** Põe a receita nos campos. */
 function preencher(r) {
@@ -174,6 +175,9 @@ function atualizarCampos() {
   const aro = f.elements.aro.checked && !mesa;
   $('cor-aro').hidden = !aro;
   $('linha-aro').hidden = !aro;
+  const detalhe = mesa ? '' : nomeDoDetalhe(valor('contorno'));
+  $('cor-detalhe').hidden = !detalhe;
+  $('cor-detalhe').querySelector('span').textContent = detalhe;
   $('opcoes-pingente').hidden = pingente === 'nenhum';
   $('cor-pingente').hidden = pingente === 'nenhum' || mesa;
   $('cor-miolo-pingente').hidden = pingente === 'nenhum' || mesa || !temMiolo(pingente, true);
@@ -325,9 +329,9 @@ function mostrar(r) {
   const m = r.medidas;
   const cor = corDoSlot;
   const engrossou = m.engrossados ? ` · ${m.engrossados} traço${m.engrossados > 1 ? 's' : ''} engrossado${m.engrossados > 1 ? 's' : ''}` : '';
-  $('medidas').innerHTML = `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong> · letras de ${fmt(m.alturaLetra)} mm · base ${cor(r.receita.filBase)}, letras ${cor(r.receita.filLetras)}${r.malha.objetos[0].partes.some((x) => x.nome === 'Borda') ? `, borda ${cor(r.receita.filAro)}` : ''}${textoPingentes(r.pingente, r.receita.qtdPingente)} · ${textoGramas(gramasDaMalha(tela))}${engrossou}`;
+  $('medidas').innerHTML = `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong> · letras de ${fmt(m.alturaLetra)} mm · base ${cor(r.receita.filBase)}, letras ${cor(r.receita.filLetras)}${r.malha.objetos[0].partes.some((x) => x.nome === 'Borda') ? `, borda ${cor(r.receita.filAro)}` : ''}${r.receita.estilo !== 'mesa' && nomeDoDetalhe(r.receita.contorno) ? `, ${nomeDoDetalhe(r.receita.contorno).toLowerCase()} ${cor(r.receita.filDetalhe)}` : ''}${textoPingentes(r.pingente, r.receita.qtdPingente)} · ${textoGramas(gramasDaMalha(tela))}${engrossou}`;
   $('medidas').dataset.largura = m.largura.toFixed(2);
-  mostrarAvisos([...r.avisos, ...(r.pingente ? r.pingente.avisos.map((a) => `Pingente: ${a}`) : [])], r.receita.filBase === r.receita.filLetras ? ['Base e letras no mesmo filamento: o nome não vai aparecer em outra cor.'] : []);
+  mostrarAvisos([...r.avisos, ...(r.pingente ? r.pingente.avisos.map((a) => `Pingente: ${a}`) : [])], [...(r.receita.filBase === r.receita.filLetras ? ['Base e letras no mesmo filamento: o nome não vai aparecer em outra cor.'] : []), ...(r.receita.estilo === 'mesa' ? [] : avisosDoDetalhe(r.receita))]);
   ligarBotoes(true);
 }
 
@@ -412,7 +416,7 @@ function mostrarLote(l) {
   $('medidas').innerHTML = `<strong>${n} ${n === 1 ? 'chaveiro' : 'chaveiros'}${comPingente}</strong> · ${l.placas} ${l.placas === 1 ? 'placa' : 'placas'} da A1 · ${textoGramas(l.gramas)}`;
   $('medidas').dataset.largura = '';
   const r = l.receita;
-  mostrarAvisos(l.avisos, r.filBase === r.filLetras ? ['Base e letras no mesmo filamento: os nomes não vão aparecer em outra cor.'] : []);
+  mostrarAvisos(l.avisos, [...(r.filBase === r.filLetras ? ['Base e letras no mesmo filamento: os nomes não vão aparecer em outra cor.'] : []), ...(r.estilo === 'mesa' ? [] : avisosDoDetalhe(r))]);
   ligarBotoes(true);
 }
 
@@ -690,8 +694,8 @@ function nomeDasFontes(r, lote) {
   const ids = lote ? [...new Set(chavesDosNomes(nomesDoLote(lote).nomes).map((k) => r.fontesNomes[k] || r.fonte))] : fontesDoChaveiro(r);
   return ids.length > 2 ? `${ids.length} fontes` : ids.map((id) => fichaDaFonte(id).nome).join(' + ');
 }
-const descricao = (r, lote = '') => `${nomeDasFontes(r, lote)} · ${r.medida === 'largura' ? `${fmt(r.largura)} mm de comprimento` : `letras de ${fmt(r.altura)} mm`} · ${NOMES_ESTILO[r.estilo]}${r.enfeite !== 'nenhum' ? ` · ${nomeDoEnfeite(r.enfeite).toLowerCase()}` : ''}${r.pingente !== 'nenhum' ? ` · pingente ${nomeDoEnfeite(r.pingente).toLowerCase()}` : ''}${r.estilo !== 'mesa' && r.formato !== 'contorno' ? ` · ${NOMES_FORMATO[r.formato]}` : ''}${r.estilo !== 'mesa' && r.aro ? ' · borda colorida' : ''}`;
-const NOMES_FORMATO = { capsula: 'cápsula', retangulo: 'retângulo', coracao: 'coração' };
+const descricao = (r, lote = '') => `${nomeDasFontes(r, lote)} · ${r.medida === 'largura' ? `${fmt(r.largura)} mm de comprimento` : `letras de ${fmt(r.altura)} mm`} · ${NOMES_ESTILO[r.estilo]}${r.enfeite !== 'nenhum' ? ` · ${nomeDoEnfeite(r.enfeite).toLowerCase()}` : ''}${r.pingente !== 'nenhum' ? ` · pingente ${nomeDoEnfeite(r.pingente).toLowerCase()}` : ''}${r.estilo !== 'mesa' && r.formato !== 'contorno' ? ` · ${nomeDe(FORMATOS, r.formato)}` : ''}${r.estilo !== 'mesa' && r.contorno !== 'liso' ? ` · contorno ${nomeDe(JEITOS, r.contorno)}` : ''}${r.estilo !== 'mesa' && r.aro ? ' · borda colorida' : ''}`;
+const nomeDe = (lista, id) => lista.find((x) => x.id === id).nome.toLowerCase();
 /** Nome de um lote guardado: "Lote: Ana, João, Maria e mais 3". */
 function nomeDoLote(nomes) {
   return `Lote: ${nomes.slice(0, 3).map((n) => linhasDoNome(n).texto).join(', ')}${nomes.length > 3 ? ` e mais ${nomes.length - 3}` : ''}`;
@@ -801,6 +805,7 @@ async function iniciar() {
   montarSlots($('slots-base'), 'filBase');
   montarSlots($('slots-letras'), 'filLetras');
   montarSlots($('slots-aro'), 'filAro');
+  montarSlots($('slots-detalhe'), 'filDetalhe');
   montarSlots($('slots-enfeite'), 'filEnfeite');
   montarSlots($('slots-miolo'), 'filMiolo');
   montarSlots($('slots-pingente'), 'filPingente');
@@ -808,6 +813,7 @@ async function iniciar() {
   montarSlots($('slots-corpo-p'), 'filCorpo');
   montarSlots($('slots-miolo-p'), 'filMioloP');
   document.querySelectorAll('.formas[data-campo]').forEach(montarFormas);
+  document.querySelectorAll('[data-contornos]').forEach(montarContornos);
   const guardada = await armazenamento.ler('preferencias', CHAVE_ULTIMO, null).catch(() => null);
   estado.receita = normalizar(guardada || CHAVEIRO_PADRAO);
   const lote = await armazenamento.ler('preferencias', CHAVE_LOTE, null).catch(() => null);

@@ -2553,6 +2553,71 @@ async function principal() {
       await contexto.close();
     }
 
+    // ---------------- Balcão: contornos e formatos da base (etapa 4.6c) ----------------
+    if (rodar('balcão: contornos')) {
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html');
+        const pronto = (t) => pagina.waitForFunction((c) => { const e = window.__balcao; return !e.calculando && new Function('e', `return ${c}`)(e); }, t, { timeout: 30000 });
+        const partes = () => pagina.evaluate(() => window.__balcao.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join('|'));
+        await pronto('e.resultado');
+        const icones = await pagina.locator('[data-contornos] svg path.corpo').count();
+        const alvo = await pagina.locator('[data-contornos] .forma').first().boundingBox();
+        confere(icones === 17 && alvo.height >= 44 && await pagina.isHidden('#cor-detalhe'), `${aparelho.nome}: 5 contornos e 12 formatos com desenho (${Math.round(alvo.height)} px)`, String(icones));
+        const esperado = { fofo: 'Base:1|Letras:4', duplo: 'Base:1|Letras:4|Contorno do meio:3', sombra: 'Base:1|Letras:4|Sombra:3', costura: 'Base:1|Letras:4|Costura:3' };
+        for (const [id, lista] of Object.entries(esperado)) {
+          await pagina.click(`label:has(input[name="contorno"][value="${id}"])`);
+          await pronto(`e.resultado && e.resultado.receita.contorno === "${id}"`);
+          confere(await partes() === lista && await pagina.isVisible('#cor-detalhe') === /:3/.test(lista), `${aparelho.nome}: contorno ${id} (${await partes()})`);
+        }
+        for (const id of ['oval', 'circulo', 'osso', 'etiqueta', 'hexagono', 'faixa', 'nuvem', 'placa']) {
+          await pagina.click(`label:has(input[name="formato"][value="${id}"])`);
+          await pronto(`e.resultado && e.resultado.receita.formato === "${id}"`);
+        }
+        await pagina.screenshot({ path: join(RESULTADOS, `balcao-contornos-${aparelho === APARELHOS.s23 ? 's23' : 'pc'}.png`) });
+        // a cor do detalhe, com aviso quando some na base
+        await pagina.click('#slots-detalhe label:nth-child(1)');
+        await pronto('e.resultado && e.resultado.receita.filDetalhe === 1');
+        confere(/Costura no mesmo filamento da base/.test(await pagina.textContent('#avisos-chaveiro')), `${aparelho.nome}: avisa quando a costura some na cor da base`);
+        await pagina.click('#slots-detalhe label:nth-child(2)');
+        await pronto('e.resultado && e.resultado.receita.filDetalhe === 2');
+        const [dl] = await Promise.all([pagina.waitForEvent('download', { timeout: 60000 }), pagina.evaluate(() => document.querySelector('[data-acao="exportar"]').click())]);
+        const caminho = join(RESULTADOS, `contornos-${dl.suggestedFilename()}`);
+        await dl.saveAs(caminho);
+        const lido = await ler3mf(readFileSync(caminho), JSZip);
+        confere(lido.objetos[0].partes.map((p) => p.nome).join('|') === 'Base|Letras|Costura' && arestasRuins(lido) === 0, `${aparelho.nome}: 3MF com a costura como parte, malha fechada`);
+        // guardar e reabrir
+        await pagina.click('[data-acao="guardar"]');
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
+        const item = await pagina.textContent('#lista-guardados small');
+        await pagina.click('label:has(input[name="contorno"][value="liso"])');
+        await pronto('e.resultado && e.resultado.receita.contorno === "liso"');
+        await pagina.locator('#lista-guardados .abrir-guardado').click();
+        await pronto('e.resultado && e.resultado.receita.contorno === "costura" && e.resultado.receita.formato === "placa"');
+        confere(/placa/.test(item) && /contorno costura/.test(item), `${aparelho.nome}: guardado com o formato e o contorno`, item);
+        // o nome de mesa não tem contorno
+        await pagina.click('label:has(input[name="estilo"][value="mesa"])');
+        await pronto('e.resultado && e.resultado.receita.estilo === "mesa"');
+        confere(await pagina.isHidden('#secao-formato') && await pagina.isHidden('#cor-detalhe') && await partes() === 'Base:1|Letras:4', `${aparelho.nome}: nome de mesa continua sem contorno`);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+      for (const id of ['topo', 'lapis']) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.s23, `balcao.html#${id}`);
+        const feito = (c = 'true') => pagina.waitForFunction(([i, t]) => { const e = window.__planos && window.__planos[i]; return e && !e.calculando && e.resultado && new Function('e', `return ${t}`)(e); }, [id, c], { timeout: 60000 });
+        await feito();
+        const nomes = [];
+        for (const j of ['fofo', 'duplo', 'sombra', 'costura']) {
+          await pagina.locator(`#form-${id} label:has(input[name="contorno"][value="${j}"])`).tap();
+          await feito(`e.resultado.receita.contorno === "${j}"`);
+          nomes.push(await pagina.evaluate((i) => (window.__planos[i].resultado.malha.objetos[0].partes.find((p) => p.extrusora === 3) || { nome: '-' }).nome, id));
+        }
+        const medidas = await pagina.textContent('#medidas');
+        confere(nomes.join() === '-,Contorno do meio,Sombra,Costura' && /^[\d,]+ × [\d,]+ × [\d,]+ mm · ≈/.test(medidas), `${id}: os quatro contornos no celular`, `${nomes.join()} ${medidas.slice(0, 80)}`);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     // ---------------- Balcão: árvore de palavras (bloco 4.5) ----------------
     console.log('\n[árvore de palavras]');
     if (rodar('árvore')) {

@@ -4,8 +4,9 @@
 
 import { inflar, semFuros, unir, capsula, retangulo, caixa, mover, area, intersecao } from '../../base/formas2d.js';
 import { desenharEnfeite } from '../enfeites.js';
+import { avisosDoDetalhe, prepararContorno, acabarContorno } from '../contornos.js';
 import { linhaDeTexto } from './letras.js';
-import { ErroPlano, conferirTraco, montarPeca, ligar, centroDe, campoEngrossar, texto, numero, opcao, filamento, fmt } from './comum.js';
+import { ErroPlano, conferirTraco, montarPeca, ligar, centroDe, campoEngrossar, campoContorno, campoDetalhe, camadaDoDetalhe, texto, numero, opcao, filamento, fmt } from './comum.js';
 
 const MESA_UTIL = 246; // mm
 const comIdade = (r) => !!r.idade.trim();
@@ -23,6 +24,7 @@ export const TOPO = {
       numero('largura', 'Largura', 180, 80, 246, 1, 'mm', { mostrar: (r) => r.tamanho === 'outro' }),
       numero('tamanhoIdade', 'Altura da idade', 140, 60, 250, 5, '%', { nota: 'do nome', mostrar: comIdade }),
     ] },
+    { titulo: 'Contorno', campos: [campoContorno()] },
     { titulo: 'Enfeite', campos: [
       { k: 'enfeite', tipo: 'enfeite', rotulo: 'Enfeite', padrao: 'coracao' },
       numero('tamanhoEnfeite', 'Tamanho do enfeite', 60, 25, 150, 5, '%', { nota: 'da altura do nome', mostrar: comEnfeite }),
@@ -32,7 +34,7 @@ export const TOPO = {
       numero('comprimentoPalito', 'Comprimento', 60, 30, 120, 5), numero('larguraPalito', 'Largura', 5, 3, 10, 0.5),
     ] },
     { titulo: 'Cores (AMS)', campos: [
-      filamento('filBase', 'Contorno', 2), filamento('filLetras', 'Letras', 4), filamento('filEnfeite', 'Enfeite', 4, { mostrar: comEnfeite }),
+      filamento('filBase', 'Contorno', 2), filamento('filLetras', 'Letras', 4), campoDetalhe(3), filamento('filEnfeite', 'Enfeite', 4, { mostrar: comEnfeite }),
     ] },
     { titulo: 'Ajustes finos', fechada: true, campos: [
       numero('borda', 'Contorno em volta das letras', 3, 1.6, 10, 0.2), numero('base', 'Espessura do contorno e dos palitos', 3, 2, 8, 0.2),
@@ -83,9 +85,10 @@ function desenhar(r, fontes, altura) {
     else enfeite = assentar(e, nome, r.borda, passo);
   }
   const conteudo = unir(letras, enfeite);
-  const contorno = semFuros(inflar(conteudo, r.borda));
-  const base = unir(contorno, ligar(contorno, { largura: Math.max(5, r.borda * 2) }));
-  return { letras, enfeite, base, avisos };
+  const { cheio, borda, detalhe } = prepararContorno(r.contorno, conteudo, { borda: r.borda, altura });
+  const contorno = semFuros(inflar(cheio, borda));
+  const acabado = acabarContorno(r.contorno, unir(contorno, ligar(contorno, { largura: Math.max(5, r.borda * 2) })), { borda: r.borda });
+  return { letras, enfeite, base: acabado.base, detalhe: detalhe || acabado.detalhe || [], avisos };
 }
 
 function gerar(r, fontes) {
@@ -129,7 +132,9 @@ function gerar(r, fontes) {
     { nome: 'Contorno', fil: r.filBase, fatias: [[m(base), 0, r.base]] },
     { nome: 'Letras', fil: r.filLetras, fatias: [[m(d.letras), r.base, z1]] },
     { nome: 'Enfeite', fil: r.filEnfeite, fatias: [[m(d.enfeite), r.base, z1]] },
+    camadaDoDetalhe(r, m(d.detalhe)),
   ]);
+  avisos.push(...avisosDoDetalhe(r));
   if (r.filBase === r.filLetras) avisos.push('Contorno e letras no mesmo filamento: o nome não vai aparecer em outra cor.');
-  return { ...peca, avisos, base: m(base), letras: m(d.letras), palitos: palitos.map((x) => x + dx), alturaLetra: altura };
+  return { ...peca, avisos, base: m(base), letras: m(d.letras), formaDetalhe: m(d.detalhe), palitos: palitos.map((x) => x + dx), alturaLetra: altura };
 }

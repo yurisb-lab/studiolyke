@@ -10,7 +10,7 @@ import { escolherOndeGuardar, apagarComDesfazer } from '../../base/ui/guardados.
 import { baixar, nomeSeguro } from '../../base/ui/baixar.js';
 import { carregarFonte, fichaDaFonte } from '../../base/fontes.js';
 import { lerPerfis, perfilPadrao } from '../../base/perfis-folga.js';
-import { montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDosNomes, montarSlots, montarFormas, desenharIcones, familiaCss } from '../campos.js';
+import { montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDosNomes, montarSlots, montarFormas, montarContornos, desenharIcones, familiaCss } from '../campos.js';
 import { montarMesa, avisosPorNome } from '../lote.js';
 import { MAX_NOMES, MAX_LETRAS } from '../padroes.js';
 import { normalizarReceita, camposDe, listaDoLote, ErroPlano } from './comum.js';
@@ -66,6 +66,9 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     } else if (c.tipo === 'numero') {
       e = el('label', { class: 'campo-mm' }, el('span', {}, c.rotulo, nota),
         el('input', { type: 'number', name: c.k, min: c.min, max: c.max, step: c.passo, inputmode: 'decimal' }), el('span', { class: 'un' }, c.un));
+    } else if (c.tipo === 'opcao' && c.icones) {
+      e = el('div', { class: 'formas largas', role: 'radiogroup', 'aria-label': c.rotulo, 'data-contornos': c.k });
+      montarContornos(e);
     } else if (c.tipo === 'opcao') {
       e = el('div', { class: `segmentos${c.colunas ? ' em-colunas' : ''}`, role: 'radiogroup', 'aria-label': c.rotulo },
         ...c.opcoes.map(([v, rotulo]) => el('label', { class: 'segmento' }, el('input', { type: 'radio', name: c.k, value: v }), el('span', {}, typeof rotulo === 'string' ? rotulo : ''))));

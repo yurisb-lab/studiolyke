@@ -3,6 +3,7 @@
 import { FONTES, NOMES_ESTILO, fichaDaFonte } from '../base/fontes.js';
 import { ENFEITES, iconeDoEnfeite } from './enfeites.js';
 import { SLOTS } from './padroes.js';
+import { JEITOS, FORMATOS, iconeDoContorno } from './contornos.js';
 import { chavesDosNomes, acompanharFontes, variarFontes } from './fontes-dos-nomes.js';
 
 export const familiaCss = (f) => `"L ${f.arquivo.replace(/-[^-]*\.ttf$/, '')}"`;
@@ -206,12 +207,27 @@ export function montarFormas(caixa) {
   }
 }
 
+/** Os botões do jeito do contorno e do formato da base (caixa com data-contornos). */
+export function montarContornos(caixa) {
+  const tipo = caixa.dataset.contornos;
+  caixa.replaceChildren(...(tipo === 'formato' ? FORMATOS : JEITOS).map((j) => {
+    const l = document.createElement('label');
+    l.className = 'forma';
+    l.innerHTML = `<input type="radio" name="${tipo}" value="${j.id}"><svg viewBox="-20 -13 40 26" aria-hidden="true" data-contorno="${tipo}:${j.id}"></svg><span class="nome-forma">${j.nome}</span>`;
+    return l;
+  }));
+}
+
 /** Desenha os ícones das formas (precisa do Clipper2). */
 export function desenharIcones() {
   const icones = new Map(ENFEITES.map((e) => [e.id, iconeDoEnfeite(e.id)]));
   document.querySelectorAll('.forma svg[data-forma]').forEach((svg) => {
     const ic = icones.get(svg.dataset.forma);
     svg.innerHTML = `<path class="corpo" fill-rule="evenodd" d="${ic.d}"/>${ic.miolo ? `<path class="miolo" d="${ic.miolo}"/>` : ''}`;
+  });
+  document.querySelectorAll('.forma svg[data-contorno]').forEach((svg) => {
+    const ic = iconeDoContorno(...svg.dataset.contorno.split(':'));
+    svg.innerHTML = `<path class="corpo" fill-rule="evenodd" d="${ic.d}"/>${ic.miolo ? `<path class="miolo" fill-rule="evenodd" d="${ic.miolo}"/>` : ''}`;
   });
 }
 

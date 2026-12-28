@@ -392,6 +392,8 @@ button:disabled { opacity: .45; cursor: default; }
 .forma:has(input:checked) { border-color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); background: var(--destaque-2); }
 .forma:has(input:checked) svg .corpo { fill: var(--destaque); }
 .forma:has(input:focus-visible) { outline: 2px solid var(--destaque); outline-offset: 2px; }
+.formas.largas svg { width: 48px; height: 31px; }
+#secao-formato h3 { margin: 14px 0 8px; font-size: 14px; font-weight: 600; color: var(--texto); }
 #opcoes-enfeite, #opcoes-pingente { margin-top: 10px; }
 #opcoes-enfeite[hidden], #opcoes-pingente[hidden], .linha-cor[hidden] { display: none; }
 .linha-cor > span { flex: none; }
