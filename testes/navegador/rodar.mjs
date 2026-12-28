@@ -2608,7 +2608,7 @@ async function principal() {
         await digitar('Bia ♥');
         const aviso = await pagina.textContent('#avisos-chaveiro');
         const amostras = await pagina.locator('#fontes .amostra').allTextContents();
-        confere(/não tem: ♥.*Coração/.test(aviso) && amostras.length === 36 && amostras.every((t) => t === 'Bia'), `${aparelho.nome}: ♥ no nome avisa e a amostra mostra só "Bia"`, `${aviso} | ${amostras[0]}`);
+        confere(/não tem: ♥.*Coração/.test(aviso) && amostras.length === FONTES.length && amostras.every((t) => t === 'Bia'), `${aparelho.nome}: ♥ no nome avisa e a amostra mostra só "Bia"`, `${aviso} | ${amostras[0]}`);
         // lista do WhatsApp
         await pagina.click('label:has(input[name="quantos"][value="lote"])');
         await pagina.fill('#campo-lote', '[10:32, 22/12/2026] Yuri: Bia\n- Pedro\n1. Maria');
