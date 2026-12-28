@@ -10,7 +10,7 @@ const VERSAO = 'v0.1.96'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.36'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const VERSAO_ECONOMIZAR = 'v0.0.2'; // idem
-const VERSAO_PERSONALIZACAO = 'v0.0.1'; // idem
+const VERSAO_PERSONALIZACAO = 'v0.0.2'; // idem
 const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}-economizar-${VERSAO_ECONOMIZAR}-personalizacao-${VERSAO_PERSONALIZACAO}`;
 const CACHE_APP = `fatiador-app-${TODAS}`;
 const CACHE_CDN = 'fatiador-cdn';
@@ -95,9 +95,12 @@ const ARQUIVOS_APP = [
   'js/personalizacao/guardar.js',
   'js/personalizacao/lista.js',
   'js/personalizacao/medidas.js',
+  'js/personalizacao/nuvem.js',
+  'js/personalizacao/pacote.js',
   'js/personalizacao/para-tela.js',
   'js/personalizacao/reconhecer.js',
   'js/personalizacao/retalho.js',
+  'js/personalizacao/sincronizar.js',
   'js/personalizacao/tela.js',
   'js/personalizacao/trabalhador.js',
   'js/personalizacao/trocar.js',
@@ -211,6 +214,9 @@ const ARQUIVOS_APP = [
   'js/oficina/secoes/selecao.js',
   'js/config.js',
   'js/base/armazenamento.js',
+  'js/base/fila.js',
+  'js/base/nuvem/conta.js',
+  'js/base/nuvem/firestore.js',
   'js/base/tema.js',
   'js/base/tema-cedo.js',
   'js/base/caixa-entrada.js',
@@ -463,6 +469,8 @@ const ARQUIVOS_CDN = [
   'https://cdn.jsdelivr.net/npm/manifold-3d@3.5.5/manifold.wasm',
   'https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.module.js',
   'https://cdn.jsdelivr.net/npm/clipper2-ts@3.0.0/dist/clipper2.min.mjs',
+  'https://cdn.jsdelivr.net/npm/firebase@13.5.1/app/+esm',
+  'https://cdn.jsdelivr.net/npm/firebase@13.5.1/auth/+esm',
   'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js',
   'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css',
 ];

@@ -96,7 +96,7 @@ O app funciona no computador, no tablet e no celular desde a fase 1, e já nasce
 
 - **Acesso só do Yuri:** publicar pelo Cloudflare Pages com repositório privado e Cloudflare Access na frente (código de uso único no e-mail, plano gratuito). Base: o app usa só caminhos relativos e não depende do endereço do GitHub Pages, para trocar de hospedagem sem mudar código. Nunca fazer "senha" em JavaScript no próprio app.
 - **Arquivos no Google Drive:** pasta "Fatiador L.Y.K.E" com projetos, 3MFs, modelos da casa, perfis de folga e preços, sincronizada entre PC e celular, com a permissão `drive.file` (só os arquivos do app). Base: toda gravação passa por uma camada de armazenamento única, hoje só local (IndexedDB), para depois ligar o Drive sem mexer no resto. O ID de cliente do Google fica num arquivo de configuração, vazio por enquanto.
-- Firebase Storage descartado: exige plano Blaze (pagamento por uso).
+- Firebase Storage descartado: exige plano Blaze (pagamento por uso). O **Firestore** (grátis, sem cartão) guarda os modelos comprados da Personalização desde o bloco 4.10, fechado para os e-mails da casa.
 
 ## Divisão em apps (decidida com o Yuri em 14/12/2026)
 
@@ -1091,6 +1091,18 @@ O Yuri tem modelos comprados com licença para editar e vender, cada um com um n
    - [x] **4.9c Base que acompanha o nome** (Balcão v0.0.34). *Feito em 28/12/2026:* `base-do-nome.js` olha cada fatia da base e mede a borda em volta das letras (e quanto as reentrâncias são preenchidas), com a argola. Se essa conta reproduz a peça (93% ou mais), a base é refeita em volta do nome novo: mesma borda, alturas, filamentos, furo e aro, do mesmo lado. Vale para várias camadas de contorno. Opção "Base: Acompanha o nome / Fica igual"; placa, forma livre ou enfeite ao lado ficam iguais. Base pintada em mais de uma cor sai numa cor só, com aviso.
    - [x] **4.9d Lista de nomes, fonte própria e cópia de segurança** (Balcão v0.0.35). *Feito em 28/12/2026:* `lista.js` faz uma peça por nome (até 60), arrumadas nas placas da A1, sem perder a pintura, os filamentos e os ajustes; o que estava na mesma placa do arquivo anda junto. `fontes-proprias.js`: enviar TTF ou OTF, que entra na comparação e no seletor. `copia.js`: um ZIP com os arquivos, as fontes e o que o app sabe de cada um; ao trazer, o que já está no aparelho não muda. Tudo só no aparelho dele.
    - [x] **4.9e App separado** (Personalização v0.0.1, Balcão v0.0.36). *Feito em 28/12/2026, a pedido do Yuri ("acho melhor esse módulo não ficar no balcão e sim um módulo separado"):* `personalizacao.html` e `js/personalizacao/`, com cartão na tela inicial, atalho e versão própria; saiu do Balcão. O que os dois usam foi para a base (`lote.js`, `ligar.js`, `beirada-macia.js`, `nomes-das-cores.js`, `ui/campos.js`) e para `css/formulario.css`. O que já estava guardado no aparelho aparece no app novo. (Nas etapas acima, `js/balcao/arquivos/` é hoje `js/personalizacao/`.)
+
+### Bloco 4.10 — Modelos em todos os aparelhos (nuvem; pedido pelo Yuri em 28/12/2026)
+
+O Yuri quer abrir a Personalização e já encontrar os modelos comprados, sem procurar no MakerWorld nem nas pastas do computador. O site e o repositório são públicos, então os arquivos não podem ir neles. Vercel (grátis só sem ganho) e Cloudflare (conta com pendência) foram vistos e deixados de lado; o Yuri escolheu o **Firebase** (projeto `fatiador-lyke`, plano Spark, sem cartão).
+
+   - [x] **4.10a Entrar com o Google e sincronizar** (Personalização v0.0.2). *Feito em 28/12/2026:* `js/base/nuvem/` (login e banco) e, na Personalização, `sincronizar.js`, `pacote.js` e `nuvem.js`. O modelo guardado num aparelho aparece no outro com foto; o arquivo baixa ao abrir e fica para usar sem internet. Fontes enviadas vão junto. Apagar vale para todos, depois do "Desfazer". Nomes de clientes e cores usadas não sobem. Quem fecha a porta é a regra de acesso no servidor (`docs/firebase-regras.txt`, sem os e-mails). Sem entrar, funciona como antes.
+
+*Limites:* 1 GB grátis no total (perto de 200 modelos de 5 MB); o código do app continua público.
+
+*Falta o Yuri fazer no painel do Firebase:* autorizar o domínio do app no login e colar a regra com os dois e-mails.
+
+*Próximas fases sugeridas (sem aprovação):* pôr os modelos comprados do Yuri e conferir no Bambu Studio (item 5c); busca e pastas quando a lista crescer; mostrar quanto do 1 GB já foi usado; usar a mesma nuvem para os projetos da Oficina e os guardados do Balcão, no lugar do Google Drive.
    - **Falta o Yuri conferir:** dois ou três arquivos comprados de verdade (se o app acha o nome, se a fonte fica parecida e se o 3MF abre certo no Bambu Studio).
    - **Próximas fases sugeridas (sem aprovação):** segundo texto no mesmo arquivo (nome e data); texto vazado (atravessa a peça); nome em curva; placa lisa que estica com o nome; um 3MF por nome num ZIP, como no lote de chaveiros.
 

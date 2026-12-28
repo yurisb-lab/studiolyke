@@ -1,0 +1,14 @@
+// Regra de acesso dos modelos comprados (Personalização, bloco 4.10).
+// Fica no Firebase: Firestore Database > Regras. Troque os e-mails pelos de verdade LÁ, no painel.
+// Não escreva os e-mails aqui: este repositório é público.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{banco}/documents {
+    match /casa/{documento=**} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['primeiro@exemplo.com', 'segundo@exemplo.com'];
+    }
+  }
+}

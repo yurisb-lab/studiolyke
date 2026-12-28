@@ -36,8 +36,13 @@ const texto = (x) => typeof x === 'string' && x.length > 0;
 const numeros = (o, ...quais) => quais.every((k) => Number.isFinite(o[k]));
 const forma = (f) => Array.isArray(f) && f.every((c) => Array.isArray(c) && c.every((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y)));
 
-function fichaBoa({ ficha: f, dados: d }) {
-  if (!f || !d || !texto(f.id) || !/^[\w:.-]{1,80}$/.test(f.id) || !texto(f.nome) || !texto(f.texto)) return false;
+export const FOTO_BOA = /^data:image\/png;base64,[\w+/=]+$/;
+export const ID_BOM = /^[\w:.-]{1,80}$/;
+export const ID_DE_FONTE = /^propria:[\w.-]{1,80}$/;
+
+/** O que veio de fora (ZIP ou nuvem) está inteiro? */
+export function fichaBoa({ ficha: f, dados: d }) {
+  if (!f || !d || !texto(f.id) || !ID_BOM.test(f.id) || !texto(f.nome) || !texto(f.texto)) return false;
   const a = d.achado, m = d.medida;
   return texto(d.nomeDoArquivo) && texto(d.texto) && texto(d.fonte) && !!m && numeros(m, 'giro', 'altura', 'espacamento', 'engrossar', 'x', 'y')
     && !!a && numeros(a, 'z0', 'z1', 'parte') && texto(a.lado) && texto(a.tipo) && forma(a.fundo) && Array.isArray(a.pedacos) && a.pedacos.length > 0 && a.pedacos.every((p) => p && forma(p.forma));
@@ -55,13 +60,13 @@ export async function lerCopia(blob, JSZip, aoProgresso = () => {}) {
     const arq = x && texto(x.caminho) && zip.file(x.caminho);
     if (arq && fichaBoa(x)) {
       const arquivo = await arq.async('blob'), { miniatura, ...ficha } = x.ficha;
-      itens.push({ ficha: { ...ficha, miniatura: /^data:image\/png;base64,[\w+/=]+$/.test(miniatura || '') ? miniatura : null }, dados: { ...x.dados, arquivo } });
+      itens.push({ ficha: { ...ficha, miniatura: FOTO_BOA.test(miniatura || '') ? miniatura : null }, dados: { ...x.dados, arquivo } });
     } else ruins++;
     aoProgresso(++feitos / total);
   }
   for (const x of doJson) {
     const arq = x && texto(x.caminho) && zip.file(x.caminho), f = x && x.ficha;
-    if (arq && f && texto(f.nome) && /^propria:[\w.-]{1,80}$/.test(f.id || '')) fontes.push({ id: f.id, nome: f.nome, arquivo: await arq.async('blob') });
+    if (arq && f && texto(f.nome) && ID_DE_FONTE.test(f.id || '')) fontes.push({ id: f.id, nome: f.nome, arquivo: await arq.async('blob') });
     else ruins++;
     aoProgresso(++feitos / total);
   }

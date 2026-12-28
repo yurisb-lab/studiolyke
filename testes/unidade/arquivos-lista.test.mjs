@@ -102,7 +102,7 @@ test('cópia de segurança: ida e volta idêntica, com fonte enviada; não repet
     assert.deepEqual(resto.achado.pedacos.map((p) => p.forma), certo.achado.pedacos.map((p) => p.forma));
     assert.deepEqual(new Uint8Array(await x.arrayBuffer()), new Uint8Array(await y.arrayBuffer()));
   }
-  assert.deepEqual(await listarArquivos(), antes.lista);
+  assert.deepEqual(await listarArquivos(), antes.lista.map(({ mandar, ...x }) => x)); // (a marca da nuvem é de cada aparelho)
   assert.equal((await listarFontes())[0].id, f.id);
   assert.equal(verFonte(f.id, await listarFontes()).nome, 'Minha Letra');
   for (const x of c.itens) assert.equal(await trazerArquivo(x.ficha, x.dados), false);

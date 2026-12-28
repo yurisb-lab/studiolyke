@@ -1,18 +1,26 @@
 // "Meus arquivos" (4.9a): os arquivos comprados guardados no aparelho, pela camada única de
-// armazenamento (coleção "perfis"). Nada disto sai daqui: nem para o site, nem para o GitHub.
+// armazenamento (coleção "perfis"). Com a nuvem ligada (4.10), vão também para o Firebase do
+// Yuri, fechado para os dois e-mails da casa. Nada disto vai para o site nem para o GitHub.
 //
 //   meus-arquivos       a lista: [{ id, nome, texto, quando, usado, miniatura, tamanho, bytes }]
 //   meu-arquivo:<id>    o que pesa: { arquivo (Blob), nomeDoArquivo, achado, texto, fonte, medida, receita }
+//   nuvem-apagados      o que foi apagado aqui e a nuvem ainda não sabe: [{ id, quando }]
+//
+// Na ficha, para a nuvem: mandar = precisa subir (o nome da versão nova); nuvem = a versão que
+// está lá ({ geracao, pedacos, bytes, gzip }); semDados = só a ficha chegou, baixa ao abrir.
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
 import * as armazenamento from '../base/armazenamento.js';
 import { novoId } from '../base/historico.js';
+import { emFila } from '../base/fila.js';
 
 const LISTA = 'meus-arquivos';
+const APAGADOS = 'nuvem-apagados';
 const chave = (id) => `meu-arquivo:${id}`;
 export const MAX_NOME_DO_ARQUIVO = 60;
 const limpar = (nome) => String(nome ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_NOME_DO_ARQUIVO);
+const naFila = (fazer) => emFila(LISTA, fazer);
 
 /** Os arquivos guardados, o usado por último primeiro. */
 export async function listarArquivos() {
@@ -24,19 +32,22 @@ const gravarLista = (l) => armazenamento.gravar('perfis', LISTA, l);
 
 /** Guarda um arquivo novo. dados: o que pesa; o resto vai para a lista. Devolve o registro. */
 export async function guardarArquivo({ nome, dados, ...ficha }) {
-  const f = { ...ficha, id: novoId(), nome: limpar(nome) || 'Arquivo', quando: Date.now(), usado: Date.now(), bytes: dados.arquivo.size };
+  const f = { ...ficha, id: novoId(), nome: limpar(nome) || 'Arquivo', quando: Date.now(), usado: Date.now(), bytes: dados.arquivo.size, mandar: novoId() };
   await armazenamento.gravar('perfis', chave(f.id), dados); // o que pesa primeiro: sem espaço, nada aparece pela metade
-  await gravarLista([f, ...(await listarArquivos())]);
+  await naFila(async () => gravarLista([f, ...(await listarArquivos())]));
   return f;
 }
 
 /** Põe um arquivo que veio da cópia de segurança. Se ele já está aqui, fica o daqui (false). */
-export async function trazerArquivo(ficha, dados) {
-  const l = await listarArquivos();
-  if (l.some((f) => f.id === ficha.id)) return false;
-  await armazenamento.gravar('perfis', chave(ficha.id), dados);
-  await gravarLista([...l, { ...ficha, nome: limpar(ficha.nome) || 'Arquivo', bytes: dados.arquivo.size }]);
-  return true;
+export function trazerArquivo({ mandar, nuvem, semDados, ...ficha }, dados) {
+  return naFila(async () => {
+    const l = await listarArquivos(), daqui = l.find((f) => f.id === ficha.id);
+    if (daqui && !daqui.semDados) return false;
+    await armazenamento.gravar('perfis', chave(ficha.id), dados);
+    await gravarLista(daqui ? l.map((f) => (f === daqui ? { ...f, semDados: false } : f))
+      : [...l, { ...ficha, nome: limpar(ficha.nome) || 'Arquivo', bytes: dados.arquivo.size }]);
+    return true;
+  });
 }
 
 /** O que pesa de um arquivo, ou null. */
@@ -45,28 +56,75 @@ export async function lerArquivo(id) {
   return d && d.arquivo && d.achado ? d : null;
 }
 
-/** Muda a ficha da lista e, se vier, o que pesa (junta com o que já estava). */
-export async function mudarArquivo(id, ficha = {}, dados = null) {
-  if (dados) {
-    const antes = await armazenamento.ler('perfis', chave(id), null);
-    if (!antes) return null; // (apagado em outra aba)
-    await armazenamento.gravar('perfis', chave(id), { ...antes, ...dados });
-  }
-  const l = await listarArquivos(), f = l.find((x) => x.id === id);
-  if (!f) return null;
-  const nova = { ...f, ...ficha, id, nome: limpar(ficha.nome ?? f.nome) || f.nome };
-  await gravarLista(l.map((x) => (x.id === id ? nova : x)));
-  return nova;
+/** Muda a ficha da lista e, se vier, o que pesa (junta com o que já estava, e a nuvem recebe de novo). */
+export function mudarArquivo(id, ficha = {}, dados = null) {
+  return naFila(async () => {
+    if (dados) {
+      const antes = await armazenamento.ler('perfis', chave(id), null);
+      if (!antes) return null; // (apagado em outra aba)
+      await armazenamento.gravar('perfis', chave(id), { ...antes, ...dados });
+    }
+    const l = await listarArquivos(), f = l.find((x) => x.id === id);
+    if (!f) return null;
+    const nova = { ...f, ...ficha, ...(dados ? { mandar: novoId() } : {}), id, nome: limpar(ficha.nome ?? f.nome) || f.nome };
+    await gravarLista(l.map((x) => (x.id === id ? nova : x)));
+    return nova;
+  });
 }
 
 /** Apaga e devolve a função que põe de volta (o Desfazer). */
 export async function tirarArquivo(id) {
-  const l = await listarArquivos(), f = l.find((x) => x.id === id), dados = await armazenamento.ler('perfis', chave(id), null);
+  const [f, dados] = await naFila(async () => {
+    const l = await listarArquivos(), daqui = l.find((x) => x.id === id), pesado = await armazenamento.ler('perfis', chave(id), null);
+    if (!daqui) return [null, null];
+    await anotarApagado(id);
+    await gravarLista(l.filter((x) => x.id !== id));
+    await armazenamento.apagar('perfis', chave(id));
+    return [daqui, pesado];
+  });
   if (!f) return async () => {};
-  await gravarLista(l.filter((x) => x.id !== id));
-  await armazenamento.apagar('perfis', chave(id));
-  return async () => {
+  return () => naFila(async () => {
+    const aTempo = await esquecerApagado(id); // a nuvem ainda não soube: volta como estava
     if (dados) await armazenamento.gravar('perfis', chave(id), dados);
-    await gravarLista([...(await listarArquivos()).filter((x) => x.id !== id), f]);
-  };
+    await gravarLista([...(await listarArquivos()).filter((x) => x.id !== id), aTempo || !dados ? f : { ...f, mandar: novoId() }]);
+  });
+}
+
+// --- o que foi apagado aqui e a nuvem ainda não sabe (arquivos e fontes) ------------------
+
+export async function listarApagados() {
+  const l = await armazenamento.ler('perfis', APAGADOS, []);
+  return Array.isArray(l) ? l.filter((x) => x && x.id) : [];
+}
+export const anotarApagado = (id) => emFila(APAGADOS, async () => armazenamento.gravar('perfis', APAGADOS, [...(await listarApagados()).filter((x) => x.id !== id), { id, quando: Date.now() }]));
+/** Tira da lista. Devolve se ainda estava lá. */
+export const esquecerApagado = (id) => emFila(APAGADOS, async () => {
+  const l = await listarApagados(), resto = l.filter((x) => x.id !== id);
+  if (resto.length !== l.length) await armazenamento.gravar('perfis', APAGADOS, resto);
+  return resto.length !== l.length;
+});
+
+// --- o que a sincronização muda (sincronizar.js) ------------------------------------------
+
+/** Mudança feita pela nuvem. mudar(ficha | null) devolve a ficha nova, null (tira daqui) ou undefined (fica como está). */
+export function mudarPelaNuvem(id, mudar) {
+  return naFila(async () => {
+    const l = await listarArquivos(), f = l.find((x) => x.id === id) || null, nova = mudar(f);
+    if (nova === undefined) return false;
+    await gravarLista(nova ? (f ? l.map((x) => (x === f ? nova : x)) : [...l, nova]) : l.filter((x) => x !== f));
+    if (!nova || nova.semDados) await armazenamento.apagar('perfis', chave(id));
+    return true;
+  });
+}
+
+/** O que pesa chegou da nuvem. Devolve false se, enquanto baixava, o arquivo mudou ou saiu. */
+export function receberDados(id, geracao, dados) {
+  return naFila(async () => {
+    const l = await listarArquivos(), f = l.find((x) => x.id === id);
+    if (!f || !f.nuvem || f.nuvem.geracao !== geracao) return false;
+    if (!f.semDados) return true; // outra aba já baixou
+    await armazenamento.gravar('perfis', chave(id), dados);
+    await gravarLista(l.map((x) => (x === f ? { ...f, semDados: false } : x)));
+    return true;
+  });
 }

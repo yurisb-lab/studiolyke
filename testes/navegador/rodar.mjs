@@ -29,6 +29,7 @@ import { todasAsPartes } from '../../js/base/projeto.js';
 import { cubinhos } from '../modelos-recorte.mjs';
 import { criarMalha } from '../../js/base/malha.js';
 import { chaveiroOSS, emPartes, soldada, gravada, placa, comArgola, nomeEm, emStl, ligarManifold } from '../ajuda/arquivos.mjs';
+import { nuvemFalsa, rotaDaNuvem, LOGIN_FALSO } from '../ajuda/nuvem.mjs';
 import { solado, comSulcos, soladoPintado } from '../modelos-sola.mjs';
 import { cuboPintadoEstragado, bolaEmPedacos, bonecoPicado, capa, cuboGrade, peca, juntarObjetos, bola, pote } from '../modelos-reparo.mjs';
 
@@ -126,6 +127,7 @@ async function rotaCdn(route) {
   const m = /^\/npm\/((?:@[^/]+\/)?[^@/]+)@([^/]+)\/(.*)$/.exec(url.pathname);
   if (!m) { errosCdn.push(url.href); return route.abort(); }
   const [, nome, versao, resto] = m;
+  if (nome === 'firebase') return route.fulfill({ status: 200, body: LOGIN_FALSO[resto.split('/')[0]], headers: { 'content-type': 'text/javascript; charset=utf-8', 'access-control-allow-origin': '*' } });
   const pkg = JSON.parse(readFileSync(join(RAIZ, 'node_modules', nome, 'package.json'), 'utf8'));
   if (pkg.version !== versao) {
     errosCdn.push(`${nome}@${versao} (node_modules tem ${pkg.version})`);
@@ -2823,6 +2825,98 @@ async function principal() {
         // fim da parte
         confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
         await contexto.close();
+      }
+    }
+
+    // ---------------- Personalização: a nuvem (bloco 4.10) ----------------
+    // Os dois aparelhos ao mesmo tempo, com o login e o banco de mentira (testes/ajuda/nuvem.mjs).
+    if (rodar('personalização: nuvem')) {
+      const OSS = readFileSync(new URL('../modelos/Name_Keychain_Font_Basic(2).3mf', import.meta.url)), F = '#form-arquivos';
+      const nuvem = nuvemFalsa({ crachas: ['yuri@exemplo.com', 'esposa@exemplo.com'] });
+      const abrirCom = async (aparelho) => {
+        const a = await abrirApp(navegador, base, aparelho, 'personalizacao.html');
+        await a.contexto.route('https://firestore.googleapis.com/**', rotaDaNuvem(nuvem));
+        const livre = (c) => a.pagina.waitForFunction((t) => { const e = window.__personalizacao; return !e.calculando && new Function('e', `return ${t}`)(e); }, c, { timeout: 15000 }).catch(async (e) => { throw new Error(`${c}: ${await a.pagina.evaluate(() => JSON.stringify(window.__personalizacao.nuvem) + document.querySelector('[data-nuvem]').textContent + document.querySelector('#avisos-arquivos').textContent)} ${a.erros.join(' | ')}`, { cause: e }); });
+        const entrar = async (conta) => { await a.pagina.evaluate((c) => { window.__contaDeTeste = c; }, conta); await a.pagina.locator(`${F} .nuvem button`, { hasText: 'Entrar com o Google' }).click(); };
+        const diz = () => a.pagina.textContent('[data-nuvem]');
+        const guardar = async (nome) => {
+          await a.pagina.setInputFiles(`${F} [name="arquivo"]`, { name: nome, mimeType: 'application/octet-stream', buffer: OSS });
+          await livre('e.passo === "preparar"');
+          await a.pagina.fill(`${F} [name="atual"]`, 'OSS');
+          await livre('e.aberto.fonte');
+          await a.pagina.locator(`${F} [data-arq="guardar"]`).click();
+          await livre('e.passo === "usar" && e.aberto.info');
+        };
+        const sinc = async () => { await a.pagina.locator(`${F} .nuvem button`, { hasText: 'Sincronizar agora' }).click(); await livre('!e.nuvem.sincronizando && e.nuvem.ultima && !e.nuvem.erro'); };
+        const foto = (n) => a.pagina.screenshot({ path: join(RESULTADOS, `nuvem-${n}.png`) });
+        return { ...a, livre, entrar, diz, guardar, sinc, foto };
+      };
+      const [pc, s23] = await Promise.all([abrirCom(APARELHOS.pc4gb), abrirCom(APARELHOS.s23)]);
+      await pc.livre('e.nuvem.pronta');
+      confere(/só neste aparelho/.test(await pc.diz()) && nuvem.pedidos.length === 0, 'nuvem: sem entrar, nada sai do aparelho');
+      await pc.guardar('Chaveiro_OSS.3mf');
+      await pc.pagina.click(`${F} [data-passo="usar"] [data-arq="voltar"]`);
+      await pc.livre('e.passo === "lista"');
+      await pc.foto('sem-entrar-pc');
+      await pc.entrar(null);
+      confere(await pc.pagina.locator(`${F} .nuvem button`, { hasText: 'Entrar com o Google' }).isVisible() && !await pc.pagina.locator('.nuvem .erro').count(), 'nuvem: fechar a janela do Google não vira erro');
+      await pc.entrar('auth/unauthorized-domain');
+      await pc.livre('e.nuvem.erro');
+      confere(/Domínios autorizados/.test(await pc.diz()), 'nuvem: endereço não autorizado explica onde arrumar');
+      await pc.entrar('curioso@exemplo.com');
+      await pc.livre('e.nuvem.erro && e.nuvem.email');
+      confere(/curioso@exemplo.com não tem acesso/.test(await pc.diz()) && nuvem.docs.size === 0, 'nuvem: conta de fora não entra, e o aviso explica');
+      await pc.pagina.locator(`${F} .nuvem button`, { hasText: 'Sair' }).click();
+      await pc.livre('!e.nuvem.email');
+      await pc.entrar('yuri@exemplo.com');
+      await pc.livre('e.nuvem.ultima && !e.nuvem.sincronizando');
+      confere(nuvem.itens().length === 1 && /Tudo igual/.test(await pc.diz()), 'nuvem: entrou, e o modelo que já estava no PC subiu');
+      await pc.foto('dentro-pc');
+      // o celular, com a outra conta
+      await s23.livre('e.nuvem.pronta');
+      await s23.entrar('esposa@exemplo.com');
+      await s23.livre('e.lista.length === 1 && !e.nuvem.sincronizando');
+      confere(await s23.pagina.locator(`${F} .cartao-arquivo img`).count() === 1 && await s23.pagina.locator(`${F} .na-nuvem`).count() === 1, 'nuvem: aparece no celular, com foto, ainda sem baixar');
+      await s23.pagina.locator(`${F} .nuvem`).scrollIntoViewIfNeeded();
+      await s23.foto('lista-s23');
+      const alvos = await s23.pagina.locator(`${F} .nuvem button:visible`).evaluateAll((l) => l.map((b) => b.getBoundingClientRect().height));
+      confere(alvos.length === 2 && alvos.every((h) => h >= 44), `nuvem: botões de pelo menos 44 px no celular (${alvos.map(Math.round)})`);
+      await s23.pagina.locator(`${F} .cartao-arquivo`).tap();
+      await s23.livre('e.passo === "usar" && e.aberto.info');
+      await s23.pagina.fill(`${F} [name="novo"]`, 'Yuri');
+      await s23.livre('e.resultado && e.resultado.texto === "YURI"');
+      confere(!(await s23.pagina.evaluate(() => window.__personalizacao.aberto.semDados)), 'nuvem: o celular baixa ao abrir e troca o nome');
+      // já baixado: abre sem internet, e o que guardar agora sobe depois
+      await s23.pagina.click(`${F} [data-passo="usar"] [data-arq="voltar"]`);
+      await s23.livre('e.passo === "lista" && !e.nuvem.sincronizando');
+      nuvem.cair = () => true;
+      await s23.pagina.locator(`${F} .cartao-arquivo`).tap();
+      await s23.livre('e.passo === "usar" && e.aberto.info');
+      confere(true, 'nuvem: depois de baixado, abre sem internet');
+      await s23.pagina.click(`${F} [data-passo="usar"] [data-arq="voltar"]`);
+      await s23.guardar('Do_celular.3mf');
+      await s23.pagina.click(`${F} [data-passo="usar"] [data-arq="voltar"]`);
+      await s23.livre('e.passo === "lista" && e.nuvem.erro && !e.nuvem.sincronizando');
+      confere(/sobe sozinho/.test(await s23.diz()) && nuvem.itens().length === 1, 'nuvem: sem internet guarda aqui e avisa que sobe depois');
+      nuvem.cair = () => false;
+      await s23.sinc();
+      await pc.sinc();
+      await pc.livre('e.lista.length === 2');
+      confere(await pc.pagina.locator(`${F} .na-nuvem`).count() === 1, 'nuvem: a internet volta e o modelo do celular chega ao PC');
+      // recarregar continua dentro; sair não apaga nada daqui
+      await pc.pagina.reload({ waitUntil: 'load' });
+      await pc.pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
+      await pc.livre('e.nuvem.email === "yuri@exemplo.com" && e.nuvem.ultima && !e.nuvem.sincronizando');
+      await pc.pagina.locator(`${F} .nuvem button`, { hasText: 'Sair' }).click();
+      await pc.livre('!e.nuvem.email && e.lista.length === 2');
+      confere(/só neste aparelho/.test(await pc.diz()), 'nuvem: recarregar continua dentro; sair deixa os modelos no aparelho');
+      await pc.pagina.locator(`${F} .cartao-arquivo:has(.na-nuvem)`).click();
+      await pc.pagina.waitForSelector('#avisos-arquivos li.erro');
+      confere(/Entre com o Google/.test(await pc.pagina.textContent('#avisos-arquivos')), 'nuvem: modelo não baixado, fora da conta, explica');
+      for (const a of [pc, s23]) {
+        const erros = a.erros.filter((e) => !/Failed to load resource/.test(e)); // (o 403 e a queda de propósito)
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await a.contexto.close();
       }
     }
 
