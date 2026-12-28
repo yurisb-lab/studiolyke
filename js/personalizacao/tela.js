@@ -18,7 +18,7 @@ import { el, montarSlots, seletorDeFonte } from '../base/ui/campos.js';
 import { TAMANHO } from './medidas.js';
 import { nomesDoLote, MAX_NOMES } from '../base/lote.js';
 import { listarFontes, guardarFonte, tirarFonte, verFonte, mostrarFontesNaTela, MAX_MB_DA_FONTE } from './fontes-proprias.js';
-import { listarArquivos, guardarArquivo, trazerArquivo, lerArquivo, mudarArquivo, mudarProjeto, tirarArquivo, MAX_NOME_DO_ARQUIVO } from './guardar.js';
+import { listarArquivos, guardarArquivo, trazerArquivo, lerArquivo, mudarArquivo, mudarProjeto, mudarFoto, tirarArquivo, MAX_NOME_DO_ARQUIVO } from './guardar.js';
 import { criarNuvem } from './nuvem.js';
 import { desenharAchado, marcarNoDesenho } from './desenho.js';
 import { criarGaleria } from './galeria.js';
@@ -516,9 +516,9 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
   }
 
   /** A foto do cartão. */
-  async function miniatura(giro) {
+  async function miniatura(giro, lado = achado().lado) {
     try {
-      const png = await fotografar(estado.aberto.tela, { lado: achado().lado, giro }, FOTO_GUARDADA);
+      const png = await fotografar(estado.aberto.tela, { lado, giro }, FOTO_GUARDADA);
       return await new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = falha; r.readAsDataURL(png); });
     } catch (e) { console.warn(e); return null; }
   }
@@ -528,7 +528,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     const { id: fonte, nota, ...medida } = b.fontes.find((f) => f.id === b.fonte);
     const t = b.tela.caixa.max.map((x, i) => x - b.tela.caixa.min[i]);
     const dados = { arquivo: b.arquivo, nomeDoArquivo: b.nomeDoArquivo, achado: { ...a, pedacos: marcados() }, texto, fonte, nota, medida };
-    const ficha = { ...(b.id ? {} : { nome: form.elements.nome.value }), texto, tamanho: t, miniatura: await miniatura(medida.giro) };
+    const ficha = { ...(b.id ? {} : { nome: form.elements.nome.value }), texto, tamanho: t, miniatura: await miniatura(medida.giro), fotoInteira: false };
     ocupar(true);
     const f = b.id ? await mudarArquivo(b.id, ficha, dados) : await guardarArquivo({ ...ficha, dados });
     ocupar(false);
@@ -571,6 +571,11 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     mostrarProjeto();
     form.elements.novo.value = levar ? levar.nome : nomeNaLista;
     form.elements.novo.placeholder = dados.texto;
+    if (r.tela.layout.placas > 1 && !ficha.fotoInteira) {
+      const foto = await miniatura(dados.medida.giro, dados.achado.lado);
+      if (foto) mudarFoto(id, foto).then(() => nuvem.mudou()).catch(() => {});
+      if (pedido !== estado.pedido) return;
+    }
     if (!form.elements.novo.value) verOriginal();
     mudarArquivo(id, { usado: Date.now(), ...(levar ? { receita } : {}) }).catch(() => {});
     ocupar(true);
@@ -616,8 +621,12 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     mostrarCores();
     $('[data-rotulo-base]').textContent = info.solto ? 'Da outra cor' : 'Base';
     if (info.solto) $('[data-rotulo-letras]').textContent = 'Da cor do nome';
-    $('[data-resumo]').textContent = `No arquivo está escrito "${texto}".${info.placas > 1 ? ` Ele tem ${info.placas} placas: aqui aparece a do nome, e o 3MF leva todas.` : ''}`;
+    $('[data-resumo]').textContent = `No arquivo está escrito "${texto}".${textoDasPlacas(info.placas, estado.aberto.tela.layout.placas)}`;
   }
+
+  /** Quantas placas o arquivo tem e quantas aparecem aqui. */
+  const textoDasPlacas = (n, aqui) => (n < 2 ? '' : n === aqui ? ` Ele tem ${n} placas, e o 3MF leva todas.`
+    : ` Ele tem ${n} placas: aqui ${aqui > 1 ? `aparecem ${aqui}` : 'aparece a do nome'}, e ${n - aqui > 1 ? `as ${n - aqui} opcionais vão` : 'a opcional vai'} só no 3MF.`);
 
   const marcado = (nome) => { const e = form.querySelector(`[name="${nome}"]:checked`); return e ? e.value : ''; };
   const mostrarCores = () => { $('[data-ams]').hidden = marcado('cores') !== 'ams'; };

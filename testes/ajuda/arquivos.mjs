@@ -84,8 +84,8 @@ export function ponteira(texto, eixo, giro = 0) {
   return malhaDe([comSolidos(({ de, soma, menos }) => menos(soma(de(solido([[g(base), 0, ALTO]])), de(solido([[g(L), ALTO - 1, ALTO + 2]]))), de(furo)))], { umaParte: true });
 }
 
-/** Placa 1: a tampa, de outra cor. Placa 2: a caixa, o nome "Sofia" solto e bolinhas dos dois lados. */
-export function estojo(alturas = [-14, 0, 14]) {
+/** opcional: mais uma placa, com uma estrela. Placa 1: a tampa, de outra cor. Placa 2: a caixa, o nome "Sofia" solto e bolinhas dos dois lados. */
+export function estojo(alturas = [-14, 0, 14], opcional = false) {
   const nome = mover(nomeEm('Sofia', 'titanone', { altura: 16 }), 128, 128), c = caixa(nome), bolas = [-1, 1].flatMap((s) => alturas.map((dy) => circulo(s < 0 ? c.x0 - 9 : c.x1 + 9, 128 + dy, 4)));
   const [ox, oy] = origemPlaca(1, 2), la = (f) => mover(f, ox, oy);
   const m = malhaDe([
@@ -93,10 +93,12 @@ export function estojo(alturas = [-14, 0, 14]) {
     { nome: 'Caixa', fil: 1, ...solido([[la(retangulo(48, 30, 208, 90)), 0, 20]]) },
     { nome: 'Nome', fil: 1, ...solido([[la(nome), 0, 1.6]]) },
     ...bolas.map((b, i) => ({ nome: `Bolinha ${i + 1}`, fil: 1, ...solido([[la(b), 0, 1.6]]) })),
+    ...(opcional ? [{ nome: 'Estrela', fil: 1, ...solido([[mover(circulo(128, 128, 9), ...origemPlaca(2, 3)), 0, 2]]) }] : []),
   ], { filamentos: ['#FFB6D5', '#CE1959'] });
   const [o] = m.objetos;
   m.objetos = o.partes.map((p) => ({ ...o, nome: p.nome, matriz: IDENTIDADE, extrusora: p.extrusora, primeiroTriangulo: p.primeiroTriangulo, numTriangulos: p.numTriangulos, partes: [p] }));
-  m.placas = [[0], m.objetos.map((_, i) => i).slice(1)].map((objetos, i) => ({ id: i + 1, nome: '', bloqueada: false, objetos, config: [] }));
+  const todos = m.objetos.map((_, i) => i);
+  m.placas = [[0], opcional ? todos.slice(1, -1) : todos.slice(1), ...(opcional ? [todos.slice(-1)] : [])].map((objetos, i) => ({ id: i + 1, nome: ['Tampa', '', 'Opcional - Estrela'][i], bloqueada: false, objetos, config: [] }));
   return { m, bolas: unir(...bolas.map(la)), caixaDele: la(retangulo(48, 30, 208, 90)), nome: la(nome) };
 }
 

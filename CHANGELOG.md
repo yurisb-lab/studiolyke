@@ -1,5 +1,11 @@
 # Mudanças
 
+## Personalização v0.0.6 — A tampa do estojo aparece (28/12/2026)
+
+- **A tampa aparece na tela e na foto**, ao lado da caixa. Ela já ia no 3MF, na placa 2, mas a tela mostrava só a placa do nome.
+- As placas que o arquivo chama de "Opcional" (os outros puxadores) continuam indo só no 3MF, e o app diz quantas são.
+- A foto do projeto já guardado se atualiza ao abrir ele.
+
 ## Personalização v0.0.5 — Estojo (28/12/2026)
 
 - **O nome do estojo não bate nos corações:** ele usa o espaço livre entre as peças, e o nome comprido diminui, com aviso.

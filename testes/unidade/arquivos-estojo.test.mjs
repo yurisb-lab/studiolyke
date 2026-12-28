@@ -5,14 +5,15 @@ import { fontes, arestasRuins } from '../ajuda/planos.mjs';
 import { ligarManifold, estojo, JSZip } from '../ajuda/arquivos.mjs';
 import { area, inflar, intersecao, subtrair, unir } from '../../js/base/formas2d.js';
 import { filamentosDaMalha } from '../../js/base/filamentos-ams.js';
-import { caixaDaMalha } from '../../js/base/malha.js';
+import { caixaDoObjeto, origemPlaca } from '../../js/base/placas.js';
 import { filamentoDaParte } from '../../js/base/projeto.js';
 import { ler3mf } from '../../js/base/io/3mf.js';
 import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
 import { reconhecer, textoDoAchado } from '../../js/personalizacao/reconhecer.js';
 import { fontesParecidas } from '../../js/personalizacao/fonte-parecida.js';
 import { preparar, personalizar } from '../../js/personalizacao/trocar.js';
-import { soAPlaca } from '../../js/personalizacao/para-tela.js';
+import { juntarPlacas } from '../../js/personalizacao/foto.js';
+import { paraTela, placasDaPeca } from '../../js/personalizacao/para-tela.js';
 
 before(ligarManifold);
 function abrir(m, nome) {
@@ -46,13 +47,30 @@ test('cores do AMS: a tampa de uma cor; o nome, a caixa e as bolinhas de outra',
   assert.deepEqual(malha.objetos.map((o) => filamentoDaParte(o.partes[0], o)), malha.objetos.map((o) => (o.nome === 'Tampa' ? 4 : 2)));
 });
 
-test('várias placas: na tela só a do nome, no lugar da primeira; o 3MF leva todas', async () => {
-  const { m, nome } = estojo(), r = personalizar(abrir(m, nome), { texto: 'Ana' }, fontes), v = soAPlaca(r.malha, r.objeto), c = caixaDaMalha(v);
-  assert.equal(v.placas.length, 1);
-  assert.deepEqual(v.objetos.map((o) => o.nome), r.malha.objetos.slice(1).map((o) => o.nome));
-  assert.deepEqual(v.placas[0].objetos, v.objetos.map((_, i) => i));
-  assert.ok(Math.abs(c.min[0] - 48) < 0.01 && Math.abs(c.min[1] - 30) < 0.01 && c.min[2] === 0, JSON.stringify(c));
-  assert.equal(soAPlaca(v, 0), v, 'uma placa: a própria malha');
+test('várias placas: na tela, a do nome primeiro e a tampa do lado; a opcional vai só no 3MF', async () => {
+  const { m, nome } = estojo([-14, 14], true), r = personalizar(abrir(m, nome), { texto: 'Ana' }, fontes), v = placasDaPeca(r.malha, r.objeto);
+  assert.deepEqual(v.placas.map((x) => x.objetos.map((io) => v.objetos[io].nome).join()), ['Caixa,Nome,Bolinha 1,Bolinha 2,Bolinha 3,Bolinha 4', 'Tampa']);
+  const c = caixaDoObjeto(v, v.objetos.findIndex((o) => o.nome === 'Caixa')), t = caixaDoObjeto(v, v.objetos.findIndex((o) => o.nome === 'Tampa')), [x] = origemPlaca(1, 2);
+  for (const [tem, quer] of [[c.min, [48, 30, 0]], [t.min, [x + 48, 98, 0]], [t.max, [x + 208, 158, 3]]]) tem.forEach((q, e) => assert.ok(Math.abs(q - quer[e]) < 0.01, `${tem} / ${quer}`));
+  for (const o of v.objetos) for (const q of o.partes) assert.equal(arestasRuins(v, q), 0, o.nome);
   const g = await gravar3mf(r.malha, {}), volta = await ler3mf(new Blob(g.pedacos), JSZip);
-  assert.deepEqual(volta.placas.map((x) => x.objetos.length), [1, 8]);
+  assert.deepEqual(volta.placas.map((y) => y.objetos.length), [1, 6, 1]);
+  assert.equal(volta.placas[2].nome, 'Opcional - Estrela', 'o nome da placa fica no arquivo');
+});
+
+test('uma placa só: a própria malha, na tela e na foto', () => {
+  const { m } = estojo(), so = { ...m, placas: [m.placas[0]] }, t = { layout: { placas: 1, espacoDaPlaca: true } };
+  assert.equal(placasDaPeca(so, 0), so);
+  assert.equal(juntarPlacas(t), t);
+});
+
+test('na foto, a tampa fica encostada na caixa, na mesma altura', async () => {
+  const { m, nome } = estojo([-14, 14], true), r = personalizar(abrir(m, nome), { texto: 'Ana' }, fontes);
+  const t = await paraTela(placasDaPeca(r.malha, r.objeto), 1e6), antes = t.posicoes.slice(), f = juntarPlacas(t);
+  assert.equal(t.layout.placas, 2);
+  assert.equal(f.layout.placas, 1);
+  const larg = f.caixa.max[0] - f.caixa.min[0];
+  assert.ok(Math.abs(larg - (160 + 12 + 160)) < 0.01, `${larg} mm`);
+  assert.deepEqual(Object.keys(f.caixa), Object.keys(t.caixa), 'a vista 3D usa todos os campos');
+  assert.deepEqual(t.posicoes, antes, 'a peça da tela não muda');
 });

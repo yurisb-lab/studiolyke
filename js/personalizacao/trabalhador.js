@@ -15,7 +15,7 @@ import { fazerCopia, lerCopia } from './copia.js';
 import { nomeDaCorLivre } from '../base/nomes-das-cores.js';
 import { carregarManifold } from '../base/solidos.js';
 import { gravar3mf } from '../base/io/3mf-gravar.js';
-import { paraTela, soAPlaca, buffersDaTela } from './para-tela.js';
+import { paraTela, placasDaPeca, buffersDaTela } from './para-tela.js';
 
 const FORMATOS = ['3mf', 'stl', 'obj'];
 const LIMITE_MB = 150;
@@ -128,7 +128,7 @@ const TAREFAS = {
     return { resultado: await lerCopia(arquivo, await obterJSZip(), (f) => avisar('Lendo a cópia…', f)) };
   },
   /** Lê o arquivo, mostra e (se pedir) procura o texto. semTela: só lê (as fotos da tela inicial).
-   *  parte: a do nome, se já se sabe (mostra só a placa dela). */
+   *  parte: a do nome, se já se sabe (deixa de fora as placas opcionais). */
   async abrir({ arquivo, nome, procurar, limite, semTela, parte = null }, avisar) {
     malha = pronto = feita = null;
     avisar('Lendo o arquivo…', 0);
@@ -141,7 +141,7 @@ const TAREFAS = {
       achados = reconhecer(m, { aoProgresso: (f) => avisar('Procurando o texto…', f) }).achados;
     }
     const doNome = parte === null ? null : todasAsPartes(m)[parte];
-    const tela = await paraTela(doNome ? soAPlaca(m, doNome.indiceObjeto) : m, limite, obterMeshopt);
+    const tela = await paraTela(doNome ? placasDaPeca(m, doNome.indiceObjeto) : m, limite, obterMeshopt);
     return { resultado: { tela, achados, triangulos: m.indices.length / 3 }, passar: buffersDaTela(tela) };
   },
   /** As fontes da mais parecida para a menos, com a medida de cada uma. */
@@ -165,7 +165,7 @@ const TAREFAS = {
     if (!fontesAbertas.has(id)) { avisar('Baixando a fonte…', 0); fontesAbertas.set(id, proprias.has(id) || id.startsWith('propria:') ? await abrirPropria(id) : await carregarFonte(id)); }
     feita = null;
     const r = nomes ? gerarLista(receita, nomes, avisar) : personalizar(pronto, receita, fontesAbertas);
-    const tela = await paraTela(nomes ? r.malha : soAPlaca(r.malha, r.objeto), limite, obterMeshopt);
+    const tela = await paraTela(nomes ? r.malha : placasDaPeca(r.malha, r.objeto), limite, obterMeshopt);
     feita = r.malha;
     const alto = Math.min(r.medidas.largura, r.medidas.altura, r.medidas.espessura);
     return { resultado: { tela, avisos: r.avisos, medidas: r.medidas, escala: r.escala, quantos: r.quantos || null, placas: r.placas || null, doArquivo: nomes ? 0 : r.malha.placas.length, gramas: gramasDaMalha(feita, { recheio: alto > 6 ? 0.15 : null }), cores: feita.filamentos.map((f, i) => ({ n: i + 1, cor: f.cor.slice(0, 7), nome: nomeDaCorLivre(f.cor.slice(0, 7)) })) }, passar: buffersDaTela(tela) };
