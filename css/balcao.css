@@ -497,4 +497,8 @@ button.slot[aria-pressed="true"] { border-color: var(--destaque); box-shadow: in
 .desenho-texto .pedaco:focus { outline: none; }
 .desenho-texto .pedaco:focus-visible { stroke: var(--texto); stroke-width: 3; stroke-dasharray: none; }
 .form-arquivos .linha-fonte2 { margin-top: 10px; }
+.form-arquivos .sem-nada { display: none; }
+.form-arquivos .lista-fontes { margin-top: 8px; }
+.nome-fonte-minha { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; overflow-wrap: anywhere; }
+.form-arquivos .dois-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .form-arquivos.ocupado .parecidas { opacity: .5; }

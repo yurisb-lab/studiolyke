@@ -291,7 +291,7 @@ export function personalizar(pronto, receita, fontes) {
   if (!texto) throw new Error('Escreva o nome.');
   if (!fonte) throw new Error('A fonte deste arquivo não carregou. Confira a internet e tente de novo.');
   const { malha, lado, z0, z1, vao, letras } = pronto, avisos = [...pronto.avisos];
-  const nomeFonte = (fichaDaFonte(id) || { nome: 'escolhida' }).nome, { faltam } = letrasDaFonte(fonte, texto);
+  const nomeFonte = fonte.nomeNoApp || fichaDaFonte(id).nome, { faltam } = letrasDaFonte(fonte, texto);
   if (faltam.length) avisos.push(`A fonte ${nomeFonte} não tem: ${faltam.join(' ')}. Escolha outra fonte.`);
   const pedido = Math.min(TAMANHO.max, Math.max(TAMANHO.min, Number(receita.tamanho) || 100)) / 100;
   const segue = !!pronto.modelo && receita.base !== 'fica';

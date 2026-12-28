@@ -2787,7 +2787,38 @@ async function principal() {
         await pagina.locator('.avisos button', { hasText: 'Desfazer' }).click();
         await livre('e.lista.length === 2');
         confere(true, `${aparelho.nome}: apagar e desfazer`);
-        // 4.9b em diante: fim da parte
+        // 4.9d: lista de nomes nas placas
+        await pagina.locator(`${F} .cartao-arquivo`, { hasText: 'Chaveiro' }).click();
+        await livre('e.passo === "usar" && e.aberto.info');
+        await pagina.locator(`${F} .segmento`, { hasText: 'Lista de nomes' }).click();
+        await pagina.fill(`${F} [name="lista"]`, '1. Ana\n2. João\n3. Maria Eduarda');
+        await livre('e.resultado && e.resultado.quantos === 3');
+        await foto('lista-nomes');
+        const x4 = await exportar();
+        confere(x4.nome === 'Chaveiro_lista_3_nomes.3mf' && x4.malha.objetos.length === 3 && x4.malha.placas[0].objetos.length === 3 && /3 peças.*1 placa/.test(await pagina.textContent('#medidas')), `${aparelho.nome}: lista de 3 nomes numa placa (${x4.nome})`);
+        // fonte enviada
+        await pagina.setInputFiles(`${F} [name="fonteNova2"]`, { name: 'carta.txt.ttf', mimeType: 'font/ttf', buffer: Buffer.from('nada') });
+        await pagina.waitForSelector('#avisos-arquivos li.erro');
+        confere(/TTF ou OTF/.test(await pagina.textContent('#avisos-arquivos')), `${aparelho.nome}: arquivo que não é fonte explica`);
+        await pagina.setInputFiles(`${F} [name="fonteNova2"]`, { name: 'minha.ttf', mimeType: 'font/ttf', buffer: readFileSync(new URL('../../assets/fontes/Anton-Regular.ttf', import.meta.url)) });
+        await livre('e.proprias.length === 1 && e.aberto.receita.fonte.startsWith("propria:") && e.resultado && e.resultado.quantos === 3');
+        confere(await pagina.locator(`${F} optgroup[data-minhas] option`).count() === 1, `${aparelho.nome}: fonte enviada vale na hora`);
+        await foto('fonte-enviada');
+        await pagina.click(`${F} [data-passo="usar"] [data-arq="voltar"]`);
+        await livre('e.passo === "lista"');
+        // cópia de segurança: baixa, apaga tudo, traz de volta
+        const [dc] = await Promise.all([pagina.waitForEvent('download'), pagina.locator(`${F} [data-arq="copiar"]`).click()]), copia = readFileSync(await dc.path());
+        await livre('e.passo === "lista"');
+        for (let k = 2; k > 0; k--) { await pagina.locator(`${F} [data-apagar]`).first().click(); await livre(`e.lista.length === ${k - 1}`); }
+        await pagina.locator(`${F} [data-apagar-fonte]`).click();
+        await livre('e.proprias.length === 0');
+        await pagina.setInputFiles(`${F} [name="copia"]`, { name: 'copia.zip', mimeType: 'application/zip', buffer: copia });
+        await livre('e.lista.length === 2 && e.proprias.length === 1');
+        await foto('copia');
+        await pagina.locator(`${F} .cartao-arquivo`, { hasText: 'Chaveiro' }).click();
+        await livre('e.passo === "usar" && e.aberto.info && e.resultado && e.resultado.quantos === 3');
+        confere(/^Copia_Meus_Arquivos_\d{4}-\d\d-\d\d\.zip$/.test(dc.suggestedFilename()), `${aparelho.nome}: a cópia traz arquivos, fonte e a última lista de volta`);
+        // fim da parte
         confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
         await contexto.close();
       }

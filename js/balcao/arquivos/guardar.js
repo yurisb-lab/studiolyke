@@ -30,6 +30,15 @@ export async function guardarArquivo({ nome, dados, ...ficha }) {
   return f;
 }
 
+/** Põe um arquivo que veio da cópia de segurança. Se ele já está aqui, fica o daqui (false). */
+export async function trazerArquivo(ficha, dados) {
+  const l = await listarArquivos();
+  if (l.some((f) => f.id === ficha.id)) return false;
+  await armazenamento.gravar('perfis', chave(ficha.id), dados);
+  await gravarLista([...l, { ...ficha, nome: limpar(ficha.nome) || 'Arquivo', bytes: dados.arquivo.size }]);
+  return true;
+}
+
 /** O que pesa de um arquivo, ou null. */
 export async function lerArquivo(id) {
   const d = await armazenamento.ler('perfis', chave(id), null);

@@ -499,7 +499,9 @@ function mostrarArquivo(res) {
   if (estado.layout !== chave || estado.estiloMostrado !== `arquivos:${res.quem}` || Math.abs(w - estado.larguraMostrada) > 0.25 * w) v.enquadrar('iso');
   Object.assign(estado, { layout: chave, estiloMostrado: `arquivos:${res.quem}`, larguraMostrada: w });
   const m = res.medidas;
-  $('medidas').innerHTML = `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong>${res.detalhe ? ` · ${res.detalhe}` : ''}${res.gramas ? ` · ${textoGramas(res.gramas, res.slots || res.cores)}` : ''}`;
+  const titulo = res.quantos ? `${res.quantos} ${res.quantos === 1 ? 'peça' : 'peças'}` : `${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm`;
+  const mesa = res.placas ? ` · ${res.placas} ${res.placas === 1 ? 'placa' : 'placas'} da A1` : '';
+  $('medidas').innerHTML = `<strong>${titulo}</strong>${res.detalhe ? ` · ${res.detalhe}` : ''}${mesa}${res.gramas ? ` · ${textoGramas(res.gramas, res.slots || res.cores)}` : ''}`;
   ligarBotoes(true);
 }
 

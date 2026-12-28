@@ -1,5 +1,11 @@
 # Mudanças
 
+## Balcão v0.0.35 — Meus arquivos: lista de nomes, fonte própria e cópia de segurança (28/12/2026)
+
+- **Lista de nomes:** cole até 60 nomes e sai um 3MF com uma peça para cada um, já arrumadas nas placas da A1.
+- **Enviar a fonte** (TTF ou OTF) quando o arquivo comprado usa uma letra que não está no app.
+- **Cópia de segurança:** "Baixar cópia" guarda tudo num arquivo só; "Trazer cópia" põe no outro aparelho.
+
 ## Balcão v0.0.34 — Meus arquivos: base que acompanha o nome (28/12/2026)
 
 - **Chaveiro de contorno:** a base cresce ou encolhe junto com o nome novo, com a mesma borda e a mesma argola do arquivo. Nome comprido não precisa mais diminuir.
