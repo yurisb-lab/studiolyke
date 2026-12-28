@@ -36,6 +36,7 @@ import {
   unir, inflar, subtrair, intersecao, retangulo, caixa, area, separar, pecasSoltas, partesFinas, textoEmForma, pontoMaisBaixo, ESCALA,
 } from '../base/formas2d.js';
 import { fichaDaFonte, letrasDaFonte } from '../base/fontes.js';
+import { chavesDosNomes, limparFontes } from './fontes-dos-nomes.js';
 import {
   ARVORE_PADRAO, LIMITES_ARVORE, DENSIDADES, ALTURA_MAXIMA_ARVORE, MAX_PALAVRAS, MAX_LETRAS_PALAVRA,
 } from './padroes.js';
@@ -72,6 +73,7 @@ export function normalizarArvore(p = {}) {
   if (p.modo === 'valores' || p.modo === 'familia') r.modo = p.modo;
   if (typeof p.palavras === 'string') r.palavras = p.palavras.replace(/\r/g, '').split('\n').slice(0, MAX_PALAVRAS + 4).map((l) => l.replace(/\t/g, ' ').slice(0, MAX_LETRAS_PALAVRA + 8)).join('\n');
   if (p.fonte) r.fonte = fichaDaFonte(p.fonte).id;
+  r.fontes = limparFontes(p.fontes);
   if (p.engrossar != null) r.engrossar = p.engrossar === true || p.engrossar === 'sim';
   return r;
 }
@@ -79,6 +81,11 @@ export function normalizarArvore(p = {}) {
 /** As palavras da receita: uma por linha, sem linhas vazias, até MAX_PALAVRAS. */
 export function listaDePalavras(p) {
   return String(p.palavras || '').split('\n').map((l) => l.trim().replace(/\s+/g, ' ').slice(0, MAX_LETRAS_PALAVRA)).filter(Boolean).slice(0, MAX_PALAVRAS);
+}
+
+/** A fonte de cada palavra da lista (a dela ou a geral), na mesma ordem. */
+export function fontesDasPalavras(p) {
+  return chavesDosNomes(listaDePalavras(p)).map((k) => p.fontes[k] || p.fonte);
 }
 
 /** Sorteio com semente (mulberry32): a mesma semente dá a mesma sequência. */
@@ -575,13 +582,13 @@ function palavraNoGalho(m, traco) {
  * que passariam pelas letras são podados depois.
  * Devolve { postas: [{ texto, m, ang, ox, oy, caixa, no, nos: [[x, y, r]] }], naoCouberam }.
  */
-function sentarPalavras(palavras, fonte, p, copa, W, rnd, esq, r, rMin, rTronco, margem) {
+function sentarPalavras(palavras, fontes, p, copa, W, rnd, esq, r, rMin, rTronco, margem) {
   const { x, y, pai } = esq;
   const n = x.length;
   const A = Math.PI * copa.rx * copa.ry;
   const fracao = { leve: 0.2, media: 0.17, cheia: 0.15 }[p.densidade];
-  const medidas = palavras.map((t) => {
-    const c = caixa(textoEmForma(fonte, t, { altura: 10 }).forma);
+  const medidas = palavras.map((t, i) => {
+    const c = caixa(textoEmForma(fontes[i], t, { altura: 10 }).forma);
     return c ? { prop: c.largura / 10, alto: (c.y1 - Math.min(0, c.y0)) / 10 } : { prop: 0.6 * t.length, alto: 1.3 };
   });
   const soma = medidas.reduce((s, m) => s + m.prop * m.alto * 1.15, 0) || 1;
@@ -628,7 +635,7 @@ function sentarPalavras(palavras, fonte, p, copa, W, rnd, esq, r, rMin, rTronco,
         for (let gy = copa.cy - copa.ry * 0.7; gy <= copa.cy + copa.ry; gy += passoBusca) {
           // o galho da palavra cresce para fora (para o lado de gx)
           const lado = Math.abs(gx) < copa.rx * 0.08 ? (rnd() < 0.5 ? -1 : 1) : Math.sign(gx);
-          if (!(lado in modelos)) modelos[lado] = palavraCurva(fonte, texto, altura, p, lado, curva, rb, rMin, esq.passo, margem);
+          if (!(lado in modelos)) modelos[lado] = palavraCurva(fontes[iw], texto, altura, p, lado, curva, rb, rMin, esq.passo, margem);
           const m = modelos[lado];
           if (!m) break;
           const c = m.caixa;
@@ -795,9 +802,10 @@ function mascaraLivre(formas, margem) {
 /**
  * O desenho plano da árvore (mm): { forma, medidas, avisos, info, palavras }.
  * forma: a peça única (contornos do Clipper, em µm), com o pé do tronco em y = 0.
- * fonte: a fonte já lida (opentype.js), só precisa se houver palavras.
+ * fontes: a fonte já lida (opentype.js), ou um Map id -> fonte com as de fontesDasPalavras. Só
+ * precisa se houver palavras.
  */
-export function desenharArvore(p, fonte = null) {
+export function desenharArvore(p, fontes = null) {
   p = normalizarArvore(p);
   const W = p.largura;
   const d = TABELA[p.densidade];
@@ -811,12 +819,17 @@ export function desenharArvore(p, fonte = null) {
   // 1. a árvore cresce livre (as palavras ainda não entram)
   const copa = fazerCopa(W, rnd);
   let palavras = listaDePalavras(p);
-  if (palavras.length && !fonte) throw new ErroArvore('A fonte das palavras ainda não chegou.');
+  const ids = fontesDasPalavras(p);
+  let lidas = palavras.map((t, i) => ({ t, id: ids[i], fonte: fontes instanceof Map ? fontes.get(ids[i]) : fontes }));
+  if (lidas.some((l) => !l.fonte)) throw new ErroArvore('A fonte das palavras ainda não chegou.');
   // o que a fonte não tem (emoji, ♥) sai das palavras, com aviso
-  const lidas = palavras.map((t) => letrasDaFonte(fonte, t));
-  const faltam = [...new Set(lidas.flatMap((l) => l.faltam))];
-  palavras = lidas.map((l) => l.texto).filter((t) => t.trim());
-  if (faltam.length) avisos.push(`A fonte ${fichaDaFonte(p.fonte).nome} não tem: ${faltam.join(' ')}. Ficou fora da árvore.`);
+  lidas = lidas.map((l) => ({ ...l, ...letrasDaFonte(l.fonte, l.t) }));
+  for (const id of new Set(ids)) {
+    const faltam = [...new Set(lidas.filter((l) => l.id === id).flatMap((l) => l.faltam))];
+    if (faltam.length) avisos.push(`A fonte ${fichaDaFonte(id).nome} não tem: ${faltam.join(' ')}. Ficou fora da árvore.`);
+  }
+  lidas = lidas.filter((l) => l.texto.trim());
+  palavras = lidas.map((l) => l.texto);
   const luz = pontosDeLuz(copa, W * d.luz, rnd, null);
   let esq = crescer(copa, luz, W, rnd, null);
   const ondas = fazerOndas(W, copa, rnd);
@@ -826,7 +839,7 @@ export function desenharArvore(p, fonte = null) {
 
   // 2. cada palavra senta num galho de verdade
   const rndPalavras = sorteio(p.semente * 104729 + 3); // as palavras não mudam a árvore à toa
-  const lugares = palavras.length ? sentarPalavras(palavras, fonte, p, copa, W, rndPalavras, esq, r, rMin, rTronco, margem) : { postas: [], naoCouberam: [] };
+  const lugares = palavras.length ? sentarPalavras(palavras, lidas.map((l) => l.fonte), p, copa, W, rndPalavras, esq, r, rMin, rTronco, margem) : { postas: [], naoCouberam: [] };
   const { postas } = lugares;
   if (lugares.naoCouberam.length) {
     avisos.push(`${lugares.naoCouberam.length === 1 ? 'Não coube' : 'Não couberam'}: ${lugares.naoCouberam.map((t) => `"${t}"`).join(', ')}. Diminua o tamanho das palavras, use menos palavras, aumente a árvore ou troque a variação.`);

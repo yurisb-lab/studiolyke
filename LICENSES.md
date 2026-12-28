@@ -30,12 +30,13 @@ Chamados direto do navegador, só quando o Yuri escolhe um lugar. Grátis, sem c
 
 ## Fontes do Balcão (guardadas no app, em `assets/fontes/`)
 
-Todas vêm do repositório [google/fonts](https://github.com/google/fonts); a licença de cada uma está em `assets/fontes/licencas/`. A OFL permite usar as fontes em produtos vendidos (o chaveiro impresso) e guardar junto com o app; só não deixa vender a fonte sozinha.
+As 12 primeiras vêm do repositório [google/fonts](https://github.com/google/fonts); as 24 do Balcão v0.0.20, do Google Fonts (com o texto da licença tirado do pacote Fontsource de cada uma). A licença de cada uma está em `assets/fontes/licencas/`. A OFL permite usar as fontes em produtos vendidos (o chaveiro impresso) e guardar junto com o app; só não deixa vender a fonte sozinha.
 
 | Fonte | Licença |
 | --- | --- |
 | Pacifico, Lobster, Kaushan Script, Grand Hotel, Titan One, Lilita One, Sniglet, Righteous, Bebas Neue, Anton | SIL Open Font License 1.1 (OFL) |
-| Chewy, Luckiest Guy | Apache 2.0 |
+| Desde o Balcão v0.0.20: Leckerli One, Cookie, Damion, Galada, Oleo Script, Sansita Swashed, Baloo 2, Fredoka, Bubblegum Sans, DynaPuff, Chango, Boogaloo, Oswald, Passion One, Alfa Slab One, Bungee, Bangers, Press Start 2P, Creepster, Black Ops One, Cinzel Decorative, Graduate | SIL Open Font License 1.1 (OFL) |
+| Chewy, Luckiest Guy; desde o Balcão v0.0.20: Yellowtail, Permanent Marker | Apache 2.0 |
 
 ## Letra da interface (guardada no app, em `assets/fontes/app/`)
 

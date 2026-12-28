@@ -1594,7 +1594,10 @@ async function principal() {
       await esperarB(null);
       let b = await lerB();
       confere(b.medidas && b.medidas.alturaLetra === 14 && b.partes.join('|') === 'Base,1|Letras,4', `já abre com um chaveiro de exemplo (${b.rotulo})`);
-      confere(await pagina.locator('#fontes .fonte').count() >= 12, '12 fontes para escolher, com amostra');
+      confere(await pagina.locator('#fontes .fonte').count() === 36 && await pagina.locator('#fontes .fonte:visible').count() === 11, '36 fontes para escolher, com amostra: começa nas cursivas');
+      await pagina.click('#fontes [data-grupo-fontes="todas"]');
+      confere(await pagina.locator('#fontes .fonte:visible').count() === 36, '"Todas" mostra as 36');
+      await pagina.click('#fontes [data-grupo-fontes="redonda"]');
       await pagina.fill('#campo-texto', 'Lúcia');
       await esperarB('Lúcia');
       b = await lerB();
@@ -1606,7 +1609,7 @@ async function principal() {
       b = await lerB();
       confere(Math.abs(b.medidas.largura - 70) < 1, `medida pelo comprimento: ${b.medidas.largura.toFixed(1)} mm (pedido 70)`);
       // outra fonte e furo em cima
-      await pagina.click('#fontes .fonte:nth-child(5)');
+      await pagina.click('#fontes .fonte:has(input[value="titanone"])');
       await pagina.click('label:has(input[name="furo"][value="cima"])');
       await pagina.click('#slots-letras label:nth-child(3)');
       await pagina.waitForFunction(() => { const r = window.__balcao.resultado; return r && r.receita.furo === 'cima' && r.receita.filLetras === 3 && !window.__balcao.calculando && !window.__balcao.ocupado; }, null, { timeout: 30000 });
@@ -1666,7 +1669,7 @@ async function principal() {
         // traço fino: avisa; "engrossar" resolve
         await pagina.click('label:has(input[name="estilo"][value="relevo"])');
         await pagina.fill('#campo-texto', 'João Lúcia Ágata');
-        await pagina.click('#fontes .fonte:nth-child(3)'); // Kaushan Script
+        await pagina.click('#fontes .fonte:has(input[value="kaushan"])');
         await pagina.fill('#form-chaveiro input[name="altura"]', '8');
         await esperarR('r.receita.fonte === "kaushan" && r.receita.altura === 8 && r.receita.estilo === "relevo" && r.receita.texto === "João Lúcia Ágata"');
         const avisoFino = await pagina.textContent('#avisos-chaveiro');
@@ -2412,6 +2415,7 @@ async function principal() {
         await tocar('[data-acao="guardar"]');
         await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
         // outra cliente Ana, com outra letra
+        await pagina.click('#fontes [data-grupo-fontes="redonda"]');
         await pagina.locator('label.fonte:has(input[value="titanone"])').first().click();
         await pronto('e.resultado && e.resultado.receita.fonte === "titanone"');
         await tocar('[data-acao="guardar"]');
@@ -2446,7 +2450,7 @@ async function principal() {
         await digitar('Bia ♥');
         const aviso = await pagina.textContent('#avisos-chaveiro');
         const amostras = await pagina.locator('#fontes .amostra').allTextContents();
-        confere(/não tem: ♥.*Coração/.test(aviso) && amostras.length === 12 && amostras.every((t) => t === 'Bia'), `${aparelho.nome}: ♥ no nome avisa e a amostra mostra só "Bia"`, `${aviso} | ${amostras[0]}`);
+        confere(/não tem: ♥.*Coração/.test(aviso) && amostras.length === 36 && amostras.every((t) => t === 'Bia'), `${aparelho.nome}: ♥ no nome avisa e a amostra mostra só "Bia"`, `${aviso} | ${amostras[0]}`);
         // lista do WhatsApp
         await pagina.click('label:has(input[name="quantos"][value="lote"])');
         await pagina.fill('#campo-lote', '[10:32, 22/12/2026] Yuri: Bia\n- Pedro\n1. Maria');
@@ -2471,6 +2475,147 @@ async function principal() {
       confere(/\(2\)$/.test(await g('.abrir-guardado strong').first().textContent()), 'tag: guardar outro com o mesmo nome e desfazer o apagar');
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
       await contexto.close();
+    }
+
+    // ---------------- Balcão: a fonte de cada nome (etapa 4.6b) ----------------
+    if (rodar('balcão: fontes dos nomes')) {
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html');
+        const pronto = (t) => pagina.waitForFunction((c) => { const e = window.__balcao; return !e.calculando && new Function('e', `return ${c}`)(e); }, t, { timeout: 30000 });
+        const NOMES = '#fontes-separadas > div:not([hidden])';
+        const fontesDoLote = () => pagina.evaluate(() => window.__balcao.lote.itens.map((x) => x.r.receita.fonte));
+        await pronto('e.resultado');
+        // um nome: fonte da segunda linha e de uma palavra
+        await pagina.fill('#campo-texto', 'Maria Clara');
+        await pagina.fill('#campo-texto2', '2026');
+        await pagina.selectOption('[name="fonte2"]', 'anton');
+        await pagina.click(`${NOMES} summary`);
+        await pagina.selectOption(`${NOMES} [data-nome-fonte="texto:1"] select`, 'bungee');
+        await pronto('e.resultado && e.resultado.receita.fonte2 === "anton" && e.resultado.receita.fontesPalavras["texto:1"] === "bungee"');
+        const alvo = await pagina.locator(`${NOMES} select`).first().boundingBox();
+        confere(alvo.height >= (aparelho === APARELHOS.s23 ? 44 : 32), `${aparelho.nome}: outra fonte na segunda linha e numa palavra (alvo de ${Math.round(alvo.height)} px)`);
+        // lote: variar, trocar uma, mexer na lista
+        await pagina.click('label:has(input[name="quantos"][value="lote"])');
+        await pagina.fill('#campo-lote', 'Ana\nJoão\nBia');
+        await pronto('e.lote && e.lote.itens.length === 3');
+        confere(new Set(await fontesDoLote()).size === 1, `${aparelho.nome}: sem escolher, todos seguem a fonte geral`);
+        await pagina.click('#fontes [data-grupo-fontes="todas"]');
+        await pagina.click(`${NOMES} [data-variar]`);
+        await pronto('e.lote && new Set(e.lote.itens.map((x) => x.r.receita.fonte)).size === 3');
+        const variadas = await fontesDoLote();
+        await pagina.screenshot({ path: join(RESULTADOS, `balcao-fontes-dos-nomes-${aparelho === APARELHOS.s23 ? 's23' : 'pc'}.png`) });
+        await pagina.selectOption(`${NOMES} [data-nome-fonte="joão"] select`, 'creepster');
+        await pronto('e.lote && e.lote.itens[1].r.receita.fonte === "creepster"');
+        await pagina.fill('#campo-lote', 'Zeca\nAna\nJoão\nBia');
+        await pronto('e.lote && e.lote.itens.length === 4');
+        const depois = await fontesDoLote();
+        confere(depois.slice(1).join() === [variadas[0], 'creepster', variadas[2]].join(), `${aparelho.nome}: "Variar" dá uma fonte a cada um, e um nome novo na lista não troca a dos outros`, depois.join());
+        // guardar e reabrir
+        await pagina.click('[data-acao="guardar"]');
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
+        const detalhe = await pagina.textContent('#lista-guardados small');
+        await pagina.click(`${NOMES} [data-todas-geral]`);
+        await pronto('e.lote && new Set(e.lote.itens.map((x) => x.r.receita.fonte)).size === 1');
+        await pagina.locator('#lista-guardados .abrir-guardado').click();
+        await pronto('e.lote && e.lote.itens[2].r.receita.fonte === "creepster"');
+        confere((await fontesDoLote()).join() === depois.join() && detalhe.startsWith(`${new Set(depois).size} fontes`), `${aparelho.nome}: "Tirar todas" volta à geral, e o guardado abre com as fontes de cada um`, detalhe);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+      // tag e lápis: a lista com a fonte de cada criança
+      for (const id of ['tag', 'lapis']) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, `balcao.html#${id}`);
+        const feito = (c = 'true') => pagina.waitForFunction(([i, t]) => { const e = window.__planos && window.__planos[i]; return e && !e.calculando && e.resultado && new Function('e', `return ${t}`)(e); }, [id, c], { timeout: 30000 });
+        await feito();
+        const f = (x) => pagina.locator(`#form-${id} ${x}`).first();
+        await f('label:has(input[name="quantos"][value="lote"])').click();
+        await f('textarea').fill('Ana\nBia');
+        await feito('e.resultado.quantos === 2');
+        await f('.fontes-dos-nomes summary').click();
+        const antes = await pagina.evaluate((i) => window.__planos[i].resultado.malha.indices.length, id);
+        await f('[data-nome-fonte="bia"] select').selectOption('pacifico');
+        await feito('e.receita.grupos[Object.keys(e.receita.grupos)[0]].nomes.bia === "pacifico"');
+        const novo = await pagina.evaluate((i) => window.__planos[i].resultado.malha.indices.length, id);
+        confere(novo !== antes, `${id}: uma criança da lista com outra fonte`, `${antes} -> ${novo}`);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+      // árvore: a fonte de uma palavra
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, 'balcao.html#arvore');
+      const arvore = (c) => pagina.waitForFunction((t) => { const e = window.__arvore; return e && !e.calculando && e.resultado && new Function('e', `return ${t}`)(e); }, c, { timeout: 60000 });
+      await arvore('true');
+      const caminho = await pagina.getAttribute('#caminho-arvore', 'd');
+      await pagina.click('#fontes-arvore-separadas summary');
+      await pagina.locator('#fontes-arvore-separadas select').first().selectOption('pacifico');
+      await arvore('Object.values(e.resultado.receita.fontes).join() === "pacifico"');
+      confere(await pagina.getAttribute('#caminho-arvore', 'd') !== caminho, 'árvore: uma palavra com outra fonte');
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+    }
+
+    // ---------------- Balcão: contornos e formatos da base (etapa 4.6c) ----------------
+    if (rodar('balcão: contornos')) {
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html');
+        const pronto = (t) => pagina.waitForFunction((c) => { const e = window.__balcao; return !e.calculando && new Function('e', `return ${c}`)(e); }, t, { timeout: 30000 });
+        const partes = () => pagina.evaluate(() => window.__balcao.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join('|'));
+        await pronto('e.resultado');
+        const icones = await pagina.locator('[data-contornos] svg path.corpo').count();
+        const alvo = await pagina.locator('[data-contornos] .forma').first().boundingBox();
+        confere(icones === 17 && alvo.height >= 44 && await pagina.isHidden('#cor-detalhe'), `${aparelho.nome}: 5 contornos e 12 formatos com desenho (${Math.round(alvo.height)} px)`, String(icones));
+        const esperado = { fofo: 'Base:1|Letras:4', duplo: 'Base:1|Letras:4|Contorno do meio:3', sombra: 'Base:1|Letras:4|Sombra:3', costura: 'Base:1|Letras:4|Costura:3' };
+        for (const [id, lista] of Object.entries(esperado)) {
+          await pagina.click(`label:has(input[name="contorno"][value="${id}"])`);
+          await pronto(`e.resultado && e.resultado.receita.contorno === "${id}"`);
+          confere(await partes() === lista && await pagina.isVisible('#cor-detalhe') === /:3/.test(lista), `${aparelho.nome}: contorno ${id} (${await partes()})`);
+        }
+        for (const id of ['oval', 'circulo', 'osso', 'etiqueta', 'hexagono', 'faixa', 'nuvem', 'placa']) {
+          await pagina.click(`label:has(input[name="formato"][value="${id}"])`);
+          await pronto(`e.resultado && e.resultado.receita.formato === "${id}"`);
+        }
+        await pagina.screenshot({ path: join(RESULTADOS, `balcao-contornos-${aparelho === APARELHOS.s23 ? 's23' : 'pc'}.png`) });
+        // a cor do detalhe, com aviso quando some na base
+        await pagina.click('#slots-detalhe label:nth-child(1)');
+        await pronto('e.resultado && e.resultado.receita.filDetalhe === 1');
+        confere(/Costura no mesmo filamento da base/.test(await pagina.textContent('#avisos-chaveiro')), `${aparelho.nome}: avisa quando a costura some na cor da base`);
+        await pagina.click('#slots-detalhe label:nth-child(2)');
+        await pronto('e.resultado && e.resultado.receita.filDetalhe === 2');
+        const [dl] = await Promise.all([pagina.waitForEvent('download', { timeout: 60000 }), pagina.evaluate(() => document.querySelector('[data-acao="exportar"]').click())]);
+        const caminho = join(RESULTADOS, `contornos-${dl.suggestedFilename()}`);
+        await dl.saveAs(caminho);
+        const lido = await ler3mf(readFileSync(caminho), JSZip);
+        confere(lido.objetos[0].partes.map((p) => p.nome).join('|') === 'Base|Letras|Costura' && arestasRuins(lido) === 0, `${aparelho.nome}: 3MF com a costura como parte, malha fechada`);
+        // guardar e reabrir
+        await pagina.click('[data-acao="guardar"]');
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
+        const item = await pagina.textContent('#lista-guardados small');
+        await pagina.click('label:has(input[name="contorno"][value="liso"])');
+        await pronto('e.resultado && e.resultado.receita.contorno === "liso"');
+        await pagina.locator('#lista-guardados .abrir-guardado').click();
+        await pronto('e.resultado && e.resultado.receita.contorno === "costura" && e.resultado.receita.formato === "placa"');
+        confere(/placa/.test(item) && /contorno costura/.test(item), `${aparelho.nome}: guardado com o formato e o contorno`, item);
+        // o nome de mesa não tem contorno
+        await pagina.click('label:has(input[name="estilo"][value="mesa"])');
+        await pronto('e.resultado && e.resultado.receita.estilo === "mesa"');
+        confere(await pagina.isHidden('#secao-formato') && await pagina.isHidden('#cor-detalhe') && await partes() === 'Base:1|Letras:4', `${aparelho.nome}: nome de mesa continua sem contorno`);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+      for (const id of ['topo', 'lapis']) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.s23, `balcao.html#${id}`);
+        const feito = (c = 'true') => pagina.waitForFunction(([i, t]) => { const e = window.__planos && window.__planos[i]; return e && !e.calculando && e.resultado && new Function('e', `return ${t}`)(e); }, [id, c], { timeout: 60000 });
+        await feito();
+        const nomes = [];
+        for (const j of ['fofo', 'duplo', 'sombra', 'costura']) {
+          await pagina.locator(`#form-${id} label:has(input[name="contorno"][value="${j}"])`).tap();
+          await feito(`e.resultado.receita.contorno === "${j}"`);
+          nomes.push(await pagina.evaluate((i) => (window.__planos[i].resultado.malha.objetos[0].partes.find((p) => p.extrusora === 3) || { nome: '-' }).nome, id));
+        }
+        const medidas = await pagina.textContent('#medidas');
+        confere(nomes.join() === '-,Contorno do meio,Sombra,Costura' && /^[\d,]+ × [\d,]+ × [\d,]+ mm · ≈/.test(medidas), `${id}: os quatro contornos no celular`, `${nomes.join()} ${medidas.slice(0, 80)}`);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
     }
 
     // ---------------- Balcão: árvore de palavras (bloco 4.5) ----------------
@@ -2513,7 +2658,7 @@ async function principal() {
       await esperarA('r.receita.palavras === a', 'Yuri\nLYKE\nConceição');
       a = await lerA();
       confere(a.info.palavras === 3 && a.info.pecas === 1 && a.avisos.length === 0, `nomes digitados entram na árvore (${a.rotulo})`);
-      confere(await pagina.textContent('#fontes-arvore .fonte:first-child .amostra') === 'Yuri', 'as fontes mostram o primeiro nome');
+      confere(await pagina.textContent('#fontes-arvore .fonte .amostra') === 'Yuri', 'as fontes mostram o primeiro nome');
       await pagina.click('#fontes-arvore label:has(input[value="titanone"])');
       await esperarA('r.receita.fonte === "titanone"');
       a = await lerA();
@@ -2543,9 +2688,9 @@ async function principal() {
       const larg = await cel.pagina.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
       confere(larg[0] <= larg[1], 'S23 Ultra: sem rolar para o lado', JSON.stringify(larg));
       confere(await visivelNaTela(cel.pagina, '#previa-arvore'), 'S23 Ultra: a árvore aparece em cima');
-      await cel.pagina.locator('#form-arvore details summary').tap();
+      await cel.pagina.locator('#form-arvore details.finos summary').tap();
       const pequenos = [];
-      for (const sel of ['.seletor-produto', '#form-arvore .segmentos >> nth=0', '#campo-palavras', '#fontes-arvore', '#form-arvore .linha-variacao', '#form-arvore details']) {
+      for (const sel of ['.seletor-produto', '#form-arvore .segmentos >> nth=0', '#campo-palavras', '#fontes-arvore', '#form-arvore .linha-variacao', '#form-arvore details.finos']) {
         await cel.pagina.locator(sel).scrollIntoViewIfNeeded();
         pequenos.push(...await alvosPequenos(cel.pagina));
       }
@@ -9671,7 +9816,8 @@ async function principal() {
       await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim' && window.__balcao.resultado && !window.__balcao.calculando, null, { timeout: 30000 });
       await pagina.fill('#campo-texto', 'Offline');
       await pagina.waitForFunction(() => window.__balcao.resultado.receita.texto === 'Offline' && !window.__balcao.calculando, null, { timeout: 30000 });
-      await pagina.click('#fontes .fonte:last-child');
+      await pagina.click('#fontes [data-grupo-fontes="alta"]');
+      await pagina.click('#fontes .fonte:has(input[value="anton"])');
       await pagina.waitForFunction(() => window.__balcao.resultado.receita.fonte === 'anton' && !window.__balcao.calculando, null, { timeout: 30000 });
       confere(await pagina.isHidden('#erro-inicio'), 'sem internet o Balcão abre e troca de fonte');
       confere(erros.length === 0, 'sem erros no console', erros.join(' | '));

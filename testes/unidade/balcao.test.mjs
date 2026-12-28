@@ -3,7 +3,7 @@
 // nome de mesa.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
@@ -11,7 +11,7 @@ import opentype from 'opentype.js';
 import * as clipper from '../../node_modules/clipper2-ts/dist/clipper2.min.mjs';
 import earcut from 'earcut';
 import { registrarBiblioteca } from '../../js/base/bibliotecas.js';
-import { FONTES, fichaDaFonte, FONTE_PADRAO } from '../../js/base/fontes.js';
+import { FONTES, NOMES_ESTILO, fichaDaFonte, FONTE_PADRAO } from '../../js/base/fontes.js';
 import {
   circulo, retangulo, capsula, unir, subtrair, inflar, semFuros, area, caixa, poligonos, pecasSoltas, textoEmForma, alturaMaiusculaDaFonte,
   partesFinas, separar, poligonosParaExtrudar,
@@ -105,8 +105,11 @@ test('extrusão: sólido fechado com o volume certo (com furo)', () => {
   assert.ok(v > 0, 'normais para fora');
 });
 
-test('fontes: as 12 abrem, têm letras com acento e licença livre', () => {
-  assert.equal(FONTES.length, 12);
+test('fontes: as 36 abrem, têm letras com acento, contorno certo, amostra e licença livre', () => {
+  assert.equal(FONTES.length, 36);
+  assert.equal(new Set(FONTES.map((f) => f.id)).size, 36);
+  const css = readFileSync(join(RAIZ, 'css', 'balcao.css'), 'utf8');
+  const licencas = readdirSync(join(RAIZ, 'assets', 'fontes', 'licencas'));
   for (const f of FONTES) {
     assert.match(f.licenca, /^(OFL|Apache)/, f.id);
     const ft = fonte(f.id);
@@ -114,6 +117,13 @@ test('fontes: as 12 abrem, têm letras com acento e licença livre', () => {
     for (const ch of 'ÁÃÇÉÊÍÓÔÕÚáãçéêíóôõú') assert.ok(ft.charToGlyph(ch).index > 0, `${f.id} sem "${ch}"`);
     const { forma } = textoEmForma(ft, 'Ação', { altura: 10 });
     assert.ok(area(forma) > 10, f.id);
+    // a borda cresce por igual para todo lado (fonte desenhada ao contrário encolheria)
+    const a = caixa(forma), b = caixa(inflar(forma, 2.5));
+    for (const d of [a.x0 - b.x0, b.x1 - a.x1, a.y0 - b.y0, b.y1 - a.y1]) assert.ok(Math.abs(d - 2.5) < 0.05, `${f.id}: borda de ${d} mm`);
+    assert.ok(Object.hasOwn(NOMES_ESTILO, f.estilo), `${f.id}: grupo ${f.estilo}`);
+    assert.ok(css.includes(`"L ${f.arquivo.replace(/-[^-]*\.ttf$/, '')}"; src: url("../assets/fontes/${f.arquivo}")`), `${f.id} sem amostra no css`);
+    const lic = f.licenca === 'OFL' ? 'OFL' : 'LICENSE';
+    assert.ok(licencas.some((x) => x.endsWith(`-${lic}.txt`) && x.startsWith(f.arquivo.split('-')[0].toLowerCase())), `${f.id} sem licença`);
   }
 });
 

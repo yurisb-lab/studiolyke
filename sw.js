@@ -6,8 +6,8 @@
 // IMPORTANTE: mudou qualquer arquivo do app, mude a versão. Sem isso ninguém recebe a mudança.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.93'; // igual a js/config.js (um teste confere)
-const VERSAO_BALCAO = 'v0.0.19'; // idem
+const VERSAO = 'v0.1.94'; // igual a js/config.js (um teste confere)
+const VERSAO_BALCAO = 'v0.0.22'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
 const CACHE_APP = `fatiador-app-${TODAS}`;
@@ -32,6 +32,8 @@ const ARQUIVOS_APP = [
   'js/balcao/campos.js',
   'js/balcao/chaveiro.js',
   'js/balcao/enfeites.js',
+  'js/balcao/contornos.js',
+  'js/balcao/fontes-dos-nomes.js',
   'js/balcao/lote.js',
   'js/balcao/padroes.js',
   'js/balcao/pingentes-tela.js',
@@ -347,18 +349,42 @@ const ARQUIVOS_APP = [
   'assets/presets/projeto-a1.json',
   'assets/icones/icone.svg',
   'assets/fontes/app/Archivo.woff2',
+  'assets/fontes/AlfaSlabOne-Regular.ttf',
   'assets/fontes/Anton-Regular.ttf',
+  'assets/fontes/Baloo2-ExtraBold.ttf',
+  'assets/fontes/Bangers-Regular.ttf',
   'assets/fontes/BebasNeue-Regular.ttf',
+  'assets/fontes/BlackOpsOne-Regular.ttf',
+  'assets/fontes/Boogaloo-Regular.ttf',
+  'assets/fontes/BubblegumSans-Regular.ttf',
+  'assets/fontes/Bungee-Regular.ttf',
+  'assets/fontes/Chango-Regular.ttf',
   'assets/fontes/Chewy-Regular.ttf',
+  'assets/fontes/CinzelDecorative-Black.ttf',
+  'assets/fontes/Cookie-Regular.ttf',
+  'assets/fontes/Creepster-Regular.ttf',
+  'assets/fontes/Damion-Regular.ttf',
+  'assets/fontes/DynaPuff-Bold.ttf',
+  'assets/fontes/Fredoka-Bold.ttf',
+  'assets/fontes/Galada-Regular.ttf',
+  'assets/fontes/Graduate-Regular.ttf',
   'assets/fontes/GrandHotel-Regular.ttf',
   'assets/fontes/KaushanScript-Regular.ttf',
+  'assets/fontes/LeckerliOne-Regular.ttf',
   'assets/fontes/LilitaOne-Regular.ttf',
   'assets/fontes/Lobster-Regular.ttf',
   'assets/fontes/LuckiestGuy-Regular.ttf',
+  'assets/fontes/OleoScript-Bold.ttf',
+  'assets/fontes/Oswald-Bold.ttf',
   'assets/fontes/Pacifico-Regular.ttf',
+  'assets/fontes/PassionOne-Bold.ttf',
+  'assets/fontes/PermanentMarker-Regular.ttf',
+  'assets/fontes/PressStart2P-Regular.ttf',
   'assets/fontes/Righteous-Regular.ttf',
+  'assets/fontes/SansitaSwashed-ExtraBold.ttf',
   'assets/fontes/Sniglet-ExtraBold.ttf',
   'assets/fontes/TitanOne-Regular.ttf',
+  'assets/fontes/Yellowtail-Regular.ttf',
   'assets/icones/icone-192.png',
   'assets/icones/icone-512.png',
   'assets/icones/icone-maskable-512.png',

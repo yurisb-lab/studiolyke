@@ -1,5 +1,30 @@
 # Mudanças
 
+## Balcão v0.0.22 — Mais contornos (28/12/2026)
+
+- **Contorno do chaveiro em cinco jeitos:** liso (o de sempre), fofo, duplo, sombra e costura. Duplo, sombra e costura usam uma terceira cor, à sua escolha.
+- **Oito formatos novos de base:** oval, círculo, osso, etiqueta, hexágono, faixa, nuvem e placa, além do contorno do nome, cápsula, retângulo e coração. Todos combinam com os contornos e com a borda em outra cor.
+- **Topo de bolo e nome no lápis** também ganharam os cinco contornos.
+- Os botões mostram o desenho de cada um.
+- O app avisa quando a terceira cor vai sumir na base ou se misturar com as letras, e quando o nome é comprido demais para o círculo, a oval ou a nuvem.
+
+## Balcão v0.0.21 — Fonte de cada nome (28/12/2026)
+
+- **Lote de chaveiros, tag e nome no lápis:** cada nome da lista pode ter a própria fonte. Quem não tiver segue a geral.
+- **Variar as fontes:** um toque dá uma fonte diferente para cada nome, dentro do grupo aberto (Cursivas, Redondas… ou Todas). Outro toque, outra mistura. Depois é só trocar as que quiser.
+- **A fonte acompanha o nome:** pôr, tirar ou mudar a ordem dos nomes não troca a fonte dos outros.
+- **Um chaveiro só:** a segunda linha pode ter outra fonte, e cada palavra também.
+- **Árvore de palavras:** uma fonte por palavra.
+- Os guardados antigos abrem iguais, e os novos lembram a fonte de cada nome.
+
+## Balcão v0.0.20 e Oficina v0.1.94 — 36 fontes (28/12/2026)
+
+- **24 fontes novas**, somadas às 12 que já existiam. Todas livres, com acento e cedilha, e testadas para o bico de 0,4 mm.
+- **Grupo novo, Com tema:** quadrinhos, videogame, terror, militar, princesa, universitária e canetão.
+- **Botões de grupo** em cima da lista: Cursivas, Redondas, Altas e cheias, Com tema e Todas.
+- Valem em todo o Balcão e nos textos da Oficina.
+- DynaPuff e Press Start 2P têm coração e estrela próprios: "Ana ♥" sai com o coração.
+
 ## Balcão v0.0.19 — Luminária: a cúpula (24/12/2026)
 
 - **Produto novo no Balcão, Luminária:** a cúpula sai pronta para o Bambu Studio, em pé e sem suporte.

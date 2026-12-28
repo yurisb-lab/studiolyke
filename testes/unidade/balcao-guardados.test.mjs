@@ -53,8 +53,12 @@ test('desfazer o apagar devolve o guardado e os dados que andam com ele', async 
   assert.deepEqual(new Map([...m].sort()), new Map([...antes].sort()));
 });
 
-test('emoji e coração: nenhuma das 12 fontes tem; sai do nome com aviso e a dica do enfeite', () => {
+test('emoji e coração: quem não tem tira do nome com aviso e a dica do enfeite', () => {
+  // DynaPuff e Press Start 2P têm coração e estrela próprios: neles o desenho sai de verdade
+  const tem = FONTES.filter((f) => !letrasDaFonte(fontes.get(f.id), '♥★').faltam.length).map((f) => f.id);
+  assert.deepEqual(tem, ['dynapuff', 'pressstart2p']);
   for (const f of FONTES) {
+    if (tem.includes(f.id)) continue;
     const r = letrasDaFonte(fontes.get(f.id), 'Ana ❤️ 👨‍👩‍👧♥');
     assert.deepEqual(r, { texto: 'Ana', faltam: ['❤️', '👨‍👩‍👧', '♥'], coracao: true }, f.id);
     assert.deepEqual(letrasDaFonte(fontes.get(f.id), 'João & Ângela 2026'), { texto: 'João & Ângela 2026', faltam: [], coracao: false }, f.id);

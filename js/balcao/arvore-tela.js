@@ -3,8 +3,9 @@
 // receita com a mesma variação sai sempre igual.
 
 import * as armazenamento from '../base/armazenamento.js';
-import { FONTES, carregarFonte, semFigurinhas } from '../base/fontes.js';
-import { desenharArvore, normalizarArvore, listaDePalavras, caminhoSvg, ErroArvore } from './arvore.js';
+import { carregarFonte, semFigurinhas } from '../base/fontes.js';
+import { montarFontes, mostrarFonteEscolhida, criarFontesDosNomes } from './campos.js';
+import { desenharArvore, normalizarArvore, listaDePalavras, fontesDasPalavras, caminhoSvg, ErroArvore } from './arvore.js';
 import { ARVORE_PADRAO, EXEMPLOS_ARVORE, MAX_PALAVRAS } from './padroes.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,30 +17,6 @@ const DICAS_MODO = {
   valores: `Uma por linha (até ${MAX_PALAVRAS}). A primeira sai um pouco maior.`,
   familia: `Um nome por linha (até ${MAX_PALAVRAS}), todos do mesmo tamanho.`,
 };
-const familiaCss = (f) => `"L ${f.arquivo.replace(/-[^-]*\.ttf$/, '')}"`;
-
-/** A grade de fontes da árvore (o mesmo jeito da do chaveiro, com outro nome de campo). */
-function montarFontes(caixa) {
-  caixa.replaceChildren();
-  for (const f of FONTES) {
-    const l = document.createElement('label');
-    l.className = 'fonte';
-    l.title = `${f.nome} (${f.licenca})`;
-    const r = document.createElement('input');
-    r.type = 'radio';
-    r.name = 'fonteArvore';
-    r.value = f.id;
-    const amostra = document.createElement('span');
-    amostra.className = 'amostra';
-    amostra.style.fontFamily = `${familiaCss(f)}, system-ui, sans-serif`;
-    amostra.textContent = f.nome;
-    const nome = document.createElement('span');
-    nome.className = 'nome-fonte';
-    nome.textContent = f.nome;
-    l.append(r, amostra, nome);
-    caixa.append(l);
-  }
-}
 
 export function criarTelaArvore() {
   const estado = {
@@ -52,7 +29,9 @@ export function criarTelaArvore() {
   };
   window.__arvore = estado; // para os testes no navegador
   const form = $('form-arvore');
-  montarFontes($('fontes-arvore'));
+  montarFontes($('fontes-arvore'), 'fonteArvore');
+  const separadas = criarFontesDosNomes({ titulo: 'Fonte de cada palavra', grade: $('fontes-arvore'), aoMudar: () => pedirPrevia() });
+  $('fontes-arvore-separadas').append(separadas.elemento);
 
   function marcar(nome, valor) {
     const el = form.querySelector(`input[name="${nome}"][value="${valor}"]`);
@@ -64,7 +43,9 @@ export function criarTelaArvore() {
     marcar('densidade', r.densidade);
     marcar('modo', r.modo);
     marcar('fonteArvore', r.fonte);
+    mostrarFonteEscolhida($('fontes-arvore'));
     form.elements.palavras.value = r.palavras;
+    separadas.definir(r.fontes);
     form.elements.engrossar.checked = r.engrossar;
     $('numero-variacao').textContent = `Variação ${r.semente}`;
     atualizarAmostras();
@@ -74,7 +55,10 @@ export function criarTelaArvore() {
   function atualizarAmostras() {
     const modo = (form.querySelector('input[name="modo"]:checked') || {}).value || 'valores';
     $('dica-palavras').textContent = DICAS_MODO[modo];
-    const primeira = semFigurinhas(listaDePalavras({ palavras: form.elements.palavras.value })[0]);
+    const palavras = listaDePalavras({ palavras: form.elements.palavras.value });
+    separadas.elemento.hidden = palavras.length < 2;
+    separadas.atualizar(palavras, (form.querySelector('input[name="fonteArvore"]:checked') || {}).value);
+    const primeira = semFigurinhas(palavras[0]);
     $('fontes-arvore').querySelectorAll('.fonte').forEach((l) => {
       l.querySelector('.amostra').textContent = primeira || l.querySelector('.nome-fonte').textContent;
     });
@@ -91,6 +75,7 @@ export function criarTelaArvore() {
     r.modo = marcado('modo') || r.modo;
     r.fonte = marcado('fonteArvore') || r.fonte;
     r.palavras = form.elements.palavras.value;
+    r.fontes = separadas.fontes;
     r.engrossar = form.elements.engrossar.checked;
     return normalizarArvore(r);
   }
@@ -116,10 +101,10 @@ export function criarTelaArvore() {
       // nada mudou (o "change" depois do "input" do mesmo campo): fica a árvore de agora
       if (estado.resultado && JSON.stringify(estado.resultado.receita) === JSON.stringify(receita)) return;
       armazenamento.gravar('preferencias', CHAVE_ULTIMA, receita).catch(() => {});
-      const fonte = listaDePalavras(receita).length ? await carregarFonte(receita.fonte) : null;
+      const fontes = new Map(await Promise.all([...new Set(fontesDasPalavras(receita))].map(async (id) => [id, await carregarFonte(id)])));
       if (pedido !== estado.pedido) return; // chegou um pedido mais novo enquanto a fonte baixava
       const t0 = performance.now();
-      const r = desenharArvore(receita, fonte);
+      const r = desenharArvore(receita, fontes);
       estado.ms = performance.now() - t0;
       if (pedido !== estado.pedido) return;
       estado.resultado = r;
@@ -190,8 +175,8 @@ export function criarTelaArvore() {
     if (b.dataset.arvore === 'variacao') outraVariacao();
     else if (b.dataset.arvore === 'padrao') {
       // os ajustes voltam ao padrão; as palavras, o tipo e a fonte ficam
-      const { semente, modo, palavras, fonte } = estado.receita;
-      estado.receita = normalizarArvore({ ...ARVORE_PADRAO, semente, modo, palavras, fonte });
+      const { semente, modo, palavras, fonte, fontes } = estado.receita;
+      estado.receita = normalizarArvore({ ...ARVORE_PADRAO, semente, modo, palavras, fonte, fontes });
       preencher(estado.receita);
       pedirPrevia(true);
     }

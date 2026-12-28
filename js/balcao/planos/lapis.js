@@ -3,8 +3,9 @@
 
 import { inflar, semFuros, unir, subtrair, capsula, circulo, retangulo, arredondar, caixa, mover, intersecao } from '../../base/formas2d.js';
 import { desenharEnfeite } from '../enfeites.js';
+import { avisosDoDetalhe, prepararContorno, acabarContorno, longeDoFuro } from '../contornos.js';
 import { linhaDeTexto } from './letras.js';
-import { ErroPlano, conferirTraco, montarPeca, ligar, campoEngrossar, texto, numero, opcao, filamento, fmt } from './comum.js';
+import { ErroPlano, conferirTraco, montarPeca, ligar, campoEngrossar, campoContorno, campoDetalhe, camadaDoDetalhe, texto, numero, opcao, filamento, fmt } from './comum.js';
 
 export const PASSO_TESTE = 0.2; // mm entre os furos do teste
 const nomes = (r) => r.fazer === 'nomes';
@@ -22,9 +23,10 @@ export const LAPIS = {
       numero('altura', 'Altura das maiúsculas', 11, 6, 30, 0.5, 'mm', { mostrar: nomes }),
       numero('furo', 'Furo do lápis', 7.4, 5, 14, 0.1),
     ] },
+    { titulo: 'Contorno', mostrar: nomes, campos: [campoContorno()] },
     { titulo: 'Enfeite', mostrar: nomes, campos: [{ k: 'enfeite', tipo: 'enfeite', rotulo: 'Enfeite depois do nome', padrao: 'nenhum' }] },
     { titulo: 'Cores (AMS)', campos: [
-      filamento('filBase', 'Base', 1), filamento('filLetras', 'Letras', 4),
+      filamento('filBase', 'Base', 1), filamento('filLetras', 'Letras', 4), campoDetalhe(3, nomes),
       filamento('filEnfeite', 'Enfeite', 4, { mostrar: (r) => nomes(r) && r.enfeite !== 'nenhum' }),
     ] },
     { titulo: 'Ajustes finos', fechada: true, campos: [
@@ -49,22 +51,28 @@ function gerarNome(r, fontes) {
     enfeite = mover(e, caixa(letras).x1 + 1.2 - caixa(e).x0, r.altura / 2);
   }
   const conteudo = enfeite ? unir(letras, enfeite) : letras;
-  let base = semFuros(inflar(conteudo, r.borda));
+  const { cheio, borda, detalhe: comDetalhe } = prepararContorno(r.contorno, conteudo, { borda: r.borda, altura: r.altura });
+  let base = semFuros(inflar(cheio, borda));
   base = unir(base, ligar(base, { largura: Math.max(3, r.altura * 0.36) }));
+  const acabado = acabarContorno(r.contorno, base, { borda: r.borda });
+  base = acabado.base;
   // o anel do lápis, à esquerda, no meio das maiúsculas
   const rf = r.furo / 2, R = rf + r.anel, meio = r.altura / 2;
   const faixa = caixa(intersecao(base, retangulo(caixa(base).x0 - 1, meio - R, caixa(base).x1 + 1, meio + R)));
-  const x = Math.min(faixa.x0 - rf + Math.min(r.borda, 1), caixa(conteudo).x0 - rf - 1.2);
+  const x = Math.min(faixa.x0 - rf + Math.min(r.borda, 1), caixa(cheio).x0 - rf - 1.2);
   base = subtrair(unir(base, capsula(x, meio, faixa.x0 + 1, meio, R)), circulo(x, meio, rf));
+  const detalhe = longeDoFuro(r.contorno, comDetalhe || acabado.detalhe, x, meio, rf + 0.6);
   const c = caixa(base), dx = -(c.x0 + c.x1) / 2, dy = -(c.y0 + c.y1) / 2;
-  const [b, l, e] = [base, letras, enfeite].map((f) => (f ? mover(f, dx, dy) : null));
+  const [b, l, e, d] = [base, letras, enfeite, detalhe].map((f) => (f ? mover(f, dx, dy) : null));
   const peca = montarPeca(`Lápis ${r.texto.trim()}`, [
     { nome: 'Base', fil: r.filBase, fatias: [[b, 0, r.base]] },
     { nome: 'Letras', fil: r.filLetras, fatias: [[l, r.base, r.base + r.relevo]] },
     { nome: 'Enfeite', fil: r.filEnfeite, fatias: [[e, r.base, r.base + r.relevo]] },
+    camadaDoDetalhe(r, d),
   ]);
+  avisos.push(...avisosDoDetalhe(r));
   if (r.filBase === r.filLetras) avisos.push('Base e letras no mesmo filamento: o nome não vai aparecer em outra cor.');
-  return { ...peca, avisos, base: b, letras: l, furo: { x: x + dx, y: meio + dy, r: rf } };
+  return { ...peca, avisos, base: b, letras: l, formaDetalhe: d, furo: { x: x + dx, y: meio + dy, r: rf } };
 }
 
 /** Uma plaquinha com três furos e a medida escrita embaixo de cada um. */
