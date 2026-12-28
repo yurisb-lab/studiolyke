@@ -51,6 +51,7 @@ import {
   CHAVEIRO_PADRAO, LIMITES, MAX_LETRAS, PAREDE, SLOTS, TRACO_MINIMO, FUNDO_MINIMO, FUNDO_MESA, POSICOES_ENFEITE,
 } from './padroes.js';
 import { fichaDaFonte, letrasDaFonte } from '../base/fontes.js';
+import { limparCores } from './cores-dos-nomes.js';
 import { limparFontes } from './fontes-dos-nomes.js';
 import { ehEnfeite, desenharEnfeite, nomeDoEnfeite } from './enfeites.js';
 import { extrudarMacio, raioMacio, RAIO_BASE, miolosAbertos, brilhoDasLetras } from './acabamento.js';
@@ -72,6 +73,8 @@ export function normalizar(p = {}) {
   if (p.fonte2 && fichaDaFonte(p.fonte2).id === p.fonte2) r.fonte2 = p.fonte2;
   r.fontesPalavras = limparFontes(p.fontesPalavras, { formato: /^texto2?:\d+$/ });
   r.fontesNomes = limparFontes(p.fontesNomes);
+  r.coresNomes = limparCores(p.coresNomes);
+  r.placasPorCor = p.placasPorCor !== false;
   if (p.medida === 'largura' || p.medida === 'altura') r.medida = p.medida;
   for (const [k, [lo, hi]] of Object.entries(LIMITES)) {
     const v = Number(p[k]);

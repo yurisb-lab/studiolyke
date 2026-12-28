@@ -62,7 +62,7 @@ export const INICIAL = {
     ] },
     { titulo: 'Cores', id: 'cores', campos: [
       filamento('filBase', 'Base', 4, { mostrar: comContorno }), filamento('filLetra', 'Letra', 2),
-      filamento('filContorno', 'Contorno', 3, { mostrar: atravessado }), filamento('filNome', 'Nome', 4, { mostrar: (r) => !comContorno(r) }),
+      filamento('filContorno', 'Contorno', 3, { mostrar: atravessado }), filamento('filNome', 'Nome', 4, { mostrar: (r) => !comContorno(r), sobre: 'filContorno' }),
     ] },
     { titulo: 'Ajustes finos', fechada: true, campos: [
       numero('borda', 'Contorno em volta', 2.6, 1.2, 8, 0.1, 'mm', { mostrar: (r) => !dentro(r) }),

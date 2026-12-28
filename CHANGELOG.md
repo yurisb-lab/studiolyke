@@ -1,5 +1,12 @@
 # Mudanças
 
+## Balcão v0.0.26 — Cores de cada nome (28/12/2026)
+
+- **Lista de nomes com cores diferentes.** Em "Cores de cada nome", toque na bolinha da base ou das letras para trocar a cor só daquele nome, sempre entre os quatro filamentos do AMS. Vale no Chaveiro, na Inicial, na Flor, na Tag e no Nome no lápis.
+- **"Variar as cores"** sorteia até quatro combinações, sempre com contraste. "Tirar todas" volta ao geral.
+- **Cada combinação de cores sai na própria placa**, para o AMS não trocar de filamento em toda camada. Dá para desligar; o app avisa que gasta mais.
+- A cor fica com o nome, mesmo que a lista mude.
+
 ## Balcão v0.0.25 — Flor com inicial (28/12/2026)
 
 - **Produto novo: Flor com inicial.** A letra do nome no meio de uma flor, margarida, coração, nuvem, estrela ou círculo. O app põe a maior letra que cabe.

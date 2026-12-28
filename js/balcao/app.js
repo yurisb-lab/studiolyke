@@ -26,6 +26,8 @@ import { comNumero } from '../base/guardados.js';
 import { escolherOndeGuardar, apagarComDesfazer } from '../base/ui/guardados.js';
 import { gerarChaveiro, normalizar, ErroChaveiro, receitaDoPingente, fontesDoChaveiro } from './chaveiro.js';
 import { chavesDosNomes } from './fontes-dos-nomes.js';
+import { avisoDeIguais, AVISO_MISTURA } from './cores-dos-nomes.js';
+import { criarCoresDosNomes } from './cores-dos-nomes-tela.js';
 import { nomeDoDetalhe, avisosDoDetalhe, FORMATOS, JEITOS } from './contornos.js';
 import { temMiolo, gerarPingente, nomeDoEnfeite } from './enfeites.js';
 import { criarTelaPingentes } from './pingentes-tela.js';
@@ -77,6 +79,7 @@ const cache = new Map(); // chave (nome + receita) -> chaveiro pronto
 const pausa = () => new Promise((ok) => setTimeout(ok, 0));
 let telaArvore = null;
 let telaPingentes = null;
+let coresNomes = null; // as linhas "cores de cada nome" (lote)
 let fontesNomes = null, fontesPalavras = null; // as linhas "fonte de cada nome" (lote) e "de cada palavra" (um nome)
 const telasPlanos = {}; // id -> tela do produto plano
 
@@ -109,6 +112,7 @@ function preencher(r) {
   f.elements.fonte2.value = r.fonte2;
   fontesNomes.definir(r.fontesNomes);
   fontesPalavras.definir(r.fontesPalavras);
+  coresNomes.definir(r.coresNomes, r.placasPorCor);
   for (const k of CAIXINHAS) f.elements[k].checked = !!r[k];
   f.elements.lote.value = estado.textoLote;
   for (const [nome, valor] of [['quantos', estado.modo]]) {
@@ -141,6 +145,8 @@ function lerCampos() {
   r.fonte2 = f.elements.fonte2.value;
   r.fontesNomes = fontesNomes.fontes;
   r.fontesPalavras = fontesPalavras.fontes;
+  r.coresNomes = coresNomes.cores;
+  r.placasPorCor = coresNomes.separar;
   for (const k of CAIXINHAS) r[k] = f.elements[k].checked;
   estado.modo = marcado('quantos') === 'lote' ? 'lote' : 'um';
   estado.textoLote = f.elements.lote.value;
@@ -210,16 +216,24 @@ function atualizarCampos() {
   $('linha-fonte2').hidden = !linha2;
   const palavras = lote ? [] : [['texto', geral], ...(mesa ? [] : [['texto2', fonte2 || geral]])].flatMap(([campo, dela]) => (
     f.elements[campo].value.trim().split(/\s+/).filter(Boolean).map((nome, i) => ({ chave: `${campo}:${i}`, nome, geral: dela, porPosicao: true }))));
-  fontesNomes.elemento.hidden = !nomes.length;
+  fontesNomes.elemento.hidden = coresNomes.elemento.hidden = !nomes.length;
   fontesPalavras.elemento.hidden = palavras.length < 2;
   if (lote) fontesNomes.atualizar(nomes.map((n) => linhasDoNome(n).texto), geral);
   else fontesPalavras.atualizar(palavras, geral);
+  if (lote) coresNomes.atualizar(nomes.map((n) => linhasDoNome(n).texto), coresDoChaveiro().map((c) => ({ ...c, geral: Number(valor(c.k)) || CHAVEIRO_PADRAO[c.k] })), SLOTS);
   texto = semFigurinhas(texto); // (o navegador emprestaria o coração de outra fonte)
   $('fontes').querySelectorAll('.fonte').forEach((l) => {
     const ficha = fichaDaFonte(l.querySelector('input').value);
     l.querySelector('.amostra').textContent = texto || ficha.nome;
   });
 }
+
+/** As partes que cada nome pode ter em outra cor, a base primeiro. */
+const coresDoChaveiro = (r = null) => {
+  const e = $('form-chaveiro').elements, estilo = r ? r.estilo : e.estilo.value, contorno = r ? r.contorno : e.contorno.value;
+  return [{ k: 'filBase', curto: 'Base' }, ...(estilo !== 'mesa' && nomeDoDetalhe(contorno) ? [{ k: 'filDetalhe', curto: 'Detalhe' }] : []),
+    { k: 'filLetras', curto: 'Letras', sobre: contorno === 'duplo' || contorno === 'sombra' ? 'filDetalhe' : 'filBase' }];
+};
 
 // --- prévia ---------------------------------------------------------------------
 
@@ -348,7 +362,7 @@ function receitasDoLote(receita) {
   return nomes.map((nome, i) => {
     // "Ana; 2026" traz a própria segunda linha; sem ";", vale a segunda linha comum
     const { texto, texto2 } = linhasDoNome(nome);
-    return { nome, receita: { ...receita, texto, texto2: texto2 ?? receita.texto2, fonte: receita.fontesNomes[chaves[i]] || receita.fonte, fontesNomes: {}, fontesPalavras: {} } };
+    return { nome, receita: { ...receita, texto, texto2: texto2 ?? receita.texto2, fonte: receita.fontesNomes[chaves[i]] || receita.fonte, fontesNomes: {}, fontesPalavras: {}, ...receita.coresNomes[chaves[i]], coresNomes: {} } };
   });
 }
 
@@ -385,8 +399,14 @@ async function refazerLote(pedido, receita, fontes) {
   const pg = pingenteDe(receita);
   const pecas = [];
   for (const x of bons) pecas.push({ malha: x.r.malha }, ...(pg ? pecasDoPingente(pg, receita, x.nome) : []));
-  const { malha, placas, grandes } = montarMesa(pecas);
+  const comCores = chavesDosNomes(nomes).some((k) => receita.coresNomes[k]);
+  const { malha, placas, grandes } = montarMesa(pecas, { porCor: comCores && receita.placasPorCor });
   const avisos = avisosPorNome(itens);
+  if (comCores) {
+    const iguais = avisoDeIguais(receitasDoLote(receita), coresDoChaveiro(receita));
+    if (iguais) avisos.push(iguais);
+    if (!receita.placasPorCor) avisos.push(AVISO_MISTURA);
+  }
   if (grandes.length) avisos.push('Algum chaveiro ficou maior que a mesa da A1 (256 mm): diminua o tamanho.');
   if (pg) for (const a of pg.avisos) avisos.push(`Pingente: ${a}`);
   if (cortados) avisos.push(`A lista passou de ${MAX_NOMES} nomes: ${cortados} ficaram de fora. Faça outro lote com o resto.`);
@@ -804,6 +824,8 @@ async function iniciar() {
   const aoMudar = () => { atualizarCampos(); pedirPrevia(); };
   fontesNomes = criarFontesDosNomes({ titulo: 'Fonte de cada nome', grade: $('fontes'), aoMudar });
   fontesPalavras = criarFontesDosNomes({ titulo: 'Fonte de cada palavra', grade: $('fontes'), aoMudar, rotuloGeral: 'Fonte da linha' });
+  coresNomes = criarCoresDosNomes({ aoMudar });
+  $('dica-miolo').after(coresNomes.elemento);
   $('fontes-separadas').append(fontesNomes.elemento, fontesPalavras.elemento);
   await carregarFilamentosAms(); // os nomes e cores dos slots 2 e 3 que o Yuri guardou
   await carregarCoresLivres();

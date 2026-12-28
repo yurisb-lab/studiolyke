@@ -43,6 +43,9 @@ export const CHAVEIRO_PADRAO = Object.freeze({
   fonte2: '', // fonte da segunda linha ('' = a mesma do nome)
   fontesPalavras: {}, // { 'texto:0': id, 'texto2:1': id }: a fonte de uma palavra (um nome só)
   fontesNomes: {}, // { 'ana': id }: a fonte de cada nome do lote (js/balcao/fontes-dos-nomes.js)
+  // etapa 4.7d: as cores de cada nome do lote (js/balcao/cores-dos-nomes.js)
+  coresNomes: {}, // { 'ana': { filBase: 2 } }
+  placasPorCor: true, // cada combinação de cores na sua placa (sem purga em toda camada)
   // etapa 4.6c: jeito do contorno
   contorno: 'liso', // 'liso' | 'fofo' | 'duplo' | 'sombra' | 'costura'
   filDetalhe: 3, // a terceira cor: a faixa do duplo, a sombra ou a costura

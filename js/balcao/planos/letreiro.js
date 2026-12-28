@@ -77,7 +77,7 @@ export const LETREIRO = {
       numero('folga', 'Folga do encaixe por lado', 0.15, 0.05, 0.5, 0.05, 'mm', { mostrar: (r) => r.uso === 'mesa' }),
     ] },
     { titulo: 'Cores (AMS)', campos: [
-      filamento('filFundo', 'Atrás', 2), filamento('filContorno', 'Contorno', 4, { mostrar: (r) => r.contorno }), filamento('filFrente', 'Frente', 1),
+      filamento('filFundo', 'Atrás', 2), filamento('filContorno', 'Contorno', 4, { mostrar: (r) => r.contorno }), filamento('filFrente', 'Frente', 1, { sobre: 'filContorno' }),
       { k: 'contorno', tipo: 'marcar', rotulo: 'Contorno em volta do nome da frente', padrao: true },
     ] },
     { titulo: 'Ajustes finos', fechada: true, campos: [

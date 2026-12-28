@@ -15,7 +15,9 @@ import { el, montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDos
 import { montarMesa, avisosPorNome } from '../lote.js';
 import { slotsDasCores, coresEmUso, mudarCoresLivres } from '../cores-livres.js';
 import { criarCoresLivres } from '../cores-livres-tela.js';
-import { MAX_NOMES, MAX_LETRAS } from '../padroes.js';
+import { criarCoresDosNomes } from '../cores-dos-nomes-tela.js';
+import { CAMPO, avisoDeIguais, AVISO_MISTURA } from '../cores-dos-nomes.js';
+import { MAX_NOMES, MAX_LETRAS, SLOTS } from '../padroes.js';
 import { normalizarReceita, camposDe, listaDoLote, ErroPlano } from './comum.js';
 import { chavesDosNomes } from '../fontes-dos-nomes.js';
 import { fontesDoGrupo, grupoDoNome, palavrasDe, LIMITES_LETRAS } from './letras.js';
@@ -43,6 +45,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   let form = null;
   const fontesDosNomes = {}; // id do grupo -> as linhas "fonte de cada nome" (só na lista)
   let quadroDeCores = null; // as 4 cores do AMS (só nos produtos de cores livres)
+  let coresDosNomes = null; // as linhas "cores de cada nome" (só na lista)
   let linhasDePalavras = ''; // o que está montado nas linhas "por palavra"
 
   const secao = (g) => form.querySelector(`[data-grupo="${g.id}"]`);
@@ -116,6 +119,10 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
         quadroDeCores = criarCoresLivres({ aoMudar: (cores) => { mudarCoresLivres(cores); usarCores(cores); pedirPrevia(true); } });
         filhos.unshift(quadroDeCores.elemento);
       }
+      if (produto.lote && !coresDosNomes && s.campos.some((c) => c.tipo === 'filamento' && CAMPO.test(c.k))) {
+        coresDosNomes = criarCoresDosNomes({ aoMudar: () => mudou() });
+        filhos.push(coresDosNomes.elemento);
+      }
       if (s.id === 'texto' && produto.lote) filhos.unshift(...partesDoLote());
       const e = s.fechada
         ? el('details', { class: 'finos' }, el('summary', {}, s.titulo), ...filhos, el('button', { type: 'button', class: 'botao discreto', 'data-plano': 'padrao' }, 'Voltar ao padrão'))
@@ -170,6 +177,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       marcar('quantos', estado.modo);
       form.elements.lista.value = estado.lista;
     }
+    if (coresDosNomes) coresDosNomes.definir(r.coresNomes, r.placasPorCor);
     linhasDePalavras = '';
     atualizar();
   }
@@ -196,6 +204,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       estado.modo = marcado('quantos') === 'lote' ? 'lote' : 'um';
       estado.lista = form.elements.lista.value;
     }
+    if (coresDosNomes) { r.coresNomes = coresDosNomes.cores; r.placasPorCor = coresDosNomes.separar; }
     estado.receita = normalizarReceita(produto, r);
     if (produto.aoMudar) {
       const outra = produto.aoMudar(estado.receita, antes);
@@ -244,6 +253,9 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     return assinatura;
   }
 
+  /** As cores que cada nome pode trocar, a base primeiro (as que valem agora; até 4). */
+  const partesComCor = (r) => campos.filter((c) => c.tipo === 'filamento' && (!c.mostrar || c.mostrar(r))).slice(0, 4).map((c) => ({ k: c.k, curto: c.curto || c.rotulo.split(' ')[0], geral: r[c.k], sobre: c.sobre }));
+
   /** Mostra só o que vale para as escolhas feitas. */
   function atualizar() {
     const r = estado.receita, emLote = lote();
@@ -265,6 +277,10 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     if (produto.lote) {
       form.querySelector('.linha-lista').hidden = !emLote;
       const { itens, cortados } = listaDoLote(estado.lista, produto.lote.campos);
+      if (coresDosNomes) {
+        coresDosNomes.elemento.hidden = !emLote;
+        if (emLote) r.coresNomes = coresDosNomes.atualizar(itens.map((i) => i.nome), partesComCor(r), r.cores ? slotsDasCores(r.cores) : SLOTS);
+      }
       form.querySelector('[data-conta]').textContent = `${itens.length} ${itens.length === 1 ? 'nome' : 'nomes'}${cortados ? ` (passou de ${MAX_NOMES}: ${cortados} ficaram de fora)` : ''}`;
     }
     const montadas = produto.grupos.map((g) => {
@@ -390,12 +406,13 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   async function gerarLote(receita, fontes, velho) {
     const { itens, cortados, longos } = listaDoLote(estado.lista, produto.lote.campos);
     if (!itens.length) throw new ErroPlano('Cole a lista de nomes, um por linha.');
-    const prontos = [];
+    const prontos = [], receitas = [];
     let t = performance.now();
     const chaves = chavesDosNomes(itens.map((i) => i.nome));
     for (const [i, item] of itens.entries()) {
       const grupos = Object.fromEntries(Object.entries(receita.grupos).map(([id, g]) => [id, grupoDoNome(g, chaves[i])]));
-      const propria = { ...receita, ...item.valores, grupos, ...(receita.ver ? { ver: 'mesa' } : {}) }; // (no lote não tem prévia montada)
+      const propria = { ...receita, ...item.valores, ...receita.coresNomes[chaves[i]], coresNomes: {}, grupos, ...(receita.ver ? { ver: 'mesa' } : {}) }; // (no lote não tem prévia montada)
+      receitas.push({ nome: item.nome, receita: propria });
       const chave = JSON.stringify({ ...propria, cores: 0 }); // (trocar a cor não refaz as peças)
       let r = cache.get(chave);
       if (!r) {
@@ -420,8 +437,14 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     }
     const bons = prontos.filter((x) => !x.r.erro);
     if (!bons.length) throw new ErroPlano(prontos[0].r.erro);
-    const { malha, placas, grandes } = montarMesa(bons.flatMap((x) => x.r.pecas), { porCor: bons.some((x) => x.r.pecas.length > 1) });
+    const comCores = chaves.some((k) => receita.coresNomes[k]), porCor = comCores ? receita.placasPorCor : bons.some((x) => x.r.pecas.length > 1);
+    const { malha, placas, grandes } = montarMesa(bons.flatMap((x) => x.r.pecas), { porCor });
     const avisos = avisosPorNome(prontos);
+    if (comCores) {
+      const iguais = avisoDeIguais(receitas, partesComCor(receita));
+      if (iguais) avisos.push(iguais);
+      if (!porCor) avisos.push(AVISO_MISTURA);
+    }
     if (grandes.length) avisos.push('Alguma peça ficou maior que a mesa da A1 (256 mm): diminua o tamanho.');
     if (cortados) avisos.push(`A lista passou de ${MAX_NOMES} nomes: ${cortados} ficaram de fora. Faça outro lote com o resto.`);
     if (longos.length) avisos.push(`Textos com mais de ${MAX_LETRAS} letras foram cortados: ${longos.slice(0, 3).join(', ')}${longos.length > 3 ? '…' : ''}.`);

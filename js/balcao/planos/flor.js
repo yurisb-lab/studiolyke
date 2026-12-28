@@ -34,7 +34,7 @@ export const FLOR = {
     ] },
     { titulo: 'Mostrar', mostrar: (r, lote) => bandeja(r) && !lote, campos: [opcao('ver', 'Mostrar', 'montada', [['montada', 'Montada'], ['mesa', 'Na mesa']], { dica: 'Sai em duas peças. Passe um pingo de cola no fundo da bandeja e assente a flor.' })] },
     { titulo: 'Cores', id: 'cores', campos: [
-      filamento('filBase', 'Contorno ou bandeja', 4), filamento('filFlor', 'Flor', 2), filamento('filLetra', 'Letra', 4),
+      filamento('filBase', 'Contorno ou bandeja', 4), filamento('filFlor', 'Flor', 2), filamento('filLetra', 'Letra', 4, { sobre: 'filFlor' }),
       { k: 'macia', tipo: 'marcar', rotulo: 'Beirada macia', padrao: true },
     ] },
     { titulo: 'Ajustes finos', fechada: true, campos: [

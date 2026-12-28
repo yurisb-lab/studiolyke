@@ -2667,6 +2667,60 @@ async function principal() {
       }
     }
 
+    // ---------------- Balcão: cores de cada nome (etapa 4.7d) ----------------
+    if (rodar('balcão: cores dos nomes')) {
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html');
+        const pronto = (t) => pagina.waitForFunction((c) => { const e = window.__balcao; return !e.calculando && new Function('e', `return ${c}`)(e); }, t, { timeout: 30000 });
+        await pronto('e.resultado');
+        await pagina.click('label:has(input[name="quantos"][value="lote"])');
+        await pagina.fill('#campo-lote', 'Ana\nJoão\nMaria\nPedro');
+        await pronto('e.lote && e.lote.nomes.length === 4');
+        confere(await pagina.evaluate(() => window.__balcao.lote.placas) === 1 && await pagina.isHidden('#form-chaveiro .cores-dos-nomes .caixa-marcar'), `${aparelho.nome}: todos iguais, uma placa`);
+        await pagina.click('#form-chaveiro .cores-dos-nomes summary');
+        const bolinha = (n, k) => pagina.locator(`#form-chaveiro [data-cor-de="${n}|${k}"]`);
+        await bolinha('joão', 'filBase').click();
+        await bolinha('joão', 'filBase').click();
+        await pronto('e.lote && e.lote.receita.coresNomes["joão"] && e.lote.receita.coresNomes["joão"].filBase === 2 && e.lote.placas === 2');
+        const partes = await pagina.evaluate(() => window.__balcao.lote.malha.objetos.map((o) => o.partes[0].extrusora).join());
+        confere(partes === '1,2,1,1' && /1 com cor própria/.test(await pagina.textContent('#form-chaveiro .cores-dos-nomes summary')), `${aparelho.nome}: só o João na cor dele, noutra placa`, partes);
+        await pagina.click('#form-chaveiro [data-variar-cores]');
+        await pronto('e.lote && Object.keys(e.lote.receita.coresNomes).length === 4 && e.lote.placas === 4');
+        confere(await pagina.locator('#avisos-chaveiro li').count() === 0, `${aparelho.nome}: variar dá quatro combinações, sem cor sumindo`, await pagina.textContent('#avisos-chaveiro'));
+        await pagina.locator('#form-chaveiro .cores-dos-nomes').scrollIntoViewIfNeeded();
+        await pagina.screenshot({ path: join(RESULTADOS, `balcao-cores-nomes-${aparelho === APARELHOS.s23 ? 's23' : 'pc'}.png`) });
+        const ruins = await alvosPequenos(pagina);
+        confere(ruins.length === 0 || aparelho !== APARELHOS.s23, `${aparelho.nome}: alvos de toque`, ruins.join(', '));
+        await pagina.click('#form-chaveiro .cores-dos-nomes .caixa-marcar');
+        await pronto('e.lote && !e.lote.receita.placasPorCor && e.lote.placas === 1');
+        confere(/troca de filamento em toda camada/.test(await pagina.textContent('#avisos-chaveiro')), `${aparelho.nome}: junto numa placa, avisa da purga`);
+        // a lista muda: cada nome continua com a cor dele; reabrir a página também
+        await pagina.fill('#campo-lote', 'Bia\nAna\nJoão\nMaria\nPedro');
+        await pronto('e.lote && e.lote.nomes.length === 5');
+        confere(await pagina.evaluate(() => { const r = window.__balcao.lote.receita.coresNomes; return !r.bia && !!r.ana && !!r.pedro; }), `${aparelho.nome}: nome novo na lista não troca a cor dos outros`);
+        await pagina.reload();
+        await pronto('e.lote && Object.keys(e.lote.receita.coresNomes).length === 4');
+        await pagina.click('#form-chaveiro [data-cores-geral]');
+        await pronto('e.lote && !Object.keys(e.lote.receita.coresNomes).length');
+        confere(true, `${aparelho.nome}: volta igual ao reabrir, e "Tirar todas" desfaz`);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.s23, 'balcao.html#inicial');
+      const feito = (c = 'true') => pagina.waitForFunction((t) => { const e = window.__planos && window.__planos.inicial; return e && !e.calculando && e.resultado && new Function('r', `return ${t}`)(e.resultado); }, c, { timeout: 60000 });
+      await feito();
+      await pagina.locator('#form-inicial label:has(input[name="quantos"][value="lote"])').tap();
+      await pagina.fill('#form-inicial textarea[name="lista"]', 'Ana\nBia\nCaio\nDuda');
+      await feito('r.quantos === 4');
+      await pagina.locator('#form-inicial [data-variar-cores]').tap();
+      await feito('r.placas === 4');
+      confere(await pagina.locator('#form-inicial .linha-cores[data-nome-cor]').count() === 4, 'inicial: as cores de cada nome também, no celular');
+      await pagina.locator('#form-inicial .cores-dos-nomes').scrollIntoViewIfNeeded();
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-inicial-cores-s23.png') });
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+    }
+
     // ---------------- Balcão: contornos e formatos da base (etapa 4.6c) ----------------
     if (rodar('balcão: contornos')) {
       for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
