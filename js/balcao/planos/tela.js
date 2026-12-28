@@ -8,9 +8,9 @@ import { avisar } from '../../base/ui/paineis.js';
 import { comNumero } from '../../base/guardados.js';
 import { escolherOndeGuardar, apagarComDesfazer } from '../../base/ui/guardados.js';
 import { baixar, nomeSeguro } from '../../base/ui/baixar.js';
-import { FONTES, carregarFonte, fichaDaFonte } from '../../base/fontes.js';
+import { carregarFonte, fichaDaFonte } from '../../base/fontes.js';
 import { lerPerfis, perfilPadrao } from '../../base/perfis-folga.js';
-import { montarFontes, montarSlots, montarFormas, desenharIcones, familiaCss } from '../campos.js';
+import { montarFontes, mostrarFonteEscolhida, seletorDeFonte, montarSlots, montarFormas, desenharIcones, familiaCss } from '../campos.js';
 import { montarMesa, avisosPorNome } from '../lote.js';
 import { MAX_NOMES, MAX_LETRAS } from '../padroes.js';
 import { normalizarReceita, camposDe, listaDoLote, ErroPlano } from './comum.js';
@@ -143,6 +143,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     for (const g of produto.grupos) {
       const x = r.grupos[g.id];
       marcar(`${g.id}-fonte`, x.fonte);
+      mostrarFonteEscolhida(secao(g).querySelector('.fontes'));
       form.elements[`${g.id}-letras`].value = String(x.letras);
       form.elements[`${g.id}-palavras`].value = String(x.palavras);
       form.elements[`${g.id}-porPalavra`].checked = x.porPalavra;
@@ -212,9 +213,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       lista.dataset.assinatura = assinatura;
       lista.replaceChildren(...palavras.map(({ chave, rotulo }) => {
         const i = x.itens[chave] || {};
-        const escolha = el('select', { 'aria-label': `Fonte de ${rotulo}` }, el('option', { value: '' }, 'Fonte geral'),
-          ...FONTES.map((f) => el('option', { value: f.id }, f.nome)));
-        escolha.value = i.fonte || '';
+        const escolha = seletorDeFonte(`Fonte de ${rotulo}`, i.fonte || '');
         const espaco = el('input', { type: 'number', min: LIMITES_LETRAS.letras[0], max: LIMITES_LETRAS.letras[1], step: 1, inputmode: 'numeric', placeholder: 'geral', 'aria-label': `Espaço entre as letras de ${rotulo}, em %`, hidden: semEspaco });
         espaco.value = i.letras ?? '';
         return el('div', { class: 'palavra', 'data-palavra': chave }, el('span', { class: 'nome-palavra' }, rotulo), escolha, espaco, el('span', { class: 'un', hidden: semEspaco }, '%'));

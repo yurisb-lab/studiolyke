@@ -78,7 +78,7 @@ export function linhaDeTexto(fontes, g, campo, texto, altura, { colar = false } 
       const t = textoEmForma(fonte, limpa, { altura, espacamento: (altura * letras) / 100 });
       forma = t.forma;
       fim = t.glifos.length ? t.glifos[t.glifos.length - 1].x1 : 0;
-      if (letras > CURSIVA_SOLTA && fichaDaFonte(id).estilo === 'cursiva' && limpa.length > 1) {
+      if (letras > CURSIVA_SOLTA && fichaDaFonte(id).estilo === 'cursiva' && !fichaDaFonte(id).soltas && limpa.length > 1) {
         avisos.push(`"${palavra}": a fonte ${fichaDaFonte(id).nome} é cursiva e, com esse espaço, as letras se desligam umas das outras.`);
       }
     }

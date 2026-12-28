@@ -1,14 +1,31 @@
 // Campos que se repetem nos formulários do Balcão: fontes, filamentos do AMS e enfeites.
 
-import { FONTES } from '../base/fontes.js';
+import { FONTES, NOMES_ESTILO, fichaDaFonte } from '../base/fontes.js';
 import { ENFEITES, iconeDoEnfeite } from './enfeites.js';
 import { SLOTS } from './padroes.js';
 
 export const familiaCss = (f) => `"L ${f.arquivo.replace(/-[^-]*\.ttf$/, '')}"`;
 
-/** A grade de fontes (cada cartão mostra a amostra na própria letra). */
+/**
+ * A grade de fontes (cada cartão mostra a amostra na própria letra), com os botões que
+ * filtram pelo grupo. Só o grupo aberto baixa as letras das amostras (modo leve).
+ */
 export function montarFontes(caixa, nomeCampo = 'fonte') {
-  caixa.replaceChildren();
+  const filtro = document.createElement('div');
+  filtro.className = 'filtro-fontes';
+  filtro.setAttribute('role', 'group');
+  filtro.setAttribute('aria-label', 'Grupo de fontes');
+  for (const [id, nome] of [...Object.entries(NOMES_ESTILO), ['todas', 'Todas']]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.grupoFontes = id;
+    const n = document.createElement('small');
+    n.textContent = String(id === 'todas' ? FONTES.length : FONTES.filter((f) => f.estilo === id).length);
+    b.append(`${nome} `, n);
+    b.addEventListener('click', () => filtrarFontes(caixa, id));
+    filtro.append(b);
+  }
+  caixa.replaceChildren(filtro);
   for (const f of FONTES) {
     const l = document.createElement('label');
     l.className = 'fonte';
@@ -20,12 +37,42 @@ export function montarFontes(caixa, nomeCampo = 'fonte') {
     const amostra = document.createElement('span');
     amostra.className = 'amostra';
     amostra.style.fontFamily = `${familiaCss(f)}, system-ui, sans-serif`;
+    amostra.textContent = f.nome;
     const nome = document.createElement('span');
     nome.className = 'nome-fonte';
     nome.textContent = f.nome;
     l.append(r, amostra, nome);
     caixa.append(l);
   }
+  filtrarFontes(caixa, FONTES[0].estilo);
+}
+
+/** Mostra só as fontes do grupo ('todas' = o catálogo inteiro). A escolhida continua valendo, mesmo escondida. */
+function filtrarFontes(caixa, grupo) {
+  caixa.dataset.grupo = grupo;
+  caixa.querySelectorAll('[data-grupo-fontes]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.grupoFontes === grupo)));
+  caixa.querySelectorAll('.fonte').forEach((l) => { l.hidden = grupo !== 'todas' && fichaDaFonte(l.querySelector('input').value).estilo !== grupo; });
+}
+
+/** Abriu outra receita: se a fonte dela está escondida, abre o grupo dela. */
+export function mostrarFonteEscolhida(caixa) {
+  const r = caixa.querySelector('.fonte input:checked');
+  if (r && r.closest('.fonte').hidden) filtrarFontes(caixa, fichaDaFonte(r.value).estilo);
+}
+
+/** Lista suspensa de fontes, por grupo. geral: o texto da primeira opção (segue a fonte geral). */
+export function seletorDeFonte(rotulo, valor = '', geral = 'Fonte geral') {
+  const s = document.createElement('select');
+  s.setAttribute('aria-label', rotulo);
+  s.append(new Option(geral, ''));
+  for (const [id, nome] of Object.entries(NOMES_ESTILO)) {
+    const g = document.createElement('optgroup');
+    g.label = nome;
+    g.append(...FONTES.filter((f) => f.estilo === id).map((f) => new Option(f.nome, f.id)));
+    s.append(g);
+  }
+  s.value = valor;
+  return s;
 }
 
 /** Os quatro filamentos do AMS. */

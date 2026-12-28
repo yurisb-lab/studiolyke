@@ -11,26 +11,53 @@ import { biblioteca } from './bibliotecas.js';
 
 /**
  * Catálogo. estilo: 'cursiva' (letras ligadas), 'redonda' (cheia, boa para criança),
- * 'alta' (estreita, caixa alta). A primeira é a padrão.
+ * 'alta' (estreita ou bem cheia, boa para nome comprido e placa), 'tema' (quadrinhos,
+ * videogame, terror…). soltas: cursiva em que as letras não se ligam. A primeira é a padrão.
+ * Fonte nova: o arquivo em assets/fontes/, a licença ao lado, a linha do css/balcao.css e a
+ * do sw.js (um teste confere).
  */
 export const FONTES = Object.freeze([
   { id: 'pacifico', nome: 'Pacifico', arquivo: 'Pacifico-Regular.ttf', estilo: 'cursiva', licenca: 'OFL' },
   { id: 'lobster', nome: 'Lobster', arquivo: 'Lobster-Regular.ttf', estilo: 'cursiva', licenca: 'OFL' },
   { id: 'kaushan', nome: 'Kaushan Script', arquivo: 'KaushanScript-Regular.ttf', estilo: 'cursiva', licenca: 'OFL' },
   { id: 'grandhotel', nome: 'Grand Hotel', arquivo: 'GrandHotel-Regular.ttf', estilo: 'cursiva', licenca: 'OFL' },
+  { id: 'leckerlione', nome: 'Leckerli One', arquivo: 'LeckerliOne-Regular.ttf', estilo: 'cursiva', licenca: 'OFL' },
+  { id: 'cookie', nome: 'Cookie', arquivo: 'Cookie-Regular.ttf', estilo: 'cursiva', licenca: 'OFL' },
+  { id: 'yellowtail', nome: 'Yellowtail', arquivo: 'Yellowtail-Regular.ttf', estilo: 'cursiva', licenca: 'Apache 2.0' },
+  { id: 'damion', nome: 'Damion', arquivo: 'Damion-Regular.ttf', estilo: 'cursiva', licenca: 'OFL' },
+  { id: 'galada', nome: 'Galada', arquivo: 'Galada-Regular.ttf', estilo: 'cursiva', licenca: 'OFL' },
+  { id: 'oleoscript', nome: 'Oleo Script', arquivo: 'OleoScript-Bold.ttf', estilo: 'cursiva', soltas: true, licenca: 'OFL' },
+  { id: 'sansitaswashed', nome: 'Sansita Swashed', arquivo: 'SansitaSwashed-ExtraBold.ttf', estilo: 'cursiva', soltas: true, licenca: 'OFL' },
   { id: 'titanone', nome: 'Titan One', arquivo: 'TitanOne-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'lilitaone', nome: 'Lilita One', arquivo: 'LilitaOne-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'sniglet', nome: 'Sniglet', arquivo: 'Sniglet-ExtraBold.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'chewy', nome: 'Chewy', arquivo: 'Chewy-Regular.ttf', estilo: 'redonda', licenca: 'Apache 2.0' },
   { id: 'luckiestguy', nome: 'Luckiest Guy', arquivo: 'LuckiestGuy-Regular.ttf', estilo: 'redonda', licenca: 'Apache 2.0' },
   { id: 'righteous', nome: 'Righteous', arquivo: 'Righteous-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
+  { id: 'baloo2', nome: 'Baloo 2', arquivo: 'Baloo2-ExtraBold.ttf', estilo: 'redonda', licenca: 'OFL' },
+  { id: 'fredoka', nome: 'Fredoka', arquivo: 'Fredoka-Bold.ttf', estilo: 'redonda', licenca: 'OFL' },
+  { id: 'bubblegumsans', nome: 'Bubblegum Sans', arquivo: 'BubblegumSans-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
+  { id: 'dynapuff', nome: 'DynaPuff', arquivo: 'DynaPuff-Bold.ttf', estilo: 'redonda', licenca: 'OFL' },
+  { id: 'chango', nome: 'Chango', arquivo: 'Chango-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
+  { id: 'boogaloo', nome: 'Boogaloo', arquivo: 'Boogaloo-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'bebasneue', nome: 'Bebas Neue', arquivo: 'BebasNeue-Regular.ttf', estilo: 'alta', licenca: 'OFL' },
   { id: 'anton', nome: 'Anton', arquivo: 'Anton-Regular.ttf', estilo: 'alta', licenca: 'OFL' },
+  { id: 'oswald', nome: 'Oswald', arquivo: 'Oswald-Bold.ttf', estilo: 'alta', licenca: 'OFL' },
+  { id: 'passionone', nome: 'Passion One', arquivo: 'PassionOne-Bold.ttf', estilo: 'alta', licenca: 'OFL' },
+  { id: 'alfaslabone', nome: 'Alfa Slab One', arquivo: 'AlfaSlabOne-Regular.ttf', estilo: 'alta', licenca: 'OFL' },
+  { id: 'bungee', nome: 'Bungee', arquivo: 'Bungee-Regular.ttf', estilo: 'alta', licenca: 'OFL' },
+  { id: 'bangers', nome: 'Bangers', arquivo: 'Bangers-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
+  { id: 'pressstart2p', nome: 'Press Start 2P', arquivo: 'PressStart2P-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
+  { id: 'creepster', nome: 'Creepster', arquivo: 'Creepster-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
+  { id: 'blackopsone', nome: 'Black Ops One', arquivo: 'BlackOpsOne-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
+  { id: 'cinzeldecorative', nome: 'Cinzel Decorative', arquivo: 'CinzelDecorative-Black.ttf', estilo: 'tema', licenca: 'OFL' },
+  { id: 'graduate', nome: 'Graduate', arquivo: 'Graduate-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
+  { id: 'permanentmarker', nome: 'Permanent Marker', arquivo: 'PermanentMarker-Regular.ttf', estilo: 'tema', licenca: 'Apache 2.0' },
 ]);
 
 export const FONTE_PADRAO = FONTES[0].id;
 
-export const NOMES_ESTILO = { cursiva: 'Cursivas', redonda: 'Redondas', alta: 'Altas' };
+export const NOMES_ESTILO = { cursiva: 'Cursivas', redonda: 'Redondas', alta: 'Altas e cheias', tema: 'Com tema' };
 
 /** A ficha da fonte (a padrão se o id não existe). */
 export function fichaDaFonte(id) {
@@ -52,7 +79,7 @@ function letrasVistas(texto) {
   return Array.from(texto);
 }
 
-/** O texto sem emoji, coração e estrela (nenhuma fonte do catálogo tem): para as amostras. */
+/** O texto sem emoji, coração e estrela (quase nenhuma fonte do catálogo tem): para as amostras. */
 export function semFigurinhas(texto) {
   return letrasVistas(String(texto || '')).filter((l) => !FIGURINHA.test(l)).join('').replace(INVISIVEIS, '').replace(/\s+/g, ' ').trim();
 }

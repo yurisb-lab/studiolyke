@@ -3,7 +3,8 @@
 // receita com a mesma variação sai sempre igual.
 
 import * as armazenamento from '../base/armazenamento.js';
-import { FONTES, carregarFonte, semFigurinhas } from '../base/fontes.js';
+import { carregarFonte, semFigurinhas } from '../base/fontes.js';
+import { montarFontes, mostrarFonteEscolhida } from './campos.js';
 import { desenharArvore, normalizarArvore, listaDePalavras, caminhoSvg, ErroArvore } from './arvore.js';
 import { ARVORE_PADRAO, EXEMPLOS_ARVORE, MAX_PALAVRAS } from './padroes.js';
 
@@ -16,30 +17,6 @@ const DICAS_MODO = {
   valores: `Uma por linha (até ${MAX_PALAVRAS}). A primeira sai um pouco maior.`,
   familia: `Um nome por linha (até ${MAX_PALAVRAS}), todos do mesmo tamanho.`,
 };
-const familiaCss = (f) => `"L ${f.arquivo.replace(/-[^-]*\.ttf$/, '')}"`;
-
-/** A grade de fontes da árvore (o mesmo jeito da do chaveiro, com outro nome de campo). */
-function montarFontes(caixa) {
-  caixa.replaceChildren();
-  for (const f of FONTES) {
-    const l = document.createElement('label');
-    l.className = 'fonte';
-    l.title = `${f.nome} (${f.licenca})`;
-    const r = document.createElement('input');
-    r.type = 'radio';
-    r.name = 'fonteArvore';
-    r.value = f.id;
-    const amostra = document.createElement('span');
-    amostra.className = 'amostra';
-    amostra.style.fontFamily = `${familiaCss(f)}, system-ui, sans-serif`;
-    amostra.textContent = f.nome;
-    const nome = document.createElement('span');
-    nome.className = 'nome-fonte';
-    nome.textContent = f.nome;
-    l.append(r, amostra, nome);
-    caixa.append(l);
-  }
-}
 
 export function criarTelaArvore() {
   const estado = {
@@ -52,7 +29,7 @@ export function criarTelaArvore() {
   };
   window.__arvore = estado; // para os testes no navegador
   const form = $('form-arvore');
-  montarFontes($('fontes-arvore'));
+  montarFontes($('fontes-arvore'), 'fonteArvore');
 
   function marcar(nome, valor) {
     const el = form.querySelector(`input[name="${nome}"][value="${valor}"]`);
@@ -64,6 +41,7 @@ export function criarTelaArvore() {
     marcar('densidade', r.densidade);
     marcar('modo', r.modo);
     marcar('fonteArvore', r.fonte);
+    mostrarFonteEscolhida($('fontes-arvore'));
     form.elements.palavras.value = r.palavras;
     form.elements.engrossar.checked = r.engrossar;
     $('numero-variacao').textContent = `Variação ${r.semente}`;

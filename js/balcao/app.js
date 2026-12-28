@@ -29,7 +29,7 @@ import { temMiolo, gerarPingente, nomeDoEnfeite } from './enfeites.js';
 import { criarTelaPingentes } from './pingentes-tela.js';
 import { CHAVEIRO_PADRAO, SLOTS, MAX_NOMES, EXEMPLO_LOTE } from './padroes.js';
 import { nomesDoLote, linhasDoNome, montarMesa, juntarLadoALado, gramasDaMalha, avisosPorNome } from './lote.js';
-import { montarFontes, montarSlots, montarFormas, desenharIcones } from './campos.js';
+import { montarFontes, mostrarFonteEscolhida, montarSlots, montarFormas, desenharIcones } from './campos.js';
 import { PLANOS as DE_FABRICA } from './planos/lista.js';
 import { modelosDaCasa } from './planos/casa.js';
 import { criarTelaPlano } from './planos/tela.js';
@@ -111,6 +111,7 @@ function preencher(r) {
     const el = f.querySelector(`input[name="${nome}"][value="${r[nome]}"]`);
     if (el) el.checked = true;
   }
+  mostrarFonteEscolhida($('fontes'));
   atualizarCampos();
 }
 

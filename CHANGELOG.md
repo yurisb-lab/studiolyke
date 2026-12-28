@@ -1,5 +1,13 @@
 # Mudanças
 
+## Balcão v0.0.20 e Oficina v0.1.94 — 36 fontes (28/12/2026)
+
+- **24 fontes novas**, somadas às 12 que já existiam. Todas livres, com acento e cedilha, e testadas para o bico de 0,4 mm.
+- **Grupo novo, Com tema:** quadrinhos, videogame, terror, militar, princesa, universitária e canetão.
+- **Botões de grupo** em cima da lista: Cursivas, Redondas, Altas e cheias, Com tema e Todas.
+- Valem em todo o Balcão e nos textos da Oficina.
+- DynaPuff e Press Start 2P têm coração e estrela próprios: "Ana ♥" sai com o coração.
+
 ## Balcão v0.0.19 — Luminária: a cúpula (24/12/2026)
 
 - **Produto novo no Balcão, Luminária:** a cúpula sai pronta para o Bambu Studio, em pé e sem suporte.

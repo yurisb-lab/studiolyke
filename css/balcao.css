@@ -19,6 +19,30 @@ body.balcao { overflow: hidden; overscroll-behavior: none; }
 @font-face { font-family: "L Righteous"; src: url("../assets/fontes/Righteous-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L BebasNeue"; src: url("../assets/fontes/BebasNeue-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L Anton"; src: url("../assets/fontes/Anton-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L LeckerliOne"; src: url("../assets/fontes/LeckerliOne-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L Cookie"; src: url("../assets/fontes/Cookie-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L Yellowtail"; src: url("../assets/fontes/Yellowtail-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L Damion"; src: url("../assets/fontes/Damion-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L Galada"; src: url("../assets/fontes/Galada-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L OleoScript"; src: url("../assets/fontes/OleoScript-Bold.ttf"); font-display: swap; }
+@font-face { font-family: "L SansitaSwashed"; src: url("../assets/fontes/SansitaSwashed-ExtraBold.ttf"); font-display: swap; }
+@font-face { font-family: "L Baloo2"; src: url("../assets/fontes/Baloo2-ExtraBold.ttf"); font-display: swap; }
+@font-face { font-family: "L Fredoka"; src: url("../assets/fontes/Fredoka-Bold.ttf"); font-display: swap; }
+@font-face { font-family: "L BubblegumSans"; src: url("../assets/fontes/BubblegumSans-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L DynaPuff"; src: url("../assets/fontes/DynaPuff-Bold.ttf"); font-display: swap; }
+@font-face { font-family: "L Chango"; src: url("../assets/fontes/Chango-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L Boogaloo"; src: url("../assets/fontes/Boogaloo-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L Oswald"; src: url("../assets/fontes/Oswald-Bold.ttf"); font-display: swap; }
+@font-face { font-family: "L PassionOne"; src: url("../assets/fontes/PassionOne-Bold.ttf"); font-display: swap; }
+@font-face { font-family: "L AlfaSlabOne"; src: url("../assets/fontes/AlfaSlabOne-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L Bungee"; src: url("../assets/fontes/Bungee-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L Bangers"; src: url("../assets/fontes/Bangers-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L PressStart2P"; src: url("../assets/fontes/PressStart2P-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L Creepster"; src: url("../assets/fontes/Creepster-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L BlackOpsOne"; src: url("../assets/fontes/BlackOpsOne-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L CinzelDecorative"; src: url("../assets/fontes/CinzelDecorative-Black.ttf"); font-display: swap; }
+@font-face { font-family: "L Graduate"; src: url("../assets/fontes/Graduate-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L PermanentMarker"; src: url("../assets/fontes/PermanentMarker-Regular.ttf"); font-display: swap; }
 
 /* títulos das seções: letra estreita, sem caixa alta (estilo prancheta, bloco 1.13b) */
 h2 {
@@ -117,6 +141,17 @@ h2 {
 .campo-palavras:focus { outline: none; border-color: var(--destaque); box-shadow: 0 0 0 3px color-mix(in srgb, var(--destaque) 22%, transparent); }
 
 .fontes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.fontes .fonte[hidden] { display: none; }
+/* os grupos de fontes: um toque mostra só aquelas */
+.filtro-fontes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.filtro-fontes button {
+  min-height: 34px; padding: 4px 10px; border-radius: var(--raio);
+  border: 1px solid var(--borda); background: var(--painel); color: var(--texto-2); font: inherit; font-size: 13.5px; cursor: pointer;
+}
+.filtro-fontes button small { color: var(--texto-3); font-variant-numeric: tabular-nums; }
+.filtro-fontes button:hover { border-color: var(--borda-forte); }
+.filtro-fontes button[aria-pressed="true"] { border-color: var(--destaque); background: var(--destaque-2); color: var(--destaque); font-weight: 650; }
+.filtro-fontes button:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
 .fonte {
   position: relative;
   min-height: 56px;
@@ -325,6 +360,7 @@ button:disabled { opacity: .45; cursor: default; }
   .grade-formatos { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (pointer: coarse) {
+  .filtro-fontes button { min-height: var(--toque); }
   .campo-mm input { min-height: var(--toque); }
 }
 
