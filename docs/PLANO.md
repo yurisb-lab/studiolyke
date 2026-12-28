@@ -1091,6 +1091,8 @@ O Yuri tem modelos comprados com licença para editar e vender, cada um com um n
    - [x] **4.9c Base que acompanha o nome** (Balcão v0.0.34). *Feito em 28/12/2026:* `base-do-nome.js` olha cada fatia da base e mede a borda em volta das letras (e quanto as reentrâncias são preenchidas), com a argola. Se essa conta reproduz a peça (93% ou mais), a base é refeita em volta do nome novo: mesma borda, alturas, filamentos, furo e aro, do mesmo lado. Vale para várias camadas de contorno. Opção "Base: Acompanha o nome / Fica igual"; placa, forma livre ou enfeite ao lado ficam iguais. Base pintada em mais de uma cor sai numa cor só, com aviso.
    - [x] **4.9d Lista de nomes, fonte própria e cópia de segurança** (Balcão v0.0.35). *Feito em 28/12/2026:* `lista.js` faz uma peça por nome (até 60), arrumadas nas placas da A1, sem perder a pintura, os filamentos e os ajustes; o que estava na mesma placa do arquivo anda junto. `fontes-proprias.js`: enviar TTF ou OTF, que entra na comparação e no seletor. `copia.js`: um ZIP com os arquivos, as fontes e o que o app sabe de cada um; ao trazer, o que já está no aparelho não muda. Tudo só no aparelho dele.
    - [x] **4.9e App separado** (Personalização v0.0.1, Balcão v0.0.36). *Feito em 28/12/2026, a pedido do Yuri ("acho melhor esse módulo não ficar no balcão e sim um módulo separado"):* `personalizacao.html` e `js/personalizacao/`, com cartão na tela inicial, atalho e versão própria; saiu do Balcão. O que os dois usam foi para a base (`lote.js`, `ligar.js`, `beirada-macia.js`, `nomes-das-cores.js`, `ui/campos.js`) e para `css/formulario.css`. O que já estava guardado no aparelho aparece no app novo. (Nas etapas acima, `js/balcao/arquivos/` é hoje `js/personalizacao/`.)
+   - **Falta o Yuri conferir:** dois ou três arquivos comprados de verdade (se o app acha o nome, se a fonte fica parecida e se o 3MF abre certo no Bambu Studio).
+   - **Próximas fases sugeridas (sem aprovação):** segundo texto no mesmo arquivo (nome e data); texto vazado (atravessa a peça); nome em curva; placa lisa que estica com o nome; um 3MF por nome num ZIP, como no lote de chaveiros.
 
 ### Bloco 4.10 — Modelos em todos os aparelhos (nuvem; pedido pelo Yuri em 28/12/2026)
 
@@ -1118,8 +1120,6 @@ O Yuri mandou 12 arquivos na conversa: no app o reconhecimento sozinho erra, ent
    - [ ] **4.11d Letras avulsas para lápis:** digita o nome e o app separa as letras do arquivo na placa.
    - [ ] **4.11e Chaveiro escolar:** a régua e o fundo esticam entre o caderno e o porta-lápis, do tamanho do nome.
 
-   - **Falta o Yuri conferir:** dois ou três arquivos comprados de verdade (se o app acha o nome, se a fonte fica parecida e se o 3MF abre certo no Bambu Studio).
-   - **Próximas fases sugeridas (sem aprovação):** segundo texto no mesmo arquivo (nome e data); texto vazado (atravessa a peça); nome em curva; placa lisa que estica com o nome; um 3MF por nome num ZIP, como no lote de chaveiros.
 
 ### Bloco 4.5 — Árvore de palavras (Balcão; pedido pelo Yuri em 17/12/2026)
 
