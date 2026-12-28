@@ -2,18 +2,21 @@
 // armazenamento (coleção "perfis"). Com a nuvem ligada (4.10), vão também para o Firebase do
 // Yuri, fechado para os dois e-mails da casa. Nada disto vai para o site nem para o GitHub.
 //
-//   meus-arquivos       a lista: [{ id, nome, texto, quando, usado, miniatura, tamanho, bytes }]
+//   meus-arquivos       a lista: [{ id, nome, texto, quando, usado, miniatura, tamanho, bytes,
+//                       projeto?, desenho?, grupo? }] (os três últimos: projetos.js)
 //   meu-arquivo:<id>    o que pesa: { arquivo (Blob), nomeDoArquivo, achado, texto, fonte, medida, receita }
 //   nuvem-apagados      o que foi apagado aqui e a nuvem ainda não sabe: [{ id, quando }]
 //
 // Na ficha, para a nuvem: mandar = precisa subir (o nome da versão nova); nuvem = a versão que
-// está lá ({ geracao, pedacos, bytes, gzip }); semDados = só a ficha chegou, baixa ao abrir.
+// está lá ({ geracao, pedacos, bytes, gzip }); semDados = só a ficha chegou, baixa ao abrir;
+// mandarFicha = mudou só o nome ou o grupo (sobe a ficha, sem o arquivo).
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
 import * as armazenamento from '../base/armazenamento.js';
 import { novoId } from '../base/historico.js';
 import { emFila } from '../base/fila.js';
+import { arrumar } from './projetos.js';
 
 const LISTA = 'meus-arquivos';
 const APAGADOS = 'nuvem-apagados';
@@ -25,7 +28,7 @@ const naFila = (fazer) => emFila(LISTA, fazer);
 /** Os arquivos guardados, o usado por último primeiro. */
 export async function listarArquivos() {
   const l = await armazenamento.ler('perfis', LISTA, []);
-  return (Array.isArray(l) ? l.filter((f) => f && f.id && f.nome) : []).sort((a, b) => (b.usado || b.quando || 0) - (a.usado || a.quando || 0));
+  return (Array.isArray(l) ? l.filter((f) => f && f.id && f.nome).map(arrumar) : []).sort((a, b) => (b.usado || b.quando || 0) - (a.usado || a.quando || 0));
 }
 
 const gravarLista = (l) => armazenamento.gravar('perfis', LISTA, l);
@@ -39,7 +42,7 @@ export async function guardarArquivo({ nome, dados, ...ficha }) {
 }
 
 /** Põe um arquivo que veio da cópia de segurança. Se ele já está aqui, fica o daqui (false). */
-export function trazerArquivo({ mandar, nuvem, semDados, ...ficha }, dados) {
+export function trazerArquivo({ mandar, mandarFicha, nuvem, semDados, ...ficha }, dados) {
   return naFila(async () => {
     const l = await listarArquivos(), daqui = l.find((f) => f.id === ficha.id);
     if (daqui && !daqui.semDados) return false;
@@ -70,6 +73,12 @@ export function mudarArquivo(id, ficha = {}, dados = null) {
     await gravarLista(l.map((x) => (x.id === id ? nova : x)));
     return nova;
   });
+}
+
+/** Muda o nome ou o grupo de um projeto inteiro (todos os desenhos dele). campos: { nome?, grupo? }. */
+export function mudarProjeto(ids, campos) {
+  return naFila(async () => gravarLista((await listarArquivos()).map((f) => (ids.includes(f.id)
+    ? { ...f, ...campos, nome: limpar(campos.nome ?? f.nome) || f.nome, mandarFicha: novoId() } : f))));
 }
 
 /** Apaga e devolve a função que põe de volta (o Desfazer). */

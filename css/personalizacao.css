@@ -4,17 +4,63 @@
 
 .formulario .form-arquivos [hidden] { display: none; }
 .form-arquivos .linha-lista, .form-arquivos .escolha-lote ~ .campo-nome { margin-top: 10px; }
-.formulario .form-arquivos > section { margin-top: 0; padding-top: 0; border-top: 0; }
-.formulario .form-arquivos > section + section { margin-top: 18px; }
+.form-arquivos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.formulario .form-arquivos > section, .formulario .form-arquivos > section + section { margin-top: 0; padding-top: 0; border-top: 0; }
+.form-arquivos > .avisos-chaveiro { margin: 0; }
 .enviar-arquivo { position: relative; width: 100%; justify-content: center; cursor: pointer; }
 .enviar-arquivo input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
 .enviar-arquivo:has(input:focus-visible) { outline: 2px solid var(--destaque); outline-offset: 2px; }
-.cartoes-arquivos { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
-.cartoes-arquivos:empty { display: none; }
-.cartoes-arquivos li { display: flex; align-items: stretch; gap: 6px; }
-.cartao-arquivo { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; padding: 6px 12px 6px 6px; }
-.cartao-arquivo img, .cartao-arquivo .sem-foto { flex: none; width: 64px; height: 64px; border-radius: var(--raio-p); background: var(--painel-2); object-fit: contain; }
-.cartao-arquivo .textos { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lista-fontes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lista-fontes li { display: flex; align-items: stretch; gap: 6px; }
+
+/* ---------- todos os projetos (a tela inicial) ---------- */
+
+/* ocupa o lugar da prévia, que continua atrás: é ela que faz as fotos */
+.na-galeria .formulario { grid-area: 2 / 1 / -1 / -1; z-index: 5; border: 0; background: var(--fundo); padding: 16px 20px 24px; }
+.na-galeria .topo-direita, .na-galeria .barra-inferior { visibility: hidden; }
+.na-galeria .form-arquivos { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px 28px; align-items: start; }
+.na-galeria .form-arquivos > .galeria, .na-galeria .form-arquivos > .avisos-chaveiro { grid-column: 1 / -1; }
+.na-galeria .form-arquivos > .avisos-chaveiro { order: -1; }
+.nome-em-todos { display: grid; gap: 6px; font-weight: 600; }
+.nome-em-todos .campo-nome { min-height: 46px; font-size: 18px; border-color: var(--borda-forte); }
+.galeria h2 { margin: 18px 0 8px; }
+.cartoes-arquivos { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); }
+.nome-em-todos + [data-projetos] > .cartoes-arquivos:first-child { margin-top: 18px; }
+.cartoes-arquivos li { display: flex; min-width: 0; }
+.cartao-arquivo {
+  flex: 1; min-width: 0; padding: 0; overflow: hidden; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; border: 1px solid var(--borda); border-radius: var(--raio-g);
+  background: var(--painel); color: var(--texto); font: inherit;
+}
+.cartao-arquivo:hover { border-color: var(--destaque); }
+.cartao-arquivo:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+.cartao-arquivo .foto { height: 126px; padding: 9px 7%; display: grid; place-items: center; background: var(--painel-2); }
+.cartao-arquivo .foto img { display: block; max-width: 100%; max-height: 108px; min-width: 0; object-fit: contain; }
+.cartao-arquivo .varias { grid-template-columns: repeat(4, auto); justify-content: center; gap: 4px 6px; }
+.cartao-arquivo .varias img { max-height: 32px; }
+.cartao-arquivo.esperando .foto { opacity: .35; }
+.cartao-arquivo .textos { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 9px 10px 10px; }
+.cartao-arquivo strong { font-size: 14px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.cartao-arquivo small { font-size: 12.5px; color: var(--texto-3); }
+.cartao-arquivo .na-nuvem { color: var(--destaque); }
+.cartao-arquivo .recado { color: var(--atencao-texto); }
+.andamento {
+  display: none; position: fixed; z-index: 6; left: 50%; bottom: calc(20px + var(--seguro-baixo)); transform: translateX(-50%);
+  margin: 0; padding: 10px 16px; border-radius: var(--raio); background: var(--texto); color: var(--painel); font-weight: 600; max-width: calc(100vw - 32px);
+}
+.na-galeria .ocupado .andamento { display: block; }
+
+/* os desenhos do mesmo arquivo */
+.desenhos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.desenho { position: relative; min-height: 72px; padding: 5px; display: grid; place-items: center; border: 1px solid var(--borda); border-radius: var(--raio-g); background: var(--painel-2); cursor: pointer; font-size: 12px; text-align: center; }
+.desenho input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.desenho img { max-width: 92%; max-height: 60px; }
+.desenho:hover { border-color: var(--borda-forte); }
+.desenho:has(input:checked) { border-color: var(--destaque); box-shadow: inset 0 0 0 2px var(--destaque); }
+.desenho:has(input:focus-visible) { outline: 2px solid var(--destaque); outline-offset: 2px; }
+
+/* ---------- preparar e usar ---------- */
+
 .form-arquivos .voltar { margin: 0 0 6px -10px; }
 .form-arquivos .botao { justify-content: center; }
 .form-arquivos section > .botao:not(.voltar) { width: 100%; margin-top: 10px; }
@@ -31,5 +77,16 @@
 .nome-fonte-minha { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; overflow-wrap: anywhere; }
 .form-arquivos .dois-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .form-arquivos.ocupado .parecidas { opacity: .5; }
-.cartao-arquivo .na-nuvem { color: var(--destaque); }
+.form-arquivos .nuvem .dois-botoes { grid-template-columns: auto auto; }
+.form-arquivos .nuvem .dois-botoes .botao { white-space: nowrap; }
 .form-arquivos .nuvem .dica.erro { color: var(--perigo); }
+.form-arquivos .linha-fonte2 > .campo-linha2 { flex: 0 1 72%; min-width: 0; }
+.form-arquivos .campo-linha2[name="grupoNovo"] { margin-top: 8px; }
+
+@media (max-width: 599px) {
+  .na-galeria .formulario { padding: 14px 14px 24px; }
+  .cartoes-arquivos { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cartao-arquivo .foto { height: 112px; }
+  .cartao-arquivo .foto img { max-height: 94px; }
+  .cartao-arquivo .varias img { max-height: 28px; }
+}

@@ -1112,14 +1112,17 @@ O Yuri mandou 12 arquivos na conversa: no app o reconhecimento sozinho erra, ent
 
    - [x] **Fichas prontas de 5 arquivos** (16 cartões; sem mudança no app). *Feito em 28/12/2026:* etiqueta com joaninha, placa com flores, placa de ondinhas, chaveiro com coração e o redondo vazado (12 desenhos, um cartão cada). Fontes achadas: Chewy, Cherry Bomb One, Saira Stencil One; nas ondinhas e no coração a fonte do criador não é livre e entrou a Londrina Solid. Testados com nomes curto, comprido e com acento, no PC e no celular simulados; falta o Bambu Studio e a impressão.
 
+   - [x] **4.11a Todos os projetos abertos** (Personalização v0.0.3; pedido e desenho aprovados pelo Yuri em 28/12/2026). *Feito em 28/12/2026:* a tela inicial mostra todos os projetos, por grupo (`galeria.js`). **1 arquivo = 1 projeto:** o redondo é um projeto com 12 desenhos, escolhidos dentro dele (`projetos.js`). Digitando um nome em cima, a foto de cada projeto troca, uma por vez (são fotos, `foto.js`: o PC de 4 GB abre uma malha por vez), e o projeto abre já com o nome. Nome e grupo mudam em "Este projeto" e sobem para a nuvem sem reenviar o arquivo. Quem já tinha trazido os 16 cartões vê os 5 projetos sem fazer nada. Falta o Yuri conferir no PC de 4 GB, no S23 e no iPhone, com o login de verdade, e abrir os 3MF no Bambu Studio.
+
 *Propostas (sem aprovação), o que os outros 7 pedem do app:*
 
-   - [ ] **4.11a Acertos e estojo:** nome do estojo limitado à largura da tampa, sem bater nos corações; moldura mais baixa que as letras também conta como limite; fonte parecida não espreme nem vira o nome; texto vazado como tipo próprio (avisa miolo que cairia, sem pintar a parede do furo); fonte enviada que o leitor não abre dá aviso.
-   - [ ] **4.11b Ponteiras de lápis** (2 modelos): a base e o furo do lápis acompanham o nome.
-   - [ ] **4.11c Letra grande com nome** (2 modelos): a inicial muda junto com o nome.
-   - [ ] **4.11d Letras avulsas para lápis:** digita o nome e o app separa as letras do arquivo na placa.
-   - [ ] **4.11e Chaveiro escolar:** a régua e o fundo esticam entre o caderno e o porta-lápis, do tamanho do nome.
+   - [ ] **4.11b Acertos e estojo:** nome do estojo limitado à largura da tampa, sem bater nos corações; moldura mais baixa que as letras também conta como limite; fonte parecida não espreme nem vira o nome; texto vazado como tipo próprio (avisa miolo que cairia, sem pintar a parede do furo); fonte enviada que o leitor não abre dá aviso.
+   - [ ] **4.11c Ponteiras de lápis** (2 modelos): a base e o furo do lápis acompanham o nome.
+   - [ ] **4.11d Letra grande com nome** (2 modelos): a inicial muda junto com o nome.
+   - [ ] **4.11e Letras avulsas para lápis:** digita o nome e o app separa as letras do arquivo na placa.
+   - [ ] **4.11f Chaveiro escolar:** a régua e o fundo esticam entre o caderno e o porta-lápis, do tamanho do nome.
 
+*Próximas fases sugeridas (sem aprovação):* 4.11b e 4.11c primeiro; um arquivo com vários desenhos enviado pelo próprio app já virar um projeto com os desenhos dentro; busca por nome quando passar de uns 30 projetos.
 
 ### Bloco 4.5 — Árvore de palavras (Balcão; pedido pelo Yuri em 17/12/2026)
 

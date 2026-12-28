@@ -68,10 +68,10 @@ export function criarBanco({ projeto, cracha, buscar = (...a) => fetch(...a), es
       const d = await chamar(`/${caminho.split('/').map(encodeURIComponent).join('/')}`);
       return d && deCampos(d.fields);
     },
-    /** Grava o documento inteiro. carimbo: o campo que recebe a hora do servidor. */
-    async gravar(caminho, dados, carimbo = null) {
+    /** Grava o documento inteiro (ou só estes campos). carimbo: o campo que recebe a hora do servidor. */
+    async gravar(caminho, dados, carimbo = null, soEstes = false) {
       const fields = Object.fromEntries(Object.entries(dados).map(([k, v]) => [k, paraValor(v)]));
-      await chamar(':commit', { writes: [{ update: { name: `${nome}/${caminho}`, fields }, ...(carimbo ? { updateTransforms: [{ fieldPath: carimbo, setToServerValue: 'REQUEST_TIME' }] } : {}) }] });
+      await chamar(':commit', { writes: [{ update: { name: `${nome}/${caminho}`, fields }, ...(soEstes ? { updateMask: { fieldPaths: Object.keys(dados) } } : {}), ...(carimbo ? { updateTransforms: [{ fieldPath: carimbo, setToServerValue: 'REQUEST_TIME' }] } : {}) }] });
     },
     async apagar(caminhos) {
       for (let i = 0; i < caminhos.length; i += 200) await chamar(':commit', { writes: caminhos.slice(i, i + 200).map((c) => ({ delete: `${nome}/${c}` })) });

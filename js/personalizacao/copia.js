@@ -5,6 +5,7 @@
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
 import { GravadorZip } from '../base/io/zip-gravar.js';
+import { arrumacaoBoa } from './projetos.js';
 
 const FORMATO = 'lyke-meus-arquivos';
 const VERSAO = 1;
@@ -59,8 +60,8 @@ export async function lerCopia(blob, JSZip, aoProgresso = () => {}) {
   for (const x of indice.arquivos) {
     const arq = x && texto(x.caminho) && zip.file(x.caminho);
     if (arq && fichaBoa(x)) {
-      const arquivo = await arq.async('blob'), { miniatura, ...ficha } = x.ficha;
-      itens.push({ ficha: { ...ficha, miniatura: FOTO_BOA.test(miniatura || '') ? miniatura : null }, dados: { ...x.dados, arquivo } });
+      const arquivo = await arq.async('blob'), { miniatura, projeto, desenho, grupo, ...ficha } = x.ficha;
+      itens.push({ ficha: { ...ficha, ...arrumacaoBoa(x.ficha), miniatura: FOTO_BOA.test(miniatura || '') ? miniatura : null }, dados: { ...x.dados, arquivo } });
     } else ruins++;
     aoProgresso(++feitos / total);
   }

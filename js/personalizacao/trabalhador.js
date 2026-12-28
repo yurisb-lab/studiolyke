@@ -127,12 +127,13 @@ const TAREFAS = {
     avisar('Lendo a cópia…', 0);
     return { resultado: await lerCopia(arquivo, await obterJSZip(), (f) => avisar('Lendo a cópia…', f)) };
   },
-  /** Lê o arquivo, mostra e (se pedir) procura o texto. */
-  async abrir({ arquivo, nome, procurar, limite }, avisar) {
+  /** Lê o arquivo, mostra e (se pedir) procura o texto. semTela: só lê (as fotos da tela inicial). */
+  async abrir({ arquivo, nome, procurar, limite, semTela }, avisar) {
     malha = pronto = feita = null;
     avisar('Lendo o arquivo…', 0);
     const [m] = await Promise.all([ler(arquivo, nome, (f) => avisar('Lendo o arquivo…', f)), carregarBibliotecasDeTexto()]);
     malha = m;
+    if (semTela) return { resultado: {} };
     let achados = null;
     if (procurar) {
       avisar('Procurando o texto…', 0);
