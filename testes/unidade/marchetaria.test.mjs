@@ -13,7 +13,7 @@ import { acharDetalhes } from '../../js/oficina/nucleo/detalhes.js';
 import { carregarOperacoes, operacaoPronta } from '../../js/oficina/operacoes.js';
 import { pintada, esferaFechada, corDaCara } from '../modelos-recorte.mjs';
 import { comoGastarMenos } from '../../js/oficina/nucleo/economia.js';
-import { medirPurga } from '../../js/oficina/nucleo/purga.js';
+import { medirPurga } from '../../js/base/purga.js';
 import { caixaDoObjeto, origemPlaca } from '../../js/base/placas.js';
 import { placa, bandeira, corDaBandeira, deformar } from '../modelos-marchetaria.mjs';
 

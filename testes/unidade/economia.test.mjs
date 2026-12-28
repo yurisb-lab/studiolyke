@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { comoGastarMenos, GIROS, apoioDaPeca, diferencaDeCor } from '../../js/oficina/nucleo/economia.js';
-import { medirPurga, torreDispensavel } from '../../js/oficina/nucleo/purga.js';
+import { medirPurga, torreDispensavel } from '../../js/base/purga.js';
 import { rotacao } from '../../js/base/pecas.js';
 import { cilindro, pintada, esferaFechada, corDaCara } from '../modelos-recorte.mjs';
 import { carregarOperacoes, operacaoPronta } from '../../js/oficina/operacoes.js';

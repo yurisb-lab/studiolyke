@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import { ler3mf } from '../../js/base/io/3mf.js';
-import { ajustesDaPurga, contarPurga, coresPorCamada, medirPurga, porAltura, PURGA_PADRAO } from '../../js/oficina/nucleo/purga.js';
+import { ajustesDaPurga, contarPurga, coresPorCamada, medirPurga, porAltura, PURGA_PADRAO } from '../../js/base/purga.js';
 import { cilindro, pintada } from '../modelos-recorte.mjs';
 
 const MODELOS = join(dirname(fileURLToPath(import.meta.url)), '..', 'modelos');

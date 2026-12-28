@@ -17,7 +17,7 @@ import { createRequire } from 'node:module';
 import JSZip from 'jszip';
 import { gerarTodos, esfera } from '../gerar-modelos.mjs';
 import { gerarColoridos, montarGlb, cuboTexturizado, fracoesRosto } from '../modelos-cor.mjs';
-import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS } from '../../js/config.js';
+import { VERSAO, VERSAO_BALCAO, VERSAO_MAPAS, VERSAO_ECONOMIZAR } from '../../js/config.js';
 import { FONTES } from '../../js/base/fontes.js';
 import { gravarPng } from '../png.mjs';
 import { doMundo } from '../../js/mapas/geo.js';
@@ -1279,9 +1279,10 @@ async function principal() {
     if (rodar('tela inicial')) {
       const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, '');
       confere(await pagina.textContent('#versao') === VERSAO, `tela inicial mostra a versão ${VERSAO}`);
-      confere(await pagina.locator('.cartao').count() === 4 && await pagina.locator('a.cartao').count() === 3, 'quatro apps: Oficina, Mapas e Balcão abertos, Estúdio "em breve"');
+      confere(await pagina.locator('.cartao').count() === 5 && await pagina.locator('a.cartao').count() === 4, 'cinco apps: Oficina, Mapas, Balcão e Economizar abertos, Estúdio "em breve"');
       confere(await pagina.textContent('[data-versao-balcao]') === VERSAO_BALCAO, `cartão do Balcão mostra ${VERSAO_BALCAO}`);
       confere(await pagina.textContent('[data-versao-mapas]') === VERSAO_MAPAS, `cartão dos Mapas mostra ${VERSAO_MAPAS}`);
+      confere(await pagina.textContent('[data-versao-economizar]') === VERSAO_ECONOMIZAR, `cartão do Economizar mostra ${VERSAO_ECONOMIZAR}`);
       confere(await pagina.isHidden('#continuar') && await pagina.isHidden('#caixa'), 'sem trabalho: sem "Continuar" e sem caixa de entrada');
       confere(await pagina.evaluate(() => !window.THREE && !document.querySelector('script[type="importmap"]')), 'tela inicial leve (sem o 3D)');
       // outro app deixa um modelo na caixa de entrada para a Oficina
@@ -1348,6 +1349,73 @@ async function principal() {
       confere(await cel.pagina.isVisible('#botao-apps'), 'S23 Ultra: a Oficina abre pelo cartão e tem "Voltar aos apps" no menu Arquivo');
       confere(cel.erros.length === 0, 'sem erros no console (S23)', cel.erros.join(' | '));
       await cel.contexto.close();
+    }
+
+    // ---------------- Economizar: o que mudar para gastar menos ----------------
+    console.log('\n[economizar]');
+    if (rodar('economizar')) {
+      for (const [nomeA, aparelho] of [['PC de 4 GB', APARELHOS.pc4gb], ['S23 Ultra', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'economizar.html');
+        const curto = nomeA === 'S23 Ultra' ? 'celular' : 'pc';
+        confere(await pagina.textContent('#versao') === VERSAO_ECONOMIZAR && await pagina.isVisible('#vazio'), `${nomeA}: Economizar ${VERSAO_ECONOMIZAR} abre pedindo o arquivo`);
+        await pagina.screenshot({ path: join(RESULTADOS, `economizar-vazio-${curto}.png`) });
+        const abrir = async (caminho) => {
+          await pagina.setInputFiles('#arquivo', caminho);
+          await pagina.waitForFunction((n) => window.__economizar.estado.arquivo && window.__economizar.estado.arquivo.name === n && !window.__economizar.estado.ocupado, caminho.split(/[\\/]/).pop(), { timeout: 90000 });
+        };
+        await abrir(join(RAIZ, 'testes', 'modelos', 'boneco_smile_azul_branco.3mf'));
+        confere(await pagina.isVisible('#resultado') && /Hoje.*g.*Com as mudanças/s.test(await pagina.textContent('#resumo')), `${nomeA}: mostra o gasto de hoje e o de depois`, (await pagina.textContent('#ganho-total')).trim());
+        const l = await pagina.evaluate(() => [...document.querySelectorAll('.mudanca')].map((x) => ({ id: x.dataset.id, t: x.textContent })));
+        confere(l.length >= 2 && l.every((x) => ['Por que é melhor', 'O que pode acontecer', 'Qualidade', 'Resistência'].every((k) => x.t.includes(k))), `${nomeA}: cada mudança diz por que é melhor, o que pode acontecer, qualidade e resistência`, l.map((x) => x.id).join(', '));
+        confere(!l.some((x) => /para\s+iluminação/i.test(x.t)), `${nomeA}: iluminação nunca é sugerida`);
+        const antes = await pagina.textContent('#ganho-total');
+        await pagina.locator('#usos .segmento', { hasText: 'Aguenta força' }).click();
+        confere(await pagina.isVisible('.mudanca[data-id="paredes"]') && await pagina.textContent('#ganho-total') !== antes, `${nomeA}: "Aguenta força" pede mais parede e refaz a conta`);
+        await pagina.locator('#usos .segmento', { hasText: 'Uso normal' }).click();
+        await pagina.screenshot({ path: join(RESULTADOS, `economizar-${curto}.png`), fullPage: true });
+        const pequenos = await pagina.evaluate(() => [...document.querySelectorAll('button, a, .segmento, .marcar')].filter((x) => x.getClientRects().length).map((x) => ({ t: x.textContent.trim().slice(0, 20) || x.id, r: x.getBoundingClientRect() })).filter((x) => x.r.height < 43.5 || x.r.width < 43.5).map((x) => x.t));
+        if (curto === 'celular') confere(pequenos.length === 0, `${nomeA}: alvos de toque com 44 px`, pequenos.join(', '));
+        confere(await pagina.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${nomeA}: nada passa da largura da tela`);
+        // desmarcar e marcar refaz o total
+        const camada = pagina.locator('.mudanca[data-id="camada"] input');
+        await camada.uncheck();
+        confere(/Nenhuma mudança/.test(await pagina.textContent('#ganho-total')) && await pagina.isDisabled('[data-acao="baixar"]'), `${nomeA}: sem nada marcado, não há o que baixar`);
+        await camada.check();
+        await pagina.locator('.mudanca[data-id="multiplicador"] input').check();
+        confere(/^2 mudanças/.test((await pagina.textContent('#ganho-total')).trim()), `${nomeA}: marcar uma de "Você decide" entra no total`, (await pagina.textContent('#ganho-total')).trim());
+        const [novo] = await Promise.all([pagina.waitForEvent('download', { timeout: 90000 }), pagina.click('[data-acao="baixar"]')]);
+        const caminhoNovo = join(RESULTADOS, `${curto}-${novo.suggestedFilename()}`);
+        await novo.saveAs(caminhoNovo);
+        const cfgNova = JSON.parse(await (await JSZip.loadAsync(readFileSync(caminhoNovo))).file('Metadata/project_settings.config').async('string'));
+        confere(/economizado\.3mf$/.test(novo.suggestedFilename()) && cfgNova.layer_height === '0.2' && [].concat(cfgNova.flush_multiplier)[0] === '0.8' && !JSON.stringify(cfgNova).includes('lightning'), `${nomeA}: baixa ${novo.suggestedFilename()} com os ajustes novos`);
+        await pagina.waitForSelector('#pronto li');
+        confere(await pagina.locator('#pronto li').count() === 2 && /original continua igual/.test(await pagina.textContent('#pronto')), `${nomeA}: resumo do que mudou na tela`);
+        await pagina.screenshot({ path: join(RESULTADOS, `economizar-pronto-${curto}.png`) });
+        // arquivo errado: explica e continua com o que estava aberto
+        await pagina.setInputFiles('#arquivo', { name: 'peca.gcode.3mf', mimeType: 'model/3mf', buffer: Buffer.from('x') });
+        await pagina.waitForSelector('.aviso-rapido.erro');
+        confere(/já está fatiado/.test(await pagina.textContent('.aviso-rapido.erro')) && await pagina.isVisible('#resultado'), `${nomeA}: arquivo fatiado é recusado com explicação`);
+        const serios = erros.filter((e) => !/já está fatiado/.test(e));
+        confere(serios.length === 0, `${nomeA}: Economizar sem erros no console`, serios.join(' | '));
+        if (curto === 'pc') {
+          await abrir(join(RAIZ, 'testes', 'modelos', 'Minecraft_Bee_All_Parts_Bambu_Studio.3mf'));
+          await pagina.locator('#usos .segmento', { hasText: 'Aguenta força' }).click();
+          const [abelha] = await Promise.all([pagina.waitForEvent('download'), pagina.click('[data-acao="baixar"]')]);
+          await abelha.saveAs(join(RESULTADOS, abelha.suggestedFilename()));
+          await conferirXml(pagina, readFileSync(join(RESULTADOS, abelha.suggestedFilename())), 'abelha economizada');
+        }
+        // STL: usa o perfil da A1; depois segue para a Oficina
+        if (curto === 'pc') {
+          await abrir(arq.esferaStl);
+          confere(/perfil da sua A1/.test(await pagina.textContent('#dicas')), 'STL: avisa que a conta usa o perfil da A1');
+          await pagina.locator('#usos .segmento', { hasText: 'Aguenta força' }).click();
+          await pagina.click('[data-acao="oficina"]');
+          await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim' && window.__fatiador, null, { timeout: 60000 });
+          await pagina.waitForFunction(() => /economizado/.test((window.__fatiador.estado.malha || {}).nome || '') && !window.__fatiador.estado.ocupado, null, { timeout: 60000 });
+          confere(await pagina.evaluate(() => !!window.__fatiador.estado.malha), 'o arquivo novo abre na Oficina');
+        }
+        await contexto.close();
+      }
     }
 
     // ---------------- Balcão: produtos planos (bloco A do plano de produtos) ----------------

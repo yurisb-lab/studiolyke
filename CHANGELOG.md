@@ -1,5 +1,21 @@
 # Mudanças
 
+## Economizar v0.0.2 — Devolve o arquivo corrigido (28/12/2026)
+
+- **Você marca o que quer mudar** e o total de gramas e tempo é refeito na hora. O que é seguro já vem marcado.
+- **Baixar o 3MF novo:** sai um arquivo `_economizado.3mf`, só com os ajustes trocados. Peças, cores, pintura e placas continuam iguais, e o arquivo original não é mexido.
+- **Resumo do que mudou** na tela depois de baixar, com botão para copiar.
+- **Abrir na Oficina** leva o arquivo novo direto, sem baixar.
+- STL, OBJ, GLB e PLY não trazem ajustes: o 3MF sai com o perfil da A1 e as mudanças.
+
+## Economizar v0.0.1 e Oficina v0.1.96 — App novo: analisar o arquivo (28/12/2026)
+
+- **App novo, o Economizar**, com cartão na tela inicial. Abra o 3MF (ou STL, OBJ, GLB, PLY) e o app mostra quanto a impressão gasta hoje, em gramas e em tempo, e o que dá para mudar.
+- **Para que serve a peça:** enfeite, uso normal ou aguenta força. As sugestões mudam com a resposta: quem aguenta força ganha parede, mesmo gastando mais.
+- **Cada mudança explica** quanto poupa, por que é melhor, o que pode acontecer, e o que muda na qualidade e na resistência. O que mexe na aparência ou tem risco fica em "Você decide".
+- **Nunca iluminação:** o app não sugere esse preenchimento, e quando o arquivo chega com ele, troca por grade. Também nunca deixa menos de 2 paredes.
+- **Oficina:** só mudou de lugar o código da purga, que agora serve aos dois apps.
+
 ## Balcão v0.0.31 — Letras soltas sem emoji nos botões (28/12/2026)
 
 - Na Placa de encaixar e no Alfabeto avulso, os botões e as dicas usam palavras ("Desenhos") no lugar dos símbolos, que no celular viravam figurinhas coloridas. Digitar os símbolos continua funcionando.

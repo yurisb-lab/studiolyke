@@ -100,13 +100,14 @@ O app funciona no computador, no tablet e no celular desde a fase 1, e já nasce
 
 ## Divisão em apps (decidida com o Yuri em 14/12/2026)
 
-O sistema fica grande demais para uma tela só. Por isso o Fatiador vira **quatro apps no mesmo site**, com uma **base comum**. Cada app tem a própria tela, a própria versão e as próprias fases. Todos ficam no mesmo endereço (caminhos relativos), instalados como um PWA só, com uma **tela inicial** para escolher o app.
+O sistema fica grande demais para uma tela só. Por isso o Fatiador vira **cinco apps no mesmo site** (o Economizar entrou em 28/12/2026), com uma **base comum**. Cada app tem a própria tela, a própria versão e as próprias fases. Todos ficam no mesmo endereço (caminhos relativos), instalados como um PWA só, com uma **tela inicial** para escolher o app.
 
 | App | Para que serve | Módulos |
 | --- | --- | --- |
 | **Oficina** | Editar uma peça que já existe (Bambu, Tripo, Meshy, GLB ou o 3MF que vem do chat): consertar, selecionar, pintar, cortar, conectar, texturizar | 1 Seleção, 2 Cor, 3 Corte, 4 Conectores, 5 Textura, 8 Personagens, 11 Low poly; também consertar malha (bloco 1.11), conferir suporte e guia de montagem |
 | **Mapas** | Escolher um lugar e gerar o relevo | 13 Terreno: relevo, camadas do mapa, quebra-cabeça, quadro do "primeiro lar", rota do Strava |
 | **Balcão** | Pedidos rápidos: preencher campos e sair o 3MF, sem mexer em malha; bom para o celular | 6 Chaveiros, 7 Geradores, 12 Modelos da casa; recebe os pacotes de modelo criados no chat (fachada, logo) |
+| **Economizar** | Analisar um arquivo e devolver um 3MF que gasta menos filamento e tempo, explicando cada mudança | Bloco E1 |
 | **Estúdio** | Fotos de venda e prova digital de qualquer 3MF | 9 Estúdio |
 
 A parte pesada (consertar, fundir por voxels, cortar) fica na Oficina, porque usa a mesma peça aberta, o mesmo histórico e a mesma seleção. O que muda é que ela passa a **carregar só quando é usada**: quem só move e exporta não carrega o conserto forte (bom para o PC de 4 GB).
@@ -283,7 +284,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.95 · Balcão v0.0.31 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
+**Versões:** Oficina v0.1.96 · Balcão v0.0.31 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -295,6 +296,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 | 3 | Placa de folgas (a nova, de 70 × 69 mm), com Multifila e com Voolt3D | Oficina | Os dois perfis de folga, a folga do furo em D e do filamento, e **as medidas da bola do pescoço** (a 7.1d já está no app com as medidas propostas) |
 | 4 | Fatia de teste de uma emenda, impressa e colada | Oficina | Fecha a fase 2: o app passa para v0.2 |
 | 5 | Chaveiro com flor no pingo, pingente de flor e coração de três cores | Balcão | Fecha os blocos 4.1 e 4.3 |
+| 5b | Um arquivo dele no Economizar, antes e depois, fatiado no Bambu Studio | Economizar | Se os gramas e o tempo estimados estão perto; decide se vale fazer a E1c |
 | 6 | Um relevo pequeno | Mapas | Fecha os blocos M1 e M2 |
 | 6b | Um olho com pupila do Destacar detalhe (2.12), encaixado com 0,15 mm | Oficina | Se a folga serve em peça pequena |
 | 7 | Um boneco dividido (7.1b e 7.1c): primeiro a fatia de teste de uma junta, depois um braço e o corpo | Oficina | Se o pino em D segura e não gira, e se o pedaço de filamento serve no braço ou pulso fino |
@@ -315,6 +317,8 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 **Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois dos seis blocos, P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
 **Plano novo (pedido do Yuri em 24/12/2026):** criar peças do zero com formas, do básico ao avançado, numa aba **Criar** da Oficina. Está em `docs/PLANO-CRIAR.md`, blocos C1 a C9. **C1, C2 e C3 feitos em 24/12/2026** (v0.1.85 a v0.1.87): mesa vazia, 23 formas, somar e furar, alinhar, repetir, outra metade e as funções do dia a dia (copiar, colar, duplicar, travar…). **C4, C5 e C6 feitos em 24/12/2026** (v0.1.88 a v0.1.90): folha de desenho, peça girada, SVG por cores, texto, vazados, recipiente, divisórias e bordas. **C7, C8 e C9 feitos em 24/12/2026** (v0.1.91 a v0.1.93): tampas, roscas, dobradiça e ferragem; medidas com nome, tamanhos P/M/G, formas guardadas e modelos da casa no Balcão; caminho, luminária, torcer, dobrar e treliça. *Falta o Yuri conferir* no Bambu Studio, no PC de 4 GB e no S23 Ultra, e imprimir. *Próximas fases sugeridas:* imprimir a placa de folgas e as peças de teste do C7; pôr um modelo da casa de verdade no Balcão; depois voltar ao `docs/PLANO-PRODUTOS.md`.
+
+**App novo (pedido do Yuri em 28/12/2026):** o **Economizar**, com a análise (v0.0.1) e o arquivo corrigido (v0.0.2) prontos. O que ficou, os limites e as próximas fases sugeridas estão no **Bloco E1**.
 
 **Em andamento (pedido do Yuri em 23/12/2026):** seis blocos seguidos, um PR para cada, sem esperar o OK: **7.0 texto, argola e carimbo (feito, v0.1.77 a v0.1.79)** → **7.4 corte curvo (feito, v0.1.80)** → **7.1d pescoço de bola (feito, v0.1.81; falta imprimir)** → **7.3 cabeças trocáveis (feito, v0.1.82)** → **7.5 articulações (feito, v0.1.83; falta imprimir)** → **7.6 boneco oco (feito, v0.1.84; falta imprimir)**. **Os seis blocos estão prontos.** A ordem e o que cada um entrega estão no Bloco 7.0.
 
@@ -400,7 +404,7 @@ Depois do bloco 1.12 (arrumação em apps), a estrutura passa a ser:
 | `js/base/mesa/` | Operações da mesa: mover, girar, tamanho, placas, arrumar, juntar e separar, renomear, filamento |
 | `js/base/ui/` | Visualizador, gestos, painéis, atalhos, propriedades, painéis de peças e histórico, janela de projetos |
 | `js/oficina/` | A Oficina: `app.js` (liga as seções), `estado.js`, `secoes/` (uma por seção da tela), `nucleo/` (seleção, corte, conserto…), `ops/` (cortar, recortar, incrustar, consertar…), `fichas.js` e `padroes.js`, `ui/` (painéis), `workers/` (processamento pesado fora da tela) |
-| `js/mapas/`, `js/balcao/`, `js/estudio/` | Cada app novo, quando começar |
+| `js/mapas/`, `js/balcao/`, `js/economizar/`, `js/estudio/` | Cada app novo, quando começar |
 | `assets/`, `testes/` | Como antes |
 
 Regra da fronteira: a base comum nunca importa nada de um app; um app só importa da base e de si mesmo (um teste confere).
@@ -1123,6 +1127,20 @@ O mapa colorido gasta trocas de filamento: o AMS troca em toda camada que tem ma
 ### Bloco M3 — Prédios (Mapas; depois do M2)
 
 - **Modo cidade:** área pequena (1 a 3 km de lado). Prédios do OpenStreetMap com a altura do mapa ou estimada pelos andares (ou pelo tipo), exagero da altura separado do relevo, apoiados no terreno; igrejas, praças e marcos com prioridade; o que for menor que o bico sai. Prédios com cor própria (numa cidade plana quase não gasta troca) ou na cor do terreno. Se a cidade tiver poucos prédios no OpenStreetMap (comum no interior), o app avisa; outra base aberta fica para depois. Pronto quando: um pedaço do centro de Fortaleza sai com os prédios em pé, legíveis, num 3MF que imprime sem suporte.
+
+### Bloco E1 — Economizar (app novo; pedido pelo Yuri em 28/12/2026)
+
+O pedido: analisar o arquivo, dizer como poupar filamento e tempo sem esquecer qualidade e resistência, **nunca sugerir preenchimento iluminação**, avisar antes o que muda, por quê e o que pode acontecer, e devolver o arquivo corrigido. Num app separado.
+
+- [x] **E1a Análise** (Economizar v0.0.1, Oficina v0.1.96). *Feito em 28/12/2026:* página própria e cartão na tela inicial. Abre 3MF, STL, OBJ, GLB e PLY; pergunta o uso (enfeite, uso normal, aguenta força) e mostra o gasto de hoje, o de depois e um cartão por mudança: ganho, por que é melhor, o que pode acontecer, qualidade e resistência. Olha camada, paredes, preenchimento, topo e fundo, suporte, torre e purga; virar a peça e imprimir várias entram como dica. A purga e o apoio da peça passaram da Oficina para a base.
+- [x] **E1b Arquivo corrigido** (Economizar v0.0.2). *Feito em 28/12/2026:* marcar e desmarcar refaz o total; baixa um 3MF novo só com os ajustes trocados (peças, cores, pintura e placas iguais), com resumo para copiar e "Abrir na Oficina".
+- [ ] **E1c Comparar com o fatiado** (não começar sem o Yuri pedir): ler o 3MF já fatiado, mostrar os gramas e o tempo de verdade e acertar a estimativa com eles.
+
+**Regras fixas:** nunca iluminação (se o arquivo chega com ela, vira grade, sem poder desmarcar, também nas peças, nas partes, nas faixas de altura e nos perfis guardados); nunca menos de 2 paredes; nunca menos de 10% de preenchimento; o suporte só sai se nenhuma peça tem parte pendurada, e o pintado à mão fica; quem aguenta força pode gastar mais; se nada vale a pena, o app diz isso. Ajuste próprio de uma peça não é mudado (o app avisa).
+
+**Como a conta foi conferida:** os gramas ficam a até 10% das placas da abelha fatiadas sem suporte, e a uns 4% no arco inteiro. O tempo foi acertado só pela abelha e fica a até 20%. **Não entram na conta** o filamento e o tempo do suporte. Nenhum arquivo colorido foi comparado com o fatiador: é o que mais falta conferir.
+
+**Próximas fases sugeridas (sugestão, não decisão):** 1) o Yuri comparar um arquivo antes e depois no Bambu Studio; 2) E1c; 3) estimar o suporte; 4) girar a peça direto no Economizar, em vez de só dar a dica; 5) mandar um 3MF da Oficina e do Balcão para o Economizar por um botão.
 
 ### Fases 5 a 8
 

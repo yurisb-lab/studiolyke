@@ -63,7 +63,8 @@ App web do Yuri (L.Y.K.E 3D, Pacatuba-CE) para dividir, conectar, pintar, textur
 
 ```
 index.html   tela inicial (escolher o app); oficina.html = a Oficina (o editor);
-             balcao.html = o Balcão (chaveiros e pedidos rápidos, versão própria)
+             balcao.html = o Balcão (chaveiros e pedidos rápidos, versão própria);
+             economizar.html = o Economizar (gastar menos filamento e tempo, versão própria)
 css/         base.css (comum a todos os apps) + um por app (inicio.css, oficina.css, balcao.css)
 js/config.js configurações (ex.: ID de cliente do Google, vazio por enquanto)
 js/inicio.js tela inicial
@@ -71,7 +72,7 @@ js/base/     comum a todos os apps: malha, projeto, histórico, armazenamento, c
              entrada, pintura, capacidade, memória, registro de operações (operacoes.js),
              fontes, formas 2D (texto em contornos), extrusão e torno (peças redondas), traçado (desenho da pessoa),
              camadas (recipiente, bordas, parede inclinada), girar um perfil, vazados,
-             mesa vazia, contas dos campos, desenhos (coração, estrela…)
+             mesa vazia, contas dos campos, desenhos (coração, estrela…), purga e apoio da peça
 js/base/formas3d/ formas da aba Criar: tabela de medidas, malha, encaixes (tampa, rosca), formas livres,
              receita na peça, refazer pelas medidas com nome e montar sem a mesa (modelos da casa)
 js/base/io/  3MF, STL, OBJ, GLB, PLY, pintura do Bambu
@@ -81,6 +82,8 @@ js/oficina/  a Oficina: app.js, ferramentas.js (a tabela das abas e ferramentas)
              operacoes.js (registra as dela), nucleo/ (seleção, corte, conserto…), ops/ (uma operação por arquivo), ui/, workers/
 js/balcao/   o Balcão: app.js, chaveiro.js, acabamento.js (beirada macia, miolo aberto, brilho), padroes.js, planos/ (um arquivo por produto; casa.js = formas guardadas na Oficina; pecas-de-letra.js, letras-soltas.js, formas-de-base.js e varias-pecas.js = o que os produtos de letra usam em comum),
              cores-livres.js (as 4 cores do AMS livres, só nos produtos com coresLivres), cores-dos-nomes.js (cores de cada nome da lista)
+js/economizar/ o Economizar: medir.js, conta.js (gramas e tempo), sugestoes.js (as regras), aplicar.js (grava o 3MF).
+             Nunca iluminação; nunca menos de 2 paredes
 js/mapas/, js/estudio/  os outros apps, quando começarem
 assets/      fontes livres, presets, logo
 testes/      testes automáticos + testes/modelos/ (arquivos de referência)

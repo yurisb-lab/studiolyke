@@ -576,7 +576,7 @@ async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, dei
       resultado = acharFaixas(malha, objeto, { aoProgresso });
     } else if (tipo === 'purga') {
       // medidor de purga (3.4a): com a configuração do arquivo ou, sem ela, a da A1
-      const { medirPurga } = await import('../nucleo/purga.js');
+      const { medirPurga } = await import('../../base/purga.js');
       resultado = medirPurga(malha, { cfg: await configSeFaltar(malha), aoProgresso });
     } else if (tipo === 'economia') {
       // como gastar menos (3.4b): simula as opções na placa
@@ -668,14 +668,14 @@ async function configDaA1() {
 
 /** Para a conta da purga: a configuração da A1 quando o arquivo não traz a dele. */
 async function configSeFaltar(malha) {
-  const { configDoArquivo } = await import('../nucleo/purga.js');
+  const { configDoArquivo } = await import('../../base/purga.js');
   return configDoArquivo(malha) ? null : configDaA1();
 }
 
 /** Quanto a torre de limpeza gasta à toa (g): só quando toda camada tem uma cor só (3.4b). */
 async function torreAToa(malha) {
   try {
-    const { medirPurga, torreDispensavel } = await import('../nucleo/purga.js');
+    const { medirPurga, torreDispensavel } = await import('../../base/purga.js');
     return torreDispensavel(medirPurga(malha, { cfg: await configSeFaltar(malha) }));
   } catch (erro) {
     console.warn('Sem a conta da torre:', erro);

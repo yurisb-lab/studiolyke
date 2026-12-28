@@ -7,7 +7,7 @@ import { join, dirname, relative, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const APPS = ['oficina', 'mapas', 'balcao', 'estudio'];
+const APPS = ['oficina', 'mapas', 'balcao', 'economizar', 'estudio'];
 
 function arquivos(pasta) {
   const lista = [];
