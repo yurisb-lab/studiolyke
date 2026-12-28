@@ -280,11 +280,11 @@ Com a divisão em apps (14/12/2026), cada fase pertence a um app. Antes da fase 
 
 A implementação anda em etapas pequenas, cada uma com uma entrega testável no seu PC e na A1. A primeira versão útil (v0.1) sai ao fim da fase 1.
 
-### Onde estamos e próximo passo *(reorganizado em 22/12/2026, atualizado em 23/12/2026)*
+### Onde estamos e próximo passo *(reorganizado em 22/12/2026, atualizado em 28/12/2026)*
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.96 · Balcão v0.0.31 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
+**Versões:** Oficina v0.1.96 · Balcão v0.0.35 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -297,6 +297,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 | 4 | Fatia de teste de uma emenda, impressa e colada | Oficina | Fecha a fase 2: o app passa para v0.2 |
 | 5 | Chaveiro com flor no pingo, pingente de flor e coração de três cores | Balcão | Fecha os blocos 4.1 e 4.3 |
 | 5b | Um arquivo dele no Economizar, antes e depois, fatiado no Bambu Studio | Economizar | Se os gramas e o tempo estimados estão perto; decide se vale fazer a E1c |
+| 5c | Dois ou três arquivos comprados em Meus arquivos (4.9): trocar o nome e abrir o 3MF no Bambu Studio | Balcão | Se o reconhecimento e a base que acompanha servem nos arquivos de verdade; fecha o bloco 4.9 |
 | 6 | Um relevo pequeno | Mapas | Fecha os blocos M1 e M2 |
 | 6b | Um olho com pupila do Destacar detalhe (2.12), encaixado com 0,15 mm | Oficina | Se a folga serve em peça pequena |
 | 7 | Um boneco dividido (7.1b e 7.1c): primeiro a fatia de teste de uma junta, depois um braço e o corpo | Oficina | Se o pino em D segura e não gira, e se o pedaço de filamento serve no braço ou pulso fino |
@@ -311,6 +312,7 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 | 2 | 3.3 Textura para AMS (feita: 3.3a, 3.3b e 3.3c) | P3: luminária; depois os blocos B (frases e placas) e C (letras com argola, taça, porta-copos) | Estúdio básico (fase 4, item 6) |
 | 3 | Resto do "Preparar boneco": faixas maciças (feitas) → destacar detalhe (feito) → base para os pés (**não é urgente**, disse o Yuri) → aviso de partes no ar (feito na 7.2b) → botão único (feito, 2.13) | 4.5c: aro, coração e 3MF da árvore | |
 | 4 | Purga e marchetaria (fase 3; feitas, 3.4 e 3.5), depois a fase 5 | Bloco D: clicker (só com os switches na mão) | |
+| 5 | | Meus arquivos (bloco 4.9, feito): sugestões sem aprovação no fim do bloco, como segundo texto, texto vazado e nome em curva | |
 
 **Varredura do app (23/12/2026):** os defeitos achados estão corrigidos (**Bloco 1.14**, 1.14a a 1.14e). Já dá para usar **mais de uma aba** da Oficina, menos com o mesmo projeto nas duas. As ideias de melhoria do fim do bloco continuam sem aprovação.
 
@@ -1076,6 +1078,19 @@ O Yuri mandou 14 fotos de referência (13 diferentes) de chaveiros de letra, nom
 - Furo para ímã atrás das letras do alfabeto avulso (alfabeto de geladeira).
 - As cores livres também no Chaveiro, se fizer falta no uso.
 - Correntinha, mosquetão, argola que abre e guizo impressos.
+
+### Bloco 4.9 — Meus arquivos (Balcão; pedido pelo Yuri em 28/12/2026)
+
+O Yuri tem modelos comprados com licença para editar e vender, cada um com um nome de exemplo ("Maria"). Ele quer deixar esses arquivos guardados no app e, a cada pedido, **só trocar o nome**: o app acha o texto, troca, mostra a prévia e salva em 3MF. Aprovado em 28/12/2026: da 4.9a até a 4.9d em seguida.
+
+**Regra do bloco:** os arquivos comprados ficam **só no aparelho** dele. Nunca entram no repositório, que é público. Os testes usam peças inventadas e o chaveiro "OSS", que já estava em `testes/modelos/`.
+
+   - [x] **4.9a Enviar, guardar e reconhecer** (Balcão v0.0.32). *Feito em 28/12/2026:* `js/balcao/arquivos/`. O texto pode estar em letras soltas, saltadas ou afundadas, em qualquer lado da peça, reto, em pé ou torto (`cortes.js` fatia a peça, `reconhecer.js` dá nota ao que parece texto). O Yuri confere num desenho em que toca nas letras, escreve o que está lá, e `fonte-parecida.js` acha a fonte, a altura, o espaço e a grossura. O arquivo é lido num trabalhador à parte; a tela recebe só a cópia leve.
+   - [x] **4.9b Trocar o nome** (Balcão v0.0.33). *Feito em 28/12/2026:* `trocar.js` e `retalho.js`. Letra solta ou saltada sai da base e o nome novo entra como uma parte própria, com o filamento que as velhas tinham; letra afundada é tampada e gravada de novo; letra encaixada num vão ganha um vão novo com a mesma folga. Mesma linha, altura, espaço e grossura; nome comprido diminui até caber, longe da beirada e dos enfeites. O que não foi cortado volta com a pintura do Bambu inteira. Cores do arquivo ou do AMS. Malha com buraco: peça de paredes retas é refeita, com aviso; as outras pedem o Consertar da Oficina.
+   - [x] **4.9c Base que acompanha o nome** (Balcão v0.0.34). *Feito em 28/12/2026:* `base-do-nome.js` olha cada fatia da base e mede a borda em volta das letras (e quanto as reentrâncias são preenchidas), com a argola. Se essa conta reproduz a peça (93% ou mais), a base é refeita em volta do nome novo: mesma borda, alturas, filamentos, furo e aro, do mesmo lado. Vale para várias camadas de contorno. Opção "Base: Acompanha o nome / Fica igual"; placa, forma livre ou enfeite ao lado ficam iguais. Base pintada em mais de uma cor sai numa cor só, com aviso.
+   - [x] **4.9d Lista de nomes, fonte própria e cópia de segurança** (Balcão v0.0.35). *Feito em 28/12/2026:* `lista.js` faz uma peça por nome (até 60), arrumadas nas placas da A1, sem perder a pintura, os filamentos e os ajustes; o que estava na mesma placa do arquivo anda junto. `fontes-proprias.js`: enviar TTF ou OTF, que entra na comparação e no seletor. `copia.js`: um ZIP com os arquivos, as fontes e o que o app sabe de cada um; ao trazer, o que já está no aparelho não muda. Tudo só no aparelho dele.
+   - **Falta o Yuri conferir:** dois ou três arquivos comprados de verdade (se o app acha o nome, se a fonte fica parecida e se o 3MF abre certo no Bambu Studio).
+   - **Próximas fases sugeridas (sem aprovação):** segundo texto no mesmo arquivo (nome e data); texto vazado (atravessa a peça); nome em curva; placa lisa que estica com o nome; um 3MF por nome num ZIP, como no lote de chaveiros.
 
 ### Bloco 4.5 — Árvore de palavras (Balcão; pedido pelo Yuri em 17/12/2026)
 

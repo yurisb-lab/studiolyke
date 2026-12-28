@@ -1,5 +1,31 @@
 # Mudanças
 
+## Balcão v0.0.35 — Meus arquivos: lista de nomes, fonte própria e cópia de segurança (28/12/2026)
+
+- **Lista de nomes:** cole até 60 nomes e sai um 3MF com uma peça para cada um, já arrumadas nas placas da A1.
+- **Enviar a fonte** (TTF ou OTF) quando o arquivo comprado usa uma letra que não está no app.
+- **Cópia de segurança:** "Baixar cópia" guarda tudo num arquivo só; "Trazer cópia" põe no outro aparelho.
+
+## Balcão v0.0.34 — Meus arquivos: base que acompanha o nome (28/12/2026)
+
+- **Chaveiro de contorno:** a base cresce ou encolhe junto com o nome novo, com a mesma borda e a mesma argola do arquivo. Nome comprido não precisa mais diminuir.
+- Em **Base**, dá para escolher "Acompanha o nome" ou "Fica igual". A escolha só aparece quando a base contorna as letras.
+
+## Balcão v0.0.33 — Meus arquivos: trocar o nome (28/12/2026)
+
+- **Digite o nome novo** e a peça aparece com ele no lugar do antigo, na mesma fonte, altura e linha. Depois é só exportar o 3MF ou abrir na Oficina.
+- **O resto da peça não muda:** a base, a pintura, os filamentos e os ajustes do arquivo continuam.
+- **Nome comprido diminui sozinho** para caber, com aviso.
+- **Cores** do arquivo ou do seu AMS (base e letras). Dá para trocar a fonte e o tamanho.
+- O app lembra a fonte, o tamanho e as cores que você usou em cada arquivo.
+
+## Balcão v0.0.32 — Meus arquivos: enviar e reconhecer (28/12/2026)
+
+- **Meus arquivos**, novo no Balcão: envie os modelos que você comprou (3MF, STL ou OBJ) e eles ficam guardados no aparelho, com foto.
+- **O app acha o nome na peça** e pinta de azul. Se pegou algo a mais ou a menos, é só tocar no pedaço.
+- **Sugere a fonte mais parecida** depois que você escreve o que está no arquivo.
+- Os arquivos não saem do aparelho.
+
 ## Economizar v0.0.2 — Devolve o arquivo corrigido (28/12/2026)
 
 - **Você marca o que quer mudar** e o total de gramas e tempo é refeito na hora. O que é seguro já vem marcado.
