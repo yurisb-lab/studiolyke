@@ -18,6 +18,7 @@ import { TAMANHO } from './medidas.js';
 import { nomesDoLote, MAX_NOMES } from '../base/lote.js';
 import { listarFontes, guardarFonte, tirarFonte, verFonte, mostrarFontesNaTela, MAX_MB_DA_FONTE } from './fontes-proprias.js';
 import { listarArquivos, guardarArquivo, trazerArquivo, lerArquivo, mudarArquivo, tirarArquivo, MAX_NOME_DO_ARQUIVO } from './guardar.js';
+import { criarNuvem } from './nuvem.js';
 import { desenharAchado, marcarNoDesenho } from './desenho.js';
 
 const ESPERA_MS = 450;
@@ -64,6 +65,11 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
   };
   let form = null, espera = 0;
   const trabalhador = criarTrabalhador((fase, f) => progresso(`${fase}${f > 0 ? ` ${Math.round(f * 100)}%` : ''}`), () => estado.proprias.map(({ id, nome, arquivo }) => ({ id, nome, arquivo })));
+  const nuvem = criarNuvem({
+    // chegou alguma coisa: refaz a lista (e as fontes); quem está no meio de um pedido não perde nada
+    aoMudar: async () => { await carregarFontes(); await carregarLista(); },
+  });
+  estado.nuvem = nuvem.estado;
   const $ = (s) => form.querySelector(s);
   const achado = () => estado.aberto && estado.aberto.achados && estado.aberto.achados[estado.aberto.qual];
   const ocupar = (sim) => { estado.calculando = sim; form.classList.toggle('ocupado', sim); };
@@ -78,8 +84,8 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
         el('h2', {}, 'Meus arquivos'),
         el('label', { class: 'botao principal enviar-arquivo' }, el('span', {}, 'Enviar arquivo'), el('input', { type: 'file', name: 'arquivo', accept: '.3mf,.stl,.obj,model/3mf,model/stl', 'aria-label': 'Enviar arquivo 3MF, STL ou OBJ' })),
         el('p', { class: 'dica' }, 'Envie o modelo que você comprou (3MF, STL ou OBJ). O app acha o nome que está nele, e depois é só digitar outro.'),
-        el('ul', { class: 'cartoes-arquivos' }),
-        el('p', { class: 'dica' }, 'Os arquivos ficam só neste aparelho.')),
+        el('ul', { class: 'cartoes-arquivos' })),
+      nuvem.secao,
       el('section', { 'data-passo': 'lista', 'data-minhas-fontes': true },
         el('h2', {}, 'Minhas fontes'), el('ul', { class: 'cartoes-arquivos lista-fontes' })),
       el('section', { 'data-passo': 'lista' },
@@ -194,7 +200,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     $('.cartoes-arquivos').replaceChildren(...estado.lista.map((f) => el('li', {},
       el('button', { type: 'button', class: 'abrir-guardado cartao-arquivo', 'data-abrir': f.id },
         f.miniatura ? el('img', { src: f.miniatura, alt: '', width: 64, height: 64, loading: 'lazy' }) : el('span', { class: 'sem-foto', 'aria-hidden': 'true' }),
-        el('span', { class: 'textos' }, el('strong', {}, f.nome), el('small', {}, `Nome no arquivo: ${f.texto}`))),
+        el('span', { class: 'textos' }, el('strong', {}, f.nome), el('small', {}, `Nome no arquivo: ${f.texto}`), f.semDados ? el('small', { class: 'na-nuvem' }, 'Na nuvem: baixa ao abrir') : null)),
       el('button', { type: 'button', class: 'botao-icone apagar-guardado', 'data-apagar': f.id, title: `Apagar "${f.nome}"`, 'aria-label': `Apagar ${f.nome}` }, '×'))));
   }
 
@@ -229,6 +235,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     protegerGuardados();
     if (pedido !== estado.pedido || passo !== estado.passo) return; // saiu dali no meio: a fonte já está guardada
     ocupar(false);
+    nuvem.mudou();
     avisar(`Fonte "${f.nome}" guardada.`, 'ok', 3000);
     if (passo === 'preparar') {
       await compararFontes();
@@ -241,9 +248,10 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     if (!f) return;
     const voltar = await tirarFonte(id);
     await carregarFontes();
+    nuvem.mudou();
     avisar(`Fonte "${f.nome}" apagada.`, 'ok', 10000, {
       rotulo: 'Desfazer',
-      fazer: () => voltar().then(carregarFontes).then(() => avisar(`"${f.nome}" voltou.`, 'ok', 2500), (e) => avisar(`Não consegui desfazer: ${e.message}`, 'erro', 0)),
+      fazer: () => voltar().then(carregarFontes).then(() => { nuvem.mudou(); avisar(`"${f.nome}" voltou.`, 'ok', 2500); }, (e) => avisar(`Não consegui desfazer: ${e.message}`, 'erro', 0)),
     });
   }
 
@@ -251,13 +259,18 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     limparAvisos();
     ocupar(true);
     const itens = [];
-    for (const ficha of await listarArquivos()) { const dados = await lerArquivo(ficha.id); if (dados) itens.push({ ficha, dados }); }
-    const zip = await trabalhador.pedir('copiar', { itens, fontes: estado.proprias });
+    let faltou = 0;
+    for (const { nuvem: la, mandar, semDados, ...ficha } of await listarArquivos()) {
+      if (semDados) await nuvem.baixar(ficha.id, (f) => progresso(`Baixando "${ficha.nome}"… ${Math.round(f * 100)}%`)).catch((e) => console.warn(ficha.nome, e));
+      const dados = await lerArquivo(ficha.id);
+      if (dados) itens.push({ ficha, dados }); else faltou++;
+    }
+    const zip = await trabalhador.pedir('copiar', { itens, fontes: estado.proprias.map(({ nuvem: la, mandar, ...f }) => f) });
     ocupar(false);
     vazio();
     const d = new Date(), dia = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     baixar(zip, `Copia_Meus_Arquivos_${dia}.zip`);
-    avisar(`Cópia pronta, com ${itens.length} ${itens.length === 1 ? 'arquivo' : 'arquivos'}. No outro aparelho, abra a Personalização e toque em "Trazer cópia".`, 'ok', 9000);
+    avisar(`Cópia pronta, com ${itens.length} ${itens.length === 1 ? 'arquivo' : 'arquivos'}. No outro aparelho, abra a Personalização e toque em "Trazer cópia".${faltou ? ` Faltou baixar da nuvem: ${faltou}. Tente de novo com internet.` : ''}`, faltou ? 'aviso' : 'ok', 9000);
   }
 
   async function trazerCopia(arquivo) {
@@ -272,6 +285,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     vazio();
     await carregarFontes();
     await carregarLista();
+    nuvem.mudou();
     const havia = itens.length - novos;
     avisar([`${novos} ${novos === 1 ? 'arquivo veio' : 'arquivos vieram'} da cópia.`, havia ? `${havia} já ${havia === 1 ? 'estava' : 'estavam'} aqui e não ${havia === 1 ? 'mudou' : 'mudaram'}.` : '', ruins ? `${ruins} ${ruins === 1 ? 'veio estragado' : 'vieram estragados'} e ficou de fora.` : ''].filter(Boolean).join(' '), ruins ? 'aviso' : 'ok', 8000);
   }
@@ -285,6 +299,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     irPara('lista');
     await carregarLista();
     vazio();
+    nuvem.mudou();
   }
 
   async function apagar(id) {
@@ -292,9 +307,10 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     if (!f) return;
     const voltar = await tirarArquivo(id);
     await carregarLista();
+    nuvem.mudou();
     avisar(`"${f.nome}" apagado dos seus arquivos.`, 'ok', 10000, {
       rotulo: 'Desfazer',
-      fazer: () => voltar().then(carregarLista).then(() => avisar(`"${f.nome}" voltou.`, 'ok', 2500), (e) => avisar(`Não consegui desfazer: ${e.message}`, 'erro', 0)),
+      fazer: () => voltar().then(carregarLista).then(() => { nuvem.mudou(); avisar(`"${f.nome}" voltou.`, 'ok', 2500); }, (e) => avisar(`Não consegui desfazer: ${e.message}`, 'erro', 0)),
     });
   }
 
@@ -427,6 +443,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     ocupar(false);
     if (!f) throw new Error('Este arquivo foi apagado em outra aba. Envie de novo.');
     protegerGuardados();
+    nuvem.mudou();
     avisar(`"${f.nome}" guardado.`, 'ok', 3000);
     await abrir(f.id);
   }
@@ -434,11 +451,23 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
   // --- usar ---------------------------------------------------------------------------
 
   async function abrir(id) {
-    const ficha = (await listarArquivos()).find((f) => f.id === id), dados = await lerArquivo(id);
-    if (!ficha || !dados) { await carregarLista(); throw new Error('Não achei este arquivo guardado.'); }
+    const ficha = (await listarArquivos()).find((f) => f.id === id);
     trabalhador.fechar();
     const pedido = ++estado.pedido;
+    limparAvisos();
     ocupar(true);
+    if (ficha && ficha.semDados) {
+      try {
+        await nuvem.baixar(id, (f) => { if (pedido === estado.pedido) progresso(`Baixando da nuvem… ${Math.round(f * 100)}%`); });
+      } catch (e) {
+        if (pedido !== estado.pedido) return;
+        vazio();
+        throw e;
+      }
+      if (pedido !== estado.pedido) return;
+    }
+    const dados = await lerArquivo(id);
+    if (!ficha || !dados) { await carregarLista(); throw new Error('Não achei este arquivo guardado.'); }
     const r = await trabalhador.pedir('abrir', { arquivo: dados.arquivo, nome: dados.nomeDoArquivo, procurar: false, limite: limite() });
     if (pedido !== estado.pedido) return;
     ocupar(false);
@@ -589,6 +618,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     await carregarFontes();
     await carregarLista();
     vazio();
+    nuvem.iniciar();
   }
 
   return {

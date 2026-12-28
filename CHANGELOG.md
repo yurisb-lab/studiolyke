@@ -1,5 +1,12 @@
 # Mudanças
 
+## Personalização v0.0.2 — Modelos em todos os aparelhos (28/12/2026)
+
+- **Entrar com o Google:** o modelo que você guarda no computador aparece no celular, com foto, e o contrário também. As fontes enviadas vão junto.
+- **Baixa ao abrir** e depois fica no aparelho, funcionando sem internet. O que você guardar sem internet sobe sozinho quando ela voltar.
+- **Só entra quem é da casa:** os modelos ficam num banco fechado (Firebase), não no site. Os nomes dos seus clientes não sobem.
+- Sem entrar, tudo continua como antes, só neste aparelho.
+
 ## Personalização v0.0.1 e Balcão v0.0.36 — App separado (28/12/2026)
 
 - **Personalização** agora é um app próprio, com cartão na tela inicial. É onde ficam os modelos comprados: guardar, trocar o nome (um ou a lista) e exportar o 3MF.

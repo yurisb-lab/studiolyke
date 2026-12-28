@@ -15,6 +15,7 @@ Regra do projeto: só MIT, Apache 2.0, BSD, ISC, Boost e OFL (fontes). Nada de G
 | [manifold-3d](https://github.com/elalish/manifold) (WASM) | 3.5.5 | Apache 2.0 | União das partes no conserto forte; corte com degrau e rabo de andorinha (v0.1.26) e rebaixo da tala (v0.1.27); cores e degraus dos Mapas (Mapas v0.0.4) e capas da água e do verde (Mapas v0.0.5) (carregada só quando usada) | v0.1.7 |
 | [opentype.js](https://github.com/opentypejs/opentype.js) | 1.3.4 | MIT | Ler as fontes do chaveiro (Balcão); letras do "© OpenStreetMap" no fundo do relevo (Mapas v0.0.5) | Balcão v0.0.1 |
 | [clipper2-ts](https://github.com/countertype/clipper2-ts) (port do Clipper2 de Angus Johnson) | 3.0.0 | Boost (BSL-1.0) | União das letras, contorno (borda) e furos do chaveiro (Balcão); linhas dos rios (Mapas v0.0.5) e das ruas, ferrovia e trilhas (Mapas v0.0.6) nos Mapas | Balcão v0.0.1 |
+| [Firebase JS SDK](https://github.com/firebase/firebase-js-sdk) (só o app e o login; traz junto o idb, ISC, e o tslib, 0BSD) | 13.5.1 | Apache 2.0 | Entrar com o Google para ter os modelos em todos os aparelhos (Personalização). O banco (Firestore) é chamado direto, sem biblioteca | Personalização v0.0.2 |
 | [Leaflet](https://github.com/Leaflet/Leaflet) (JS e CSS) | 1.9.4 | BSD-2-Clause | O mapa para escolher o lugar (Mapas) | Mapas v0.0.1 |
 
 ## Dados e serviços de mapa (Mapas)

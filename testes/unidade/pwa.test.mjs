@@ -121,7 +121,9 @@ test('só caminhos relativos (o app pode mudar de endereço)', () => {
 
 test('nenhuma "senha" ou segredo no código', () => {
   for (const js of [...arquivosJs('js'), 'sw.js']) {
-    const t = ler(js);
+    // A apiKey do Firebase no config.js só diz qual é o projeto: é pública por natureza, e quem
+    // fecha a porta é a regra de acesso (docs/firebase-regras.txt). Só ela passa, e só ali.
+    const t = js === 'js/config.js' ? ler(js).replace(/^  apiKey: 'AIza[\w-]{35}',$/m, '') : ler(js);
     assert.ok(!/(api[_-]?key|client_secret|password|senha\s*[:=])/i.test(t), `${js} parece ter segredo`);
   }
   assert.match(ler('js/config.js'), /GOOGLE_CLIENT_ID = '';/);

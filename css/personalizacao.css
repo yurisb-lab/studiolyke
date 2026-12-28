@@ -31,3 +31,5 @@
 .nome-fonte-minha { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; overflow-wrap: anywhere; }
 .form-arquivos .dois-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .form-arquivos.ocupado .parecidas { opacity: .5; }
+.cartao-arquivo .na-nuvem { color: var(--destaque); }
+.form-arquivos .nuvem .dica.erro { color: var(--perigo); }

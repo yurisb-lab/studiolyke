@@ -7,7 +7,7 @@ export const VERSAO = 'v0.1.96'; // a Oficina
 export const VERSAO_BALCAO = 'v0.0.36';
 export const VERSAO_MAPAS = 'v0.0.8';
 export const VERSAO_ECONOMIZAR = 'v0.0.2';
-export const VERSAO_PERSONALIZACAO = 'v0.0.1';
+export const VERSAO_PERSONALIZACAO = 'v0.0.2';
 
 // Bibliotecas pelo CDN, sempre com versão fixa.
 // O importmap do index.html usa os mesmos endereços; os Web Workers não enxergam
@@ -30,6 +30,9 @@ export const CDN = {
   clipper: 'https://cdn.jsdelivr.net/npm/clipper2-ts@3.0.0/dist/clipper2.min.mjs',
   // Mapas: o mapa para escolher o lugar (BSD-2); o CSS vai no <link> do mapas.html
   leaflet: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet-src.esm.js',
+  // nuvem (Personalização): só o login com o Google; o banco é chamado direto (js/base/nuvem/)
+  firebaseApp: 'https://cdn.jsdelivr.net/npm/firebase@13.5.1/app/+esm',
+  firebaseAuth: 'https://cdn.jsdelivr.net/npm/firebase@13.5.1/auth/+esm',
   leafletCss: 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css',
 };
 
@@ -64,4 +67,14 @@ export const IMPRESSORA = {
   mesaX: 256,
   mesaY: 256,
   alturaMax: 256,
+};
+
+// O projeto do Yuri no Firebase (plano grátis): login com o Google e Firestore. Isto diz ao
+// navegador QUAL é o projeto e não é segredo: quem deixa ver ou não é a regra de acesso, que
+// fica no servidor do Google (docs/firebase-regras.txt).
+export const FIREBASE = {
+  apiKey: 'AIzaSyBFf679HQVRwseCDze8nLj1-QWVQmX620c',
+  authDomain: 'fatiador-lyke.firebaseapp.com',
+  projectId: 'fatiador-lyke',
+  appId: '1:114966366920:web:8fed7e7d81d4534cd773fd',
 };
