@@ -55,6 +55,7 @@ import { limparCores } from './cores-dos-nomes.js';
 import { limparFontes } from './fontes-dos-nomes.js';
 import { ehEnfeite, desenharEnfeite, nomeDoEnfeite } from './enfeites.js';
 import { extrudarMacio, raioMacio, RAIO_BASE, miolosAbertos, brilhoDasLetras } from './acabamento.js';
+import { enfeitarPingos } from './pingos.js';
 import { FORMATOS, JEITOS, formaDaBase, prepararContorno, acabarContorno, longeDoFuro, alturaDoDetalhe, nomeDoDetalhe } from './contornos.js';
 
 /** Erro com texto para o Yuri. */
@@ -137,8 +138,8 @@ function separarLinha(p, fonteDe, campo) {
 }
 
 /** Os trechos lado a lado, na mesma linha de base: { forma, glifos } (como textoEmForma). */
-function desenharTrechos(trechos, fonteDe, altura, espacamento) {
-  if (trechos.length === 1) return textoEmForma(fonteDe(trechos[0].id), trechos[0].texto, { altura, espacamento });
+function desenharTrechos(trechos, fonteDe, altura, espacamento, pingos = false) {
+  if (trechos.length === 1) return textoEmForma(fonteDe(trechos[0].id), trechos[0].texto, { altura, espacamento, pingos });
   const formas = [], glifos = [];
   let x = 0;
   trechos.forEach(({ id, texto }, i) => {
@@ -149,9 +150,9 @@ function desenharTrechos(trechos, fonteDe, altura, espacamento) {
       glifos.push({ x0: x, x1, tinhaDesenho: false, letra: ' ' });
       x = x1;
     }
-    const t = textoEmForma(fonte, texto, { altura, espacamento });
+    const t = textoEmForma(fonte, texto, { altura, espacamento, pingos });
     if (t.forma.length) formas.push(mover(t.forma, x, 0));
-    for (const g of t.glifos) glifos.push({ ...g, x0: g.x0 + x, x1: g.x1 + x });
+    for (const g of t.glifos) glifos.push({ ...g, x0: g.x0 + x, x1: g.x1 + x, ...(g.forma ? { forma: mover(g.forma, x, 0) } : {}) });
     if (t.glifos.length) x += t.glifos[t.glifos.length - 1].x1;
   });
   return { forma: formas.length ? unir(...formas) : [], glifos };
@@ -201,7 +202,7 @@ export function desenhar(p, fontes) {
 
 function desenharComAltura(p, linhas, alturaLetra) {
   const avisos = [];
-  const texto = desenharTrechos(linhas.nome, linhas.fonteDe, alturaLetra, p.espacamento);
+  const texto = desenharTrechos(linhas.nome, linhas.fonteDe, alturaLetra, p.espacamento, p.enfeite !== 'nenhum' && p.posEnfeite === 'pingo');
   const { glifos } = texto;
   let letras = texto.forma;
   if (!letras.length) throw new ErroChaveiro(`A fonte ${fichaDaFonte(linhas.nome[0].id).nome} não tem essas letras.`);
@@ -346,28 +347,8 @@ function desenharComAltura(p, linhas, alturaLetra) {
 function colocarEnfeite(p, letras, glifos, alturaLetra, avisos, duasLinhas = false) {
   const cl = caixa(letras);
   if (p.posEnfeite === 'pingo') {
-    const pingos = acharPingos(letras, glifos, alturaLetra);
-    if (pingos.length) {
-      let semPingos = letras;
-      for (const pg of pingos) semPingos = subtrair(semPingos, inflar(pg.forma, 0.05));
-      const corpos = [], miolos = [];
-      const vao = Math.max(0.6, alturaLetra * 0.06);
-      for (const pg of pingos) {
-        const t = Math.max(pg.largura * 1.9, alturaLetra * 0.42) * (p.tamanhoEnfeite / 100);
-        const e = desenharEnfeite(p.enfeite, t);
-        const ce = caixa(e.corpo);
-        const haste = caixa(intersecao(semPingos, retangulo(pg.cx - pg.largura, cl.y0 - 1, pg.cx + pg.largura, pg.y0)));
-        let cy = Math.max(pg.cy, (haste ? haste.y1 : pg.y0) + vao + ce.altura / 2);
-        // encostou numa letra vizinha (o "l" alto do lado do "i"): sobe um pouco; se não der, a letra ganha
-        const longe = inflar(semPingos, vao);
-        for (let k = 0; k < 10 && area(intersecao(mover(e.corpo, pg.cx, cy), longe)) > 0.01; k++) cy += alturaLetra * 0.05;
-        let corpo = mover(e.corpo, pg.cx, cy);
-        if (area(intersecao(corpo, longe)) > 0.01) corpo = subtrair(corpo, longe);
-        corpos.push(corpo);
-        if (e.miolo) miolos.push(intersecao(mover(e.miolo, pg.cx, cy), corpo));
-      }
-      return { letras: semPingos, corpo: unir(...corpos), miolo: miolos.length ? unir(...miolos) : null };
-    }
+    const r = enfeitarPingos(letras, glifos, alturaLetra, p.enfeite, p.tamanhoEnfeite / 100);
+    if (r) return r;
     avisos.push(`O nome não tem "i" nem "j" com pingo: ${nomeDoEnfeite(p.enfeite).toLowerCase()} foi para depois do nome.`);
   }
   const e = desenharEnfeite(p.enfeite, alturaLetra * (p.tamanhoEnfeite / 100));
@@ -395,30 +376,6 @@ function segundaLinha(p, linhas, letras, alturaLetra) {
   let dy = -vao - c2.y1; // o topo da segunda linha logo abaixo da linha de base da primeira
   for (let k = 0; k < 30 && area(intersecao(mover(t2.forma, dx, dy), longe)) > 0.01; k++) dy -= alturaLetra * 0.05;
   return mover(t2.forma, dx, dy);
-}
-
-/** Os pingos do "i" e do "j": pedaços pequenos, lá em cima, sobre a letra. */
-function acharPingos(letras, glifos, alturaLetra) {
-  const pecas = separar(letras).map((forma) => ({ forma, c: caixa(forma) }));
-  const r = [];
-  for (const g of glifos) {
-    if (g.letra !== 'i' && g.letra !== 'j') continue;
-    const meio = (g.x0 + g.x1) / 2, folga = alturaLetra * 0.25;
-    let melhor = null;
-    for (const pc of pecas) {
-      const { c } = pc;
-      const cx = (c.x0 + c.x1) / 2;
-      if (c.y0 < alturaLetra * 0.45 || Math.max(c.largura, c.altura) > alturaLetra * 0.45) continue;
-      if (cx < g.x0 - folga || cx > g.x1 + folga) continue;
-      const d = Math.abs(cx - meio);
-      if (!melhor || d < melhor.d) melhor = { ...pc, d };
-    }
-    if (melhor && !r.some((x) => x.forma === melhor.forma)) {
-      const c = melhor.c;
-      r.push({ forma: melhor.forma, cx: (c.x0 + c.x1) / 2, cy: (c.y0 + c.y1) / 2, y0: c.y0, largura: Math.max(c.largura, c.altura) });
-    }
-  }
-  return r;
 }
 
 /** A receita do pingente solto que vai com o chaveiro (null = sem pingente). */

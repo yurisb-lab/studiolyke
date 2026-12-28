@@ -38,7 +38,7 @@ export function normalizarReceita(produto, r = {}) {
   r = r && typeof r === 'object' ? r : {};
   const n = {};
   for (const c of camposDe(produto)) {
-    const v = r[c.k];
+    const v = r[c.k] ?? (c.antes ? r[c.antes] : undefined); // campo que nasceu de outro: a receita antiga usa o valor do outro
     if (c.tipo === 'texto') n[c.k] = typeof v === 'string' ? v.replace(/\s+/g, ' ').slice(0, c.max || MAX_LETRAS) : c.padrao;
     else if (c.tipo === 'numero') {
       const x = v !== '' && v != null && Number.isFinite(Number(v)) ? Math.min(c.max, Math.max(c.min, Number(v))) : c.padrao;

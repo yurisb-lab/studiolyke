@@ -1,6 +1,6 @@
 # Mudanças
 
-## Balcão v0.0.28 — Placa de encaixar e Alfabeto avulso (28/12/2026)
+## Balcão v0.0.30 — Placa de encaixar e Alfabeto avulso (28/12/2026)
 
 - **Produto novo: Placa de encaixar.** O nome em letras soltas, cada uma no próprio vão de uma base de nuvem (ou retângulo, cápsula, em volta do nome), com um desenho afundado nas pontas. Peça de decoração: um pingo de cola deixa as letras firmes.
   - O vão usa a folga do seu filamento. Acento e pingo ficam presos à letra por uma barrinha escondida na base.
@@ -8,29 +8,30 @@
   - Aceita lista de até 20 nomes, cada um com a própria placa.
 - **Produto novo: Alfabeto avulso.** Letras, números e ♥ ★ ✿ ☁ soltos, com a quantidade de cada um. Botões prontos: A a Z, a a z, 0 a 9, vogais.
 - Nos dois: uma cor só, coloridas, ou **tocar em cada letra para escolher a cor**. As letras saem em placas separadas por cor, sem troca de filamento.
+- O **coração no pingo do i** (v0.0.24) vale também nos produtos novos: Inicial, Letra em pé, Placa e Alfabeto. Na fonte Modak o pingo é grudado na letra, e o app avisa.
 
-## Balcão v0.0.27 — Letra em pé (28/12/2026)
+## Balcão v0.0.29 — Letra em pé (28/12/2026)
 
 - **Produto novo: Letra em pé.** A inicial grande e grossa (120 × 25 mm, dá para mudar), que fica em pé na mesa, com o nome colado na frente. Fonte com serifa (Bevan) de começo.
 - Sai em duas peças, cada uma na própria placa. A letra imprime deitada, sem suporte, e tem um rebaixo raso que mostra onde colar o nome.
 - Letra redonda (O, C, S) ganha um pezinho reto. Se a letra balançar, o app avisa e oferece uma **barra embaixo**.
 - As gramas desta peça são calculadas com o miolo quase oco (12%), e o 3MF já vai com esse ajuste.
 
-## Balcão v0.0.26 — Cores de cada nome (28/12/2026)
+## Balcão v0.0.28 — Cores de cada nome (28/12/2026)
 
 - **Lista de nomes com cores diferentes.** Em "Cores de cada nome", toque na bolinha da base ou das letras para trocar a cor só daquele nome, sempre entre os quatro filamentos do AMS. Vale no Chaveiro, na Inicial, na Flor, na Tag e no Nome no lápis.
 - **"Variar as cores"** sorteia até quatro combinações, sempre com contraste. "Tirar todas" volta ao geral.
 - **Cada combinação de cores sai na própria placa**, para o AMS não trocar de filamento em toda camada. Dá para desligar; o app avisa que gasta mais.
 - A cor fica com o nome, mesmo que a lista mude.
 
-## Balcão v0.0.25 — Flor com inicial (28/12/2026)
+## Balcão v0.0.27 — Flor com inicial (28/12/2026)
 
 - **Produto novo: Flor com inicial.** A letra do nome no meio de uma flor, margarida, coração, nuvem, estrela ou círculo. O app põe a maior letra que cabe.
 - **Três camadas:** contorno, flor e letra numa peça só, com duas trocas de filamento.
 - **Na bandeja:** uma bandejinha com beirada e a flor dentro. Sai em duas peças para colar: juntas, o AMS trocaria de filamento em toda camada. Dá para ver montada ou na mesa.
 - Produto de várias peças: cada combinação de cores vai para a própria placa. Numa lista de nomes, as bandejas ficam juntas e as flores também.
 
-## Balcão v0.0.24 — Inicial e as quatro cores livres (28/12/2026)
+## Balcão v0.0.26 — Inicial e as quatro cores livres (28/12/2026)
 
 - **Produto novo: Inicial.** Digite o nome e a letra sai sozinha (ou escreva outra). Três jeitos:
   - **com contorno**, com o miolo aberto, fechado ou com coração, estrela ou flor no lugar;
@@ -39,13 +40,25 @@
 - **As quatro cores do AMS são livres** neste produto (e nos próximos de letra): 24 cores prontas ou qualquer outra. Ficam guardadas no aparelho e vão junto com o pedido guardado. Nos outros produtos nada mudou: 1 preto, 4 branco.
 - Lista de nomes: cada um sai com a própria inicial.
 
-## Balcão v0.0.23 e Oficina v0.1.95 — Acabamento do chaveiro e duas fontes (28/12/2026)
+## Balcão v0.0.25 e Oficina v0.1.95 — Acabamento do chaveiro e duas fontes (28/12/2026)
 
 - **Beirada macia:** a quina de cima das letras e da base fica arredondada. Com as letras 2 mm acima da base, o nome fica fofinho.
 - **Miolo aberto:** o buraco do "a", do "o" e do "B" atravessa a base. Buraco pequeno demais para o bico continua fechado.
 - **Brilho:** um risquinho e um pingo em cada letra, na cor da base. É um corte na letra: não gasta troca de filamento a mais. Se a letra for fina demais, o app avisa.
 - **Argola em cima, no meio do nome.** A de antes, sobre a primeira letra, continua ("no começo").
 - **Fontes Modak** (bem gordinha) **e Bevan** (com serifa), as duas livres. Agora são 38, no Balcão e nos textos da Oficina.
+
+## Balcão v0.0.24 — Coração no pingo do i (28/12/2026)
+
+- **Coração no pingo do i:** uma caixinha embaixo da lista de fontes troca o pingo do "i" e do "j" por um coração. Vale na letra grande + nome, na tag, no nome no lápis, no topo de bolo e na caixa labirinto.
+- **Funciona em 28 das 36 fontes.** As outras 8 só têm letras maiúsculas, sem pingo, e o app avisa.
+- **Chaveiro:** o enfeite no pingo agora também entra em nomes como "Sofia", em que a fonte junta o "f" e o "i".
+
+## Balcão v0.0.23 — Letra grande: largura e espessuras (28/12/2026)
+
+- **Letra grande + nome, largura da letra de trás:** estica ou aperta só a letra grande, de 60% a 180%. O nome da frente não é esticado e a largura total da peça continua a que você pediu.
+- **Espessura de cada parte**, num bloco próprio: letra de trás (até 20 mm), contorno, nome da frente (até 10 mm cada) e a base do pé de mesa. O encaixe do pé acompanha a espessura.
+- Os letreiros guardados abrem iguais.
 
 ## Balcão v0.0.22 — Mais contornos (28/12/2026)
 

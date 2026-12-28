@@ -90,3 +90,14 @@ test('peças leves: a placa inteira e a lista cabem no PC de 4 GB', () => {
   const { itens, cortados } = listaDoLote(Array.from({ length: 25 }, (_, i) => `Nome ${i}`).join('\n'), PLACA.lote.campos, PLACA.lote.max);
   assert.deepEqual([itens.length, cortados], [20, 5]);
 });
+
+test('coração no pingo do i nas letras soltas, preso à letra', () => {
+  for (const id of ['fredoka', 'titanone', 'bevan']) {
+    const com = letraSolta(fontes.get(id), 'i', 40, { coracao: true }), sem = letraSolta(fontes.get(id), 'i', 40);
+    assert.equal(pecasSoltas(unir(com.forma, com.ligacao)), 1, id);
+    assert.ok(caixa(com.forma).altura > caixa(sem.forma).altura, id);
+  }
+  const s = gerar(PLACA, { texto: 'Iris', ver: 'mesa', grupos: { letra: { fonte: 'fredoka', coracao: true } } });
+  conferirPeca(s, 'Iris com coração');
+  assert.match(gerar(ALFABETO, { texto: 'ij', grupos: { letra: { fonte: 'modak', coracao: true } } }).avisos.join(), /pingo solto/);
+});

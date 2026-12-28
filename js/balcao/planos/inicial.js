@@ -12,6 +12,7 @@ import { desenharEnfeite } from '../enfeites.js';
 import { raioMacio, RAIO_BASE, miolosAbertos, miolosDaForma, brilhoDasLetras } from '../acabamento.js';
 import { nomeNaLetra } from './nome-na-letra.js';
 import { ajusteDaPalavra, palavrasDe } from './letras.js';
+import { enfeitarPingos } from '../pingos.js';
 import { letraDo, linhaCentrada, cantosMacios, numaPecaSo, porArgola, camadaMacia, maiorDentro } from './pecas-de-letra.js';
 import { ErroPlano, conferirTraco, montarPeca, ligar, centroDe, texto, numero, opcao, filamento, campoEngrossar, fmt } from './comum.js';
 
@@ -127,6 +128,10 @@ function fazerContorno(r, fontes, letra, L, avisos) {
 }
 
 /** As letras do nome, uma a uma, para o arco (mm, com maiúsculas de 10). */
+function formaDaLetra(fonte, l, coracao) {
+  const t = textoEmForma(fonte, l, { altura: 10, pingos: coracao }), c = coracao && enfeitarPingos(t.forma, t.glifos, 10, 'coracao');
+  return c ? unir(c.letras, c.corpo) : t.forma;
+}
 function letrasSoltas(fontes, g, nome) {
   const saida = [];
   let x = 0;
@@ -134,7 +139,7 @@ function letrasSoltas(fontes, g, nome) {
     const id = ajusteDaPalavra(g, 'texto', i).fonte, fonte = fontes.get(id), { texto: limpa } = letrasDaFonte(fonte, p);
     const { glifos } = textoEmForma(fonte, limpa, { altura: 10 });
     if (i) x += 3.5;
-    Array.from(limpa).forEach((l, k) => { if (glifos[k]) saida.push({ forma: textoEmForma(fonte, l, { altura: 10 }).forma, x0: x + glifos[k].x0, x1: x + glifos[k].x1 }); });
+    Array.from(limpa).forEach((l, k) => { if (glifos[k]) saida.push({ forma: formaDaLetra(fonte, l, g.coracao), x0: x + glifos[k].x0, x1: x + glifos[k].x1 }); });
     x += glifos.length ? glifos[glifos.length - 1].x1 : 0;
   });
   return saida;

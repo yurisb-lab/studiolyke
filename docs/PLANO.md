@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.94 · Balcão v0.0.22 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
+**Versões:** Oficina v0.1.95 · Balcão v0.0.30 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -1038,16 +1038,16 @@ O Yuri mandou 14 fotos de referência (13 diferentes) de chaveiros de letra, nom
 
 **Bloco 4.7 — Iniciais e nome fofinho**
 
-   - [x] **4.7a Acabamento do chaveiro** (Balcão v0.0.23, Oficina v0.1.95). *Feito em 28/12/2026:* beirada macia, miolo aberto, brilho, argola em cima no meio e as fontes Modak e Bevan (OFL). Tudo em `js/balcao/acabamento.js`, que os produtos novos também usam. O brilho é um corte na letra até a base: aparece na cor da base, sem troca de filamento a mais. A curva da beirada tem três degraus, para um lote de 60 nomes caber na memória do PC.
-   - [x] **4.7b Inicial** (Balcão v0.0.24). *Feito em 28/12/2026:* produto `js/balcao/planos/inicial.js`, com três jeitos (contorno, nome dentro, nome atravessado). O lugar do nome é achado em `nome-na-letra.js`: subindo pela perna da letra, em arco ou deitado, o que der o nome maior. As quatro cores livres ficam em `js/balcao/cores-livres.js`; um produto entra nelas com `coresLivres: true`.
-   - [x] **4.7c Flor com inicial** (Balcão v0.0.25). *Feito em 28/12/2026:* `js/balcao/planos/flor.js`, em três camadas ou na bandeja, com seis formas (`formas-de-base.js`: flor, margarida, coração, nuvem, estrela, círculo). A bandeja e a flor saem em peças separadas, para colar. `varias-pecas.js` cuida dos produtos de mais de uma peça, e o `montarMesa` ganhou `porCor` (uma placa por combinação de cores).
-   - [x] **4.7d Cores por nome no lote** (Balcão v0.0.26). *Feito em 28/12/2026:* `js/balcao/cores-dos-nomes.js` (sem tela) e `cores-dos-nomes-tela.js`. Vale no Chaveiro e em todo produto da tela comum que tem lista. "Variar" usa no máximo quatro combinações, para não encher de placas; cada combinação vai para a própria placa.
+   - [x] **4.7a Acabamento do chaveiro** (Balcão v0.0.25, Oficina v0.1.95). *Feito em 28/12/2026:* beirada macia, miolo aberto, brilho, argola em cima no meio e as fontes Modak e Bevan (OFL). Tudo em `js/balcao/acabamento.js`, que os produtos novos também usam. O brilho é um corte na letra até a base: aparece na cor da base, sem troca de filamento a mais. A curva da beirada tem três degraus, para um lote de 60 nomes caber na memória do PC.
+   - [x] **4.7b Inicial** (Balcão v0.0.26). *Feito em 28/12/2026:* produto `js/balcao/planos/inicial.js`, com três jeitos (contorno, nome dentro, nome atravessado). O lugar do nome é achado em `nome-na-letra.js`: subindo pela perna da letra, em arco ou deitado, o que der o nome maior. As quatro cores livres ficam em `js/balcao/cores-livres.js`; um produto entra nelas com `coresLivres: true`.
+   - [x] **4.7c Flor com inicial** (Balcão v0.0.27). *Feito em 28/12/2026:* `js/balcao/planos/flor.js`, em três camadas ou na bandeja, com seis formas (`formas-de-base.js`: flor, margarida, coração, nuvem, estrela, círculo). A bandeja e a flor saem em peças separadas, para colar. `varias-pecas.js` cuida dos produtos de mais de uma peça, e o `montarMesa` ganhou `porCor` (uma placa por combinação de cores).
+   - [x] **4.7d Cores por nome no lote** (Balcão v0.0.28). *Feito em 28/12/2026:* `js/balcao/cores-dos-nomes.js` (sem tela) e `cores-dos-nomes-tela.js`. Vale no Chaveiro e em todo produto da tela comum que tem lista. "Variar" usa no máximo quatro combinações, para não encher de placas; cada combinação vai para a própria placa.
 
 **Bloco 4.8 — Placas e letras de mesa** (no mesmo PR)
 
-   - [x] **4.8a Letra em pé** (Balcão v0.0.27). *Feito em 28/12/2026:* `js/balcao/planos/letra-em-pe.js`. Letra deitada e nome em peças e placas separadas, com rebaixo de 0,6 mm. O pé é aplainado só o quanto precisa (até 6% da altura); quem ainda balança ganha aviso e a "Barra embaixo". Conta de gramas própria para peça grossa (`recheio` na ficha do produto): a casca mais 12%.
-   - [x] **4.8b Placa de encaixar as letras** (Balcão v0.0.28). *Feito em 28/12/2026:* `js/balcao/planos/placa-encaixe.js`. A base não fica com parede mais fina que 1,2 mm (o pino do meio de um "e" pequeno sai). O pé da letra é 0,2 mm menor nos primeiros 0,4 mm, para a primeira camada amassada não travar no vão. Lista de até 20 nomes, para caber no PC de 4 GB.
-   - [x] **4.8c Alfabeto avulso** (Balcão v0.0.28, junto da 4.8b, porque usam a mesma letra solta: `letras-soltas.js`). *Feito em 28/12/2026:* `js/balcao/planos/alfabeto.js`, até 200 letras por vez, uma cor por placa.
+   - [x] **4.8a Letra em pé** (Balcão v0.0.29). *Feito em 28/12/2026:* `js/balcao/planos/letra-em-pe.js`. Letra deitada e nome em peças e placas separadas, com rebaixo de 0,6 mm. O pé é aplainado só o quanto precisa (até 6% da altura); quem ainda balança ganha aviso e a "Barra embaixo". Conta de gramas própria para peça grossa (`recheio` na ficha do produto): a casca mais 12%.
+   - [x] **4.8b Placa de encaixar as letras** (Balcão v0.0.30). *Feito em 28/12/2026:* `js/balcao/planos/placa-encaixe.js`. A base não fica com parede mais fina que 1,2 mm (o pino do meio de um "e" pequeno sai). O pé da letra é 0,2 mm menor nos primeiros 0,4 mm, para a primeira camada amassada não travar no vão. Lista de até 20 nomes, para caber no PC de 4 GB.
+   - [x] **4.8c Alfabeto avulso** (Balcão v0.0.30, junto da 4.8b, porque usam a mesma letra solta: `letras-soltas.js`). *Feito em 28/12/2026:* `js/balcao/planos/alfabeto.js`, até 200 letras por vez, uma cor por placa.
 
 **O que o estudo mediu:**
 

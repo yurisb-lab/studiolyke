@@ -26,7 +26,7 @@ const letrasDe = (r) => letrasDoTexto(r.texto);
 export const PLACA = {
   id: 'placa', nome: 'Placa de encaixar', arquivo: 'Placa', plural: 'placas', coresLivres: true,
   ajustes: { enable_support: '0' },
-  grupos: [{ id: 'letra', rotulo: 'Fonte', fonte: 'fredoka', textos: ['texto'], soFonte: true }],
+  grupos: [{ id: 'letra', rotulo: 'Fonte', fonte: 'fredoka', textos: ['texto'], soFonte: true, comPingo: true }],
   lote: { campos: ['texto'], exemplo: 'Helena\nDavi\nLaura', dica: 'Um nome por linha, até 20: cada um com a própria placa.', max: 20 },
   secoes: [
     { titulo: 'Nome', id: 'texto', campos: [texto('texto', 'Nome', 'Helena', { dica: 'Também aceita ♥ ★ ✿ ☁ no meio do nome.' })] },
@@ -58,7 +58,7 @@ function arrumar(r, fonte, altura, avisos) {
   palavrasDe(r.texto).forEach((palavra, p) => {
     if (p) itens.push(altura * 0.35);
     for (const l of letrasDoTexto(palavra)) {
-      const s = letraSolta(fonte, l, altura, { engrossar: r.engrossar, avisos });
+      const s = letraSolta(fonte, l, altura, { engrossar: r.engrossar, coracao: r.grupos.letra.coracao, avisos });
       if (s) itens.push({ l, i, ...s }); else faltam.push(l);
       i++;
     }

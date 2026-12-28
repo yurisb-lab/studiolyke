@@ -15,7 +15,7 @@ const por = (t) => (r) => ({ ...r, texto: t, coresLetras: [] });
 export const ALFABETO = {
   id: 'alfabeto', nome: 'Alfabeto avulso', arquivo: 'Letras', plural: 'letras', coresLivres: true,
   ajustes: { enable_support: '0' },
-  grupos: [{ id: 'letra', rotulo: 'Fonte', fonte: 'fredoka', textos: ['texto'], soFonte: true }],
+  grupos: [{ id: 'letra', rotulo: 'Fonte', fonte: 'fredoka', textos: ['texto'], soFonte: true, comPingo: true }],
   acoes: {
     alfabeto: por('ABCDEFGHIJKLMNOPQRSTUVWXYZ'), minusculas: por('abcdefghijklmnopqrstuvwxyz'), numeros: por('0123456789'), vogais: por('AEIOU'),
     simbolos: (r) => ({ ...r, texto: `${r.texto}♥★✿☁`.slice(0, MAX_LETRAS_ALFABETO) }), limpar: por(''),
@@ -47,7 +47,7 @@ function gerar(r, fontes) {
     // a mesma letra na mesma cor é uma peça só, copiada
     const chave = `${l}|${cores[i]}`;
     if (!prontas.has(chave)) {
-      const s = letraSolta(fontes.get(g.fonte), l, r.altura, { engrossar: r.engrossar, avisos });
+      const s = letraSolta(fontes.get(g.fonte), l, r.altura, { engrossar: r.engrossar, coracao: g.coracao, avisos });
       if (!s) faltam.push(l);
       // a barrinha do acento é baixa, para a letra continuar com cara de letra
       prontas.set(chave, s && { ...s, l, fil: cores[i], ...pecaDaLetra(s, { nome: nomeDaLetra(l), fil: cores[i], grossura: r.grossura, ligacaoAte: Math.max(0.8, r.grossura * 0.4), macia: r.macia }) });

@@ -44,12 +44,15 @@ export function alturaMaiusculaDaFonte(fonte) {
  * A linha de base fica em y = 0 e o texto começa em x = 0 (y para cima).
  * Devolve { forma, glifos: [{ x0, x1, letra }] (onde cada letra ficou, em mm; letra = null
  * quando a fonte juntou letras numa ligadura) }.
+ * pingos: true separa as ligaduras que têm "i" ou "j" (o "fi" de Sofia) e devolve
+ * também a forma de cada glifo sozinho, para achar o pingo que encosta na letra do lado.
  */
-export function textoEmForma(fonte, texto, { altura = 10, espacamento = 0 } = {}) {
+export function textoEmForma(fonte, texto, { altura = 10, espacamento = 0, pingos = false } = {}) {
   const tamanho = (altura * fonte.unitsPerEm) / alturaMaiusculaDaFonte(fonte); // mm por "em"
   const porUnidade = tamanho / fonte.unitsPerEm;
-  const glifos = fonte.stringToGlyphs(String(texto || ''));
+  let glifos = fonte.stringToGlyphs(String(texto || ''));
   const letras = Array.from(String(texto || ''));
+  if (pingos && letras.length !== glifos.length) glifos = soltarPingos(fonte, glifos, letras);
   const comLetra = letras.length === glifos.length; // sem ligaduras: cada glifo é uma letra do texto
   const contornos = [];
   const posicoes = [];
@@ -58,12 +61,24 @@ export function textoEmForma(fonte, texto, { altura = 10, espacamento = 0 } = {}
     const caminho = g.getPath(x, 0, tamanho);
     const antes = contornos.length;
     contornosDoCaminho(caminho.commands, contornos);
-    posicoes.push({ x0: x, x1: x + (g.advanceWidth || 0) * porUnidade, tinhaDesenho: contornos.length > antes, letra: comLetra ? letras[i] : null });
+    posicoes.push({ x0: x, x1: x + (g.advanceWidth || 0) * porUnidade, tinhaDesenho: contornos.length > antes, letra: comLetra ? letras[i] : null, ...(pingos ? { forma: contornos.length > antes ? limpar(C().union(contornos.slice(antes), C().FillRule.NonZero)) : [] } : {}) });
     x += (g.advanceWidth || 0) * porUnidade + espacamento;
     if (i + 1 < glifos.length && fonte.getKerningValue) x += fonte.getKerningValue(g, glifos[i + 1]) * porUnidade;
   });
   const forma = contornos.length ? C().union(contornos, C().FillRule.NonZero) : [];
   return { forma: limpar(forma), glifos: posicoes };
+}
+
+/** Troca as ligaduras com "i" ou "j" pelas letras uma a uma (as outras formas da fonte ficam). */
+function soltarPingos(fonte, glifos, letras) {
+  // quantas letras há em cada desenho: "f_i" e "i_z" pelo nome, "fi" e "ffi" pelo código
+  const quantas = (g) => ({ 0xfb00: 2, 0xfb01: 2, 0xfb02: 2, 0xfb03: 3, 0xfb04: 3 }[g.unicode] || String(g.name || '').split('.')[0].split('_').filter(Boolean).length || 1);
+  const n = glifos.map(quantas);
+  const umaAUma = () => letras.map((l) => fonte.charToGlyph(l));
+  if (n.reduce((a, b) => a + b, 0) !== letras.length) return umaAUma(); // não deu para saber quem é quem
+  let i = 0;
+  const saida = glifos.flatMap((g, k) => { const minhas = letras.slice(i, i += n[k]); return n[k] > 1 ? minhas.map((l) => fonte.charToGlyph(l)) : [g]; });
+  return letras.some((l) => l === 'i' || l === 'j') ? saida : glifos;
 }
 
 /** Comandos de desenho (y para baixo, como na tela) em contornos de pontos inteiros (y para cima). */
@@ -194,6 +209,11 @@ export function elipse(cx, cy, rx, ry, angulo = 0) {
 export function escalar(forma, f, cx = 0, cy = 0) {
   const ix = um(cx), iy = um(cy);
   return limpar(forma.map((p) => p.map((q) => ({ x: Math.round(ix + (q.x - ix) * f), y: Math.round(iy + (q.y - iy) * f) }))));
+}
+
+/** Estica (f > 1) ou aperta a forma só na largura, a partir de x = 0. */
+export function esticar(forma, f) {
+  return f === 1 ? forma : limpar(forma.map((p) => p.map((q) => ({ x: Math.round(q.x * f), y: q.y }))));
 }
 
 /** Arredonda os cantos vivos (de fora e de dentro) com raio r (mm). */

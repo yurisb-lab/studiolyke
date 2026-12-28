@@ -5,9 +5,10 @@
 //   pecaDaLetra    a peça: beirada macia em cima e o pé um tiquinho menor, para entrar no vão
 //   coresDasLetras o filamento de cada uma: todas iguais, coloridas ou escolhidas
 
-import { inflar, aliviar, intersecao, mover, escalar, caixa, area, textoEmForma } from '../../base/formas2d.js';
+import { inflar, aliviar, unir, intersecao, mover, escalar, caixa, area, textoEmForma } from '../../base/formas2d.js';
 import { letrasDaFonte, letrasVistas, fichaDaFonte } from '../../base/fontes.js';
 import { raioMacio } from '../acabamento.js';
+import { enfeitarPingos } from '../pingos.js';
 import { distanciaDasCores } from '../cores-livres.js';
 import { formaDeBase } from './formas-de-base.js';
 import { camadaMacia } from './pecas-de-letra.js';
@@ -24,7 +25,7 @@ export const letrasDoTexto = (texto) => letrasVistas(String(texto || '').normali
 export const nomeDaLetra = (l) => (simbolo(l) || [])[2] || l;
 
 /** { forma, ligacao } apoiada na linha de base, começando em x = 0; null se a fonte não tem a letra. */
-export function letraSolta(fonte, l, altura, { engrossar = false, avisos = [] } = {}) {
+export function letraSolta(fonte, l, altura, { engrossar = false, coracao = false, avisos = [] } = {}) {
   const s = simbolo(l);
   let forma;
   if (s) {
@@ -34,8 +35,13 @@ export function letraSolta(fonte, l, altura, { engrossar = false, avisos = [] } 
   } else {
     const { texto, faltam } = letrasDaFonte(fonte, l);
     if (faltam.length || !texto) return null;
-    forma = textoEmForma(fonte, texto, { altura }).forma;
+    const t = textoEmForma(fonte, texto, { altura, pingos: coracao });
+    forma = t.forma;
     if (!forma.length) return null;
+    if (coracao && /[ij]/.test(texto)) {
+      const c = enfeitarPingos(forma, t.glifos, altura, 'coracao');
+      if (c) forma = unir(c.letras, c.corpo); else avisos.push('Nesta fonte o "i" não tem pingo solto: o coração não entra. Escolha outra fonte.');
+    }
     forma = conferirTraco(mover(forma, -caixa(forma).x0, 0), engrossar, avisos);
   }
   const ligacao = ligar(forma, { largura: Math.max(3, altura * 0.12) });
