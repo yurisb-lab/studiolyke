@@ -2714,7 +2714,7 @@ async function principal() {
       const OSS = readFileSync(new URL('../modelos/Name_Keychain_Font_Basic(2).3mf', import.meta.url));
       await ligarManifold();
       const maria = nomeEm('Maria', 'lilitaone'), PLACA_STL = emStl(gravada(placa(maria), maria));
-      const PONTEIRA = emStl(ponteira('LILY', 'y')), ESTOJO = Buffer.from(await new Blob((await gravar3mf(estojo([-14, 14]).m, {})).pedacos).arrayBuffer());
+      const PONTEIRA = emStl(ponteira('LILY', 'y')), ESTOJO = Buffer.from(await new Blob((await gravar3mf(estojo([-14, 14], true).m, {})).pedacos).arrayBuffer());
       for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
         const sufixo = aparelho === APARELHOS.s23 ? 's23' : 'pc';
         if (!rodar(`personalização no ${sufixo}`)) continue;
@@ -2796,7 +2796,7 @@ async function principal() {
             const eu = await pagina.evaluate(() => { const { aberto, resultado } = window.__personalizacao; return { segue: aberto.info.segue, escala: resultado.escala }; });
             confere(eu.segue && eu.escala === 1 && x.nome === 'Ponteira_JOAO.3mf' && await pagina.locator(`${F} .segmento`, { hasText: 'Fica igual' }).isVisible(), `${aparelho.nome}: ponteira de lápis acompanha o nome (${v[0].toFixed(0)} mm)`);
           } else {
-            confere(x.malha.placas.length === 2 && x.malha.objetos.length === 7 && /2 placas/.test(await pagina.textContent(`${F} [data-resumo]`)) && /nas 2 placas/.test(await pagina.textContent('#medidas')) && v[0] < 170, `${aparelho.nome}: estojo mostra só a placa do nome, e o 3MF leva as 2`);
+            confere(x.malha.placas.length === 3 && x.malha.objetos.length === 8 && /3 placas: aqui aparecem 2, e a opcional vai só/.test(await pagina.textContent(`${F} [data-resumo]`)) && /nas 3 placas/.test(await pagina.textContent('#medidas')) && v[0] > 400 && await pagina.evaluate(() => window.__personalizacao.resultado.tela.layout.placas) === 2, `${aparelho.nome}: estojo mostra a caixa e a tampa, e o 3MF leva as 3 placas`);
             confere(await pagina.locator('#avisos-arquivos li', { hasText: 'para caber' }).count() === 1, `${aparelho.nome}: no estojo, o nome comprido diminui para não bater nos enfeites`);
           }
           await foto(texto === 'LILY' ? 'ponteira' : 'estojo');

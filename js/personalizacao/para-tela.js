@@ -6,21 +6,25 @@
 import { caixaDaMalha } from '../base/malha.js';
 import { aparenciaDasPartes, corDoFilamento, faixasDasPartes, filamentoDaParte, todasAsPartes } from '../base/projeto.js';
 import { prepararTela, atualizarResumo } from '../base/pintura.js';
-import { noEspacoDaPlaca, origemPlaca, placaDeCadaObjeto } from '../base/placas.js';
+import { deslocarObjeto, noEspacoDaPlaca, origemPlaca, placaDeCadaObjeto } from '../base/placas.js';
 import { montar } from './retalho.js';
 
+const OPCIONAL = /^\s*(opcional|opcionais|optional)\b/i; // (como o estojo chama as placas dos outros puxadores)
+
 /**
- * Arquivo com várias placas (o estojo tem seis): na tela, só a placa do objeto do nome, no lugar da
- * primeira. O 3MF continua levando todas. Com uma placa só, devolve a própria malha.
+ * Arquivo com várias placas (o estojo tem seis): na tela, a do objeto do nome primeiro e depois as
+ * outras da peça (a tampa). As que o arquivo chama de "Opcional" vão só no 3MF, que leva todas.
  */
-export function soAPlaca(malha, objeto) {
-  const placa = placaDeCadaObjeto(malha), qual = placa[objeto];
-  if (malha.placas.length < 2 || qual === undefined || qual < 0) return malha;
-  const faixas = faixasDasPartes(malha);
+export function placasDaPeca(malha, objeto) {
+  const placa = placaDeCadaObjeto(malha), n = malha.placas.length, qual = placa[objeto];
+  if (n < 2 || qual === undefined || qual < 0) return malha;
+  const ficam = [qual, ...malha.placas.map((_, i) => i).filter((i) => i !== qual && malha.placas[i].objetos.length && !OPCIONAL.test(malha.placas[i].nome || ''))];
+  if (ficam.length === n && qual === 0) return malha;
+  const faixas = faixasDasPartes(malha), noLugar = noEspacoDaPlaca(malha), passo = ficam.map((i, k) => { const de = origemPlaca(i, n), para = origemPlaca(k, ficam.length); return de.map((x, e) => para[e] - x); });
   const itens = todasAsPartes(malha).map(({ parte, indiceObjeto: io }, i) => ({ io, parte, tris: Uint32Array.from({ length: faixas[i].numTriangulos }, (_, k) => faixas[i].primeiroTriangulo + k) }));
-  const r = montar(malha, 'cima', itens.filter((x) => placa[x.io] === qual)), o = origemPlaca(qual, malha.placas.length);
-  r.placas = [r.placas[qual]];
-  if (noEspacoDaPlaca(malha)) for (let i = 0; i < r.posicoes.length; i++) r.posicoes[i] -= o[i % 3];
+  const r = montar(malha, 'cima', itens.filter((x) => ficam.includes(placa[x.io])));
+  r.placas = ficam.map((i) => r.placas[i]);
+  if (noLugar) r.placas.forEach((pl, k) => { for (const io of pl.objetos) deslocarObjeto(r, io, passo[k]); });
   return r;
 }
 

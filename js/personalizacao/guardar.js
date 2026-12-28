@@ -81,6 +81,11 @@ export function mudarProjeto(ids, campos) {
     ? { ...f, ...campos, nome: limpar(campos.nome ?? f.nome) || f.nome, mandarFicha: novoId() } : f))));
 }
 
+/** Troca a foto do cartão. As de antes da v0.0.6 não tinham as outras placas (a tampa do estojo): fotoInteira marca as novas. */
+export function mudarFoto(id, miniatura) {
+  return naFila(async () => gravarLista((await listarArquivos()).map((f) => (f.id === id ? { ...f, miniatura, fotoInteira: true, mandarFicha: novoId() } : f))));
+}
+
 /** Apaga e devolve a função que põe de volta (o Desfazer). */
 export async function tirarArquivo(id) {
   const [f, dados] = await naFila(async () => {

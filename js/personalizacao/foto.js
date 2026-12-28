@@ -1,8 +1,34 @@
 // A foto da peça vista de frente para o nome, um pouco de cima, sem sobra em volta (4.11a).
 
+import { IMPRESSORA } from '../config.js';
+import { caixaDaMalha } from '../base/malha.js';
+import { VAO_PLACAS } from '../base/placas.js';
 import { LADOS } from './cortes.js';
 
 const INCLINADA = 0.42; // quanto a câmera desce da vista reta: dá para ver a altura das letras
+
+const VAO_NA_FOTO = 12; // mm entre as peças de placas diferentes
+
+/** Peça em mais de uma placa (o estojo e a tampa): na foto, uma do lado da outra. t: o que veio do trabalhador. */
+export function juntarPlacas(t) {
+  if (t.layout.placas < 2 || !t.layout.espacoDaPlaca) return t;
+  const px = IMPRESSORA.mesaX * (1 + VAO_PLACAS), py = IMPRESSORA.mesaY * (1 + VAO_PLACAS), caixas = new Map(), p = t.posicoes;
+  const qual = (v, i) => `${Math.floor((v[i] + (px - IMPRESSORA.mesaX) / 2) / px)}:${Math.floor((v[i + 1] + (py - IMPRESSORA.mesaY) / 2) / py)}`;
+  for (let i = 0; i < p.length; i += 3) {
+    const k = qual(p, i), c = caixas.get(k) || caixas.set(k, { min: [Infinity, Infinity], max: [-Infinity, -Infinity] }).get(k);
+    for (let e = 0; e < 2; e++) { if (p[i + e] < c.min[e]) c.min[e] = p[i + e]; if (p[i + e] > c.max[e]) c.max[e] = p[i + e]; }
+  }
+  const l = [...caixas.keys()].sort((a, b) => { const [x, y] = a.split(':'), [u, v] = b.split(':'); return v - y || x - u; }), um = caixas.get(l[0]), passo = new Map();
+  let x = um.min[0];
+  for (const k of l) {
+    const c = caixas.get(k);
+    passo.set(k, [x - c.min[0], (um.min[1] + um.max[1] - c.min[1] - c.max[1]) / 2]);
+    x += c.max[0] - c.min[0] + VAO_NA_FOTO;
+  }
+  const levar = (v) => { const r = v.slice(); for (let i = 0; i < r.length; i += 3) { const d = passo.get(qual(v, i)); if (d) { r[i] += d[0]; r[i + 1] += d[1]; } } return r; };
+  const posicoes = levar(p);
+  return { ...t, posicoes, detalhe: t.detalhe ? { ...t.detalhe, posicoes: levar(t.detalhe.posicoes) } : null, layout: { ...t.layout, placas: 1 }, caixa: caixaDaMalha({ posicoes }) };
+}
 
 /** De onde olhar: { min, max, lado, cima }, para o capturarMiniatura do visualizador. giro: o do nome (graus); a foto sai com ele deitado. */
 export function vistaDaFoto(caixa, lado, giro = 0) {

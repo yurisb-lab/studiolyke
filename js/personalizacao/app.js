@@ -13,7 +13,7 @@ import { iniciarTema } from '../base/tema.js';
 import { SLOTS_AMS, carregarFilamentosAms } from '../base/filamentos-ams.js';
 import { guardarNaCaixa, endereco } from '../base/caixa-entrada.js';
 import { criarTelaArquivos } from './tela.js';
-import { vistaDaFoto, aparar } from './foto.js';
+import { vistaDaFoto, aparar, juntarPlacas } from './foto.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
@@ -57,7 +57,8 @@ function semPeca(texto = 'Escolha um arquivo') {
 }
 
 /** A foto de uma peça que veio do trabalhador, vista do lado do nome: PNG (Blob). */
-async function fotografar(t, { lado, giro }, maior) {
+async function fotografar(daTela, { lado, giro }, maior) {
+  const t = juntarPlacas(daTela);
   visualizador.definirLayout(t.layout);
   visualizador.mostrar({ posicoes: t.posicoes, indices: t.indices, detalhe: t.detalhe }, t.caixa, t.aparencia);
   Object.assign(mostrado, { layout: '', quem: '' }); // a próxima prévia enquadra de novo
