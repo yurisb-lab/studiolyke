@@ -10,8 +10,11 @@ import { escolherOndeGuardar, apagarComDesfazer } from '../../base/ui/guardados.
 import { baixar, nomeSeguro } from '../../base/ui/baixar.js';
 import { carregarFonte, fichaDaFonte } from '../../base/fontes.js';
 import { lerPerfis, perfilPadrao } from '../../base/perfis-folga.js';
-import { montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDosNomes, montarSlots, montarFormas, montarContornos, desenharIcones, familiaCss } from '../campos.js';
+import { filamentosDaMalha } from '../../base/filamentos-ams.js';
+import { el, montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDosNomes, montarSlots, montarFormas, montarContornos, desenharIcones, familiaCss } from '../campos.js';
 import { montarMesa, avisosPorNome } from '../lote.js';
+import { slotsDasCores, coresEmUso, mudarCoresLivres } from '../cores-livres.js';
+import { criarCoresLivres } from '../cores-livres-tela.js';
 import { MAX_NOMES, MAX_LETRAS } from '../padroes.js';
 import { normalizarReceita, camposDe, listaDoLote, ErroPlano } from './comum.js';
 import { chavesDosNomes } from '../fontes-dos-nomes.js';
@@ -22,14 +25,6 @@ const MAX_CACHE = 240;
 // na coleção 'projetos'; o começo "__" esconde da lista da Oficina, e é diferente do dos chaveiros
 const PREFIXO = '__balcao-plano:';
 const pausa = () => new Promise((ok) => setTimeout(ok, 0));
-
-/** Cria um elemento: el('p', { class: 'dica' }, 'texto', filho…). */
-function el(nome, atributos = {}, ...filhos) {
-  const e = document.createElement(nome);
-  for (const [k, v] of Object.entries(atributos)) if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
-  e.append(...filhos.filter((f) => f != null));
-  return e;
-}
 
 /**
  * produto: a ficha do produto. caixa: onde o formulário entra.
@@ -47,6 +42,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   const cache = new Map(); // peças do lote já prontas
   let form = null;
   const fontesDosNomes = {}; // id do grupo -> as linhas "fonte de cada nome" (só na lista)
+  let quadroDeCores = null; // as 4 cores do AMS (só nos produtos de cores livres)
   let linhasDePalavras = ''; // o que está montado nas linhas "por palavra"
 
   const secao = (g) => form.querySelector(`[data-grupo="${g.id}"]`);
@@ -77,6 +73,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     } else if (c.tipo === 'filamento') {
       const slots = el('div', { class: 'slots', role: 'radiogroup', 'aria-label': `Filamento: ${c.rotulo}` });
       montarSlots(slots, c.k);
+      slots.dataset.filamentoDe = c.k;
       e = el('div', { class: 'linha-cor' }, el('span', {}, c.rotulo), slots);
     } else if (c.tipo === 'enfeite') {
       e = el('div', { class: 'formas', role: 'radiogroup', 'aria-label': c.rotulo, 'data-campo': c.k, 'data-nenhum': 'sim' });
@@ -93,11 +90,12 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     if (produto.lote) fontesDosNomes[g.id] = criarFontesDosNomes({ titulo: 'Fonte de cada nome', grade: fontes, aoMudar: () => mudou() });
     const numero = (k, rotulo) => el('label', { class: 'campo-mm', 'data-espaco': k }, el('span', {}, rotulo, el('small', {}, ' (0 = normal)')),
       el('input', { type: 'number', name: `${g.id}-${k}`, min: LIMITES_LETRAS[k][0], max: LIMITES_LETRAS[k][1], step: 1, inputmode: 'numeric' }), el('span', { class: 'un' }, '%'));
-    return el('section', { 'data-grupo': g.id }, el('h2', {}, g.rotulo), fontes, produto.lote ? fontesDosNomes[g.id].elemento : null,
+    // soFonte: uma letra só, sem espaço para ajustar (os campos ficam escondidos, no padrão)
+    return el('section', { 'data-grupo': g.id }, el('h2', {}, g.rotulo), fontes, produto.lote ? fontesDosNomes[g.id].elemento : null, el('div', { hidden: !!g.soFonte },
       numero('letras', 'Espaço entre as letras'), numero('palavras', 'Espaço entre as palavras'),
       el('label', { class: 'caixa-marcar' }, el('input', { type: 'checkbox', name: `${g.id}-porPalavra` }), el('span', { class: 'marca', 'aria-hidden': 'true' }), el('span', {}, 'Ajustar por palavra')),
       el('div', { class: 'por-palavra', hidden: true }, el('div', { class: 'palavras' }), el('p', { class: 'dica' }),
-        el('button', { type: 'button', class: 'botao discreto', 'data-geral': g.id }, 'Voltar ao geral')));
+        el('button', { type: 'button', class: 'botao discreto', 'data-geral': g.id }, 'Voltar ao geral'))));
   }
 
   function partesDoLote() {
@@ -114,6 +112,10 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     form = el('form', { id: `form-${produto.id}`, autocomplete: 'off', novalidate: true });
     for (const s of produto.secoes) {
       const filhos = s.campos.map(campo);
+      if (s.id === 'cores' && produto.coresLivres) {
+        quadroDeCores = criarCoresLivres({ aoMudar: (cores) => { mudarCoresLivres(cores); usarCores(cores); pedirPrevia(true); } });
+        filhos.unshift(quadroDeCores.elemento);
+      }
       if (s.id === 'texto' && produto.lote) filhos.unshift(...partesDoLote());
       const e = s.fechada
         ? el('details', { class: 'finos' }, el('summary', {}, s.titulo), ...filhos, el('button', { type: 'button', class: 'botao discreto', 'data-plano': 'padrao' }, 'Voltar ao padrão'))
@@ -134,6 +136,14 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     form.addEventListener('click', clicou);
   }
 
+  /** As quatro cores nos botões de filamento do formulário e na receita. */
+  function usarCores(cores) {
+    estado.receita.cores = cores;
+    const slots = slotsDasCores(cores);
+    form.querySelectorAll('[data-filamento-de]').forEach((e) => montarSlots(e, e.dataset.filamentoDe, slots));
+    quadroDeCores.mostrar(cores);
+  }
+
   // --- campos <-> receita ----------------------------------------------------------
 
   const marcado = (nome) => { const e = form.querySelector(`input[name="${nome}"]:checked`); return e ? e.value : undefined; };
@@ -141,6 +151,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
 
   function preencher() {
     const r = estado.receita;
+    if (quadroDeCores) usarCores(r.cores);
     for (const c of campos) {
       if (c.tipo === 'texto' || c.tipo === 'numero') form.elements[c.k].value = String(r[c.k]);
       else if (c.tipo === 'marcar') form.elements[c.k].checked = r[c.k];
@@ -197,7 +208,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     const r = estado.receita, saida = [];
     const itens = lote() ? listaDoLote(estado.lista, produto.lote.campos).itens : null;
     for (const k of g.textos) {
-      const textos = itens ? itens.map((i) => palavrasDe(i.valores[k] ?? textoDe(r, k))) : [palavrasDe(textoDe(r, k))];
+      const textos = itens ? itens.map((i) => palavrasDe(textoDe({ ...r, ...i.valores }, k))) : [palavrasDe(textoDe(r, k))];
       const n = Math.max(0, ...textos.map((t) => t.length));
       const nomeDoCampo = (campos.find((c) => c.k === k) || {}).rotulo;
       for (let i = 0; i < n; i++) {
@@ -283,6 +294,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
 
   function trocarReceita(r) {
     estado.receita = normalizarReceita(produto, r);
+    if (produto.coresLivres) mudarCoresLivres(estado.receita.cores); // abriu um guardado: as cores dele valem
     preencher();
     return pedirPrevia(true);
   }
@@ -295,7 +307,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       trocarReceita({ ...r, grupos: { ...r.grupos, [b.dataset.geral]: { ...r.grupos[b.dataset.geral], porPalavra: false, itens: {} } } });
     } else if (b.dataset.plano === 'padrao') {
       const textos = Object.fromEntries(campos.filter((c) => c.tipo === 'texto').map((c) => [c.k, r[c.k]]));
-      trocarReceita(textos);
+      trocarReceita({ ...textos, cores: r.cores });
     } else if (b.dataset.plano === 'guardar') guardar().catch((x) => avisar(`Não consegui guardar: ${x.message}`, 'erro', 0));
     else if (produto.imagens && produto.imagens[b.dataset.plano]) baixarImagem(produto.imagens[b.dataset.plano](r)).catch((x) => avisar(`Não consegui fazer a imagem: ${x.message}`, 'erro', 0));
     else if (b.dataset.plano) trocarReceita(produto.acoes[b.dataset.plano](r));
@@ -351,6 +363,10 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       if (velho()) return;
       const res = lote() ? await gerarLote(receita, fontes, velho) : await gerarUma(receita, fontes);
       if (!res || velho()) return;
+      if (produto.coresLivres) {
+        res.slots = slotsDasCores(receita.cores);
+        for (const m of [res.malha, res.previa]) if (m) m.filamentos = filamentosDaMalha(res.slots);
+      }
       estado.resultado = { produto, receita, ...res };
       mostrar(estado.resultado);
     } catch (e) {
@@ -380,7 +396,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     for (const [i, item] of itens.entries()) {
       const grupos = Object.fromEntries(Object.entries(receita.grupos).map(([id, g]) => [id, grupoDoNome(g, chaves[i])]));
       const propria = { ...receita, ...item.valores, grupos };
-      const chave = JSON.stringify(propria);
+      const chave = JSON.stringify({ ...propria, cores: 0 }); // (trocar a cor não refaz as peças)
       let r = cache.get(chave);
       if (!r) {
         if (performance.now() - t > 60) { // deixa a tela respirar (e um pedido mais novo passar na frente)
@@ -502,6 +518,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       estado.ativa = true;
       estado.calculando = true;
       await (inicio ||= iniciar());
+      if (quadroDeCores) usarCores(coresEmUso()); // as cores do AMS são as mesmas em todos os produtos livres
       form.hidden = !estado.ativa;
       if (estado.ativa) await pedirPrevia(true);
     },

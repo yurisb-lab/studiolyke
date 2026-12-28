@@ -1,5 +1,14 @@
 # Mudanças
 
+## Balcão v0.0.24 — Inicial e as quatro cores livres (28/12/2026)
+
+- **Produto novo: Inicial.** Digite o nome e a letra sai sozinha (ou escreva outra). Três jeitos:
+  - **com contorno**, com o miolo aberto, fechado ou com coração, estrela ou flor no lugar;
+  - **nome dentro**, em que o app acha sozinho o melhor lugar e a inclinação do nome, e acompanha a curva no C, no G e no O;
+  - **nome atravessado**, com a letra atrás e o nome cruzando na frente.
+- **As quatro cores do AMS são livres** neste produto (e nos próximos de letra): 24 cores prontas ou qualquer outra. Ficam guardadas no aparelho e vão junto com o pedido guardado. Nos outros produtos nada mudou: 1 preto, 4 branco.
+- Lista de nomes: cada um sai com a própria inicial.
+
 ## Balcão v0.0.23 e Oficina v0.1.95 — Acabamento do chaveiro e duas fontes (28/12/2026)
 
 - **Beirada macia:** a quina de cima das letras e da base fica arredondada. Com as letras 2 mm acima da base, o nome fica fofinho.

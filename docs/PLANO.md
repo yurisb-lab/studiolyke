@@ -1039,7 +1039,7 @@ O Yuri mandou 14 fotos de referência (13 diferentes) de chaveiros de letra, nom
 **Bloco 4.7 — Iniciais e nome fofinho**
 
    - [x] **4.7a Acabamento do chaveiro** (Balcão v0.0.23, Oficina v0.1.95). *Feito em 28/12/2026:* beirada macia, miolo aberto, brilho, argola em cima no meio e as fontes Modak e Bevan (OFL). Tudo em `js/balcao/acabamento.js`, que os produtos novos também usam. O brilho é um corte na letra até a base: aparece na cor da base, sem troca de filamento a mais. A curva da beirada tem três degraus, para um lote de 60 nomes caber na memória do PC.
-   - [ ] **4.7b Produto "Inicial":** três jeitos. **Com contorno** (miolo aberto, coração ou estrela), **nome dentro** (o app acha o lugar e o ângulo) e **nome atravessado**. Lista de nomes: cada um sai com a própria inicial.
+   - [x] **4.7b Inicial** (Balcão v0.0.24). *Feito em 28/12/2026:* produto `js/balcao/planos/inicial.js`, com três jeitos (contorno, nome dentro, nome atravessado). O lugar do nome é achado em `nome-na-letra.js`: subindo pela perna da letra, em arco ou deitado, o que der o nome maior. As quatro cores livres ficam em `js/balcao/cores-livres.js`; um produto entra nelas com `coresLivres: true`.
    - [ ] **4.7c Flor com inicial:** três camadas, ou bandeja com a flor no fundo. Também com coração, nuvem e estrela.
    - [ ] **4.7d Cores por nome no lote:** cada criança com as cores dela, dentro das quatro do AMS.
 

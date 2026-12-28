@@ -34,6 +34,7 @@ import { nomesDoLote, linhasDoNome, montarMesa, juntarLadoALado, gramasDaMalha, 
 import { montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDosNomes, montarSlots, montarFormas, montarContornos, desenharIcones } from './campos.js';
 import { PLANOS as DE_FABRICA } from './planos/lista.js';
 import { modelosDaCasa } from './planos/casa.js';
+import { carregarCoresLivres } from './cores-livres.js';
 import { criarTelaPlano } from './planos/tela.js';
 import { criarTelaArvore } from './arvore-tela.js';
 
@@ -295,11 +296,11 @@ function pecasDoPingente(pg, receita, nome) {
 const textoPingentes = (pg, n) => (pg ? ` · + ${n} pingente${n > 1 ? 's' : ''} (${nomeDoEnfeite(pg.receita.forma).toLowerCase()}, ${fmt(pg.medidas.largura, 0)} mm)` : '');
 
 /** Nome de cada filamento, em minúsculas ("preto", "branco"…). */
-const corDoSlot = (n) => (SLOTS[n - 1] ? SLOTS[n - 1].nome.toLowerCase() : `filamento ${n}`);
+const corDoSlot = (n, slots = SLOTS) => (slots[n - 1] ? slots[n - 1].nome.toLowerCase() : `filamento ${n}`);
 
 /** "≈ 14 g (preto 10 g, branco 4 g)": a estimativa pelo volume. */
-function textoGramas(g) {
-  const partes = Object.entries(g.porFilamento).filter(([, x]) => x > 0.05).map(([f, x]) => `${corDoSlot(Number(f))} ${fmt(x, x < 10 ? 1 : 0)} g`);
+function textoGramas(g, slots = SLOTS) {
+  const partes = Object.entries(g.porFilamento).filter(([, x]) => x > 0.05).map(([f, x]) => `${corDoSlot(Number(f), slots)} ${fmt(x, x < 10 ? 1 : 0)} g`);
   return `≈ ${fmt(g.total, g.total < 10 ? 1 : 0)} g${partes.length > 1 ? ` (${partes.join(', ')})` : ''}`;
 }
 
@@ -330,7 +331,7 @@ function mostrar(r) {
   const tela = r.mesa || r.malha; // com pingentes, o chaveiro e a fila deles
   mostrarSozinha(tela, r.receita.estilo);
   const m = r.medidas;
-  const cor = corDoSlot;
+  const cor = (n) => corDoSlot(n);
   const engrossou = m.engrossados ? ` · ${m.engrossados} traço${m.engrossados > 1 ? 's' : ''} engrossado${m.engrossados > 1 ? 's' : ''}` : '';
   $('medidas').innerHTML = `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong> · letras de ${fmt(m.alturaLetra)} mm · base ${cor(r.receita.filBase)}, letras ${cor(r.receita.filLetras)}${r.malha.objetos[0].partes.some((x) => x.nome === 'Borda') ? `, borda ${cor(r.receita.filAro)}` : ''}${r.receita.estilo !== 'mesa' && nomeDoDetalhe(r.receita.contorno) ? `, ${nomeDoDetalhe(r.receita.contorno).toLowerCase()} ${cor(r.receita.filDetalhe)}` : ''}${textoPingentes(r.pingente, r.receita.qtdPingente)} · ${textoGramas(gramasDaMalha(tela))}${engrossou}`;
   $('medidas').dataset.largura = m.largura.toFixed(2);
@@ -455,7 +456,7 @@ function mostrarPlano(res) {
     : `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong>`;
   const mesa = res.placas ? ` · ${res.placas} ${res.placas === 1 ? 'placa' : 'placas'} da A1` : '';
   const detalhe = res.detalhe ? ` · ${res.detalhe}` : '';
-  $('medidas').innerHTML = `${titulo}${detalhe}${mesa} · ${textoGramas(gramasDaMalha(res.malha))}`;
+  $('medidas').innerHTML = `${titulo}${detalhe}${mesa} · ${textoGramas(gramasDaMalha(res.malha), res.slots)}`;
   mostrarAvisos(res.avisos, [], null, `avisos-${res.produto.id}`);
   ligarBotoes(true);
 }
@@ -805,6 +806,7 @@ async function iniciar() {
   fontesPalavras = criarFontesDosNomes({ titulo: 'Fonte de cada palavra', grade: $('fontes'), aoMudar, rotuloGeral: 'Fonte da linha' });
   $('fontes-separadas').append(fontesNomes.elemento, fontesPalavras.elemento);
   await carregarFilamentosAms(); // os nomes e cores dos slots 2 e 3 que o Yuri guardou
+  await carregarCoresLivres();
   montarSlots($('slots-base'), 'filBase');
   montarSlots($('slots-letras'), 'filLetras');
   montarSlots($('slots-aro'), 'filAro');

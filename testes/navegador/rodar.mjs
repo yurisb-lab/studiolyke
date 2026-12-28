@@ -1432,6 +1432,55 @@ async function principal() {
       await conferirNoCelular('tag', async (c) => { await c.f('label:has(input[name="letras-porPalavra"])').click(); await c.pronto('r.receita.grupos.letras.porPalavra'); });
     }
 
+    console.log('\n[plano: inicial]');
+    if (rodar('plano: inicial')) {
+      const { contexto, pagina, erros, pronto, baixarPlano, f } = await abrirPlano(APARELHOS.pc4gb, 'inicial');
+      confere(await f('[data-grupo="nome"]').isHidden() && await f('[data-grupo="letra"]').isVisible(), 'inicial com contorno: só a fonte da letra');
+      // as 4 cores do AMS são livres aqui
+      await f('.cores-livres [data-filamento="1"]').click();
+      await f('.cor-pronta[data-cor="#F2789F"]').click();
+      await pronto('r.receita.cores[0] === "#F2789F"');
+      await f('.slots[data-filamento-de="filLetra"] label:nth-child(1)').click();
+      await pronto('r.receita.filLetra === 1');
+      confere(/rosa/.test(await pagina.textContent('#medidas')), 'a cor nova aparece nas medidas', await pagina.textContent('#medidas'));
+      confere(await f('.slots[data-filamento-de="filLetra"] label:nth-child(1) .bolinha').evaluate((e) => getComputedStyle(e).backgroundColor) === 'rgb(242, 120, 159)', 'e na bolinha do filamento');
+      await f('label:has(> input[name="brilho"])').click();
+      await pronto('r.receita.brilho');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-inicial-pc.png') });
+      await f('label:has(input[name="jeito"][value="dentro"])').click();
+      await pronto('r.receita.jeito === "dentro" && r.nome && r.furo');
+      confere(await f('[data-grupo="nome"]').isVisible() && /nome com [67],\d mm/.test(await pagina.textContent('#medidas')), 'nome dentro: mostra a fonte do nome e a altura que coube', await pagina.textContent('#medidas'));
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-inicial-dentro-pc.png') });
+      await f('label:has(input[name="jeito"][value="atravessado"])').click();
+      await pronto('r.receita.jeito === "atravessado" && r.receita.grupos.nome.fonte === "pacifico"');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-inicial-atravessado-pc.png') });
+      const { nome, m } = await baixarPlano();
+      confere(/^Inicial_Gabriela/.test(nome) && m.objetos[0].partes.map((p) => `${p.nome},${p.extrusora}`).join('|') === 'Letra,1|Contorno,3|Nome,4', `3MF com letra, contorno e nome (${nome})`);
+      confere(m.filamentos[0].cor.toUpperCase().startsWith('#F2789F') && m.filamentos[3].cor.toUpperCase().startsWith('#FFFFFF'), 'e com as cores escolhidas', JSON.stringify(m.filamentos.map((x) => x.cor)));
+      await f('[data-plano="guardar"]').click();
+      await pagina.waitForFunction(() => window.__planos.inicial.guardados.length === 1);
+      await f('.cor-pronta[data-cor="#1E63D0"]').click();
+      await pronto('r.receita.cores[0] === "#1E63D0"');
+      await f('.abrir-guardado').click();
+      await pronto('r.receita.cores[0] === "#F2789F"');
+      confere(true, 'o guardado traz as cores dele');
+      await f('label:has(input[name="quantos"][value="lote"])').click();
+      await f('textarea[name="lista"]').fill('Ana\nJoão\nMaria; F');
+      await pronto('r.quantos === 3');
+      const lote = await baixarPlano();
+      confere(lote.m.objetos.length === 3, 'lote: cada nome com a própria inicial');
+      await pagina.reload();
+      await pronto('r.quantos === 3 && r.receita.cores[0] === "#F2789F"');
+      confere(true, 'ao reabrir, as cores continuam');
+      // nos outros produtos nada muda: 1 = preto, 4 = branco
+      await pagina.click('.seletor-produto label:has(input[value="tag"])');
+      await pagina.waitForFunction(() => window.__planos.tag && window.__planos.tag.resultado && !window.__planos.tag.calculando);
+      confere(/preto/.test(await pagina.textContent('#medidas')) && await pagina.locator('#form-tag .cores-livres').count() === 0, 'a tag continua com o preto no 1');
+      confere(erros.length === 0, 'sem erros no console (inicial)', erros.join(' | '));
+      await contexto.close();
+      await conferirNoCelular('inicial', async (c) => { await c.f('.cores-livres [data-filamento="2"]').click(); await c.f('label:has(input[name="jeito"][value="atravessado"])').click(); await c.pronto('r.receita.jeito === "atravessado"'); });
+    }
+
     console.log('\n[plano: nome no lápis]');
     if (rodar('plano: nome no lápis')) {
       const { contexto, pagina, erros, pronto, baixarPlano, f } = await abrirPlano(APARELHOS.pc4gb, 'lapis');

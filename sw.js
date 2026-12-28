@@ -7,7 +7,7 @@
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
 const VERSAO = 'v0.1.95'; // igual a js/config.js (um teste confere)
-const VERSAO_BALCAO = 'v0.0.23'; // idem
+const VERSAO_BALCAO = 'v0.0.24'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}`;
 const CACHE_APP = `fatiador-app-${TODAS}`;
@@ -32,6 +32,8 @@ const ARQUIVOS_APP = [
   'js/balcao/arvore-tela.js',
   'js/balcao/campos.js',
   'js/balcao/chaveiro.js',
+  'js/balcao/cores-livres-tela.js',
+  'js/balcao/cores-livres.js',
   'js/balcao/enfeites.js',
   'js/balcao/contornos.js',
   'js/balcao/fontes-dos-nomes.js',
@@ -39,6 +41,7 @@ const ARQUIVOS_APP = [
   'js/balcao/padroes.js',
   'js/balcao/pingentes-tela.js',
   'js/balcao/planos/comum.js',
+  'js/balcao/planos/inicial.js',
   'js/balcao/planos/labirinto-caminho.js',
   'js/balcao/planos/labirinto-pecas.js',
   'js/balcao/planos/labirinto-solucao.js',
@@ -49,6 +52,8 @@ const ARQUIVOS_APP = [
   'js/balcao/planos/lista.js',
   'js/balcao/planos/luminaria-cupula.js',
   'js/balcao/planos/luminaria.js',
+  'js/balcao/planos/nome-na-letra.js',
+  'js/balcao/planos/pecas-de-letra.js',
   'js/balcao/planos/casa.js',
   'js/balcao/planos/tag.js',
   'js/balcao/planos/tela.js',

@@ -20,6 +20,7 @@ import { IDENTIDADE } from '../../base/projeto.js';
 import { SLOTS, TRACO_MINIMO, MAX_NOMES, MAX_LETRAS } from '../padroes.js';
 import { linhasDaLista } from '../lote.js';
 import { ehEnfeite } from '../enfeites.js';
+import { normalizarCores } from '../cores-livres.js';
 import { normalizarGrupo, grupoPadrao, ErroPlano } from './letras.js';
 
 export { ErroPlano };
@@ -46,6 +47,7 @@ export function normalizarReceita(produto, r = {}) {
     else if (c.tipo === 'filamento') n[c.k] = [1, 2, 3, 4].includes(Number(v)) ? Number(v) : c.padrao;
     else if (c.tipo === 'enfeite') n[c.k] = v === 'nenhum' || ehEnfeite(v) ? v : c.padrao;
   }
+  if (produto.coresLivres) n.cores = normalizarCores(r.cores);
   n.grupos = {};
   for (const g of produto.grupos) n.grupos[g.id] = normalizarGrupo(r.grupos && r.grupos[g.id], { ...grupoPadrao(g.fonte), ...(g.padrao || {}) });
   return n;
