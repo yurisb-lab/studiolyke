@@ -21,6 +21,7 @@ import { distanciaDasCores } from '../base/nomes-das-cores.js';
 import { vistaDe, cascas, caixaDosTris, niveis, corte } from './cortes.js';
 import { perimetro } from './reconhecer.js';
 import { lerBase, baseDoNome } from './base-do-nome.js';
+import { solidoDoFuro } from './furo.js';
 import { TAMANHO } from './medidas.js';
 import { encaixar, escrever } from './fonte-parecida.js';
 import { MalhaAberta, tirarRetalho, retalhoNovo, operar, montar, estadoDominante, areasPorEstado, areasNoRetalho, parteEspelhada } from './retalho.js';
@@ -242,11 +243,15 @@ function porNoLugar(pronto, texto, fonte, medida, pedido, segue) {
 
 /** Troca as partes da base pelas fatias em volta do nome novo. */
 function refazerBase({ malha, modelo }, itens, forma) {
-  const fatias = baseDoNome(modelo, girar(forma, -modelo.giro)).map((f) => ({ ...f, forma: girar(f.forma, modelo.giro) }));
+  const nova = baseDoNome(modelo, girar(forma, -modelo.giro)), fatias = nova.fatias.map((f) => ({ ...f, forma: girar(f.forma, modelo.giro) }));
   for (const ip of new Set(fatias.map((f) => f.ip))) {
     const [primeira, ...outras] = fatias.filter((f) => f.ip === ip), it = itens.find((x) => x.ip === ip);
     const um = retalhoNovo(solidoDe(primeira.forma, primeira.z0, primeira.z1), primeira.estado);
     it.retalho = outras.length ? operar(malha, um, ({ corpo, solido, guardar }) => outras.reduce((m, f) => guardar(m.add(solido(solidoDe(f.forma, f.z0, f.z1), () => f.estado))), corpo)) : um;
+    if (nova.furo && modelo.furo.ip === ip) { // o furo do lápis
+      const { estado } = modelo.camadas.find((c) => c.comFuro), lapis = solidoDoFuro(modelo.furo, nova.furo, modelo.giro);
+      it.retalho = operar(malha, it.retalho, ({ corpo, solido, guardar }) => guardar(corpo.subtract(solido(lapis, () => estado))));
+    }
     it.tris = null;
   }
 }

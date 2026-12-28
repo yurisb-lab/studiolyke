@@ -1,5 +1,10 @@
 # Mudanças
 
+## Personalização v0.0.4 — Ponteiras de lápis (28/12/2026)
+
+- **O furo do lápis acompanha o nome:** a base muda de tamanho com o nome, e o furo vai junto, com a mesma medida e parede em volta. Serve para o furo por baixo do nome e para o que atravessa de ponta a ponta.
+- O app também acha sozinho as letras em peças com furo por dentro.
+
 ## Personalização v0.0.3 — Todos os projetos abertos (28/12/2026)
 
 - **Tela nova:** todos os projetos aparecem juntos, separados por tipo (Chaveiros, Placas, Lápis e estojo ou um grupo seu).

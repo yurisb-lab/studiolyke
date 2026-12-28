@@ -3,13 +3,15 @@
 //   lerBase(…)      olha cada fatia da base: é o contorno das letras velhas, a uma distância fixa
 //                   da borda? E a argola, onde está? Se a conta reproduz a peça, devolve o modelo
 //   baseDoNome(…)   as mesmas fatias, com a mesma borda e a mesma argola, em volta de outras letras
+//                   (e o furo do lápis, quando a base tem um: furo.js)
 //
 // As formas estão no quadro do texto já desentortado (o nome deitado, da esquerda para a direita).
 // Escrito do zero para o Fatiador L.Y.K.E 3D. Tudo em mm.
 
-import { aliviar, area, caixa, circulo, girar, inflar, intersecao, poligonos, semFuros, separar, subtrair, unir } from '../base/formas2d.js';
+import { aliviar, area, caixa, circulo, girar, inflar, intersecao, semFuros, separar, subtrair, unir } from '../base/formas2d.js';
 import { ligar } from '../base/ligar.js';
 import { niveis, corte } from './cortes.js';
+import { acharFuro, furosRedondos, formaDaLuva, lerLuva, lugarDoFuro, lugarNoArquivo, vaoDoFuro } from './furo.js';
 
 const IGUAL = 0.93; // quanto a conta tem de cobrir a peça de verdade (0 a 1)
 const FECHOS = [0, 0.5, 1, 1.5, 2, 3, 4, 6, 9, 13]; // mm: quanto as reentrâncias entre as letras são preenchidas
@@ -26,21 +28,13 @@ export function contornar(letras, borda, fecho, cheia, erro = undefined) {
 const semelhanca = (a, b) => { const c = area(intersecao(a, b)); return c / (area(a) + area(b) - c || 1); };
 
 /** Os furos redondos fora das letras: [{ x, y, r }]. */
-function furosRedondos(S, letras) {
+function furosForaDasLetras(S, letras) {
   const L = semFuros(letras);
-  return poligonos(S).flatMap((p) => p.furos).map((h) => {
-    let s = 0, cx = 0, cy = 0;
-    const n = h.length / 2;
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n, k = h[i * 2] * h[j * 2 + 1] - h[j * 2] * h[i * 2 + 1]; s += k; cx += (h[i * 2] + h[j * 2]) * k; cy += (h[i * 2 + 1] + h[j * 2 + 1]) * k; }
-    const x = cx / (3 * s), y = cy / (3 * s), r = Math.sqrt(Math.abs(s) / 2 / Math.PI);
-    let pior = 0;
-    for (let i = 0; i < n; i++) pior = Math.max(pior, Math.abs(Math.hypot(h[i * 2] - x, h[i * 2 + 1] - y) - r));
-    return { x, y, r, redondo: r >= 0.7 && r <= 15 && pior < Math.max(0.15, 0.1 * r) };
-  }).filter((f) => f.redondo && area(intersecao(circulo(f.x, f.y, f.r), L)) < 0.05 * Math.PI * f.r * f.r);
+  return furosRedondos(S).filter((f) => area(intersecao(circulo(f.x, f.y, f.r), L)) < 0.05 * Math.PI * f.r * f.r);
 }
 
-/** A borda e o fecho que reproduzem a fatia (sem a argola): { borda, fecho, cheia, nota }. */
-function medirBorda(S, letras, argola) {
+/** A borda e o fecho que reproduzem a fatia (sem a argola): { borda, fecho, cheia, luva, nota }. */
+function medirBorda(S, letras, argola, furoDeitado) {
   const cheiaS = semFuros(S), aL = area(letras);
   let a = -1, b = 40;
   for (let i = 0; i < 14; i++) { // a maior borda que ainda cabe na fatia
@@ -49,10 +43,12 @@ function medirBorda(S, letras, argola) {
   }
   if (a < 0.25) return null;
   const furo = argola ? circulo(argola.x, argola.y, argola.r) : [], aro = argola ? circulo(argola.x, argola.y, argola.R) : [];
+  const luva = furoDeitado ? lerLuva(furoDeitado, S, contornar(letras, a, 0, true, RASCUNHO)) : null;
+  const extra = luva ? unir(aro, formaDaLuva(furoDeitado, lugarNoArquivo(furoDeitado), luva)) : aro;
   let melhor = null;
   for (const cheia of [true, false]) for (const fecho of FECHOS) {
-    const nota = semelhanca(subtrair(unir(contornar(letras, a, fecho, cheia, RASCUNHO), aro), furo), S);
-    if (!melhor || nota > melhor.nota + 0.002) melhor = { borda: a, fecho, cheia, nota };
+    const nota = semelhanca(subtrair(unir(contornar(letras, a, fecho, cheia, RASCUNHO), extra), furo), S);
+    if (!melhor || nota > melhor.nota + 0.002) melhor = { borda: a, fecho, cheia, luva, nota };
     if (melhor.nota > 0.994) return melhor;
   }
   return melhor;
@@ -81,7 +77,7 @@ function distanciaAte(letras, { x, y }) {
  */
 export function lerBase(partes, velhas, giro, tampa = null) {
   // (para medir, contornos com menos pontos bastam: erram no máximo 0,03 mm)
-  const letras = aliviar(girar(velhas, -giro), 0.03), camadas = [], pedidas = [];
+  const letras = aliviar(girar(velhas, -giro), 0.03), camadas = [], pedidas = [], furo = acharFuro(partes, giro);
   let pintada = false;
   for (const parte of partes) {
     const { P, ix, tris } = parte;
@@ -95,15 +91,24 @@ export function lerBase(partes, velhas, giro, tampa = null) {
     }
   }
   for (const { ip, P, ix, tris, areas, z0, z1 } of pedidas) {
-    let S = corte(P, ix, tris, z0 + (z1 - z0) * 0.4137);
+    let onde = z0 + (z1 - z0) * 0.4137;
+    const comFuro = !!furo && furo.ip === ip && z1 > furo.z - furo.r && z0 < furo.z + furo.r;
+    if (comFuro) { // olha a fatia abaixo (ou acima) do furo do lápis, onde a base está inteira
+      const [a, b] = [[z0, furo.z - furo.r], [furo.z + furo.r, z1]].sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0];
+      if (b - a < 0.2) return null;
+      onde = (a + b) / 2;
+    }
+    let S = corte(P, ix, tris, onde);
     if (S.aberta) return null;
     if (tampa && z1 > tampa.z0 + 0.01 && z0 < tampa.z1 - 0.01) S = unir(S, tampa.forma);
     if (area(S) < 0.05) continue;
     S = aliviar(girar(S, -giro), 0.03);
-    const furos = furosRedondos(S, letras);
+    // o meio tem de ser a mesma fatia, só com o vão do furo a menos
+    if (comFuro && furo.z > z0 && furo.z < z1 && semelhanca(girar(corte(P, ix, tris, furo.z), -giro), subtrair(S, vaoDoFuro(furo))) < IGUAL) return null;
+    const furos = furosForaDasLetras(S, letras);
     let melhor = null;
     for (const argola of [...furos.map((f) => comAro(f, S, letras)), null]) {
-      const m = medirBorda(S, letras, argola);
+      const m = medirBorda(S, letras, argola, comFuro ? furo : null);
       if (m && (!melhor || m.nota > melhor.nota + (argola ? 0 : 0.002))) melhor = { ...m, argola };
     }
     if (!melhor || melhor.nota < IGUAL) return null;
@@ -115,7 +120,7 @@ export function lerBase(partes, velhas, giro, tampa = null) {
     });
     const cores = areas(dela.length ? dela : tris), maior = Math.max(...cores);
     if (maior < 0.9 * cores.reduce((x, y) => x + y, 0)) pintada = true;
-    camadas.push({ ip, z0, z1, borda: melhor.borda, fecho: melhor.fecho, cheia: melhor.cheia, argola: melhor.argola, nota: melhor.nota, estado: cores.indexOf(maior) });
+    camadas.push({ ip, z0, z1, borda: melhor.borda, fecho: melhor.fecho, cheia: melhor.cheia, argola: melhor.argola, luva: melhor.luva, comFuro, nota: melhor.nota, estado: cores.indexOf(maior) });
   }
   if (!camadas.length) return null;
   // a argola que manda: a da camada com o aro maior
@@ -127,7 +132,7 @@ export function lerBase(partes, velhas, giro, tampa = null) {
     const dentro = area(intersecao(circulo(x, y, R), contornar(letras, guia.borda, guia.fecho, true)));
     argola = { x, y, R, r: guia.argola.r, lado, dentro, longe: guia.argola.longe, fx: (x - c.x0) / c.largura, camada: guia };
   }
-  return { camadas, argola, velhas: letras, giro, pintada };
+  return { camadas, argola, furo, velhas: letras, giro, pintada };
 }
 
 /** Onde a argola fica no nome novo: vem de fora e para quando entra na base tanto quanto antes. */
@@ -152,10 +157,10 @@ function lugarDaArgola(a, base, letras) {
 
 /**
  * As fatias da base em volta das letras novas (no quadro desentortado):
- * [{ ip, z0, z1, forma, estado }].
+ * { fatias: [{ ip, z0, z1, forma, estado }], furo } (furo: o lugar do furo do lápis, ou null).
  */
 export function baseDoNome(modelo, letras) {
-  const { camadas, argola } = modelo;
+  const { camadas, argola, furo } = modelo;
   // letras afastadas (ou um espaço): preenche mais, e em último caso liga por barrinhas
   const inteira = (c) => {
     let f = contornar(letras, c.borda, c.fecho, c.cheia);
@@ -165,12 +170,19 @@ export function baseDoNome(modelo, letras) {
   };
   const formas = camadas.map(inteira);
   const vai = argola ? lugarDaArgola(argola, formas[camadas.indexOf(argola.camada)], letras) : null;
-  return camadas.map((c, i) => {
+  const guia = furo && camadas.findIndex((c) => c.comFuro), luva = furo && camadas[guia].luva;
+  const lugar = furo ? lugarDoFuro(furo, luva, formas[guia], modelo.velhas, letras) : null;
+  const fatias = camadas.map((c, i) => {
     let forma = formas[i];
+    if (c.comFuro) {
+      if (c.luva) forma = unir(forma, formaDaLuva(furo, lugar, c.luva));
+      if (area(subtrair(lugar.reforco, forma)) > 0.3) forma = unir(forma, lugar.reforco);
+    }
     if (c.argola) {
       const x = c.argola.x + vai.dx, y = c.argola.y + vai.dy;
       forma = subtrair(unir(forma, circulo(x, y, c.argola.R)), circulo(x, y, c.argola.r));
     }
     return { ip: c.ip, z0: c.z0, z1: c.z1, forma, estado: c.estado };
   });
+  return { fatias, furo: lugar };
 }

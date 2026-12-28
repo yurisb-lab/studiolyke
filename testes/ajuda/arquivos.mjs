@@ -11,6 +11,7 @@ import { comSolidos } from '../../js/base/solidos.js';
 import { criarMalha } from '../../js/base/malha.js';
 import { garantirEstrutura, IDENTIDADE } from '../../js/base/projeto.js';
 import { ler3mf } from '../../js/base/io/3mf.js';
+import { solidoDoFuro } from '../../js/personalizacao/furo.js';
 
 export const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
@@ -71,6 +72,16 @@ export const soldada = (base, letras, { z = 3, relevo = 2 } = {}) =>
 /** Letras afundadas na base. */
 export const gravada = (base, letras, { z = 4, fundo = 1.2 } = {}) =>
   malhaDe([comSolidos(({ de, menos }) => menos(de(solido([[base, 0, z]])), de(solido([[letras, z - fundo, z + 1]]))))], { umaParte: true });
+
+/** Uma ponteira de lápis soldada numa malha só, com 11 mm de base e furo de 8 mm. eixo 'y': furo de 15 mm por baixo, com caixinha; 'x': atravessa o nome. */
+export function ponteira(texto, eixo, giro = 0) {
+  const ALTO = 11, L = nomeEm(texto, 'titanone', { altura: eixo === 'y' ? 20 : 14 }), c = caixa(L), borda = 3.5;
+  const contorno = contornoDoNome(L, borda), boca = c.y0 - borda - 2.5;
+  const base = eixo === 'y' ? unir(contorno, arredondar(retangulo(-5.5, boca, 5.5, boca + 16.5), 2)) : contorno;
+  const lugar = eixo === 'y' ? { u: 0, boca, fundo: boca + 15, dentro: 1 } : { u: 0, boca: c.x0 - 10, fundo: c.x1 + 10, dentro: 1, passa: true };
+  const furo = solidoDoFuro({ eixo, z: ALTO / 2, r: 4 }, lugar, giro), g = (f) => girar(f, giro);
+  return malhaDe([comSolidos(({ de, soma, menos }) => menos(soma(de(solido([[g(base), 0, ALTO]])), de(solido([[g(L), ALTO - 1, ALTO + 2]]))), de(furo)))], { umaParte: true });
+}
 
 export { solido };
 
