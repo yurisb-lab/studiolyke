@@ -1,5 +1,9 @@
 # Mudanças
 
+## Balcão v0.0.31 — Letras soltas sem emoji nos botões (28/12/2026)
+
+- Na Placa de encaixar e no Alfabeto avulso, os botões e as dicas usam palavras ("Desenhos") no lugar dos símbolos, que no celular viravam figurinhas coloridas. Digitar os símbolos continua funcionando.
+
 ## Balcão v0.0.30 — Placa de encaixar e Alfabeto avulso (28/12/2026)
 
 - **Produto novo: Placa de encaixar.** O nome em letras soltas, cada uma no próprio vão de uma base de nuvem (ou retângulo, cápsula, em volta do nome), com um desenho afundado nas pontas. Peça de decoração: um pingo de cola deixa as letras firmes.
