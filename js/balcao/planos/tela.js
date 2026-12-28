@@ -10,11 +10,12 @@ import { escolherOndeGuardar, apagarComDesfazer } from '../../base/ui/guardados.
 import { baixar, nomeSeguro } from '../../base/ui/baixar.js';
 import { carregarFonte, fichaDaFonte } from '../../base/fontes.js';
 import { lerPerfis, perfilPadrao } from '../../base/perfis-folga.js';
-import { montarFontes, mostrarFonteEscolhida, seletorDeFonte, montarSlots, montarFormas, desenharIcones, familiaCss } from '../campos.js';
+import { montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDosNomes, montarSlots, montarFormas, desenharIcones, familiaCss } from '../campos.js';
 import { montarMesa, avisosPorNome } from '../lote.js';
 import { MAX_NOMES, MAX_LETRAS } from '../padroes.js';
 import { normalizarReceita, camposDe, listaDoLote, ErroPlano } from './comum.js';
-import { fontesDoGrupo, palavrasDe, LIMITES_LETRAS } from './letras.js';
+import { chavesDosNomes } from '../fontes-dos-nomes.js';
+import { fontesDoGrupo, grupoDoNome, palavrasDe, LIMITES_LETRAS } from './letras.js';
 
 const ESPERA_MS = 200;
 const MAX_CACHE = 240;
@@ -45,6 +46,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   (window.__planos ||= {})[produto.id] = estado; // para os testes no navegador
   const cache = new Map(); // peças do lote já prontas
   let form = null;
+  const fontesDosNomes = {}; // id do grupo -> as linhas "fonte de cada nome" (só na lista)
   let linhasDePalavras = ''; // o que está montado nas linhas "por palavra"
 
   const secao = (g) => form.querySelector(`[data-grupo="${g.id}"]`);
@@ -85,9 +87,10 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   function grupo(g) {
     const fontes = el('div', { class: 'fontes', role: 'radiogroup', 'aria-label': `${g.rotulo}: fonte` });
     montarFontes(fontes, `${g.id}-fonte`);
+    if (produto.lote) fontesDosNomes[g.id] = criarFontesDosNomes({ titulo: 'Fonte de cada nome', grade: fontes, aoMudar: () => mudou() });
     const numero = (k, rotulo) => el('label', { class: 'campo-mm', 'data-espaco': k }, el('span', {}, rotulo, el('small', {}, ' (0 = normal)')),
       el('input', { type: 'number', name: `${g.id}-${k}`, min: LIMITES_LETRAS[k][0], max: LIMITES_LETRAS[k][1], step: 1, inputmode: 'numeric' }), el('span', { class: 'un' }, '%'));
-    return el('section', { 'data-grupo': g.id }, el('h2', {}, g.rotulo), fontes,
+    return el('section', { 'data-grupo': g.id }, el('h2', {}, g.rotulo), fontes, produto.lote ? fontesDosNomes[g.id].elemento : null,
       numero('letras', 'Espaço entre as letras'), numero('palavras', 'Espaço entre as palavras'),
       el('label', { class: 'caixa-marcar' }, el('input', { type: 'checkbox', name: `${g.id}-porPalavra` }), el('span', { class: 'marca', 'aria-hidden': 'true' }), el('span', {}, 'Ajustar por palavra')),
       el('div', { class: 'por-palavra', hidden: true }, el('div', { class: 'palavras' }), el('p', { class: 'dica' }),
@@ -144,6 +147,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       const x = r.grupos[g.id];
       marcar(`${g.id}-fonte`, x.fonte);
       mostrarFonteEscolhida(secao(g).querySelector('.fontes'));
+      if (fontesDosNomes[g.id]) fontesDosNomes[g.id].definir(x.nomes);
       form.elements[`${g.id}-letras`].value = String(x.letras);
       form.elements[`${g.id}-palavras`].value = String(x.palavras);
       form.elements[`${g.id}-porPalavra`].checked = x.porPalavra;
@@ -172,7 +176,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
         itens[l.dataset.palavra] = { fonte: l.querySelector('select').value, letras: l.querySelector('input').value };
       });
       const n = (k) => (form.elements[`${g.id}-${k}`].value === '' ? x[k] : form.elements[`${g.id}-${k}`].value);
-      r.grupos[g.id] = { fonte: marcado(`${g.id}-fonte`) || x.fonte, letras: n('letras'), palavras: n('palavras'), porPalavra: form.elements[`${g.id}-porPalavra`].checked, itens };
+      r.grupos[g.id] = { fonte: marcado(`${g.id}-fonte`) || x.fonte, letras: n('letras'), palavras: n('palavras'), porPalavra: form.elements[`${g.id}-porPalavra`].checked, itens, nomes: fontesDosNomes[g.id] ? fontesDosNomes[g.id].fontes : {} };
     }
     if (produto.lote) {
       estado.modo = marcado('quantos') === 'lote' ? 'lote' : 'um';
@@ -252,6 +256,12 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     const montadas = produto.grupos.map((g) => {
       secao(g).hidden = !!g.mostrar && !g.mostrar(r);
       secao(g).querySelector('[data-espaco="letras"]').hidden = !!(g.semEspaco && g.semEspaco(r));
+      if (fontesDosNomes[g.id]) {
+        // a lista mudou: cada nome continua com a fonte dele
+        const linhas = fontesDosNomes[g.id];
+        linhas.elemento.hidden = !emLote;
+        if (emLote) r.grupos[g.id].nomes = linhas.atualizar(listaDoLote(estado.lista, produto.lote.campos).itens.map((i) => i.nome), r.grupos[g.id].fonte);
+      }
       const primeira = palavrasDoGrupo(g)[0];
       secao(g).querySelectorAll('.fonte').forEach((l) => {
         l.querySelector('.amostra').textContent = (primeira && primeira.exemplo) || fichaDaFonte(l.querySelector('input').value).nome;
@@ -327,7 +337,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       if (velho()) return;
       const receita = estado.receita;
       armazenamento.gravar('preferencias', chaveUltima, { receita, modo: estado.modo, lista: estado.lista }).catch(() => {});
-      const ids = [...new Set(produto.grupos.flatMap((g) => fontesDoGrupo(receita.grupos[g.id])))];
+      const ids = [...new Set(produto.grupos.flatMap((g) => fontesDoGrupo(lote() ? receita.grupos[g.id] : grupoDoNome(receita.grupos[g.id]))))];
       let fontes;
       try {
         fontes = new Map(await Promise.all(ids.map(async (id) => [id, await carregarFonte(id)])));
@@ -363,8 +373,10 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     if (!itens.length) throw new ErroPlano('Cole a lista de nomes, um por linha.');
     const prontos = [];
     let t = performance.now();
+    const chaves = chavesDosNomes(itens.map((i) => i.nome));
     for (const [i, item] of itens.entries()) {
-      const propria = { ...receita, ...item.valores };
+      const grupos = Object.fromEntries(Object.entries(receita.grupos).map(([id, g]) => [id, grupoDoNome(g, chaves[i])]));
+      const propria = { ...receita, ...item.valores, grupos };
       const chave = JSON.stringify(propria);
       let r = cache.get(chave);
       if (!r) {
@@ -406,7 +418,11 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   const nomeDoGuardado = (g) => comNumero(nomeSemNumero(g), g); // "Ana (2)": outro pedido com o mesmo nome
   /** Quem é o pedido: o mesmo nome, ou a mesma lista inteira. */
   const identidadeDe = (g) => (g.lista ? `lista:${g.lista.replace(/\s+/g, ' ').trim()}` : nomeSemNumero(g)).toLowerCase();
-  const detalheDe = (g) => (produto.detalhe ? produto.detalhe(g.receita) : '') || produto.grupos.map((x) => fichaDaFonte(g.receita.grupos[x.id].fonte).nome).join(' + ');
+  const detalheDe = (g) => (produto.detalhe ? produto.detalhe(g.receita) : '') || produto.grupos.map((x) => {
+    const y = g.receita.grupos[x.id];
+    const ids = g.lista ? new Set(chavesDosNomes(listaDoLote(g.lista, produto.lote.campos).itens.map((i) => i.nome)).map((k) => y.nomes[k] || y.fonte)) : new Set([y.fonte]);
+    return ids.size > 1 ? `${ids.size} fontes` : fichaDaFonte([...ids][0] || y.fonte).nome;
+  }).join(' + ');
 
   async function carregarGuardados() {
     const comeco = `${PREFIXO}${produto.id}:`;

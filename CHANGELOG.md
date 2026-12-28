@@ -1,5 +1,14 @@
 # Mudanças
 
+## Balcão v0.0.21 — Fonte de cada nome (28/12/2026)
+
+- **Lote de chaveiros, tag e nome no lápis:** cada nome da lista pode ter a própria fonte. Quem não tiver segue a geral.
+- **Variar as fontes:** um toque dá uma fonte diferente para cada nome, dentro do grupo aberto (Cursivas, Redondas… ou Todas). Outro toque, outra mistura. Depois é só trocar as que quiser.
+- **A fonte acompanha o nome:** pôr, tirar ou mudar a ordem dos nomes não troca a fonte dos outros.
+- **Um chaveiro só:** a segunda linha pode ter outra fonte, e cada palavra também.
+- **Árvore de palavras:** uma fonte por palavra.
+- Os guardados antigos abrem iguais, e os novos lembram a fonte de cada nome.
+
 ## Balcão v0.0.20 e Oficina v0.1.94 — 36 fontes (28/12/2026)
 
 - **24 fontes novas**, somadas às 12 que já existiam. Todas livres, com acento e cedilha, e testadas para o bico de 0,4 mm.

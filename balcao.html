@@ -45,7 +45,7 @@
           <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path class="faixa" d="M5 17.5l22-6" stroke-width="2.4" stroke-linecap="round"/></svg>
         </span>
         <span class="nome-app"><strong>Balcão</strong> <span class="sub">L.Y.K.E 3D</span></span>
-        <span class="versao" data-versao id="versao">v0.0.20</span>
+        <span class="versao" data-versao id="versao">v0.0.21</span>
       </div>
       <div class="topo-direita fora-celular">
         <button type="button" class="botao" data-acao="oficina" disabled><svg aria-hidden="true"><use href="#i-oficina"/></svg>Abrir na Oficina</button>
@@ -94,6 +94,7 @@
           <div id="linha-2">
             <label class="rotulo-linha2" for="campo-texto2">Segunda linha <small>(opcional: data, sobrenome)</small></label>
             <input type="text" id="campo-texto2" name="texto2" class="campo-nome campo-linha2" maxlength="40" value="" enterkeyhint="done" spellcheck="false" placeholder="Ex.: 20/12/2026">
+            <label class="linha-fonte2" id="linha-fonte2" hidden><span>Fonte da segunda linha</span></label>
             <p class="dica" id="dica-linha2" hidden>Vale para todos os nomes. Para um diferente em cada nome, escreva assim na lista: <strong>Ana; 2026</strong></p>
           </div>
         </section>
@@ -111,6 +112,7 @@
         <section>
           <h2>Fonte</h2>
           <div class="fontes" id="fontes" role="radiogroup" aria-label="Fonte"></div>
+          <div id="fontes-separadas"></div>
           <label class="caixa-marcar"><input type="checkbox" name="engrossar" value="sim"><span class="marca" aria-hidden="true"></span><span>Engrossar traços finos <small>(menos de 0,5 mm; o bico é de 0,4 mm)</small></span></label>
         </section>
 
@@ -207,7 +209,7 @@
           <ul class="lista-guardados" id="lista-guardados"></ul>
           <p class="dica" id="sem-guardados">Guarde os pedidos que se repetem: depois é só tocar no nome para abrir igual.</p>
         </section>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.20</span> · fontes livres (OFL e Apache 2.0)</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.21</span> · fontes livres (OFL e Apache 2.0)</p>
       </form>
 
       <form id="form-pingentes" autocomplete="off" novalidate hidden>
@@ -246,7 +248,7 @@
         </details>
 
         <ul class="avisos-chaveiro" id="avisos-pingentes" hidden></ul>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.20</span> · pingentes e enfeites</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.21</span> · pingentes e enfeites</p>
       </form>
 
       <form id="form-arvore" autocomplete="off" novalidate hidden>
@@ -263,6 +265,7 @@
         <section>
           <h2>Fonte</h2>
           <div class="fontes" id="fontes-arvore" role="radiogroup" aria-label="Fonte das palavras"></div>
+          <div id="fontes-arvore-separadas"></div>
         </section>
 
         <section>
@@ -297,7 +300,7 @@
         </details>
 
         <ul class="avisos-chaveiro" id="avisos-arvore" hidden></ul>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.20</span> · árvore de palavras</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.21</span> · árvore de palavras</p>
       </form>
 
       <!-- produtos planos (tag, lápis…): cada formulário é montado ao ser escolhido (js/balcao/planos/tela.js) -->

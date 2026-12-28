@@ -283,7 +283,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.94 · Balcão v0.0.20 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
+**Versões:** Oficina v0.1.94 · Balcão v0.0.21 · Mapas v0.0.8 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -1001,7 +1001,7 @@ O Yuri viu um gerador de chaveiros na internet que faz **nomes em lote** e a esp
 O Yuri pediu mais fontes, cada nome dos chaveiros (e dos outros produtos) com a própria fonte e mais opções de contorno. Plano aprovado por ele em 28/12/2026, com as imagens das fontes e dos contornos. Três etapas, um PR só.
 
    - [x] **4.6a 36 fontes** (Balcão v0.0.20, Oficina v0.1.94). *Feito em 28/12/2026:* 24 fontes novas (OFL e Apache 2.0) em `assets/fontes/`, grupo **Com tema** e botões de grupo em cima da grade (`montarFontes` em `js/balcao/campos.js`; só o grupo aberto baixa as letras das amostras). Um teste confere em cada fonte os acentos, a borda igual para todo lado, a amostra e a licença. Ficaram de fora as finas demais para o bico de 0,4 mm e a Courgette, em que o contorno sai errado. DynaPuff e Press Start 2P têm ♥ e ★ próprios.
-   - [ ] **4.6b Fonte de cada nome:** lote (com "Variar as fontes"), segunda linha e cada palavra do chaveiro, cada criança na tag e no lápis, cada palavra da árvore.
+   - [x] **4.6b Fonte de cada nome** (Balcão v0.0.21). *Feito em 28/12/2026:* lote (com "Variar as fontes"), segunda linha e cada palavra do chaveiro, cada criança na tag e no lápis, cada palavra da árvore. As contas ficam em `js/balcao/fontes-dos-nomes.js` (a fonte é guardada pelo nome, não pela posição) e as linhas da tela em `criarFontesDosNomes` (`js/balcao/campos.js`). `gerarChaveiro` e `desenharArvore` aceitam uma fonte ou um Map id → fonte. Sem escolher nada, as peças saem iguais às de antes.
    - [ ] **4.6c Contornos:** fofo, duplo, sombra e costura (chaveiro, topo de bolo e nome no lápis); base oval, osso, etiqueta, hexágono, faixa, nuvem, placa e círculo (chaveiro).
 
 ### Bloco 4.5 — Árvore de palavras (Balcão; pedido pelo Yuri em 17/12/2026)

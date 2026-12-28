@@ -3,6 +3,7 @@
 import { FONTES, NOMES_ESTILO, fichaDaFonte } from '../base/fontes.js';
 import { ENFEITES, iconeDoEnfeite } from './enfeites.js';
 import { SLOTS } from './padroes.js';
+import { chavesDosNomes, acompanharFontes, variarFontes } from './fontes-dos-nomes.js';
 
 export const familiaCss = (f) => `"L ${f.arquivo.replace(/-[^-]*\.ttf$/, '')}"`;
 
@@ -73,6 +74,82 @@ export function seletorDeFonte(rotulo, valor = '', geral = 'Fonte geral') {
   }
   s.value = valor;
   return s;
+}
+
+/**
+ * As linhas "fonte de cada nome" (4.6b): uma por nome, com a lista de fontes, e os botões
+ * "Variar as fontes" (usa o grupo aberto na grade) e "Tirar todas" (voltam à geral).
+ * grade: a grade de fontes ao lado. aoMudar(): alguém trocou uma fonte.
+ * atualizar(nomes, geral): a lista mudou (nomes = textos, ou [{ chave, nome, geral? }] quando a
+ * chave é a posição); cada nome continua com a fonte dele. fontes: { chave: id }.
+ */
+export function criarFontesDosNomes({ titulo, grade, aoMudar, rotuloGeral = 'Fonte geral' }) {
+  const caixa = document.createElement('div');
+  caixa.className = 'fontes-dos-nomes';
+  caixa.innerHTML = '<details><summary><span></span> <small></small></summary><div class="palavras"></div></details><div class="botoes-fontes"><button type="button" class="botao" data-variar><span>Variar as fontes</span></button><button type="button" class="botao discreto" data-todas-geral>Tirar todas</button></div><p class="dica"></p>';
+  caixa.querySelector('summary span').textContent = titulo;
+  const linhas = caixa.querySelector('.palavras'), abrir = caixa.querySelector('details');
+  let itens = [], fontes = {}, geral = '', vez = 0, montada = '';
+
+  function desenhar() {
+    const proprias = itens.filter((x) => fontes[x.chave]).length;
+    caixa.querySelector('small').textContent = proprias ? `(${proprias} com fonte própria)` : '';
+    caixa.querySelector('[data-todas-geral]').hidden = !proprias;
+    const nomeGrupo = NOMES_ESTILO[grade.dataset.grupo];
+    caixa.querySelector('.dica').textContent = nomeGrupo ? `"Variar" sorteia entre as fontes do grupo aberto acima (${nomeGrupo}). Toque de novo para outra mistura.` : '"Variar" sorteia entre todas as fontes. Toque de novo para outra mistura.';
+    if (!abrir.open) return; // fechada, não monta as linhas (até 60 listas de fontes)
+    const assinatura = JSON.stringify(itens.map((x) => [x.chave, x.nome]));
+    if (assinatura !== montada) {
+      montada = assinatura;
+      linhas.replaceChildren(...itens.map(({ chave, nome }) => {
+        const l = document.createElement('div');
+        l.className = 'palavra so-fonte';
+        l.dataset.nomeFonte = chave;
+        const n = document.createElement('span');
+        n.className = 'nome-palavra';
+        n.textContent = nome;
+        l.append(n, seletorDeFonte(`Fonte de ${nome}`, '', rotuloGeral));
+        return l;
+      }));
+    }
+    linhas.querySelectorAll('[data-nome-fonte]').forEach((l, i) => {
+      const id = fontes[l.dataset.nomeFonte] || '';
+      const s = l.querySelector('select');
+      if (s.value !== id) s.value = id;
+      l.querySelector('.nome-palavra').style.fontFamily = `${familiaCss(fichaDaFonte(id || itens[i].geral || geral))}, system-ui, sans-serif`;
+    });
+  }
+
+  abrir.addEventListener('toggle', desenhar);
+  grade.addEventListener('click', (e) => { if (e.target.closest('[data-grupo-fontes]')) desenhar(); });
+  const mudou = (novas) => { fontes = novas; desenhar(); aoMudar(); };
+  // (o formulário também escuta "input" e "change": aqui o aviso é o aoMudar, uma vez só)
+  linhas.addEventListener('input', (e) => e.stopPropagation());
+  linhas.addEventListener('change', (e) => {
+    e.stopPropagation();
+    const novas = { ...fontes }, chave = e.target.closest('[data-nome-fonte]').dataset.nomeFonte;
+    if (e.target.value) novas[chave] = e.target.value; else delete novas[chave];
+    mudou(novas);
+  });
+  caixa.querySelector('[data-variar]').addEventListener('click', () => { abrir.open = true; mudou(variarFontes(itens.map((x) => x.chave), grade.dataset.grupo, vez++)); });
+  caixa.querySelector('[data-todas-geral]').addEventListener('click', () => mudou({}));
+
+  return {
+    elemento: caixa,
+    get fontes() { return fontes; },
+    /** Abriu outra receita: estas são as fontes dela (a lista vem no atualizar seguinte). */
+    definir(novas) { fontes = { ...novas }; itens = []; },
+    atualizar(nomes, fonteGeral) {
+      const novos = nomes.length && typeof nomes[0] === 'string' ? chavesDosNomes(nomes).map((chave, i) => ({ chave, nome: nomes[i] })) : nomes;
+      if (!novos.length) return fontes; // apagou tudo para colar de novo: não esquece as fontes
+      const porPosicao = novos.some((x) => x.porPosicao);
+      if (itens.length && !porPosicao) fontes = acompanharFontes(itens.map((x) => x.chave), novos.map((x) => x.chave), fontes);
+      itens = novos;
+      geral = fonteGeral;
+      desenhar();
+      return fontes;
+    },
+  };
 }
 
 /** Os quatro filamentos do AMS. */

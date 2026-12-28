@@ -39,6 +39,10 @@ export const CHAVEIRO_PADRAO = Object.freeze({
   aro: false, // borda colorida em volta da base (terceira cor)
   larguraAro: 1.2, // mm, largura da borda colorida
   filAro: 2, // slot 2 do AMS (a terceira cor)
+  // etapa 4.6b: fontes diferentes no mesmo pedido
+  fonte2: '', // fonte da segunda linha ('' = a mesma do nome)
+  fontesPalavras: {}, // { 'texto:0': id, 'texto2:1': id }: a fonte de uma palavra (um nome só)
+  fontesNomes: {}, // { 'ana': id }: a fonte de cada nome do lote (js/balcao/fontes-dos-nomes.js)
 });
 
 /** Formatos da base do chaveiro (4.3c). */
@@ -81,6 +85,7 @@ export const ARVORE_PADRAO = Object.freeze({
   modo: 'valores', // 'valores' (palavras, a primeira em destaque) | 'familia' (nomes, todos do mesmo tamanho)
   palavras: 'Gratidão\nAmor\nFé\nEsperança\nPaz\nBondade\nDeus', // uma por linha
   fonte: 'lilitaone',
+  fontes: {}, // { 'amor': id }: a fonte de uma palavra (etapa 4.6b)
   tamanhoPalavras: 100, // % do tamanho que o app calcula para a copa
   inclinacao: 25, // graus: o máximo que uma palavra se inclina acompanhando o galho
   engrossar: false, // engrossar os traços das letras mais finos que o traço mínimo

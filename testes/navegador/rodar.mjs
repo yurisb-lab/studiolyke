@@ -2477,6 +2477,82 @@ async function principal() {
       await contexto.close();
     }
 
+    // ---------------- Balcão: a fonte de cada nome (etapa 4.6b) ----------------
+    if (rodar('balcão: fontes dos nomes')) {
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html');
+        const pronto = (t) => pagina.waitForFunction((c) => { const e = window.__balcao; return !e.calculando && new Function('e', `return ${c}`)(e); }, t, { timeout: 30000 });
+        const NOMES = '#fontes-separadas > div:not([hidden])';
+        const fontesDoLote = () => pagina.evaluate(() => window.__balcao.lote.itens.map((x) => x.r.receita.fonte));
+        await pronto('e.resultado');
+        // um nome: fonte da segunda linha e de uma palavra
+        await pagina.fill('#campo-texto', 'Maria Clara');
+        await pagina.fill('#campo-texto2', '2026');
+        await pagina.selectOption('[name="fonte2"]', 'anton');
+        await pagina.click(`${NOMES} summary`);
+        await pagina.selectOption(`${NOMES} [data-nome-fonte="texto:1"] select`, 'bungee');
+        await pronto('e.resultado && e.resultado.receita.fonte2 === "anton" && e.resultado.receita.fontesPalavras["texto:1"] === "bungee"');
+        const alvo = await pagina.locator(`${NOMES} select`).first().boundingBox();
+        confere(alvo.height >= (aparelho === APARELHOS.s23 ? 44 : 32), `${aparelho.nome}: outra fonte na segunda linha e numa palavra (alvo de ${Math.round(alvo.height)} px)`);
+        // lote: variar, trocar uma, mexer na lista
+        await pagina.click('label:has(input[name="quantos"][value="lote"])');
+        await pagina.fill('#campo-lote', 'Ana\nJoão\nBia');
+        await pronto('e.lote && e.lote.itens.length === 3');
+        confere(new Set(await fontesDoLote()).size === 1, `${aparelho.nome}: sem escolher, todos seguem a fonte geral`);
+        await pagina.click('#fontes [data-grupo-fontes="todas"]');
+        await pagina.click(`${NOMES} [data-variar]`);
+        await pronto('e.lote && new Set(e.lote.itens.map((x) => x.r.receita.fonte)).size === 3');
+        const variadas = await fontesDoLote();
+        await pagina.screenshot({ path: join(RESULTADOS, `balcao-fontes-dos-nomes-${aparelho === APARELHOS.s23 ? 's23' : 'pc'}.png`) });
+        await pagina.selectOption(`${NOMES} [data-nome-fonte="joão"] select`, 'creepster');
+        await pronto('e.lote && e.lote.itens[1].r.receita.fonte === "creepster"');
+        await pagina.fill('#campo-lote', 'Zeca\nAna\nJoão\nBia');
+        await pronto('e.lote && e.lote.itens.length === 4');
+        const depois = await fontesDoLote();
+        confere(depois.slice(1).join() === [variadas[0], 'creepster', variadas[2]].join(), `${aparelho.nome}: "Variar" dá uma fonte a cada um, e um nome novo na lista não troca a dos outros`, depois.join());
+        // guardar e reabrir
+        await pagina.click('[data-acao="guardar"]');
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
+        const detalhe = await pagina.textContent('#lista-guardados small');
+        await pagina.click(`${NOMES} [data-todas-geral]`);
+        await pronto('e.lote && new Set(e.lote.itens.map((x) => x.r.receita.fonte)).size === 1');
+        await pagina.locator('#lista-guardados .abrir-guardado').click();
+        await pronto('e.lote && e.lote.itens[2].r.receita.fonte === "creepster"');
+        confere((await fontesDoLote()).join() === depois.join() && detalhe.startsWith(`${new Set(depois).size} fontes`), `${aparelho.nome}: "Tirar todas" volta à geral, e o guardado abre com as fontes de cada um`, detalhe);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+      // tag e lápis: a lista com a fonte de cada criança
+      for (const id of ['tag', 'lapis']) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, `balcao.html#${id}`);
+        const feito = (c = 'true') => pagina.waitForFunction(([i, t]) => { const e = window.__planos && window.__planos[i]; return e && !e.calculando && e.resultado && new Function('e', `return ${t}`)(e); }, [id, c], { timeout: 30000 });
+        await feito();
+        const f = (x) => pagina.locator(`#form-${id} ${x}`).first();
+        await f('label:has(input[name="quantos"][value="lote"])').click();
+        await f('textarea').fill('Ana\nBia');
+        await feito('e.resultado.quantos === 2');
+        await f('.fontes-dos-nomes summary').click();
+        const antes = await pagina.evaluate((i) => window.__planos[i].resultado.malha.indices.length, id);
+        await f('[data-nome-fonte="bia"] select').selectOption('pacifico');
+        await feito('e.receita.grupos[Object.keys(e.receita.grupos)[0]].nomes.bia === "pacifico"');
+        const novo = await pagina.evaluate((i) => window.__planos[i].resultado.malha.indices.length, id);
+        confere(novo !== antes, `${id}: uma criança da lista com outra fonte`, `${antes} -> ${novo}`);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+      // árvore: a fonte de uma palavra
+      const { contexto, pagina, erros } = await abrirApp(navegador, base, APARELHOS.pc4gb, 'balcao.html#arvore');
+      const arvore = (c) => pagina.waitForFunction((t) => { const e = window.__arvore; return e && !e.calculando && e.resultado && new Function('e', `return ${t}`)(e); }, c, { timeout: 60000 });
+      await arvore('true');
+      const caminho = await pagina.getAttribute('#caminho-arvore', 'd');
+      await pagina.click('#fontes-arvore-separadas summary');
+      await pagina.locator('#fontes-arvore-separadas select').first().selectOption('pacifico');
+      await arvore('Object.values(e.resultado.receita.fontes).join() === "pacifico"');
+      confere(await pagina.getAttribute('#caminho-arvore', 'd') !== caminho, 'árvore: uma palavra com outra fonte');
+      confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+      await contexto.close();
+    }
+
     // ---------------- Balcão: árvore de palavras (bloco 4.5) ----------------
     console.log('\n[árvore de palavras]');
     if (rodar('árvore')) {
@@ -2547,9 +2623,9 @@ async function principal() {
       const larg = await cel.pagina.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
       confere(larg[0] <= larg[1], 'S23 Ultra: sem rolar para o lado', JSON.stringify(larg));
       confere(await visivelNaTela(cel.pagina, '#previa-arvore'), 'S23 Ultra: a árvore aparece em cima');
-      await cel.pagina.locator('#form-arvore details summary').tap();
+      await cel.pagina.locator('#form-arvore details.finos summary').tap();
       const pequenos = [];
-      for (const sel of ['.seletor-produto', '#form-arvore .segmentos >> nth=0', '#campo-palavras', '#fontes-arvore', '#form-arvore .linha-variacao', '#form-arvore details']) {
+      for (const sel of ['.seletor-produto', '#form-arvore .segmentos >> nth=0', '#campo-palavras', '#fontes-arvore', '#form-arvore .linha-variacao', '#form-arvore details.finos']) {
         await cel.pagina.locator(sel).scrollIntoViewIfNeeded();
         pequenos.push(...await alvosPequenos(cel.pagina));
       }

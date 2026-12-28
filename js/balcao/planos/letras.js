@@ -8,12 +8,14 @@
 //   palavras  espaço a mais entre as palavras, também em %
 //   itens     o que muda numa palavra só (fonte '' ou letras null = segue o geral). A chave
 //             é o campo e a posição da palavra: no lote, vale para a mesma posição em todos.
+//   nomes     { 'maria': id }: a fonte de cada nome da lista, no lugar da geral (etapa 4.6b)
 // Em % (e não em mm) o mesmo ajuste serve para a linha grande e para a pequena.
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
 import { textoEmForma, alturaMaiusculaDaFonte, unir, mover, caixa, area, intersecao } from '../../base/formas2d.js';
 import { FONTES, fichaDaFonte, letrasDaFonte } from '../../base/fontes.js';
+import { limparFontes } from '../fontes-dos-nomes.js';
 
 /** Erro com texto para o Yuri. */
 export class ErroPlano extends Error {}
@@ -22,7 +24,7 @@ export const LIMITES_LETRAS = Object.freeze({ letras: [-20, 60], palavras: [-20,
 const IDS_FONTES = new Set(FONTES.map((f) => f.id));
 const CURSIVA_SOLTA = 4; // %: daí para cima as letras ligadas começam a se desligar
 
-export const grupoPadrao = (fonte) => ({ fonte, letras: 0, palavras: 0, porPalavra: false, itens: {} });
+export const grupoPadrao = (fonte) => ({ fonte, letras: 0, palavras: 0, porPalavra: false, itens: {}, nomes: {} });
 const prender = (v, [a, b], padrao) => (v !== '' && v != null && Number.isFinite(Number(v)) ? Math.min(b, Math.max(a, Number(v))) : padrao);
 
 export function normalizarGrupo(g, padrao) {
@@ -39,6 +41,7 @@ export function normalizarGrupo(g, padrao) {
     palavras: prender(g.palavras, LIMITES_LETRAS.palavras, padrao.palavras),
     porPalavra: !!g.porPalavra,
     itens,
+    nomes: limparFontes(g.nomes),
   };
 }
 
@@ -52,8 +55,11 @@ export function ajusteDaPalavra(g, campo, i) {
 
 /** As fontes que o grupo usa (para baixar antes de desenhar). */
 export function fontesDoGrupo(g) {
-  return [g.fonte, ...(g.porPalavra ? Object.values(g.itens).map((x) => x.fonte).filter(Boolean) : [])];
+  return [g.fonte, ...Object.values(g.nomes || {}), ...(g.porPalavra ? Object.values(g.itens).map((x) => x.fonte).filter(Boolean) : [])];
 }
+
+/** O grupo de um nome da lista: a fonte dele no lugar da geral. */
+export const grupoDoNome = (g, chave) => ({ ...g, fonte: (g.nomes && g.nomes[chave]) || g.fonte, nomes: {} });
 
 /**
  * Uma linha de texto: { forma, avisos }, com a linha de base em y = 0 e começando perto de x = 0.
