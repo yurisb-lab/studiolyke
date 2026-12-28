@@ -6,8 +6,10 @@ import { LETREIRO } from './letreiro.js';
 import { TOPO } from './topo.js';
 import { INICIAL } from './inicial.js';
 import { LETRA_EM_PE } from './letra-em-pe.js';
+import { PLACA } from './placa-encaixe.js';
+import { ALFABETO } from './alfabeto.js';
 import { FLOR } from './flor.js';
 import { LABIRINTO } from './labirinto.js';
 import { LUMINARIA } from './luminaria.js';
 
-export const PLANOS = [INICIAL, FLOR, TAG, LAPIS, LETREIRO, LETRA_EM_PE, TOPO, LABIRINTO, LUMINARIA];
+export const PLANOS = [INICIAL, FLOR, TAG, LAPIS, LETREIRO, LETRA_EM_PE, PLACA, ALFABETO, TOPO, LABIRINTO, LUMINARIA];

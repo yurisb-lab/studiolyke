@@ -1046,8 +1046,8 @@ O Yuri mandou 14 fotos de referência (13 diferentes) de chaveiros de letra, nom
 **Bloco 4.8 — Placas e letras de mesa** (no mesmo PR)
 
    - [x] **4.8a Letra em pé** (Balcão v0.0.27). *Feito em 28/12/2026:* `js/balcao/planos/letra-em-pe.js`. Letra deitada e nome em peças e placas separadas, com rebaixo de 0,6 mm. O pé é aplainado só o quanto precisa (até 6% da altura); quem ainda balança ganha aviso e a "Barra embaixo". Conta de gramas própria para peça grossa (`recheio` na ficha do produto): a casca mais 12%.
-   - [ ] **4.8b Placa de encaixar as letras:** base de nuvem, desenho afundado nas pontas, cada letra solta no vão com a folga do filamento. As letras saem em placas separadas por cor, sem purga.
-   - [ ] **4.8c Alfabeto avulso:** letras, números e símbolos escolhidos, com a quantidade de cada um, uma cor por placa.
+   - [x] **4.8b Placa de encaixar as letras** (Balcão v0.0.28). *Feito em 28/12/2026:* `js/balcao/planos/placa-encaixe.js`. A base não fica com parede mais fina que 1,2 mm (o pino do meio de um "e" pequeno sai). O pé da letra é 0,2 mm menor nos primeiros 0,4 mm, para a primeira camada amassada não travar no vão.
+   - [x] **4.8c Alfabeto avulso** (Balcão v0.0.28, junto da 4.8b, porque usam a mesma letra solta: `letras-soltas.js`). *Feito em 28/12/2026:* `js/balcao/planos/alfabeto.js`, até 200 letras por vez, uma cor por placa.
 
 **O que o estudo mediu:**
 
@@ -1056,6 +1056,22 @@ O Yuri mandou 14 fotos de referência (13 diferentes) de chaveiros de letra, nom
    - **Letra em pé:** um N de 120 × 25 mm gasta perto de 90 g pela conta de duas paredes e 12% de enchimento. A conta de gramas do Balcão supõe peça quase cheia e diria uns 300 g: precisa de outra conta para peça grossa.
 
 **Depois, sem data:** correntinha, mosquetão, argola que abre e guizo impressos (precisam de várias impressões de teste). As letras com argola (F6) e as letras balão (M2) continuam no `PLANO-PRODUTOS.md`; a beirada macia da 4.7a adianta parte da M2.
+
+**Para o Yuri conferir imprimindo** (o app só confere a geometria):
+
+1. **Folga da placa de encaixar:** começa em 0,15 mm por lado. Se a letra não entrar, aumentar 0,05 em "Ajustes finos".
+2. **Beirada macia:** se a curva de três degraus aparece bem com camada de 0,16 mm.
+3. **Brilho:** se o risquinho fica limpo nas letras de 14 a 17 mm.
+4. **Gramas da letra em pé:** comparar com o Bambu Studio (o app estima ≈ 85 g para o N de 120 × 25 mm).
+5. **Nome colado na letra em pé:** se o rebaixo de 0,6 mm basta para acertar o lugar.
+
+**Próximas fases sugeridas:**
+
+- Placa de encaixar dividida em duas partes, para nome comprido com letra grande.
+- Duas linhas na placa (nome e sobrenome).
+- Furo para ímã atrás das letras do alfabeto avulso (alfabeto de geladeira).
+- As cores livres também no Chaveiro, se fizer falta no uso.
+- Correntinha, mosquetão, argola que abre e guizo impressos.
 
 ### Bloco 4.5 — Árvore de palavras (Balcão; pedido pelo Yuri em 17/12/2026)
 

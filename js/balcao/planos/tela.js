@@ -11,7 +11,7 @@ import { baixar, nomeSeguro } from '../../base/ui/baixar.js';
 import { carregarFonte, fichaDaFonte } from '../../base/fontes.js';
 import { lerPerfis, perfilPadrao } from '../../base/perfis-folga.js';
 import { filamentosDaMalha } from '../../base/filamentos-ams.js';
-import { el, montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDosNomes, montarSlots, montarFormas, montarContornos, desenharIcones, familiaCss } from '../campos.js';
+import { el, clara, montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDosNomes, montarSlots, montarFormas, montarContornos, desenharIcones, familiaCss } from '../campos.js';
 import { montarMesa, avisosPorNome } from '../lote.js';
 import { slotsDasCores, coresEmUso, mudarCoresLivres } from '../cores-livres.js';
 import { criarCoresLivres } from '../cores-livres-tela.js';
@@ -81,9 +81,12 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     } else if (c.tipo === 'enfeite') {
       e = el('div', { class: 'formas', role: 'radiogroup', 'aria-label': c.rotulo, 'data-campo': c.k, 'data-nenhum': 'sim' });
       montarFormas(e);
+    } else if (c.tipo === 'letras') {
+      e = el('div', { class: 'campo-plano letras-cores' }, el('p', { class: 'dica' }, c.rotulo), el('div', { class: 'fila-letras', role: 'group', 'aria-label': c.rotulo }));
     } else if (c.tipo === 'botao') {
       e = el('button', { type: 'button', class: 'botao', 'data-plano': c.acao }, el('span', {}, c.rotulo));
     }
+    if (c.tipo === 'botoes') e = el('div', { class: 'botoes-prontos', role: 'group', 'aria-label': c.rotulo }, ...c.botoes.map(([acao, t]) => el('button', { type: 'button', class: 'botao', 'data-plano': acao }, el('span', {}, t))));
     return el('div', { class: 'campo-plano', 'data-de': c.k || c.acao }, e, c.dica ? el('p', { class: 'dica' }, c.dica) : null);
   }
 
@@ -256,6 +259,25 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   /** As cores que cada nome pode trocar, a base primeiro (as que valem agora; até 4). */
   const partesComCor = (r) => campos.filter((c) => c.tipo === 'filamento' && (!c.mostrar || c.mostrar(r))).slice(0, 4).map((c) => ({ k: c.k, curto: c.curto || c.rotulo.split(' ')[0], geral: r[c.k], sobre: c.sobre }));
 
+  /** Um botão para cada letra, na cor dela; tocar passa para o filamento seguinte. */
+  function atualizarLetras(c, e, r) {
+    const cores = c.cores(r), slots = r.cores ? slotsDasCores(r.cores) : SLOTS, fila = e.querySelector('.fila-letras');
+    const focada = [...fila.children].indexOf(document.activeElement);
+    fila.replaceChildren(...c.letras(r).map((l, i) => {
+      const s = slots[cores[i] - 1], b = el('button', { type: 'button', class: 'slot letra-cor', 'aria-label': `${l}: ${s.nome}. Trocar a cor` }, l);
+      b.style.background = s.cor;
+      b.style.color = clara(s.cor) ? '#15171a' : '#ffffff';
+      b.addEventListener('click', () => {
+        const novas = Array.from({ length: cores.length }, (_, k) => cores[k]);
+        novas[i] = (cores[i] % 4) + 1;
+        estado.receita[c.k] = novas;
+        mudou();
+      });
+      return b;
+    }));
+    if (focada >= 0 && fila.children[focada]) fila.children[focada].focus();
+  }
+
   /** Mostra só o que vale para as escolhas feitas. */
   function atualizar() {
     const r = estado.receita, emLote = lote();
@@ -263,7 +285,8 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       s.elemento.hidden = !!s.mostrar && !s.mostrar(r, emLote);
       for (const c of s.campos) {
         const e = caixaDo(c);
-        e.hidden = (!!c.mostrar && !c.mostrar(r)) || (emLote && c.k === 'texto');
+        e.hidden = (!!c.mostrar && !c.mostrar(r, emLote)) || (emLote && c.k === 'texto');
+        if (c.tipo === 'letras' && !e.hidden) atualizarLetras(c, e, r);
         if (c.tipo !== 'opcao') continue;
         const vale = c.efetiva ? c.efetiva(r) : r[c.k];
         e.querySelectorAll('.segmento').forEach((l, i) => {
@@ -411,7 +434,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     const chaves = chavesDosNomes(itens.map((i) => i.nome));
     for (const [i, item] of itens.entries()) {
       const grupos = Object.fromEntries(Object.entries(receita.grupos).map(([id, g]) => [id, grupoDoNome(g, chaves[i])]));
-      const propria = { ...receita, ...item.valores, ...receita.coresNomes[chaves[i]], coresNomes: {}, grupos, ...(receita.ver ? { ver: 'mesa' } : {}) }; // (no lote não tem prévia montada)
+      const propria = { ...receita, ...item.valores, ...receita.coresNomes[chaves[i]], coresNomes: {}, ...(receita.coresLetras ? { coresLetras: [] } : {}), grupos, ...(receita.ver ? { ver: 'mesa' } : {}) }; // (no lote não tem prévia montada)
       receitas.push({ nome: item.nome, receita: propria });
       const chave = JSON.stringify({ ...propria, cores: 0 }); // (trocar a cor não refaz as peças)
       let r = cache.get(chave);

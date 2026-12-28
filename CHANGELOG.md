@@ -1,5 +1,13 @@
 # Mudanças
 
+## Balcão v0.0.28 — Placa de encaixar e Alfabeto avulso (28/12/2026)
+
+- **Produto novo: Placa de encaixar.** O nome em letras soltas, cada uma no próprio vão de uma base de nuvem (ou retângulo, cápsula, em volta do nome), com um desenho afundado nas pontas. Peça de decoração: um pingo de cola deixa as letras firmes.
+  - O vão usa a folga do seu filamento. Acento e pingo ficam presos à letra por uma barrinha escondida na base.
+  - Nome comprido diminui as letras sozinho, para a placa caber na mesa.
+- **Produto novo: Alfabeto avulso.** Letras, números e ♥ ★ ✿ ☁ soltos, com a quantidade de cada um. Botões prontos: A a Z, a a z, 0 a 9, vogais.
+- Nos dois: uma cor só, coloridas, ou **tocar em cada letra para escolher a cor**. As letras saem em placas separadas por cor, sem troca de filamento.
+
 ## Balcão v0.0.27 — Letra em pé (28/12/2026)
 
 - **Produto novo: Letra em pé.** A inicial grande e grossa (120 × 25 mm, dá para mudar), que fica em pé na mesa, com o nome colado na frente. Fonte com serifa (Bevan) de começo.

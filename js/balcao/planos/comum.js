@@ -46,6 +46,7 @@ export function normalizarReceita(produto, r = {}) {
     } else if (c.tipo === 'opcao') n[c.k] = c.opcoes.some(([id]) => id === v) ? v : c.padrao;
     else if (c.tipo === 'marcar') n[c.k] = typeof v === 'boolean' ? v : c.padrao;
     else if (c.tipo === 'filamento') n[c.k] = [1, 2, 3, 4].includes(Number(v)) ? Number(v) : c.padrao;
+    else if (c.tipo === 'letras') n[c.k] = (Array.isArray(v) ? v : []).slice(0, 200).map((x) => ([1, 2, 3, 4].includes(x) ? x : 0)); // 0 = a cor da vez
     else if (c.tipo === 'enfeite') n[c.k] = v === 'nenhum' || ehEnfeite(v) ? v : c.padrao;
   }
   if (produto.lote) { n.coresNomes = limparCores(r.coresNomes); n.placasPorCor = r.placasPorCor !== false; }

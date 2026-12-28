@@ -467,3 +467,9 @@ button.slot[aria-pressed="true"] { border-color: var(--destaque); box-shadow: in
 .slot.da-geral .bolinha { opacity: 0.55; }
 .cores-dos-nomes { margin-top: 14px; }
 .cores-dos-nomes .caixa-marcar { margin-top: 8px; }
+
+/* ---------- a cor de cada letra (bloco 4.8) ---------- */
+.fila-letras { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.letra-cor { width: var(--toque); font-size: 18px; font-weight: 700; border-color: var(--contorno-cor); }
+#planos .campo-plano > .botoes-prontos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.botoes-prontos .botao { min-width: 0; min-height: var(--toque); padding: 0 6px; justify-content: center; }

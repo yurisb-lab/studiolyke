@@ -76,7 +76,7 @@ const INVISIVEIS = /[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufe00-\ufe0f\ufeff]
 const CORACAO = /[\u2661\u2665\u2763-\u2765\u{1F493}-\u{1F49F}\u{1F5A4}\u{1F90D}\u{1F90E}\u{1F9E1}\u{1FA75}-\u{1FA77}]/u;
 
 /** As letras como a pessoa vê: um emoji é uma só, mesmo feito de vários códigos. */
-function letrasVistas(texto) {
+export function letrasVistas(texto) {
   if (typeof Intl !== 'undefined' && Intl.Segmenter) return [...new Intl.Segmenter('pt-BR', { granularity: 'grapheme' }).segment(texto)].map((s) => s.segment);
   return Array.from(texto);
 }

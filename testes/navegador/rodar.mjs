@@ -1357,7 +1357,7 @@ async function principal() {
         const e = window.__planos && window.__planos[i];
         return e && !e.calculando && e.resultado && (!t || new Function('r', 'e', `return ${t}`)(e.resultado, e));
       }, [id, teste], { timeout: 60000 });
-      await pronto();
+      await pronto().catch((e) => { throw new Error(`${id} não abriu: ${a.erros.join(' | ') || e.message}`); });
       const baixarPlano = async (botao = '.topo [data-acao="exportar"]') => {
         const [dl] = await Promise.all([a.pagina.waitForEvent('download', { timeout: 60000 }), a.pagina.locator(botao).click()]);
         const destino = join(RESULTADOS, dl.suggestedFilename());
@@ -1563,6 +1563,54 @@ async function principal() {
       confere(erros.length === 0, 'sem erros no console (letra em pé)', erros.join(' | '));
       await contexto.close();
       await conferirNoCelular('letraempe');
+    }
+
+    console.log('\n[plano: placa de encaixar]');
+    if (rodar('plano: placa de encaixar')) {
+      const { contexto, pagina, erros, pronto, baixarPlano, f } = await abrirPlano(APARELHOS.pc4gb, 'placa');
+      confere(await pagina.evaluate(() => { const r = window.__planos.placa.resultado; return !!r.previa && r.pecas.length === 7 && r.placas === 4; }), 'a base e seis letras, montadas na tela, em quatro placas');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-placa-pc.png') });
+      await f('label:has(input[name="pintar"][value="escolher"])').click();
+      await pronto('r.receita.pintar === "escolher"');
+      const antes = await pagina.evaluate(() => window.__planos.placa.resultado.letras.map((l) => l.fil).join());
+      await f('.letra-cor').nth(1).click();
+      await pronto('r.receita.coresLetras.length === 6');
+      const depois = await pagina.evaluate(() => window.__planos.placa.resultado.letras.map((l) => l.fil).join());
+      confere(antes === '1,2,3,1,2,3' && depois === '1,3,3,1,2,3', 'tocar na letra troca só a cor dela', `${antes} → ${depois}`);
+      await f('label:has(input[name="ver"][value="mesa"])').click();
+      await pronto('!r.previa');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-placa-mesa-pc.png') });
+      const { nome, m } = await baixarPlano();
+      confere(m.objetos.length === 7 && m.placas.length === 4 && m.objetos[0].nome === 'Base Helena', `3MF com a base e as letras, uma cor por placa (${nome})`);
+      await f('label:has(input[name="quantos"][value="lote"])').click();
+      await f('textarea[name="lista"]').fill('Ana\nDavi');
+      await pronto('r.quantos === 2');
+      confere(await pagina.evaluate(() => window.__planos.placa.resultado.malha.objetos.length) === 9, 'lista: uma placa para cada nome');
+      confere(erros.length === 0, 'sem erros no console (placa)', erros.join(' | '));
+      await contexto.close();
+      await conferirNoCelular('placa', async (c) => { await c.f('label:has(input[name="pintar"][value="escolher"])').click(); await c.pronto('r.receita.pintar === "escolher"'); });
+    }
+
+    console.log('\n[plano: alfabeto avulso]');
+    if (rodar('plano: alfabeto avulso')) {
+      const { contexto, pagina, erros, pronto, baixarPlano, f } = await abrirPlano(APARELHOS.pc4gb, 'alfabeto');
+      await f('[data-plano="alfabeto"]').click();
+      await pronto('r.pecas.length === 26');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-alfabeto-pc.png') });
+      const t = await pagina.evaluate(() => window.__planos.alfabeto.resultado.malha.placas.map((p) => new Set(p.objetos.map((o) => window.__planos.alfabeto.resultado.malha.objetos[o].partes[0].extrusora)).size).join());
+      confere(/^1(,1)*$/.test(t), 'A a Z: cada placa com uma cor só', t);
+      await f('[data-plano="limpar"]').click();
+      await pagina.waitForFunction(() => /Digite as letras/.test(document.querySelector('#avisos-alfabeto').textContent));
+      await f('[data-plano="simbolos"]').click();
+      await f('input[name="quantidade"]').fill('3');
+      await pronto('r.pecas.length === 12');
+      await f('label:has(input[name="pintar"][value="uma"])').click();
+      await pronto('r.receita.pintar === "uma" && r.placas === 1');
+      const { nome, m } = await baixarPlano();
+      confere(m.objetos.length === 12 && m.objetos[0].nome === 'coração', `símbolos, três de cada, numa placa (${nome})`);
+      confere(erros.length === 0, 'sem erros no console (alfabeto)', erros.join(' | '));
+      await contexto.close();
+      await conferirNoCelular('alfabeto', async (c) => { await c.f('label:has(input[name="pintar"][value="escolher"])').click(); await c.pronto('r.receita.pintar === "escolher"'); });
     }
 
     console.log('\n[plano: topo de bolo]');
