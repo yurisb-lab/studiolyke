@@ -41,6 +41,7 @@ import { nomesDoLote, linhasDoNome, quantidadeDoNome, comQuantidade, montarMesa,
 import { montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDosNomes, montarSlots, montarFormas, montarContornos, montarModelos, mostrarModelo, desenharIcones } from './campos.js';
 import { PLANOS as DE_FABRICA } from './planos/lista.js';
 import { modelosDaCasa } from './planos/casa.js';
+import { definirProdutos } from './planos/kit.js';
 import { carregarCoresLivres } from './cores-livres.js';
 import { criarTelaPlano } from './planos/tela.js';
 import { criarTelaArvore } from './arvore-tela.js';
@@ -1046,6 +1047,7 @@ async function iniciar() {
   telaPingentes = criarTelaPingentes({ mostrar: mostrarPingentes, erro: erroPingentes });
   await telaPingentes.iniciar();
   for (const p of await modelosDaCasa().catch((e) => { console.warn('Modelos da casa:', e); return []; })) { PLANOS.push(p); PRODUTOS.push(p.id); }
+  definirProdutos(PLANOS); // (os modelos da casa também podem ir no kit)
   montarPlanos();
   telaBandeja = criarTelaBandeja({
     caixa: $('planos'), produtos: () => PLANOS, mostrar: mostrarBandeja, erro: erroBandeja, progresso: (t) => { if (estado.produto === 'bandeja') $('medidas').textContent = t; },

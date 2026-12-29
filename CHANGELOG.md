@@ -1,5 +1,14 @@
 # Mudanças
 
+## Balcão v0.0.42 — Pacotes do kit (29/12/2026)
+
+- **Você escolhe o que vai no kit** e quantos de cada: chaveiro, tag, nome no lápis, pingente, inicial, flor com inicial, letra em pé, nome de mesa e topo de bolo, todos combinando.
+- **As suas peças guardadas também entram:** elas ficam com o visual em que foram guardadas e só trocam o nome da criança.
+- **Pacotes:** quatro já vêm prontos (Escola, Escola completo, Festa e Quarto). Mude o que quiser e **guarde com nome**: ficam os itens, a fonte, o contorno, as cores e os tamanhos, sem os dados da criança.
+- **Um pacote para cada criança:** na lista da turma, escreva o nome do pacote no fim da linha.
+- **Mais de um chaveiro no mesmo kit**, cada um com a sua base, e pingente com a forma que você escolher.
+- Os avisos de troca de cor aparecem também no kit de uma criança só.
+
 ## Balcão v0.0.41 — Bandeja do pedido (29/12/2026)
 
 - **Pôr na bandeja**, em todos os produtos: junte chaveiros, kits, tags, letras e pingentes de um pedido e exporte **um 3MF só**, já arrumado. No modo de lista, cada nome entra como uma peça.

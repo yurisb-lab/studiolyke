@@ -14,7 +14,8 @@ import { gerarPingente, normalizarPingente, nomeDoEnfeite } from './enfeites.js'
 import { normalizarReceita } from './planos/comum.js';
 import { fontesDoGrupo, grupoDoNome } from './planos/letras.js';
 import { slotsDasCores } from './cores-livres.js';
-import { separarObjetos, nivelavel, recolorir, novoId } from './bandeja.js';
+import { separarObjetos, nivelavel, novoId } from './bandeja.js';
+import { recolorir } from './recolorir.js';
 
 const PREFIXO_ARQUIVO = '__balcao-arquivo:'; // na coleção 'projetos' (o "__" esconde da lista da Oficina)
 const MAX_BYTES = 60 * 1024 * 1024; // arquivo maior que isso trava o PC de 4 GB
@@ -47,7 +48,7 @@ async function fazer(item, produtos) {
   const fontes = await lerFontes([...p.grupos.flatMap((g) => fontesDoGrupo(grupoDoNome(r.grupos[g.id]))), ...(p.fontesExtras ? p.fontesExtras(r) : [])]);
   const g = await p.gerar(r, fontes), slots = p.coresLivres ? slotsDasCores(r.cores) : null;
   const pecas = (Array.isArray(g.pecas) ? g.pecas : [{ malha: g.malha }]).map((x) => ({
-    ...x, ajustes: p.ajustes, recheio: p.recheio, malha: slots ? { ...x.malha, filamentos: filamentosDaMalha(slots) } : x.malha,
+    ajustes: p.ajustes, recheio: p.recheio, ...x, malha: slots ? { ...x.malha, filamentos: filamentosDaMalha(slots) } : x.malha,
   }));
   return { rotulo: p.rotulo(r), produto: p.nome, avisos: g.avisos, pecas };
 }

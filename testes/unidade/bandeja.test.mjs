@@ -8,6 +8,7 @@ import { TAG } from '../../js/balcao/planos/tag.js';
 import { LETRA_EM_PE } from '../../js/balcao/planos/letra-em-pe.js';
 import { gerarPingente } from '../../js/balcao/enfeites.js';
 import { SLOTS } from '../../js/balcao/padroes.js';
+import { recolorir } from '../../js/balcao/recolorir.js';
 import * as B from '../../js/balcao/bandeja.js';
 import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
 import { ler3mf } from '../../js/base/io/3mf.js';
@@ -134,7 +135,7 @@ test('arquivo do Yuri: cada objeto vira uma peça, com a pintura e as cores', ()
   assert.equal(ana.indices.length + bia.indices.length, mesa.indices.length);
   assert.ok(!ana.pinturaCor && bia.pinturaCor.codigos.length === codigos.length);
   assert.equal(ana.filamentos[0].cor, '#1A1A1A', 'preto do arquivo = preto do AMS');
-  const trocada = B.recolorir(bia, { 4: 2 });
+  const trocada = recolorir(bia, { 4: 2 });
   assert.deepEqual([...trocada.pinturaCor.codigos], [...folha(2)]);
   assert.ok(camadasDaPeca(trocada, ajustesDaPurga(null)).length);
   // a pintura continua no triângulo certo depois de juntar

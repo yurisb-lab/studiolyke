@@ -15,12 +15,12 @@ import { SLOTS_AMS } from '../base/filamentos-ams.js';
 import { criarAvisosDaPlaca } from './avisos-placa-tela.js';
 import { alturaDaTroca, juntarNomes } from './avisos-placa.js';
 import { ENFEITES } from './enfeites.js';
+import { pecasGuardadas } from './guardados-do-balcao.js';
 import { itemDoArquivo, pecasDoItem, limparArquivos } from './bandeja-gerar.js';
 import * as B from './bandeja.js';
 
 const CHAVE = 'balcao-bandeja'; // em 'preferencias': o pedido que está aberto
 const PREFIXO = '__balcao-bandeja:';
-const GUARDADOS_DO_BALCAO = [['__balcao:', () => 'chaveiro'], ['__balcao-plano:', (g) => g.produto]]; // peças de estoque, para completar
 const ESPERA_MS = 150, MINI = [84, 46];
 const pausa = () => new Promise((ok) => setTimeout(ok, 0));
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -251,11 +251,7 @@ export function criarTelaBandeja({ caixa, produtos, mostrar, erro, progresso, ed
 
   async function carregarPecasDeEstoque() {
     receitaPronta.clear();
-    for (const k of await armazenamento.listar('projetos')) for (const [prefixo, tipo] of GUARDADOS_DO_BALCAO) {
-      if (typeof k !== 'string' || !k.startsWith(prefixo)) continue;
-      const g = await armazenamento.ler('projetos', k, null);
-      if (g && g.receita && !g.lote && !g.lista) receitaPronta.set(`g:${k}`, { tipo: tipo(g), receita: { ...g.receita, pingente: g.receita.pingente && 'nenhum' }, rotulo: g.nome || g.receita.texto || 'Peça' });
-    }
+    for (const { id, tipo, receita, rotulo } of await pecasGuardadas()) receitaPronta.set(`g:${id}`, { tipo, receita: tipo === 'chaveiro' ? { ...receita, pingente: 'nenhum' } : receita, rotulo });
   }
 
   // --- mapa, arquivo e guardados ---------------------------------------------------------

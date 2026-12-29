@@ -275,6 +275,8 @@ export function montarMesa(pecas, { separadas = false, porCor = false, bandejas 
       objetos.push({
         ...ob,
         nome: p.nome || ob.nome,
+        // (o ajuste de impressão da peça vai só nela, como em "Objetos" no Bambu Studio)
+        ...(p.ajustes ? { config: [...(ob.config || []), ...Object.entries(p.ajustes).map(([k, v]) => [k, String(Array.isArray(v) ? v[0] : v)])] } : {}),
         primeiroTriangulo: ob.primeiroTriangulo + t0,
         matriz: [1, 0, 0, 0, 1, 0, 0, 0, 1, cx, cy, 0],
         partes: ob.partes.map((pt) => ({ ...pt, primeiroTriangulo: pt.primeiroTriangulo + t0, primeiroVertice: 0, numVertices: 0 })),

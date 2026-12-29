@@ -42,7 +42,8 @@ export function normalizarReceita(produto, r = {}) {
     else if (c.tipo === 'numero') {
       const x = v !== '' && v != null && Number.isFinite(Number(v)) ? Math.min(c.max, Math.max(c.min, Number(v))) : c.padrao;
       n[c.k] = c.inteiro ? Math.round(x) : x;
-    } else if (c.tipo === 'opcao') n[c.k] = c.opcoes.some(([id]) => id === v) ? v : c.padrao;
+    } else if (c.normalizar) n[c.k] = c.normalizar(v);
+    else if (c.tipo === 'opcao') n[c.k] = c.opcoes.some(([id]) => id === v) ? v : c.padrao;
     else if (c.tipo === 'marcar') n[c.k] = typeof v === 'boolean' ? v : c.padrao;
     else if (c.tipo === 'filamento') n[c.k] = [1, 2, 3, 4].includes(Number(v)) ? Number(v) : c.padrao;
     else if (c.tipo === 'letras') n[c.k] = (Array.isArray(v) ? v : []).slice(0, 200).map((x) => ([1, 2, 3, 4].includes(x) ? x : 0)); // 0 = a cor da vez
