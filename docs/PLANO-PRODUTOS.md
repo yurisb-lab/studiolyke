@@ -22,6 +22,8 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | 24/12/2026 | **P3a (cúpula).** Luminária: cúpula com quatro desenhos e três formatos, boca de 69 mm e anel de teste | Balcão v0.0.19 |
 | 28/12/2026 | **A3b.** Letra grande + nome: largura da letra de trás e espessura de cada parte | Balcão v0.0.23 |
 | 28/12/2026 | **Coração no pingo do i** em todos os produtos com nome (letreiro, tag, lápis, topo e caixa labirinto) | Balcão v0.0.24 |
+| 29/12/2026 | **A2b.** Nome no lápis com o furo deitado: por baixo ou de ponta a ponta, e o teste dele. Também o "Nome vazado" na Inicial e as letras avulsas para o lápis (bloco 4.11h do `PLANO.md`) | Balcão v0.0.37 |
+| 29/12/2026 | **Modelos prontos do chaveiro:** moldura com coração ou outra forma, etiqueta com joaninha, placa com flores e placa de ondinhas (bloco 4.11h, etapa 2, do `PLANO.md`) | Balcão v0.0.38 |
 
 **Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
 
@@ -31,7 +33,7 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 
 ## Próximas fases sugeridas
 
-1. **Imprimir as amostras do bloco A:** primeiro o teste de furo do lápis, depois uma tag, um letreiro (com a largura e as espessuras novas e um coração no pingo) e um topo de 15 cm. Corrigir as medidas que a impressão mostrar.
+1. **Imprimir as amostras do bloco A:** primeiro o teste de furo do lápis (o de pé e o deitado têm medidas diferentes), depois uma tag, um letreiro (com a largura e as espessuras novas e um coração no pingo) e um topo de 15 cm. Corrigir as medidas que a impressão mostrar.
 2. **Imprimir o anel de teste da caixa labirinto** (58 min, 16,5 g) e, com a folga certa, uma caixa.
 3. **P1, quadro de foto em camadas:** a próxima das pesadas pedidas pelo Yuri em 23/12/2026. Começa pela placa de teste dos filamentos (P1a). Plano em "Bloco P".
 4. **P3, luminária:** a cúpula está feita (24/12/2026). Imprimir o anel de teste da boca e uma cúpula. Depois, a **base**, quando o Yuri disser qual LED vai usar (diâmetro e altura), e então o nome e a foto na cúpula (P3b).
@@ -179,6 +181,7 @@ Quatro produtos novos no Balcão, um por etapa. Cada etapa tem versão, testes e
 - **Peça:** o nome com contorno e um furo na ponta por onde o lápis passa. O nome fica para o lado, como uma bandeirinha.
 - **Furo:** começa em 7,4 mm e é ajustável, porque o lápis varia. Um botão gera um **teste com três furos** (7,2, 7,4 e 7,6 mm) para achar a medida certa.
 - **Turma inteira:** a mesma lista de nomes.
+- **A2b, furo deitado (Balcão v0.0.37):** o lápis entra por baixo do nome ou passa de ponta a ponta por dentro da base, que fica com a espessura do furo mais as paredes.
 
 ### A3. Letra grande + nome (Balcão v0.0.12) — feita
 

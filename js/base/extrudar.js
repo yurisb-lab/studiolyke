@@ -137,13 +137,16 @@ export function indiceDeArestas(plano) {
   ordem.sort((p, q) => plano[p * 2] - plano[q * 2]);
   const xs = new Float64Array(n);
   for (let i = 0; i < n; i++) xs[i] = plano[ordem[i] * 2];
-  const FOLGA = 1e-7; // mm² (a grade de 1 µm dá 1e-6)
+  // na grade de 1 µm, a conta de três pontos fora de linha dá pelo menos 1e-6 mm²: a folga nunca
+  // passa da metade disso, senão, numa aresta comprida, um ponto quase alinhado contava como alinhado
+  const FOLGA = 1e-7, TETO = 5e-7;
   const PERTO = 1e-9; // mm²: o mesmo ponto
   return (i, j) => {
     const ax = plano[i * 2], ay = plano[i * 2 + 1], bx = plano[j * 2], by = plano[j * 2 + 1];
     const dx = bx - ax, dy = by - ay;
     const L2 = dx * dx + dy * dy;
     if (L2 <= PERTO) return [];
+    const folga = Math.min(TETO, FOLGA * Math.sqrt(L2));
     const x0 = Math.min(ax, bx) - 1e-6, x1 = Math.max(ax, bx) + 1e-6;
     const y0 = Math.min(ay, by) - 1e-6, y1 = Math.max(ay, by) + 1e-6;
     // primeiro ponto com x >= x0 (busca binária)
@@ -156,7 +159,7 @@ export function indiceDeArestas(plano) {
       const px = plano[p * 2], py = plano[p * 2 + 1];
       if (py < y0 || py > y1) continue;
       const cruz = dx * (py - ay) - dy * (px - ax);
-      if (Math.abs(cruz) > FOLGA * Math.sqrt(L2)) continue;
+      if (Math.abs(cruz) > folga) continue;
       const tt = ((px - ax) * dx + (py - ay) * dy) / L2;
       const da = (px - ax) ** 2 + (py - ay) ** 2, db = (px - bx) ** 2 + (py - by) ** 2;
       if (tt <= 0 || tt >= 1 || da <= PERTO || db <= PERTO) continue;

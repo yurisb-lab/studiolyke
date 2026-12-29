@@ -29,11 +29,12 @@ import { chavesDosNomes } from './fontes-dos-nomes.js';
 import { avisoDeIguais, AVISO_MISTURA } from './cores-dos-nomes.js';
 import { criarCoresDosNomes } from './cores-dos-nomes-tela.js';
 import { nomeDoDetalhe, avisosDoDetalhe, FORMATOS, JEITOS } from './contornos.js';
+import { MODELOS, comModelo } from './modelos.js';
 import { temMiolo, gerarPingente, nomeDoEnfeite } from './enfeites.js';
 import { criarTelaPingentes } from './pingentes-tela.js';
 import { CHAVEIRO_PADRAO, SLOTS, MAX_NOMES, EXEMPLO_LOTE } from './padroes.js';
 import { nomesDoLote, linhasDoNome, montarMesa, juntarLadoALado, gramasDaMalha, avisosPorNome } from '../base/lote.js';
-import { montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDosNomes, montarSlots, montarFormas, montarContornos, desenharIcones } from './campos.js';
+import { montarFontes, mostrarFonteEscolhida, seletorDeFonte, criarFontesDosNomes, montarSlots, montarFormas, montarContornos, montarModelos, mostrarModelo, desenharIcones } from './campos.js';
 import { PLANOS as DE_FABRICA } from './planos/lista.js';
 import { modelosDaCasa } from './planos/casa.js';
 import { carregarCoresLivres } from './cores-livres.js';
@@ -70,6 +71,7 @@ const estado = {
   guardados: [], // [{ chave, nome, receita, alterado, copia }] (copia: 2 = "Ana (2)", outro pedido com o mesmo nome)
   aberto: null, // a chave do guardado que está aberto
   produto: 'chaveiro', // 'chaveiro' | 'pingentes' | 'arvore' | id de um produto plano
+  modelo: null, // o modelo pronto escolhido por último (só marca o botão)
   modo: 'um', // 'um' (um nome) | 'lote' (lista de nomes)
   textoLote: EXEMPLO_LOTE,
   lote: null, // { malha, itens: [{ nome, r }], placas, gramas, receita }
@@ -96,11 +98,12 @@ async function carregarBibliotecas() {
 
 // --- formulário -----------------------------------------------------------------
 
-const CAMPOS_MM = ['altura', 'largura', 'diametroFuro', 'borda', 'base', 'relevo', 'espacamento', 'anel', 'espessuraMesa', 'tamanhoEnfeite', 'tamanhoPingente', 'qtdPingente', 'tamanhoLinha2', 'larguraAro'];
+const CAMPOS_MM = ['altura', 'largura', 'diametroFuro', 'borda', 'base', 'relevo', 'espacamento', 'anel', 'espessuraMesa', 'tamanhoEnfeite', 'tamanhoPingente', 'qtdPingente', 'tamanhoLinha2', 'larguraAro', 'recuoAro'];
 // rádios do formulário do chaveiro: [nome do campo, é número]
 const RADIOS = [['fonte'], ['medida'], ['furo'], ['estilo'], ['filBase', 1], ['filLetras', 1], ['enfeite'], ['posEnfeite'], ['filEnfeite', 1], ['filMiolo', 1],
-  ['pingente'], ['furoPingente'], ['filPingente', 1], ['filMioloPingente', 1], ['formato'], ['filAro', 1], ['contorno'], ['filDetalhe', 1]];
+  ['pingente'], ['furoPingente'], ['filPingente', 1], ['filMioloPingente', 1], ['formato'], ['filAro', 1], ['contorno'], ['filDetalhe', 1], ['jeitoAro']];
 
+const ARTIGO_DO_ENFEITE = { coracao: 'o coração', joaninha: 'a joaninha', flor: 'a flor' };
 const CAIXINHAS = ['engrossar', 'aro', 'macia', 'mioloAberto', 'brilho'];
 
 /** Põe a receita nos campos. */
@@ -153,6 +156,15 @@ function lerCampos() {
   return normalizar(r);
 }
 
+/** Troca os ajustes pelos do modelo pronto (os textos e a lista de nomes ficam). */
+function usarModelo(id) {
+  const atual = lerCampos();
+  estado.modelo = id;
+  estado.receita = normalizar(comModelo(id, atual));
+  preencher(estado.receita);
+  pedirPrevia(true);
+}
+
 /** Mostra só o que vale para as escolhas feitas (altura ou comprimento; furo). */
 function atualizarCampos() {
   const f = $('form-chaveiro');
@@ -184,7 +196,13 @@ function atualizarCampos() {
   $('dica-macia').hidden = estilo !== 'relevo' || !f.elements.macia.checked || Number(f.elements.relevo.value) >= 1.6;
   const aro = f.elements.aro.checked && !mesa;
   $('cor-aro').hidden = !aro;
-  $('linha-aro').hidden = !aro;
+  $('linha-aro').hidden = $('linha-jeito-aro').hidden = !aro;
+  $('linha-recuo-aro').hidden = !aro || valor('jeitoAro') !== 'linha';
+  mostrarModelo($('modelos'), estado.modelo);
+  const modelo = MODELOS.find((m) => m.id === estado.modelo);
+  $('dica-modelo').textContent = modelo ? modelo.dica : 'Toque num modelo para começar por ele: o nome fica, os ajustes mudam. Depois mexa no que quiser.';
+  $('trocar-forma').hidden = !modelo || !modelo.receita.enfeite;
+  if (modelo && modelo.receita.enfeite) $('trocar-forma').textContent = `Trocar ${ARTIGO_DO_ENFEITE[modelo.receita.enfeite]} por outra forma`;
   const detalhe = mesa ? '' : nomeDoDetalhe(valor('contorno'));
   $('cor-detalhe').hidden = !detalhe;
   $('cor-detalhe').querySelector('span').textContent = detalhe;
@@ -349,7 +367,8 @@ function mostrar(r) {
   const engrossou = m.engrossados ? ` · ${m.engrossados} traço${m.engrossados > 1 ? 's' : ''} engrossado${m.engrossados > 1 ? 's' : ''}` : '';
   $('medidas').innerHTML = `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong> · letras de ${fmt(m.alturaLetra)} mm · base ${cor(r.receita.filBase)}, letras ${cor(r.receita.filLetras)}${r.malha.objetos[0].partes.some((x) => x.nome === 'Borda') ? `, borda ${cor(r.receita.filAro)}` : ''}${r.receita.estilo !== 'mesa' && nomeDoDetalhe(r.receita.contorno) ? `, ${nomeDoDetalhe(r.receita.contorno).toLowerCase()} ${cor(r.receita.filDetalhe)}` : ''}${textoPingentes(r.pingente, r.receita.qtdPingente)} · ${textoGramas(gramasDaMalha(tela))}${engrossou}`;
   $('medidas').dataset.largura = m.largura.toFixed(2);
-  mostrarAvisos([...r.avisos, ...(r.pingente ? r.pingente.avisos.map((a) => `Pingente: ${a}`) : [])], [...(r.receita.filBase === r.receita.filLetras ? ['Base e letras no mesmo filamento: o nome não vai aparecer em outra cor.'] : []), ...(r.receita.estilo === 'mesa' ? [] : avisosDoDetalhe(r.receita))]);
+  const grande = Math.max(m.largura, m.altura) > 254;
+  mostrarAvisos([...(grande ? [`A peça ficou com ${fmt(Math.max(m.largura, m.altura), 0)} mm e a mesa da A1 tem 256 mm: diminua a altura das letras.`] : []), ...r.avisos, ...(r.pingente ? r.pingente.avisos.map((a) => `Pingente: ${a}`) : [])], [...(r.receita.filBase === r.receita.filLetras ? ['Base e letras no mesmo filamento: o nome não vai aparecer em outra cor.'] : []), ...(r.receita.estilo === 'mesa' ? [] : avisosDoDetalhe(r.receita))]);
   ligarBotoes(true);
 }
 
@@ -718,7 +737,7 @@ function nomeDasFontes(r, lote) {
   const ids = lote ? [...new Set(chavesDosNomes(nomesDoLote(lote).nomes).map((k) => r.fontesNomes[k] || r.fonte))] : fontesDoChaveiro(r);
   return ids.length > 2 ? `${ids.length} fontes` : ids.map((id) => fichaDaFonte(id).nome).join(' + ');
 }
-const descricao = (r, lote = '') => `${nomeDasFontes(r, lote)} · ${r.medida === 'largura' ? `${fmt(r.largura)} mm de comprimento` : `letras de ${fmt(r.altura)} mm`} · ${NOMES_ESTILO[r.estilo]}${r.enfeite !== 'nenhum' ? ` · ${nomeDoEnfeite(r.enfeite).toLowerCase()}` : ''}${r.pingente !== 'nenhum' ? ` · pingente ${nomeDoEnfeite(r.pingente).toLowerCase()}` : ''}${r.estilo !== 'mesa' && r.formato !== 'contorno' ? ` · ${nomeDe(FORMATOS, r.formato)}` : ''}${r.estilo !== 'mesa' && r.contorno !== 'liso' ? ` · contorno ${nomeDe(JEITOS, r.contorno)}` : ''}${r.estilo !== 'mesa' && r.aro ? ' · borda colorida' : ''}${r.estilo !== 'mesa' ? [['macia', 'beirada macia'], ['mioloAberto', 'miolo aberto'], ['brilho', 'brilho']].filter(([k]) => r[k] && (k !== 'macia' || r.estilo === 'relevo')).map(([, t]) => ` · ${t}`).join('') : ''}`;
+const descricao = (r, lote = '') => `${nomeDasFontes(r, lote)} · ${r.medida === 'largura' ? `${fmt(r.largura)} mm de comprimento` : `letras de ${fmt(r.altura)} mm`} · ${NOMES_ESTILO[r.estilo]}${r.enfeite !== 'nenhum' ? ` · ${nomeDoEnfeite(r.enfeite).toLowerCase()}` : ''}${r.pingente !== 'nenhum' ? ` · pingente ${nomeDoEnfeite(r.pingente).toLowerCase()}` : ''}${r.estilo !== 'mesa' && r.formato !== 'contorno' ? ` · ${nomeDe(FORMATOS, r.formato)}` : ''}${r.estilo !== 'mesa' && r.contorno !== 'liso' ? ` · contorno ${nomeDe(JEITOS, r.contorno)}` : ''}${r.estilo !== 'mesa' && r.aro ? ` · ${{ beirada: 'borda colorida', linha: 'linha por dentro', janela: 'moldura com janela' }[r.jeitoAro]}` : ''}${r.estilo !== 'mesa' ? [['macia', 'beirada macia'], ['mioloAberto', 'miolo aberto'], ['brilho', 'brilho']].filter(([k]) => r[k] && (k !== 'macia' || r.estilo === 'relevo')).map(([, t]) => ` · ${t}`).join('') : ''}`;
 const nomeDe = (lista, id) => lista.find((x) => x.id === id).nome.toLowerCase();
 /** Nome de um lote guardado: "Lote: Ana, João, Maria e mais 3". */
 function nomeDoLote(nomes) {
@@ -798,6 +817,7 @@ async function abrirGuardado(chave) {
   const g = estado.guardados.find((x) => x.chave === chave);
   if (!g) return;
   estado.receita = normalizar(g.receita);
+  estado.modelo = null;
   estado.modo = g.lote ? 'lote' : 'um';
   if (g.lote) estado.textoLote = g.lote;
   preencher(estado.receita);
@@ -841,6 +861,7 @@ async function iniciar() {
   montarSlots($('slots-miolo-p'), 'filMioloP');
   document.querySelectorAll('.formas[data-campo]').forEach(montarFormas);
   document.querySelectorAll('[data-contornos]').forEach(montarContornos);
+  montarModelos($('modelos'));
   const guardada = await armazenamento.ler('preferencias', CHAVE_ULTIMO, null).catch(() => null);
   estado.receita = normalizar(guardada || CHAVEIRO_PADRAO);
   const lote = await armazenamento.ler('preferencias', CHAVE_LOTE, null).catch(() => null);
@@ -881,7 +902,10 @@ async function iniciar() {
     else if (acao === 'oficina') abrirNaOficina();
     else if (acao === 'enquadrar') estado.visualizador.enquadrar('iso', { animar: true });
     else if (acao === 'guardar') guardar().catch((erro) => avisar(`Não consegui guardar: ${erro.message}`, 'erro', 0));
+    else if (acao === 'modelo') usarModelo(b.dataset.modelo);
+    else if (acao === 'trocar-forma') $('secao-enfeite').scrollIntoView({ behavior: 'smooth', block: 'start' });
     else if (acao === 'padrao') {
+      estado.modelo = null;
       estado.receita = normalizar({ ...CHAVEIRO_PADRAO, texto: estado.receita.texto, texto2: estado.receita.texto2, estilo: estado.receita.estilo });
       preencher(estado.receita);
       pedirPrevia(true);
@@ -894,7 +918,9 @@ async function iniciar() {
   carregarGuardados().catch((e) => console.warn('Guardados não lidos:', e));
   await carregarBibliotecas();
   desenharIcones();
-  const doEndereco = location.hash.slice(1);
+  // (#chaveiro:moldura abre o chaveiro já no modelo pronto)
+  const [doEndereco, modelo] = location.hash.slice(1).split(':');
+  if (doEndereco === 'chaveiro' && MODELOS.some((m) => m.id === modelo)) usarModelo(modelo);
   const pedido = PRODUTOS.includes(doEndereco) ? doEndereco : await armazenamento.ler('preferencias', CHAVE_PRODUTO, 'chaveiro').catch(() => 'chaveiro');
   await pedirPrevia(true);
   trocarProduto(pedido, { gravar: false });

@@ -1,7 +1,8 @@
 // Etapas 4.8b e 4.8c: a placa de encaixar e o alfabeto avulso (letras soltas).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fontes, gerar, conferirPeca, arestasRuins } from '../ajuda/planos.mjs';
+import { fontes, gerar, conferirPeca, arestasRuins, trocando, fatiaDa } from '../ajuda/planos.mjs';
+import { ligarManifold } from '../ajuda/arquivos.mjs';
 import { area, inflar, intersecao, subtrair, unir, pecasSoltas, separar, caixa, mover, retangulo } from '../../js/base/formas2d.js';
 import { caixaDaMalha } from '../../js/base/malha.js';
 import { PLACA } from '../../js/balcao/planos/placa-encaixe.js';
@@ -100,4 +101,32 @@ test('coração no pingo do i nas letras soltas, preso à letra', () => {
   const s = gerar(PLACA, { texto: 'Iris', ver: 'mesa', grupos: { letra: { fonte: 'fredoka', coracao: true } } });
   conferirPeca(s, 'Iris com coração');
   assert.match(gerar(ALFABETO, { texto: 'ij', grupos: { letra: { fonte: 'modak', coracao: true } } }).avisos.join(), /pingo solto/);
+});
+
+test('letras para o lápis: o furo atravessa todas na mesma altura, com parede em cima e embaixo', async () => {
+  await ligarManifold();
+  for (const fonte of ['fredoka', 'titanone', 'modak']) for (const macia of [false, true]) {
+    const r = trocando(ALFABETO, 'lapis', true, { texto: 'ABCDEFGHIJKLMNOPQRSTUVWXYZÁÇÕÉ08', macia, grupos: { letra: { fonte } } });
+    assert.equal(r.altura, 13);
+    const s = await gerar(ALFABETO, r);
+    fechadas(s.malha, `lápis, ${fonte}`);
+    assert.ok(Math.abs(s.medidas.espessura - 12) < 1e-3 && s.malha.objetos.length === 32 && !s.avisos.length, s.avisos.join());
+    for (const o of s.malha.objetos) {
+      const meio = caixa(fatiaDa(s.malha, 6.01, o.partes[0])), faixas = separar(fatiaDa(s.malha, 6.01, o.partes[0])).map(caixa);
+      const pe = caixa(fatiaDa(s.malha, 0.6, o.partes[0]));
+      assert.ok(Math.abs(meio.y0 - pe.y0) < 0.6 && !faixas.some((f) => f.y1 > pe.y0 + 5 && f.y0 < pe.y0 + 5 && f.y1 - f.y0 > 8), `${o.nome}: vão aberto`);
+      assert.ok(area(fatiaDa(s.malha, 1, o.partes[0])) > area(fatiaDa(s.malha, 6.01, o.partes[0])) * 1.3, `${o.nome}: parede por baixo do furo`);
+    }
+  }
+});
+
+test('letras para o lápis: letra baixa sai sem furo e avisa; furo grande engrossa a peça', async () => {
+  await ligarManifold();
+  const s = await gerar(ALFABETO, trocando(ALFABETO, 'lapis', true, { texto: 'Aa-' }));
+  assert.ok(s.avisos.some((a) => /Sem furo.*: a -\./.test(a)), s.avisos.join());
+  const g = await gerar(ALFABETO, trocando(ALFABETO, 'lapis', true, { texto: 'A', furo: 12, altura: 20 }));
+  assert.ok(Math.abs(g.medidas.espessura - 14.4) < 1e-3 && g.avisos.some((a) => /14,4 mm/.test(a)));
+  const antes = normalizarReceita(ALFABETO, {});
+  assert.equal(trocando(ALFABETO, 'lapis', true).altura, 13);
+  assert.equal(ALFABETO.aoMudar({ ...antes, altura: 60, lapis: true }, { ...antes, altura: 60 }).altura, 60);
 });

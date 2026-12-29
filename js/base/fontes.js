@@ -40,8 +40,10 @@ export const FONTES = Object.freeze([
   { id: 'dynapuff', nome: 'DynaPuff', arquivo: 'DynaPuff-Bold.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'chango', nome: 'Chango', arquivo: 'Chango-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'modak', nome: 'Modak', arquivo: 'Modak-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
+  { id: 'cherrybombone', nome: 'Cherry Bomb One', arquivo: 'CherryBombOne-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'boogaloo', nome: 'Boogaloo', arquivo: 'Boogaloo-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'bebasneue', nome: 'Bebas Neue', arquivo: 'BebasNeue-Regular.ttf', estilo: 'alta', licenca: 'OFL' },
+  { id: 'londrina', nome: 'Londrina Solid', arquivo: 'LondrinaSolid-Black.ttf', estilo: 'alta', licenca: 'OFL' },
   { id: 'anton', nome: 'Anton', arquivo: 'Anton-Regular.ttf', estilo: 'alta', licenca: 'OFL' },
   { id: 'oswald', nome: 'Oswald', arquivo: 'Oswald-Bold.ttf', estilo: 'alta', licenca: 'OFL' },
   { id: 'passionone', nome: 'Passion One', arquivo: 'PassionOne-Bold.ttf', estilo: 'alta', licenca: 'OFL' },
@@ -53,6 +55,7 @@ export const FONTES = Object.freeze([
   { id: 'creepster', nome: 'Creepster', arquivo: 'Creepster-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
   { id: 'blackopsone', nome: 'Black Ops One', arquivo: 'BlackOpsOne-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
   { id: 'cinzeldecorative', nome: 'Cinzel Decorative', arquivo: 'CinzelDecorative-Black.ttf', estilo: 'tema', licenca: 'OFL' },
+  { id: 'keaniaone', nome: 'Keania One', arquivo: 'KeaniaOne-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
   { id: 'graduate', nome: 'Graduate', arquivo: 'Graduate-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
   { id: 'permanentmarker', nome: 'Permanent Marker', arquivo: 'PermanentMarker-Regular.ttf', estilo: 'tema', licenca: 'Apache 2.0' },
 ]);

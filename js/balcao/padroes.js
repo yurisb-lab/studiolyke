@@ -39,6 +39,9 @@ export const CHAVEIRO_PADRAO = Object.freeze({
   aro: false, // borda colorida em volta da base (terceira cor)
   larguraAro: 1.2, // mm, largura da borda colorida
   filAro: 2, // slot 2 do AMS (a terceira cor)
+  // etapa 4.11h (js/balcao/moldura.js)
+  jeitoAro: 'beirada', // 'beirada' | 'linha' (um filete para dentro) | 'janela' (moldura larga, com o nome numa janela)
+  recuoAro: 3.8, // mm da beirada até o filete
   // etapa 4.6b: fontes diferentes no mesmo pedido
   fonte2: '', // fonte da segunda linha ('' = a mesma do nome)
   fontesPalavras: {}, // { 'texto:0': id, 'texto2:1': id }: a fonte de uma palavra (um nome só)
@@ -60,7 +63,7 @@ export const LIMITES = Object.freeze({
   altura: [4, 80],
   largura: [15, 240],
   espacamento: [-3, 6],
-  borda: [1.2, 10],
+  borda: [1.2, 25],
   base: [1.2, 10],
   relevo: [0.4, 5],
   diametroFuro: [2, 10],
@@ -70,7 +73,8 @@ export const LIMITES = Object.freeze({
   qtdPingente: [1, 6],
   tamanhoPingente: [10, 60],
   tamanhoLinha2: [30, 100],
-  larguraAro: [0.8, 4],
+  larguraAro: [0.8, 20],
+  recuoAro: [1, 12],
 });
 
 export const PAREDE = 1.2; // mm de parede mínima (regra do projeto)
@@ -124,7 +128,7 @@ export const ALTURA_MAXIMA_ARVORE = 250; // mm: a árvore deitada precisa caber 
 export const EXEMPLO_LOTE = 'Ana\nJoão\nMaria Clara\nPedro\nLuísa\nRafael';
 
 // enfeites (etapa 4.3b): formas desenhadas no app, presas no chaveiro ou soltas (pingentes)
-export const POSICOES_ENFEITE = ['depois', 'antes', 'pingo']; // depois do nome, antes, no pingo do "i"
+export const POSICOES_ENFEITE = ['depois', 'antes', 'lados', 'pingo']; // depois do nome, antes, um de cada lado, no pingo do "i"
 export const FUROS_PINGENTE = ['meio', 'ponta', 'nenhum'];
 export const PINGENTE_PADRAO = Object.freeze({
   forma: 'flor',

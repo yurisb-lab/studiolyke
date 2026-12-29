@@ -27,6 +27,13 @@
 .cartoes-arquivos { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); }
 .nome-em-todos + [data-projetos] > .cartoes-arquivos:first-child { margin-top: 18px; }
 .cartoes-arquivos li { display: flex; min-width: 0; }
+.no-balcao { margin-top: 22px; padding-top: 8px; border-top: 1px solid var(--borda); }
+.no-balcao > summary { gap: 8px; }
+.no-balcao > summary::before { content: ""; width: 7px; height: 7px; border: solid var(--texto-2); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s; }
+.no-balcao[open] > summary::before { transform: rotate(45deg); }
+.no-balcao > .dica { margin: 0 0 12px; }
+.no-balcao li { flex-direction: column; gap: 6px; }
+.no-balcao li > .botao { margin: 0; min-height: var(--toque); }
 .cartao-arquivo {
   flex: 1; min-width: 0; padding: 0; overflow: hidden; text-align: left; cursor: pointer;
   display: flex; flex-direction: column; border: 1px solid var(--borda); border-radius: var(--raio-g);

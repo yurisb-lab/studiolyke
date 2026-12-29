@@ -1,7 +1,7 @@
 // Personalização (4.11a): cada arquivo é um projeto; os desenhos ficam dentro dele.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { arrumar, juntarProjetos, porGrupo, arrumacaoBoa } from '../../js/personalizacao/projetos.js';
+import { arrumar, juntarProjetos, porGrupo, arrumacaoBoa, noBalcao, enderecoNoBalcao } from '../../js/personalizacao/projetos.js';
 import { vistaDaFoto } from '../../js/personalizacao/foto.js';
 
 const redondo = (n, desenho, mais = {}) => ({ id: `r${n}`, nome: 'Redondo vazado', projeto: 'red', desenho, grupo: 'Chaveiros', quando: 100 - n, ...mais });
@@ -46,4 +46,19 @@ test('a foto olha do lado do nome, com ele deitado, mesmo em peça desenhada em 
   assert.deepEqual(v('cima', -90), [[-0.42, 0, 1], [1, 0, 0]]);
   assert.deepEqual(v('frente', 0), [[0, -1, -0.42], [0, 0, 1]]);
   assert.deepEqual(v('nada'), v('cima', 0));
+});
+
+test('o que já está no Balcão: só os modelos prontos lá, e o atalho leva a um produto que existe', async () => {
+  const { PLANOS } = await import('../../js/balcao/planos/lista.js');
+  for (const id of ['lyke-letra-com-nome', 'lyke-letra-vazada', 'lyke-ponteira-em-pe', 'lyke-ponteira-deitada', 'lyke-letras-lapis']) {
+    assert.ok(PLANOS.some((p) => p.id === noBalcao({ id }).produto) && noBalcao({ id }).onde, id);
+  }
+  const { MODELOS } = await import('../../js/balcao/modelos.js');
+  for (const id of ['lyke-coracao', 'lyke-etiqueta', 'lyke-flores', 'lyke-ondinhas']) {
+    const n = noBalcao({ id }), m = MODELOS.find((x) => x.id === n.modelo);
+    assert.ok(m && n.onde.includes(m.nome), id);
+    assert.equal(enderecoNoBalcao(n), `balcao.html#chaveiro:${m.id}`);
+  }
+  assert.equal(enderecoNoBalcao(noBalcao({ id: 'lyke-letras-lapis' })), 'balcao.html#alfabeto');
+  for (const id of ['lyke-estojo', 'lyke-escolar', 'lyke-redondo', 'abc', 'constructor']) assert.equal(noBalcao({ id }), null, id);
 });

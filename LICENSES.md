@@ -38,6 +38,8 @@ As 12 primeiras vêm do repositório [google/fonts](https://github.com/google/fo
 | Pacifico, Lobster, Kaushan Script, Grand Hotel, Titan One, Lilita One, Sniglet, Righteous, Bebas Neue, Anton | SIL Open Font License 1.1 (OFL) |
 | Desde o Balcão v0.0.20: Leckerli One, Cookie, Damion, Galada, Oleo Script, Sansita Swashed, Baloo 2, Fredoka, Bubblegum Sans, DynaPuff, Chango, Boogaloo, Oswald, Passion One, Alfa Slab One, Bungee, Bangers, Press Start 2P, Creepster, Black Ops One, Cinzel Decorative, Graduate | SIL Open Font License 1.1 (OFL) |
 | Desde o Balcão v0.0.23: Modak (só o alfabeto latino, 120 KB) e Bevan, do repositório google/fonts | SIL Open Font License 1.1 (OFL) |
+| Desde o Balcão v0.0.38: Londrina Solid (Black), do repositório google/fonts | SIL Open Font License 1.1 (OFL) |
+| Desde o Balcão v0.0.37: Cherry Bomb One (só o alfabeto latino) e Keania One, do repositório google/fonts | SIL Open Font License 1.1 (OFL) |
 | Chewy, Luckiest Guy; desde o Balcão v0.0.20: Yellowtail, Permanent Marker | Apache 2.0 |
 
 ## Letra da interface (guardada no app, em `assets/fontes/app/`)

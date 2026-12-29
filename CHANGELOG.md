@@ -1,5 +1,37 @@
 # Mudanças
 
+## Balcão v0.0.38 e Personalização v0.0.12 — Modelos prontos do chaveiro (29/12/2026)
+
+No Balcão, em Chaveiro:
+
+- **Modelos prontos:** coração na moldura, etiqueta com joaninha, placa com flores e placa de ondinhas. Um toque ajusta tudo, e o nome fica.
+- **O coração vira outra forma:** estrela, laço, coroa, borboleta e outras, 14 ao todo. São novas a joaninha, o raio, a casa e a árvore.
+- **Borda em outra cor de três jeitos:** na beirada, como uma linha por dentro ou como uma moldura com janela para o nome.
+- **Furos novos:** dentro da peça ou nos quatro cantos.
+- Enfeite dos dois lados do nome, formatos Redondinho, Com orelha e Ondinhas, e a fonte **Londrina Solid**.
+- Aviso quando a peça passa da mesa da A1.
+
+Na Personalização:
+
+- Esses quatro modelos foram para **Já está no Balcão**. O botão abre o Balcão direto no modelo. Nada foi apagado.
+
+Em todos os apps:
+
+- Peças compridas com pontos quase alinhados não saem mais com fresta na malha.
+
+## Balcão v0.0.37 e Personalização v0.0.11 — Modelos que mudaram para o Balcão (29/12/2026)
+
+No Balcão:
+
+- **Inicial, "Nome vazado":** o nome atravessa a letra, numa cor só, com o furo do chaveiro. Os miolos do "o" e do "a" ficam presos por pontes.
+- **Nome no lápis, "Furo do lápis":** além do anel na ponta, o lápis agora pode entrar **por baixo** do nome ou passar **de ponta a ponta** por dentro da base. O teste de furo acompanha o jeito escolhido.
+- **Alfabeto avulso, "O lápis atravessa as letras":** letras grossas com o furo na mesma altura, para enfiar no lápis e formar o nome. Agora com acento.
+- Duas fontes novas: **Cherry Bomb One** e **Keania One**.
+
+Na Personalização:
+
+- Os cinco modelos que o Balcão já faz saíram da tela principal e ficam recolhidos no fim, em **Já está no Balcão**, com um botão que leva até lá. Nada foi apagado.
+
 ## Personalização v0.0.10 — Meus arquivos (29/12/2026)
 
 - Os modelos guardados na Personalização agora se chamam **Meus arquivos** em todos os textos. O que você já guardou continua igual.

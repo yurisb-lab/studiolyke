@@ -14,10 +14,11 @@
 // Escrito do zero para o Fatiador L.Y.K.E 3D. Tudo em mm.
 
 import { IMPRESSORA } from '../config.js';
-import { area, caixa, circulo, girar, inflar, intersecao, mover, partesFinas, poligonos, poligonosParaExtrudar, retangulo, separar, subtrair, unir, ESCALA, TRACO_MINIMO } from '../base/formas2d.js';
+import { area, caixa, circulo, girar, inflar, intersecao, mover, partesFinas, poligonosParaExtrudar, retangulo, separar, subtrair, unir, ESCALA, TRACO_MINIMO } from '../base/formas2d.js';
 import { letrasDaFonte, fichaDaFonte } from '../base/fontes.js';
 import { novaMontagem, extrudar } from '../base/extrudar.js';
 import { ligar } from '../base/ligar.js';
+import { pontes } from '../base/pontes.js';
 import { todasAsPartes } from '../base/projeto.js';
 import { distanciaDasCores } from '../base/nomes-das-cores.js';
 import { escrever } from './fonte-parecida.js';
@@ -26,7 +27,6 @@ import { TAMANHO } from './medidas.js';
 
 const fmt = (x) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 const MAIS_LARGO = 1.35; // o nome por cima passa no máximo isto da largura do original
-const PONTE = 0.9; // mm: o que segura o miolo de uma letra vazada
 const MENOR = 0.3;
 const GRADE = 0.4; // mm: a malha da busca do lugar do nome vazado
 
@@ -56,17 +56,6 @@ function comArgola(letra, nome, { r, R }) {
   // o canto entre a argola e a letra é preenchido, para não quebrar na mão
   const cheia = intersecao(inflar(inflar(junta, 4), -4), circulo(x, y, R + 4));
   return { forma: subtrair(unir(junta, longe.length ? subtrair(cheia, longe) : cheia), circulo(x, y, r)), furo: circulo(x, y, r) };
-}
-
-/** Pontes nos miolos fechados (o "o", o "a"…): sem elas o miolo cai quando o nome atravessa a peça. */
-export function pontes(forma) {
-  const barras = [];
-  for (const { fora, furos } of poligonos(forma)) for (const furo of furos) {
-    const lado = (p, k) => { let a = Infinity, b = -Infinity; for (let i = k; i < p.length; i += 2) { a = Math.min(a, p[i]); b = Math.max(b, p[i]); } return [a, b]; };
-    const [a, b] = lado(furo, 0), [y0, y1] = lado(fora, 1), x = (a + b) / 2;
-    if ((b - a) * (lado(furo, 1)[1] - lado(furo, 1)[0]) > 0.05) barras.push(retangulo(x - PONTE / 2, y0 - 0.1, x + PONTE / 2, y1 + 0.1));
-  }
-  return barras.length ? subtrair(forma, unir(...barras)) : forma;
 }
 
 /** Os lugares da forma em que cabe um retângulo w × h, deitado: [{ x, y }] (o meio de cada um). */

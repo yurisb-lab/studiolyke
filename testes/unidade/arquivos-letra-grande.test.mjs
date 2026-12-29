@@ -9,7 +9,8 @@ import { ler3mf } from '../../js/base/io/3mf.js';
 import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
 import { volumeDe } from '../../js/base/extrudar.js';
 import { preparar, personalizar } from '../../js/personalizacao/modos.js';
-import { inicialDe, pontes } from '../../js/personalizacao/letra-grande.js';
+import { inicialDe } from '../../js/personalizacao/letra-grande.js';
+import { pontes } from '../../js/base/pontes.js';
 import { escrever } from '../../js/personalizacao/fonte-parecida.js';
 
 let cima, vazado;

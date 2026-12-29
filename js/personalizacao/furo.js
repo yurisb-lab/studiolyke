@@ -7,13 +7,13 @@
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D. Tudo em mm.
 
-import { area, arredondar, caixa, circulo, intersecao, poligonos, poligonosParaExtrudar, retangulo, separar, subtrair } from '../base/formas2d.js';
-import { novaMontagem, extrudar } from '../base/extrudar.js';
-import { caixaDosTris, corte, daVista, vistaDe } from './cortes.js';
+import { area, caixa, circulo, intersecao, poligonos, separar } from '../base/formas2d.js';
+import { PAREDE, aoLongo, beirada, deLado, faixa } from '../base/furo-deitado.js';
+import { caixaDosTris, corte, vistaDe } from './cortes.js';
 
-const PAREDE = 1.2; // mm: a menor parede em volta do furo
+export { formaDaLuva, lugarDoFuro, solidoDoFuro } from '../base/furo-deitado.js';
+
 const RAIO = [1.5, 12]; // mm: de canudo fino a caneta grossa
-const CURTA = 0.12; // quanto da parede do furo pode faltar na base (o reforço completa)
 const FATIAS = 14;
 const VISTA = { x: 'direita', y: 'frente' }; // de onde o furo aparece redondo
 
@@ -29,11 +29,6 @@ export function furosRedondos(S) {
     return { x, y, r, redondo: r >= 0.7 && r <= 15 && pior < Math.max(0.15, 0.1 * r) };
   }).filter((f) => f.redondo);
 }
-
-/** Um retângulo pelas medidas do furo (de lado, ao longo). */
-const faixa = (eixo, u0, u1, t0, t1) => (eixo === 'x' ? retangulo(t0, u0, t1, u1) : retangulo(u0, t0, u1, t1));
-const aoLongo = (eixo, c) => (eixo === 'x' ? [c.x0, c.x1] : [c.y0, c.y1]);
-const deLado = (eixo, c) => (eixo === 'x' ? [c.y0, c.y1] : [c.x0, c.x1]);
 
 /** Os pontos com o nome deitado, vistos ao longo do furo. */
 function vistaAoLongo(P, giro, eixo) {
@@ -83,12 +78,6 @@ export function acharFuro(partes, giro) {
   return null;
 }
 
-/** Onde a base começa, em frente ao furo, do lado da boca (nada dela fica no caminho do lápis). */
-function beirada({ eixo, r, abre0 }, u, base) {
-  const f = intersecao(base, faixa(eixo, u - r - 0.5, u + r + 0.5, -1e3, 1e3));
-  return f.length ? aoLongo(eixo, caixa(f))[abre0 ? 0 : 1] : null;
-}
-
 /** O vazio que o furo deixa numa fatia na altura do meio dele. */
 export const vaoDoFuro = ({ eixo, u, r, t0, t1, abre0, abre1 }) => faixa(eixo, u - r, u + r, t0 - (abre0 ? 1 : 0), t1 + (abre1 ? 1 : 0));
 
@@ -109,53 +98,5 @@ export function lerLuva(furo, S, contorno) {
   return { a: u0 - u, b: u1 - u, sobra, canto: Math.min((u1 - u0) / 2 - 0.05, Math.sqrt(falta / 0.43)) };
 }
 
-/** A caixinha no lugar: da boca até passar do fundo do furo. */
-export function formaDaLuva({ eixo }, { u, boca, fundo, dentro }, { a, b, canto }) {
-  const f = faixa(eixo, u + a, u + b, ...[boca, fundo + PAREDE * dentro].sort((x, y) => x - y));
-  return canto > 0.05 ? arredondar(f, canto) : f;
-}
-
 /** O lugar do furo no arquivo, do jeito que formaDaLuva pede. */
 export const lugarNoArquivo = ({ u, t0, t1, abre0 }) => ({ u, boca: abre0 ? t0 : t1, fundo: abre0 ? t1 : t0, dentro: abre0 ? 1 : -1 });
-
-/**
- * O furo no nome novo. base: o contorno em volta das letras novas; velhas e letras: as do arquivo e
- * as novas. Devolve { u, boca, fundo, dentro, reforco } (reforco: a parede que faltar em volta).
- */
-export function lugarDoFuro(furo, luva, base, velhas, letras) {
-  const { eixo, r, t0, t1 } = furo, passa = furo.abre0 && furo.abre1, dentro = furo.abre0 ? 1 : -1, cl = caixa(letras), R = r + PAREDE;
-  let u0 = furo.u;
-  if (eixo === 'y') { const cv = caixa(velhas); u0 = cl.x0 + ((furo.u - cv.x0) / cv.largura) * cl.largura; }
-  if (passa) {
-    const [a, b] = aoLongo(eixo, caixa(base));
-    // tem parede de ponta a ponta, mesmo embaixo do braço do T; numa ponta redonda (O) nada passa da base
-    const reforco = b - a > 2 * R ? arredondar(faixa(eixo, u0 - R, u0 + R, a + 1.8, b - 1.8), 2) : [];
-    return { u: u0, boca: a - 1, fundo: b + 1, dentro: 1, passa, reforco };
-  }
-  const em = (u) => {
-    const b = beirada(furo, u, base);
-    if (b === null) return null;
-    const boca = b - (luva ? luva.sobra : 0) * dentro, fundo = boca + (t1 - t0) * dentro;
-    const parede = faixa(eixo, u - R, u + R, ...[b, fundo + PAREDE * dentro].sort((x, y) => x - y));
-    return { u, boca, fundo, dentro, reforco: parede, falta: area(subtrair(parede, base)) / area(parede) };
-  };
-  // perto de onde estava; anda para o lado se ali a base for curta demais para o furo
-  let bom = em(u0);
-  const [a, b] = deLado(eixo, caixa(base));
-  if (eixo === 'y') for (let d = 1; d <= cl.largura / 3 && !(bom && bom.falta < CURTA); d++) for (const u of [u0 - d, u0 + d]) {
-    if (u - R < a || u + R > b) continue;
-    const p = em(u);
-    if (p && (!bom || p.falta < bom.falta - 0.03)) bom = p;
-  }
-  return bom || { u: u0, boca: 0, fundo: 0, dentro, reforco: [] };
-}
-
-/** O furo como sólido, para tirar da base: { V, T } na vista (já girado com o nome). */
-export function solidoDoFuro({ eixo, z, r }, { u, boca, fundo, dentro, passa }, giro) {
-  const fora = passa ? boca : boca - dentro, [t0, t1] = [fora, fundo].sort((x, y) => x - y), m = novaMontagem();
-  const redondo = poligonosParaExtrudar(circulo(u, z, r));
-  if (eixo === 'x') extrudar(m, redondo, t0, t1); else extrudar(m, redondo, -t1, -t0);
-  const V = daVista(m.pos.final(), VISTA[eixo]), a = (giro * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
-  for (let i = 0; i < V.length; i += 3) { const x = V[i], y = V[i + 1]; V[i] = c * x - s * y; V[i + 1] = s * x + c * y; }
-  return { V, T: m.tri.final() };
-}

@@ -5,7 +5,9 @@
 //   pecaDaLetra    a peça: beirada macia em cima e o pé um tiquinho menor, para entrar no vão
 //   coresDasLetras o filamento de cada uma: todas iguais, coloridas ou escolhidas
 
-import { inflar, aliviar, unir, intersecao, mover, escalar, caixa, area, textoEmForma } from '../../base/formas2d.js';
+import { inflar, aliviar, unir, intersecao, mover, escalar, caixa, area, textoEmForma, poligonosParaExtrudar } from '../../base/formas2d.js';
+import { extrudar } from '../../base/extrudar.js';
+import { comFuros } from '../../base/furo-deitado.js';
 import { letrasDaFonte, letrasVistas, fichaDaFonte } from '../../base/fontes.js';
 import { raioMacio } from '../acabamento.js';
 import { enfeitarPingos } from '../pingos.js';
@@ -79,9 +81,13 @@ export function enfileirar(formas, vao) {
   return xs;
 }
 
-/** A peça de uma letra: base = até onde vai a ligação do acento (mm). */
-export function pecaDaLetra({ forma, ligacao }, { nome, fil, grossura, ligacaoAte, macia }) {
+/** A peça de uma letra: ligacaoAte = até onde vai a ligação do acento (mm); furo = o sólido a tirar (o do lápis). */
+export function pecaDaLetra({ forma, ligacao }, { nome, fil, grossura, ligacaoAte, macia, furo = null }) {
   const pe = inflar(forma, -PE_RECUO), raio = macia ? Math.min(raioMacio(grossura), 1.2) : 0;
+  if (furo) {
+    const reto = (f, z0, z1) => (m) => (f.length ? extrudar(m, poligonosParaExtrudar(f), z0, z1) : 0);
+    return montarPeca(nome, [{ nome: 'Letra', fil, solidos: [comFuros([reto(forma, 0, grossura - 2 * raio), camadaMacia(forma, grossura - 2 * raio, grossura, raio), reto(ligacao, 0, ligacaoAte)], [furo])] }]);
+  }
   return montarPeca(nome, [{ nome: 'Letra', fil, fatias: [[pe, 0, PE], ...(ligacao.length ? [[ligacao, 0, ligacaoAte]] : [])], solidos: [camadaMacia(forma, PE, grossura, raio)] }]);
 }
 
