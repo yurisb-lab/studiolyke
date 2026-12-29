@@ -58,7 +58,7 @@ test('argola: mesmo furo e mesmo aro, do mesmo lado, sem encostar nas letras', (
   }
 });
 
-test('chaveiro comprado "OSS": base, argola, cor pintada e espessura; "fica igual" guarda a base do arquivo', async () => {
+test('chaveiro do arquivo "OSS": base, argola, cor pintada e espessura; "fica igual" guarda a base do arquivo', async () => {
   const m = await chaveiroOSS(), p = abrir(m, 'OSS', 'fredoka');
   assert.ok(p.modelo && p.modelo.argola && !p.modelo.pintada);
   const r = personalizar(p, { texto: 'MAXIMILIANA' }, fontes), [b] = partes(r.malha);

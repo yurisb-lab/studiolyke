@@ -2786,7 +2786,7 @@ async function principal() {
         await enviar('Chaveiro_OSS.3mf', OSS);
         await livre('e.passo === "preparar"');
         const marcadas = () => pagina.locator(`${F} .pedaco[aria-checked="true"]`).count();
-        confere(await marcadas() === 3 && await pagina.locator(`${F} [data-arq="guardar"]`).isDisabled(), `${aparelho.nome}: acha as 3 letras do chaveiro comprado, e só guarda depois de escrever o que está lá`);
+        confere(await marcadas() === 3 && await pagina.locator(`${F} [data-arq="guardar"]`).isDisabled(), `${aparelho.nome}: acha as 3 letras do chaveiro do arquivo, e só guarda depois de escrever o que está lá`);
         await pagina.fill(`${F} [name="atual"]`, 'OSS');
         await livre('e.aberto.fonte');
         confere(await pagina.evaluate(() => window.__personalizacao.aberto.fonte) === 'fredoka' && await pagina.locator(`${F} .parecidas .fonte`).count() === 6, `${aparelho.nome}: sugere a fonte mais parecida (Fredoka)`);

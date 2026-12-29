@@ -34,7 +34,7 @@ function bemArrumada(m) {
   });
 }
 
-test('lista do chaveiro comprado: um objeto por nome, com pintura, filamentos e ajustes; passa para a segunda placa', async () => {
+test('lista do chaveiro do arquivo: um objeto por nome, com pintura, filamentos e ajustes; passa para a segunda placa', async () => {
   const m = await chaveiroOSS(), nomes = Array.from({ length: 34 }, (_, i) => `ANA ${i + 1}`), pecas = fazer(preparar(m, fichaDe(m, 'OSS', 'fredoka')), nomes);
   const { malha, placas, grandes } = juntarLista(pecas);
   assert.deepEqual([malha.objetos.length, grandes.length], [34, 0]);

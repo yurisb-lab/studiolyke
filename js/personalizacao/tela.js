@@ -1,4 +1,4 @@
-// O formulário da Personalização (bloco 4.9): os modelos que o Yuri comprou, com o nome trocado a cada pedido.
+// O formulário da Personalização (bloco 4.9): "Meus arquivos", com o nome trocado a cada pedido.
 //
 //   lista      todos os projetos abertos, por grupo (galeria.js), e o botão de enviar
 //   preparar   uma vez por arquivo: conferir as letras achadas, escrever o que está lá, escolher
@@ -93,7 +93,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
       el('section', { 'data-passo': 'lista' },
         el('h2', {}, 'Novo projeto'),
         el('label', { class: 'botao principal enviar-arquivo' }, el('span', {}, 'Enviar arquivo'), el('input', { type: 'file', name: 'arquivo', accept: '.3mf,.stl,.obj,model/3mf,model/stl', 'aria-label': 'Enviar arquivo 3MF, STL ou OBJ' })),
-        el('p', { class: 'dica' }, 'Envie o modelo que você comprou (3MF, STL ou OBJ). O app acha o nome que está nele, e depois é só digitar outro.')),
+        el('p', { class: 'dica' }, 'Envie o seu arquivo (3MF, STL ou OBJ). O app acha o nome que está nele, e depois é só digitar outro.')),
       nuvem.secao,
       el('section', { 'data-passo': 'lista', 'data-minhas-fontes': true },
         el('h2', {}, 'Minhas fontes'), el('ul', { class: 'lista-fontes' })),

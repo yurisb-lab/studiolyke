@@ -1,4 +1,4 @@
-// Peças "compradas" de mentira para os testes de "Meus arquivos": o texto conhecido, de cada jeito.
+// Peças de mentira para os testes de "Meus arquivos": o texto conhecido, de cada jeito.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, dirname } from 'node:path';

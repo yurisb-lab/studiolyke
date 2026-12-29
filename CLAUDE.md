@@ -45,7 +45,7 @@ App web do Yuri (L.Y.K.E 3D, Pacatuba-CE) para dividir, conectar, pintar, textur
 - **Arquivos no Google Drive:** no futuro, sincronizar projetos, 3MFs, modelos da casa, perfis de folga e preços numa pasta "Fatiador L.Y.K.E", com o escopo `drive.file`. Por isso: toda leitura e gravação passa por **uma única camada de armazenamento** (`js/base/armazenamento.js`) com implementação local (IndexedDB) agora; o adaptador do Drive entra depois sem mudar o resto. O ID de cliente do Google fica em `js/config.js`, vazio por enquanto. Nenhum segredo no código.
 - Firebase Storage está descartado (exige plano Blaze).
 
-## Nuvem dos modelos comprados (bloco 4.10, em uso)
+## Nuvem dos "Meus arquivos" (bloco 4.10, em uso)
 
 - Só a Personalização usa: login com o Google e Firestore do Firebase, projeto `fatiador-lyke`, plano grátis (Spark). O aparelho continua sendo a base (`armazenamento.js`); a nuvem só deixa os aparelhos iguais (`js/base/nuvem/`, `js/personalizacao/sincronizar.js`).
 - A `apiKey` do `js/config.js` é pública por natureza. Quem fecha o acesso é a regra no servidor (`docs/firebase-regras.txt`). **Nunca** escrever os e-mails de verdade no repositório.
@@ -70,7 +70,7 @@ App web do Yuri (L.Y.K.E 3D, Pacatuba-CE) para dividir, conectar, pintar, textur
 ```
 index.html   tela inicial (escolher o app); oficina.html = a Oficina (o editor);
              balcao.html = o Balcão (chaveiros e pedidos rápidos, versão própria);
-             personalizacao.html = a Personalização (trocar o nome nos modelos comprados, versão própria);
+             personalizacao.html = a Personalização (trocar o nome nos "Meus arquivos", versão própria);
              economizar.html = o Economizar (gastar menos filamento e tempo, versão própria)
 css/         base.css (comum a todos os apps) + um por app (inicio.css, oficina.css, balcao.css…); formulario.css = o formulário ao lado da prévia, comum ao Balcão e à Personalização
 js/config.js configurações (ex.: ID de cliente do Google, vazio por enquanto)
@@ -82,7 +82,7 @@ js/base/     comum a todos os apps: malha, projeto, histórico, armazenamento, c
              mesa vazia, lote de nomes nas placas (lote.js), beirada macia, ligar pedaços soltos, nomes das cores, contas dos campos, desenhos (coração, estrela…), purga e apoio da peça
 js/base/formas3d/ formas da aba Criar: tabela de medidas, malha, encaixes (tampa, rosca), formas livres,
              receita na peça, refazer pelas medidas com nome e montar sem a mesa (modelos da casa)
-js/base/nuvem/ login com o Google e banco (Firestore), para os modelos comprados
+js/base/nuvem/ login com o Google e banco (Firestore), para os "Meus arquivos"
 js/base/io/  3MF, STL, OBJ, GLB, PLY, pintura do Bambu
 js/base/mesa/ operações da mesa (mover, girar, tamanho, placas, organizar, filamento…)
 js/base/ui/  visualizador, gestos, painéis, atalhos, painéis de peças e histórico
@@ -90,10 +90,10 @@ js/oficina/  a Oficina: app.js, ferramentas.js (a tabela das abas e ferramentas)
              operacoes.js (registra as dela), nucleo/ (seleção, corte, conserto…), ops/ (uma operação por arquivo), ui/, workers/
 js/balcao/   o Balcão: app.js, chaveiro.js, acabamento.js (beirada macia, miolo aberto, brilho), padroes.js, planos/ (um arquivo por produto; casa.js = formas guardadas na Oficina; pecas-de-letra.js, letras-soltas.js, formas-de-base.js e varias-pecas.js = o que os produtos de letra usam em comum),
              cores-livres.js (as 4 cores do AMS livres, só nos produtos com coresLivres), cores-dos-nomes.js (cores de cada nome da lista)
-js/personalizacao/ a Personalização: app.js, tela.js, reconhecer.js (acha o nome no modelo comprado), trocar.js, base-do-nome.js, furo.js (furo do lápis), lista.js, copia.js; o trabalho pesado no trabalhador.js.
+js/personalizacao/ a Personalização: app.js, tela.js, reconhecer.js (acha o nome no arquivo), trocar.js, base-do-nome.js, furo.js (furo do lápis), lista.js, copia.js; o trabalho pesado no trabalhador.js.
              modos.js = os arquivos que não são só trocar o nome no lugar (dados.modo): letras-do-arquivo.js, letra-grande.js, esticar.js
              A tela inicial é a galeria.js: 1 arquivo = 1 projeto (projetos.js; vários desenhos ficam dentro dele), com fotos (foto.js), nunca várias malhas abertas
-             Os arquivos comprados ficam no aparelho e vão de um para o outro pela nuvem (nuvem.js, sincronizar.js) ou pela cópia (ZIP), nunca pelo repositório: ele é público, e a licença do MakerWorld não deixa distribuir o arquivo
+             "Meus arquivos" ficam no aparelho e vão de um para o outro pela nuvem (nuvem.js, sincronizar.js) ou pela cópia (ZIP), nunca pelo repositório, que é público
 js/economizar/ o Economizar: medir.js, conta.js (gramas e tempo), sugestoes.js (as regras), aplicar.js (grava o 3MF).
              Nunca iluminação; nunca menos de 2 paredes
 js/mapas/, js/estudio/  os outros apps, quando começarem

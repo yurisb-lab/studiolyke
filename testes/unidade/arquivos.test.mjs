@@ -1,4 +1,4 @@
-// Personalização, bloco 4.9: achar o texto numa peça comprada e a fonte parecida (4.9a).
+// Personalização, bloco 4.9: achar o texto numa peça pronta e a fonte parecida (4.9a).
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { fontes } from '../ajuda/planos.mjs';
@@ -22,7 +22,7 @@ test('as seis vistas são giros (nunca espelho) e voltam ao lugar', () => {
   }
 });
 
-test('chaveiro comprado "OSS": alturas, contornos e as três letras', async () => {
+test('chaveiro do arquivo "OSS": alturas, contornos e as três letras', async () => {
   const m = await chaveiroOSS(), P = vistaDe(m.posicoes), tris = Uint32Array.from({ length: m.indices.length / 3 }, (_, i) => i);
   assert.deepEqual(niveis(P, m.indices, tris).map((z) => Math.round(z * 100) / 100), [0, 2, 3.5]);
   const letras = corte(P, m.indices, tris, 2.7);

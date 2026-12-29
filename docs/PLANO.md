@@ -96,7 +96,7 @@ O app funciona no computador, no tablet e no celular desde a fase 1, e já nasce
 
 - **Acesso só do Yuri:** publicar pelo Cloudflare Pages com repositório privado e Cloudflare Access na frente (código de uso único no e-mail, plano gratuito). Base: o app usa só caminhos relativos e não depende do endereço do GitHub Pages, para trocar de hospedagem sem mudar código. Nunca fazer "senha" em JavaScript no próprio app.
 - **Arquivos no Google Drive:** pasta "Fatiador L.Y.K.E" com projetos, 3MFs, modelos da casa, perfis de folga e preços, sincronizada entre PC e celular, com a permissão `drive.file` (só os arquivos do app). Base: toda gravação passa por uma camada de armazenamento única, hoje só local (IndexedDB), para depois ligar o Drive sem mexer no resto. O ID de cliente do Google fica num arquivo de configuração, vazio por enquanto.
-- Firebase Storage descartado: exige plano Blaze (pagamento por uso). O **Firestore** (grátis, sem cartão) guarda os modelos comprados da Personalização desde o bloco 4.10, fechado para os e-mails da casa.
+- Firebase Storage descartado: exige plano Blaze (pagamento por uso). O **Firestore** (grátis, sem cartão) guarda os "Meus arquivos" da Personalização desde o bloco 4.10, fechado para os e-mails da casa.
 
 ## Divisão em apps (decidida com o Yuri em 14/12/2026)
 
@@ -107,7 +107,7 @@ O sistema fica grande demais para uma tela só. Por isso o Fatiador vira **seis 
 | **Oficina** | Editar uma peça que já existe (Bambu, Tripo, Meshy, GLB ou o 3MF que vem do chat): consertar, selecionar, pintar, cortar, conectar, texturizar | 1 Seleção, 2 Cor, 3 Corte, 4 Conectores, 5 Textura, 8 Personagens, 11 Low poly; também consertar malha (bloco 1.11), conferir suporte e guia de montagem |
 | **Mapas** | Escolher um lugar e gerar o relevo | 13 Terreno: relevo, camadas do mapa, quebra-cabeça, quadro do "primeiro lar", rota do Strava |
 | **Balcão** | Pedidos rápidos: preencher campos e sair o 3MF, sem mexer em malha; bom para o celular | 6 Chaveiros, 7 Geradores, 12 Modelos da casa; recebe os pacotes de modelo criados no chat (fachada, logo) |
-| **Personalização** | Guardar os modelos comprados e trocar só o nome a cada pedido, um ou a lista inteira | Bloco 4.9 |
+| **Personalização** | "Meus arquivos": guardar os modelos e trocar só o nome a cada pedido, um ou a lista inteira | Bloco 4.9 |
 | **Economizar** | Analisar um arquivo e devolver um 3MF que gasta menos filamento e tempo, explicando cada mudança | Bloco E1 |
 | **Estúdio** | Fotos de venda e prova digital de qualquer 3MF | 9 Estúdio |
 
@@ -285,7 +285,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.96 · Balcão v0.0.36 · Personalização v0.0.2 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
+**Versões:** Oficina v0.1.96 · Balcão v0.0.36 · Personalização v0.0.10 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -298,7 +298,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 | 4 | Fatia de teste de uma emenda, impressa e colada | Oficina | Fecha a fase 2: o app passa para v0.2 |
 | 5 | Chaveiro com flor no pingo, pingente de flor e coração de três cores | Balcão | Fecha os blocos 4.1 e 4.3 |
 | 5b | Um arquivo dele no Economizar, antes e depois, fatiado no Bambu Studio | Economizar | Se os gramas e o tempo estimados estão perto; decide se vale fazer a E1c |
-| 5c | Dois ou três arquivos comprados na Personalização (4.9): trocar o nome e abrir o 3MF no Bambu Studio | Personalização | Se o reconhecimento e a base que acompanha servem nos arquivos de verdade; fecha o bloco 4.9 |
+| 5c | Dois ou três dos "Meus arquivos" na Personalização (4.9): trocar o nome e abrir o 3MF no Bambu Studio | Personalização | Se o reconhecimento e a base que acompanha servem nos arquivos de verdade; fecha o bloco 4.9 |
 | 6 | Um relevo pequeno | Mapas | Fecha os blocos M1 e M2 |
 | 6b | Um olho com pupila do Destacar detalhe (2.12), encaixado com 0,15 mm | Oficina | Se a folga serve em peça pequena |
 | 7 | Um boneco dividido (7.1b e 7.1c): primeiro a fatia de teste de uma junta, depois um braço e o corpo | Oficina | Se o pino em D segura e não gira, e se o pedaço de filamento serve no braço ou pulso fino |
@@ -1082,21 +1082,21 @@ O Yuri mandou 14 fotos de referência (13 diferentes) de chaveiros de letra, nom
 
 ### Bloco 4.9 — Personalização (app próprio desde a 4.9e; pedido pelo Yuri em 28/12/2026)
 
-O Yuri tem modelos comprados com licença para editar e vender, cada um com um nome de exemplo ("Maria"). Ele quer deixar esses arquivos guardados no app e, a cada pedido, **só trocar o nome**: o app acha o texto, troca, mostra a prévia e salva em 3MF. Aprovado em 28/12/2026: da 4.9a até a 4.9d em seguida.
+"Meus arquivos" são os modelos do Yuri, cada um com um nome de exemplo ("Maria"). Ele quer deixar esses arquivos guardados no app e, a cada pedido, **só trocar o nome**: o app acha o texto, troca, mostra a prévia e salva em 3MF. Aprovado em 28/12/2026: da 4.9a até a 4.9d em seguida.
 
-**Regra do bloco:** os arquivos comprados ficam **só no aparelho** dele. Não entram no repositório, que é público: a licença comercial do MakerWorld deixa vender a peça impressa, mas não distribuir o arquivo (conferido em 28/12/2026). Para levar de um aparelho ao outro, a cópia de segurança. Os testes usam peças inventadas e o chaveiro "OSS", que já estava em `testes/modelos/`.
+**Regra do bloco:** "Meus arquivos" ficam no aparelho dele e, desde o bloco 4.10, na nuvem fechada da casa. Não entram no repositório, que é público. Para levar de um aparelho ao outro, a nuvem ou a cópia de segurança. Os testes usam peças inventadas e o chaveiro "OSS", que já estava em `testes/modelos/`.
 
    - [x] **4.9a Enviar, guardar e reconhecer** (Balcão v0.0.32). *Feito em 28/12/2026:* `js/balcao/arquivos/`. O texto pode estar em letras soltas, saltadas ou afundadas, em qualquer lado da peça, reto, em pé ou torto (`cortes.js` fatia a peça, `reconhecer.js` dá nota ao que parece texto). O Yuri confere num desenho em que toca nas letras, escreve o que está lá, e `fonte-parecida.js` acha a fonte, a altura, o espaço e a grossura. O arquivo é lido num trabalhador à parte; a tela recebe só a cópia leve.
    - [x] **4.9b Trocar o nome** (Balcão v0.0.33). *Feito em 28/12/2026:* `trocar.js` e `retalho.js`. Letra solta ou saltada sai da base e o nome novo entra como uma parte própria, com o filamento que as velhas tinham; letra afundada é tampada e gravada de novo; letra encaixada num vão ganha um vão novo com a mesma folga. Mesma linha, altura, espaço e grossura; nome comprido diminui até caber, longe da beirada e dos enfeites. O que não foi cortado volta com a pintura do Bambu inteira. Cores do arquivo ou do AMS. Malha com buraco: peça de paredes retas é refeita, com aviso; as outras pedem o Consertar da Oficina.
    - [x] **4.9c Base que acompanha o nome** (Balcão v0.0.34). *Feito em 28/12/2026:* `base-do-nome.js` olha cada fatia da base e mede a borda em volta das letras (e quanto as reentrâncias são preenchidas), com a argola. Se essa conta reproduz a peça (93% ou mais), a base é refeita em volta do nome novo: mesma borda, alturas, filamentos, furo e aro, do mesmo lado. Vale para várias camadas de contorno. Opção "Base: Acompanha o nome / Fica igual"; placa, forma livre ou enfeite ao lado ficam iguais. Base pintada em mais de uma cor sai numa cor só, com aviso.
    - [x] **4.9d Lista de nomes, fonte própria e cópia de segurança** (Balcão v0.0.35). *Feito em 28/12/2026:* `lista.js` faz uma peça por nome (até 60), arrumadas nas placas da A1, sem perder a pintura, os filamentos e os ajustes; o que estava na mesma placa do arquivo anda junto. `fontes-proprias.js`: enviar TTF ou OTF, que entra na comparação e no seletor. `copia.js`: um ZIP com os arquivos, as fontes e o que o app sabe de cada um; ao trazer, o que já está no aparelho não muda. Tudo só no aparelho dele.
    - [x] **4.9e App separado** (Personalização v0.0.1, Balcão v0.0.36). *Feito em 28/12/2026, a pedido do Yuri ("acho melhor esse módulo não ficar no balcão e sim um módulo separado"):* `personalizacao.html` e `js/personalizacao/`, com cartão na tela inicial, atalho e versão própria; saiu do Balcão. O que os dois usam foi para a base (`lote.js`, `ligar.js`, `beirada-macia.js`, `nomes-das-cores.js`, `ui/campos.js`) e para `css/formulario.css`. O que já estava guardado no aparelho aparece no app novo. (Nas etapas acima, `js/balcao/arquivos/` é hoje `js/personalizacao/`.)
-   - **Falta o Yuri conferir:** dois ou três arquivos comprados de verdade (se o app acha o nome, se a fonte fica parecida e se o 3MF abre certo no Bambu Studio).
+   - **Falta o Yuri conferir:** dois ou três dos "Meus arquivos" de verdade (se o app acha o nome, se a fonte fica parecida e se o 3MF abre certo no Bambu Studio).
    - **Próximas fases sugeridas (sem aprovação):** segundo texto no mesmo arquivo (nome e data); texto vazado (atravessa a peça); nome em curva; placa lisa que estica com o nome; um 3MF por nome num ZIP, como no lote de chaveiros.
 
 ### Bloco 4.10 — Modelos em todos os aparelhos (nuvem; pedido pelo Yuri em 28/12/2026)
 
-O Yuri quer abrir a Personalização e já encontrar os modelos comprados, sem procurar no MakerWorld nem nas pastas do computador. O site e o repositório são públicos, então os arquivos não podem ir neles. Vercel (grátis só sem ganho) e Cloudflare (conta com pendência) foram vistos e deixados de lado; o Yuri escolheu o **Firebase** (projeto `fatiador-lyke`, plano Spark, sem cartão).
+O Yuri quer abrir a Personalização e já encontrar os "Meus arquivos", sem procurar nas pastas do computador. O site e o repositório são públicos, então os arquivos não podem ir neles. Vercel (grátis só sem ganho) e Cloudflare (conta com pendência) foram vistos e deixados de lado; o Yuri escolheu o **Firebase** (projeto `fatiador-lyke`, plano Spark, sem cartão).
 
    - [x] **4.10a Entrar com o Google e sincronizar** (Personalização v0.0.2). *Feito em 28/12/2026:* `js/base/nuvem/` (login e banco) e, na Personalização, `sincronizar.js`, `pacote.js` e `nuvem.js`. O modelo guardado num aparelho aparece no outro com foto; o arquivo baixa ao abrir e fica para usar sem internet. Fontes enviadas vão junto. Apagar vale para todos, depois do "Desfazer". Nomes de clientes e cores usadas não sobem. Quem fecha a porta é a regra de acesso no servidor (`docs/firebase-regras.txt`, sem os e-mails). Sem entrar, funciona como antes.
 
@@ -1104,11 +1104,11 @@ O Yuri quer abrir a Personalização e já encontrar os modelos comprados, sem p
 
 *Falta o Yuri fazer no painel do Firebase:* autorizar o domínio do app no login e colar a regra com os dois e-mails.
 
-*Próximas fases sugeridas (sem aprovação):* pôr os modelos comprados do Yuri e conferir no Bambu Studio (item 5c); busca e pastas quando a lista crescer; mostrar quanto do 1 GB já foi usado; usar a mesma nuvem para os projetos da Oficina e os guardados do Balcão, no lugar do Google Drive.
+*Próximas fases sugeridas (sem aprovação):* pôr os "Meus arquivos" e conferir no Bambu Studio (item 5c); busca e pastas quando a lista crescer; mostrar quanto do 1 GB já foi usado; usar a mesma nuvem para os projetos da Oficina e os guardados do Balcão, no lugar do Google Drive.
 
-### Bloco 4.11 — Os modelos comprados do Yuri (arquivos enviados em 28/12/2026)
+### Bloco 4.11 — Meus arquivos (enviados pelo Yuri em 28/12/2026)
 
-O Yuri mandou 12 arquivos na conversa: no app o reconhecimento sozinho erra, então cada modelo é marcado à mão aqui e volta para ele num ZIP ("Trazer cópia"). Os arquivos comprados não vão para o repositório.
+O Yuri mandou 12 arquivos na conversa: no app o reconhecimento sozinho erra, então cada modelo é marcado à mão aqui e volta para ele num ZIP ("Trazer cópia"). "Meus arquivos" não vão para o repositório.
 
    - [x] **Fichas prontas de 5 arquivos** (16 cartões; sem mudança no app). *Feito em 28/12/2026:* etiqueta com joaninha, placa com flores, placa de ondinhas, chaveiro com coração e o redondo vazado (12 desenhos, um cartão cada). Fontes achadas: Chewy, Cherry Bomb One, Saira Stencil One; nas ondinhas e no coração a fonte do criador não é livre e entrou a Londrina Solid. Testados com nomes curto, comprido e com acento, no PC e no celular simulados; falta o Bambu Studio e a impressão.
 
@@ -1124,6 +1124,8 @@ O Yuri mandou 12 arquivos na conversa: no app o reconhecimento sozinho erra, ent
    - [x] **4.11d Letra grande com nome** (Personalização v0.0.8; pedido pelo Yuri em 28/12/2026). *Feito em 29/12/2026:* a inicial muda com o nome, então a peça é desenhada de novo com as medidas do arquivo (`letra-grande.js`): letra grande Bungee, nome Pacifico, contorno e argola no melhor canto da letra; na versão de uma cor, letra Titan One e nome Keania One (OFL, vai no ZIP) vazado onde couber, com o furo e com pontes nos miolos. A prévia passou a abrir com o nome de frente.
    - [x] **4.11e Letras avulsas para lápis** (Personalização v0.0.7; pedido pelo Yuri em 28/12/2026). *Feito em 29/12/2026:* digita o nome, e o app copia as letras do arquivo, na ordem, na placa (`letras-do-arquivo.js`). O arquivo tem o alfabeto em duas grossuras (12 e 10 mm, o furo é o mesmo, de 7,9 mm): vira uma escolha no app. Não há letras com acento no arquivo: saem sem, com aviso. Os projetos que não são de trocar o nome no lugar têm um **modo** na ficha (`modos.js`), que vem pronto no ZIP.
    - [x] **4.11f Chaveiro escolar** (Personalização v0.0.9; pedido pelo Yuri em 28/12/2026; em 29/12/2026 ele pediu que a régua acompanhe o tamanho do nome). *Feito em 29/12/2026:* o caderno e o porta-lápis saem do arquivo como estão; o nome, a régua (risquinhos de 1,35 em 1,35 mm) e o fundo são refeitos do tamanho do nome, e o coração pousa perto do meio, fora do acento (`esticar.js`). A pintura do arquivo vira uma parte por cor. A fonte do arquivo parece ser paga; no lugar vai a Fredoka, parecida.
+
+   - [x] **Nome único: "Meus arquivos"** (Personalização v0.0.10; pedido pelo Yuri em 29/12/2026). *Feito em 29/12/2026:* o app, o plano e os textos do projeto chamam esses modelos só de "Meus arquivos". Nada mudou no funcionamento nem no que já está guardado.
 
    - [ ] **4.11g Acertos** (saíram do 4.11b): moldura mais baixa que as letras também conta como limite; fonte parecida não espreme nem vira o nome; texto vazado como tipo próprio (avisa miolo que cairia, sem pintar a parede do furo); fonte enviada que o leitor não abre dá aviso.
 
