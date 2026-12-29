@@ -7,7 +7,7 @@ export const VERSAO = 'v0.1.96'; // a Oficina
 export const VERSAO_BALCAO = 'v0.0.36';
 export const VERSAO_MAPAS = 'v0.0.8';
 export const VERSAO_ECONOMIZAR = 'v0.0.2';
-export const VERSAO_PERSONALIZACAO = 'v0.0.8';
+export const VERSAO_PERSONALIZACAO = 'v0.0.9';
 
 // Bibliotecas pelo CDN, sempre com versão fixa.
 // O importmap do index.html usa os mesmos endereços; os Web Workers não enxergam

@@ -2752,6 +2752,17 @@ async function principal() {
         await livre('e.resultado && !e.calculando');
         await foto('vazada');
         await voltar();
+        // 4.11f: a régua acompanha o tamanho do nome
+        await abrirProjeto('Chaveiro escolar');
+        const largura = () => pagina.evaluate(() => window.__personalizacao.resultado.medidas.largura);
+        await escrever('LIA');
+        const curto = await largura();
+        await foto('escolar-curto');
+        await escrever('MARIA CLARA');
+        const longo = await largura(), chaveiro = await exportar();
+        confere(longo - curto > 50 && chaveiro.malha.objetos[0].partes.map((q) => q.extrusora).join() === '1,1,1,4,2,3', `${aparelho.nome}: o chaveiro escolar cresce com o nome (${Math.round(curto)} → ${Math.round(longo)} mm), com as 4 cores`);
+        await foto('escolar');
+        await voltar();
         confere(erros.length === 0, `${aparelho.nome}: sem erros no console`, erros.join(' | '));
         await contexto.close();
       }

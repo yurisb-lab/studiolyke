@@ -627,7 +627,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     mostrarQuantos();
     mostrarPartes();
     mostrarCores();
-    $('[data-rotulo-base]').textContent = info.solto ? 'Da outra cor' : info.modo === 'letras' ? 'Letras' : info.modo === 'inicial' ? 'Letra grande' : 'Base';
+    $('[data-rotulo-base]').textContent = info.solto ? 'Da outra cor' : info.modo === 'letras' ? 'Letras' : info.modo === 'inicial' ? 'Letra grande' : info.modo === 'esticar' ? 'Fundo' : 'Base';
     $('[data-rotulo-letras]').textContent = info.solto ? 'Da cor do nome' : info.modo ? 'Nome' : 'Letras';
     $('[data-resumo]').textContent = info.modo === 'letras' ? 'O app separa as letras do nome, prontas para passar no lápis. Letra repetida sai mais de uma vez.' : `No arquivo está escrito "${texto}".${textoDasPlacas(info.placas, estado.aberto.tela.layout.placas)}`;
   }

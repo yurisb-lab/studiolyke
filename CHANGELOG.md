@@ -1,5 +1,11 @@
 # Mudanças
 
+## Personalização v0.0.9 — Chaveiro escolar com régua (29/12/2026)
+
+- **A régua acompanha o tamanho do nome:** cresce ou diminui com ele, com os risquinhos sempre na mesma distância, e o porta-lápis vai na ponta.
+- O coração fica em cima do nome, perto do meio, e desvia do acento.
+- Nome muito comprido encolhe para caber na mesa da A1, com aviso.
+
 ## Personalização v0.0.8 — Letra grande com nome (29/12/2026)
 
 - **A letra grande muda junto com o nome:** "Martin" no M vira "João" no J, com o contorno, as cores e a argola do arquivo.

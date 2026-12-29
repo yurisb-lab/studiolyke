@@ -1123,11 +1123,11 @@ O Yuri mandou 12 arquivos na conversa: no app o reconhecimento sozinho erra, ent
 
    - [x] **4.11d Letra grande com nome** (Personalização v0.0.8; pedido pelo Yuri em 28/12/2026). *Feito em 29/12/2026:* a inicial muda com o nome, então a peça é desenhada de novo com as medidas do arquivo (`letra-grande.js`): letra grande Bungee, nome Pacifico, contorno e argola no melhor canto da letra; na versão de uma cor, letra Titan One e nome Keania One (OFL, vai no ZIP) vazado onde couber, com o furo e com pontes nos miolos. A prévia passou a abrir com o nome de frente.
    - [x] **4.11e Letras avulsas para lápis** (Personalização v0.0.7; pedido pelo Yuri em 28/12/2026). *Feito em 29/12/2026:* digita o nome, e o app copia as letras do arquivo, na ordem, na placa (`letras-do-arquivo.js`). O arquivo tem o alfabeto em duas grossuras (12 e 10 mm, o furo é o mesmo, de 7,9 mm): vira uma escolha no app. Não há letras com acento no arquivo: saem sem, com aviso. Os projetos que não são de trocar o nome no lugar têm um **modo** na ficha (`modos.js`), que vem pronto no ZIP.
-   - [ ] **4.11f Chaveiro escolar:** a régua e o fundo esticam entre o caderno e o porta-lápis, do tamanho do nome.
+   - [x] **4.11f Chaveiro escolar** (Personalização v0.0.9; pedido pelo Yuri em 28/12/2026; em 29/12/2026 ele pediu que a régua acompanhe o tamanho do nome). *Feito em 29/12/2026:* o caderno e o porta-lápis saem do arquivo como estão; o nome, a régua (risquinhos de 1,35 em 1,35 mm) e o fundo são refeitos do tamanho do nome, e o coração pousa perto do meio, fora do acento (`esticar.js`). A pintura do arquivo vira uma parte por cor. A fonte do arquivo parece ser paga; no lugar vai a Fredoka, parecida.
 
    - [ ] **4.11g Acertos** (saíram do 4.11b): moldura mais baixa que as letras também conta como limite; fonte parecida não espreme nem vira o nome; texto vazado como tipo próprio (avisa miolo que cairia, sem pintar a parede do furo); fonte enviada que o leitor não abre dá aviso.
 
-*Próximas fases sugeridas (sem aprovação):* 4.11d e 4.11e; no estojo, escolher o puxador (coração, estrela, foguete, bola ou flor) e levar no 3MF só as placas dele; um arquivo com vários desenhos enviado pelo próprio app já virar um projeto com os desenhos dentro; busca por nome quando passar de uns 30 projetos.
+*Próximas fases sugeridas (sem aprovação):* conferir os 4 modelos novos no Bambu Studio e numa impressão; 4.11g; no estojo, escolher o puxador (coração, estrela, foguete, bola ou flor) e levar no 3MF só as placas dele; um arquivo com vários desenhos enviado pelo próprio app já virar um projeto com os desenhos dentro; busca por nome quando passar de uns 30 projetos.
 
 ### Bloco 4.5 — Árvore de palavras (Balcão; pedido pelo Yuri em 17/12/2026)
 
