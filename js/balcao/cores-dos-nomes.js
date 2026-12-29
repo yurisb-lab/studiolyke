@@ -59,4 +59,3 @@ export function avisoDeIguais(receitas, partes) {
   return quem.length ? `${quem.slice(0, 4).join(', ')}${quem.length > 4 ? ` e mais ${quem.length - 4}` : ''}: uma parte com a mesma cor da que está embaixo não vai aparecer.` : null;
 }
 
-export const AVISO_MISTURA = 'Cores diferentes na mesma placa: o AMS troca de filamento em toda camada, com mais tempo e mais purga.';

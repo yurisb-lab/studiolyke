@@ -19,7 +19,8 @@ export const FUROS = Object.freeze([
 
 /** Como o nome é escrito (a conta está em jeitos-do-nome.js). */
 export const JEITOS_DO_NOME = Object.freeze([
-  { id: 'linha', nome: 'Numa linha' }, { id: 'empilhado', nome: 'Empilhado' },
+  { id: 'linha', nome: 'Numa linha' }, { id: 'empilhado', nome: 'Empilhado' }, { id: 'inicial', nome: 'Inicial grande' },
+  { id: 'danca', nome: 'Letras dançando' }, { id: 'arco', nome: 'Em arco' },
 ]);
 
 const umDe = (lista) => (v) => (lista.some((x) => (x.id || x) === v) ? v : undefined);
@@ -33,6 +34,7 @@ export const CAMPOS_DO_VISUAL = {
   jeitoNome: umDe(JEITOS_DO_NOME),
   estilo: umDe(['relevo', 'embutido']),
   base: entre(1.2, 10),
+  verso: (v) => (typeof v === 'string' && v.trim() ? v.replace(/\s+/g, ' ').trim().slice(0, 60) : undefined),
 };
 
 /** Só o que é visual de verdade, com até "max" nomes. */
@@ -68,7 +70,7 @@ const nomeDe = (lista, id) => (lista.find((x) => x.id === id) || { nome: '' }).n
 export function resumoDoVisual(x) {
   if (!x) return '';
   return [x.contorno && nomeDe(JEITOS, x.contorno), x.formato && nomeDe(FORMATOS, x.formato), x.furo && nomeDe(FUROS, x.furo), x.jeitoNome && nomeDe(JEITOS_DO_NOME, x.jeitoNome),
-    x.estilo && (x.estilo === 'embutido' ? 'Embutido' : 'Relevo'), x.base && `Base de ${String(x.base).replace('.', ',')} mm`].filter(Boolean).join(' · ');
+    x.estilo && (x.estilo === 'embutido' ? 'Embutido' : 'Relevo'), x.verso && 'verso próprio', x.base && `Base de ${String(x.base).replace('.', ',')} mm`].filter(Boolean).join(' · ');
 }
 
 /**

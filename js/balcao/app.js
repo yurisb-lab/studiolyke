@@ -27,7 +27,7 @@ import { escolherOndeGuardar, apagarComDesfazer } from '../base/ui/guardados.js'
 import { gerarChaveiro, normalizar, ErroChaveiro, receitaDoPingente, fontesDoChaveiro } from './chaveiro.js';
 import { chavesDosNomes } from './fontes-dos-nomes.js';
 import { avisoDeIguais } from './cores-dos-nomes.js';
-import { receitasDosNomes, temTerceira, igualarAlturas, tirarTerceira, porTerceira } from './visual-dos-nomes.js';
+import { JEITOS_DO_NOME, receitasDosNomes, temTerceira, igualarAlturas, tirarTerceira, porTerceira } from './visual-dos-nomes.js';
 import { criarVisuaisDosNomes } from './visuais-tela.js';
 import { analisarPlacas } from './avisos-placa.js';
 import { criarAvisosDaPlaca } from './avisos-placa-tela.js';
@@ -106,7 +106,7 @@ async function carregarBibliotecas() {
 const CAMPOS_MM = ['altura', 'largura', 'diametroFuro', 'borda', 'base', 'relevo', 'espacamento', 'anel', 'espessuraMesa', 'tamanhoEnfeite', 'tamanhoPingente', 'qtdPingente', 'tamanhoLinha2', 'larguraAro', 'recuoAro'];
 // rádios do formulário do chaveiro: [nome do campo, é número]
 const RADIOS = [['fonte'], ['medida'], ['furo'], ['estilo'], ['filBase', 1], ['filLetras', 1], ['enfeite'], ['posEnfeite'], ['filEnfeite', 1], ['filMiolo', 1],
-  ['pingente'], ['furoPingente'], ['filPingente', 1], ['filMioloPingente', 1], ['formato'], ['filAro', 1], ['contorno'], ['filDetalhe', 1], ['jeitoAro']];
+  ['pingente'], ['furoPingente'], ['filPingente', 1], ['filMioloPingente', 1], ['formato'], ['jeitoNome'], ['filAro', 1], ['contorno'], ['filDetalhe', 1], ['jeitoAro']];
 
 const ARTIGO_DO_ENFEITE = { coracao: 'o coração', joaninha: 'a joaninha', flor: 'a flor' };
 const CAIXINHAS = ['engrossar', 'aro', 'macia', 'mioloAberto', 'brilho'];
@@ -118,6 +118,8 @@ function preencher(r) {
   f.elements.texto2.value = r.texto2;
   for (const k of CAMPOS_MM) f.elements[k].value = String(r[k]);
   f.elements.fonte2.value = r.fonte2;
+  f.elements.verso.value = r.verso;
+  f.elements.maximo.value = r.maximo ? String(r.maximo) : '';
   visuaisNomes.definir(r);
   fontesPalavras.definir(r.fontesPalavras);
   for (const k of CAIXINHAS) f.elements[k].checked = !!r[k];
@@ -150,6 +152,8 @@ function lerCampos() {
     if (v != null) r[nome] = numero ? Number(v) : v;
   }
   r.fonte2 = f.elements.fonte2.value;
+  r.verso = f.elements.verso.value;
+  r.maximo = Number(f.elements.maximo.value) || 0;
   r.fontesPalavras = fontesPalavras.fontes;
   Object.assign(r, { fontesNomes: visuaisNomes.fontes, coresNomes: visuaisNomes.cores, visuaisNomes: visuaisNomes.visuais, travados: visuaisNomes.travados });
   if (temVisualProprio(r)) { r.placasPorCor = visuaisNomes.separar; r.separarAlturas = visuaisNomes.separar && !Object.keys(r.coresNomes).length; }
@@ -174,6 +178,7 @@ function atualizarCampos() {
   const medida = (f.querySelector('input[name="medida"]:checked') || {}).value;
   $('linha-altura').hidden = medida === 'largura';
   $('linha-largura').hidden = medida !== 'largura';
+  $('linha-maximo').hidden = medida === 'largura' || (f.querySelector('input[name="estilo"]:checked') || {}).value === 'mesa';
   const furo = (f.querySelector('input[name="furo"]:checked') || {}).value;
   $('linha-furo').hidden = furo === 'nenhum';
   const estilo = (f.querySelector('input[name="estilo"]:checked') || {}).value || 'relevo';
@@ -194,7 +199,7 @@ function atualizarCampos() {
   $('linha-2').hidden = mesa;
   $('linha-tamanho2').hidden = mesa;
   $('secao-formato').hidden = mesa;
-  $('secao-acabamento').hidden = mesa;
+  $('secao-acabamento').hidden = $('linha-jeito-nome').hidden = mesa;
   $('linha-macia').hidden = estilo === 'embutido'; // topo liso: não tem quina
   $('dica-macia').hidden = estilo !== 'relevo' || !f.elements.macia.checked || Number(f.elements.relevo.value) >= 1.6;
   const aro = f.elements.aro.checked && !mesa;
@@ -506,11 +511,12 @@ function resolverAviso(acao, cartao) {
 
 /** Antes de exportar uma placa no vermelho, pergunta. true = pode seguir. */
 async function confirmarGasto() {
-  const c = estado.produto === 'chaveiro' && estado.lote && estado.lote.analise.cartoes.find((x) => x.nivel === 'vermelho');
+  const plano = telasPlanos[estado.produto], analise = plano ? (plano.estado.resultado || {}).analise : estado.produto === 'chaveiro' && estado.lote ? estado.lote.analise : null;
+  const c = analise && analise.cartoes.find((x) => x.nivel === 'vermelho');
   if (!c) return true;
   const r = await perguntar(`${c.vai.map((v) => `${v.nome}: ${v.texto}.`).join(' ')} ${c.resolver}`, [...c.botoes.filter((b) => b.acao !== 'assim').map((b) => ({ id: b.acao, rotulo: b.rotulo })), { id: 'assim', rotulo: 'Exportar assim mesmo' }], { titulo: c.titulo, nao: 'Cancelar' });
   if (!r) return false;
-  if (r !== 'assim') { resolverAviso(r, c); await pedirPrevia(true); }
+  if (r !== 'assim') { if (plano) await plano.resolverAviso(r); else { resolverAviso(r, c); await pedirPrevia(true); } }
   return true;
 }
 
@@ -543,10 +549,10 @@ function mostrarPlano(res) {
   const m = res.medidas;
   const titulo = res.quantos
     ? `<strong>${res.quantos} ${res.quantos === 1 ? 'peça' : res.produto.plural}</strong>`
-    : `<strong>${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm</strong>`;
+    : `<strong>${res.titulo || `${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm`}</strong>`;
   const mesa = res.placas ? ` · ${res.placas} ${res.placas === 1 ? 'placa' : 'placas'} da A1` : '';
   const detalhe = res.detalhe ? ` · ${res.detalhe}` : '';
-  $('medidas').innerHTML = `${titulo}${detalhe}${mesa} · ${textoGramas(gramasDaMalha(res.malha, { recheio: res.produto.recheio }), res.slots)}`;
+  $('medidas').innerHTML = `${titulo}${detalhe}${mesa} · ${textoGramas(gramasDaMalha(res.malha, { recheio: res.produto.recheio }), res.slots)}${res.analise ? seloDaPlaca(res.analise) : ''}`;
   mostrarAvisos(res.avisos, [], null, `avisos-${res.produto.id}`);
   ligarBotoes(true);
 }
@@ -558,15 +564,23 @@ function erroPlano(produto, texto) {
   ligarBotoes(false);
 }
 
+// o kit no botão: tag, chaveiro e nome no lápis
+const DESENHO_DO_KIT = '<svg viewBox="0 0 64 44" aria-hidden="true"><rect class="corpo" x="3" y="4" width="36" height="21" rx="4"/><path class="vao" d="M8 9v11"/><path class="nome" d="M14 12h19M14 18h11"/><path class="corpo" d="M44 9.5a6 6 0 0 1 11 0 5.5 5.5 0 0 1 0 11H43a5.5 5.5 0 0 1 1-11z"/><circle class="furo" cx="49.5" cy="8" r="1.7"/><path class="nome" d="M43 15h12"/><path class="lapis" d="M4 36.5h50l6-3-6-3H4z"/><rect class="corpo" x="12" y="28.5" width="27" height="10.5" rx="4"/><path class="nome" d="M18 33.7h15"/></svg>';
+
 /** Os botões dos produtos planos no seletor, e a tela de cada um. */
 function montarPlanos() {
   for (const p of PLANOS) {
     const l = document.createElement('label');
-    l.className = 'segmento';
-    l.innerHTML = `<input type="radio" name="produto" value="${p.id}"><span></span>`;
+    l.className = p.destaque ? 'segmento produto-destaque' : 'segmento';
+    l.innerHTML = `<input type="radio" name="produto" value="${p.id}"><span></span>${p.destaque ? DESENHO_DO_KIT : ''}`;
     l.querySelector('span').textContent = p.nome; // (o nome de um modelo da casa é digitado)
-    document.querySelector('.seletor-produto').append(l);
-    telasPlanos[p.id] = criarTelaPlano(p, { caixa: $('planos'), mostrar: mostrarPlano, erro: erroPlano, progresso: (t) => { $('medidas').textContent = t; } });
+    if (p.destaque) {
+      const d = document.createElement('small');
+      d.textContent = p.destaque;
+      l.append(d);
+      document.querySelector('.seletor-produto').prepend(l); // o primeiro, na largura toda
+    } else document.querySelector('.seletor-produto').append(l);
+    telasPlanos[p.id] = criarTelaPlano(p, { caixa: $('planos'), mostrar: mostrarPlano, erro: erroPlano, progresso: (t) => { $('medidas').textContent = t; }, configuracao: configuracaoDaA1 });
   }
 }
 
@@ -785,10 +799,10 @@ const rotuloDe = (r) => (r.texto2.trim() && r.estilo !== 'mesa' ? `${r.texto.tri
 const chaveLote = (r, nomes) => `${PREFIXO_GUARDADO}lote:${r.estilo}:${nomes.join(',').toLowerCase().slice(0, 120)}`;
 /** "Pacifico", "Pacifico + Anton" ou "5 fontes" (lote: a lista de nomes). */
 function nomeDasFontes(r, lote) {
-  const ids = lote ? [...new Set(chavesDosNomes(nomesDaLista(lote).map((x) => x.nome)).map((k) => r.fontesNomes[k] || r.fonte))] : fontesDoChaveiro(r);
+  const ids = lote ? [...new Set(chavesDosNomes(nomesDaLista(lote).map((x) => x.nome)).map((k) => r.fontesNomes[k] || r.fonte))] : fontesDoChaveiro({ ...r, verso: '' });
   return ids.length > 2 ? `${ids.length} fontes` : ids.map((id) => fichaDaFonte(id).nome).join(' + ');
 }
-const descricao = (r, lote = '') => `${nomeDasFontes(r, lote)} · ${r.medida === 'largura' ? `${fmt(r.largura)} mm de comprimento` : `letras de ${fmt(r.altura)} mm`} · ${NOMES_ESTILO[r.estilo]}${r.enfeite !== 'nenhum' ? ` · ${nomeDoEnfeite(r.enfeite).toLowerCase()}` : ''}${r.pingente !== 'nenhum' ? ` · pingente ${nomeDoEnfeite(r.pingente).toLowerCase()}` : ''}${r.estilo !== 'mesa' && r.formato !== 'contorno' ? ` · ${nomeDe(FORMATOS, r.formato)}` : ''}${r.estilo !== 'mesa' && r.contorno !== 'liso' ? ` · contorno ${nomeDe(JEITOS, r.contorno)}` : ''}${r.estilo !== 'mesa' && r.aro ? ` · ${{ beirada: 'borda colorida', linha: 'linha por dentro', janela: 'moldura com janela' }[r.jeitoAro]}` : ''}${r.estilo !== 'mesa' ? [['macia', 'beirada macia'], ['mioloAberto', 'miolo aberto'], ['brilho', 'brilho']].filter(([k]) => r[k] && (k !== 'macia' || r.estilo === 'relevo')).map(([, t]) => ` · ${t}`).join('') : ''}`;
+const descricao = (r, lote = '') => `${nomeDasFontes(r, lote)} · ${r.medida === 'largura' ? `${fmt(r.largura)} mm de comprimento` : `letras de ${fmt(r.altura)} mm`} · ${NOMES_ESTILO[r.estilo]}${r.enfeite !== 'nenhum' ? ` · ${nomeDoEnfeite(r.enfeite).toLowerCase()}` : ''}${r.pingente !== 'nenhum' ? ` · pingente ${nomeDoEnfeite(r.pingente).toLowerCase()}` : ''}${r.estilo !== 'mesa' && r.formato !== 'contorno' ? ` · ${nomeDe(FORMATOS, r.formato)}` : ''}${r.estilo !== 'mesa' && r.jeitoNome !== 'linha' ? ` · ${nomeDe(JEITOS_DO_NOME, r.jeitoNome)}` : ''}${r.verso.trim() ? ' · verso gravado' : ''}${r.estilo !== 'mesa' && r.contorno !== 'liso' ? ` · contorno ${nomeDe(JEITOS, r.contorno)}` : ''}${r.estilo !== 'mesa' && r.aro ? ` · ${{ beirada: 'borda colorida', linha: 'linha por dentro', janela: 'moldura com janela' }[r.jeitoAro]}` : ''}${r.estilo !== 'mesa' ? [['macia', 'beirada macia'], ['mioloAberto', 'miolo aberto'], ['brilho', 'brilho']].filter(([k]) => r[k] && (k !== 'macia' || r.estilo === 'relevo')).map(([, t]) => ` · ${t}`).join('') : ''}`;
 const nomeDe = (lista, id) => lista.find((x) => x.id === id).nome.toLowerCase();
 /** Nome de um lote guardado: "Lote: Ana, João, Maria e mais 3". */
 function nomeDoLote(nomes) {
@@ -914,6 +928,7 @@ async function iniciar() {
   document.querySelectorAll('.formas[data-campo]').forEach(montarFormas);
   document.querySelectorAll('[data-contornos]').forEach(montarContornos);
   montarModelos($('modelos'));
+  $('jeitos-nome').innerHTML = JEITOS_DO_NOME.map((j) => `<label class="segmento"><input type="radio" name="jeitoNome" value="${j.id}"><span>${j.nome}</span></label>`).join('');
   const guardada = await armazenamento.ler('preferencias', CHAVE_ULTIMO, null).catch(() => null);
   estado.receita = normalizar(guardada || CHAVEIRO_PADRAO);
   const lote = await armazenamento.ler('preferencias', CHAVE_LOTE, null).catch(() => null);
@@ -954,7 +969,7 @@ async function iniciar() {
     else if (acao === 'oficina') abrirNaOficina();
     else if (acao === 'enquadrar') estado.visualizador.enquadrar('iso', { animar: true });
     else if (acao === 'guardar') guardar().catch((erro) => avisar(`Não consegui guardar: ${erro.message}`, 'erro', 0));
-    else if (acao === 'ver-avisos') $('caixa-avisos-placa').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    else if (acao === 'ver-avisos') [...document.querySelectorAll('.avisos-placa')].find((x) => x.offsetParent).scrollIntoView({ behavior: 'smooth', block: 'center' });
     else if (acao === 'modelo') usarModelo(b.dataset.modelo);
     else if (acao === 'trocar-forma') $('secao-enfeite').scrollIntoView({ behavior: 'smooth', block: 'start' });
     else if (acao === 'padrao') {

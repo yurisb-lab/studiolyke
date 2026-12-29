@@ -38,7 +38,7 @@ export function criarVisuaisDosNomes({ aoMudar, aoContar }) {
   let aberto = null, malhas = new Map(), modo = null, montada = '';
 
   // --- "Variar tudo" ---
-  const caixas = O_QUE_VARIA.map((x) => { const c = el('input', { type: 'checkbox', 'data-varia': x.id }); c.checked = true; return c; });
+  const caixas = O_QUE_VARIA.map((x) => { const c = el('input', { type: 'checkbox', 'data-varia': x.id }); c.checked = !x.desligado; return c; });
   const estilo = el('select', { 'aria-label': 'Estilo do sorteio', 'data-estilo-sorteio': '' }, ...ESTILOS.map((e) => new Option(e.nome, e.id)));
   const variar = el('button', { type: 'button', class: 'botao principal', 'data-variar-tudo': '' }, el('span', {}, 'Variar tudo'));
   const tirar = el('button', { type: 'button', class: 'botao discreto', 'data-tirar-visuais': '' }, 'Todos iguais');
@@ -89,6 +89,9 @@ export function criarVisuaisDosNomes({ aoMudar, aoContar }) {
       if (v.base) base.value = String(v.base);
       caixa.append(campo('Espessura (mm)', liga(base, doVisual('base'))));
     }
+    const verso = el('input', { type: 'text', maxlength: '60', placeholder: 'Igual ao geral', 'data-visual': `${k}|verso`, 'aria-label': `Verso de ${x.nome}`, spellcheck: 'false' });
+    verso.value = v.verso || '';
+    caixa.append(campo('Gravado no verso', liga(verso, doVisual('verso'))));
     const conta = el('input', { type: 'number', min: '1', max: '50', step: '1', inputmode: 'numeric', value: String(x.qtd || 1), 'data-quantos-de': k, 'aria-label': `Quantos de ${x.nome}` });
     conta.addEventListener('change', (e) => { e.stopPropagation(); aoContar(k, Math.min(50, Math.max(1, Math.round(Number(conta.value)) || 1))); });
     caixa.append(campo('Quantos', conta));

@@ -42,6 +42,10 @@ export const ENFEITES = Object.freeze([
   { id: 'raio', nome: 'Raio', miolo: false },
   { id: 'casa', nome: 'Casa', miolo: true },
   { id: 'arvore', nome: 'Árvore', miolo: false },
+  { id: 'bola', nome: 'Bola', miolo: true },
+  { id: 'capelo', nome: 'Capelo', miolo: true },
+  { id: 'musica', nome: 'Nota musical', miolo: false },
+  { id: 'dente', nome: 'Dente', miolo: false },
   { id: 'patinha', nome: 'Patinha', miolo: false, desenhoNoPingente: true }, // o pingente ganha um fundo e a pata em relevo
 ]);
 const IDS = new Set(ENFEITES.map((e) => e.id));

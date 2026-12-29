@@ -52,7 +52,8 @@ export const CHAVEIRO_PADRAO = Object.freeze({
   // etapa 4.12a: o contorno, a base, a argola… de cada nome (js/balcao/visual-dos-nomes.js)
   visuaisNomes: {}, // { 'ana': { contorno: 'duplo', formato: 'nuvem' } }
   travados: [], // os nomes que o "Variar tudo" não muda
-  jeitoNome: 'linha', // 'linha' | 'empilhado' (nome composto em duas linhas)
+  jeitoNome: 'linha', // 'linha' | 'empilhado' | 'inicial' | 'danca' | 'arco' (js/balcao/jeitos-do-nome.js)
+  verso: '', // gravado embaixo: telefone, data, recado (js/balcao/verso.js)
   maximo: 0, // mm: o comprimento máximo do chaveiro (0 = livre); o nome comprido encolhe até caber
   separarAlturas: false, // cada altura de base na sua placa (o botão do aviso)
   // etapa 4.6c: jeito do contorno

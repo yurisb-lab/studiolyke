@@ -3,6 +3,7 @@
 
 import { arredondar, retangulo, capsula, circulo, subtrair, intersecao, inflar, unir, caixa, mover } from '../../base/formas2d.js';
 import { desenharEnfeite } from '../enfeites.js';
+import { FONTE_VERSO, desenharVerso, fatiasComVerso } from '../verso.js';
 import { linhaDeTexto } from './letras.js';
 import { ErroPlano, conferirTraco, montarPeca, campoEngrossar, texto, numero, opcao, filamento, fmt } from './comum.js';
 
@@ -22,6 +23,7 @@ export const TAG = {
       texto('texto2', 'Segunda linha', '2º ano B', { nota: 'opcional: turma', exemplo: 'Ex.: 2º ano B' }),
       texto('texto3', 'Terceira linha', '', { nota: 'opcional: telefone', exemplo: 'Ex.: 85 90000-0000', dica: 'Em tag de criança, prefira o primeiro nome e o telefone do responsável, sem o nome completo.' }),
     ] },
+    { titulo: 'Verso', campos: [texto('verso', 'Gravado atrás', '', { nota: 'opcional', max: 60, exemplo: 'Ex.: 85 90000-0000', dica: 'O telefone atrás não fica à vista de quem passa, e não gasta outra cor.' })] },
     { titulo: 'Tamanho e fita', campos: [
       numero('largura', 'Comprimento', 82, 50, 150), numero('altura', 'Altura', 38, 22, 90),
       opcao('furo', 'Passagem da fita', 'rasgo', [['rasgo', 'Rasgo para fita'], ['redondo', 'Furo redondo'], ['nenhum', 'Sem furo']]),
@@ -38,6 +40,7 @@ export const TAG = {
       numero('larguraAro', 'Largura da borda', 1.6, 0.8, 4, 0.1), campoEngrossar,
     ] },
   ],
+  fontesExtras: (r) => (r.verso.trim() ? [FONTE_VERSO] : []),
   rotulo: (r) => [r.texto, r.texto2].filter(Boolean).join(' / '),
   gerar,
 };
@@ -104,8 +107,10 @@ function gerar(r, fontes) {
   const base = furo ? subtrair(cheia, furo) : cheia;
   const aro = r.aro ? subtrair(cheia, inflar(cheia, -r.larguraAro)) : null;
   const z1 = r.base + r.relevo;
+  const verso = r.verso.trim() ? desenharVerso(base, r.verso, fontes, r.base) : { forma: [], avisos: [] };
+  avisos.push(...verso.avisos);
   const peca = montarPeca(`Tag ${r.texto.trim()}`, [
-    { nome: 'Base', fil: r.filBase, fatias: [[base, 0, r.base]] },
+    { nome: 'Base', fil: r.filBase, fatias: fatiasComVerso(base, verso.forma, r.base) },
     { nome: 'Letras', fil: r.filLetras, fatias: [[intersecao(letras, base), r.base, z1]] },
     { nome: 'Borda', fil: r.filAro, fatias: [[aro, r.base, z1]] },
     { nome: 'Enfeite', fil: r.filEnfeite, fatias: [[enfeite, r.base, z1]] },

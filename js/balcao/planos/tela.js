@@ -16,7 +16,9 @@ import { montarMesa, avisosPorNome } from '../../base/lote.js';
 import { slotsDasCores, coresEmUso, mudarCoresLivres } from '../cores-livres.js';
 import { criarCoresLivres } from '../cores-livres-tela.js';
 import { criarCoresDosNomes } from '../cores-dos-nomes-tela.js';
-import { CAMPO, avisoDeIguais, AVISO_MISTURA } from '../cores-dos-nomes.js';
+import { CAMPO, avisoDeIguais } from '../cores-dos-nomes.js';
+import { analisarPlacas } from '../avisos-placa.js';
+import { criarAvisosDaPlaca } from '../avisos-placa-tela.js';
 import { MAX_NOMES, MAX_LETRAS, SLOTS } from '../padroes.js';
 import { normalizarReceita, camposDe, listaDoLote, ErroPlano } from './comum.js';
 import { chavesDosNomes } from '../fontes-dos-nomes.js';
@@ -34,7 +36,7 @@ const pausa = () => new Promise((ok) => setTimeout(ok, 0));
  * mostrar(resultado) e erro(produto, texto): o app mostra. progresso(texto): lote demorado.
  * resultado = { produto, malha, medidas, avisos, arquivo, placas?, quantos?, receita }
  */
-export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
+export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso, configuracao = async () => null }) {
   const campos = camposDe(produto).filter((c) => c.k);
   const chaveUltima = `balcao-plano-${produto.id}`; // em 'preferencias'
   const estado = {
@@ -46,6 +48,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
   let form = null;
   const fontesDosNomes = {}; // id do grupo -> as linhas "fonte de cada nome" (só na lista)
   let quadroDeCores = null; // as 4 cores do AMS (só nos produtos de cores livres)
+  let avisosDaPlaca = null; // os cartões que explicam e resolvem a purga (só na lista)
   let coresDosNomes = null; // as linhas "cores de cada nome" (só na lista)
   let linhasDePalavras = ''; // o que está montado nas linhas "por palavra"
 
@@ -138,7 +141,8 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       s.elemento = e;
       if (s.id === 'texto') form.append(...produto.grupos.map(grupo));
     }
-    form.append(el('ul', { class: 'avisos-chaveiro', id: `avisos-${produto.id}`, hidden: true }),
+    avisosDaPlaca = criarAvisosDaPlaca({ aoEscolher: (acao) => resolverAviso(acao) });
+    form.append(avisosDaPlaca.elemento, el('ul', { class: 'avisos-chaveiro', id: `avisos-${produto.id}`, hidden: true }),
       el('section', { class: 'guardados' }, el('h2', {}, 'Guardados'), el('button', { type: 'button', class: 'botao', 'data-plano': 'guardar' }, el('span', {}, 'Guardar este')),
         el('ul', { class: 'lista-guardados' }), el('p', { class: 'dica', 'data-sem-guardados': true }, 'Guarde os pedidos que se repetem: depois é só tocar no nome para abrir igual.')));
     caixa.append(form);
@@ -389,6 +393,9 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     return null;
   }
 
+  /** As fontes que o produto usa além das escolhidas (a do verso gravado). */
+  const fontesExtras = (r) => (produto.fontesExtras ? (lote() ? nomesDe(estado.lista).itens.map((i) => ({ ...r, ...i.valores })) : [r]).flatMap(produto.fontesExtras) : []);
+
   async function refazer() {
     const pedido = ++estado.pedido;
     const velho = () => pedido !== estado.pedido || !estado.ativa;
@@ -397,7 +404,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
       if (velho()) return;
       const receita = estado.receita;
       armazenamento.gravar('preferencias', chaveUltima, { receita, modo: estado.modo, lista: estado.lista }).catch(() => {});
-      const ids = [...new Set(produto.grupos.flatMap((g) => fontesDoGrupo(lote() ? receita.grupos[g.id] : grupoDoNome(receita.grupos[g.id]))))];
+      const ids = [...new Set([...produto.grupos.flatMap((g) => fontesDoGrupo(lote() ? receita.grupos[g.id] : grupoDoNome(receita.grupos[g.id]))), ...fontesExtras(receita)])];
       let fontes;
       try {
         fontes = new Map(await Promise.all(ids.map(async (id) => [id, await carregarFonte(id)])));
@@ -413,6 +420,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
         for (const m of [res.malha, res.previa]) if (m) m.filamentos = filamentosDaMalha(res.slots);
       }
       estado.resultado = { produto, receita, ...res };
+      avisosDaPlaca.mostrar(res.analise || { cartoes: [] }, res.slots || SLOTS);
       mostrar(estado.resultado);
     } catch (e) {
       if (!(e instanceof ErroPlano)) console.error(e);
@@ -422,8 +430,18 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     }
   }
 
+  /** Tocou num botão dos avisos da placa. true = mudou alguma coisa. */
+  function resolverAviso(acao) {
+    if (acao !== 'separar') return null;
+    estado.receita = { ...estado.receita, placasPorCor: true };
+    preencher();
+    avisar('Pronto: cada combinação na sua placa.', 'ok', 4000);
+    return pedirPrevia(true);
+  }
+
   function falhou(texto) {
     estado.resultado = null;
+    avisosDaPlaca.mostrar({ cartoes: [] }, SLOTS);
     erro(produto, texto);
   }
 
@@ -463,23 +481,24 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
         if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
         cache.set(chave, r);
       }
-      prontos.push({ nome: item.nome, r });
+      prontos.push({ nome: item.nome, qtd: item.qtd, r });
     }
     const bons = prontos.filter((x) => !x.r.erro);
     if (!bons.length) throw new ErroPlano(prontos[0].r.erro);
     const comCores = chaves.some((k) => receita.coresNomes[k]), porCor = comCores ? receita.placasPorCor : bons.some((x) => x.r.pecas.length > 1);
-    const { malha, placas, grandes } = montarMesa(bons.flatMap((x) => x.r.pecas), { porCor });
+    const pecas = bons.flatMap((x) => Array.from({ length: x.qtd }, () => x.r.pecas.map((p) => ({ ...p, quem: p.peca ? `${x.nome} (${p.peca.toLowerCase()})` : x.nome }))).flat());
+    const { malha, placas, grandes, lugares } = montarMesa(pecas, { porCor }), quantos = bons.reduce((s, x) => s + x.qtd, 0);
     const avisos = avisosPorNome(prontos);
     if (comCores) {
       const iguais = avisoDeIguais(receitas, partesComCor(receita));
       if (iguais) avisos.push(iguais);
-      if (!porCor) avisos.push(AVISO_MISTURA);
     }
     if (placas > MAX_PLACAS) avisos.push(`São ${placas} placas, e o Bambu Studio abre até ${MAX_PLACAS}: divida a lista em duas.`);
     if (grandes.length) avisos.push('Alguma peça ficou maior que a mesa da A1 (256 mm): diminua o tamanho.');
     if (cortados) avisos.push(`A lista passou de ${maxNomes} nomes: ${cortados} ficaram de fora. Faça outro lote com o resto.`);
     if (longos.length) avisos.push(`Textos com mais de ${MAX_LETRAS} letras foram cortados: ${longos.slice(0, 3).join(', ')}${longos.length > 3 ? '…' : ''}.`);
-    return { malha, placas, avisos, quantos: bons.length, medidas: bons[0].r.medidas, arquivo: `${produto.arquivo}_lote_${bons.length}_nomes` };
+    const analise = analisarPlacas(pecas.map((p) => ({ ...p, nome: p.quem, nivelavel: false })), lugares, { cfg: await configuracao().catch(() => null), palavras: { uma: 'peça', varias: 'peças' } });
+    return { malha, placas, avisos, quantos, pecas, lugares, analise, medidas: bons[0].r.medidas, arquivo: `${produto.arquivo}_lote_${bons.length}_nomes` };
   }
 
   // --- guardados ---------------------------------------------------------------------
@@ -579,6 +598,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso }) {
     },
     desativar() { estado.ativa = false; if (form) form.hidden = true; },
     pedirPrevia,
+    resolverAviso,
     prontaParaExportar: () => !!estado.resultado,
   };
 }

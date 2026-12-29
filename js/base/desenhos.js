@@ -92,6 +92,28 @@ export const DESENHOS = Object.freeze({
     const andar = (y, l, h) => poligono([-l, y, l, y, 0, y + h].map((v) => v * T));
     return { corpo: unir(andar(-0.32, 0.4, 0.4), andar(-0.08, 0.32, 0.36), andar(0.14, 0.23, 0.36), retangulo(-0.08 * T, -0.5 * T, 0.08 * T, -0.3 * T)), miolo: null, furo: null, arredondar: 0.02 };
   },
+  bola(T) {
+    const pontas = (r, n, a0) => Array.from({ length: n }, (_, k) => { const a = a0 + (2 * Math.PI * k) / n; return [r * Math.cos(a) * T, r * Math.sin(a) * T]; });
+    const meio = poligono(pontas(0.17, 5, Math.PI / 2).flat()), fora = pontas(0.5, 5, Math.PI / 2).map(([x, y]) => circulo(x, y, 0.13 * T));
+    const riscos = pontas(0.12, 5, Math.PI / 2).map(([x, y]) => capsula(x, y, x * 4, y * 4, 0.022 * T));
+    return { corpo: circulo(0, 0, 0.5 * T), miolo: unir(meio, ...fora, ...riscos), furo: null };
+  },
+  capelo(T) {
+    const chapeu = poligono([0, 0.36, 0.5, 0.12, 0, -0.12, -0.5, 0.12].map((v) => v * T));
+    const touca = poligono([-0.27, 0.02, 0.27, 0.02, 0.27, -0.2, 0.12, -0.28, -0.12, -0.28, -0.27, -0.2].map((v) => v * T));
+    const fita = unir(capsula(0, 0.12 * T, 0.41 * T, 0.03 * T, 0.022 * T), capsula(0.41 * T, 0.03 * T, 0.41 * T, -0.22 * T, 0.03 * T), elipse(0.41 * T, -0.27 * T, 0.055 * T, 0.09 * T));
+    return { corpo: unir(chapeu, touca, inflar(fita, 0.012 * T)), miolo: fita, furo: null };
+  },
+  musica(T) {
+    const cabeca = (x, y) => elipse(x, y, 0.16 * T, 0.115 * T, 20);
+    const viga = poligono([-0.2, 0.34, 0.36, 0.48, 0.36, 0.3, -0.2, 0.16].map((v) => v * T));
+    return { corpo: unir(cabeca(-0.27 * T, -0.36 * T), cabeca(0.23 * T, -0.24 * T), retangulo(-0.2 * T, -0.36 * T, -0.12 * T, 0.32 * T), retangulo(0.28 * T, -0.24 * T, 0.36 * T, 0.44 * T), viga), miolo: null, furo: null };
+  },
+  dente(T) {
+    const coroa = unir(elipse(-0.17 * T, 0.2 * T, 0.23 * T, 0.26 * T), elipse(0.17 * T, 0.2 * T, 0.23 * T, 0.26 * T), retangulo(-0.34 * T, -0.05 * T, 0.34 * T, 0.2 * T));
+    const raiz = (s) => poligono([s * 0.36, 0, s * 0.02, 0, s * 0.06, -0.16, s * 0.14, -0.46, s * 0.25, -0.46, s * 0.32, -0.2].map((v) => v * T));
+    return { corpo: unir(coroa, raiz(-1), raiz(1)), miolo: null, furo: null, arredondar: 0.03 };
+  },
   patinha(T) {
     const almofada = unir(elipse(0, -0.17 * T, 0.25 * T, 0.19 * T), elipse(-0.12 * T, -0.08 * T, 0.12 * T, 0.11 * T), elipse(0.12 * T, -0.08 * T, 0.12 * T, 0.11 * T));
     const dedos = [

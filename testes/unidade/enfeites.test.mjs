@@ -52,7 +52,7 @@ const partesFechadas = (m) => m.objetos.every((o) => o.partes.every((p) => arest
   && volumeDe(m.posicoes, m.indices, p.primeiroTriangulo, p.primeiroTriangulo + p.numTriangulos) > 0));
 
 test('as 14 formas: o lado maior é o pedido, uma peça só (menos a patinha) e o miolo fica dentro', () => {
-  assert.equal(ENFEITES.length, 14);
+  assert.equal(ENFEITES.length, 18);
   for (const e of ENFEITES) {
     const d = desenharEnfeite(e.id, 30);
     const c = caixa(d.corpo);

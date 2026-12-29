@@ -16,6 +16,7 @@ import { variarCores } from './cores-dos-nomes.js';
 /** O que dá para variar (as caixinhas), na ordem da tela. */
 export const O_QUE_VARIA = Object.freeze([
   { id: 'fonte', nome: 'Fonte' }, { id: 'contorno', nome: 'Contorno' }, { id: 'formato', nome: 'Base' }, { id: 'furo', nome: 'Argola' }, { id: 'cores', nome: 'Cores' },
+  { id: 'jeito', nome: 'Jeito do nome', desligado: true }, // (começa desmarcado: o nome em arco ou dançando é gosto)
 ]);
 
 const FINAS = new Set(['cinzeldecorative', 'pressstart2p']); // o traço falha no tamanho de chaveiro, ou a letra é larga demais
@@ -70,6 +71,8 @@ export function fontesDoEstilo(estilo, altura) {
 
 const palavras = (t) => String(t || '').trim().split(/\s+/).filter(Boolean);
 const curto = (x) => [...palavras(x.texto), ...palavras(x.texto2)].every((p) => p.length <= LETRAS_CURTAS) && palavras(x.texto).length + palavras(x.texto2).length <= 2;
+/** Letra cursiva é emendada: torta ou em arco, as emendas se soltam. */
+const jeitosDaFonte = (id) => { const f = FONTES.find((x) => x.id === id) || {}; return f.estilo === 'cursiva' && !f.soltas ? ['linha', 'inicial'] : ['linha', 'inicial', 'danca', 'arco']; };
 /** A argola que combina com a base. */
 const argolas = (formato) => (['circulo', 'coracao', 'nuvem', 'oval', 'hexagono'].includes(formato) ? ['meio'] : formato === 'orelha' ? ['dentro'] : ['esquerda', 'meio', 'direita', 'cima']);
 
@@ -84,7 +87,7 @@ export function variarTudo({ nomes, receita, oque, estilo = 'todos', vez = 0, tr
   const e = ESTILOS.find((x) => x.id === estilo) || ESTILOS[0], varia = (k) => oque.includes(k), sorte = sorteio(vez);
   const saida = { fontes: { ...atuais.fontes }, cores: { ...atuais.cores }, visuais: { ...atuais.visuais } };
   const fixos = new Set(travados), mudam = nomes.filter((x) => !fixos.has(x.chave) && (!quais || quais.includes(x.chave)));
-  const daFonte = baralho(fontesDoEstilo(e.id, receita.altura), sorte), doContorno = baralho(e.contornos, sorte), doFormato = baralho(e.formatos, sorte), daArgola = baralho(['esquerda', 'meio', 'direita', 'cima'], sorte);
+  const daFonte = baralho(fontesDoEstilo(e.id, receita.altura), sorte), doContorno = baralho(e.contornos, sorte), doFormato = baralho(e.formatos, sorte), daArgola = baralho(['esquerda', 'meio', 'direita', 'cima'], sorte), doJeito = baralho(['linha', 'danca', 'arco', 'inicial'], sorte);
   // base e letras só; a terceira cor é a mesma para todos, e ninguém pode usar ela em outro lugar
   const comTerceira = varia('contorno') || !!nomeDoDetalhe(receita.contorno) || Object.values(saida.visuais).some((v) => nomeDoDetalhe(v.contorno));
   const principais = partes.filter((p) => p.k !== 'filDetalhe').map((p) => (p.sobre === 'filDetalhe' ? { ...p, sobre: 'filBase' } : p));
@@ -102,7 +105,11 @@ export function variarTudo({ nomes, receita, oque, estilo = 'todos', vez = 0, tr
       const antes = v.formato;
       v.formato = doFormato((id) => (!CURTOS.has(id) || curto(x)) && (!quais || id !== antes)) || 'contorno';
       if (CURTOS.has(v.formato) && palavras(x.texto).length > 1 && !palavras(x.texto2).length) v.jeitoNome = 'empilhado';
-      else delete v.jeitoNome;
+      else if (v.jeitoNome === 'empilhado') delete v.jeitoNome;
+    }
+    if (varia('jeito') && v.jeitoNome !== 'empilhado') {
+      const antes = v.jeitoNome, boas = CURTOS.has(v.formato || receita.formato) ? ['linha'] : jeitosDaFonte(saida.fontes[x.chave] || receita.fonte);
+      v.jeitoNome = doJeito((id) => boas.includes(id) && (!quais || boas.length < 2 || id !== antes)) || 'linha';
     }
     if (varia('furo') || (varia('formato') && v.formato === 'orelha')) {
       const boas = argolas(v.formato || receita.formato);

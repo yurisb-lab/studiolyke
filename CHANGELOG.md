@@ -1,5 +1,16 @@
 # Mudanças
 
+## Balcão v0.0.40 — Kit por criança (29/12/2026)
+
+- **Kit por criança**, o primeiro botão do Balcão: um nome faz o **chaveiro**, a **tag de mochila** e o **nome no lápis** combinando, com a mesma fonte, o mesmo contorno e as mesmas cores. Se quiser, vai também um pingente.
+- **Kit da turma toda:** cole a lista com nome, turma e telefone. Sai um 3MF com o kit de cada criança já arrumado, e cada cor troca uma vez só por placa. "João x2" faz dois kits do João.
+- **O telefone vai gravado no verso**, para não ficar à vista de quem passa. Dá para pôr na frente da tag também.
+- **Gravado no verso** no chaveiro e na tag: telefone, data, recado ou a sua marca. Não gasta outra cor. No lote, cada nome pode ter o seu.
+- **Jeito do nome** no chaveiro: numa linha, empilhado, inicial grande, letras dançando ou em arco.
+- **Comprimento máximo** do chaveiro: o nome comprido encolhe até caber.
+- **Enfeites novos:** bola, capelo, nota musical e dente.
+- **"Ana x3"** e os **avisos que explicam e resolvem** agora também nas listas dos outros produtos.
+
 ## Balcão v0.0.39 — Cada nome do seu jeito (29/12/2026)
 
 No Balcão, em Chaveiro, "Lote de nomes":

@@ -3248,6 +3248,41 @@ async function principal() {
       }
     }
 
+    // ---------------- Balcão: kit por criança, verso gravado e jeitos do nome (etapas 4.12f e 4.12g) ----------------
+    if (rodar('balcão: kit')) {
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const s23 = aparelho === APARELHOS.s23, { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html');
+        const pronto = (t) => pagina.waitForFunction((c) => { const e = window.__balcao; return !e.calculando && new Function('e', `return ${c}`)(e); }, t, { timeout: 30000 });
+        const kit = (t = 'true') => pagina.waitForFunction((c) => { const e = (window.__planos || {}).kit; return e && !e.calculando && e.resultado && new Function('r', `return ${c}`)(e.resultado); }, t, { timeout: 60000 });
+        const foto = (n) => pagina.screenshot({ path: join(RESULTADOS, `balcao-kit-${n}-${s23 ? 's23' : 'pc'}.png`) });
+        await pronto('e.resultado');
+        // verso e jeito do nome no chaveiro
+        await pagina.click('label:has(input[name="jeitoNome"][value="arco"])');
+        await pagina.fill('#campo-verso', '85 90000-0000');
+        await pronto('e.resultado && e.resultado.receita.jeitoNome === "arco" && e.resultado.verso && e.resultado.verso.altura >= 2.6');
+        confere(true, `${aparelho.nome}: chaveiro em arco com o telefone gravado no verso`);
+        await foto('arco');
+        // o kit é o primeiro botão, largo e com explicação
+        const [d, outro] = [await pagina.locator('.produto-destaque').boundingBox(), await pagina.locator('.seletor-produto label:has(input[value="chaveiro"])').boundingBox()];
+        confere(d.y < outro.y && d.width > outro.width * 2 && /lista/.test(await pagina.textContent('.produto-destaque small')), `${aparelho.nome}: o kit vem primeiro, em destaque`);
+        await pagina.click('.produto-destaque');
+        await kit('r.pecas.length === 3 && r.placas === 1');
+        confere(/^3 peças/.test(await pagina.textContent('#medidas')) && /chaveiro, tag e nome no lápis/.test(await pagina.textContent('#medidas')), `${aparelho.nome}: kit com três peças`, await pagina.textContent('#medidas'));
+        await pagina.locator('#form-kit label:has(input[name="quantos"][value="lote"])').click();
+        await pagina.fill('#form-kit textarea[name="lista"]', 'Ana; 1º ano A; 85 90000-0001\nJoão x2; 1º ano A\nMaria Clara');
+        await kit('r.quantos === 4 && r.pecas.length === 12');
+        confere(await pagina.isVisible('#form-kit .cartao-aviso.verde') && /4 kits/.test(await pagina.textContent('#medidas')), `${aparelho.nome}: a turma inteira, com "João x2" e "Boa combinação"`, await pagina.textContent('#medidas'));
+        await foto('turma');
+        const [baixado] = await Promise.all([pagina.waitForEvent('download'), pagina.locator('[data-acao="exportar"]:visible').click()]);
+        const lido = await ler3mf(new Uint8Array(await readFile(await baixado.path())), JSZip);
+        confere(lido.objetos.length === 12 && lido.objetos.filter((o) => /Maria Clara/.test(o.nome)).length === 3, `${aparelho.nome}: um 3MF com as 12 peças`, lido.objetos.map((o) => o.nome).join('|'));
+        const ruins = await alvosPequenos(pagina);
+        confere(ruins.length === 0 || !s23, `${aparelho.nome}: alvos de toque`, ruins.join(', '));
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     // ---------------- Balcão: cores de cada nome (etapa 4.7d) ----------------
     if (rodar('balcão: cores dos nomes')) {
       for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
