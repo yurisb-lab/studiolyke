@@ -1,5 +1,13 @@
 # Mudanças
 
+## Balcão v0.0.44 — Par que se completa, coleções por tema e lembrancinha (29/12/2026)
+
+- **Par que se completa** (produto novo): dois chaveiros que, juntos, formam um desenho. **Forma partida** (coração, círculo, flor ou nuvem, com um nome em cada metade) ou **placas de nome** em que o coração aparece quando as duas se encostam. Três começos prontos: Casal, Mãe e filha, Amigas.
+- **O corte do par** pode ser rachado, em onda, com encaixe de quebra-cabeça (as metades prendem) ou reto, com folga para juntar na mão. Aceita lista de pares: "Ana; João".
+- **Coleções por tema** no Chaveiro: 28 começos prontos de pets, profissões, futebol, igreja, formatura, datas e festa. Um toque ajusta tudo; o nome e o que está no verso ficam.
+- **Lembrancinha de festa:** o nome do convidado na frente, e "de quem é a festa" com o dia no verso, para a lista toda.
+- **Escolher um modelo com uma lista já personalizada** agora dá para desfazer.
+
 ## Balcão v0.0.43 — Versões para o cliente e lista sem erro (29/12/2026)
 
 - **Ver em várias versões** (Chaveiro, um nome): o mesmo nome em 6, 9 ou 12 visuais, numa **imagem numerada** para mandar pelo WhatsApp. No celular, manda direto. O cliente responde "quero a 4" e você toca na 4 e exporta só ela.

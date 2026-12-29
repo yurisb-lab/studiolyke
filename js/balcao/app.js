@@ -33,7 +33,8 @@ import { analisarPlacas } from './avisos-placa.js';
 import { criarAvisosDaPlaca } from './avisos-placa-tela.js';
 import { perguntar } from '../base/ui/perguntar.js';
 import { nomeDoDetalhe, avisosDoDetalhe, FORMATOS, JEITOS } from './contornos.js';
-import { MODELOS, comModelo } from './modelos.js';
+import { acharModelo, comModelo } from './modelos.js';
+import { criarColecoes } from './colecoes-tela.js';
 import { temMiolo, gerarPingente, nomeDoEnfeite } from './enfeites.js';
 import { criarTelaPingentes } from './pingentes-tela.js';
 import { CHAVEIRO_PADRAO, SLOTS, MAX_NOMES, EXEMPLO_LOTE } from './padroes.js';
@@ -114,7 +115,8 @@ const CAMPOS_MM = ['altura', 'largura', 'diametroFuro', 'borda', 'base', 'relevo
 const RADIOS = [['fonte'], ['medida'], ['furo'], ['estilo'], ['filBase', 1], ['filLetras', 1], ['enfeite'], ['posEnfeite'], ['filEnfeite', 1], ['filMiolo', 1],
   ['pingente'], ['furoPingente'], ['filPingente', 1], ['filMioloPingente', 1], ['formato'], ['jeitoNome'], ['filAro', 1], ['contorno'], ['filDetalhe', 1], ['jeitoAro']];
 
-const ARTIGO_DO_ENFEITE = { coracao: 'o coração', joaninha: 'a joaninha', flor: 'a flor' };
+const O_ENFEITE = new Set(['coracao', 'laco', 'raio', 'capelo', 'dente']); // (os outros são "a")
+let colecoes = null; // as coleções por tema (colecoes-tela.js)
 const CAIXINHAS = ['engrossar', 'aro', 'macia', 'mioloAberto', 'brilho'];
 
 /** Põe a receita nos campos. */
@@ -176,6 +178,7 @@ function usarModelo(id) {
   estado.receita = normalizar(comModelo(id, atual));
   preencher(estado.receita);
   pedirPrevia(true);
+  if (estado.modo === 'lote' && temVisualProprio(atual)) avisar('O modelo vale para todos: os ajustes de cada nome voltaram ao geral.', 'info', 9000, { rotulo: 'Desfazer', fazer: () => { estado.modelo = null; estado.receita = normalizar(atual); preencher(estado.receita); return pedirPrevia(true); } });
 }
 
 /** Mostra só o que vale para as escolhas feitas (altura ou comprimento; furo). */
@@ -213,10 +216,11 @@ function atualizarCampos() {
   $('linha-aro').hidden = $('linha-jeito-aro').hidden = !aro;
   $('linha-recuo-aro').hidden = !aro || valor('jeitoAro') !== 'linha';
   mostrarModelo($('modelos'), estado.modelo);
-  const modelo = MODELOS.find((m) => m.id === estado.modelo);
+  if (colecoes) colecoes.mostrar(estado.modelo);
+  const modelo = acharModelo(estado.modelo);
   $('dica-modelo').textContent = modelo ? modelo.dica : 'Toque num modelo para começar por ele: o nome fica, os ajustes mudam. Depois mexa no que quiser.';
   $('trocar-forma').hidden = !modelo || !modelo.receita.enfeite;
-  if (modelo && modelo.receita.enfeite) $('trocar-forma').textContent = `Trocar ${ARTIGO_DO_ENFEITE[modelo.receita.enfeite]} por outra forma`;
+  if (modelo && modelo.receita.enfeite) $('trocar-forma').textContent = `Trocar ${O_ENFEITE.has(modelo.receita.enfeite) ? 'o' : 'a'} ${nomeDoEnfeite(modelo.receita.enfeite).toLowerCase()} por outra forma`;
   const detalhe = mesa ? '' : nomeDoDetalhe(valor('contorno'));
   $('cor-detalhe').hidden = !detalhe;
   $('cor-detalhe').querySelector('span').textContent = detalhe;
@@ -1065,6 +1069,14 @@ async function iniciar() {
   document.querySelectorAll('.formas[data-campo]').forEach(montarFormas);
   document.querySelectorAll('[data-contornos]').forEach(montarContornos);
   montarModelos($('modelos'));
+  colecoes = criarColecoes($('colecoes'), { campoVerso: $('campo-verso'), abrirLista() {
+    const lote = document.querySelector('#form-chaveiro input[name="quantos"][value="lote"]');
+    lote.checked = true;
+    lote.dispatchEvent(new Event('change', { bubbles: true }));
+    $('titulo-nome').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('campo-lote').focus({ preventScroll: true });
+    $('campo-lote').select();
+  } });
   $('jeitos-nome').innerHTML = JEITOS_DO_NOME.map((j) => `<label class="segmento"><input type="radio" name="jeitoNome" value="${j.id}"><span>${j.nome}</span></label>`).join('');
   const guardada = await armazenamento.ler('preferencias', CHAVE_ULTIMO, null).catch(() => null);
   estado.receita = normalizar(guardada || CHAVEIRO_PADRAO);
@@ -1133,9 +1145,10 @@ async function iniciar() {
   carregarGuardados().catch((e) => console.warn('Guardados não lidos:', e));
   await carregarBibliotecas();
   desenharIcones();
+  colecoes.desenhar();
   // (#chaveiro:moldura abre o chaveiro já no modelo pronto)
   const [doEndereco, modelo] = location.hash.slice(1).split(':');
-  if (doEndereco === 'chaveiro' && MODELOS.some((m) => m.id === modelo)) usarModelo(modelo);
+  if (doEndereco === 'chaveiro' && acharModelo(modelo)) usarModelo(modelo);
   const pedido = PRODUTOS.includes(doEndereco) ? doEndereco : await armazenamento.ler('preferencias', CHAVE_PRODUTO, 'chaveiro').catch(() => 'chaveiro');
   await pedirPrevia(true);
   trocarProduto(pedido, { gravar: false });
