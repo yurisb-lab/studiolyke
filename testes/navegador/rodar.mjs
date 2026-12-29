@@ -55,8 +55,9 @@ const TIPOS = {
 };
 
 // Rodar só algumas partes: SO="histórico" ou SO="seleção|corte" node testes/navegador/rodar.mjs
+// (SO="=balcão" roda só a parte com esse nome exato, sem as "balcão: …")
 const SO = (process.env.SO || '').toLowerCase();
-const rodar = (nome) => !SO || SO.split('|').some((s) => nome.toLowerCase().includes(s));
+const rodar = (nome) => !SO || SO.split('|').some((s) => (s[0] === '=' ? nome.toLowerCase() === s.slice(1) : nome.toLowerCase().includes(s)));
 
 // ---------- mini-asserções ----------
 let falhas = 0, passou = 0;
@@ -1933,7 +1934,7 @@ async function principal() {
         await esperarR('r.receita.fonte === "kaushan" && r.receita.altura === 8 && r.receita.estilo === "relevo" && r.receita.texto === "João Lúcia Ágata"');
         const avisoFino = await pagina.textContent('#avisos-chaveiro');
         confere(await pagina.isVisible('#avisos-chaveiro') && /falhadas/.test(avisoFino), 'letra cursiva pequena: avisa do traço fino para o bico de 0,4');
-        await pagina.click('#form-chaveiro label.caixa-marcar');
+        await pagina.click('#form-chaveiro label.caixa-marcar:has(input[name="engrossar"])');
         await esperarR('r.receita.engrossar === true');
         t = await pagina.textContent('#medidas');
         confere(!(/falhadas/.test(await pagina.textContent('#avisos-chaveiro'))) && /engrossado/.test(t), `"Engrossar traços finos" tira o aviso (${t.split(' · ').pop()})`);
@@ -2044,8 +2045,8 @@ async function principal() {
         }, cond, { timeout: 30000 });
         await esperarR('true');
         const nomesPartes = () => pagina.evaluate(() => window.__balcao.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join('|'));
-        confere(await pagina.locator('#formas-enfeite .forma').count() === 15 && await pagina.locator('#formas-enfeite svg[data-forma="flor"] path.miolo').count() === 1,
-          '11 botões de enfeite (nenhum + 10 formas), com o desenho de cada uma');
+        confere(await pagina.locator('#formas-enfeite .forma').count() === 19 && await pagina.locator('#formas-enfeite svg[data-forma="flor"] path.miolo').count() === 1,
+          '19 botões de enfeite (nenhum + 18 formas), com o desenho de cada uma');
         await pagina.fill('#campo-texto', 'Lívia');
         await pagina.click('#formas-enfeite label:has(input[value="flor"])');
         await pagina.click('label:has(input[name="posEnfeite"][value="pingo"])');
@@ -2193,7 +2194,7 @@ async function principal() {
       await cel.pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
       await cel.pagina.locator('#form-chaveiro details.finos summary').tap();
       const pequenosB = [];
-      for (const sel of ['#fontes', '#form-chaveiro label.caixa-marcar >> nth=0', '#secao-furo', '#secao-formato', '#secao-enfeite', '#secao-pingente', '#form-chaveiro details.finos', '.guardados']) {
+      for (const sel of ['#fontes', '#form-chaveiro label.caixa-marcar:has(input[name="engrossar"])', '#secao-furo', '#secao-formato', '#secao-enfeite', '#secao-pingente', '#form-chaveiro details.finos', '.guardados:has(#lista-guardados)']) {
         await cel.pagina.locator(sel).scrollIntoViewIfNeeded();
         pequenosB.push(...await alvosPequenos(cel.pagina));
       }
