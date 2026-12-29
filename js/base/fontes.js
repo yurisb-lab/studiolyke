@@ -43,6 +43,7 @@ export const FONTES = Object.freeze([
   { id: 'cherrybombone', nome: 'Cherry Bomb One', arquivo: 'CherryBombOne-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'boogaloo', nome: 'Boogaloo', arquivo: 'Boogaloo-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'bebasneue', nome: 'Bebas Neue', arquivo: 'BebasNeue-Regular.ttf', estilo: 'alta', licenca: 'OFL' },
+  { id: 'londrina', nome: 'Londrina Solid', arquivo: 'LondrinaSolid-Black.ttf', estilo: 'alta', licenca: 'OFL' },
   { id: 'anton', nome: 'Anton', arquivo: 'Anton-Regular.ttf', estilo: 'alta', licenca: 'OFL' },
   { id: 'oswald', nome: 'Oswald', arquivo: 'Oswald-Bold.ttf', estilo: 'alta', licenca: 'OFL' },
   { id: 'passionone', nome: 'Passion One', arquivo: 'PassionOne-Bold.ttf', estilo: 'alta', licenca: 'OFL' },

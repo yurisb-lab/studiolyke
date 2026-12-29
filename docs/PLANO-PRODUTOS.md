@@ -23,6 +23,7 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | 28/12/2026 | **A3b.** Letra grande + nome: largura da letra de trás e espessura de cada parte | Balcão v0.0.23 |
 | 28/12/2026 | **Coração no pingo do i** em todos os produtos com nome (letreiro, tag, lápis, topo e caixa labirinto) | Balcão v0.0.24 |
 | 29/12/2026 | **A2b.** Nome no lápis com o furo deitado: por baixo ou de ponta a ponta, e o teste dele. Também o "Nome vazado" na Inicial e as letras avulsas para o lápis (bloco 4.11h do `PLANO.md`) | Balcão v0.0.37 |
+| 29/12/2026 | **Modelos prontos do chaveiro:** moldura com coração ou outra forma, etiqueta com joaninha, placa com flores e placa de ondinhas (bloco 4.11h, etapa 2, do `PLANO.md`) | Balcão v0.0.38 |
 
 **Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
 

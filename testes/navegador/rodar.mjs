@@ -2044,7 +2044,7 @@ async function principal() {
         }, cond, { timeout: 30000 });
         await esperarR('true');
         const nomesPartes = () => pagina.evaluate(() => window.__balcao.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join('|'));
-        confere(await pagina.locator('#formas-enfeite .forma').count() === 11 && await pagina.locator('#formas-enfeite svg[data-forma="flor"] path.miolo').count() === 1,
+        confere(await pagina.locator('#formas-enfeite .forma').count() === 15 && await pagina.locator('#formas-enfeite svg[data-forma="flor"] path.miolo').count() === 1,
           '11 botões de enfeite (nenhum + 10 formas), com o desenho de cada uma');
         await pagina.fill('#campo-texto', 'Lívia');
         await pagina.click('#formas-enfeite label:has(input[value="flor"])');
@@ -3250,6 +3250,67 @@ async function principal() {
     }
 
     // ---------------- Balcão: contornos e formatos da base (etapa 4.6c) ----------------
+    if (rodar('balcão: modelos do chaveiro')) {
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const s23 = aparelho === APARELHOS.s23, { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html');
+        const pronto = (t) => pagina.waitForFunction((c) => { const e = window.__balcao; return !e.calculando && new Function('e', `return ${c}`)(e); }, t, { timeout: 30000 });
+        const partes = () => pagina.evaluate(() => window.__balcao.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join('|'));
+        const foto = (n) => pagina.screenshot({ path: join(RESULTADOS, `balcao-modelo-${n}-${s23 ? 's23' : 'pc'}.png`) });
+        await pronto('e.resultado');
+        const alvo = await pagina.locator('.modelo').first().boundingBox();
+        confere(await pagina.locator('.modelo svg path.corpo').count() === 4 && alvo.height >= 44 && await pagina.isHidden('#trocar-forma') && await pagina.isHidden('#linha-jeito-aro'), `${aparelho.nome}: 4 modelos prontos com desenho (${Math.round(alvo.height)} px)`);
+        await pagina.fill('#campo-texto', 'Bia');
+        const esperado = { etiqueta: 'Base:3|Letras:2|Enfeite:1', flores: 'Base:3|Letras:2|Enfeite:4|Borda:4', ondinhas: 'Base:4|Letras:2|Borda:2', moldura: 'Base:2|Letras:4|Borda:4' };
+        for (const [id, lista] of Object.entries(esperado)) {
+          await pagina.click(`[data-modelo="${id}"]`);
+          await pronto(`e.modelo === "${id}" && e.resultado && e.resultado.receita.texto === "Bia" && e.resultado.receita.formato === "${{ etiqueta: 'orelha', flores: 'arredondado', ondinhas: 'ondinhas', moldura: 'retangulo' }[id]}"`);
+          confere(await partes() === lista && await pagina.getAttribute(`[data-modelo="${id}"]`, 'aria-pressed') === 'true' && await pagina.isHidden('#avisos-chaveiro'), `${aparelho.nome}: modelo ${id} (${await partes()})`, await pagina.textContent('#avisos-chaveiro'));
+          await foto(id);
+        }
+        // o coração vira outra forma, com um toque para chegar nela
+        await pagina.click('[data-acao="trocar-forma"]');
+        await pagina.waitForFunction(() => { const r = document.getElementById('formas-enfeite').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight - 60; });
+        await pagina.click('#formas-enfeite label:has(input[value="estrela"])');
+        await pronto('e.resultado && e.resultado.receita.enfeite === "estrela"');
+        await pagina.click('#slots-enfeite label:nth-child(3)');
+        await pronto('e.resultado && e.resultado.receita.filEnfeite === 3');
+        confere(await partes() === 'Base:2|Letras:4|Enfeite:3|Borda:4' && await pagina.evaluate(() => window.__balcao.resultado.furos.length) === 1, `${aparelho.nome}: a estrela no lugar do coração, com cor própria`);
+        await foto('moldura-estrela');
+        const [dl] = await Promise.all([pagina.waitForEvent('download', { timeout: 60000 }), pagina.evaluate(() => document.querySelector('[data-acao="exportar"]').click())]);
+        const caminho = join(RESULTADOS, `modelo-${dl.suggestedFilename()}`);
+        await dl.saveAs(caminho);
+        const lido = await ler3mf(readFileSync(caminho), JSZip);
+        confere(lido.objetos[0].partes.map((p) => p.nome).join('|') === 'Base|Letras|Enfeite|Borda' && arestasRuins(lido) === 0, `${aparelho.nome}: 3MF com a moldura, malha fechada`);
+        // guardar e reabrir; e "Voltar ao padrão" solta o modelo
+        await pagina.click('[data-acao="guardar"]');
+        await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
+        await pagina.evaluate(() => document.querySelector('[data-acao="padrao"]').click());
+        await pronto('!e.modelo && e.resultado && !e.resultado.receita.aro && e.resultado.receita.texto === "Bia"');
+        await pagina.locator('#lista-guardados .abrir-guardado').click();
+        await pronto('e.resultado && e.resultado.receita.jeitoAro === "janela" && e.resultado.receita.enfeite === "estrela" && e.resultado.receita.larguraAro === 2.6');
+        confere(/moldura com janela/.test(await pagina.textContent('#lista-guardados small')), `${aparelho.nome}: guardado com a moldura`);
+        // lista de nomes no mesmo modelo
+        await pagina.click('[data-modelo="flores"]');
+        await pagina.click('label:has(input[name="quantos"][value="lote"])');
+        await pagina.fill('#campo-lote', 'Ana\nJoão');
+        await pronto('e.lote && e.lote.itens.length === 2 && e.lote.itens.every((i) => i.r.receita.posEnfeite === "lados" && i.r.furos.length === 4)');
+        confere(true, `${aparelho.nome}: lista de nomes no modelo das flores`);
+        // peça maior que a mesa avisa
+        await pagina.click('label:has(input[name="quantos"][value="um"])');
+        await pagina.fill('#campo-texto', 'Maria Eduarda');
+        await pronto('e.resultado && !e.lote && e.resultado.receita.texto === "Maria Eduarda"');
+        confere(/mesa da A1 tem 256 mm/.test(await pagina.textContent('#avisos-chaveiro')), `${aparelho.nome}: avisa quando passa da mesa`);
+        // o atalho da Personalização abre direto no modelo
+        await pagina.goto(`${base}index.html`);
+        await pagina.goto(`${base}balcao.html#chaveiro:ondinhas`);
+        await pagina.waitForFunction(() => window.__balcao);
+        await pronto('e.resultado && e.modelo === "ondinhas" && e.produto === "chaveiro" && e.resultado.receita.formato === "ondinhas"');
+        confere(await pagina.isVisible('#form-chaveiro'), `${aparelho.nome}: o atalho abre no modelo certo`);
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     if (rodar('balcão: contornos')) {
       for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
         const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html');
@@ -3258,14 +3319,14 @@ async function principal() {
         await pronto('e.resultado');
         const icones = await pagina.locator('[data-contornos] svg path.corpo').count();
         const alvo = await pagina.locator('[data-contornos] .forma').first().boundingBox();
-        confere(icones === 17 && alvo.height >= 44 && await pagina.isHidden('#cor-detalhe'), `${aparelho.nome}: 5 contornos e 12 formatos com desenho (${Math.round(alvo.height)} px)`, String(icones));
+        confere(icones === 20 && alvo.height >= 44 && await pagina.isHidden('#cor-detalhe'), `${aparelho.nome}: 5 contornos e 15 formatos com desenho (${Math.round(alvo.height)} px)`, String(icones));
         const esperado = { fofo: 'Base:1|Letras:4', duplo: 'Base:1|Letras:4|Contorno do meio:3', sombra: 'Base:1|Letras:4|Sombra:3', costura: 'Base:1|Letras:4|Costura:3' };
         for (const [id, lista] of Object.entries(esperado)) {
           await pagina.click(`label:has(input[name="contorno"][value="${id}"])`);
           await pronto(`e.resultado && e.resultado.receita.contorno === "${id}"`);
           confere(await partes() === lista && await pagina.isVisible('#cor-detalhe') === /:3/.test(lista), `${aparelho.nome}: contorno ${id} (${await partes()})`);
         }
-        for (const id of ['oval', 'circulo', 'osso', 'etiqueta', 'hexagono', 'faixa', 'nuvem', 'placa']) {
+        for (const id of ['oval', 'circulo', 'osso', 'etiqueta', 'hexagono', 'faixa', 'nuvem', 'arredondado', 'orelha', 'ondinhas', 'placa']) {
           await pagina.click(`label:has(input[name="formato"][value="${id}"])`);
           await pronto(`e.resultado && e.resultado.receita.formato === "${id}"`);
         }

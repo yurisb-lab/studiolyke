@@ -1,5 +1,24 @@
 # Mudanças
 
+## Balcão v0.0.38 e Personalização v0.0.12 — Modelos prontos do chaveiro (29/12/2026)
+
+No Balcão, em Chaveiro:
+
+- **Modelos prontos:** coração na moldura, etiqueta com joaninha, placa com flores e placa de ondinhas. Um toque ajusta tudo, e o nome fica.
+- **O coração vira outra forma:** estrela, laço, coroa, borboleta e outras, 14 ao todo. São novas a joaninha, o raio, a casa e a árvore.
+- **Borda em outra cor de três jeitos:** na beirada, como uma linha por dentro ou como uma moldura com janela para o nome.
+- **Furos novos:** dentro da peça ou nos quatro cantos.
+- Enfeite dos dois lados do nome, formatos Redondinho, Com orelha e Ondinhas, e a fonte **Londrina Solid**.
+- Aviso quando a peça passa da mesa da A1.
+
+Na Personalização:
+
+- Esses quatro modelos foram para **Já está no Balcão**. O botão abre o Balcão direto no modelo. Nada foi apagado.
+
+Em todos os apps:
+
+- Peças compridas com pontos quase alinhados não saem mais com fresta na malha.
+
 ## Balcão v0.0.37 e Personalização v0.0.11 — Modelos que mudaram para o Balcão (29/12/2026)
 
 No Balcão:

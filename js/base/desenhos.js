@@ -72,6 +72,26 @@ export const DESENHOS = Object.freeze({
   cruz(T) {
     return { corpo: unir(retangulo(-0.11 * T, -0.5 * T, 0.11 * T, 0.5 * T), retangulo(-0.34 * T, 0.07 * T, 0.34 * T, 0.29 * T)), miolo: null, furo: null, arredondar: 0.02 };
   },
+  joaninha(T) {
+    const lados = (f) => [f(-1), f(1)];
+    const corpo = circulo(0, -0.1 * T, 0.38 * T), cabeca = elipse(0, 0.3 * T, 0.19 * T, 0.14 * T);
+    const patas = lados((s) => unir(capsula(s * 0.3 * T, -0.1 * T, s * 0.5 * T, -0.1 * T, 0.045 * T), capsula(s * 0.3 * T, 0.02 * T, s * 0.42 * T, 0.16 * T, 0.045 * T), capsula(s * 0.3 * T, -0.22 * T, s * 0.42 * T, -0.36 * T, 0.045 * T)));
+    const antenas = lados((s) => unir(capsula(s * 0.06 * T, 0.36 * T, s * 0.17 * T, 0.49 * T, 0.035 * T), circulo(s * 0.17 * T, 0.49 * T, 0.055 * T)));
+    // o miolo: a risca das asas e as pintas
+    const pintas = lados((s) => unir(circulo(s * 0.18 * T, 0.03 * T, 0.075 * T), circulo(s * 0.2 * T, -0.22 * T, 0.075 * T)));
+    return { corpo: unir(corpo, cabeca, ...patas, ...antenas), miolo: unir(retangulo(-0.03 * T, -0.44 * T, 0.03 * T, 0.2 * T), ...pintas), furo: null };
+  },
+  raio(T) {
+    return { corpo: poligono([0.08, 0.5, -0.3, -0.06, -0.04, -0.06, -0.12, -0.5, 0.3, 0.12, 0.04, 0.12, 0.2, 0.5].map((v) => v * T)), miolo: null, furo: null, arredondar: 0.02 };
+  },
+  casa(T) {
+    const corpo = poligono([-0.36, -0.42, 0.36, -0.42, 0.36, 0.04, 0.5, 0.04, 0, 0.48, -0.5, 0.04, -0.36, 0.04].map((v) => v * T));
+    return { corpo, miolo: unir(retangulo(-0.1 * T, -0.42 * T, 0.1 * T, -0.12 * T), circulo(0, 0.14 * T, 0.08 * T)), furo: null, arredondar: 0.02 };
+  },
+  arvore(T) {
+    const andar = (y, l, h) => poligono([-l, y, l, y, 0, y + h].map((v) => v * T));
+    return { corpo: unir(andar(-0.32, 0.4, 0.4), andar(-0.08, 0.32, 0.36), andar(0.14, 0.23, 0.36), retangulo(-0.08 * T, -0.5 * T, 0.08 * T, -0.3 * T)), miolo: null, furo: null, arredondar: 0.02 };
+  },
   patinha(T) {
     const almofada = unir(elipse(0, -0.17 * T, 0.25 * T, 0.19 * T), elipse(-0.12 * T, -0.08 * T, 0.12 * T, 0.11 * T), elipse(0.12 * T, -0.08 * T, 0.12 * T, 0.11 * T));
     const dedos = [

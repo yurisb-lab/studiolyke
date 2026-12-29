@@ -9,7 +9,7 @@
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
 import { el } from '../base/ui/campos.js';
-import { juntarProjetos, porGrupo, noBalcao } from './projetos.js';
+import { juntarProjetos, porGrupo, noBalcao, enderecoNoBalcao } from './projetos.js';
 
 const ESPERA_MS = 700;
 const PEQUENA = 0.6; // letra com menos que isto da altura do original: o cartão avisa
@@ -57,7 +57,7 @@ export function criarGaleria({ campo, lugar, aoFotografar, aoAcabar, maxTexto })
     const parte = el('details', { class: 'finos no-balcao', open: aberta },
       el('summary', {}, `Já está no Balcão (${l.length})`),
       el('p', { class: 'dica' }, 'O Balcão desenha estes modelos sozinho, com lista de nomes e cores do AMS. Os arquivos continuam aqui: se não precisar mais, abra e apague.'),
-      el('ul', { class: 'cartoes-arquivos' }, ...l.map((p) => cartao(p, el('a', { class: 'botao', href: `balcao.html#${noBalcao(p).produto}` }, 'Fazer no Balcão'), el('small', { class: 'dica' }, noBalcao(p).onde)))));
+      el('ul', { class: 'cartoes-arquivos' }, ...l.map((p) => cartao(p, el('a', { class: 'botao', href: enderecoNoBalcao(noBalcao(p)) }, 'Fazer no Balcão'), el('small', { class: 'dica' }, noBalcao(p).onde)))));
     parte.addEventListener('toggle', () => { aberta = parte.open; if (aberta && visivel) fazer(); });
     return parte;
   }

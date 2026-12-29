@@ -15,7 +15,7 @@
 
 import {
   inflar, semFuros, unir, subtrair, intersecao, mover, caixa, area, circulo, elipse, capsula, retangulo,
-  poligono, arredondar, escalar, caminhoSvgDaForma, ESCALA,
+  poligono, arredondar, escalar, caminhoSvgDaForma, ESCALA, aliviar,
 } from '../base/formas2d.js';
 import { desenharEnfeite } from './enfeites.js';
 
@@ -27,6 +27,7 @@ export const FORMATOS = Object.freeze([
   { id: 'contorno', nome: 'Do nome' }, { id: 'capsula', nome: 'Cápsula' }, { id: 'retangulo', nome: 'Retângulo' }, { id: 'coracao', nome: 'Coração' },
   { id: 'oval', nome: 'Oval' }, { id: 'circulo', nome: 'Círculo' }, { id: 'osso', nome: 'Osso' }, { id: 'etiqueta', nome: 'Etiqueta' },
   { id: 'hexagono', nome: 'Hexágono' }, { id: 'faixa', nome: 'Faixa' }, { id: 'nuvem', nome: 'Nuvem' }, { id: 'placa', nome: 'Placa' },
+  { id: 'arredondado', nome: 'Redondinho' }, { id: 'orelha', nome: 'Com orelha' }, { id: 'ondinhas', nome: 'Ondinhas' },
 ]);
 /** O jeito tem uma parte na terceira cor? Devolve o nome dela, ou ''. */
 export const nomeDoDetalhe = (jeito) => (JEITOS.find((j) => j.id === jeito) || {}).detalhe || '';
@@ -126,6 +127,12 @@ export function longeDoFuro(jeito, detalhe, x, y, r) {
 const ARTIGO = { coracao: 'O coração', circulo: 'O círculo', oval: 'A oval', nuvem: 'A nuvem', osso: 'O osso' };
 const fmt = (x) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
+/** A orelha da etiqueta: o meio dela (o lugar do furo) e o raio. cl: caixa do conteúdo; b: a borda. */
+export function orelhaDaBase(cl, b) {
+  const R = Math.min(12, Math.max(5, (cl.altura + 2 * b) * 0.29));
+  return { x: cl.x0 - b - R * 0.45, y: (cl.y0 + cl.y1) / 2, R };
+}
+
 /**
  * A forma da base em volta do conteúdo (letras e enfeite), com b mm de folga; cresce até
  * caber o nome inteiro.
@@ -150,6 +157,23 @@ export function formaDaBase(formato, conteudo, b, avisos = []) {
   const x = L / 2, y = H / 2;
 
   if (formato === 'retangulo') return quadrado();
+  if (formato === 'arredondado') {
+    const r = Math.min(9, H * 0.3);
+    return menor((s) => arredondar(bloco(L + 2 * s, H + 2 * s), r), r);
+  }
+  if (formato === 'orelha') {
+    // retângulo com uma orelha redonda à esquerda (o furo mora nela), as quinas de dentro macias
+    const { x: ox, y: oy, R } = orelhaDaBase(cl, b), dobra = R * 0.45, inteira = unir(quadrado(), capsula(ox, oy, cl.x0 - b + 1, oy, R * 0.96), circulo(ox, oy, R));
+    return semFuros(unir(inteira, inflar(inflar(inteira, dobra), -dobra)));
+  }
+  if (formato === 'ondinhas') {
+    // meias-luas do mesmo tamanho em toda a volta, com uma redonda em cada canto
+    const r = Math.min(10.5, Math.max(2.2, H / 7)), l = L - 1.3 * r, h = H - 1.3 * r;
+    const nx = Math.max(1, Math.round(l / (1.5 * r))), ny = Math.max(1, Math.round(h / (1.5 * r))), bolas = [];
+    for (let i = 0; i <= nx; i++) for (const s of [-1, 1]) bolas.push(circulo(cx - l / 2 + (i * l) / nx, cy + (s * h) / 2, r));
+    for (let j = 1; j < ny; j++) for (const s of [-1, 1]) bolas.push(circulo(cx + (s * l) / 2, cy - h / 2 + (j * h) / ny, r));
+    return semFuros(aliviar(unir(bloco(l, h), quadrado(), ...bolas), 0.01)); // (cada bola traz mais de cem pontos)
+  }
   if (formato === 'capsula') {
     // as pontas redondas: entram o máximo que der sem cortar as letras das pontas
     const R = H / 2;

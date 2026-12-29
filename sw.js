@@ -7,10 +7,10 @@
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
 const VERSAO = 'v0.1.96'; // igual a js/config.js (um teste confere)
-const VERSAO_BALCAO = 'v0.0.37'; // idem
+const VERSAO_BALCAO = 'v0.0.38'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const VERSAO_ECONOMIZAR = 'v0.0.2'; // idem
-const VERSAO_PERSONALIZACAO = 'v0.0.11'; // idem
+const VERSAO_PERSONALIZACAO = 'v0.0.12'; // idem
 const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}-economizar-${VERSAO_ECONOMIZAR}-personalizacao-${VERSAO_PERSONALIZACAO}`;
 const CACHE_APP = `fatiador-app-${TODAS}`;
 const CACHE_CDN = 'fatiador-cdn';
@@ -45,6 +45,8 @@ const ARQUIVOS_APP = [
   'js/balcao/cores-livres.js',
   'js/balcao/enfeites.js',
   'js/balcao/contornos.js',
+  'js/balcao/moldura.js',
+  'js/balcao/modelos.js',
   'js/balcao/fontes-dos-nomes.js',
   'js/balcao/padroes.js',
   'js/balcao/pingentes-tela.js',
@@ -446,6 +448,7 @@ const ARQUIVOS_APP = [
   'assets/fontes/LeckerliOne-Regular.ttf',
   'assets/fontes/LilitaOne-Regular.ttf',
   'assets/fontes/Lobster-Regular.ttf',
+  'assets/fontes/LondrinaSolid-Black.ttf',
   'assets/fontes/LuckiestGuy-Regular.ttf',
   'assets/fontes/OleoScript-Bold.ttf',
   'assets/fontes/Oswald-Bold.ttf',

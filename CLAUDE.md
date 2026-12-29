@@ -88,7 +88,7 @@ js/base/mesa/ operações da mesa (mover, girar, tamanho, placas, organizar, fil
 js/base/ui/  visualizador, gestos, painéis, atalhos, painéis de peças e histórico
 js/oficina/  a Oficina: app.js, ferramentas.js (a tabela das abas e ferramentas),
              operacoes.js (registra as dela), nucleo/ (seleção, corte, conserto…), ops/ (uma operação por arquivo), ui/, workers/
-js/balcao/   o Balcão: app.js, chaveiro.js, acabamento.js (beirada macia, miolo aberto, brilho), padroes.js, planos/ (um arquivo por produto; casa.js = formas guardadas na Oficina; pecas-de-letra.js, letras-soltas.js, formas-de-base.js e varias-pecas.js = o que os produtos de letra usam em comum),
+js/balcao/   o Balcão: app.js, chaveiro.js, acabamento.js (beirada macia, miolo aberto, brilho), moldura.js (moldura com janela, linha por dentro, furos dentro e nos cantos), modelos.js (os modelos prontos do chaveiro), padroes.js, planos/ (um arquivo por produto; casa.js = formas guardadas na Oficina; pecas-de-letra.js, letras-soltas.js, formas-de-base.js e varias-pecas.js = o que os produtos de letra usam em comum),
              cores-livres.js (as 4 cores do AMS livres, só nos produtos com coresLivres), cores-dos-nomes.js (cores de cada nome da lista)
 js/personalizacao/ a Personalização: app.js, tela.js, reconhecer.js (acha o nome no arquivo), trocar.js, base-do-nome.js, furo.js (furo do lápis), lista.js, copia.js; o trabalho pesado no trabalhador.js.
              modos.js = os arquivos que não são só trocar o nome no lugar (dados.modo): letras-do-arquivo.js, letra-grande.js, esticar.js

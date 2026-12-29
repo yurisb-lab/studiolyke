@@ -4,6 +4,7 @@ import { FONTES, NOMES_ESTILO, fichaDaFonte } from '../base/fontes.js';
 import { el, familiaCss, montarSlots, seletorDeFonte, clara } from '../base/ui/campos.js';
 import { ENFEITES, iconeDoEnfeite } from './enfeites.js';
 import { JEITOS, FORMATOS, iconeDoContorno } from './contornos.js';
+import { MODELOS, iconeDoModelo } from './modelos.js';
 import { chavesDosNomes, acompanharFontes, variarFontes } from './fontes-dos-nomes.js';
 
 export { el, familiaCss, montarSlots, seletorDeFonte, clara };
@@ -181,12 +182,22 @@ export function montarContornos(caixa) {
   }));
 }
 
+/** Os botões dos modelos prontos do chaveiro. */
+export function montarModelos(caixa) {
+  caixa.innerHTML = MODELOS.map((m) => `<button type="button" class="modelo" data-acao="modelo" data-modelo="${m.id}" aria-pressed="false" title="${m.dica}"><svg viewBox="-32 -11 64 22" aria-hidden="true"></svg><span>${m.nome}</span></button>`).join('');
+}
+export const mostrarModelo = (caixa, id) => caixa.querySelectorAll('.modelo').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modelo === id)));
+
 /** Desenha os ícones das formas (precisa do Clipper2). */
 export function desenharIcones() {
   const icones = new Map(ENFEITES.map((e) => [e.id, iconeDoEnfeite(e.id)]));
   document.querySelectorAll('.forma svg[data-forma]').forEach((svg) => {
     const ic = icones.get(svg.dataset.forma);
     svg.innerHTML = `<path class="corpo" fill-rule="evenodd" d="${ic.d}"/>${ic.miolo ? `<path class="miolo" d="${ic.miolo}"/>` : ''}`;
+  });
+  document.querySelectorAll('.modelo').forEach((b) => {
+    const ic = iconeDoModelo(b.dataset.modelo);
+    b.querySelector('svg').innerHTML = ['corpo', 'miolo', 'nome'].map((k) => (ic[k] ? `<path class="${k}" fill-rule="evenodd" d="${ic[k]}"/>` : '')).join('');
   });
   document.querySelectorAll('.forma svg[data-contorno]').forEach((svg) => {
     const ic = iconeDoContorno(...svg.dataset.contorno.split(':'));

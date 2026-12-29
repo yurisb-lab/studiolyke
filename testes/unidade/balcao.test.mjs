@@ -105,9 +105,9 @@ test('extrusão: sólido fechado com o volume certo (com furo)', () => {
   assert.ok(v > 0, 'normais para fora');
 });
 
-test('fontes: as 40 abrem, têm letras com acento, contorno certo, amostra e licença livre', () => {
-  assert.equal(FONTES.length, 40);
-  assert.equal(new Set(FONTES.map((f) => f.id)).size, 40);
+test('fontes: as 41 abrem, têm letras com acento, contorno certo, amostra e licença livre', () => {
+  assert.equal(FONTES.length, 41);
+  assert.equal(new Set(FONTES.map((f) => f.id)).size, 41);
   const css = readFileSync(join(RAIZ, 'css', 'formulario.css'), 'utf8');
   const licencas = readdirSync(join(RAIZ, 'assets', 'fontes', 'licencas'));
   for (const f of FONTES) {

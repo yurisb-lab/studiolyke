@@ -32,6 +32,7 @@ body.com-formulario { overflow: hidden; overscroll-behavior: none; }
 @font-face { font-family: "L DynaPuff"; src: url("../assets/fontes/DynaPuff-Bold.ttf"); font-display: swap; }
 @font-face { font-family: "L Chango"; src: url("../assets/fontes/Chango-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L CherryBombOne"; src: url("../assets/fontes/CherryBombOne-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L LondrinaSolid"; src: url("../assets/fontes/LondrinaSolid-Black.ttf"); font-display: swap; }
 @font-face { font-family: "L Modak"; src: url("../assets/fontes/Modak-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L Boogaloo"; src: url("../assets/fontes/Boogaloo-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L Oswald"; src: url("../assets/fontes/Oswald-Bold.ttf"); font-display: swap; }
