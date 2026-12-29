@@ -47,6 +47,7 @@ body.com-formulario { overflow: hidden; overscroll-behavior: none; }
 @font-face { font-family: "L CinzelDecorative"; src: url("../assets/fontes/CinzelDecorative-Black.ttf"); font-display: swap; }
 @font-face { font-family: "L Graduate"; src: url("../assets/fontes/Graduate-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L KeaniaOne"; src: url("../assets/fontes/KeaniaOne-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L SairaStencilOne"; src: url("../assets/fontes/SairaStencilOne-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L PermanentMarker"; src: url("../assets/fontes/PermanentMarker-Regular.ttf"); font-display: swap; }
 
 /* títulos das seções: letra estreita, sem caixa alta (estilo prancheta, bloco 1.13b) */
