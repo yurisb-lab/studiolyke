@@ -1,4 +1,4 @@
-// "Meus arquivos" (4.9b): trocar o nome de uma peça comprada sem mexer no resto.
+// "Meus arquivos" (4.9b): trocar o nome de uma peça sem mexer no resto.
 //
 //   preparar(malha, ficha)               uma vez por arquivo: tira as letras velhas (ou tampa o
 //                                        rebaixo delas) e mede o espaço que sobra na base

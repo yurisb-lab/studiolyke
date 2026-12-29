@@ -1,4 +1,4 @@
-// "Meus arquivos" (4.9d): as fontes que o Yuri envia (TTF ou OTF), quando o arquivo comprado usa
+// "Meus arquivos" (4.9d): as fontes que o Yuri envia (TTF ou OTF), quando o arquivo usa
 // uma que não está no catálogo. Ficam no aparelho dele, na coleção "perfis", e na nuvem se ela
 // estiver ligada (os campos mandar e nuvem são os de guardar.js):
 //

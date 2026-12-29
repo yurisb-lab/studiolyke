@@ -1,5 +1,9 @@
 # Mudanças
 
+## Personalização v0.0.10 — Meus arquivos (29/12/2026)
+
+- Os modelos guardados na Personalização agora se chamam **Meus arquivos** em todos os textos. O que você já guardou continua igual.
+
 ## Personalização v0.0.9 — Chaveiro escolar com régua (29/12/2026)
 
 - **A régua acompanha o tamanho do nome:** cresce ou diminui com ele, com os risquinhos sempre na mesma distância, e o porta-lápis vai na ponta.
@@ -52,13 +56,13 @@
 
 ## Personalização v0.0.1 e Balcão v0.0.36 — App separado (28/12/2026)
 
-- **Personalização** agora é um app próprio, com cartão na tela inicial. É onde ficam os modelos comprados: guardar, trocar o nome (um ou a lista) e exportar o 3MF.
+- **Personalização** agora é um app próprio, com cartão na tela inicial. É onde ficam os "Meus arquivos": guardar, trocar o nome (um ou a lista) e exportar o 3MF.
 - **Meus arquivos saiu do Balcão.** O que você já tinha guardado aparece no app novo, no mesmo aparelho.
 
 ## Balcão v0.0.35 — Meus arquivos: lista de nomes, fonte própria e cópia de segurança (28/12/2026)
 
 - **Lista de nomes:** cole até 60 nomes e sai um 3MF com uma peça para cada um, já arrumadas nas placas da A1.
-- **Enviar a fonte** (TTF ou OTF) quando o arquivo comprado usa uma letra que não está no app.
+- **Enviar a fonte** (TTF ou OTF) quando o arquivo usa uma letra que não está no app.
 - **Cópia de segurança:** "Baixar cópia" guarda tudo num arquivo só; "Trazer cópia" põe no outro aparelho.
 
 ## Balcão v0.0.34 — Meus arquivos: base que acompanha o nome (28/12/2026)
@@ -76,7 +80,7 @@
 
 ## Balcão v0.0.32 — Meus arquivos: enviar e reconhecer (28/12/2026)
 
-- **Meus arquivos**, novo no Balcão: envie os modelos que você comprou (3MF, STL ou OBJ) e eles ficam guardados no aparelho, com foto.
+- **Meus arquivos**, novo no Balcão: envie os seus modelos (3MF, STL ou OBJ) e eles ficam guardados no aparelho, com foto.
 - **O app acha o nome na peça** e pinta de azul. Se pegou algo a mais ou a menos, é só tocar no pedaço.
 - **Sugere a fonte mais parecida** depois que você escreve o que está no arquivo.
 - Os arquivos não saem do aparelho.

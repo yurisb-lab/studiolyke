@@ -1,4 +1,4 @@
-// Personalização (L.Y.K.E 3D, bloco 4.9): os modelos que o Yuri comprou ficam guardados no
+// Personalização (L.Y.K.E 3D, bloco 4.9): os modelos do Yuri ("Meus arquivos") ficam guardados no
 // aparelho e, a cada pedido, só o nome muda. Aqui ficam a prévia 3D, a exportação e a ida para
 // a Oficina; o formulário está em tela.js, e a leitura e as contas no trabalhador.js.
 

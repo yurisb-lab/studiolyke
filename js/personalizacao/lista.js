@@ -1,5 +1,5 @@
 // "Meus arquivos" (4.9d): a lista de nomes vira uma peça por nome, arrumadas nas placas da A1.
-// Diferente do lote do chaveiro (lote.js), aqui a peça vem de um arquivo comprado: a pintura do
+// Diferente do lote do chaveiro (lote.js), aqui a peça vem de um arquivo pronto: a pintura do
 // Bambu, os filamentos, os ajustes e as partes de cada uma continuam.
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D. Tudo em mm.

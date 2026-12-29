@@ -1,4 +1,4 @@
-// Worker de "Meus arquivos": lê o arquivo comprado, acha o texto e compara as fontes. A malha
+// Worker de "Meus arquivos": lê o arquivo, acha o texto e compara as fontes. A malha
 // inteira fica só aqui; para a tela vai a cópia leve (para-tela.js).
 
 import { CDN } from '../config.js';
@@ -47,7 +47,7 @@ async function carregarEarcut() {
 
 async function ler(arquivo, nome, aoProgresso) {
   const ext = extensao(nome);
-  if (/\.gcode(\.3mf)?$/i.test(nome)) throw new Error('Este arquivo já está fatiado: não dá para mudar o nome nele. Use o 3MF do projeto ou o STL que veio na compra.');
+  if (/\.gcode(\.3mf)?$/i.test(nome)) throw new Error('Este arquivo já está fatiado: não dá para mudar o nome nele. Use o 3MF do projeto ou o STL.');
   if (['zip', 'rar', '7z'].includes(ext)) throw new Error('Este é um pacote compactado. Abra ele no aparelho e envie o 3MF ou o STL que está dentro.');
   if (!FORMATOS.includes(ext)) throw new Error(`Aqui não abre .${ext || '?'}. Use 3MF, STL ou OBJ.`);
   if (arquivo.size > LIMITE_MB * 1048576) throw new Error(`O arquivo tem mais de ${LIMITE_MB} MB. Simplifique na Oficina e envie de novo.`);

@@ -1,4 +1,4 @@
-// "Meus arquivos" (4.9a): os arquivos comprados guardados no aparelho, pela camada única de
+// "Meus arquivos" (4.9a): os arquivos do Yuri guardados no aparelho, pela camada única de
 // armazenamento (coleção "perfis"). Com a nuvem ligada (4.10), vão também para o Firebase do
 // Yuri, fechado para os dois e-mails da casa. Nada disto vai para o site nem para o GitHub.
 //

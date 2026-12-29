@@ -1,4 +1,4 @@
-// Regra de acesso dos modelos comprados (Personalização, bloco 4.10).
+// Regra de acesso dos "Meus arquivos" (Personalização, bloco 4.10).
 // Fica no Firebase: Firestore Database > Regras. Troque os e-mails pelos de verdade LÁ, no painel.
 // Não escreva os e-mails aqui: este repositório é público.
 

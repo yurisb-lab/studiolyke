@@ -69,7 +69,7 @@ test('nome comprido diminui até caber, longe da beirada e do enfeite', () => {
   assert.match(personalizar(p, { texto: 'Ana ❤' }, fontes).avisos.join(), /não tem: ❤/);
 });
 
-test('chaveiro comprado: pintura da base, filamentos e ajustes do arquivo ficam; volta igual do 3MF', async () => {
+test('chaveiro do arquivo: pintura da base, filamentos e ajustes do arquivo ficam; volta igual do 3MF', async () => {
   const m = await chaveiroOSS(), p = abrir(m, 'OSS', 'fredoka'), r = personalizar(p, { texto: 'ANA' }, fontes);
   fechada(r.malha, 'OSS');
   const [base, letras] = partes(r.malha);

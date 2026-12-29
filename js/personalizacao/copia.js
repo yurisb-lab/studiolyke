@@ -1,5 +1,5 @@
 // "Meus arquivos" (4.9d): a cópia de segurança, para levar os arquivos do PC ao celular. É um ZIP
-// com os arquivos comprados, as fontes enviadas e um copia.json com o que o app sabe de cada um.
+// com os arquivos, as fontes enviadas e um copia.json com o que o app sabe de cada um.
 // (Sem tela e sem armazenamento: roda no trabalhador e nos testes.)
 //
 // Escrito do zero para o Fatiador L.Y.K.E 3D.

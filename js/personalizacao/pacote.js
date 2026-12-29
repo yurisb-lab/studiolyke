@@ -1,4 +1,4 @@
-// Nuvem (4.10): um arquivo comprado (ou uma fonte) num pacote só, para subir e descer. No começo
+// Nuvem (4.10): um arquivo (ou uma fonte) num pacote só, para subir e descer. No começo
 // vai o tamanho do texto, depois o texto (o que o app sabe do arquivo) e por fim o arquivo como
 // ele é. O 3MF já vem comprimido; os outros são comprimidos aqui, pelo próprio navegador.
 //

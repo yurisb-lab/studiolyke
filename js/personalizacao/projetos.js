@@ -1,4 +1,4 @@
-// Os projetos da Personalização (4.11a): cada arquivo comprado é um projeto. Um arquivo com
+// Os projetos da Personalização (4.11a): cada arquivo enviado é um projeto. Um arquivo com
 // vários desenhos (o chaveiro redondo tem 12) continua sendo um projeto só, e o desenho se
 // escolhe dentro dele.
 //

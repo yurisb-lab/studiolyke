@@ -1,4 +1,4 @@
-// "Meus arquivos" (4.9b): mexer num pedaço da peça comprada sem estragar o resto.
+// "Meus arquivos" (4.9b): mexer num pedaço da peça sem estragar o resto.
 //
 // Um "retalho" é uma parte da peça tirada para mexer, com a memória de onde veio cada triângulo:
 //   { V, T, de, cor, fino }   V: pontos na vista (cortes.js); T: triângulos; de[t]: o triângulo

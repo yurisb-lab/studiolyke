@@ -1,7 +1,7 @@
 {
   "name": "Fatiador L.Y.K.E 3D",
   "short_name": "Fatiador",
-  "description": "Apps da L.Y.K.E 3D: Oficina (dividir, consertar, pintar e exportar 3MF para o Bambu Studio), Balcão (chaveiros e pedidos rápidos), Personalização (trocar o nome nos modelos comprados), Mapas (relevo de um lugar), Economizar (gastar menos filamento e tempo) e Estúdio.",
+  "description": "Apps da L.Y.K.E 3D: Oficina (dividir, consertar, pintar e exportar 3MF para o Bambu Studio), Balcão (chaveiros e pedidos rápidos), Personalização (trocar o nome nos meus arquivos), Mapas (relevo de um lugar), Economizar (gastar menos filamento e tempo) e Estúdio.",
   "lang": "pt-BR",
   "id": "./",
   "start_url": "./",
@@ -79,7 +79,7 @@
     {
       "name": "Personalização",
       "short_name": "Personalizar",
-      "description": "Trocar o nome nos modelos comprados",
+      "description": "Trocar o nome nos meus arquivos",
       "url": "personalizacao.html",
       "icons": [
         {
