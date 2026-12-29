@@ -7,7 +7,7 @@
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
 const VERSAO = 'v0.1.96'; // igual a js/config.js (um teste confere)
-const VERSAO_BALCAO = 'v0.0.38'; // idem
+const VERSAO_BALCAO = 'v0.0.39'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const VERSAO_ECONOMIZAR = 'v0.0.2'; // idem
 const VERSAO_PERSONALIZACAO = 'v0.0.12'; // idem
@@ -28,6 +28,7 @@ const ARQUIVOS_APP = [
   'css/inicio.css',
   'css/oficina.css',
   'css/balcao.css',
+  'css/cada-nome.css',
   'css/mapas.css',
   'css/economizar.css',
   'css/formulario.css',
@@ -40,6 +41,12 @@ const ARQUIVOS_APP = [
   'js/balcao/campos.js',
   'js/balcao/chaveiro.js',
   'js/balcao/cores-dos-nomes-tela.js',
+  'js/balcao/visual-dos-nomes.js',
+  'js/balcao/visuais-tela.js',
+  'js/balcao/variar.js',
+  'js/balcao/avisos-placa.js',
+  'js/balcao/avisos-placa-tela.js',
+  'js/base/vista-de-cima.js',
   'js/balcao/cores-dos-nomes.js',
   'js/balcao/cores-livres-tela.js',
   'js/balcao/cores-livres.js',

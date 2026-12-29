@@ -23,6 +23,7 @@ import { criarMalha, caixaDaMalha } from './malha.js';
 import { volumeDe } from './extrudar.js';
 import { filamentoDaParte } from './projeto.js';
 import { SLOTS_AMS as SLOTS } from './filamentos-ams.js';
+import { ajustesDaPurga, camadasDaPeca, gruposSemPurga } from './purga.js';
 
 export const MAX_LETRAS = 40; // letras num nome
 export const MAX_NOMES = 60; // nomes num lote (mais que isso: dividir em dois pedidos)
@@ -97,6 +98,18 @@ export function linhasDoNome(nome) {
   const pv = nome.indexOf(';');
   if (pv < 0) return { texto: nome, texto2: null };
   return { texto: nome.slice(0, pv).trim(), texto2: nome.slice(pv + 1).trim() };
+}
+
+/** "Ana x3" → { nome: 'Ana', qtd: 3 }; "Ana x2; 2026" também vale. Sem "x3", um só. */
+export function quantidadeDoNome(linha) {
+  const m = /\s+[x×]\s?(\d{1,2})(?=\s*(?:;|$))/i.exec(linha);
+  if (!m || !Number(m[1])) return { nome: linha, qtd: 1 };
+  return { nome: (linha.slice(0, m.index) + linha.slice(m.index + m[0].length)).trim(), qtd: Math.min(50, Number(m[1])) };
+}
+/** A linha da lista com a quantidade (1 = sem o "x"). */
+export function comQuantidade(nome, qtd) {
+  const [antes, ...resto] = nome.split(';');
+  return `${antes.trim()}${qtd > 1 ? ` x${qtd}` : ''}${resto.length ? `; ${resto.join(';').trim()}` : ''}`;
 }
 
 /** Avisos do lote: os iguais juntam os nomes ("Ana, Pedro: …"). itens: [{ nome, r: { avisos } ou { erro } }]. */
@@ -196,15 +209,21 @@ function umaPorPlaca(tamanhos) {
   };
 }
 
-/** Os filamentos da peça, na ordem das partes ("4|2"): peças iguais nisto dividem a placa sem purga. */
-export const coresDaPeca = (malha) => malha.objetos.flatMap((o) => o.partes.map((p) => filamentoDaParte(p, o))).join('|');
+const tamanhosDe = (pecas) => pecas.map((p) => { const c = caixaDaMalha(p.malha); return { largura: c.max[0] - c.min[0], altura: c.max[1] - c.min[1] }; });
+/** As peças que trocam de cor nas mesmas alturas, juntas: [[índices]]. */
+const gruposDaMesa = (pecas, aj = ajustesDaPurga(null)) => gruposSemPurga(pecas.map((p) => camadasDaPeca(p.malha, aj)), aj);
 
-/** Cada combinação de cores nas placas dela (mesma saída de arrumarEmPlacas). */
+/** Quantas placas dá com cada combinação na sua: { placas, grupos: [{ quais: [índices], placas }] }. */
+export function placasPorCor(pecas, aj) {
+  const tamanhos = tamanhosDe(pecas), grupos = gruposDaMesa(pecas, aj).map((quais) => ({ quais, placas: arrumarEmPlacas(quais.map((i) => tamanhos[i])).placas }));
+  return { placas: grupos.reduce((s, g) => s + g.placas, 0), grupos };
+}
+
+/** Cada combinação de cores (e de altura da troca) nas placas dela (mesma saída de arrumarEmPlacas). */
 function porCores(pecas, tamanhos) {
-  const grupos = new Map();
-  pecas.forEach((p, i) => { const k = coresDaPeca(p.malha); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(i); });
-  const saida = { lugares: new Array(pecas.length), placas: 0, grandes: [], combinacoes: grupos.size };
-  for (const quais of grupos.values()) {
+  const grupos = gruposDaMesa(pecas);
+  const saida = { lugares: new Array(pecas.length), placas: 0, grandes: [], combinacoes: grupos.length };
+  for (const quais of grupos) {
     const a = arrumarEmPlacas(quais.map((i) => tamanhos[i]));
     a.lugares.forEach((l, j) => { saida.lugares[quais[j]] = { ...l, placa: l.placa + saida.placas }; });
     saida.grandes.push(...a.grandes.map((j) => quais[j]));
@@ -220,8 +239,9 @@ function porCores(pecas, tamanhos) {
  * pecas: [{ malha, nome? }] (nome troca o nome do objeto).
  * separadas: cada peça na sua placa (peças altas de cores diferentes na mesma placa fariam
  * o AMS trocar de filamento em toda camada).
- * porCor: divide a placa só quem tem as mesmas cores (etapa 4.7d); devolve também quantas
- * combinações de cores são.
+ * porCor: divide a placa só quem troca de cor nas mesmas alturas (etapas 4.7d e 4.12a): nenhuma
+ * placa troca mais do que a peça mais cara dela sozinha. Devolve também quantas combinações são.
+ * lugares: a placa e o meio de cada peça, na ordem em que vieram.
  */
 export function montarMesa(pecas, { separadas = false, porCor = false } = {}) {
   const caixas = pecas.map((p) => caixaDaMalha(p.malha));
@@ -265,7 +285,7 @@ export function montarMesa(pecas, { separadas = false, porCor = false } = {}) {
   malha.placas = placas;
   malha.filamentos = SLOTS.map((s) => ({ cor: s.cor, tipo: 'PLA', perfil: '', marca: '', novo: true, definido: true }));
   malha.nome = pecas.length === 1 ? objetos[0].nome : `Lote de ${pecas.length}`;
-  return { malha, placas: nPlacas, grandes, combinacoes };
+  return { malha, placas: nPlacas, grandes, combinacoes, lugares };
 }
 
 /**

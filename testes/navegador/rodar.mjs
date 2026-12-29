@@ -3098,12 +3098,13 @@ async function principal() {
         await pagina.fill('#campo-lote', 'Ana\nJoão\nBia');
         await pronto('e.lote && e.lote.itens.length === 3');
         confere(new Set(await fontesDoLote()).size === 1, `${aparelho.nome}: sem escolher, todos seguem a fonte geral`);
-        await pagina.click('#fontes [data-grupo-fontes="todas"]');
-        await pagina.click(`${NOMES} [data-variar]`);
+        for (const k of ['contorno', 'formato', 'furo', 'cores']) await pagina.uncheck(`[data-varia="${k}"]`);
+        await pagina.click('[data-variar-tudo]');
         await pronto('e.lote && new Set(e.lote.itens.map((x) => x.r.receita.fonte)).size === 3');
         const variadas = await fontesDoLote();
         await pagina.screenshot({ path: join(RESULTADOS, `balcao-fontes-dos-nomes-${aparelho === APARELHOS.s23 ? 's23' : 'pc'}.png`) });
-        await pagina.selectOption(`${NOMES} [data-nome-fonte="joão"] select`, 'creepster');
+        await pagina.click('[data-abrir-nome="joão"]');
+        await pagina.selectOption('[data-nome-fonte="joão"]', 'creepster');
         await pronto('e.lote && e.lote.itens[1].r.receita.fonte === "creepster"');
         await pagina.fill('#campo-lote', 'Zeca\nAna\nJoão\nBia');
         await pronto('e.lote && e.lote.itens.length === 4');
@@ -3113,11 +3114,11 @@ async function principal() {
         await pagina.click('[data-acao="guardar"]');
         await pagina.waitForFunction(() => document.querySelectorAll('#lista-guardados li').length === 1);
         const detalhe = await pagina.textContent('#lista-guardados small');
-        await pagina.click(`${NOMES} [data-todas-geral]`);
+        await pagina.click('[data-tirar-visuais]');
         await pronto('e.lote && new Set(e.lote.itens.map((x) => x.r.receita.fonte)).size === 1');
         await pagina.locator('#lista-guardados .abrir-guardado').click();
         await pronto('e.lote && e.lote.itens[2].r.receita.fonte === "creepster"');
-        confere((await fontesDoLote()).join() === depois.join() && detalhe.startsWith(`${new Set(depois).size} fontes`), `${aparelho.nome}: "Tirar todas" volta à geral, e o guardado abre com as fontes de cada um`, detalhe);
+        confere((await fontesDoLote()).join() === depois.join() && detalhe.startsWith(`${new Set(depois).size} fontes`), `${aparelho.nome}: "Todos iguais" volta à geral, e o guardado abre com as fontes de cada um`, detalhe);
         confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
         await contexto.close();
       }
@@ -3195,6 +3196,58 @@ async function principal() {
       }
     }
 
+    // ---------------- Balcão: cada nome do seu jeito e "Variar tudo" (etapas 4.12a e 4.12b) ----------------
+    if (rodar('balcão: cada nome')) {
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const s23 = aparelho === APARELHOS.s23, { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html');
+        const pronto = (t) => pagina.waitForFunction((c) => { const e = window.__balcao; return !e.calculando && new Function('e', `return ${c}`)(e); }, t, { timeout: 30000 });
+        const foto = (n) => pagina.screenshot({ path: join(RESULTADOS, `balcao-cada-nome-${n}-${s23 ? 's23' : 'pc'}.png`) });
+        await pronto('e.resultado');
+        await pagina.click('label:has(input[name="quantos"][value="lote"])');
+        await pagina.fill('#campo-lote', 'Ana x2\nJoão\nMaria Clara\nPedro');
+        await pronto('e.lote && e.lote.quantos === 5');
+        const pintada = await pagina.evaluate(() => [...document.querySelectorAll('.lista-visuais canvas')].every((c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v)));
+        confere(pintada && await pagina.isVisible('.cartao-aviso.verde'), `${aparelho.nome}: miniatura de cada um, "Ana x2" são duas, e "Boa combinação"`);
+        // só a base da Ana: 4 mm. O aviso amarelo diz quem, e "Igualar as alturas" resolve
+        await pagina.click('[data-abrir-nome="ana"]');
+        await pagina.selectOption('[data-visual="ana|formato"]', 'nuvem');
+        await pronto('e.lote && e.lote.itens[0].r.receita.formato === "nuvem" && e.lote.itens[1].r.receita.formato === "contorno"');
+        await pagina.fill('[data-visual="ana|base"]', '4');
+        await pagina.press('[data-visual="ana|base"]', 'Tab');
+        await pronto('e.lote && e.lote.itens[0].r.receita.base === 4');
+        confere(/Ana tem base de 4 mm; os outros têm 3 mm/.test(await pagina.textContent('[data-aviso="alturas"]')) && await pagina.isVisible('[data-aviso="alturas"] .desenho-lado'), `${aparelho.nome}: altura diferente, com o desenho e o nome`, await pagina.textContent('#caixa-avisos-placa'));
+        await pagina.locator('.avisos-placa').scrollIntoViewIfNeeded();
+        await foto('aviso');
+        await pagina.click('[data-resolver="igualar"]');
+        await pronto('e.lote && e.lote.itens[0].r.receita.base === 3 && e.lote.itens[0].r.receita.formato === "nuvem" && e.lote.analise.nivel === "verde"');
+        confere(true, `${aparelho.nome}: "Igualar as alturas" resolve e guarda o resto`);
+        // copiar o visual da Ana para outros
+        await pagina.click('[data-abrir-nome="ana"]');
+        if (!await pagina.isVisible('[data-copiar-de="ana"]')) await pagina.click('[data-abrir-nome="ana"]');
+        await pagina.click('[data-copiar-de="ana"]');
+        await pagina.click('[data-abrir-nome="pedro"]');
+        await pagina.click('[data-confirmar-escolha]');
+        await pronto('e.lote && e.lote.itens[3].r.receita.formato === "nuvem" && e.lote.itens[1].r.receita.formato === "contorno"');
+        confere(true, `${aparelho.nome}: copiar o visual`);
+        // variar tudo, com o Pedro travado; sortear só um
+        await pagina.click('[data-trava="pedro"]');
+        await pagina.click('[data-variar-tudo]');
+        await pronto('e.lote && Object.keys(e.lote.receita.visuaisNomes).length === 4 && e.lote.itens[0].r.receita.fonte !== e.lote.receita.fonte');
+        const v = await pagina.evaluate(() => { const l = window.__balcao.lote; return { pedro: l.itens[3].r.receita.formato, bases: new Set(l.itens.map((x) => x.r.receita.base)).size, nivel: l.analise.nivel, ana: JSON.stringify(l.receita.visuaisNomes.ana), joao: JSON.stringify(l.receita.visuaisNomes['joão']) }; });
+        confere(v.pedro === 'nuvem' && v.bases === 1 && v.nivel !== 'vermelho', `${aparelho.nome}: "Variar tudo" respeita o cadeado e não encarece`, JSON.stringify(v));
+        await pagina.locator('#secao-cada-nome').scrollIntoViewIfNeeded();
+        await foto('variar');
+        if (!await pagina.isVisible('[data-sortear-um="ana"]')) await pagina.click('[data-abrir-nome="ana"]');
+        await pagina.click('[data-sortear-um="ana"]');
+        await pagina.waitForFunction((antes) => !window.__balcao.calculando && JSON.stringify(window.__balcao.lote.receita.visuaisNomes.ana) !== antes, v.ana);
+        confere(await pagina.evaluate(() => JSON.stringify(window.__balcao.lote.receita.visuaisNomes['joão'])) === v.joao, `${aparelho.nome}: sortear só um não mexe nos outros`);
+        const ruins = await alvosPequenos(pagina);
+        confere(ruins.length === 0 || !s23, `${aparelho.nome}: alvos de toque`, ruins.join(', '));
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     // ---------------- Balcão: cores de cada nome (etapa 4.7d) ----------------
     if (rodar('balcão: cores dos nomes')) {
       for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
@@ -3204,33 +3257,44 @@ async function principal() {
         await pagina.click('label:has(input[name="quantos"][value="lote"])');
         await pagina.fill('#campo-lote', 'Ana\nJoão\nMaria\nPedro');
         await pronto('e.lote && e.lote.nomes.length === 4');
-        confere(await pagina.evaluate(() => window.__balcao.lote.placas) === 1 && await pagina.isHidden('#form-chaveiro .cores-dos-nomes .caixa-marcar'), `${aparelho.nome}: todos iguais, uma placa`);
-        await pagina.click('#form-chaveiro .cores-dos-nomes summary');
+        const PLACAS = '#cada-nome .caixa-marcar';
+        confere(await pagina.evaluate(() => window.__balcao.lote.placas) === 1 && await pagina.isHidden(PLACAS), `${aparelho.nome}: todos iguais, uma placa`);
+        await pagina.click('[data-abrir-nome="joão"]');
         const bolinha = (n, k) => pagina.locator(`#form-chaveiro [data-cor-de="${n}|${k}"]`);
         await bolinha('joão', 'filBase').click();
         await bolinha('joão', 'filBase').click();
         await pronto('e.lote && e.lote.receita.coresNomes["joão"] && e.lote.receita.coresNomes["joão"].filBase === 2 && e.lote.placas === 2');
         const partes = await pagina.evaluate(() => window.__balcao.lote.malha.objetos.map((o) => o.partes[0].extrusora).join());
-        confere(partes === '1,2,1,1' && /1 com cor própria/.test(await pagina.textContent('#form-chaveiro .cores-dos-nomes summary')), `${aparelho.nome}: só o João na cor dele, noutra placa`, partes);
-        await pagina.click('#form-chaveiro [data-variar-cores]');
+        confere(partes === '1,2,1,1' && /cores próprias/.test(await pagina.textContent('[data-visual-de="joão"] small')), `${aparelho.nome}: só o João na cor dele, noutra placa`, partes);
+        for (const k of ['fonte', 'contorno', 'formato', 'furo']) await pagina.uncheck(`[data-varia="${k}"]`);
+        await pagina.click('[data-variar-tudo]');
         await pronto('e.lote && Object.keys(e.lote.receita.coresNomes).length === 4 && e.lote.placas === 4');
         confere(await pagina.locator('#avisos-chaveiro li').count() === 0, `${aparelho.nome}: variar dá quatro combinações, sem cor sumindo`, await pagina.textContent('#avisos-chaveiro'));
-        await pagina.locator('#form-chaveiro .cores-dos-nomes').scrollIntoViewIfNeeded();
+        await pagina.locator('#cada-nome').scrollIntoViewIfNeeded();
         await pagina.screenshot({ path: join(RESULTADOS, `balcao-cores-nomes-${aparelho === APARELHOS.s23 ? 's23' : 'pc'}.png`) });
         const ruins = await alvosPequenos(pagina);
         confere(ruins.length === 0 || aparelho !== APARELHOS.s23, `${aparelho.nome}: alvos de toque`, ruins.join(', '));
-        await pagina.click('#form-chaveiro .cores-dos-nomes .caixa-marcar');
+        await pagina.click(PLACAS);
         await pronto('e.lote && !e.lote.receita.placasPorCor && e.lote.placas === 1');
-        confere(/troca de filamento em toda camada/.test(await pagina.textContent('#avisos-chaveiro')), `${aparelho.nome}: junto numa placa, avisa da purga`);
+        const cartao = await pagina.textContent('.cartao-aviso');
+        confere(await pagina.isVisible('.cartao-aviso.vermelho[data-aviso="separar"]') && /vai demorar muito/.test(cartao) && /Demora: cerca de \d+ minutos/.test(cartao) && /Desperdício: cerca de \d+ g no lixo/.test(cartao) && /Por quê\?/.test(cartao) && /Como resolver:/.test(cartao), `${aparelho.nome}: junto numa placa, o aviso explica a demora e o desperdício`, cartao);
+        // exportar no vermelho pergunta; "Separar em placas" resolve na hora
+        await pagina.locator('[data-acao="exportar"]:visible').click();
+        await pagina.waitForSelector('#dialogo-pergunta');
+        confere(await pagina.locator('#dialogo-pergunta button').allTextContents().then((t) => t.join('|')) === 'Separar em placas|Exportar assim mesmo|Cancelar', `${aparelho.nome}: exportar pergunta antes`);
+        await pagina.locator('#dialogo-pergunta button', { hasText: 'Cancelar' }).click();
+        await pagina.click('[data-resolver="separar"]');
+        await pronto('e.lote && e.lote.placas === 4 && e.lote.analise.nivel !== "vermelho"');
+        confere(await pagina.isChecked('[data-placas-por-cor]'), `${aparelho.nome}: o botão "Separar em placas" resolve`);
         // a lista muda: cada nome continua com a cor dele; reabrir a página também
         await pagina.fill('#campo-lote', 'Bia\nAna\nJoão\nMaria\nPedro');
         await pronto('e.lote && e.lote.nomes.length === 5');
         confere(await pagina.evaluate(() => { const r = window.__balcao.lote.receita.coresNomes; return !r.bia && !!r.ana && !!r.pedro; }), `${aparelho.nome}: nome novo na lista não troca a cor dos outros`);
         await pagina.reload();
         await pronto('e.lote && Object.keys(e.lote.receita.coresNomes).length === 4');
-        await pagina.click('#form-chaveiro [data-cores-geral]');
+        await pagina.click('[data-tirar-visuais]');
         await pronto('e.lote && !Object.keys(e.lote.receita.coresNomes).length');
-        confere(true, `${aparelho.nome}: volta igual ao reabrir, e "Tirar todas" desfaz`);
+        confere(true, `${aparelho.nome}: volta igual ao reabrir, e "Todos iguais" desfaz`);
         confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
         await contexto.close();
       }

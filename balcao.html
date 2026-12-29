@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/formulario.css">
   <link rel="stylesheet" href="css/balcao.css">
+  <link rel="stylesheet" href="css/cada-nome.css">
   <!-- Bibliotecas com versão fixa (mesmos endereços de js/config.js) -->
   <script type="importmap">
   {
@@ -46,7 +47,7 @@
           <svg viewBox="0 0 32 32"><path d="M16 3l11 6.3v13.4L16 29 5 22.7V9.3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path class="faixa" d="M5 17.5l22-6" stroke-width="2.4" stroke-linecap="round"/></svg>
         </span>
         <span class="nome-app"><strong>Balcão</strong> <span class="sub">L.Y.K.E 3D</span></span>
-        <span class="versao" data-versao id="versao">v0.0.38</span>
+        <span class="versao" data-versao id="versao">v0.0.39</span>
       </div>
       <div class="topo-direita fora-celular">
         <button type="button" class="botao" data-acao="oficina" disabled><svg aria-hidden="true"><use href="#i-oficina"/></svg>Abrir na Oficina</button>
@@ -89,7 +90,7 @@
           </div>
           <div id="linha-lote" hidden>
             <textarea id="campo-lote" name="lote" class="campo-palavras" rows="7" spellcheck="false" autocapitalize="words" aria-label="Lista de nomes, um por linha"></textarea>
-            <p class="dica" id="dica-lote">Um nome por linha (até 60). Pode colar a lista do WhatsApp.</p>
+            <p class="dica" id="dica-lote">Um nome por linha (até 60). Pode colar a lista do WhatsApp. Três da Ana: <strong>Ana x3</strong></p>
             <button type="button" class="botao" data-acao="zip" disabled><svg aria-hidden="true"><use href="#i-exportar"/></svg><span>Um arquivo por nome (ZIP)</span></button>
           </div>
           <div id="linha-2">
@@ -98,6 +99,13 @@
             <label class="linha-fonte2" id="linha-fonte2" hidden><span>Fonte da segunda linha</span></label>
             <p class="dica" id="dica-linha2" hidden>Vale para todos os nomes. Para um diferente em cada nome, escreva assim na lista: <strong>Ana; 2026</strong></p>
           </div>
+        </section>
+
+        <section id="secao-cada-nome" hidden>
+          <h2>Cada nome do seu jeito</h2>
+          <p class="dica">Toque num nome para mudar só ele: fonte, contorno, base, argola, cores e quantidade. Ou sorteie tudo.</p>
+          <div id="cada-nome"></div>
+          <div id="caixa-avisos-placa"></div>
         </section>
 
         <section id="secao-modelos">
@@ -233,7 +241,7 @@
           <ul class="lista-guardados" id="lista-guardados"></ul>
           <p class="dica" id="sem-guardados">Guarde os pedidos que se repetem: depois é só tocar no nome para abrir igual.</p>
         </section>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.38</span> · fontes livres (OFL e Apache 2.0)</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.39</span> · fontes livres (OFL e Apache 2.0)</p>
       </form>
 
       <form id="form-pingentes" autocomplete="off" novalidate hidden>
@@ -272,7 +280,7 @@
         </details>
 
         <ul class="avisos-chaveiro" id="avisos-pingentes" hidden></ul>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.38</span> · pingentes e enfeites</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.39</span> · pingentes e enfeites</p>
       </form>
 
       <form id="form-arvore" autocomplete="off" novalidate hidden>
@@ -324,7 +332,7 @@
         </details>
 
         <ul class="avisos-chaveiro" id="avisos-arvore" hidden></ul>
-        <p class="rodape-form">Balcão <span data-versao>v0.0.38</span> · árvore de palavras</p>
+        <p class="rodape-form">Balcão <span data-versao>v0.0.39</span> · árvore de palavras</p>
       </form>
 
       <!-- produtos planos (tag, lápis…): cada formulário é montado ao ser escolhido (js/balcao/planos/tela.js) -->

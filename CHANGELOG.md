@@ -1,5 +1,16 @@
 # Mudanças
 
+## Balcão v0.0.39 — Cada nome do seu jeito (29/12/2026)
+
+No Balcão, em Chaveiro, "Lote de nomes":
+
+- **Cada nome do seu jeito:** uma lista só, com a miniatura de cada chaveiro. Toque num nome para mudar a fonte, o contorno, a base, a argola, as cores, a espessura e a quantidade só dele. Substitui as duas listas de antes (fontes e cores). Os guardados abrem iguais.
+- **Variar tudo:** sorteia fonte, contorno, base, argola e cores, no estilo escolhido (Infantil, Delicado, Esportivo, Divertido ou de tudo). O cadeado segura o nome que já ficou bom, e dá para sortear só um.
+- **Copiar para outros:** leva o visual de um chaveiro para os nomes marcados.
+- **Três da Ana:** escreva "Ana x3" na lista.
+- **Avisos que explicam e resolvem:** se a placa vai demorar ou desperdiçar filamento, o aviso diz quanto, por quê e como resolver, com o botão que já arruma: separar em placas, igualar as alturas, tirar ou repetir a terceira cor. No caso mais grave, pergunta de novo ao exportar.
+- **Placas mais espertas:** só separa quem troca de cor em alturas diferentes. Contorno diferente com as mesmas cores fica junto.
+
 ## Balcão v0.0.38 e Personalização v0.0.12 — Modelos prontos do chaveiro (29/12/2026)
 
 No Balcão, em Chaveiro:

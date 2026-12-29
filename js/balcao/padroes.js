@@ -49,6 +49,12 @@ export const CHAVEIRO_PADRAO = Object.freeze({
   // etapa 4.7d: as cores de cada nome do lote (js/balcao/cores-dos-nomes.js)
   coresNomes: {}, // { 'ana': { filBase: 2 } }
   placasPorCor: true, // cada combinação de cores na sua placa (sem purga em toda camada)
+  // etapa 4.12a: o contorno, a base, a argola… de cada nome (js/balcao/visual-dos-nomes.js)
+  visuaisNomes: {}, // { 'ana': { contorno: 'duplo', formato: 'nuvem' } }
+  travados: [], // os nomes que o "Variar tudo" não muda
+  jeitoNome: 'linha', // 'linha' | 'empilhado' (nome composto em duas linhas)
+  maximo: 0, // mm: o comprimento máximo do chaveiro (0 = livre); o nome comprido encolhe até caber
+  separarAlturas: false, // cada altura de base na sua placa (o botão do aviso)
   // etapa 4.6c: jeito do contorno
   contorno: 'liso', // 'liso' | 'fofo' | 'duplo' | 'sombra' | 'costura'
   filDetalhe: 3, // a terceira cor: a faixa do duplo, a sombra ou a costura

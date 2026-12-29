@@ -56,6 +56,7 @@ import {
 import { fichaDaFonte, letrasDaFonte } from '../base/fontes.js';
 import { limparCores } from './cores-dos-nomes.js';
 import { limparFontes } from './fontes-dos-nomes.js';
+import { FUROS as LISTA_DE_FUROS, JEITOS_DO_NOME, limparVisuais } from './visual-dos-nomes.js';
 import { ehEnfeite, desenharEnfeite, nomeDoEnfeite } from './enfeites.js';
 import { extrudarMacio, raioMacio, RAIO_BASE, miolosAbertos, brilhoDasLetras } from './acabamento.js';
 import { enfeitarPingos } from './pingos.js';
@@ -66,7 +67,7 @@ import { JEITOS_ARO, FUNDO_AFUNDADO, ehJanela, ehLinha, recuoDaBorda, margemDaJa
 export class ErroChaveiro extends Error {}
 
 const fmt = (x) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-const FUROS = ['esquerda', 'direita', 'cima', 'meio', 'cordao', 'dentro', 'cantos', 'nenhum'];
+const FUROS = LISTA_DE_FUROS.map((f) => f.id);
 const ESTILOS = ['relevo', 'embutido', 'mesa'];
 
 /** Receita completa e dentro dos limites (campos que faltam = padrão). */
@@ -79,7 +80,12 @@ export function normalizar(p = {}) {
   r.fontesPalavras = limparFontes(p.fontesPalavras, { formato: /^texto2?:\d+$/ });
   r.fontesNomes = limparFontes(p.fontesNomes);
   r.coresNomes = limparCores(p.coresNomes);
+  r.visuaisNomes = limparVisuais(p.visuaisNomes);
   r.placasPorCor = p.placasPorCor !== false;
+  r.separarAlturas = p.separarAlturas === true;
+  r.travados = Array.isArray(p.travados) ? p.travados.filter((k) => typeof k === 'string').slice(0, 80) : [];
+  if (JEITOS_DO_NOME.some((j) => j.id === p.jeitoNome)) r.jeitoNome = p.jeitoNome;
+  if (Number(p.maximo) > 0) r.maximo = Math.min(240, Math.max(20, Number(p.maximo)));
   if (p.medida === 'largura' || p.medida === 'altura') r.medida = p.medida;
   for (const [k, [lo, hi]] of Object.entries(LIMITES)) {
     const v = Number(p[k]);
@@ -107,9 +113,23 @@ const palavrasDe = (texto) => texto.trim().split(/\s+/).filter(Boolean);
 /** A fonte de uma palavra: a dela, a da segunda linha ou a do nome. */
 const fonteDaPalavra = (p, campo, i) => p.fontesPalavras[`${campo}:${i}`] || (campo === 'texto2' && p.fonte2) || p.fonte;
 
+/**
+ * Nome composto empilhado: "Maria Clara" vira duas linhas do mesmo tamanho (com três palavras ou
+ * mais, a divisão que deixa as linhas mais parecidas). Quem já tem segunda linha fica como está.
+ */
+function empilhar(p) {
+  const w = palavrasDe(p.texto);
+  if (p.jeitoNome !== 'empilhado' || w.length < 2 || p.texto2.trim() || p.estilo === 'mesa') return p;
+  const larga = (k) => Math.max(w.slice(0, k).join(' ').length, w.slice(k).join(' ').length);
+  let corte = 1;
+  for (let k = 2; k < w.length; k++) if (larga(k) < larga(corte)) corte = k;
+  const fontesPalavras = Object.fromEntries(Object.entries(p.fontesPalavras).filter(([k]) => k.startsWith('texto:')).map(([k, id]) => { const i = Number(k.slice(6)); return [i < corte ? k : `texto2:${i - corte}`, id]; }));
+  return { ...p, texto: w.slice(0, corte).join(' '), texto2: w.slice(corte).join(' '), tamanhoLinha2: 100, fonte2: '', fontesPalavras };
+}
+
 /** As fontes que o chaveiro usa (para baixar antes de desenhar). */
 export function fontesDoChaveiro(p) {
-  p = normalizar(p);
+  p = empilhar(normalizar(p));
   const ids = new Set([p.fonte]);
   for (const campo of p.estilo === 'mesa' ? ['texto'] : ['texto', 'texto2']) palavrasDe(p[campo]).forEach((_, i) => ids.add(fonteDaPalavra(p, campo, i)));
   return [...ids];
@@ -168,7 +188,7 @@ function desenharTrechos(trechos, fonteDe, altura, espacamento, pingos = false) 
  * fontes: a fonte já lida (opentype.js), ou um Map id -> fonte com as de fontesDoChaveiro.
  */
 export function desenhar(p, fontes) {
-  p = normalizar(p);
+  p = empilhar(normalizar(p));
   if (!p.texto.trim()) throw new ErroChaveiro('Digite o nome do chaveiro.');
   const fonteDe = (id) => {
     const f = fontes instanceof Map ? fontes.get(id) : fontes;
@@ -187,12 +207,13 @@ export function desenhar(p, fontes) {
   const linhas = { nome: l1.trechos, segunda: l2.trechos, fonteDe };
   let alturaLetra = p.altura;
   let d = desenharComAltura(p, linhas, alturaLetra);
-  if (p.medida === 'largura') {
+  const passou = p.maximo > 0 && p.medida !== 'largura' && caixa(d.base).largura > p.maximo, largura = passou ? p.maximo : p.largura;
+  if (p.medida === 'largura' || passou) {
     // a borda e a argola não crescem com o nome: acerta a altura das letras em duas voltas
     for (let i = 0; i < 3; i++) {
       const cl = caixa(d.letras), cb = caixa(d.base);
       const extras = cb.largura - cl.largura;
-      const alvo = p.largura - extras;
+      const alvo = largura - extras;
       if (alvo <= 1) { d.avisos.push(`Com essa borda${p.estilo === 'mesa' ? '' : ' e essa argola'} não fica com menos de ${fmt(extras + 5)} mm.`); break; }
       const nova = Math.min(LIMITES.altura[1], Math.max(LIMITES.altura[0], (alturaLetra * alvo) / cl.largura));
       if (Math.abs(nova - alturaLetra) < 0.005) break;
