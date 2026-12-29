@@ -6,7 +6,7 @@ import { area, inflar, pecasSoltas, caixa, circulo, intersecao, subtrair } from 
 import { caixaDaMalha } from '../../js/base/malha.js';
 import { FLOR } from '../../js/balcao/planos/flor.js';
 import { FORMAS_DE_BASE, formaDeBase, nuvem } from '../../js/balcao/planos/formas-de-base.js';
-import { montarMesa, coresDaPeca } from '../../js/base/lote.js';
+import { montarMesa } from '../../js/base/lote.js';
 import { ErroPlano } from '../../js/balcao/planos/comum.js';
 
 const FORMAS = Object.keys(FORMAS_DE_BASE);
@@ -57,7 +57,7 @@ test('placas por combinação de cores: peças iguais nas cores ficam juntas', (
   assert.deepEqual(iguais.malha.placas.map((p) => p.objetos), [[0, 2, 4], [1, 3, 5]]);
   const outras = montarMesa([...um({}), ...um({ texto: 'Bia', filFlor: 3 })], { porCor: true });
   assert.equal(outras.combinacoes, 3); // a mesma bandeja, duas flores
-  assert.equal(coresDaPeca(um({ filFlor: 3 })[1].malha), '3|4');
+  assert.equal(um({ filFlor: 3 })[1].malha.objetos[0].partes.map((p) => p.extrusora).join('|'), '3|4');
   assert.equal(montarMesa(um({})).placas, 1, 'sem pedir, como sempre foi');
 });
 

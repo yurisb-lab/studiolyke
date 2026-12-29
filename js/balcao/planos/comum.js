@@ -17,7 +17,7 @@ import { novaMontagem, extrudar } from '../../base/extrudar.js';
 import { criarMalha, caixaDaMalha } from '../../base/malha.js';
 import { IDENTIDADE } from '../../base/projeto.js';
 import { SLOTS, TRACO_MINIMO, MAX_NOMES, MAX_LETRAS } from '../padroes.js';
-import { linhasDaLista } from '../../base/lote.js';
+import { linhasDaLista, quantidadeDoNome } from '../../base/lote.js';
 import { ehEnfeite } from '../enfeites.js';
 import { normalizarCores } from '../cores-livres.js';
 import { limparCores } from '../cores-dos-nomes.js';
@@ -42,7 +42,8 @@ export function normalizarReceita(produto, r = {}) {
     else if (c.tipo === 'numero') {
       const x = v !== '' && v != null && Number.isFinite(Number(v)) ? Math.min(c.max, Math.max(c.min, Number(v))) : c.padrao;
       n[c.k] = c.inteiro ? Math.round(x) : x;
-    } else if (c.tipo === 'opcao') n[c.k] = c.opcoes.some(([id]) => id === v) ? v : c.padrao;
+    } else if (c.normalizar) n[c.k] = c.normalizar(v);
+    else if (c.tipo === 'opcao') n[c.k] = c.opcoes.some(([id]) => id === v) ? v : c.padrao;
     else if (c.tipo === 'marcar') n[c.k] = typeof v === 'boolean' ? v : c.padrao;
     else if (c.tipo === 'filamento') n[c.k] = [1, 2, 3, 4].includes(Number(v)) ? Number(v) : c.padrao;
     else if (c.tipo === 'letras') n[c.k] = (Array.isArray(v) ? v : []).slice(0, 200).map((x) => ([1, 2, 3, 4].includes(x) ? x : 0)); // 0 = a cor da vez
@@ -61,7 +62,7 @@ export function listaDoLote(texto, campos, max = MAX_NOMES) {
   const longos = [];
   let cortados = 0;
   for (const l of linhasDaLista(texto, { virgulas: false })) {
-    const partes = l.split(';').map((x) => x.replace(/\s+/g, ' ').trim());
+    const { nome: linha, qtd } = quantidadeDoNome(l), partes = linha.split(';').map((x) => x.replace(/\s+/g, ' ').trim());
     if (!partes[0]) continue;
     if (itens.length >= max) { cortados++; continue; }
     const valores = {};
@@ -70,7 +71,7 @@ export function listaDoLote(texto, campos, max = MAX_NOMES) {
       if (partes[i].length > MAX_LETRAS) longos.push(partes[0]);
       valores[k] = partes[i].slice(0, MAX_LETRAS).trim();
     });
-    itens.push({ nome: partes[0].slice(0, MAX_LETRAS).trim(), valores });
+    itens.push({ nome: partes[0].slice(0, MAX_LETRAS).trim(), valores, qtd });
   }
   return { itens, cortados, longos };
 }

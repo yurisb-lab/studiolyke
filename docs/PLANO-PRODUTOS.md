@@ -24,6 +24,10 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | 28/12/2026 | **Coração no pingo do i** em todos os produtos com nome (letreiro, tag, lápis, topo e caixa labirinto) | Balcão v0.0.24 |
 | 29/12/2026 | **A2b.** Nome no lápis com o furo deitado: por baixo ou de ponta a ponta, e o teste dele. Também o "Nome vazado" na Inicial e as letras avulsas para o lápis (bloco 4.11h do `PLANO.md`) | Balcão v0.0.37 |
 | 29/12/2026 | **Modelos prontos do chaveiro:** moldura com coração ou outra forma, etiqueta com joaninha, placa com flores e placa de ondinhas (bloco 4.11h, etapa 2, do `PLANO.md`) | Balcão v0.0.38 |
+| 29/12/2026 | **Kit por criança** com os itens à escolha e pacotes guardados: chaveiro, tag, lápis e mais, combinando, para a turma toda (bloco 4.12 do `PLANO.md`) | Balcão v0.0.40 e v0.0.42 |
+| 29/12/2026 | **Bandeja do pedido:** peças de vários produtos num 3MF só, com avisos, mapa e pedidos guardados (bloco 4.12) | Balcão v0.0.41 |
+| 29/12/2026 | **Listas em todos os produtos:** conferir nomes, prova, refazer só alguns e mapa (bloco 4.12) | Balcão v0.0.43 |
+| 29/12/2026 | **Par que se completa**, coleções por tema e lembrancinha de festa (bloco 4.12) | Balcão v0.0.44 |
 
 **Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
 
@@ -41,6 +45,8 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 6. **Bloco C, pequenos com nome (F6 e F7):** letras com argola, marcador de taça e porta-copos.
 7. **Bloco D, clicker com nome (M3):** o mais repetido nos posts, mas só depois de comprar e medir os switches.
 8. **Sugestões que saíram do coração no pingo:** cor própria para o coração também nos produtos planos, e outros desenhos no pingo (estrela, flor), como no chaveiro.
+
+9. **Imprimir as amostras do bloco 4.12** (um kit, um par e uma lembrancinha) e, depois, preço do pedido pela bandeja, QR gravado no chaveiro e par de três.
 
 A tabela completa está em "Ordem sugerida". Nada começa sem o Yuri pedir.
 

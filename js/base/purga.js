@@ -166,6 +166,42 @@ export function contarPurga(usa, aj, { sem = 0, por = 0 } = {}) {
   return r;
 }
 
+/** O que as trocas de uma placa custam: { trocas, gramas (purga), torre (g), lixo (os dois), minutos }. usa: a máscara de cada camada. */
+export function custoDasCamadas(usa, aj, conta = contarPurga(usa, aj)) {
+  const ultima = conta.camadas.length ? conta.camadas[conta.camadas.length - 1].k + 1 : 0;
+  const torre = conta.trocas && aj.torre ? ((ultima * TORRE_CAMADA + conta.trocas * aj.torrePorTroca) * aj.densidade(1)) / 1000 : 0;
+  return { trocas: conta.trocas, gramas: conta.gramas, torre, lixo: conta.gramas + torre, minutos: (conta.trocas * aj.segundosPorTroca) / 60 };
+}
+
+const camadasProntas = new WeakMap();
+/** As cores de cada camada de uma peça inteira (todos os objetos dela). Guarda a conta: a malha não muda. */
+export function camadasDaPeca(malha, aj) {
+  let x = camadasProntas.get(malha);
+  if (!x || x.camada !== aj.camada) { x = { camada: aj.camada, usa: juntarCamadas(malha.objetos.map((_, io) => coresPorCamada(malha, io, aj).usa)) }; camadasProntas.set(malha, x); }
+  return x.usa;
+}
+
+/**
+ * Quais peças dividem a placa sem gastar mais: a peça entra num grupo quando as trocas do grupo
+ * com ela não passam das que a mais cara já faria sozinha (as cores mudam nas mesmas alturas).
+ * camadas: a de cada peça. Devolve [[índices]].
+ */
+export function gruposSemPurga(camadas, aj) {
+  const grupos = [];
+  camadas.forEach((usa, i) => {
+    const sozinha = contarPurga(usa, aj).trocas;
+    for (const g of grupos) {
+      const usaJunto = juntarCamadas([g.usa, usa]), trocas = contarPurga(usaJunto, aj).trocas;
+      if (trocas > Math.max(g.trocas, sozinha)) continue;
+      Object.assign(g, { usa: usaJunto, trocas });
+      g.quais.push(i);
+      return;
+    }
+    grupos.push({ usa, trocas: sozinha, quais: [i] });
+  });
+  return grupos.map((g) => g.quais);
+}
+
 const PASSOS = [1, 2, 5, 10, 20, 50];
 
 /** A purga repartida em faixas de altura: { passo (mm), faixas: [{ z0, z1, trocas, gramas }], cara: { z0, z1, gramas } }. */
@@ -208,12 +244,11 @@ export function medirPurga(malha, { cfg = null, mudar = null, detalhe = false, a
     const usa = juntarCamadas(cam.map((c) => c.usa)), altura = Math.max(0, ...cam.map((c) => c.altura));
     const conta = contarPurga(usa, aj);
     const cores = coresDaMascara(usa.reduce((s, m) => s | m, 0));
-    const ultima = conta.camadas.length ? conta.camadas[conta.camadas.length - 1].k + 1 : 0;
+    const { torre, minutos } = custoDasCamadas(usa, aj, conta);
     return {
       placa, objetos, altura, camadas: usa.length, camadasComTroca: conta.camadasComTroca, trocas: conta.trocas, gramas: conta.gramas,
       umaCor: cores.length > 1 && usa.every((m) => !(m & (m - 1))),
-      torre: conta.trocas && aj.torre ? ((ultima * TORRE_CAMADA + conta.trocas * aj.torrePorTroca) * aj.densidade(1)) / 1000 : 0,
-      minutos: (conta.trocas * aj.segundosPorTroca) / 60,
+      torre, minutos,
       alturas: porAltura(conta, aj, altura),
       ...(detalhe ? { passos: conta.camadas } : {}),
       cores: cores.map((cor) => ({ cor, economia: conta.trocas ? Math.max(0, conta.gramas - contarPurga(usa, aj, { sem: cor }).gramas) : 0 })).sort((a, b) => b.economia - a.economia),

@@ -285,7 +285,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.96 · Balcão v0.0.38 · Personalização v0.0.12 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
+**Versões:** Oficina v0.1.96 · Balcão v0.0.44 · Personalização v0.0.12 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. O bloco 4.12 (chaveiros variados, kit por criança e bandeja, v0.0.39 a v0.0.44) vai num PR só.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -299,6 +299,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 | 5 | Chaveiro com flor no pingo, pingente de flor e coração de três cores | Balcão | Fecha os blocos 4.1 e 4.3 |
 | 5b | Um arquivo dele no Economizar, antes e depois, fatiado no Bambu Studio | Economizar | Se os gramas e o tempo estimados estão perto; decide se vale fazer a E1c |
 | 5d | Uma ponteira "Por baixo", uma "De ponta a ponta", três letras para o lápis, um "Nome vazado", um chaveiro com moldura e uma placa com flores; abrir os 3MF no Bambu Studio | Balcão | Se o furo de 8,4 / 8,0 / 7,9 mm serve deitado e se as pontes seguram; fecha a 4.11h |
+| 5e | Um kit de criança, uma placa com nomes "variados", um par (o coração rachado e o círculo com encaixe) e uma lembrancinha com o verso gravado; abrir os 3MF no Bambu Studio e comparar o tempo e a purga com os do aviso | Balcão | Se as contas dos avisos estão perto, se a folga de 0,15 mm do par serve e se o verso sai legível; fecha o bloco 4.12 |
 | 5c | Dois ou três dos "Meus arquivos" na Personalização (4.9): trocar o nome e abrir o 3MF no Bambu Studio | Personalização | Se o reconhecimento e a base que acompanha servem nos arquivos de verdade; fecha o bloco 4.9 |
 | 6 | Um relevo pequeno | Mapas | Fecha os blocos M1 e M2 |
 | 6b | Um olho com pupila do Destacar detalhe (2.12), encaixado com 0,15 mm | Oficina | Se a folga serve em peça pequena |
@@ -1147,6 +1148,26 @@ O Yuri mandou 12 arquivos na conversa: no app o reconhecimento sozinho erra, ent
    - [ ] **4.11h, etapa 3** (idem): redondo vazado, produto novo com os 12 desenhos. Ficam na Personalização só o Estojo e o Chaveiro escolar, que usam pedaços do próprio arquivo.
 
 *Próximas fases sugeridas (sem aprovação):* imprimir uma ponteira, umas letras para o lápis e um nome vazado do Balcão; imprimir um chaveiro com moldura e uma placa; 4.11h, etapa 3 (redondo vazado); conferir os 4 modelos novos no Bambu Studio e numa impressão; 4.11g; no estojo, escolher o puxador (coração, estrela, foguete, bola ou flor) e levar no 3MF só as placas dele; um arquivo com vários desenhos enviado pelo próprio app já virar um projeto com os desenhos dentro; busca por nome quando passar de uns 30 projetos.
+
+### Bloco 4.12 — Chaveiros variados, Kit por criança e Bandeja (Balcão; pedido pelo Yuri em 29/12/2026)
+
+> **Regra (pedido do Yuri):** ao acabar cada trabalho, registrar aqui o que foi feito e quais as próximas fases sugeridas. Sempre.
+
+O pedido: gerar vários nomes com fonte, estilo, contorno e base diferentes; avisar, de um jeito didático e com botão para resolver, quando a placa vai demorar ou gastar demais; pôr modelos diferentes na mesma bandeja; e o **Kit por criança com destaque**, com os itens à escolha e pacotes guardados. *Tudo feito em 29/12/2026, num PR só:*
+
+- [x] **4.12a Cada nome do seu jeito** (v0.0.39, `visual-dos-nomes.js` e `visuais-tela.js`): fonte, contorno, base, argola, cores, espessura e quantidade de cada nome, com miniatura. "Ana x3" na lista.
+- [x] **Avisos que explicam e resolvem** (v0.0.39, `avisos-placa.js`): na ordem o que vai acontecer, por quê e como resolver, com números da placa e botões. Vermelho pede confirmação ao exportar. Um aviso por vez, o mais caro primeiro. Os números são estimativa ("cerca de"); o exato é o do Bambu Studio.
+- [x] **4.12b Variar tudo e copiar visual** (v0.0.39, `variar.js`): sorteio por estilo, com regras para a placa continuar boa de imprimir; cadeado e "copiar para outros".
+- [x] **4.12c Bandeja do pedido** (v0.0.41, `bandeja*.js`, `mapa.js`): peças de todos os produtos e arquivos do Yuri num 3MF só, várias bandejas, limite de 4 cores com botão para separar, completar o espaço que sobra, mapa em imagem e pedidos guardados. Os ajustes de impressão de uma peça valem só para ela.
+- [x] **4.12d Um nome, várias versões** (v0.0.43, `versoes.js`): imagem numerada para o WhatsApp; as versões mandadas ficam guardadas.
+- [x] **4.12e Lista sem erro** (v0.0.43, `conferir-nomes.js` e `ferramentas-do-lote.js`): repetidos, acentos e minúsculas; prova, refazer só alguns e mapa, em todos os produtos com lista.
+- [x] **4.12f Kit por criança** (v0.0.40, `planos/kit.js`): primeiro botão do Balcão e do cartão da tela inicial. Chaveiro, tag e nome no lápis combinando, telefone no verso, kit da turma toda. Entraram também o **gravado no verso**, os **jeitos do nome** e o **comprimento máximo** do chaveiro.
+- [x] **4.12g Pacotes do kit** (v0.0.42; pedido do Yuri: "escolher o que vai no kit… e salvar"): nove tipos de item e as peças guardadas, quantidade de cada, quatro pacotes prontos, pacotes com nome e um pacote para cada criança na lista.
+- [x] **4.12h Par, coleções e lembrancinha** (v0.0.44, `planos/par.js`, `colecoes.js`): dois chaveiros que se completam, 28 receitas por tema e a lembrancinha com a festa no verso.
+
+Limites conhecidos: os gramas e o tempo dos avisos ainda não foram comparados com o Bambu Studio neste bloco; nada foi impresso; a folga do par (0,15 mm por lado) é a proposta, ainda sem teste.
+
+*Próximas fases sugeridas (sem aprovação):* imprimir as amostras da linha 5e e acertar as contas dos avisos; preço e orçamento do pedido pela bandeja (gramas, tempo e margem); QR do WhatsApp ou Pix gravado no chaveiro; cartela com furo para vender pendurado; par de três (mãe e dois filhos); coleções criadas pelo próprio Yuri; o kit também na Personalização, com um arquivo dele como item.
 
 ### Bloco 4.5 — Árvore de palavras (Balcão; pedido pelo Yuri em 17/12/2026)
 

@@ -62,19 +62,32 @@
 #secao-formato h3 { margin: 14px 0 8px; font-size: 14px; font-weight: 600; color: var(--texto); }
 /* modelos prontos do chaveiro (etapa 4.11h) */
 .modelos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.modelo {
+.modelo, .modelo-tema {
   min-height: 74px; padding: 6px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   border-radius: var(--raio); border: 1px solid var(--borda); background: var(--campo);
   color: var(--texto-2); font: inherit; font-size: 12.5px; line-height: 1.15; text-align: center; cursor: pointer;
 }
-.modelo:hover { border-color: var(--borda-forte); }
-.modelo[aria-pressed="true"] { border-color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); background: var(--destaque-2); }
-.modelo:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
-.modelo svg { width: 100%; max-width: 132px; height: 40px; }
-.modelo svg .corpo { fill: var(--texto-3); }
-.modelo svg .miolo { fill: var(--marca); }
-.modelo svg .nome { fill: var(--texto); }
+.modelo:hover, .modelo-tema:hover { border-color: var(--borda-forte); }
+.modelo[aria-pressed="true"], .modelo-tema[aria-pressed="true"] { border-color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); background: var(--destaque-2); }
+.modelo:focus-visible, .modelo-tema:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+.modelo svg, .modelo-tema svg { width: 100%; max-width: 132px; height: 40px; }
+.modelo svg .corpo, .modelo-tema svg .corpo { fill: var(--texto-3); }
+.modelo svg .miolo, .modelo-tema svg .miolo { fill: var(--marca); }
+.modelo svg .nome, .modelo-tema svg .nome { fill: var(--texto); }
+/* coleções por tema e lembrancinha (etapa 4.12h) */
+#colecoes .subtitulo { margin: 14px 0 8px; font-size: 14px; font-weight: 600; color: var(--texto); }
+.temas { display: flex; flex-wrap: wrap; gap: 6px; }
+.tema { min-height: var(--toque); padding: 0 12px; border-radius: 999px; border: 1px solid var(--borda); background: var(--campo); color: var(--texto-2); font: inherit; font-size: 13px; cursor: pointer; }
+.tema:hover { border-color: var(--borda-forte); }
+.tema[aria-expanded="true"] { border-color: var(--destaque); background: var(--destaque-2); color: var(--destaque); font-weight: 600; }
+.tema:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+#modelos-do-tema { margin-top: 8px; }
+#modelos-do-tema[hidden], .festa[hidden] { display: none; }
+.festa { margin-top: 10px; padding: 12px; border: 1px solid var(--borda); border-radius: var(--raio); }
+.festa label { display: block; margin: 0 0 4px; font-size: 13px; color: var(--texto-2); }
+.festa input { margin-bottom: 8px; }
+.festa .botao { width: 100%; justify-content: center; margin-top: 8px; }
 #linha-jeito-aro, #trocar-forma { margin-top: 8px; }
 #opcoes-enfeite, #opcoes-pingente { margin-top: 10px; }
 #opcoes-enfeite[hidden], #opcoes-pingente[hidden], .linha-cor[hidden] { display: none; }

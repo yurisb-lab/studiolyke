@@ -7,7 +7,7 @@
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
 const VERSAO = 'v0.1.96'; // igual a js/config.js (um teste confere)
-const VERSAO_BALCAO = 'v0.0.38'; // idem
+const VERSAO_BALCAO = 'v0.0.44'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const VERSAO_ECONOMIZAR = 'v0.0.2'; // idem
 const VERSAO_PERSONALIZACAO = 'v0.0.12'; // idem
@@ -28,6 +28,8 @@ const ARQUIVOS_APP = [
   'css/inicio.css',
   'css/oficina.css',
   'css/balcao.css',
+  'css/cada-nome.css',
+  'css/bandeja.css',
   'css/mapas.css',
   'css/economizar.css',
   'css/formulario.css',
@@ -40,6 +42,26 @@ const ARQUIVOS_APP = [
   'js/balcao/campos.js',
   'js/balcao/chaveiro.js',
   'js/balcao/cores-dos-nomes-tela.js',
+  'js/balcao/visual-dos-nomes.js',
+  'js/balcao/jeitos-do-nome.js',
+  'js/balcao/verso.js',
+  'js/balcao/bandeja.js',
+  'js/balcao/conferir-nomes.js',
+  'js/balcao/ferramentas-do-lote.js',
+  'js/balcao/versoes.js',
+  'js/balcao/versoes-tela.js',
+  'js/balcao/recolorir.js',
+  'js/balcao/guardados-do-balcao.js',
+  'js/balcao/planos/kit-tela.js',
+  'js/balcao/planos/par.js',
+  'js/balcao/bandeja-gerar.js',
+  'js/balcao/bandeja-tela.js',
+  'js/balcao/mapa.js',
+  'js/balcao/visuais-tela.js',
+  'js/balcao/variar.js',
+  'js/balcao/avisos-placa.js',
+  'js/balcao/avisos-placa-tela.js',
+  'js/base/vista-de-cima.js',
   'js/balcao/cores-dos-nomes.js',
   'js/balcao/cores-livres-tela.js',
   'js/balcao/cores-livres.js',
@@ -47,6 +69,8 @@ const ARQUIVOS_APP = [
   'js/balcao/contornos.js',
   'js/balcao/moldura.js',
   'js/balcao/modelos.js',
+  'js/balcao/colecoes.js',
+  'js/balcao/colecoes-tela.js',
   'js/balcao/fontes-dos-nomes.js',
   'js/balcao/padroes.js',
   'js/balcao/pingentes-tela.js',
@@ -72,6 +96,7 @@ const ARQUIVOS_APP = [
   'js/balcao/planos/pecas-de-letra.js',
   'js/balcao/planos/placa-encaixe.js',
   'js/balcao/planos/casa.js',
+  'js/balcao/planos/kit.js',
   'js/balcao/planos/tag.js',
   'js/balcao/planos/tela.js',
   'js/balcao/planos/topo.js',

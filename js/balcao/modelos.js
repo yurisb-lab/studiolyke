@@ -8,6 +8,7 @@ import { unir, subtrair, inflar, retangulo, circulo, arredondar, mover, caixa, c
 import { desenhar } from '../base/desenhos.js';
 import { formaDaBase } from './contornos.js';
 import { CHAVEIRO_PADRAO } from './padroes.js';
+import { daColecao } from './colecoes.js';
 
 export const MODELOS = Object.freeze([
   { id: 'moldura', nome: 'Coração (ou outra forma)', dica: 'O nome fica numa janela, e o desenho, afundado na moldura.',
@@ -23,10 +24,13 @@ export const MODELOS = Object.freeze([
     receita: { fonte: 'londrina', altura: 38.5, espacamento: 1.2, base: 2.2, relevo: 2, borda: 11.5, formato: 'ondinhas', furo: 'nenhum', aro: true, jeitoAro: 'janela', larguraAro: 9, filBase: 4, filLetras: 2, filAro: 2 } },
 ]);
 
+/** Um modelo pronto ou uma receita das coleções por tema. */
+export const acharModelo = (id) => MODELOS.find((m) => m.id === id) || daColecao(id);
+
 /** A receita do modelo com os textos que já estavam na tela. */
 export function comModelo(id, r) {
-  const m = MODELOS.find((x) => x.id === id);
-  return m ? { ...CHAVEIRO_PADRAO, texto: r.texto, texto2: r.texto2, ...m.receita } : r;
+  const m = acharModelo(id);
+  return m ? { ...CHAVEIRO_PADRAO, texto: r.texto, texto2: r.texto2, verso: r.verso || '', ...m.receita } : r;
 }
 
 /** O desenho do botão: { corpo, miolo, nome } (caminhos SVG numa caixa de 64 × 22), com risquinhos no lugar do nome. */

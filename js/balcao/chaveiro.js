@@ -56,9 +56,12 @@ import {
 import { fichaDaFonte, letrasDaFonte } from '../base/fontes.js';
 import { limparCores } from './cores-dos-nomes.js';
 import { limparFontes } from './fontes-dos-nomes.js';
+import { FUROS as LISTA_DE_FUROS, JEITOS_DO_NOME, limparVisuais } from './visual-dos-nomes.js';
 import { ehEnfeite, desenharEnfeite, nomeDoEnfeite } from './enfeites.js';
 import { extrudarMacio, raioMacio, RAIO_BASE, miolosAbertos, brilhoDasLetras } from './acabamento.js';
 import { enfeitarPingos } from './pingos.js';
+import { LETRA_A_LETRA, arrumarLetras } from './jeitos-do-nome.js';
+import { FONTE_VERSO, desenharVerso, chaoComVerso } from './verso.js';
 import { FORMATOS, JEITOS, formaDaBase, prepararContorno, acabarContorno, longeDoFuro, alturaDoDetalhe, nomeDoDetalhe, orelhaDaBase } from './contornos.js';
 import { JEITOS_ARO, FUNDO_AFUNDADO, ehJanela, ehLinha, recuoDaBorda, margemDaJanela, fazerJanela, bordaMinima, filete, furosDosCantos, furoDentro } from './moldura.js';
 
@@ -66,7 +69,7 @@ import { JEITOS_ARO, FUNDO_AFUNDADO, ehJanela, ehLinha, recuoDaBorda, margemDaJa
 export class ErroChaveiro extends Error {}
 
 const fmt = (x) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-const FUROS = ['esquerda', 'direita', 'cima', 'meio', 'cordao', 'dentro', 'cantos', 'nenhum'];
+const FUROS = LISTA_DE_FUROS.map((f) => f.id);
 const ESTILOS = ['relevo', 'embutido', 'mesa'];
 
 /** Receita completa e dentro dos limites (campos que faltam = padrão). */
@@ -79,7 +82,13 @@ export function normalizar(p = {}) {
   r.fontesPalavras = limparFontes(p.fontesPalavras, { formato: /^texto2?:\d+$/ });
   r.fontesNomes = limparFontes(p.fontesNomes);
   r.coresNomes = limparCores(p.coresNomes);
+  r.visuaisNomes = limparVisuais(p.visuaisNomes);
   r.placasPorCor = p.placasPorCor !== false;
+  r.separarAlturas = p.separarAlturas === true;
+  r.travados = Array.isArray(p.travados) ? p.travados.filter((k) => typeof k === 'string').slice(0, 80) : [];
+  if (JEITOS_DO_NOME.some((j) => j.id === p.jeitoNome)) r.jeitoNome = p.jeitoNome;
+  if (typeof p.verso === 'string') r.verso = p.verso.replace(/\s+/g, ' ').slice(0, 60);
+  if (Number(p.maximo) > 0) r.maximo = Math.min(240, Math.max(20, Number(p.maximo)));
   if (p.medida === 'largura' || p.medida === 'altura') r.medida = p.medida;
   for (const [k, [lo, hi]] of Object.entries(LIMITES)) {
     const v = Number(p[k]);
@@ -107,11 +116,26 @@ const palavrasDe = (texto) => texto.trim().split(/\s+/).filter(Boolean);
 /** A fonte de uma palavra: a dela, a da segunda linha ou a do nome. */
 const fonteDaPalavra = (p, campo, i) => p.fontesPalavras[`${campo}:${i}`] || (campo === 'texto2' && p.fonte2) || p.fonte;
 
+/**
+ * Nome composto empilhado: "Maria Clara" vira duas linhas do mesmo tamanho (com três palavras ou
+ * mais, a divisão que deixa as linhas mais parecidas). Quem já tem segunda linha fica como está.
+ */
+function empilhar(p) {
+  const w = palavrasDe(p.texto);
+  if (p.jeitoNome !== 'empilhado' || w.length < 2 || p.texto2.trim() || p.estilo === 'mesa') return p;
+  const larga = (k) => Math.max(w.slice(0, k).join(' ').length, w.slice(k).join(' ').length);
+  let corte = 1;
+  for (let k = 2; k < w.length; k++) if (larga(k) < larga(corte)) corte = k;
+  const fontesPalavras = Object.fromEntries(Object.entries(p.fontesPalavras).filter(([k]) => k.startsWith('texto:')).map(([k, id]) => { const i = Number(k.slice(6)); return [i < corte ? k : `texto2:${i - corte}`, id]; }));
+  return { ...p, texto: w.slice(0, corte).join(' '), texto2: w.slice(corte).join(' '), tamanhoLinha2: 100, fonte2: '', fontesPalavras };
+}
+
 /** As fontes que o chaveiro usa (para baixar antes de desenhar). */
 export function fontesDoChaveiro(p) {
-  p = normalizar(p);
+  p = empilhar(normalizar(p));
   const ids = new Set([p.fonte]);
   for (const campo of p.estilo === 'mesa' ? ['texto'] : ['texto', 'texto2']) palavrasDe(p[campo]).forEach((_, i) => ids.add(fonteDaPalavra(p, campo, i)));
+  if (p.verso.trim()) ids.add(FONTE_VERSO);
   return [...ids];
 }
 
@@ -168,7 +192,7 @@ function desenharTrechos(trechos, fonteDe, altura, espacamento, pingos = false) 
  * fontes: a fonte já lida (opentype.js), ou um Map id -> fonte com as de fontesDoChaveiro.
  */
 export function desenhar(p, fontes) {
-  p = normalizar(p);
+  p = empilhar(normalizar(p));
   if (!p.texto.trim()) throw new ErroChaveiro('Digite o nome do chaveiro.');
   const fonteDe = (id) => {
     const f = fontes instanceof Map ? fontes.get(id) : fontes;
@@ -187,12 +211,13 @@ export function desenhar(p, fontes) {
   const linhas = { nome: l1.trechos, segunda: l2.trechos, fonteDe };
   let alturaLetra = p.altura;
   let d = desenharComAltura(p, linhas, alturaLetra);
-  if (p.medida === 'largura') {
+  const passou = p.maximo > 0 && p.medida !== 'largura' && caixa(d.base).largura > p.maximo, largura = passou ? p.maximo : p.largura;
+  if (p.medida === 'largura' || passou) {
     // a borda e a argola não crescem com o nome: acerta a altura das letras em duas voltas
     for (let i = 0; i < 3; i++) {
       const cl = caixa(d.letras), cb = caixa(d.base);
       const extras = cb.largura - cl.largura;
-      const alvo = p.largura - extras;
+      const alvo = largura - extras;
       if (alvo <= 1) { d.avisos.push(`Com essa borda${p.estilo === 'mesa' ? '' : ' e essa argola'} não fica com menos de ${fmt(extras + 5)} mm.`); break; }
       const nova = Math.min(LIMITES.altura[1], Math.max(LIMITES.altura[0], (alturaLetra * alvo) / cl.largura));
       if (Math.abs(nova - alturaLetra) < 0.005) break;
@@ -206,9 +231,11 @@ export function desenhar(p, fontes) {
 }
 
 function desenharComAltura(p, linhas, alturaLetra) {
-  const avisos = [];
-  const texto = desenharTrechos(linhas.nome, linhas.fonteDe, alturaLetra, p.espacamento, p.enfeite !== 'nenhum' && p.posEnfeite === 'pingo');
-  const { glifos } = texto;
+  const avisos = [], porLetra = LETRA_A_LETRA.has(p.jeitoNome) && p.estilo !== 'mesa';
+  if (porLetra && p.posEnfeite === 'pingo') p = { ...p, posEnfeite: 'depois' }; // (o pingo saiu do lugar)
+  let texto = desenharTrechos(linhas.nome, linhas.fonteDe, alturaLetra, p.espacamento, porLetra || (p.enfeite !== 'nenhum' && p.posEnfeite === 'pingo'));
+  if (porLetra) texto = arrumarLetras(p.jeitoNome, texto, alturaLetra);
+  const { glifos } = texto, pontas = p.jeitoNome === 'arco' ? texto.pontas : null;
   let letras = texto.forma;
   if (!letras.length) throw new ErroChaveiro(`A fonte ${fichaDaFonte(linhas.nome[0].id).nome} não tem essas letras.`);
   // segunda linha (4.3c): menor, centrada embaixo da primeira
@@ -233,7 +260,7 @@ function desenharComAltura(p, linhas, alturaLetra) {
   // enfeite preso (4.3b)
   const janela = ehJanela(p);
   let enfeite = null, miolo = null, noPingo = false, nome = letras;
-  if (p.enfeite !== 'nenhum') ({ letras, corpo: enfeite, miolo, noPingo } = colocarEnfeite(p, letras, glifos, alturaLetra, avisos, duasLinhas));
+  if (p.enfeite !== 'nenhum') ({ letras, corpo: enfeite, miolo, noPingo } = colocarEnfeite(p, letras, glifos, alturaLetra, avisos, duasLinhas, pontas));
   if (p.estilo === 'mesa') return desenharMesa(p, enfeite ? unir(letras, enfeite) : letras, alturaLetra, avisos, engrossados);
   const conteudo = enfeite ? unir(letras, enfeite) : letras; // tudo o que fica em cima da base
   const cl = caixa(conteudo);
@@ -253,7 +280,7 @@ function desenharComAltura(p, linhas, alturaLetra) {
   }
   bordaBase = bordaMinima(p, bordaBase);
   // meio das letras (sem as pernas); com duas linhas, o meio do bloco todo
-  const meio = duasLinhas ? (cl.y0 + Math.min(alturaLetra, cl.y1)) / 2 : (Math.max(0, cl.y0) + Math.min(alturaLetra, cl.y1)) / 2;
+  const meio = pontas && !duasLinhas ? (p.furo === 'direita' ? pontas.dir : pontas.esq) : duasLinhas ? (cl.y0 + Math.min(alturaLetra, cl.y1)) / 2 : (Math.max(0, cl.y0) + Math.min(alturaLetra, cl.y1)) / 2;
   // furo dentro da base: a forma cresce para caber ele também (na etiqueta com orelha, ele mora na orelha)
   const naOrelha = p.formato === 'orelha' && (p.furo === 'dentro' || p.furo === 'esquerda');
   const dentro = p.furo !== 'dentro' || naOrelha ? null : furoDentro(p, cheio, janela && p.formato !== 'contorno' ? (caixa(cheio).y0 + caixa(cheio).y1) / 2 : meio);
@@ -381,7 +408,7 @@ function desenharComAltura(p, linhas, alturaLetra) {
  * da altura das maiúsculas, com o tamanho em % dela; ou no lugar dos pingos do "i" e do
  * "j" (o pingo sai e o enfeite fica logo acima da haste da letra).
  */
-function colocarEnfeite(p, letras, glifos, alturaLetra, avisos, duasLinhas = false) {
+function colocarEnfeite(p, letras, glifos, alturaLetra, avisos, duasLinhas = false, pontas = null) {
   const cl = caixa(letras);
   if (p.posEnfeite === 'pingo') {
     const r = enfeitarPingos(letras, glifos, alturaLetra, p.enfeite, p.tamanhoEnfeite / 100);
@@ -394,7 +421,8 @@ function colocarEnfeite(p, letras, glifos, alturaLetra, avisos, duasLinhas = fal
   const vao = ehJanela(p) ? margemDaJanela(p) + Math.max(1.6, Math.min(4, p.larguraAro)) : Math.max(1, alturaLetra * 0.12);
   const lugares = [...(p.posEnfeite === 'antes' || p.posEnfeite === 'lados' ? [cl.x0 - vao - ce.largura / 2] : []), ...(p.posEnfeite === 'antes' ? [] : [cl.x1 + vao + ce.largura / 2])];
   const cy = duasLinhas ? (cl.y0 + cl.y1) / 2 : alturaLetra / 2; // com duas linhas, no meio do bloco
-  const por = (f) => (lugares.length === 1 ? mover(f, lugares[0], cy) : unir(...lugares.map((cx) => mover(f, cx, cy))));
+  const alturaDe = (cx) => (pontas && !duasLinhas ? (cx < cl.x0 ? pontas.esq : pontas.dir) : cy); // (no arco, ao lado da letra da ponta)
+  const por = (f) => (lugares.length === 1 ? mover(f, lugares[0], alturaDe(lugares[0])) : unir(...lugares.map((cx) => mover(f, cx, alturaDe(cx)))));
   return { letras, corpo: por(e.corpo), miolo: e.miolo ? por(e.miolo) : null };
 }
 
@@ -467,6 +495,10 @@ export function gerarChaveiro(p, fontes) {
   p = normalizar(p);
   const d = desenhar(p, fontes);
   const m = novaMontagem();
+  // o verso: a primeira fatia da base desvia das letras gravadas
+  const verso = p.verso.trim() ? desenharVerso(d.base, p.verso, fontes, p.estilo === 'embutido' ? Math.max(FUNDO_MINIMO, p.base - p.relevo) : p.base) : null;
+  if (verso) d.avisos.push(...verso.avisos);
+  const [nVerso, chao] = chaoComVerso(m, d.base, verso && verso.forma);
   let nBase = 0, nLetras = 0, nEnfeite = 0, nMiolo = 0, nAro = 0, nDetalhe = 0, espessura;
   // o miolo só vira parte própria quando tem outra cor
   const comMiolo = d.miolo && d.enfeite && p.filMiolo !== p.filEnfeite;
@@ -479,7 +511,7 @@ export function gerarChaveiro(p, fontes) {
     if (miolo && !(afundado && p.filMiolo === p.filBase)) nMiolo = extrudar(m, poligonosParaExtrudar(miolo), z0, z1);
   };
   if (p.estilo === 'mesa') {
-    nBase = extrudar(m, poligonosParaExtrudar(d.base), 0, p.base);
+    nBase = nVerso + extrudar(m, poligonosParaExtrudar(d.base), chao, p.base);
     nLetras = extrudarEmPe(m, poligonosParaExtrudar(d.letras), p.espessuraMesa, p.base);
     espessura = p.base + caixa(d.letras).altura;
   } else if (p.estilo === 'embutido') {
@@ -490,7 +522,7 @@ export function gerarChaveiro(p, fontes) {
       d.avisos.push(`As letras embutidas ficaram com ${fmt(p.base - fundo)} mm de fundo, para sobrar ${fmt(FUNDO_MINIMO)} mm de base embaixo.`);
     }
     const emCima = unir(d.letras, ...(d.enfeite ? [d.enfeite] : []), ...(d.aro ? [d.aro] : []), ...(d.detalhe ? [d.detalhe] : []));
-    nBase = extrudar(m, poligonosParaExtrudar(d.base), 0, fundo) + extrudar(m, poligonosParaExtrudar(subtrair(d.base, emCima)), fundo, p.base);
+    nBase = nVerso + extrudar(m, poligonosParaExtrudar(d.base), chao, fundo) + extrudar(m, poligonosParaExtrudar(subtrair(d.base, emCima)), fundo, p.base);
     nLetras = extrudar(m, poligonosParaExtrudar(d.letras), fundo, p.base);
     extrudarEnfeite(fundo, p.base);
     if (d.aro) nAro = extrudar(m, poligonosParaExtrudar(d.aro), fundo, p.base); // rente, como as letras
@@ -499,7 +531,7 @@ export function gerarChaveiro(p, fontes) {
   } else {
     const z1 = p.base + p.relevo, r = p.macia ? raioMacio(p.relevo) : 0;
     // (com a borda colorida, a beirada da base é dela)
-    nBase = extrudarMacio(m, d.base, 0, p.base, p.macia && !d.aro ? Math.min(RAIO_BASE, p.base * 0.3) : 0);
+    nBase = nVerso + extrudarMacio(m, d.base, chao, p.base, p.macia && !d.aro ? Math.min(RAIO_BASE, p.base * 0.3) : 0);
     nLetras = extrudarMacio(m, d.letrasInteiras, p.base, z1, Math.min(r, d.recuoBrilho - 0.25), d.brilho);
     if (miolo || !r || afundado) extrudarEnfeite(p.base, z1);
     else if (d.enfeite) nEnfeite = extrudarMacio(m, d.enfeite, p.base, z1, r);
@@ -538,6 +570,7 @@ export function gerarChaveiro(p, fontes) {
     },
     furo: d.furo,
     furos: d.furos || [],
+    verso: verso && verso.forma.length ? { altura: verso.altura } : null,
     avisos: d.avisos,
   };
 }

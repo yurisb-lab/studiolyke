@@ -1,5 +1,66 @@
 # Mudanças
 
+## Balcão v0.0.44 — Par que se completa, coleções por tema e lembrancinha (29/12/2026)
+
+- **Par que se completa** (produto novo): dois chaveiros que, juntos, formam um desenho. **Forma partida** (coração, círculo, flor ou nuvem, com um nome em cada metade) ou **placas de nome** em que o coração aparece quando as duas se encostam. Três começos prontos: Casal, Mãe e filha, Amigas.
+- **O corte do par** pode ser rachado, em onda, com encaixe de quebra-cabeça (as metades prendem) ou reto, com folga para juntar na mão. Aceita lista de pares: "Ana; João".
+- **Coleções por tema** no Chaveiro: 28 começos prontos de pets, profissões, futebol, igreja, formatura, datas e festa. Um toque ajusta tudo; o nome e o que está no verso ficam.
+- **Lembrancinha de festa:** o nome do convidado na frente, e "de quem é a festa" com o dia no verso, para a lista toda.
+- **Escolher um modelo com uma lista já personalizada** agora dá para desfazer.
+
+## Balcão v0.0.43 — Versões para o cliente e lista sem erro (29/12/2026)
+
+- **Ver em várias versões** (Chaveiro, um nome): o mesmo nome em 6, 9 ou 12 visuais, numa **imagem numerada** para mandar pelo WhatsApp. No celular, manda direto. O cliente responde "quero a 4" e você toca na 4 e exporta só ela.
+- **As versões mandadas ficam guardadas** no aparelho: abra o mesmo nome dias depois e a 4 ainda é a mesma.
+- **Conferir os nomes da lista:** avisa nome repetido, acento que pode ter faltado (Joao, Vitoria) e nome todo em minúsculas, com botão para corrigir e para dizer que está certo.
+- **Imprimir uma prova:** sai só o nome mais comprido, para conferir antes de imprimir todos.
+- **Refazer só alguns:** marque os que falharam e exporte só esses, com o mesmo visual. A lista não se perde.
+- **Baixar o mapa** também nas listas de nomes, não só na bandeja.
+- Prova, refazer, mapa e conferência valem para o chaveiro e para todos os produtos com lista (o kit também).
+
+## Balcão v0.0.42 — Pacotes do kit (29/12/2026)
+
+- **Você escolhe o que vai no kit** e quantos de cada: chaveiro, tag, nome no lápis, pingente, inicial, flor com inicial, letra em pé, nome de mesa e topo de bolo, todos combinando.
+- **As suas peças guardadas também entram:** elas ficam com o visual em que foram guardadas e só trocam o nome da criança.
+- **Pacotes:** quatro já vêm prontos (Escola, Escola completo, Festa e Quarto). Mude o que quiser e **guarde com nome**: ficam os itens, a fonte, o contorno, as cores e os tamanhos, sem os dados da criança.
+- **Um pacote para cada criança:** na lista da turma, escreva o nome do pacote no fim da linha.
+- **Mais de um chaveiro no mesmo kit**, cada um com a sua base, e pingente com a forma que você escolher.
+- Os avisos de troca de cor aparecem também no kit de uma criança só.
+
+## Balcão v0.0.41 — Bandeja do pedido (29/12/2026)
+
+- **Pôr na bandeja**, em todos os produtos: junte chaveiros, kits, tags, letras e pingentes de um pedido e exporte **um 3MF só**, já arrumado. No modo de lista, cada nome entra como uma peça.
+- **Mais de uma bandeja:** crie, dê nome e arraste as peças de uma para outra (ou use "Mover para…"). Cada bandeja começa numa placa, com o nome dela no Bambu Studio.
+- **Suas peças também:** põe um 3MF, STL ou OBJ seu na bandeja.
+- **Tocar para editar:** a peça abre no produto dela, e "Atualizar na bandeja" devolve.
+- **Avisos com botão:** muita troca de cor, alturas diferentes e, agora, **bandeja com mais de 4 cores** (o AMS tem 4 lugares), que separa em bandejas de até 4 cores num toque.
+- **Peça que precisa de ajuste de impressão próprio** (como a Letra em pé) leva o ajuste só nela. As outras não mudam.
+- **Completar a bandeja:** diz quantos pingentes ou peças de estoque ainda cabem sem abrir outra placa, e põe. O pingente sai na cor que já está embaixo, para não pedir troca nova.
+- **Mapa da bandeja:** uma imagem com o nome em cima de cada peça, para separar e embalar.
+- **Pedidos guardados:** para repetir o pedido inteiro depois.
+
+## Balcão v0.0.40 — Kit por criança (29/12/2026)
+
+- **Kit por criança**, o primeiro botão do Balcão: um nome faz o **chaveiro**, a **tag de mochila** e o **nome no lápis** combinando, com a mesma fonte, o mesmo contorno e as mesmas cores. Se quiser, vai também um pingente.
+- **Kit da turma toda:** cole a lista com nome, turma e telefone. Sai um 3MF com o kit de cada criança já arrumado, e cada cor troca uma vez só por placa. "João x2" faz dois kits do João.
+- **O telefone vai gravado no verso**, para não ficar à vista de quem passa. Dá para pôr na frente da tag também.
+- **Gravado no verso** no chaveiro e na tag: telefone, data, recado ou a sua marca. Não gasta outra cor. No lote, cada nome pode ter o seu.
+- **Jeito do nome** no chaveiro: numa linha, empilhado, inicial grande, letras dançando ou em arco.
+- **Comprimento máximo** do chaveiro: o nome comprido encolhe até caber.
+- **Enfeites novos:** bola, capelo, nota musical e dente.
+- **"Ana x3"** e os **avisos que explicam e resolvem** agora também nas listas dos outros produtos.
+
+## Balcão v0.0.39 — Cada nome do seu jeito (29/12/2026)
+
+No Balcão, em Chaveiro, "Lote de nomes":
+
+- **Cada nome do seu jeito:** uma lista só, com a miniatura de cada chaveiro. Toque num nome para mudar a fonte, o contorno, a base, a argola, as cores, a espessura e a quantidade só dele. Substitui as duas listas de antes (fontes e cores). Os guardados abrem iguais.
+- **Variar tudo:** sorteia fonte, contorno, base, argola e cores, no estilo escolhido (Infantil, Delicado, Esportivo, Divertido ou de tudo). O cadeado segura o nome que já ficou bom, e dá para sortear só um.
+- **Copiar para outros:** leva o visual de um chaveiro para os nomes marcados.
+- **Três da Ana:** escreva "Ana x3" na lista.
+- **Avisos que explicam e resolvem:** se a placa vai demorar ou desperdiçar filamento, o aviso diz quanto, por quê e como resolver, com o botão que já arruma: separar em placas, igualar as alturas, tirar ou repetir a terceira cor. No caso mais grave, pergunta de novo ao exportar.
+- **Placas mais espertas:** só separa quem troca de cor em alturas diferentes. Contorno diferente com as mesmas cores fica junto.
+
 ## Balcão v0.0.38 e Personalização v0.0.12 — Modelos prontos do chaveiro (29/12/2026)
 
 No Balcão, em Chaveiro:
