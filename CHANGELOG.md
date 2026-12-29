@@ -1,5 +1,18 @@
 # Mudanças
 
+## Balcão v0.0.37 e Personalização v0.0.11 — Modelos que mudaram para o Balcão (29/12/2026)
+
+No Balcão:
+
+- **Inicial, "Nome vazado":** o nome atravessa a letra, numa cor só, com o furo do chaveiro. Os miolos do "o" e do "a" ficam presos por pontes.
+- **Nome no lápis, "Furo do lápis":** além do anel na ponta, o lápis agora pode entrar **por baixo** do nome ou passar **de ponta a ponta** por dentro da base. O teste de furo acompanha o jeito escolhido.
+- **Alfabeto avulso, "O lápis atravessa as letras":** letras grossas com o furo na mesma altura, para enfiar no lápis e formar o nome. Agora com acento.
+- Duas fontes novas: **Cherry Bomb One** e **Keania One**.
+
+Na Personalização:
+
+- Os cinco modelos que o Balcão já faz saíram da tela principal e ficam recolhidos no fim, em **Já está no Balcão**, com um botão que leva até lá. Nada foi apagado.
+
 ## Personalização v0.0.10 — Meus arquivos (29/12/2026)
 
 - Os modelos guardados na Personalização agora se chamam **Meus arquivos** em todos os textos. O que você já guardou continua igual.

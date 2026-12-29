@@ -4,10 +4,12 @@
 // São fotos, não peças 3D: o PC de 4 GB segura uma malha por vez. Quem faz a foto é a tela.js
 // (aoFotografar), com o mesmo trabalhador que faz a prévia.
 //
+// No fim, recolhidos, os modelos que o Balcão já faz: a foto deles só troca com a parte aberta.
+//
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
 import { el } from '../base/ui/campos.js';
-import { juntarProjetos, porGrupo } from './projetos.js';
+import { juntarProjetos, porGrupo, noBalcao } from './projetos.js';
 
 const ESPERA_MS = 700;
 const PEQUENA = 0.6; // letra com menos que isto da altura do original: o cartão avisa
@@ -16,7 +18,7 @@ const PEQUENA = 0.6; // letra com menos que isto da altura do original: o cartã
 export function criarGaleria({ campo, lugar, aoFotografar, aoAcabar, maxTexto }) {
   const estado = { nome: '', fazendo: false, projetos: [] };
   const fotos = new Map(); // projeto → { url, escala } ou { erro }
-  let vez = 0, rodando = false, espera = 0, visivel = true;
+  let vez = 0, rodando = false, espera = 0, visivel = true, aberta = false; // aberta: a parte "Já está no Balcão"
 
   const limpo = () => campo.value.replace(/\s+/g, ' ').trim().slice(0, maxTexto);
   const largar = (id) => { const f = fotos.get(id); if (f && f.url) URL.revokeObjectURL(f.url); fotos.delete(id); };
@@ -44,15 +46,29 @@ export function criarGaleria({ campo, lugar, aoFotografar, aoAcabar, maxTexto })
     botao.replaceChildren(imagem(p), el('span', { class: 'textos' }, el('strong', {}, p.nome), ...legenda(p)));
     return botao;
   }
-  const cartao = (p) => el('li', { 'data-projeto': p.id }, encher(el('button', { type: 'button', class: 'cartao-arquivo' }), p));
+  const cartao = (p, ...mais) => el('li', { 'data-projeto': p.id }, encher(el('button', { type: 'button', class: 'cartao-arquivo' }), p), ...mais);
+  const daqui = () => porGrupo(estado.projetos.filter((p) => !noBalcao(p)));
+  const deLa = () => porGrupo(estado.projetos.filter(noBalcao)).flatMap((g) => g.projetos);
+
+  /** A parte recolhida: cada cartão com o atalho para o produto do Balcão. */
+  function parteDoBalcao() {
+    const l = deLa();
+    if (!l.length) return null;
+    const parte = el('details', { class: 'finos no-balcao', open: aberta },
+      el('summary', {}, `Já está no Balcão (${l.length})`),
+      el('p', { class: 'dica' }, 'O Balcão desenha estes modelos sozinho, com lista de nomes e cores do AMS. Os arquivos continuam aqui: se não precisar mais, abra e apague.'),
+      el('ul', { class: 'cartoes-arquivos' }, ...l.map((p) => cartao(p, el('a', { class: 'botao', href: `balcao.html#${noBalcao(p).produto}` }, 'Fazer no Balcão'), el('small', { class: 'dica' }, noBalcao(p).onde)))));
+    parte.addEventListener('toggle', () => { aberta = parte.open; if (aberta && visivel) fazer(); });
+    return parte;
+  }
 
   function desenhar() {
-    const grupos = porGrupo(estado.projetos), titulo = grupos.length > 1 || (grupos.length === 1 && grupos[0].projetos[0].grupo);
-    lugar.replaceChildren(...grupos.flatMap((g) => [titulo ? el('h2', {}, g.nome) : null, el('ul', { class: 'cartoes-arquivos' }, ...g.projetos.map(cartao))]).filter(Boolean));
+    const grupos = daqui(), titulo = grupos.length > 1 || (grupos.length === 1 && grupos[0].projetos[0].grupo);
+    lugar.replaceChildren(...grupos.flatMap((g) => [titulo ? el('h2', {}, g.nome) : null, el('ul', { class: 'cartoes-arquivos' }, ...g.projetos.map((p) => cartao(p)))]).concat(parteDoBalcao()).filter(Boolean));
   }
 
   const trocarCartao = (p) => { const li = [...lugar.querySelectorAll('[data-projeto]')].find((x) => x.dataset.projeto === p.id); if (li) encher(li.firstChild, p); }; // (o botão é o mesmo: não perde um toque no meio)
-  const proximo = () => porGrupo(estado.projetos).flatMap((g) => g.projetos).find((p) => !fotos.has(p.id));
+  const proximo = () => daqui().flatMap((g) => g.projetos).concat(aberta ? deLa() : []).find((p) => !fotos.has(p.id));
 
   /** Faz as fotos que faltam. Uma volta por vez; o nome mudou no meio, a volta nova começa quando esta larga. */
   async function fazer() {

@@ -150,7 +150,7 @@ export async function copiaDosModos() {
     return { ficha: { id, nome, texto, tamanho: [10, 10, 10], miniatura: null, quando: 1, usado: 1, bytes: arquivo.size },
       dados: { arquivo, nomeDoArquivo: `${id}.3mf`, texto, fonte, nota: 1, medida: { giro: 0, altura: 10, espacamento: 0, engrossar: 0, x: 0, y: 0, ...medida }, modo, achado: { tipo: 'solta', lado: 'cima', parte: 0, z0: 0, z1: 1, fundo: quadro, pedacos: [{ forma: quadro, corpo: 0, marcado: true }] } } };
   };
-  return { itens: [await item('letras', 'Letras para o lápis', a), await item('grande', 'Letra grande com nome', letraGrande(false)), await item('vazada', 'Letra vazada', { ...letraGrande(true), fonte: 'fredoka' }), await item('escolar', 'Chaveiro escolar', escolar())], fontes: [] };
+  return { itens: [await item('letras', 'Letras para o lápis', a), await item('grande', 'Letra grande com nome', letraGrande(false)), await item('lyke-letra-vazada', 'Letra vazada', { ...letraGrande(true), fonte: 'fredoka' }), await item('escolar', 'Chaveiro escolar', escolar())], fontes: [] };
 }
 
 export { solido };

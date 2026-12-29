@@ -1,28 +1,55 @@
-// Nome no lápis (bloco A, etapa A2): o nome com contorno e um furo na ponta por onde o lápis
-// passa. O lápis varia de marca para marca: o teste de furo imprime três medidas.
+// Nome no lápis (bloco A, etapa A2): o nome com contorno e o furo do lápis, de três jeitos:
+//
+//   anel       um anel na ponta: a peça é fina, e o lápis passa de pé por ela
+//   baixo      a base é grossa, e o lápis entra por baixo do nome, como uma ponteira
+//   atravessa  a base é grossa, e o lápis passa por dentro dela, de ponta a ponta
+//
+// O lápis varia de marca para marca: o teste de furo imprime três medidas, do mesmo jeito.
 
-import { inflar, semFuros, unir, subtrair, capsula, circulo, retangulo, arredondar, caixa, mover, intersecao } from '../../base/formas2d.js';
+import { inflar, semFuros, unir, subtrair, capsula, circulo, retangulo, arredondar, caixa, poligonosParaExtrudar, mover, intersecao } from '../../base/formas2d.js';
+import { PAREDE, comFuros, formaDaLuva, lugarDoFuro, solidoDoFuro } from '../../base/furo-deitado.js';
+import { carregarManifold } from '../../base/solidos.js';
+import { extrudar } from '../../base/extrudar.js';
 import { desenharEnfeite } from '../enfeites.js';
 import { avisosDoDetalhe, prepararContorno, acabarContorno, longeDoFuro } from '../contornos.js';
 import { linhaDeTexto } from './letras.js';
 import { ErroPlano, conferirTraco, montarPeca, ligar, campoEngrossar, campoContorno, campoDetalhe, camadaDoDetalhe, texto, numero, opcao, filamento, fmt } from './comum.js';
 
 export const PASSO_TESTE = 0.2; // mm entre os furos do teste
-const nomes = (r) => r.fazer === 'nomes';
+const nomes = (r) => r.fazer === 'nomes', anel = (r) => r.jeito === 'anel', baixo = (r) => r.jeito === 'baixo';
+// o de começo de cada jeito (deitado, o furo sai um pouco mais apertado: por isso é maior)
+const PADROES = {
+  anel: { furo: 7.4, altura: 11, borda: 2.2, relevo: 1, parede: 1.5, fonte: 'titanone' },
+  baixo: { furo: 8.4, altura: 21.5, borda: 4, relevo: 2, parede: 1.5, fonte: 'titanone' },
+  atravessa: { furo: 8, altura: 13.5, borda: 2.5, relevo: 1, parede: 2, fonte: 'cherrybombone' },
+};
+const LUVA = { lado: 1.5, sobra: 2.5, canto: 2 }; // mm: a caixinha em volta da boca: parede de cada lado, quanto sai do nome, quina
+/** A espessura da base: a escolhida, ou a que o furo deitado pede. */
+export const espessura = (r) => (anel(r) ? r.base : r.furo + 2 * r.parede);
 
 export const LAPIS = {
   id: 'lapis', nome: 'Nome no lápis', arquivo: 'Lapis', plural: 'nomes no lápis',
   grupos: [{ id: 'letras', rotulo: 'Fonte e espaço', fonte: 'titanone', textos: ['texto'], mostrar: nomes }],
   lote: { campos: ['texto'], exemplo: 'Ana\nJoão\nMaria Clara\nPedro', dica: 'Um nome por linha (até 60).', mostrar: nomes },
+  // cada jeito começa com as medidas e a fonte que combinam com ele (o que já foi mudado fica)
+  aoMudar(r, antes) {
+    if (r.jeito === antes.jeito) return r;
+    const { fonte: velha, ...de } = PADROES[antes.jeito], { fonte, ...para } = PADROES[r.jeito], nova = { ...r };
+    for (const k of Object.keys(de)) if (r[k] === de[k]) nova[k] = para[k];
+    if (r.grupos.letras.fonte === velha) nova.grupos = { ...r.grupos, letras: { ...r.grupos.letras, fonte } };
+    return nova;
+  },
   secoes: [
     { titulo: 'O que fazer', campos: [
       opcao('fazer', 'O que fazer', 'nomes', [['nomes', 'Nomes'], ['teste', 'Teste de furo']], { dica: 'Imprima o teste uma vez: três furos, para ver qual segura o lápis sem forçar. Depois ponha a medida boa em "Furo do lápis".' }),
     ] },
-    { titulo: 'Nome', id: 'texto', mostrar: nomes, campos: [texto('texto', 'Nome', 'Maria')] },
-    { titulo: 'Tamanho', campos: [
-      numero('altura', 'Altura das maiúsculas', 11, 6, 30, 0.5, 'mm', { mostrar: nomes }),
-      numero('furo', 'Furo do lápis', 7.4, 5, 14, 0.1),
+    { titulo: 'Furo do lápis', campos: [
+      opcao('jeito', 'Furo do lápis', 'anel', [['anel', 'Anel na ponta'], ['baixo', 'Por baixo'], ['atravessa', 'De ponta a ponta']], { dica: 'Por baixo e de ponta a ponta, o lápis fica por dentro da base, que é mais grossa.' }),
+      numero('furo', 'Diâmetro do furo', PADROES.anel.furo, 5, 14, 0.1),
+      numero('fundura', 'Quanto o lápis entra', 15, 8, 40, 1, 'mm', { mostrar: (r) => nomes(r) && baixo(r) }),
     ] },
+    { titulo: 'Nome', id: 'texto', mostrar: nomes, campos: [texto('texto', 'Nome', 'Maria')] },
+    { titulo: 'Tamanho', mostrar: nomes, campos: [numero('altura', 'Altura das maiúsculas', PADROES.anel.altura, 6, 40, 0.5)] },
     { titulo: 'Contorno', mostrar: nomes, campos: [campoContorno()] },
     { titulo: 'Enfeite', mostrar: nomes, campos: [{ k: 'enfeite', tipo: 'enfeite', rotulo: 'Enfeite depois do nome', padrao: 'nenhum' }] },
     { titulo: 'Cores (AMS)', campos: [
@@ -30,13 +57,18 @@ export const LAPIS = {
       filamento('filEnfeite', 'Enfeite', 4, { mostrar: (r) => nomes(r) && r.enfeite !== 'nenhum' }),
     ] },
     { titulo: 'Ajustes finos', fechada: true, campos: [
-      numero('borda', 'Borda em volta das letras', 2.2, 1.2, 8, 0.1, 'mm', { mostrar: nomes }), numero('anel', 'Anel em volta do lápis', 2.4, 1.6, 6, 0.1),
-      numero('base', 'Espessura da base', 3, 1.6, 8, 0.2), numero('relevo', 'Letras acima da base', 1, 0.4, 4, 0.2), campoEngrossar,
+      numero('borda', 'Borda em volta das letras', PADROES.anel.borda, 1.2, 8, 0.1, 'mm', { mostrar: nomes }), numero('anel', 'Anel em volta do lápis', 2.4, 1.6, 6, 0.1, 'mm', { mostrar: anel }),
+      numero('parede', 'Parede em cima e embaixo do furo', PADROES.anel.parede, PAREDE, 4, 0.1, 'mm', { mostrar: (r) => !anel(r) }),
+      numero('base', 'Espessura da base', 3, 1.6, 8, 0.2, 'mm', { mostrar: anel }), numero('relevo', 'Letras acima da base', PADROES.anel.relevo, 0.4, 4, 0.2), campoEngrossar,
     ] },
   ],
   rotulo: (r) => (nomes(r) ? r.texto : `Teste de furo ${fmt(r.furo)} mm`),
   nomeDoArquivo: (r) => (nomes(r) ? null : 'Teste_furo_lapis'),
-  gerar: (r, fontes) => (nomes(r) ? gerarNome(r, fontes) : gerarTeste(r, fontes)),
+  detalhe: (r) => ({ anel: 'anel na ponta', baixo: 'furo por baixo', atravessa: 'furo de ponta a ponta' })[r.jeito],
+  gerar(r, fontes) {
+    const fazer = () => (nomes(r) ? gerarNome(r, fontes) : anel(r) ? gerarTeste(r, fontes) : testeDeitado(r, fontes));
+    return anel(r) ? fazer() : carregarManifold().then(fazer);
+  },
 };
 
 function gerarNome(r, fontes) {
@@ -56,42 +88,89 @@ function gerarNome(r, fontes) {
   base = unir(base, ligar(base, { largura: Math.max(3, r.altura * 0.36) }));
   const acabado = acabarContorno(r.contorno, base, { borda: r.borda });
   base = acabado.base;
+  if (!anel(r)) return deitado(r, { base, letras, enfeite, detalhe: comDetalhe || acabado.detalhe }, avisos);
   // o anel do lápis, à esquerda, no meio das maiúsculas
   const rf = r.furo / 2, R = rf + r.anel, meio = r.altura / 2;
   const faixa = caixa(intersecao(base, retangulo(caixa(base).x0 - 1, meio - R, caixa(base).x1 + 1, meio + R)));
   const x = Math.min(faixa.x0 - rf + Math.min(r.borda, 1), caixa(cheio).x0 - rf - 1.2);
   base = subtrair(unir(base, capsula(x, meio, faixa.x0 + 1, meio, R)), circulo(x, meio, rf));
   const detalhe = longeDoFuro(r.contorno, comDetalhe || acabado.detalhe, x, meio, rf + 0.6);
-  const c = caixa(base), dx = -(c.x0 + c.x1) / 2, dy = -(c.y0 + c.y1) / 2;
+  const { dx, dy, ...peca } = montarNome(r, { base, letras, enfeite, detalhe }, avisos, (b) => ({ fatias: [[b, 0, r.base]] }));
+  return { ...peca, furo: { x: x + dx, y: meio + dy, r: rf } };
+}
+
+/** As camadas do nome, no meio da mesa. daBase(forma, dx, dy): como a base é feita. */
+function montarNome(r, { base, letras, enfeite, detalhe }, avisos, daBase) {
+  const c = caixa(base), dx = -(c.x0 + c.x1) / 2, dy = -(c.y0 + c.y1) / 2, z = espessura(r);
   const [b, l, e, d] = [base, letras, enfeite, detalhe].map((f) => (f ? mover(f, dx, dy) : null));
   const peca = montarPeca(`Lápis ${r.texto.trim()}`, [
-    { nome: 'Base', fil: r.filBase, fatias: [[b, 0, r.base]] },
-    { nome: 'Letras', fil: r.filLetras, fatias: [[l, r.base, r.base + r.relevo]] },
-    { nome: 'Enfeite', fil: r.filEnfeite, fatias: [[e, r.base, r.base + r.relevo]] },
-    camadaDoDetalhe(r, d),
+    { nome: 'Base', fil: r.filBase, ...daBase(b, dx, dy) },
+    { nome: 'Letras', fil: r.filLetras, fatias: [[l, z, z + r.relevo]] },
+    { nome: 'Enfeite', fil: r.filEnfeite, fatias: [[e, z, z + r.relevo]] },
+    camadaDoDetalhe({ ...r, base: z }, d),
   ]);
   avisos.push(...avisosDoDetalhe(r));
   if (r.filBase === r.filLetras) avisos.push('Base e letras no mesmo filamento: o nome não vai aparecer em outra cor.');
-  return { ...peca, avisos, base: b, letras: l, formaDetalhe: d, furo: { x: x + dx, y: meio + dy, r: rf } };
+  if (peca.medidas.largura > 246) avisos.push('A peça ficou maior que a mesa da A1 (256 mm): diminua a altura das letras.');
+  return { ...peca, avisos, base: b, letras: l, formaDetalhe: d, dx, dy };
+}
+
+const cheia = (forma, z0, z1) => (m) => extrudar(m, poligonosParaExtrudar(forma), z0, z1);
+
+/** A base grossa, com o furo deitado por dentro. */
+function deitado(r, { base, letras, enfeite, detalhe }, avisos) {
+  const rf = r.furo / 2, cl = caixa(letras), eixo = baixo(r) ? 'y' : 'x', alto = espessura(r);
+  const luva = baixo(r) ? { a: -rf - LUVA.lado, b: rf + LUVA.lado, sobra: LUVA.sobra, canto: LUVA.canto } : null;
+  const furo = { eixo, r: rf, z: alto / 2, u: baixo(r) ? (cl.x0 + cl.x1) / 2 : r.altura / 2, t0: 0, t1: r.fundura, abre0: true, abre1: !baixo(r) };
+  const lugar = lugarDoFuro(furo, luva, base, letras, letras);
+  base = semFuros(unir(base, lugar.reforco, luva ? formaDaLuva(furo, lugar, luva) : []));
+  const vao = baixo(r) ? retangulo(lugar.u - rf, lugar.boca, lugar.u + rf, lugar.fundo) : retangulo(lugar.boca, lugar.u - rf, lugar.fundo, lugar.u + rf);
+  const { dx, dy, ...peca } = montarNome(r, { base, letras, enfeite, detalhe }, avisos, (b, mx, my) => {
+    const [aoLado, aoLongo] = baixo(r) ? [mx, my] : [my, mx];
+    return { solidos: [comFuros([cheia(b, 0, alto)], [solidoDoFuro(furo, { ...lugar, u: lugar.u + aoLado, boca: lugar.boca + aoLongo, fundo: lugar.fundo + aoLongo })])] };
+  });
+  return { ...peca, vao: intersecao(mover(vao, dx, dy), peca.base), furoDeitado: { eixo, r: rf, z: alto / 2 } };
+}
+
+/** As três medidas do teste. */
+const medidasDoTeste = (r) => [-1, 0, 1].map((k) => Math.round((r.furo + k * PASSO_TESTE) * 10) / 10);
+/** Um número do teste, centrado em x, com o pé em y. */
+function numeroEm(r, fontes, d, x, y) {
+  const t = linhaDeTexto(fontes, r.grupos.letras, 'teste', fmt(d), 4.6).forma, c = caixa(t);
+  return mover(t, x - (c.x0 + c.x1) / 2, y);
 }
 
 /** Uma plaquinha com três furos e a medida escrita embaixo de cada um. */
 function gerarTeste(r, fontes) {
-  const medidas = [-1, 0, 1].map((k) => Math.round((r.furo + k * PASSO_TESTE) * 10) / 10);
+  const medidas = medidasDoTeste(r);
   const passo = r.furo + 2 * r.anel + 5, alto = r.furo + 2 * r.anel;
   let base = arredondar(retangulo(-1.5 * passo, -9, 1.5 * passo, alto), 3);
   const letras = [];
   medidas.forEach((d, i) => {
     const x = (i - 1) * passo;
     base = subtrair(base, circulo(x, alto / 2, d / 2));
-    const t = linhaDeTexto(fontes, r.grupos.letras, 'teste', fmt(d), 4.6).forma, c = caixa(t);
-    letras.push(mover(t, x - (c.x0 + c.x1) / 2, -6.2));
+    letras.push(numeroEm(r, fontes, d, x, -6.2));
   });
   const numeros = unir(...letras);
   return {
     ...montarPeca('Teste de furo do lápis', [
       { nome: 'Base', fil: r.filBase, fatias: [[base, 0, r.base]] },
       { nome: 'Medidas', fil: r.filLetras, fatias: [[numeros, r.base, r.base + r.relevo]] },
+    ]),
+    avisos: [], base, letras: numeros, medidasDosFuros: medidas,
+  };
+}
+
+/** O teste dos furos deitados: um bloquinho com três, cada um com a medida em cima. */
+function testeDeitado(r, fontes) {
+  const medidas = medidasDoTeste(r), alto = espessura(r) + PASSO_TESTE, passo = r.furo + 6, fundo = 16;
+  const base = arredondar(retangulo(-1.5 * passo, 0, 1.5 * passo, fundo), 2), x = (i) => (i - 1) * passo;
+  const numeros = unir(...medidas.map((d, i) => numeroEm(r, fontes, d, x(i), fundo / 2 - 2.3)));
+  const furos = medidas.map((d, i) => solidoDoFuro({ eixo: 'y', z: alto / 2, r: d / 2 }, { u: x(i), boca: -1, fundo: fundo + 1, dentro: 1, passa: true }));
+  return {
+    ...montarPeca('Teste de furo do lápis', [
+      { nome: 'Base', fil: r.filBase, solidos: [comFuros([cheia(base, 0, alto)], furos)] },
+      { nome: 'Medidas', fil: r.filLetras, fatias: [[numeros, alto, alto + r.relevo]] },
     ]),
     avisos: [], base, letras: numeros, medidasDosFuros: medidas,
   };

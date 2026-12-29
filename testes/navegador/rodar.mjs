@@ -1524,6 +1524,10 @@ async function principal() {
       await pronto('r.receita.jeito === "dentro" && r.nome && r.furo');
       confere(await f('[data-grupo="nome"]').isVisible() && /nome com [67],\d mm/.test(await pagina.textContent('#medidas')), 'nome dentro: mostra a fonte do nome e a altura que coube', await pagina.textContent('#medidas'));
       await pagina.screenshot({ path: join(RESULTADOS, 'plano-inicial-dentro-pc.png') });
+      await f('label:has(input[name="jeito"][value="vazado"])').click();
+      await pronto('r.receita.jeito === "vazado" && r.receita.grupos.nome.fonte === "keaniaone" && r.malha.objetos[0].partes.length === 1');
+      confere(await f('.slots[data-filamento-de="filNome"]').isHidden() && Math.abs(await pagina.evaluate(() => window.__planos.inicial.resultado.medidas.espessura) - 2.4) < 0.01, 'nome vazado: uma cor só, com 2,4 mm');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-inicial-vazado-pc.png') });
       await f('label:has(input[name="jeito"][value="atravessado"])').click();
       await pronto('r.receita.jeito === "atravessado" && r.receita.grupos.nome.fonte === "pacifico"');
       await pagina.screenshot({ path: join(RESULTADOS, 'plano-inicial-atravessado-pc.png') });
@@ -1588,9 +1592,25 @@ async function principal() {
       confere(!(await f('textarea[name="lista"]').isVisible()), 'no teste de furo, os campos do nome somem');
       const t = await baixarPlano();
       confere(t.nome === 'Teste_furo_lapis.3mf', `teste de furo exportado (${t.nome})`);
+      // a ponteira: o furo deitado, por baixo ou de ponta a ponta (carrega o manifold)
+      await f('label:has(input[name="jeito"][value="baixo"])').click();
+      await pronto('r.receita.jeito === "baixo" && r.medidasDosFuros && r.receita.furo === 8.4');
+      confere((await baixarPlano()).m.objetos[0].partes.length === 2, 'teste do furo deitado exportado');
+      await f('label:has(input[name="fazer"][value="nomes"])').click();
+      await f('label:has(input[name="quantos"][value="um"])').click();
+      await pronto('!r.quantos && r.furoDeitado && r.furoDeitado.eixo === "y"');
+      confere(await f('input[name="fundura"]').isVisible() && await f('input[name="base"]').isHidden() && Math.abs(await pagina.evaluate(() => window.__planos.lapis.resultado.medidas.espessura) - 13.4) < 0.01, 'furo por baixo: base de 11,4 mm com as letras de 2 mm');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-lapis-baixo-pc.png') });
+      await f('label:has(input[name="jeito"][value="atravessa"])').click();
+      await pronto('r.furoDeitado && r.furoDeitado.eixo === "x"');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-lapis-atravessa-pc.png') });
+      await f('label:has(input[name="quantos"][value="lote"])').click();
+      await pronto('r.quantos === 4');
+      const ponteiras = await baixarPlano();
+      confere(ponteiras.m.objetos.length === 4 && ponteiras.m.objetos.every((o) => o.partes.length >= 2), `lista de ponteiras (${ponteiras.nome})`);
       confere(erros.length === 0, 'sem erros no console (lápis)', erros.join(' | '));
       await contexto.close();
-      await conferirNoCelular('lapis');
+      await conferirNoCelular('lapis', async (c) => { await c.f('label:has(input[name="jeito"][value="baixo"])').click(); await c.pronto('r.furoDeitado'); });
     }
 
     console.log('\n[plano: letra grande]');
@@ -1700,6 +1720,14 @@ async function principal() {
       await pronto('r.receita.pintar === "uma" && r.placas === 1');
       const { nome, m } = await baixarPlano();
       confere(m.objetos.length === 12 && m.objetos[0].nome === 'coração', `símbolos, três de cada, numa placa (${nome})`);
+      await f('[name="texto"]').fill('JOÃO');
+      await f('input[name="quantidade"]').fill('1');
+      await f('label:has(> input[name="lapis"])').click();
+      await pronto('r.receita.lapis && r.pecas.length === 4 && r.medidas.espessura > 11.9');
+      confere(await f('input[name="grossuraLapis"]').isVisible() && await f('input[name="grossura"]').isHidden() && await f('input[name="altura"]').inputValue() === '13', 'letras para o lápis: 13 mm de altura e 12 de espessura');
+      await pagina.screenshot({ path: join(RESULTADOS, 'plano-alfabeto-lapis-pc.png') });
+      const furadas = (await baixarPlano()).m.objetos.map((o) => o.nome[0]).sort().join('');
+      confere(furadas === 'JOOÃ', '3MF com as letras furadas, com acento', furadas);
       confere(erros.length === 0, 'sem erros no console (alfabeto)', erros.join(' | '));
       await contexto.close();
       await conferirNoCelular('alfabeto', async (c) => { await c.f('label:has(input[name="pintar"][value="escolher"])').click(); await c.pronto('r.receita.pintar === "escolher"'); });
@@ -2727,6 +2755,14 @@ async function principal() {
         const foto = (nome) => pagina.screenshot({ path: join(RESULTADOS, `modos-${nome}-${sufixo}.png`) });
         await pagina.setInputFiles(`${F} [name="copia"]`, { name: 'copia.zip', mimeType: 'application/zip', buffer: COPIA });
         await livre(`e.lista.length === ${itens.length}`);
+        // 4.11h: o que o Balcão já faz fica recolhido no fim, com o atalho para lá
+        const recolhida = pagina.locator(`${F} .no-balcao`), dela = recolhida.locator('.cartao-arquivo');
+        confere(await recolhida.count() === 1 && !(await dela.isVisible()) && await pagina.locator(`${F} .cartao-arquivo:visible`).count() === itens.length - 1, `${aparelho.nome}: o modelo que já está no Balcão sai da tela principal`);
+        await recolhida.locator('summary').click();
+        const atalho = recolhida.locator('a'), alvo = await atalho.boundingBox();
+        confere(await dela.isVisible() && await atalho.getAttribute('href') === 'balcao.html#inicial' && alvo.height >= 44, `${aparelho.nome}: e abre no fim, com "Fazer no Balcão" (${Math.round(alvo.height)} px)`);
+        await atalho.scrollIntoViewIfNeeded();
+        await foto('no-balcao');
         // 4.11e: alfabeto pronto
         await abrirProjeto('Letras para o lápis');
         await escrever('Anna');

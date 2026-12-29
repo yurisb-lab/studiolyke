@@ -79,7 +79,7 @@ js/base/     comum a todos os apps: malha, projeto, histórico, armazenamento, c
              entrada, pintura, capacidade, memória, registro de operações (operacoes.js),
              fontes, formas 2D (texto em contornos), extrusão e torno (peças redondas), traçado (desenho da pessoa),
              camadas (recipiente, bordas, parede inclinada), girar um perfil, vazados,
-             mesa vazia, lote de nomes nas placas (lote.js), beirada macia, ligar pedaços soltos, nomes das cores, contas dos campos, desenhos (coração, estrela…), purga e apoio da peça
+             mesa vazia, lote de nomes nas placas (lote.js), beirada macia, ligar pedaços soltos, pontes nos miolos vazados (pontes.js), furo deitado do lápis (furo-deitado.js), nomes das cores, contas dos campos, desenhos (coração, estrela…), purga e apoio da peça
 js/base/formas3d/ formas da aba Criar: tabela de medidas, malha, encaixes (tampa, rosca), formas livres,
              receita na peça, refazer pelas medidas com nome e montar sem a mesa (modelos da casa)
 js/base/nuvem/ login com o Google e banco (Firestore), para os "Meus arquivos"

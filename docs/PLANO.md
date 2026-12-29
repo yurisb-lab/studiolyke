@@ -285,7 +285,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.96 · Balcão v0.0.36 · Personalização v0.0.10 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
+**Versões:** Oficina v0.1.96 · Balcão v0.0.37 · Personalização v0.0.11 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. Todos os PRs até o #57 estão juntados (até a Marchetaria, v0.1.76); o #58 (texto, argola e carimbo) está aberto.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -298,6 +298,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 | 4 | Fatia de teste de uma emenda, impressa e colada | Oficina | Fecha a fase 2: o app passa para v0.2 |
 | 5 | Chaveiro com flor no pingo, pingente de flor e coração de três cores | Balcão | Fecha os blocos 4.1 e 4.3 |
 | 5b | Um arquivo dele no Economizar, antes e depois, fatiado no Bambu Studio | Economizar | Se os gramas e o tempo estimados estão perto; decide se vale fazer a E1c |
+| 5d | Uma ponteira "Por baixo", uma "De ponta a ponta", três letras para o lápis e um "Nome vazado"; abrir os 3MF no Bambu Studio | Balcão | Se o furo de 8,4 / 8,0 / 7,9 mm serve deitado e se as pontes seguram; fecha a 4.11h |
 | 5c | Dois ou três dos "Meus arquivos" na Personalização (4.9): trocar o nome e abrir o 3MF no Bambu Studio | Personalização | Se o reconhecimento e a base que acompanha servem nos arquivos de verdade; fecha o bloco 4.9 |
 | 6 | Um relevo pequeno | Mapas | Fecha os blocos M1 e M2 |
 | 6b | Um olho com pupila do Destacar detalhe (2.12), encaixado com 0,15 mm | Oficina | Se a folga serve em peça pequena |
@@ -1129,7 +1130,17 @@ O Yuri mandou 12 arquivos na conversa: no app o reconhecimento sozinho erra, ent
 
    - [ ] **4.11g Acertos** (saíram do 4.11b): moldura mais baixa que as letras também conta como limite; fonte parecida não espreme nem vira o nome; texto vazado como tipo próprio (avisa miolo que cairia, sem pintar a parede do furo); fonte enviada que o leitor não abre dá aviso.
 
-*Próximas fases sugeridas (sem aprovação):* conferir os 4 modelos novos no Bambu Studio e numa impressão; 4.11g; no estojo, escolher o puxador (coração, estrela, foguete, bola ou flor) e levar no 3MF só as placas dele; um arquivo com vários desenhos enviado pelo próprio app já virar um projeto com os desenhos dentro; busca por nome quando passar de uns 30 projetos.
+   - [x] **4.11h Modelos que cabem no Balcão, etapa 1** (Balcão v0.0.37, Personalização v0.0.11; pedido pelo Yuri em 29/12/2026: "a maior parte dos arquivos dele poderiam ir pro balcão"). O Balcão desenha a peça de novo (parecida, não idêntica), porque os arquivos não podem ir para o repositório. *Feito em 29/12/2026*, com as medidas tiradas dos arquivos que ele mandou:
+     - **Inicial, "Nome vazado":** letra de 48 mm em Titan One com 2,4 mm de espessura, nome de até 6 mm em Keania One; pontes de 1,2 mm nos miolos (`js/base/pontes.js`).
+     - **Nome no lápis, "Furo do lápis":** anel na ponta (como era), por baixo (furo 8,4 mm, 15 mm de fundura, borda 4 mm, com a caixinha da boca) ou de ponta a ponta (furo 8 mm, borda 2,5 mm). A espessura da base é o furo mais as duas paredes. Teste de furo deitado, com três medidas.
+     - **Alfabeto avulso, "O lápis atravessa as letras":** letra de 13 mm com 12 mm de espessura e furo de 7,9 mm na mesma altura em todas. Letra baixa demais (a, g) sai sem furo, com aviso.
+     - **Letra grande com nome por cima:** já existia (Inicial, "Nome atravessado").
+     - O furo deitado virou parte comum (`js/base/furo-deitado.js`), usado pelos dois apps.
+     - Na Personalização, os cinco modelos ficam recolhidos em "Já está no Balcão" (`NO_BALCAO`, em `projetos.js`), com o atalho; nada foi apagado. Modelo novo que mudar entra nessa tabela.
+   - [ ] **4.11h, etapa 2** (combinada com o Yuri; espera ele pedir): chaveiro com coração, etiqueta com joaninha, placa com flores e placa de ondinhas.
+   - [ ] **4.11h, etapa 3** (idem): redondo vazado, produto novo com os 12 desenhos. Ficam na Personalização só o Estojo e o Chaveiro escolar, que usam pedaços do próprio arquivo.
+
+*Próximas fases sugeridas (sem aprovação):* imprimir uma ponteira, umas letras para o lápis e um nome vazado do Balcão; 4.11h, etapas 2 e 3; conferir os 4 modelos novos no Bambu Studio e numa impressão; 4.11g; no estojo, escolher o puxador (coração, estrela, foguete, bola ou flor) e levar no 3MF só as placas dele; um arquivo com vários desenhos enviado pelo próprio app já virar um projeto com os desenhos dentro; busca por nome quando passar de uns 30 projetos.
 
 ### Bloco 4.5 — Árvore de palavras (Balcão; pedido pelo Yuri em 17/12/2026)
 

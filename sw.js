@@ -7,10 +7,10 @@
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
 const VERSAO = 'v0.1.96'; // igual a js/config.js (um teste confere)
-const VERSAO_BALCAO = 'v0.0.36'; // idem
+const VERSAO_BALCAO = 'v0.0.37'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const VERSAO_ECONOMIZAR = 'v0.0.2'; // idem
-const VERSAO_PERSONALIZACAO = 'v0.0.10'; // idem
+const VERSAO_PERSONALIZACAO = 'v0.0.11'; // idem
 const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}-economizar-${VERSAO_ECONOMIZAR}-personalizacao-${VERSAO_PERSONALIZACAO}`;
 const CACHE_APP = `fatiador-app-${TODAS}`;
 const CACHE_CDN = 'fatiador-cdn';
@@ -397,6 +397,8 @@ const ARQUIVOS_APP = [
   'js/base/mesa/renomear.js',
   'js/base/mesa/transformar.js',
   'js/base/torno.js',
+  'js/base/furo-deitado.js',
+  'js/base/pontes.js',
   'js/base/ui/atalhos.js',
   'js/base/ui/campos.js',
   'js/base/ui/dialogo-projetos.js',
@@ -428,6 +430,7 @@ const ARQUIVOS_APP = [
   'assets/fontes/BubblegumSans-Regular.ttf',
   'assets/fontes/Bungee-Regular.ttf',
   'assets/fontes/Chango-Regular.ttf',
+  'assets/fontes/CherryBombOne-Regular.ttf',
   'assets/fontes/Chewy-Regular.ttf',
   'assets/fontes/CinzelDecorative-Black.ttf',
   'assets/fontes/Cookie-Regular.ttf',
@@ -439,6 +442,7 @@ const ARQUIVOS_APP = [
   'assets/fontes/Graduate-Regular.ttf',
   'assets/fontes/GrandHotel-Regular.ttf',
   'assets/fontes/KaushanScript-Regular.ttf',
+  'assets/fontes/KeaniaOne-Regular.ttf',
   'assets/fontes/LeckerliOne-Regular.ttf',
   'assets/fontes/LilitaOne-Regular.ttf',
   'assets/fontes/Lobster-Regular.ttf',

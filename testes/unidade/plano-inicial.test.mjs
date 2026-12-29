@@ -2,8 +2,8 @@
 // quatro cores livres do AMS.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fontes, gerar, conferirPeca, noAr } from '../ajuda/planos.mjs';
-import { area, subtrair, intersecao, inflar, circulo, caixa } from '../../js/base/formas2d.js';
+import { fontes, gerar, conferirPeca, noAr, trocando } from '../ajuda/planos.mjs';
+import { area, subtrair, intersecao, inflar, circulo, caixa, separar, unir } from '../../js/base/formas2d.js';
 import { caixaDaMalha } from '../../js/base/malha.js';
 import { SLOTS_AMS } from '../../js/base/filamentos-ams.js';
 import { INICIAL } from '../../js/balcao/planos/inicial.js';
@@ -14,6 +14,8 @@ import { CORES_PRONTAS, normalizarCores, slotsDasCores, nomeDaCorLivre } from '.
 
 const nomes = (s) => s.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join('|');
 const letra = (fonte, mais = {}) => ({ grupos: { letra: { fonte }, ...mais } });
+/** A letra cheia, sem o vazado do nome. */
+const unirTudo = (s) => unir(s.base, s.nome);
 const LETRAS = Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZÁÇÊÕ8');
 
 test('a inicial sai do nome: maiúscula, com acento, e a digitada vale mais', () => {
@@ -109,4 +111,27 @@ test('cores livres: quatro cores válidas, com nome, e só nos produtos livres',
   assert.deepEqual(slotsDasCores(null).map((s) => s.nome), SLOTS_AMS.map((s) => s.nome));
   assert.deepEqual(normalizarReceita(INICIAL, { cores: ['#F2789F'] }).cores[0], '#F2789F');
   assert.equal(normalizarReceita(TAG, { cores: ['#F2789F'] }).cores, undefined);
+});
+
+test('nome vazado: atravessa a letra inteira, com os miolos presos e uma cor só', () => {
+  for (const texto of ['Melissa', 'João', 'Otávio', 'Bia']) for (const l of LETRAS) {
+    const s = gerar(INICIAL, trocando(INICIAL, 'jeito', 'vazado', { texto, letra: l })), rotulo = `${texto} no ${l}`;
+    conferirPeca(s, rotulo);
+    assert.equal(s.malha.objetos[0].partes.length, 1, `${rotulo}: uma cor`);
+    assert.ok(area(s.nome) > 5 && area(intersecao(s.nome, s.base)) < 0.05, `${rotulo}: o nome está aberto`);
+    assert.equal(separar(s.base).length, 1, `${rotulo}: nenhum miolo solto`);
+    assert.ok(area(subtrair(inflar(s.nome, 0.8), inflar(unirTudo(s), 0.01))) < 0.05, `${rotulo}: longe da beirada e do furo`);
+  }
+});
+
+test('nome vazado em fonte comum também segura os miolos; trocar o jeito troca as medidas de começo', () => {
+  for (const fonte of ['titanone', 'fredoka', 'oswald', 'pacifico']) {
+    const r = trocando(INICIAL, 'jeito', 'vazado', { texto: 'Boa Ada' });
+    conferirPeca(gerar(INICIAL, { ...r, grupos: { ...r.grupos, nome: { ...r.grupos.nome, fonte } } }), fonte);
+  }
+  const v = trocando(INICIAL, 'jeito', 'vazado');
+  assert.deepEqual([v.altura, v.grossura, v.tetoNome, v.furo, v.grupos.letra.fonte, v.grupos.nome.fonte], [48, 2.4, 6, 'letra', 'titanone', 'keaniaone']);
+  const d = INICIAL.aoMudar({ ...v, jeito: 'dentro' }, v);
+  assert.deepEqual([d.altura, d.grossura, d.tetoNome], [45, 4, 7.5]);
+  assert.equal(INICIAL.aoMudar({ ...v, grossura: 3, jeito: 'dentro' }, { ...v, grossura: 3 }).grossura, 3);
 });

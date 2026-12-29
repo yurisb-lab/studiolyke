@@ -1,13 +1,15 @@
-// Inicial (etapa 4.7b): a letra do nome virada chaveiro, de três jeitos.
+// Inicial (etapa 4.7b): a letra do nome virada chaveiro, de quatro jeitos.
 //
 //   contorno     a letra sobre uma base que aparece em volta dela, com o miolo aberto, fechado
 //                ou com um desenho no lugar (coração, estrela, flor)
 //   dentro       a letra inteira, com o nome pequeno por dentro: o app acha o lugar e o ângulo
+//   vazado       o nome atravessa a letra, com pontes que seguram os miolos: uma cor só
 //   atravessado  a letra atrás e o nome cruzando na frente, inclinado, com contorno
 // Na lista de nomes, cada um sai com a própria inicial.
 
-import { inflar, semFuros, unir, subtrair, circulo, girar, escalar, mover, caixa, area, tocaCirculo, textoEmForma } from '../../base/formas2d.js';
+import { inflar, semFuros, unir, subtrair, circulo, girar, escalar, mover, caixa, area, separar, partesFinas, tocaCirculo, textoEmForma, TRACO_MINIMO } from '../../base/formas2d.js';
 import { letrasDaFonte, fichaDaFonte } from '../../base/fontes.js';
+import { pontes } from '../../base/pontes.js';
 import { desenharEnfeite } from '../enfeites.js';
 import { raioMacio, RAIO_BASE, miolosAbertos, miolosDaForma, brilhoDasLetras } from '../acabamento.js';
 import { nomeNaLetra } from './nome-na-letra.js';
@@ -18,9 +20,12 @@ import { ErroPlano, conferirTraco, montarPeca, ligar, centroDe, texto, numero, o
 
 const RELEVO_NOME = 0.8; // mm: o nome dentro da letra
 const NOME_PEQUENO = 3.5; // mm: maiúsculas menores que isso ficam ruins de ler
-const comContorno = (r) => r.jeito === 'contorno', dentro = (r) => r.jeito === 'dentro', atravessado = (r) => r.jeito === 'atravessado';
+const PONTE = 1.2; // mm: o que segura o miolo do "o" no nome vazado
+const comContorno = (r) => r.jeito === 'contorno', vazado = (r) => r.jeito === 'vazado', dentro = (r) => r.jeito === 'dentro' || vazado(r), atravessado = (r) => r.jeito === 'atravessado';
 const furoDe = (r) => (r.furo === 'letra' && !dentro(r) ? 'argola' : r.furo);
-const FONTES_DO_JEITO = { contorno: ['dynapuff', 'fredoka'], dentro: ['fredoka', 'fredoka'], atravessado: ['alfaslabone', 'pacifico'] };
+const FONTES_DO_JEITO = { contorno: ['dynapuff', 'fredoka'], dentro: ['fredoka', 'fredoka'], vazado: ['titanone', 'keaniaone'], atravessado: ['alfaslabone', 'pacifico'] };
+const GROSSURA = { dentro: 4, vazado: 2.4 }, ALTURA = { vazado: 48 }, ALTURA_COMUM = 45, TETO = { dentro: 7.5, vazado: 6 }; // mm: os de começo de cada jeito
+const MARGEM = { dentro: 1.6, vazado: 2 }; // mm: do nome até a beirada
 const DESENHOS = ['coracao', 'estrela', 'flor'];
 
 export const INICIAL = {
@@ -36,16 +41,19 @@ export const INICIAL = {
     if (r.jeito === antes.jeito) return r;
     const [l0, n0] = FONTES_DO_JEITO[antes.jeito], [l1, n1] = FONTES_DO_JEITO[r.jeito];
     const troca = (g, de, para) => (g.fonte === de ? { ...g, fonte: para } : g);
-    return { ...r, furo: dentro(r) && antes.furo === 'argola' ? 'letra' : furoDe(r), grupos: { letra: troca(r.grupos.letra, l0, l1), nome: troca(r.grupos.nome, n0, n1) } };
+    const grossura = dentro(r) && r.grossura === (GROSSURA[antes.jeito] || GROSSURA.dentro) ? GROSSURA[r.jeito] : r.grossura;
+    const altura = r.altura === (ALTURA[antes.jeito] || ALTURA_COMUM) ? ALTURA[r.jeito] || ALTURA_COMUM : r.altura;
+    const tetoNome = dentro(r) && r.tetoNome === (TETO[antes.jeito] || TETO.dentro) ? TETO[r.jeito] : r.tetoNome;
+    return { ...r, altura, grossura, tetoNome, furo: dentro(r) && antes.furo === 'argola' ? 'letra' : furoDe(r), grupos: { letra: troca(r.grupos.letra, l0, l1), nome: troca(r.grupos.nome, n0, n1) } };
   },
   secoes: [
-    { titulo: 'Jeito', campos: [opcao('jeito', 'Jeito', 'contorno', [['contorno', 'Com contorno'], ['dentro', 'Nome dentro'], ['atravessado', 'Nome atravessado']])] },
+    { titulo: 'Jeito', campos: [opcao('jeito', 'Jeito', 'contorno', [['contorno', 'Com contorno'], ['dentro', 'Nome dentro'], ['vazado', 'Nome vazado'], ['atravessado', 'Nome atravessado']], { colunas: 2 })] },
     { titulo: 'Nome', id: 'texto', campos: [
       texto('texto', 'Nome', 'Gabriela'), texto('letra', 'Letra', '', { nota: 'vazio = a primeira do nome', max: 3, exemplo: 'Ex.: G' }),
     ] },
     { titulo: 'Tamanho', campos: [
-      numero('altura', 'Altura da letra', 45, 20, 150),
-      numero('tetoNome', 'Altura do nome, no máximo', 7.5, 3, 25, 0.5, 'mm', { mostrar: dentro }),
+      numero('altura', 'Altura da letra', ALTURA_COMUM, 20, 150),
+      numero('tetoNome', 'Altura do nome, no máximo', TETO.dentro, 3, 25, 0.5, 'mm', { mostrar: dentro }),
       numero('larguraNome', 'Comprimento do nome', 115, 60, 180, 5, '%', { nota: 'da letra', mostrar: atravessado }),
       numero('giro', 'Inclinação do nome', 6, -30, 30, 1, '°', { mostrar: atravessado }),
       numero('sobe', 'Nome para cima', 0, -40, 40, 2, '%', { nota: 'negativo desce', mostrar: atravessado }),
@@ -63,19 +71,19 @@ export const INICIAL = {
     ] },
     { titulo: 'Cores', id: 'cores', campos: [
       filamento('filBase', 'Base', 4, { mostrar: comContorno }), filamento('filLetra', 'Letra', 2),
-      filamento('filContorno', 'Contorno', 3, { mostrar: atravessado }), filamento('filNome', 'Nome', 4, { mostrar: (r) => !comContorno(r), sobre: 'filContorno' }),
+      filamento('filContorno', 'Contorno', 3, { mostrar: atravessado }), filamento('filNome', 'Nome', 4, { mostrar: (r) => !comContorno(r) && !vazado(r), sobre: 'filContorno' }),
     ] },
     { titulo: 'Ajustes finos', fechada: true, campos: [
       numero('borda', 'Contorno em volta', 2.6, 1.2, 8, 0.1, 'mm', { mostrar: (r) => !dentro(r) }),
       numero('base', 'Espessura da base', 3, 1.6, 10, 0.2, 'mm', { mostrar: (r) => !dentro(r) }),
       numero('relevo', 'Altura da letra sobre a base', 2, 0.6, 5, 0.2, 'mm', { mostrar: comContorno }),
-      numero('grossura', 'Espessura da letra', 4, 2, 10, 0.2, 'mm', { mostrar: dentro }),
+      numero('grossura', 'Espessura da letra', GROSSURA.dentro, 2, 10, 0.2, 'mm', { mostrar: dentro }),
       numero('camada', 'Altura de cada camada do nome', 1.2, 0.4, 3, 0.2, 'mm', { mostrar: atravessado }),
       numero('anel', 'Anel em volta do furo', 2, 1.2, 5, 0.1), campoEngrossar,
     ] },
   ],
   rotulo: (r) => { const n = r.texto.trim(), l = r.letra.trim(); return n && l ? `${l} de ${n}` : n || l; },
-  detalhe: (r) => ({ contorno: 'com contorno', dentro: 'nome dentro', atravessado: 'nome atravessado' })[r.jeito],
+  detalhe: (r) => ({ contorno: 'com contorno', dentro: 'nome dentro', vazado: 'nome vazado', atravessado: 'nome atravessado' })[r.jeito],
   gerar,
 };
 
@@ -162,14 +170,15 @@ function fazerDentro(r, fontes, letra, L, avisos) {
     if (melhor) {
       furo = { x: melhor.x, y: melhor.y, r: rf };
       base = subtrair(letra, circulo(furo.x, furo.y, rf));
-      livre = subtrair(letra, circulo(furo.x, furo.y, rf + 0.4));
+      livre = subtrair(letra, circulo(furo.x, furo.y, rf + (vazado(r) ? 0.8 : 0.4)));
     } else avisos.push('O furo não coube dentro da letra: ganhou uma argola em cima. Para furar a letra, aumente a altura ou diminua o furo.');
   }
   if (!furo && r.furo !== 'nenhum') ({ base, furo } = porArgola(letra, { lugar: r.furo === 'meio' ? 0.5 : 0.27, rf, anel: r.anel }));
   const nome = linhaCentrada(fontes, g, 'texto', r.texto, 10, avisos);
-  const onde = nomeNaLetra(livre, nome, letrasSoltas(fontes, g, r.texto), { teto: r.tetoNome, arco: podeArco(g) });
+  const onde = nomeNaLetra(livre, nome, letrasSoltas(fontes, g, r.texto), { margem: MARGEM[r.jeito], teto: r.tetoNome, arco: !vazado(r) && podeArco(g) });
   if (!onde) throw new ErroPlano('O nome não coube na letra: aumente a altura dela ou escolha uma fonte mais cheia.');
   if (onde.altura < NOME_PEQUENO) avisos.push(`O nome ficou pequeno (${fmt(onde.altura)} mm): aumente a letra, escolha uma fonte mais cheia para ela ou use um nome mais curto.`);
+  if (vazado(r)) return vazar(r, base, furo, onde, avisos);
   const forma = conferirTraco(onde.forma, r.engrossar, avisos);
   if (r.filLetra === r.filNome) avisos.push('Letra e nome no mesmo filamento: o nome não vai aparecer em outra cor.');
   return {
@@ -178,6 +187,27 @@ function fazerDentro(r, fontes, letra, L, avisos) {
       { nome: 'Letra', fil: r.filLetra, solidos: [camadaMacia(base, 0, r.grossura, r.macia ? Math.min(1, r.grossura * 0.3) : 0)] },
       { nome: 'Nome', fil: r.filNome, fatias: [[forma, r.grossura, r.grossura + RELEVO_NOME]] },
     ],
+  };
+}
+
+/** O nome atravessa a letra: uma peça de uma cor só. */
+function vazar(r, letra, furo, { forma, altura, angulo }, avisos) {
+  const finas = partesFinas(forma, TRACO_MINIMO);
+  if (finas.length && r.engrossar) forma = unir(forma, inflar(finas, TRACO_MINIMO / 2));
+  else if (finas.length) avisos.push(`Há vãos com menos de ${fmt(TRACO_MINIMO)} mm no nome, que podem fechar na impressão: aumente a letra ou marque "Engrossar traços finos".`);
+  let nome = girar(pontes(girar(forma, -angulo), PONTE), angulo), base = subtrair(letra, nome);
+  // e o que ficou preso só por um fio (o miolo das fontes que já vêm com pontes) ganha uma também
+  const presas = ligar(base, { largura: PONTE + 0.2, pescoco: 1 });
+  if (presas.length) { nome = subtrair(nome, presas); base = subtrair(letra, nome); }
+  // cisco entre duas letras quase encostadas: sai, em vez de cair na mesa
+  const pedacos = separar(base).sort((a, b) => area(b) - area(a));
+  if (pedacos.length > 1) {
+    if (pedacos.slice(1).some((p) => area(p) > 1)) avisos.push('Um pedacinho da letra ficou solto e saiu: escolha outra fonte para o nome.');
+    base = pedacos[0];
+  }
+  return {
+    base, letra: base, nome, furo, alturaNome: altura, detalhe: `nome com ${fmt(altura)} mm`,
+    camadas: [{ nome: 'Letra', fil: r.filLetra, solidos: [camadaMacia(unir(base, nome), 0, r.grossura, r.macia ? Math.min(1, r.grossura * 0.3) : 0, nome)] }],
   };
 }
 

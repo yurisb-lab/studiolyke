@@ -29,6 +29,18 @@ export function arrumar(f) {
   return { ...f, nome, ...(desenho ? { desenho } : {}), projeto: 'lyke-redondo', grupo: 'Chaveiros' };
 }
 
+// Os modelos do Yuri que o Balcão já faz sozinho (4.11h): saem da tela principal e ficam na parte
+// recolhida, no fim. Nada é apagado: abrem como sempre.
+const NO_BALCAO = {
+  'lyke-letra-com-nome': { produto: 'inicial', onde: 'Inicial, "Nome atravessado"' },
+  'lyke-letra-vazada': { produto: 'inicial', onde: 'Inicial, "Nome vazado"' },
+  'lyke-ponteira-em-pe': { produto: 'lapis', onde: 'Nome no lápis, "Por baixo"' },
+  'lyke-ponteira-deitada': { produto: 'lapis', onde: 'Nome no lápis, "De ponta a ponta"' },
+  'lyke-letras-lapis': { produto: 'alfabeto', onde: 'Alfabeto avulso, "O lápis atravessa as letras"' },
+};
+/** Onde o Balcão faz este projeto: { produto, onde }, ou null. */
+export const noBalcao = (p) => (Object.hasOwn(NO_BALCAO, p.id) ? NO_BALCAO[p.id] : null);
+
 const ordem = (a, b) => a.localeCompare(b, 'pt-BR', { numeric: true, sensitivity: 'base' });
 
 /** As fichas juntas por projeto: [{ id, nome, grupo, itens, ultimo }]. ultimo: o desenho usado por último. */

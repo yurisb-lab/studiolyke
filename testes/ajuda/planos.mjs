@@ -9,6 +9,7 @@ import { FONTES } from '../../js/base/fontes.js';
 import { area, subtrair, inflar, pecasSoltas, separar } from '../../js/base/formas2d.js';
 import { caixaDaMalha } from '../../js/base/malha.js';
 import { normalizarReceita } from '../../js/balcao/planos/comum.js';
+import { corte, vistaDe } from '../../js/personalizacao/cortes.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
@@ -55,3 +56,9 @@ export const noAr = (cima, baixo) => area(subtrair(cima, inflar(baixo, 0.01)));
 
 /** Ajuste de letras de um grupo. */
 export const grupo = (id, x) => ({ grupos: { [id]: x } });
+
+/** Começa no padrão e troca uma escolha como na tela, com o que o produto muda junto (aoMudar). */
+export const trocando = (produto, campo, valor, mais = {}) => { const antes = normalizarReceita(produto, {}); return { ...produto.aoMudar({ ...antes, [campo]: valor }, antes), ...mais }; };
+
+/** A fatia de uma parte (a primeira, se não disser) na altura z. */
+export const fatiaDa = (malha, z, parte = malha.objetos[0].partes[0]) => corte(vistaDe(malha.posicoes), malha.indices, Uint32Array.from({ length: parte.numTriangulos }, (_, k) => parte.primeiroTriangulo + k), z);
