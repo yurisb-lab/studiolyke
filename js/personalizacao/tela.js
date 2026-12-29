@@ -30,7 +30,7 @@ const MAX_TEXTO = 40;
 const NOVO_GRUPO = '+';
 const FOTO_GUARDADA = 320, FOTO_NA_TELA = 480; // px
 const fmt = (x, casas = 0) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
-const DE_USAR = ['quantos', 'lista', 'novo', 'maiusculas', 'fonteNova', 'tamanho', 'cores', 'corBase', 'corLetras', 'base']; // os campos do passo "usar"
+const DE_USAR = ['quantos', 'lista', 'novo', 'maiusculas', 'fonteNova', 'tamanho', 'cores', 'corBase', 'corLetras', 'base', 'variante']; // os campos do passo "usar"
 const COMO = { solta: 'letras soltas', saltada: 'letras saltadas', afundada: 'letras afundadas' };
 
 /** Fala com o trabalhador: um pedido por vez na fila dele, cada um com a própria resposta. */
@@ -130,12 +130,15 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
           el('textarea', { name: 'lista', class: 'campo-palavras', rows: 7, spellcheck: 'false', autocapitalize: 'words', 'aria-label': 'Lista de nomes, um por linha' }),
           el('p', { class: 'dica', 'data-conta': true })),
         el('input', { type: 'text', name: 'novo', class: 'campo-nome', maxlength: MAX_TEXTO, spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'Nome novo' }),
-        el('label', { class: 'caixa-marcar' }, el('input', { type: 'checkbox', name: 'maiusculas' }), el('span', { class: 'marca', 'aria-hidden': 'true' }), el('span', {}, 'Tudo em maiúsculas')),
+        el('label', { class: 'caixa-marcar', 'data-so-se': 'escreve' }, el('input', { type: 'checkbox', name: 'maiusculas' }), el('span', { class: 'marca', 'aria-hidden': 'true' }), el('span', {}, 'Tudo em maiúsculas')),
         el('p', { class: 'dica', 'data-resumo': true })),
       el('section', { 'data-passo': 'usar', 'data-so-se': 'varios', hidden: true },
         el('h2', {}, 'Desenho'),
         el('div', { class: 'desenhos', role: 'radiogroup', 'aria-label': 'Desenho' })),
-      el('section', { 'data-passo': 'usar', hidden: true },
+      el('section', { 'data-passo': 'usar', 'data-so-se': 'variantes', hidden: true },
+        el('h2', {}, 'Grossura das letras'),
+        el('div', { class: 'segmentos', role: 'radiogroup', 'aria-label': 'Grossura das letras', 'data-variantes': true })),
+      el('section', { 'data-passo': 'usar', 'data-so-se': 'escreve', hidden: true },
         el('h2', {}, 'Letras'),
         el('label', { class: 'linha-fonte2', 'data-lugar-fonte': true }, el('span', {}, 'Fonte')),
         enviarArquivo('fonteNova2', 'Enviar outra fonte (TTF ou OTF)', '.ttf,.otf,font/ttf,font/otf', 'Enviar uma fonte, TTF ou OTF'),
@@ -150,13 +153,13 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
           ...[['arquivo', 'Do arquivo'], ['ams', 'Do meu AMS']].map(([v, t]) => el('label', { class: 'segmento' }, el('input', { type: 'radio', name: 'cores', value: v }), el('span', {}, t)))),
         el('div', { 'data-ams': true },
           el('div', { class: 'linha-cor' }, el('span', { 'data-rotulo-base': true }, 'Base'), el('div', { class: 'slots', role: 'radiogroup', 'aria-label': 'Filamento: Base', 'data-slots': 'corBase' })),
-          el('div', { class: 'linha-cor' }, el('span', { 'data-rotulo-letras': true }, 'Letras'), el('div', { class: 'slots', role: 'radiogroup', 'aria-label': 'Filamento: Letras', 'data-slots': 'corLetras' })))),
+          el('div', { class: 'linha-cor', 'data-so-se': 'duasCores' }, el('span', { 'data-rotulo-letras': true }, 'Letras'), el('div', { class: 'slots', role: 'radiogroup', 'aria-label': 'Filamento: Letras', 'data-slots': 'corLetras' })))),
       el('section', { 'data-passo': 'usar', hidden: true },
         el('h2', {}, 'Este projeto'),
         el('label', { class: 'linha-fonte2' }, el('span', {}, 'Nome'), el('input', { type: 'text', name: 'nomeDoProjeto', class: 'campo-nome campo-linha2', maxlength: MAX_NOME_DO_ARQUIVO, enterkeyhint: 'done' })),
         el('label', { class: 'linha-fonte2' }, el('span', {}, 'Grupo'), el('select', { name: 'grupo' })),
         el('input', { type: 'text', name: 'grupoNovo', class: 'campo-nome campo-linha2', maxlength: MAX_GRUPO, enterkeyhint: 'done', placeholder: 'Nome do grupo', 'aria-label': 'Nome do grupo novo', hidden: true }),
-        el('button', { type: 'button', class: 'botao', 'data-arq': 'refazer' }, el('span', {}, 'Escolher as letras de novo')),
+        el('button', { type: 'button', class: 'botao', 'data-arq': 'refazer', 'data-so-se': 'comum' }, el('span', {}, 'Escolher as letras de novo')),
         el('button', { type: 'button', class: 'botao discreto', 'data-arq': 'apagar' }, el('span', {}, 'Apagar projeto'))),
       el('ul', { class: 'avisos-chaveiro', id: 'avisos-arquivos', hidden: true }),
       el('p', { class: 'andamento', role: 'status' }));
@@ -198,8 +201,9 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
   }
 
   function mostrarPartes() {
-    const vale = { segue: !!estado.aberto?.info?.segue, varios: irmaos().length > 1 };
+    const info = estado.aberto?.info || {}, vale = { segue: !!info.segue, varios: irmaos().length > 1, escreve: info.modo !== 'letras', duasCores: info.modo !== 'letras' && !info.umaCor, comum: !info.modo, variantes: (info.variantes || []).length > 1 };
     form.querySelectorAll('[data-passo]').forEach((s) => { s.hidden = s.dataset.passo !== estado.passo || ('soSe' in s.dataset && !vale[s.dataset.soSe]); });
+    form.querySelectorAll('[data-so-se]:not([data-passo])').forEach((e) => { e.hidden = !vale[e.dataset.soSe]; });
   }
 
   /** Os desenhos do projeto aberto, na ordem do arquivo. */
@@ -242,8 +246,8 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     const dados = await passo(lerArquivo(ficha.id));
     if (!dados) throw new Error('Não achei este arquivo guardado.');
     await passo(trabalhador.pedir('abrir', { arquivo: dados.arquivo, nome: dados.nomeDoArquivo, procurar: false, semTela: true }));
-    const { achado: a, texto, fonte, medida } = dados;
-    const info = await passo(trabalhador.pedir('preparar', { ficha: { achado: a, texto, fonte, medida } }));
+    const { achado: a, texto, fonte, medida, modo } = dados;
+    const info = await passo(trabalhador.pedir('preparar', { ficha: { achado: a, texto, fonte, medida, modo } }));
     const r = receitaCompleta(ficha.receita || {}, texto, info);
     const g = await passo(trabalhador.pedir('gerar', { receita: receitaCheia(comoSai(nome, r), r), limite: limite() }));
     return { png: await fotografar(g.tela, { lado: a.lado, giro: medida.giro }, FOTO_NA_TELA), escala: g.escala };
@@ -432,9 +436,12 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     if (daFicha) await compararFontes();
   }
 
+  /** Quanto o nome está virado na mesa (graus), para a prévia abrir com ele de frente. */
+  const viradoNaMesa = (b) => (b.medida && b.achado && b.achado.lado === 'cima' ? b.medida.giro : 0);
+
   function verOriginal() {
     const { tela } = estado.aberto, t = tela.caixa.max.map((x, i) => x - tela.caixa.min[i]);
-    estado.resultado = { tela, avisos: [], medidas: { largura: t[0], altura: t[1], espessura: t[2] }, detalhe: 'arquivo original', original: true, quem: estado.aberto.id || estado.pedido };
+    estado.resultado = { tela, avisos: [], medidas: { largura: t[0], altura: t[1], espessura: t[2] }, detalhe: 'arquivo original', original: true, quem: estado.aberto.id || estado.pedido, giro: viradoNaMesa(estado.aberto) };
     mostrar(estado.resultado);
   }
 
@@ -579,8 +586,8 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     if (!form.elements.novo.value) verOriginal();
     mudarArquivo(id, { usado: Date.now(), ...(levar ? { receita } : {}) }).catch(() => {});
     ocupar(true);
-    const { achado: a, texto, fonte, medida } = dados;
-    const info = await trabalhador.pedir('preparar', { ficha: { achado: a, texto, fonte, medida } });
+    const { achado: a, texto, fonte, medida, modo } = dados;
+    const info = await trabalhador.pedir('preparar', { ficha: { achado: a, texto, fonte, medida, modo } });
     if (pedido !== estado.pedido) return;
     ocupar(false);
     estado.aberto.info = info;
@@ -599,7 +606,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
       fonte: r.fonte && (!r.fonte.startsWith('propria:') || estado.proprias.some((f) => f.id === r.fonte)) ? r.fonte : '', // (fonte enviada que ele apagou: volta para a do arquivo)
       tamanho: r.tamanho || 100, cores: !info.filamentos || r.cores === 'ams' ? 'ams' : 'arquivo',
       corBase: r.corBase || 4, corLetras: r.corLetras || (info.afundada ? r.corBase || 4 : 1), // afundada: sem troca de cor, a não ser que ele peça
-      base: r.base || 'acompanha', quantos: r.quantos === 'lote' ? 'lote' : 'um', lista: r.lista || '',
+      base: r.base || 'acompanha', quantos: r.quantos === 'lote' ? 'lote' : 'um', lista: r.lista || '', variante: Number(r.variante) || 0,
     };
   }
 
@@ -614,14 +621,15 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     $('[data-de-onde]').hidden = !info.filamentos;
     $('[data-rotulo-letras]').textContent = info.afundada ? 'Fundo das letras' : 'Letras';
     const marcar = (nome, v) => { const e = form.querySelector(`[name="${nome}"][value="${v}"]`); if (e) e.checked = true; };
-    for (const k of ['cores', 'corBase', 'corLetras', 'base', 'quantos']) marcar(k, r[k]);
+    $('[data-variantes]').replaceChildren(...info.variantes.map((t, i) => el('label', { class: 'segmento' }, el('input', { type: 'radio', name: 'variante', value: i }), el('span', {}, t))));
+    for (const k of ['cores', 'corBase', 'corLetras', 'base', 'quantos', 'variante']) marcar(k, r[k]);
     f.lista.value = r.lista;
     mostrarQuantos();
     mostrarPartes();
     mostrarCores();
-    $('[data-rotulo-base]').textContent = info.solto ? 'Da outra cor' : 'Base';
-    if (info.solto) $('[data-rotulo-letras]').textContent = 'Da cor do nome';
-    $('[data-resumo]').textContent = `No arquivo está escrito "${texto}".${textoDasPlacas(info.placas, estado.aberto.tela.layout.placas)}`;
+    $('[data-rotulo-base]').textContent = info.solto ? 'Da outra cor' : info.modo === 'letras' ? 'Letras' : info.modo === 'inicial' ? 'Letra grande' : info.modo === 'esticar' ? 'Fundo' : 'Base';
+    $('[data-rotulo-letras]').textContent = info.solto ? 'Da cor do nome' : info.modo ? 'Nome' : 'Letras';
+    $('[data-resumo]').textContent = info.modo === 'letras' ? 'O app separa as letras do nome, prontas para passar no lápis. Letra repetida sai mais de uma vez.' : `No arquivo está escrito "${texto}".${textoDasPlacas(info.placas, estado.aberto.tela.layout.placas)}`;
   }
 
   /** Quantas placas o arquivo tem e quantas aparecem aqui. */
@@ -649,7 +657,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     const f = form.elements, t = Math.round(Number(f.tamanho.value));
     return {
       maiusculas: f.maiusculas.checked, fonte: f.fonteNova.value, tamanho: t ? Math.min(TAMANHO.max, Math.max(TAMANHO.min, t)) : 100,
-      cores: marcado('cores') || 'arquivo', corBase: Number(marcado('corBase')) || 4, corLetras: Number(marcado('corLetras')) || 1, base: marcado('base') || 'acompanha',
+      cores: marcado('cores') || 'arquivo', corBase: Number(marcado('corBase')) || 4, corLetras: Number(marcado('corLetras')) || 1, base: marcado('base') || 'acompanha', variante: Number(marcado('variante')) || 0,
       quantos: marcado('quantos') || 'um', lista: f.lista.value,
     };
   }
@@ -671,7 +679,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
 
   /** A receita do trabalhador: o nome como sai e os filamentos de verdade. */
   const receitaCheia = (texto, r) => ({
-    texto: comoSai(texto, r), fonte: r.fonte, tamanho: r.tamanho, base: r.base,
+    texto: comoSai(texto, r), fonte: r.fonte, tamanho: r.tamanho, base: r.base, variante: r.variante,
     ams: r.cores === 'ams' ? { filamentos: filamentosDaMalha(), corBase: r.corBase, corLetras: r.corLetras } : null,
   });
 
@@ -694,7 +702,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
           if (pedido !== estado.pedido) return;
           ocupar(false);
           if (deNovo) continue;
-          estado.resultado = { ...g, texto, slots: r.cores === 'ams' ? SLOTS_AMS : null, quem: b.id };
+          estado.resultado = { ...g, texto, slots: r.cores === 'ams' ? SLOTS_AMS : null, quem: b.id, giro: viradoNaMesa(b) };
           limparAvisos(g.avisos);
           mostrar(estado.resultado);
         } catch (e) {

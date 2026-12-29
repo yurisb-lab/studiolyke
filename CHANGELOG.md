@@ -1,5 +1,24 @@
 # Mudanças
 
+## Personalização v0.0.9 — Chaveiro escolar com régua (29/12/2026)
+
+- **A régua acompanha o tamanho do nome:** cresce ou diminui com ele, com os risquinhos sempre na mesma distância, e o porta-lápis vai na ponta.
+- O coração fica em cima do nome, perto do meio, e desvia do acento.
+- Nome muito comprido encolhe para caber na mesa da A1, com aviso.
+
+## Personalização v0.0.8 — Letra grande com nome (29/12/2026)
+
+- **A letra grande muda junto com o nome:** "Martin" no M vira "João" no J, com o contorno, as cores e a argola do arquivo.
+- **Letra vazada:** o app acha onde o nome cabe dentro da letra, põe o furo do chaveiro e segura os miolos das letras para não caírem.
+- Nome comprido encolhe para caber, com aviso.
+- A prévia abre com o nome de frente, mesmo quando a peça está de cabeça para baixo na mesa.
+
+## Personalização v0.0.7 — Letras para o lápis (29/12/2026)
+
+- **Alfabeto pronto:** digite o nome, e o app separa as letras do arquivo, na ordem e com o furo do lápis. Letra repetida sai mais de uma vez.
+- Dá para escolher a grossura das letras (12 mm ou 10 mm), as duas que vêm no arquivo.
+- As letras do arquivo não têm acento: "João" sai "JOAO", com aviso.
+
 ## Personalização v0.0.6 — A tampa do estojo aparece (28/12/2026)
 
 - **A tampa aparece na tela e na foto**, ao lado da caixa. Ela já ia no 3MF, na placa 2, mas a tela mostrava só a placa do nome.

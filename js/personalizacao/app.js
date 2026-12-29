@@ -5,7 +5,7 @@
 import { VERSAO_PERSONALIZACAO, CDN } from '../config.js';
 import { registrarBiblioteca, temBiblioteca } from '../base/bibliotecas.js';
 import { medirCapacidade, perfilEmUso } from '../base/capacidade.js';
-import { Visualizador } from '../base/ui/visualizador.js';
+import { VISTAS, Visualizador } from '../base/ui/visualizador.js';
 import { avisar } from '../base/ui/paineis.js';
 import { ligarAtualizacao } from '../base/ui/atualizar.js';
 import { baixar, nomeSeguro } from '../base/ui/baixar.js';
@@ -30,6 +30,13 @@ function textoGramas(g, slots = SLOTS_AMS) {
   return `≈ ${fmt(g.total, g.total < 10 ? 1 : 0)} g${partes.length > 1 ? ` (${partes.join(', ')})` : ''}`;
 }
 
+/** A vista de sempre, com o nome de frente para quem olha (há arquivo com a peça de cabeça para baixo na mesa). */
+function enquadrar(opcoes = {}) {
+  const g = Math.round((mostrado.giro || 0) / 90) * Math.PI / 2, c = Math.cos(g), s = Math.sin(g), { x, y, z } = VISTAS.iso, { min, max } = visualizador.caixa || {};
+  if (min && Math.abs(c - 1) > 0.01) visualizador.enquadrarCaixa(min, max, { ...opcoes, lado: [c * x - s * y, s * x + c * y, z] });
+  else visualizador.enquadrar('iso', opcoes);
+}
+
 /** A peça vem pronta do trabalhador, com as cores e as placas do arquivo. */
 function mostrar(res) {
   const t = res.tela, layout = `${t.layout.placas}:${t.layout.espacoDaPlaca}`, quem = String(res.quem);
@@ -37,8 +44,8 @@ function mostrar(res) {
   visualizador.mostrar({ posicoes: t.posicoes, indices: t.indices, detalhe: t.detalhe }, t.caixa, t.aparencia);
   const largura = t.caixa.max[0] - t.caixa.min[0];
   if (mostrado.layout !== layout || mostrado.quem !== quem || Math.abs(largura - mostrado.largura) > 0.25 * largura) {
-    visualizador.enquadrar('iso');
-    Object.assign(mostrado, { layout, quem, largura });
+    Object.assign(mostrado, { layout, quem, largura, giro: res.giro });
+    enquadrar();
   }
   const m = res.medidas;
   const titulo = res.quantos ? `${res.quantos} ${res.quantos === 1 ? 'peça' : 'peças'}` : `${fmt(m.largura)} × ${fmt(m.altura)} × ${fmt(m.espessura)} mm`;
@@ -103,7 +110,7 @@ const abrirNaOficina = () => gerar3mf(async ({ blob, nome }) => {
   location.href = endereco('oficina', id);
 }, 'Não consegui mandar para a Oficina');
 
-const ACOES = { exportar, oficina: abrirNaOficina, enquadrar: () => visualizador.enquadrar('iso', { animar: true }) };
+const ACOES = { exportar, oficina: abrirNaOficina, enquadrar: () => enquadrar({ animar: true }) };
 
 // --- início -----------------------------------------------------------------------
 

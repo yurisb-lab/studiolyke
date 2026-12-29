@@ -12,6 +12,8 @@ import { criarMalha } from '../../js/base/malha.js';
 import { garantirEstrutura, IDENTIDADE } from '../../js/base/projeto.js';
 import { origemPlaca } from '../../js/base/placas.js';
 import { ler3mf } from '../../js/base/io/3mf.js';
+import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
+import { folha } from '../../js/base/io/pintura-bambu.js';
 import { solidoDoFuro } from '../../js/personalizacao/furo.js';
 
 export const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -100,6 +102,55 @@ export function estojo(alturas = [-14, 0, 14], opcional = false) {
   const todos = m.objetos.map((_, i) => i);
   m.placas = [[0], opcional ? todos.slice(1, -1) : todos.slice(1), ...(opcional ? [todos.slice(-1)] : [])].map((objetos, i) => ({ id: i + 1, nome: ['Tampa', '', 'Opcional - Estrela'][i], bloqueada: false, objetos, config: [] }));
   return { m, bolas: unir(...bolas.map(la)), caixaDele: la(retangulo(48, 30, 208, 90)), nome: la(nome) };
+}
+
+/** O alfabeto pronto, uma peça por letra: 12 mm na placa 1 e 10 mm na placa 2, em ordem trocada. */
+export function alfabeto(quais = 'ABCDEFGHIJKLMNOPQRSTUWXYZV') {
+  const l = [...quais], pecas = [12, 10].flatMap((alto, k) => l.map((x, i) => ({ nome: k ? `fina_${x}` : `letra_${x}`, fil: 1, ...solido([[mover(nomeEm(x, 'titanone', { altura: 12 }), origemPlaca(k, 2)[0] + 20 + (i % 8) * 24, 30 + Math.floor(i / 8) * 24), 0, alto]]) })));
+  const m = malhaDe(pecas, { filamentos: ['#D1D3D5'] }), [o] = m.objetos;
+  m.objetos = o.partes.map((q) => ({ ...o, nome: q.nome, matriz: IDENTIDADE, extrusora: 1, primeiroTriangulo: q.primeiroTriangulo, numTriangulos: q.numTriangulos, partes: [q] }));
+  m.placas = [0, 1].map((k) => ({ id: k + 1, nome: '', bloqueada: false, objetos: l.map((_, i) => k * l.length + i), config: [] }));
+  return { m, modo: { tipo: 'letras', variantes: ['12 mm', '10 mm'].map((nome, k) => ({ nome, letras: Object.fromEntries(l.map((x, i) => [x, k * l.length + i])) })) } };
+}
+
+/** A letra grande com o nome (4.11d): o nome por cima, com argola, ou vazado na letra. O desenho do arquivo não importa: a peça é refeita. */
+export function letraGrande(vazado) {
+  const camadas = vazado ? [{ nome: 'Letra vazada', z0: 0, z1: 2.4, letra: true, filamento: 1 }]
+    : [{ nome: 'Letra grande', z0: 0, z1: 3, letra: true, borda: 1.2, filamento: 1 }, { nome: 'Contorno', z0: 3, z1: 3.8, borda: 1, filamento: 3 }, { nome: 'Nome', z0: 3.8, z1: 4.6, borda: 0, filamento: 2 }];
+  const m = malhaDe([{ nome: 'Peça', fil: 1, ...solido([[mover(nomeEm('M', 'bungee', { altura: 45 }), 100, 100), 0, 3]]) }], { filamentos: ['#F47AA8', '#7AC1EA', '#F41E7A'] });
+  return { m, texto: 'Martin', fonte: 'pacifico', medida: { altura: vazado ? 6 : 15.8, espacamento: 0, engrossar: 0 },
+    modo: { tipo: 'inicial', giro: vazado ? 0 : 188, letra: { fonte: vazado ? 'titanone' : 'bungee', altura: vazado ? 48 : 45, x: 120, y: 100 }, camadas,
+      ...(vazado ? { vazado: { margem: 2, furo: 2.4, longe: 7 } } : { nome: { giro: 6, dx: 0, dy: 0, largura: 62 }, argola: { r: 2.5, R: 5.4 } }) } };
+}
+
+/** O chaveiro que estica (4.11f), virado na mesa e pintado: caderno com argola, nome em cima da régua, enfeite e porta-lápis. */
+export function escolar() {
+  const modo = { tipo: 'esticar', giro: 180, z: [1.5, 2.1, 2.7], folga: 0.8, contorno: 0.6, corDoNome: 4, esquerda: 14.2, direita: [[79.5, 50], [79.5, -50]], aro: { ate: 0 },
+    enfeite: { caixa: [40, 17.6, 52, 26], contorno: 0.6 }, regua: { y: [0, 5], cor: 2, miolo: [0.6, 4.4], passo: 1.35, largura: 0.22, inicio: 20, fundos: [2.2, 1, 1.4, 1, 1.4, 2.2, 1.4, 1, 1.4, 1] } };
+  const nome = nomeEm('JESSICA', 'fredoka', { altura: 11, espacamento: 0.6 }), c = caixa(nome), branco = mover(nome, 47 - (c.x0 + c.x1) / 2, 5.7);
+  const cores = new Map([[4, branco], [2, subtrair(retangulo(0.6, 0.6, 79, 4.4), retangulo(0, 0, 14, 17))], [3, unir(retangulo(0.6, 0.6, 13.4, 16.4), retangulo(80.6, 0.6, 93.4, 19.4), circulo(46, 20.4, 2.4))]]);
+  const topo = unir(retangulo(0, 0, 14, 17), retangulo(0, 0, 80, 5), retangulo(80, 0, 94, 20), inflar(branco, 0.6), circulo(46, 20.4, 3)), aro = subtrair(circulo(-2, 9, 4), circulo(-2, 9, 2), topo);
+  const ilhas = [[0, unir(inflar(topo, 0.8), aro), 0, 1.5], [0, aro, 1.5, 2.1], [0, subtrair(topo, ...cores.values()), 1.5, 2.7], ...[...cores].map(([k, f]) => [k, f, 1.5, 2.7])].map(([k, f, a, b]) => ({ k, ...solido([[mover(girar(f, 180), 170, 130), a, b]]) }));
+  const m = malhaDe(ilhas, { umaParte: true, filamentos: ['#050505', '#BA84E0', '#F48EC1', '#FFFFFF'] }), codigos = [], inicio = [0];
+  for (const { k, T } of ilhas) for (let i = 0; i < T.length / 3; i++) { if (k) codigos.push(...folha(k)); inicio.push(codigos.length); }
+  m.pinturaCor = { codigos: Uint8Array.from(codigos), inicio: Uint32Array.from(inicio), resumo: null };
+  m.objetos[0].matriz = IDENTIDADE; // fica onde está ao gravar
+  // as medidas são da peça desvirada: girar 180 a partir de (170, 130)
+  const X = (x) => x - 170, Y = (y) => y - 130, r = modo.regua;
+  return { m, texto: 'JESSICA', fonte: 'fredoka', medida: { giro: 180, altura: 11, espacamento: 0.6, engrossar: 0, x: 0, y: Y(5.7) },
+    modo: { ...modo, esquerda: X(modo.esquerda), direita: modo.direita.map(([x, y]) => [X(x), Y(y)]), aro: { ate: X(0) }, enfeite: { ...modo.enfeite, caixa: modo.enfeite.caixa.map((v, i) => (i % 2 ? Y(v) : X(v))) },
+      regua: { ...r, y: r.y.map(Y), miolo: r.miolo.map(Y), inicio: X(r.inicio) } } };
+}
+
+/** Os projetos com modo próprio (4.11d a 4.11f), como chegam numa cópia de segurança: { itens, fontes }. */
+export async function copiaDosModos() {
+  const quadro = retangulo(0, 0, 10, 10), a = alfabeto(), modeloProjeto = JSON.parse(readFileSync(join(RAIZ, 'assets', 'presets', 'projeto-a1.json')));
+  const item = async (id, nome, { m, modo, texto = 'ABC', fonte = 'titanone', medida = {} }) => {
+    const arquivo = new Blob((await gravar3mf(m, { modeloProjeto })).pedacos);
+    return { ficha: { id, nome, texto, tamanho: [10, 10, 10], miniatura: null, quando: 1, usado: 1, bytes: arquivo.size },
+      dados: { arquivo, nomeDoArquivo: `${id}.3mf`, texto, fonte, nota: 1, medida: { giro: 0, altura: 10, espacamento: 0, engrossar: 0, x: 0, y: 0, ...medida }, modo, achado: { tipo: 'solta', lado: 'cima', parte: 0, z0: 0, z1: 1, fundo: quadro, pedacos: [{ forma: quadro, corpo: 0, marcado: true }] } } };
+  };
+  return { itens: [await item('letras', 'Letras para o lápis', a), await item('grande', 'Letra grande com nome', letraGrande(false)), await item('vazada', 'Letra vazada', { ...letraGrande(true), fonte: 'fredoka' }), await item('escolar', 'Chaveiro escolar', escolar())], fontes: [] };
 }
 
 export { solido };

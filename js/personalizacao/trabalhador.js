@@ -8,7 +8,7 @@ import { FONTES, carregarFonte, lerFonte } from '../base/fontes.js';
 import { carregarBibliotecasDeTexto } from '../base/letras-da-forma.js';
 import { reconhecer } from './reconhecer.js';
 import { fontesParecidas } from './fonte-parecida.js';
-import { preparar, personalizar } from './trocar.js';
+import { preparar, personalizar } from './modos.js';
 import { avisosPorNome, gramasDaMalha } from '../base/lote.js';
 import { juntarLista, MAX_TRIANGULOS } from './lista.js';
 import { fazerCopia, lerCopia } from './copia.js';
@@ -95,7 +95,7 @@ function gerarLista(receita, nomes, avisar) {
     r0 ||= r;
   }
   if (!pecas.length) throw new Error(itens.length ? itens[0].r.erro : 'Cole a lista de nomes, um por linha.');
-  const { malha: m, placas, grandes } = juntarLista(pecas);
+  const { malha: m, placas, grandes } = juntarLista(pecas, { folga: pronto.folgaNaLista });
   // o que vale para todos aparece uma vez só, sem os nomes
   const comuns = r0.avisos.filter((a) => itens.length > 1 && itens.every((x) => !x.r.erro && x.r.avisos.includes(a)));
   for (const x of itens) if (x.r.avisos) x.r = { avisos: x.r.avisos.filter((a) => !comuns.includes(a) && !(grandes.includes(x.nome) && /maior que a mesa/.test(a))) };
@@ -151,18 +151,17 @@ const TAREFAS = {
     avisar('Comparando as letras…', 0);
     return { resultado: fontesParecidas(forma, angulo, texto, fontes, (f) => avisar('Comparando as letras…', f)) };
   },
-  /** Tira o nome velho da peça aberta. ficha: { achado, texto, fonte, medida }. */
+  /** Tira o nome velho da peça aberta. ficha: { achado, texto, fonte, medida, modo? }. */
   async preparar({ ficha }, avisar) {
     avisar('Preparando a peça…', 0);
     await Promise.all([carregarBibliotecasDeTexto(), carregarManifold(), carregarEarcut()]);
     pronto = preparar(malha, ficha);
     const cor = (f) => (f && malha.filamentos[f - 1] ? malha.filamentos[f - 1].cor.slice(0, 7) : null);
-    return { resultado: { filamentos: malha.filamentos.length, corBase: cor(pronto.filBase), corLetras: cor(pronto.filLetras), afundada: !pronto.letras, segue: !!pronto.modelo, solto: pronto.solto, placas: malha.placas.length } };
+    return { resultado: { filamentos: malha.filamentos.length, corBase: cor(pronto.filBase), corLetras: cor(pronto.filLetras), afundada: !pronto.letras, segue: !!pronto.modelo, solto: pronto.solto, placas: malha.placas.length, modo: pronto.modo && pronto.modo.tipo, umaCor: !!pronto.umaCor, variantes: (pronto.variantes || []).map((v) => v.nome) } };
   },
   /** A peça com o nome da receita (ou uma por nome da lista, nas placas), para a tela. */
   async gerar({ receita, nomes = null, limite }, avisar) {
-    const id = receita.fonte || pronto.fonte;
-    if (!fontesAbertas.has(id)) { avisar('Baixando a fonte…', 0); fontesAbertas.set(id, proprias.has(id) || id.startsWith('propria:') ? await abrirPropria(id) : await carregarFonte(id)); }
+    for (const id of new Set([receita.fonte || pronto.fonte, ...(pronto.fontesFixas || [])])) if (id && !fontesAbertas.has(id)) { avisar('Baixando a fonte…', 0); fontesAbertas.set(id, proprias.has(id) || id.startsWith('propria:') ? await abrirPropria(id) : await carregarFonte(id)); }
     feita = null;
     const r = nomes ? gerarLista(receita, nomes, avisar) : personalizar(pronto, receita, fontesAbertas);
     const tela = await paraTela(nomes ? r.malha : placasDaPeca(r.malha, r.objeto), limite, obterMeshopt);

@@ -28,7 +28,7 @@ import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
 import { todasAsPartes } from '../../js/base/projeto.js';
 import { cubinhos } from '../modelos-recorte.mjs';
 import { criarMalha } from '../../js/base/malha.js';
-import { chaveiroOSS, emPartes, soldada, gravada, placa, comArgola, estojo, ponteira, nomeEm, emStl, ligarManifold } from '../ajuda/arquivos.mjs';
+import { chaveiroOSS, emPartes, soldada, gravada, placa, comArgola, copiaDosModos, estojo, ponteira, nomeEm, emStl, ligarManifold } from '../ajuda/arquivos.mjs';
 import { fazerCopia, lerCopia } from '../../js/personalizacao/copia.js';
 import { nuvemFalsa, rotaDaNuvem, LOGIN_FALSO } from '../ajuda/nuvem.mjs';
 import { solado, comSulcos, soladoPintado } from '../modelos-sola.mjs';
@@ -2710,6 +2710,63 @@ async function principal() {
 
     // ---------------- Personalização (bloco 4.9) ----------------
     // (cada aparelho é uma parte: dá para rodar os dois ao mesmo tempo)
+    // os projetos com modo próprio (4.11d a 4.11f) chegam prontos, numa cópia
+    if (rodar('personalização: modos no pc') || rodar('personalização: modos no s23')) {
+      await ligarManifold();
+      const { itens, fontes: daCopia } = await copiaDosModos();
+      const COPIA = Buffer.from(await (await fazerCopia({ itens, fontes: daCopia })).arrayBuffer());
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const sufixo = aparelho === APARELHOS.s23 ? 's23' : 'pc';
+        if (!rodar(`personalização: modos no ${sufixo}`)) continue;
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'personalizacao.html'), F = '#form-arquivos';
+        const livre = (c) => pagina.waitForFunction((t) => { const e = window.__personalizacao; return !e.calculando && new Function('e', `return ${t}`)(e); }, c, { timeout: 12000 });
+        const abrirProjeto = async (nome) => { await pagina.locator(`${F} .cartao-arquivo`, { hasText: nome }).click(); await livre('e.passo === "usar" && e.aberto.info'); };
+        const escrever = async (nome) => { await pagina.fill(`${F} [name="novo"]`, nome); await livre(`e.resultado && (e.resultado.texto || "").toLowerCase() === ${JSON.stringify(nome.toLowerCase())}`); };
+        const exportar = async () => { const [d] = await Promise.all([pagina.waitForEvent('download'), pagina.locator('[data-acao="exportar"]:visible').first().click()]); return { nome: d.suggestedFilename(), malha: await ler3mf(new Blob([readFileSync(await d.path())]), JSZip) }; };
+        const voltar = async () => { await pagina.click(`${F} [data-passo="usar"] [data-arq="voltar"]`); await livre('e.passo === "lista"'); };
+        const foto = (nome) => pagina.screenshot({ path: join(RESULTADOS, `modos-${nome}-${sufixo}.png`) });
+        await pagina.setInputFiles(`${F} [name="copia"]`, { name: 'copia.zip', mimeType: 'application/zip', buffer: COPIA });
+        await livre(`e.lista.length === ${itens.length}`);
+        // 4.11e: alfabeto pronto
+        await abrirProjeto('Letras para o lápis');
+        await escrever('Anna');
+        const visivel = (s) => pagina.locator(`${F} ${s}`).isVisible();
+        confere(!(await visivel('[name="tamanho"]')) && !(await visivel('[data-arq="refazer"]')) && await pagina.evaluate(() => window.__personalizacao.resultado.medidas.espessura) === 12, `${aparelho.nome}: alfabeto pronto não pergunta fonte nem tamanho`);
+        await pagina.locator(`${F} .segmento`, { hasText: '10 mm' }).click();
+        await livre('e.resultado && e.resultado.medidas.espessura === 10');
+        const letras = await exportar();
+        confere(letras.nome === 'Letras_para_o_lapis_ANNA.3mf' && letras.malha.objetos.map((o) => o.nome).join() === 'A,N,N 2,A 2', `${aparelho.nome}: o 3MF leva as letras do nome, na outra grossura (${letras.nome})`);
+        await foto('letras');
+        await voltar();
+        // 4.11d: a letra grande muda com o nome
+        await abrirProjeto('Letra grande com nome');
+        await escrever('Rafaela');
+        const grande = await exportar();
+        confere(grande.malha.objetos[0].partes.map((q) => q.extrusora).join() === '1,3,2' && await visivel('[name="tamanho"]') && !(await visivel('[data-arq="refazer"]')), `${aparelho.nome}: letra grande, contorno e nome, cada um na sua cor`);
+        await foto('grande');
+        await voltar();
+        await abrirProjeto('Letra vazada');
+        await escrever('Bruno');
+        await pagina.locator(`${F} .segmento`, { hasText: 'Do meu AMS' }).click();
+        confere(await visivel('[data-slots="corBase"]') && !(await visivel('[data-slots="corLetras"]')), `${aparelho.nome}: peça de uma cor só pergunta uma cor`);
+        await livre('e.resultado && !e.calculando');
+        await foto('vazada');
+        await voltar();
+        // 4.11f: a régua acompanha o tamanho do nome
+        await abrirProjeto('Chaveiro escolar');
+        const largura = () => pagina.evaluate(() => window.__personalizacao.resultado.medidas.largura);
+        await escrever('LIA');
+        const curto = await largura();
+        await foto('escolar-curto');
+        await escrever('MARIA CLARA');
+        const longo = await largura(), chaveiro = await exportar();
+        confere(longo - curto > 50 && chaveiro.malha.objetos[0].partes.map((q) => q.extrusora).join() === '1,1,1,4,2,3', `${aparelho.nome}: o chaveiro escolar cresce com o nome (${Math.round(curto)} → ${Math.round(longo)} mm), com as 4 cores`);
+        await foto('escolar');
+        await voltar();
+        confere(erros.length === 0, `${aparelho.nome}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
     if (rodar('personalização no pc') || rodar('personalização no s23')) {
       const OSS = readFileSync(new URL('../modelos/Name_Keychain_Font_Basic(2).3mf', import.meta.url));
       await ligarManifold();
