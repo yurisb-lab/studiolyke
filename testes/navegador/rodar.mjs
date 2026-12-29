@@ -2738,6 +2738,20 @@ async function principal() {
         confere(letras.nome === 'Letras_para_o_lapis_ANNA.3mf' && letras.malha.objetos.map((o) => o.nome).join() === 'A,N,N 2,A 2', `${aparelho.nome}: o 3MF leva as letras do nome, na outra grossura (${letras.nome})`);
         await foto('letras');
         await voltar();
+        // 4.11d: a letra grande muda com o nome
+        await abrirProjeto('Letra grande com nome');
+        await escrever('Rafaela');
+        const grande = await exportar();
+        confere(grande.malha.objetos[0].partes.map((q) => q.extrusora).join() === '1,3,2' && await visivel('[name="tamanho"]') && !(await visivel('[data-arq="refazer"]')), `${aparelho.nome}: letra grande, contorno e nome, cada um na sua cor`);
+        await foto('grande');
+        await voltar();
+        await abrirProjeto('Letra vazada');
+        await escrever('Bruno');
+        await pagina.locator(`${F} .segmento`, { hasText: 'Do meu AMS' }).click();
+        confere(await visivel('[data-slots="corBase"]') && !(await visivel('[data-slots="corLetras"]')), `${aparelho.nome}: peça de uma cor só pergunta uma cor`);
+        await livre('e.resultado && !e.calculando');
+        await foto('vazada');
+        await voltar();
         confere(erros.length === 0, `${aparelho.nome}: sem erros no console`, erros.join(' | '));
         await contexto.close();
       }

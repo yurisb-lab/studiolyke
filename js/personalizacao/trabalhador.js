@@ -157,7 +157,7 @@ const TAREFAS = {
     await Promise.all([carregarBibliotecasDeTexto(), carregarManifold(), carregarEarcut()]);
     pronto = preparar(malha, ficha);
     const cor = (f) => (f && malha.filamentos[f - 1] ? malha.filamentos[f - 1].cor.slice(0, 7) : null);
-    return { resultado: { filamentos: malha.filamentos.length, corBase: cor(pronto.filBase), corLetras: cor(pronto.filLetras), afundada: !pronto.letras, segue: !!pronto.modelo, solto: pronto.solto, placas: malha.placas.length, modo: pronto.modo && pronto.modo.tipo, variantes: (pronto.variantes || []).map((v) => v.nome) } };
+    return { resultado: { filamentos: malha.filamentos.length, corBase: cor(pronto.filBase), corLetras: cor(pronto.filLetras), afundada: !pronto.letras, segue: !!pronto.modelo, solto: pronto.solto, placas: malha.placas.length, modo: pronto.modo && pronto.modo.tipo, umaCor: !!pronto.umaCor, variantes: (pronto.variantes || []).map((v) => v.nome) } };
   },
   /** A peça com o nome da receita (ou uma por nome da lista, nas placas), para a tela. */
   async gerar({ receita, nomes = null, limite }, avisar) {

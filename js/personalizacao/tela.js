@@ -153,7 +153,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
           ...[['arquivo', 'Do arquivo'], ['ams', 'Do meu AMS']].map(([v, t]) => el('label', { class: 'segmento' }, el('input', { type: 'radio', name: 'cores', value: v }), el('span', {}, t)))),
         el('div', { 'data-ams': true },
           el('div', { class: 'linha-cor' }, el('span', { 'data-rotulo-base': true }, 'Base'), el('div', { class: 'slots', role: 'radiogroup', 'aria-label': 'Filamento: Base', 'data-slots': 'corBase' })),
-          el('div', { class: 'linha-cor', 'data-so-se': 'escreve' }, el('span', { 'data-rotulo-letras': true }, 'Letras'), el('div', { class: 'slots', role: 'radiogroup', 'aria-label': 'Filamento: Letras', 'data-slots': 'corLetras' })))),
+          el('div', { class: 'linha-cor', 'data-so-se': 'duasCores' }, el('span', { 'data-rotulo-letras': true }, 'Letras'), el('div', { class: 'slots', role: 'radiogroup', 'aria-label': 'Filamento: Letras', 'data-slots': 'corLetras' })))),
       el('section', { 'data-passo': 'usar', hidden: true },
         el('h2', {}, 'Este projeto'),
         el('label', { class: 'linha-fonte2' }, el('span', {}, 'Nome'), el('input', { type: 'text', name: 'nomeDoProjeto', class: 'campo-nome campo-linha2', maxlength: MAX_NOME_DO_ARQUIVO, enterkeyhint: 'done' })),
@@ -201,7 +201,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
   }
 
   function mostrarPartes() {
-    const info = estado.aberto?.info || {}, vale = { segue: !!info.segue, varios: irmaos().length > 1, escreve: info.modo !== 'letras', comum: !info.modo, variantes: (info.variantes || []).length > 1 };
+    const info = estado.aberto?.info || {}, vale = { segue: !!info.segue, varios: irmaos().length > 1, escreve: info.modo !== 'letras', duasCores: info.modo !== 'letras' && !info.umaCor, comum: !info.modo, variantes: (info.variantes || []).length > 1 };
     form.querySelectorAll('[data-passo]').forEach((s) => { s.hidden = s.dataset.passo !== estado.passo || ('soSe' in s.dataset && !vale[s.dataset.soSe]); });
     form.querySelectorAll('[data-so-se]:not([data-passo])').forEach((e) => { e.hidden = !vale[e.dataset.soSe]; });
   }
@@ -436,9 +436,12 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     if (daFicha) await compararFontes();
   }
 
+  /** Quanto o nome está virado na mesa (graus), para a prévia abrir com ele de frente. */
+  const viradoNaMesa = (b) => (b.medida && b.achado && b.achado.lado === 'cima' ? b.medida.giro : 0);
+
   function verOriginal() {
     const { tela } = estado.aberto, t = tela.caixa.max.map((x, i) => x - tela.caixa.min[i]);
-    estado.resultado = { tela, avisos: [], medidas: { largura: t[0], altura: t[1], espessura: t[2] }, detalhe: 'arquivo original', original: true, quem: estado.aberto.id || estado.pedido };
+    estado.resultado = { tela, avisos: [], medidas: { largura: t[0], altura: t[1], espessura: t[2] }, detalhe: 'arquivo original', original: true, quem: estado.aberto.id || estado.pedido, giro: viradoNaMesa(estado.aberto) };
     mostrar(estado.resultado);
   }
 
@@ -624,8 +627,8 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
     mostrarQuantos();
     mostrarPartes();
     mostrarCores();
-    $('[data-rotulo-base]').textContent = info.solto ? 'Da outra cor' : info.modo === 'letras' ? 'Letras' : 'Base';
-    if (info.solto) $('[data-rotulo-letras]').textContent = 'Da cor do nome';
+    $('[data-rotulo-base]').textContent = info.solto ? 'Da outra cor' : info.modo === 'letras' ? 'Letras' : info.modo === 'inicial' ? 'Letra grande' : 'Base';
+    $('[data-rotulo-letras]').textContent = info.solto ? 'Da cor do nome' : info.modo ? 'Nome' : 'Letras';
     $('[data-resumo]').textContent = info.modo === 'letras' ? 'O app separa as letras do nome, prontas para passar no lápis. Letra repetida sai mais de uma vez.' : `No arquivo está escrito "${texto}".${textoDasPlacas(info.placas, estado.aberto.tela.layout.placas)}`;
   }
 
@@ -699,7 +702,7 @@ export function criarTelaArquivos({ caixa, mostrar, vazio, progresso, limite, fo
           if (pedido !== estado.pedido) return;
           ocupar(false);
           if (deNovo) continue;
-          estado.resultado = { ...g, texto, slots: r.cores === 'ams' ? SLOTS_AMS : null, quem: b.id };
+          estado.resultado = { ...g, texto, slots: r.cores === 'ams' ? SLOTS_AMS : null, quem: b.id, giro: viradoNaMesa(b) };
           limparAvisos(g.avisos);
           mostrar(estado.resultado);
         } catch (e) {

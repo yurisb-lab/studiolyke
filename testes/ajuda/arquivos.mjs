@@ -112,15 +112,25 @@ export function alfabeto(quais = 'ABCDEFGHIJKLMNOPQRSTUWXYZV') {
   return { m, modo: { tipo: 'letras', variantes: ['12 mm', '10 mm'].map((nome, k) => ({ nome, letras: Object.fromEntries(l.map((x, i) => [x, k * l.length + i])) })) } };
 }
 
+/** A letra grande com o nome (4.11d): o nome por cima, com argola, ou vazado na letra. O desenho do arquivo não importa: a peça é refeita. */
+export function letraGrande(vazado) {
+  const camadas = vazado ? [{ nome: 'Letra vazada', z0: 0, z1: 2.4, letra: true, filamento: 1 }]
+    : [{ nome: 'Letra grande', z0: 0, z1: 3, letra: true, borda: 1.2, filamento: 1 }, { nome: 'Contorno', z0: 3, z1: 3.8, borda: 1, filamento: 3 }, { nome: 'Nome', z0: 3.8, z1: 4.6, borda: 0, filamento: 2 }];
+  const m = malhaDe([{ nome: 'Peça', fil: 1, ...solido([[mover(nomeEm('M', 'bungee', { altura: 45 }), 100, 100), 0, 3]]) }], { filamentos: ['#F47AA8', '#7AC1EA', '#F41E7A'] });
+  return { m, texto: 'Martin', fonte: 'pacifico', medida: { altura: vazado ? 6 : 15.8, espacamento: 0, engrossar: 0 },
+    modo: { tipo: 'inicial', giro: vazado ? 0 : 188, letra: { fonte: vazado ? 'titanone' : 'bungee', altura: vazado ? 48 : 45, x: 120, y: 100 }, camadas,
+      ...(vazado ? { vazado: { margem: 2, furo: 2.4, longe: 7 } } : { nome: { giro: 6, dx: 0, dy: 0, largura: 62 }, argola: { r: 2.5, R: 5.4 } }) } };
+}
+
 /** Os projetos com modo próprio (4.11d a 4.11f), como chegam numa cópia de segurança: { itens, fontes }. */
 export async function copiaDosModos() {
-  const quadro = retangulo(0, 0, 10, 10), a = alfabeto();
+  const quadro = retangulo(0, 0, 10, 10), a = alfabeto(), modeloProjeto = JSON.parse(readFileSync(join(RAIZ, 'assets', 'presets', 'projeto-a1.json')));
   const item = async (id, nome, { m, modo, texto = 'ABC', fonte = 'titanone', medida = {} }) => {
-    const arquivo = new Blob((await gravar3mf(m, {})).pedacos);
+    const arquivo = new Blob((await gravar3mf(m, { modeloProjeto })).pedacos);
     return { ficha: { id, nome, texto, tamanho: [10, 10, 10], miniatura: null, quando: 1, usado: 1, bytes: arquivo.size },
       dados: { arquivo, nomeDoArquivo: `${id}.3mf`, texto, fonte, nota: 1, medida: { giro: 0, altura: 10, espacamento: 0, engrossar: 0, x: 0, y: 0, ...medida }, modo, achado: { tipo: 'solta', lado: 'cima', parte: 0, z0: 0, z1: 1, fundo: quadro, pedacos: [{ forma: quadro, corpo: 0, marcado: true }] } } };
   };
-  return { itens: [await item('letras', 'Letras para o lápis', a)], fontes: [] };
+  return { itens: [await item('letras', 'Letras para o lápis', a), await item('grande', 'Letra grande com nome', letraGrande(false)), await item('vazada', 'Letra vazada', { ...letraGrande(true), fonte: 'fredoka' })], fontes: [] };
 }
 
 export { solido };

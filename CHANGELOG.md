@@ -1,5 +1,12 @@
 # Mudanças
 
+## Personalização v0.0.8 — Letra grande com nome (29/12/2026)
+
+- **A letra grande muda junto com o nome:** "Martin" no M vira "João" no J, com o contorno, as cores e a argola do arquivo.
+- **Letra vazada:** o app acha onde o nome cabe dentro da letra, põe o furo do chaveiro e segura os miolos das letras para não caírem.
+- Nome comprido encolhe para caber, com aviso.
+- A prévia abre com o nome de frente, mesmo quando a peça está de cabeça para baixo na mesa.
+
 ## Personalização v0.0.7 — Letras para o lápis (29/12/2026)
 
 - **Alfabeto pronto:** digite o nome, e o app separa as letras do arquivo, na ordem e com o furo do lápis. Letra repetida sai mais de uma vez.
