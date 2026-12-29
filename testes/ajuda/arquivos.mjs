@@ -12,6 +12,7 @@ import { criarMalha } from '../../js/base/malha.js';
 import { garantirEstrutura, IDENTIDADE } from '../../js/base/projeto.js';
 import { origemPlaca } from '../../js/base/placas.js';
 import { ler3mf } from '../../js/base/io/3mf.js';
+import { gravar3mf } from '../../js/base/io/3mf-gravar.js';
 import { solidoDoFuro } from '../../js/personalizacao/furo.js';
 
 export const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -100,6 +101,26 @@ export function estojo(alturas = [-14, 0, 14], opcional = false) {
   const todos = m.objetos.map((_, i) => i);
   m.placas = [[0], opcional ? todos.slice(1, -1) : todos.slice(1), ...(opcional ? [todos.slice(-1)] : [])].map((objetos, i) => ({ id: i + 1, nome: ['Tampa', '', 'Opcional - Estrela'][i], bloqueada: false, objetos, config: [] }));
   return { m, bolas: unir(...bolas.map(la)), caixaDele: la(retangulo(48, 30, 208, 90)), nome: la(nome) };
+}
+
+/** O alfabeto pronto, uma peça por letra: 12 mm na placa 1 e 10 mm na placa 2, em ordem trocada. */
+export function alfabeto(quais = 'ABCDEFGHIJKLMNOPQRSTUWXYZV') {
+  const l = [...quais], pecas = [12, 10].flatMap((alto, k) => l.map((x, i) => ({ nome: k ? `fina_${x}` : `letra_${x}`, fil: 1, ...solido([[mover(nomeEm(x, 'titanone', { altura: 12 }), origemPlaca(k, 2)[0] + 20 + (i % 8) * 24, 30 + Math.floor(i / 8) * 24), 0, alto]]) })));
+  const m = malhaDe(pecas, { filamentos: ['#D1D3D5'] }), [o] = m.objetos;
+  m.objetos = o.partes.map((q) => ({ ...o, nome: q.nome, matriz: IDENTIDADE, extrusora: 1, primeiroTriangulo: q.primeiroTriangulo, numTriangulos: q.numTriangulos, partes: [q] }));
+  m.placas = [0, 1].map((k) => ({ id: k + 1, nome: '', bloqueada: false, objetos: l.map((_, i) => k * l.length + i), config: [] }));
+  return { m, modo: { tipo: 'letras', variantes: ['12 mm', '10 mm'].map((nome, k) => ({ nome, letras: Object.fromEntries(l.map((x, i) => [x, k * l.length + i])) })) } };
+}
+
+/** Os projetos com modo próprio (4.11d a 4.11f), como chegam numa cópia de segurança: { itens, fontes }. */
+export async function copiaDosModos() {
+  const quadro = retangulo(0, 0, 10, 10), a = alfabeto();
+  const item = async (id, nome, { m, modo, texto = 'ABC', fonte = 'titanone', medida = {} }) => {
+    const arquivo = new Blob((await gravar3mf(m, {})).pedacos);
+    return { ficha: { id, nome, texto, tamanho: [10, 10, 10], miniatura: null, quando: 1, usado: 1, bytes: arquivo.size },
+      dados: { arquivo, nomeDoArquivo: `${id}.3mf`, texto, fonte, nota: 1, medida: { giro: 0, altura: 10, espacamento: 0, engrossar: 0, x: 0, y: 0, ...medida }, modo, achado: { tipo: 'solta', lado: 'cima', parte: 0, z0: 0, z1: 1, fundo: quadro, pedacos: [{ forma: quadro, corpo: 0, marcado: true }] } } };
+  };
+  return { itens: [await item('letras', 'Letras para o lápis', a)], fontes: [] };
 }
 
 export { solido };

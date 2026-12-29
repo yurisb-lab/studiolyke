@@ -43,11 +43,11 @@ function juntarPintura(pecas, qual, campo) {
 
 /**
  * pecas: [{ malha, nome }], todas do mesmo arquivo. Devolve { malha, placas, grandes: [nomes que não
- * cabem na mesa] }.
+ * cabem na mesa] }. folga: entre uma peça e outra (mm), se não for a de sempre.
  */
-export function juntarLista(pecas) {
+export function juntarLista(pecas, { folga } = {}) {
   const grupos = pecas.flatMap((p, k) => conjuntos(p.malha).map((g) => ({ ...g, k })));
-  const { lugares, placas: n, grandes } = arrumarEmPlacas(grupos.map((g) => ({ largura: g.max[0] - g.min[0], altura: g.max[1] - g.min[1] })));
+  const { lugares, placas: n, grandes } = arrumarEmPlacas(grupos.map((g) => ({ largura: g.max[0] - g.min[0], altura: g.max[1] - g.min[1] })), folga ? { folga } : {});
   let nv = 0, nt = 0;
   const v0 = [], t0 = [];
   for (const { malha: m } of pecas) { v0.push(nv); t0.push(nt); nv += m.posicoes.length / 3; nt += m.indices.length / 3; }

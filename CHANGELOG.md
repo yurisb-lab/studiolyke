@@ -1,5 +1,11 @@
 # Mudanças
 
+## Personalização v0.0.7 — Letras para o lápis (29/12/2026)
+
+- **Alfabeto pronto:** digite o nome, e o app separa as letras do arquivo, na ordem e com o furo do lápis. Letra repetida sai mais de uma vez.
+- Dá para escolher a grossura das letras (12 mm ou 10 mm), as duas que vêm no arquivo.
+- As letras do arquivo não têm acento: "João" sai "JOAO", com aviso.
+
 ## Personalização v0.0.6 — A tampa do estojo aparece (28/12/2026)
 
 - **A tampa aparece na tela e na foto**, ao lado da caixa. Ela já ia no 3MF, na placa 2, mas a tela mostrava só a placa do nome.
