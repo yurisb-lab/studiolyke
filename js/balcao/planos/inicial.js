@@ -7,12 +7,12 @@
 //   atravessado  a letra atrás e o nome cruzando na frente, inclinado, com contorno
 // Na lista de nomes, cada um sai com a própria inicial.
 
-import { inflar, semFuros, unir, subtrair, circulo, girar, escalar, mover, caixa, area, separar, partesFinas, tocaCirculo, textoEmForma, TRACO_MINIMO } from '../../base/formas2d.js';
+import { inflar, semFuros, unir, subtrair, circulo, girar, escalar, mover, caixa, area, tocaCirculo, textoEmForma } from '../../base/formas2d.js';
 import { letrasDaFonte, fichaDaFonte } from '../../base/fontes.js';
-import { pontes } from '../../base/pontes.js';
 import { desenharEnfeite } from '../enfeites.js';
 import { raioMacio, RAIO_BASE, miolosAbertos, miolosDaForma, brilhoDasLetras } from '../acabamento.js';
 import { nomeNaLetra } from './nome-na-letra.js';
+import { vazar } from './vazado.js';
 import { ajusteDaPalavra, palavrasDe } from './letras.js';
 import { enfeitarPingos } from '../pingos.js';
 import { letraDo, linhaCentrada, cantosMacios, numaPecaSo, porArgola, camadaMacia, maiorDentro } from './pecas-de-letra.js';
@@ -20,13 +20,14 @@ import { ErroPlano, conferirTraco, montarPeca, ligar, centroDe, texto, numero, o
 
 const RELEVO_NOME = 0.8; // mm: o nome dentro da letra
 const NOME_PEQUENO = 3.5; // mm: maiúsculas menores que isso ficam ruins de ler
-const PONTE = 1.2; // mm: o que segura o miolo do "o" no nome vazado
 const comContorno = (r) => r.jeito === 'contorno', vazado = (r) => r.jeito === 'vazado', dentro = (r) => r.jeito === 'dentro' || vazado(r), atravessado = (r) => r.jeito === 'atravessado';
 const furoDe = (r) => (r.furo === 'letra' && !dentro(r) ? 'argola' : r.furo);
 const FONTES_DO_JEITO = { contorno: ['dynapuff', 'fredoka'], dentro: ['fredoka', 'fredoka'], vazado: ['titanone', 'keaniaone'], atravessado: ['alfaslabone', 'pacifico'] };
 const GROSSURA = { dentro: 4, vazado: 2.4 }, ALTURA = { vazado: 48 }, ALTURA_COMUM = 45, TETO = { dentro: 7.5, vazado: 6 }; // mm: os de começo de cada jeito
 const MARGEM = { dentro: 1.6, vazado: 2 }; // mm: do nome até a beirada
 const DESENHOS = ['coracao', 'estrela', 'flor'];
+
+const noJeito = (jeito) => (r) => INICIAL.aoMudar({ ...r, jeito }, r);
 
 export const INICIAL = {
   id: 'inicial', nome: 'Inicial', arquivo: 'Inicial', plural: 'iniciais', coresLivres: true,
@@ -36,6 +37,7 @@ export const INICIAL = {
   ],
   textoDe: (r, k) => (k === 'letra' ? letraDo(r) : r[k]),
   lote: { campos: ['texto', 'letra'], exemplo: 'Ana\nJoão\nMaria\nPedro\nLuísa\nGabriela', dica: 'Um nome por linha: cada um sai com a própria inicial. Para outra letra: Maria; F' },
+  acoes: { vazado: noJeito('vazado'), atravessado: noJeito('atravessado') }, // (os atalhos da Personalização)
   // cada jeito começa com as fontes que combinam com ele (se ainda são as do jeito de antes)
   aoMudar(r, antes) {
     if (r.jeito === antes.jeito) return r;
@@ -178,7 +180,7 @@ function fazerDentro(r, fontes, letra, L, avisos) {
   const onde = nomeNaLetra(livre, nome, letrasSoltas(fontes, g, r.texto), { margem: MARGEM[r.jeito], teto: r.tetoNome, arco: !vazado(r) && podeArco(g) });
   if (!onde) throw new ErroPlano('O nome não coube na letra: aumente a altura dela ou escolha uma fonte mais cheia.');
   if (onde.altura < NOME_PEQUENO) avisos.push(`O nome ficou pequeno (${fmt(onde.altura)} mm): aumente a letra, escolha uma fonte mais cheia para ela ou use um nome mais curto.`);
-  if (vazado(r)) return vazar(r, base, furo, onde, avisos);
+  if (vazado(r)) return letraVazada(r, base, furo, onde, avisos);
   const forma = conferirTraco(onde.forma, r.engrossar, avisos);
   if (r.filLetra === r.filNome) avisos.push('Letra e nome no mesmo filamento: o nome não vai aparecer em outra cor.');
   return {
@@ -191,20 +193,8 @@ function fazerDentro(r, fontes, letra, L, avisos) {
 }
 
 /** O nome atravessa a letra: uma peça de uma cor só. */
-function vazar(r, letra, furo, { forma, altura, angulo }, avisos) {
-  const finas = partesFinas(forma, TRACO_MINIMO);
-  if (finas.length && r.engrossar) forma = unir(forma, inflar(finas, TRACO_MINIMO / 2));
-  else if (finas.length) avisos.push(`Há vãos com menos de ${fmt(TRACO_MINIMO)} mm no nome, que podem fechar na impressão: aumente a letra ou marque "Engrossar traços finos".`);
-  let nome = girar(pontes(girar(forma, -angulo), PONTE), angulo), base = subtrair(letra, nome);
-  // e o que ficou preso só por um fio (o miolo das fontes que já vêm com pontes) ganha uma também
-  const presas = ligar(base, { largura: PONTE + 0.2, pescoco: 1 });
-  if (presas.length) { nome = subtrair(nome, presas); base = subtrair(letra, nome); }
-  // cisco entre duas letras quase encostadas: sai, em vez de cair na mesa
-  const pedacos = separar(base).sort((a, b) => area(b) - area(a));
-  if (pedacos.length > 1) {
-    if (pedacos.slice(1).some((p) => area(p) > 1)) avisos.push('Um pedacinho da letra ficou solto e saiu: escolha outra fonte para o nome.');
-    base = pedacos[0];
-  }
+function letraVazada(r, letra, furo, { forma, altura, angulo }, avisos) {
+  const { base, nome } = vazar(letra, forma, { angulo, engrossar: r.engrossar, aumente: 'a letra', solto: 'Um pedacinho da letra ficou solto e saiu: escolha outra fonte para o nome.' }, avisos);
   return {
     base, letra: base, nome, furo, alturaNome: altura, detalhe: `nome com ${fmt(altura)} mm`,
     camadas: [{ nome: 'Letra', fil: r.filLetra, solidos: [camadaMacia(unir(base, nome), 0, r.grossura, r.macia ? Math.min(1, r.grossura * 0.3) : 0, nome)] }],

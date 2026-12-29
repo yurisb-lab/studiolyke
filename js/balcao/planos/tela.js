@@ -637,6 +637,8 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso, confi
       if (lista != null) estado.lista = lista;
       return trocarReceita(receita);
     },
+    /** Abre já num modelo do produto (balcao.html#lapis:ponteira): o mesmo que tocar no botão dele. */
+    async usarModelo(id) { await (inicio ||= iniciar()); estado.modo = 'um'; return trocarReceita(produto.acoes[id](estado.receita)); },
     pedirPrevia,
     resolverAviso,
     prontaParaExportar: () => !!estado.resultado,

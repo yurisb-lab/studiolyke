@@ -92,6 +92,17 @@ export const DESENHOS = Object.freeze({
     const andar = (y, l, h) => poligono([-l, y, l, y, 0, y + h].map((v) => v * T));
     return { corpo: unir(andar(-0.32, 0.4, 0.4), andar(-0.08, 0.32, 0.36), andar(0.14, 0.23, 0.36), retangulo(-0.08 * T, -0.5 * T, 0.08 * T, -0.3 * T)), miolo: null, furo: null, arredondar: 0.02 };
   },
+  gota(T) {
+    const pts = [[0, 0.5]];
+    for (let g = 32; g >= -212; g -= 4) pts.push([0.33 * Math.cos((g * Math.PI) / 180), -0.17 + 0.33 * Math.sin((g * Math.PI) / 180)]);
+    return { corpo: poligono(pts.flatMap(([x, y]) => [x * T, y * T])), miolo: null, furo: [0, -0.17 * T], arredondar: 0.02 };
+  },
+  seta(T) {
+    return { corpo: poligono([-0.5, -0.13, 0.04, -0.13, 0.04, -0.36, 0.5, 0, 0.04, 0.36, 0.04, 0.13, -0.5, 0.13].map((v) => v * T)), miolo: null, furo: null, arredondar: 0.02 };
+  },
+  losango(T) {
+    return { corpo: poligono([0, 0.5, 0.36, 0, 0, -0.5, -0.36, 0].map((v) => v * T)), miolo: null, furo: [0, 0], arredondar: 0.02 };
+  },
   bola(T) {
     const pontas = (r, n, a0) => Array.from({ length: n }, (_, k) => { const a = a0 + (2 * Math.PI * k) / n; return [r * Math.cos(a) * T, r * Math.sin(a) * T]; });
     const meio = poligono(pontas(0.17, 5, Math.PI / 2).flat()), fora = pontas(0.5, 5, Math.PI / 2).map(([x, y]) => circulo(x, y, 0.13 * T));

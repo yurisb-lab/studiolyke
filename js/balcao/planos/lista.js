@@ -2,6 +2,8 @@
 
 import { KIT, definirProdutos } from './kit.js';
 import { PAR } from './par.js';
+import { REDONDO } from './redondo.js';
+import { ESCOLAR } from './escolar.js';
 import { TAG } from './tag.js';
 import { LAPIS } from './lapis.js';
 import { LETREIRO } from './letreiro.js';
@@ -14,5 +16,5 @@ import { FLOR } from './flor.js';
 import { LABIRINTO } from './labirinto.js';
 import { LUMINARIA } from './luminaria.js';
 
-export const PLANOS = [KIT, PAR, INICIAL, FLOR, TAG, LAPIS, LETREIRO, LETRA_EM_PE, PLACA, ALFABETO, TOPO, LABIRINTO, LUMINARIA];
+export const PLANOS = [KIT, PAR, ESCOLAR, REDONDO, INICIAL, FLOR, TAG, LAPIS, LETREIRO, LETRA_EM_PE, PLACA, ALFABETO, TOPO, LABIRINTO, LUMINARIA];
 definirProdutos(PLANOS);

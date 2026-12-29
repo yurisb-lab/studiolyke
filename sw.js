@@ -7,10 +7,10 @@
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
 const VERSAO = 'v0.1.96'; // igual a js/config.js (um teste confere)
-const VERSAO_BALCAO = 'v0.0.44'; // idem
+const VERSAO_BALCAO = 'v0.0.45'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const VERSAO_ECONOMIZAR = 'v0.0.2'; // idem
-const VERSAO_PERSONALIZACAO = 'v0.0.12'; // idem
+const VERSAO_PERSONALIZACAO = 'v0.0.13'; // idem
 const TODAS = `${VERSAO}-balcao-${VERSAO_BALCAO}-mapas-${VERSAO_MAPAS}-economizar-${VERSAO_ECONOMIZAR}-personalizacao-${VERSAO_PERSONALIZACAO}`;
 const CACHE_APP = `fatiador-app-${TODAS}`;
 const CACHE_CDN = 'fatiador-cdn';
@@ -101,6 +101,10 @@ const ARQUIVOS_APP = [
   'js/balcao/planos/tela.js',
   'js/balcao/planos/topo.js',
   'js/balcao/planos/varias-pecas.js',
+  'js/balcao/planos/redondo.js',
+  'js/balcao/planos/vazado.js',
+  'js/balcao/planos/escolar.js',
+  'js/balcao/planos/desenhos-escolares.js',
   'js/economizar/ajustes.js',
   'js/economizar/analisar.js',
   'js/economizar/aplicar.js',
@@ -426,6 +430,7 @@ const ARQUIVOS_APP = [
   'js/base/torno.js',
   'js/base/furo-deitado.js',
   'js/base/pontes.js',
+  'js/base/regua-do-nome.js',
   'js/base/ui/atalhos.js',
   'js/base/ui/campos.js',
   'js/base/ui/dialogo-projetos.js',
@@ -488,6 +493,7 @@ const ARQUIVOS_APP = [
   'assets/fontes/Bevan-Regular.ttf',
   'assets/fontes/TitanOne-Regular.ttf',
   'assets/fontes/Yellowtail-Regular.ttf',
+  'assets/fontes/SairaStencilOne-Regular.ttf',
   'assets/icones/icone-192.png',
   'assets/icones/icone-512.png',
   'assets/icones/icone-maskable-512.png',
