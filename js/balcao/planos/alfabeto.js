@@ -23,6 +23,7 @@ export const ALFABETO = {
   acoes: {
     alfabeto: por('ABCDEFGHIJKLMNOPQRSTUVWXYZ'), minusculas: por('abcdefghijklmnopqrstuvwxyz'), numeros: por('0123456789'), vogais: por('AEIOU'),
     simbolos: (r) => ({ ...r, texto: `${r.texto}${TODOS_OS_SIMBOLOS}`.slice(0, MAX_LETRAS_ALFABETO) }), limpar: por(''),
+    lapis: (r) => ALFABETO.aoMudar({ ...r, lapis: true }, r),
   },
   // a letra do lápis começa menor (se a altura ainda é a de começo)
   aoMudar(r, antes) {
@@ -43,7 +44,7 @@ export const ALFABETO = {
     ] },
     { titulo: 'Furo do lápis', campos: [
       { k: 'lapis', tipo: 'marcar', rotulo: 'O lápis atravessa as letras', padrao: false },
-      numero('furo', 'Diâmetro do furo', 7.9, 5, 14, 0.1, 'mm', { mostrar: (r) => r.lapis, dica: 'As letras entram no lápis uma depois da outra e formam o nome. Para achar a medida do seu lápis: Nome no lápis, Teste de furo.' }),
+      numero('furo', 'Diâmetro do furo', 7.9, 5, 14, 0.1, 'mm', { mostrar: (r) => r.lapis, dica: 'As letras entram no lápis uma depois da outra e formam o nome. Para achar a medida do seu lápis: Ponteira e nome no lápis, Teste de furo.' }),
     ] },
     { titulo: 'Cores', id: 'cores', campos: camposDasCores(letrasDe) },
     { titulo: 'Ajustes finos', fechada: true, campos: [campoEngrossar] },

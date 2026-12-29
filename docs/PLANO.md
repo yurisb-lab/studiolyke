@@ -285,7 +285,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.96 · Balcão v0.0.44 · Personalização v0.0.12 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. O bloco 4.12 (chaveiros variados, kit por criança e bandeja, v0.0.39 a v0.0.44) vai num PR só.
+**Versões:** Oficina v0.1.96 · Balcão v0.0.45 · Personalização v0.0.13 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. O bloco 4.12 (chaveiros variados, kit por criança e bandeja, v0.0.39 a v0.0.44) vai num PR só.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -1145,9 +1145,12 @@ O Yuri mandou 12 arquivos na conversa: no app o reconhecimento sozinho erra, ent
      - Os chaveiros já guardados saem iguais (60 combinações comparadas com a versão de antes).
      - **Conserto na base** (`js/base/extrudar.js`): numa aresta comprida, um ponto quase alinhado contava como alinhado, e o sólido saía com fresta. A conta agora é exata.
      - Na Personalização, os quatro modelos foram para "Já está no Balcão", e o atalho abre direto no modelo (`balcao.html#chaveiro:moldura`).
-   - [ ] **4.11h, etapa 3** (idem): redondo vazado, produto novo com os 12 desenhos. Ficam na Personalização só o Estojo e o Chaveiro escolar, que usam pedaços do próprio arquivo.
+   - [x] **4.11h, etapa 3** (Balcão v0.0.45, Personalização v0.0.13; pedida pelo Yuri em 29/12/2026: "ficaram duas peças nos chaveiros que devem estar no balcão" e "faltou aquele que encaixa em lápis"). *Feito em 29/12/2026*, com as medidas dos arquivos; na Personalização fica só o Estojo:
+     - **Redondo vazado** (`planos/redondo.js`): disco de 54 mm com 3,6 mm, letras de até 10,3 mm em Saira Stencil One (OFL), desenho e nome atravessando, uma cor só. Os 12 desenhos do arquivo e os outros do Balcão (entraram gota, seta e losango, que também servem de enfeite e pingente). Nome composto vai em duas linhas quando fica maior assim. O que segura os miolos é comum com o "Nome vazado" (`planos/vazado.js`).
+     - **Chaveiro escolar** (`planos/escolar.js`, `desenhos-escolares.js`): caderno com argola, nome, régua do tamanho do nome, enfeite que desvia do acento e porta-lápis, em quatro cores livres. O caderno e o porta-lápis são desenhos novos, parecidos com os do arquivo. A régua e o encaixe são os mesmos da Personalização (`js/base/regua-do-nome.js`).
+     - **Ponteira de lápis à vista:** já existia, mas escondida numa opção, e o atalho da Personalização abria no anel. O produto agora se chama "Ponteira e nome no lápis" e começa com três botões: Ponteira em pé, Ponteira deitada e Anel. Os atalhos abrem direto na peça certa (`balcao.html#lapis:ponteira`, `#inicial:vazado`, `#alfabeto:lapis`): o que vem depois dos dois-pontos é uma das `acoes` do produto.
 
-*Próximas fases sugeridas (sem aprovação):* imprimir uma ponteira, umas letras para o lápis e um nome vazado do Balcão; imprimir um chaveiro com moldura e uma placa; 4.11h, etapa 3 (redondo vazado); conferir os 4 modelos novos no Bambu Studio e numa impressão; 4.11g; no estojo, escolher o puxador (coração, estrela, foguete, bola ou flor) e levar no 3MF só as placas dele; um arquivo com vários desenhos enviado pelo próprio app já virar um projeto com os desenhos dentro; busca por nome quando passar de uns 30 projetos.
+*Próximas fases sugeridas (sem aprovação):* imprimir uma ponteira, umas letras para o lápis e um nome vazado do Balcão; imprimir um chaveiro com moldura e uma placa; imprimir um redondo e um escolar, e conferir se os risquinhos da régua (0,24 mm) aparecem; a ponteira como opção do nome no lápis no kit; conferir os 4 modelos novos no Bambu Studio e numa impressão; 4.11g; no estojo, escolher o puxador (coração, estrela, foguete, bola ou flor) e levar no 3MF só as placas dele; um arquivo com vários desenhos enviado pelo próprio app já virar um projeto com os desenhos dentro; busca por nome quando passar de uns 30 projetos.
 
 ### Bloco 4.12 — Chaveiros variados, Kit por criança e Bandeja (Balcão; pedido pelo Yuri em 29/12/2026)
 

@@ -2045,8 +2045,8 @@ async function principal() {
         }, cond, { timeout: 30000 });
         await esperarR('true');
         const nomesPartes = () => pagina.evaluate(() => window.__balcao.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join('|'));
-        confere(await pagina.locator('#formas-enfeite .forma').count() === 19 && await pagina.locator('#formas-enfeite svg[data-forma="flor"] path.miolo').count() === 1,
-          '19 botões de enfeite (nenhum + 18 formas), com o desenho de cada uma');
+        confere(await pagina.locator('#formas-enfeite .forma').count() === 22 && await pagina.locator('#formas-enfeite svg[data-forma="flor"] path.miolo').count() === 1,
+          '22 botões de enfeite (nenhum + 21 formas), com o desenho de cada uma');
         await pagina.fill('#campo-texto', 'Lívia');
         await pagina.click('#formas-enfeite label:has(input[value="flor"])');
         await pagina.click('label:has(input[name="posEnfeite"][value="pingo"])');
@@ -2761,7 +2761,7 @@ async function principal() {
         confere(await recolhida.count() === 1 && !(await dela.isVisible()) && await pagina.locator(`${F} .cartao-arquivo:visible`).count() === itens.length - 1, `${aparelho.nome}: o modelo que já está no Balcão sai da tela principal`);
         await recolhida.locator('summary').click();
         const atalho = recolhida.locator('a'), alvo = await atalho.boundingBox();
-        confere(await dela.isVisible() && await atalho.getAttribute('href') === 'balcao.html#inicial' && alvo.height >= 44, `${aparelho.nome}: e abre no fim, com "Fazer no Balcão" (${Math.round(alvo.height)} px)`);
+        confere(await dela.isVisible() && await atalho.getAttribute('href') === 'balcao.html#inicial:vazado' && alvo.height >= 44, `${aparelho.nome}: e abre no fim, com "Fazer no Balcão" (${Math.round(alvo.height)} px)`);
         await atalho.scrollIntoViewIfNeeded();
         await foto('no-balcao');
         // 4.11e: alfabeto pronto
@@ -3373,6 +3373,65 @@ async function principal() {
         confere(ruins.length === 0 || !s23, `${aparelho.nome}: alvos de toque no par`, ruins.join(', '));
         confere(await pagina.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${aparelho.nome}: o par cabe na largura`);
         confere(erros.length === 0, `${aparelho.nome}: par e coleções sem erros`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+    if (rodar('balcão: redondo, escolar e lápis')) {
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const s23 = aparelho === APARELHOS.s23, { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html#lapis:ponteira');
+        const plano = (id, t) => pagina.waitForFunction(([k, c]) => { const e = (window.__planos || {})[k]; return e && !e.calculando && e.resultado && new Function('r', 'e', `return ${c}`)(e.resultado, e); }, [id, t], { timeout: 30000 });
+        const abrir = (id) => pagina.click(`label:has(input[name="produto"][value="${id}"])`);
+        const foto = (n) => pagina.screenshot({ path: join(RESULTADOS, `balcao-${n}-${s23 ? 's23' : 'pc'}.png`) });
+        const exportar = async (nome) => {
+          const [dl] = await Promise.all([pagina.waitForEvent('download', { timeout: 60000 }), pagina.evaluate(() => document.querySelector('[data-acao="exportar"]').click())]), caminho = join(RESULTADOS, `${nome}-${s23 ? 's23' : 'pc'}.3mf`);
+          await dl.saveAs(caminho);
+          return ler3mf(readFileSync(caminho), JSZip);
+        };
+        const conferirTela = async (nome) => {
+          const ruins = await alvosPequenos(pagina);
+          confere(ruins.length === 0 || !s23, `${aparelho.nome}: alvos de toque: ${nome}`, ruins.join(', '));
+          confere(await pagina.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${aparelho.nome}: ${nome} cabe na largura`);
+        };
+        // o atalho da Personalização abre já na ponteira, e os modelos trocam num toque
+        await plano('lapis', 'r.receita.jeito === "baixo" && r.receita.furo === 8.4 && r.malha.objetos[0].partes.length === 2');
+        confere(await pagina.isVisible('#form-lapis [data-plano="ponteira"]'), `${aparelho.nome}: o atalho abre a ponteira de lápis`);
+        await foto('ponteira');
+        await pagina.click('#form-lapis [data-plano="deitada"]');
+        await plano('lapis', 'r.receita.jeito === "atravessa" && r.receita.furo === 8');
+        await pagina.click('#form-lapis [data-plano="anel"]');
+        await plano('lapis', 'r.receita.jeito === "anel" && r.receita.furo === 7.4');
+        await conferirTela('lápis');
+        // o redondo: o desenho troca, o nome composto vai em duas linhas, uma cor só
+        await abrir('redondo');
+        await plano('redondo', 'r.malha.objetos.length === 1');
+        await foto('redondo');
+        for (const forma of ['gota', 'seta', 'losango']) {
+          await pagina.locator(`#form-redondo label:has(input[name="enfeite"][value="${forma}"])`).click();
+          await plano('redondo', `r.receita.enfeite === "${forma}"`);
+        }
+        await pagina.fill('#form-redondo [name="texto"]', 'Maria Eduarda');
+        await plano('redondo', 'r.receita.texto === "Maria Eduarda"');
+        await foto('redondo-composto');
+        const disco = await exportar('redondo');
+        confere(disco.objetos.length === 1 && disco.objetos[0].partes.length === 1 && arestasRuins(disco) === 0, `${aparelho.nome}: 3MF do redondo, uma peça de uma cor`);
+        await conferirTela('redondo');
+        // o escolar: a régua cresce com o nome; a lista faz um para cada
+        await abrir('escolar');
+        await pagina.fill('#form-escolar [name="texto"]', 'Ana');
+        await plano('escolar', 'r.receita.texto === "Ana"');
+        const curto = await pagina.evaluate(() => window.__planos.escolar.resultado.medidas.largura);
+        await pagina.fill('#form-escolar [name="texto"]', 'Jéssica');
+        await plano('escolar', 'r.receita.texto === "Jéssica" && r.malha.objetos[0].partes.length === 4');
+        const comprido = await pagina.evaluate(() => window.__planos.escolar.resultado.medidas.largura);
+        confere(comprido > curto + 25, `${aparelho.nome}: a régua acompanha o nome (${curto.toFixed(0)} e ${comprido.toFixed(0)} mm)`);
+        await foto('escolar');
+        const escolar = await exportar('escolar');
+        confere(escolar.objetos[0].partes.length === 4 && arestasRuins(escolar) === 0, `${aparelho.nome}: 3MF do escolar com as quatro cores, fechado`);
+        await pagina.click('#form-escolar label:has(input[value="lote"])');
+        await plano('escolar', 'e.modo === "lote" && r.malha.objetos.length === 4');
+        await foto('escolar-lista');
+        await conferirTela('escolar');
+        confere(erros.length === 0, `${aparelho.nome}: redondo, escolar e lápis sem erros`, erros.join(' | '));
         await contexto.close();
       }
     }

@@ -28,6 +28,7 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | 29/12/2026 | **Bandeja do pedido:** peças de vários produtos num 3MF só, com avisos, mapa e pedidos guardados (bloco 4.12) | Balcão v0.0.41 |
 | 29/12/2026 | **Listas em todos os produtos:** conferir nomes, prova, refazer só alguns e mapa (bloco 4.12) | Balcão v0.0.43 |
 | 29/12/2026 | **Par que se completa**, coleções por tema e lembrancinha de festa (bloco 4.12) | Balcão v0.0.44 |
+| 29/12/2026 | **Redondo vazado** (12 desenhos do arquivo e outros), **Chaveiro escolar** com a régua do tamanho do nome, e a **ponteira de lápis** em botões logo no começo do produto do lápis (bloco 4.11h, etapa 3, do `PLANO.md`) | Balcão v0.0.45 |
 
 **Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
 

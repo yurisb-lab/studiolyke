@@ -50,8 +50,14 @@ test('a foto olha do lado do nome, com ele deitado, mesmo em peça desenhada em 
 
 test('o que já está no Balcão: só os modelos prontos lá, e o atalho leva a um produto que existe', async () => {
   const { PLANOS } = await import('../../js/balcao/planos/lista.js');
-  for (const id of ['lyke-letra-com-nome', 'lyke-letra-vazada', 'lyke-ponteira-em-pe', 'lyke-ponteira-deitada', 'lyke-letras-lapis']) {
-    assert.ok(PLANOS.some((p) => p.id === noBalcao({ id }).produto) && noBalcao({ id }).onde, id);
+  const { normalizarReceita } = await import('../../js/balcao/planos/comum.js');
+  // o atalho abre já na peça certa: a ponteira não pode abrir no anel (pedido do Yuri em 29/12/2026)
+  const quer = { 'lyke-letra-com-nome': ['jeito', 'atravessado'], 'lyke-letra-vazada': ['jeito', 'vazado'], 'lyke-ponteira-em-pe': ['jeito', 'baixo'], 'lyke-ponteira-deitada': ['jeito', 'atravessa'], 'lyke-letras-lapis': ['lapis', true], 'lyke-redondo': null, 'lyke-escolar': null };
+  for (const [id, campo] of Object.entries(quer)) {
+    const n = noBalcao({ id }), p = PLANOS.find((x) => x.id === n.produto);
+    assert.ok(p && n.onde.startsWith(p.nome), id);
+    assert.equal(!!n.modelo, !!campo, id);
+    if (campo) assert.equal(normalizarReceita(p, p.acoes[n.modelo](normalizarReceita(p, {})))[campo[0]], campo[1], id);
   }
   const { MODELOS } = await import('../../js/balcao/modelos.js');
   for (const id of ['lyke-coracao', 'lyke-etiqueta', 'lyke-flores', 'lyke-ondinhas']) {
@@ -59,6 +65,6 @@ test('o que já está no Balcão: só os modelos prontos lá, e o atalho leva a 
     assert.ok(m && n.onde.includes(m.nome), id);
     assert.equal(enderecoNoBalcao(n), `balcao.html#chaveiro:${m.id}`);
   }
-  assert.equal(enderecoNoBalcao(noBalcao({ id: 'lyke-letras-lapis' })), 'balcao.html#alfabeto');
-  for (const id of ['lyke-estojo', 'lyke-escolar', 'lyke-redondo', 'abc', 'constructor']) assert.equal(noBalcao({ id }), null, id);
+  assert.equal(enderecoNoBalcao(noBalcao({ id: 'lyke-letras-lapis' })), 'balcao.html#alfabeto:lapis');
+  for (const id of ['lyke-estojo', 'abc', 'constructor']) assert.equal(noBalcao({ id }), null, id);
 });

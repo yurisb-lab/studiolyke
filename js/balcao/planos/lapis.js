@@ -27,10 +27,14 @@ const LUVA = { lado: 1.5, sobra: 2.5, canto: 2 }; // mm: a caixinha em volta da 
 /** A espessura da base: a escolhida, ou a que o furo deitado pede. */
 export const espessura = (r) => (anel(r) ? r.base : r.furo + 2 * r.parede);
 
+/** O botão de um modelo: o jeito com as medidas dele. */
+const noJeito = (jeito) => (r) => LAPIS.aoMudar({ ...r, fazer: 'nomes', jeito }, r);
+
 export const LAPIS = {
-  id: 'lapis', nome: 'Nome no lápis', arquivo: 'Lapis', plural: 'nomes no lápis',
+  id: 'lapis', nome: 'Ponteira e nome no lápis', arquivo: 'Lapis', plural: 'nomes no lápis',
   grupos: [{ id: 'letras', rotulo: 'Fonte e espaço', fonte: 'titanone', textos: ['texto'], mostrar: nomes }],
   lote: { campos: ['texto'], exemplo: 'Ana\nJoão\nMaria Clara\nPedro', dica: 'Um nome por linha (até 60).', mostrar: nomes },
+  acoes: { ponteira: noJeito('baixo'), deitada: noJeito('atravessa'), anel: noJeito('anel') },
   // cada jeito começa com as medidas e a fonte que combinam com ele (o que já foi mudado fica)
   aoMudar(r, antes) {
     if (r.jeito === antes.jeito) return r;
@@ -40,6 +44,7 @@ export const LAPIS = {
     return nova;
   },
   secoes: [
+    { titulo: 'Comece por aqui', campos: [{ tipo: 'botoes', acao: 'modelos', rotulo: 'Modelos para o lápis', botoes: [['ponteira', 'Ponteira em pé'], ['deitada', 'Ponteira deitada'], ['anel', 'Anel']], dica: 'Ponteira em pé: o lápis encaixa por baixo do nome. Deitada: o lápis passa por dentro do nome, de ponta a ponta. Anel: peça fina, com um anel do lado.' }] },
     { titulo: 'O que fazer', campos: [
       opcao('fazer', 'O que fazer', 'nomes', [['nomes', 'Nomes'], ['teste', 'Teste de furo']], { dica: 'Imprima o teste uma vez: três furos, para ver qual segura o lápis sem forçar. Depois ponha a medida boa em "Furo do lápis".' }),
     ] },

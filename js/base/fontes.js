@@ -56,6 +56,7 @@ export const FONTES = Object.freeze([
   { id: 'blackopsone', nome: 'Black Ops One', arquivo: 'BlackOpsOne-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
   { id: 'cinzeldecorative', nome: 'Cinzel Decorative', arquivo: 'CinzelDecorative-Black.ttf', estilo: 'tema', licenca: 'OFL' },
   { id: 'keaniaone', nome: 'Keania One', arquivo: 'KeaniaOne-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
+  { id: 'sairastencilone', nome: 'Saira Stencil One', arquivo: 'SairaStencilOne-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
   { id: 'graduate', nome: 'Graduate', arquivo: 'Graduate-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
   { id: 'permanentmarker', nome: 'Permanent Marker', arquivo: 'PermanentMarker-Regular.ttf', estilo: 'tema', licenca: 'Apache 2.0' },
 ]);

@@ -1146,12 +1146,14 @@ async function iniciar() {
   await carregarBibliotecas();
   desenharIcones();
   colecoes.desenhar();
-  // (#chaveiro:moldura abre o chaveiro já no modelo pronto)
+  // (#chaveiro:moldura abre o chaveiro já no modelo pronto; #lapis:ponteira, o lápis já com a ponteira)
   const [doEndereco, modelo] = location.hash.slice(1).split(':');
   if (doEndereco === 'chaveiro' && acharModelo(modelo)) usarModelo(modelo);
   const pedido = PRODUTOS.includes(doEndereco) ? doEndereco : await armazenamento.ler('preferencias', CHAVE_PRODUTO, 'chaveiro').catch(() => 'chaveiro');
   await pedirPrevia(true);
   trocarProduto(pedido, { gravar: false });
+  const doModelo = PLANOS.find((p) => p.id === doEndereco);
+  if (modelo && doModelo && doModelo.acoes && Object.hasOwn(doModelo.acoes, modelo)) await telasPlanos[doEndereco].usarModelo(modelo);
   ligarAtualizacao().catch((e) => console.warn('Service worker não registrado:', e));
   document.documentElement.dataset.pronto = 'sim';
 }

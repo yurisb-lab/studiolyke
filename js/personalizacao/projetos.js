@@ -32,17 +32,19 @@ export function arrumar(f) {
 // Os modelos do Yuri que o Balcão já faz sozinho (4.11h): saem da tela principal e ficam na parte
 // recolhida, no fim. Nada é apagado: abrem como sempre.
 const NO_BALCAO = {
-  'lyke-letra-com-nome': { produto: 'inicial', onde: 'Inicial, "Nome atravessado"' },
-  'lyke-letra-vazada': { produto: 'inicial', onde: 'Inicial, "Nome vazado"' },
-  'lyke-ponteira-em-pe': { produto: 'lapis', onde: 'Nome no lápis, "Por baixo"' },
-  'lyke-ponteira-deitada': { produto: 'lapis', onde: 'Nome no lápis, "De ponta a ponta"' },
+  'lyke-letra-com-nome': { produto: 'inicial', modelo: 'atravessado', onde: 'Inicial, "Nome atravessado"' },
+  'lyke-letra-vazada': { produto: 'inicial', modelo: 'vazado', onde: 'Inicial, "Nome vazado"' },
+  'lyke-ponteira-em-pe': { produto: 'lapis', modelo: 'ponteira', onde: 'Ponteira e nome no lápis, "Ponteira em pé"' },
+  'lyke-ponteira-deitada': { produto: 'lapis', modelo: 'deitada', onde: 'Ponteira e nome no lápis, "Ponteira deitada"' },
   'lyke-coracao': { produto: 'chaveiro', modelo: 'moldura', onde: 'Chaveiro, modelo pronto "Coração (ou outra forma)"' },
   'lyke-etiqueta': { produto: 'chaveiro', modelo: 'etiqueta', onde: 'Chaveiro, modelo pronto "Etiqueta com joaninha"' },
   'lyke-flores': { produto: 'chaveiro', modelo: 'flores', onde: 'Chaveiro, modelo pronto "Placa com flores"' },
   'lyke-ondinhas': { produto: 'chaveiro', modelo: 'ondinhas', onde: 'Chaveiro, modelo pronto "Placa de ondinhas"' },
-  'lyke-letras-lapis': { produto: 'alfabeto', onde: 'Alfabeto avulso, "O lápis atravessa as letras"' },
+  'lyke-letras-lapis': { produto: 'alfabeto', modelo: 'lapis', onde: 'Alfabeto avulso, "O lápis atravessa as letras"' },
+  'lyke-redondo': { produto: 'redondo', onde: 'Redondo vazado, com os 12 desenhos e outros' },
+  'lyke-escolar': { produto: 'escolar', onde: 'Chaveiro escolar, com a régua do tamanho do nome' },
 };
-/** Onde o Balcão faz este projeto: { produto, modelo (do chaveiro), onde }, ou null. */
+/** Onde o Balcão faz este projeto: { produto, modelo (o botão ou o modelo pronto dele), onde }, ou null. */
 export const noBalcao = (p) => (Object.hasOwn(NO_BALCAO, p.id) ? NO_BALCAO[p.id] : null);
 
 /** O endereço que abre o Balcão já no lugar certo. */

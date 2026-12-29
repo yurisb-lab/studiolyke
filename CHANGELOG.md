@@ -1,5 +1,13 @@
 # Mudanças
 
+## Balcão v0.0.45 e Personalização v0.0.13 — Redondo, escolar e ponteira no Balcão (29/12/2026)
+
+- **Redondo vazado:** o disco com o desenho e o nome atravessando a peça, numa cor só. Tem os 12 desenhos do arquivo e mais outros. Nome composto vai em duas linhas.
+- **Chaveiro escolar:** caderno, nome, régua que acompanha o tamanho do nome e porta-lápis, em quatro cores.
+- **Ponteira de lápis fácil de achar:** o produto agora se chama "Ponteira e nome no lápis" e começa com três botões: Ponteira em pé, Ponteira deitada e Anel.
+- Três desenhos novos para enfeites e pingentes: gota, seta e losango. Fonte nova: **Saira Stencil One**.
+- **Personalização:** o Redondo e o Escolar foram para "Já está no Balcão", e o botão "Fazer no Balcão" abre direto na peça certa (a ponteira abria no anel).
+
 ## Balcão v0.0.44 — Par que se completa, coleções por tema e lembrancinha (29/12/2026)
 
 - **Par que se completa** (produto novo): dois chaveiros que, juntos, formam um desenho. **Forma partida** (coração, círculo, flor ou nuvem, com um nome em cada metade) ou **placas de nome** em que o coração aparece quando as duas se encostam. Três começos prontos: Casal, Mãe e filha, Amigas.
