@@ -22,6 +22,7 @@ import { criarAvisosDaPlaca } from '../avisos-placa-tela.js';
 import { MAX_NOMES, MAX_LETRAS, SLOTS } from '../padroes.js';
 import { normalizarReceita, camposDe, listaDoLote, ErroPlano } from './comum.js';
 import { chavesDosNomes } from '../fontes-dos-nomes.js';
+import { criarFerramentasDoLote } from '../ferramentas-do-lote.js';
 import { criarItensDoKit } from './kit-tela.js';
 import { fontesDoGrupo, grupoDoNome, palavrasDe, LIMITES_LETRAS } from './letras.js';
 
@@ -48,6 +49,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso, confi
   const cache = new Map(); // peças do lote já prontas
   let form = null;
   const fontesDosNomes = {}; // id do grupo -> as linhas "fonte de cada nome" (só na lista)
+  let ferramentas = null; // conferir os nomes, prova, refazer e mapa (lista)
   let itensDoKit = null; // "O que vai no kit" (só no kit)
   let quadroDeCores = null; // as 4 cores do AMS (só nos produtos de cores livres)
   let avisosDaPlaca = null; // os cartões que explicam e resolvem a purga (só na lista)
@@ -116,13 +118,25 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso, confi
         el('button', { type: 'button', class: 'botao discreto', 'data-geral': g.id }, 'Voltar ao geral'))));
   }
 
+  function trocarLista(texto) {
+    estado.lista = texto;
+    form.elements.lista.value = texto;
+    atualizar();
+    pedirPrevia(true);
+  }
+
   function partesDoLote() {
+    ferramentas = criarFerramentasDoLote({
+      texto: () => estado.lista, trocarTexto: trocarLista, aoMudar: () => pedirPrevia(true),
+      nomes: () => { const { itens } = nomesDe(estado.lista), chaves = chavesDosNomes(itens.map((i) => i.nome)); return itens.map((x, i) => ({ chave: chaves[i], nome: x.nome, qtd: x.qtd })); },
+      mapa: () => { const r = estado.resultado; return r && r.lugares && { malha: r.malha, quem: r.pecas.flatMap((p) => p.malha.objetos.map(() => p.quem)), titulo: `${produto.nome} ${r.itens.length} nomes` }; },
+    });
     return [
       el('div', { class: 'segmentos escolha-lote', role: 'radiogroup', 'aria-label': 'Quantos' },
         ...[['um', 'Um nome'], ['lote', 'Lista de nomes']].map(([v, t]) => el('label', { class: 'segmento' }, el('input', { type: 'radio', name: 'quantos', value: v }), el('span', {}, t)))),
       el('div', { class: 'linha-lista', hidden: true },
         el('textarea', { name: 'lista', class: 'campo-palavras', rows: 7, spellcheck: 'false', autocapitalize: 'words', 'aria-label': 'Lista de nomes, um por linha' }),
-        el('p', { class: 'dica', 'data-conta': true }), el('p', { class: 'dica' }, produto.lote.dica)),
+        el('p', { class: 'dica', 'data-conta': true }), el('p', { class: 'dica' }, produto.lote.dica), ferramentas.elemento),
     ];
   }
 
@@ -322,6 +336,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso, confi
         coresDosNomes.elemento.hidden = !emLote;
         if (emLote) r.coresNomes = coresDosNomes.atualizar(itens.map((i) => i.nome), partesComCor(r), r.cores ? slotsDasCores(r.cores) : SLOTS);
       }
+      if (emLote) ferramentas.atualizar();
       form.querySelector('[data-conta]').textContent = `${itens.length} ${itens.length === 1 ? 'nome' : 'nomes'}${cortados ? ` (passou de ${maxNomes}: ${cortados} ficaram de fora)` : ''}`;
     }
     const montadas = produto.grupos.map((g) => {
@@ -464,11 +479,12 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso, confi
   }
 
   async function gerarLote(receita, fontes, velho) {
-    const { itens, cortados, longos } = nomesDe(estado.lista);
-    if (!itens.length) throw new ErroPlano('Cole a lista de nomes, um por linha.');
+    const { itens: todos, cortados, longos } = nomesDe(estado.lista);
+    if (!todos.length) throw new ErroPlano('Cole a lista de nomes, um por linha.');
+    const daLista = chavesDosNomes(todos.map((i) => i.nome)), itens = ferramentas.filtrar(todos.map((x, i) => ({ ...x, chave: daLista[i] })));
     const prontos = [], receitas = [];
     let t = performance.now();
-    const chaves = chavesDosNomes(itens.map((i) => i.nome));
+    const chaves = itens.map((x) => x.chave);
     for (const [i, item] of itens.entries()) {
       const daVez = produto.resolver ? produto.resolver({ ...receita, ...item.valores }) : { ...receita, ...item.valores }; // (no kit, o pacote desta criança)
       const grupos = Object.fromEntries(Object.entries(daVez.grupos).map(([id, g]) => [id, grupoDoNome(g, chaves[i])]));
@@ -512,7 +528,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso, confi
     if (cortados) avisos.push(`A lista passou de ${maxNomes} nomes: ${cortados} ficaram de fora. Faça outro lote com o resto.`);
     if (longos.length) avisos.push(`Textos com mais de ${MAX_LETRAS} letras foram cortados: ${longos.slice(0, 3).join(', ')}${longos.length > 3 ? '…' : ''}.`);
     const analise = await analisar(pecas, lugares);
-    return { malha, placas, avisos, quantos, itens: bons.map(({ qtd, receita: x }) => ({ qtd, receita: x })), pecas, lugares, analise, medidas: bons[0].r.medidas, arquivo: `${produto.arquivo}_lote_${bons.length}_nomes` };
+    return { malha, placas, avisos, quantos, itens: bons.map(({ qtd, receita: x }) => ({ qtd, receita: x })), pecas, lugares, analise, medidas: bons[0].r.medidas, arquivo: `${produto.arquivo}_${ferramentas.so || 'lote'}_${ferramentas.so && bons.length === 1 ? bons[0].nome : `${bons.length}_nomes`}` };
   }
 
   // --- guardados ---------------------------------------------------------------------

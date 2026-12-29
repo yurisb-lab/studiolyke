@@ -1,5 +1,15 @@
 # Mudanças
 
+## Balcão v0.0.43 — Versões para o cliente e lista sem erro (29/12/2026)
+
+- **Ver em várias versões** (Chaveiro, um nome): o mesmo nome em 6, 9 ou 12 visuais, numa **imagem numerada** para mandar pelo WhatsApp. No celular, manda direto. O cliente responde "quero a 4" e você toca na 4 e exporta só ela.
+- **As versões mandadas ficam guardadas** no aparelho: abra o mesmo nome dias depois e a 4 ainda é a mesma.
+- **Conferir os nomes da lista:** avisa nome repetido, acento que pode ter faltado (Joao, Vitoria) e nome todo em minúsculas, com botão para corrigir e para dizer que está certo.
+- **Imprimir uma prova:** sai só o nome mais comprido, para conferir antes de imprimir todos.
+- **Refazer só alguns:** marque os que falharam e exporte só esses, com o mesmo visual. A lista não se perde.
+- **Baixar o mapa** também nas listas de nomes, não só na bandeja.
+- Prova, refazer, mapa e conferência valem para o chaveiro e para todos os produtos com lista (o kit também).
+
 ## Balcão v0.0.42 — Pacotes do kit (29/12/2026)
 
 - **Você escolhe o que vai no kit** e quantos de cada: chaveiro, tag, nome no lápis, pingente, inicial, flor com inicial, letra em pé, nome de mesa e topo de bolo, todos combinando.

@@ -91,3 +91,37 @@
 .monta-kit .mais-um-item { border-style: dashed; border-color: var(--borda-forte); font-weight: 600; }
 .guardar-pacote { display: flex; gap: 8px; }
 .guardar-pacote .campo-nome { flex: 1; min-width: 0; margin: 0; font-size: 16px; }
+
+/* ---------- Lista de nomes: conferir, prova, refazer e mapa ---------- */
+.ferramentas-do-lote { display: grid; gap: 8px; margin: 10px 0; }
+.ferramentas-do-lote > .dica { margin: 0; }
+.botoes-ferramentas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.botoes-ferramentas .botao, #linha-lote .botoes-ferramentas .botao { margin: 0; padding-inline: 8px; }
+.botoes-ferramentas .botao:nth-child(3) { grid-column: 1 / -1; }
+.conferir-nomes .botoes-fontes { display: flex; flex-wrap: wrap; gap: 6px; }
+form .conferir-nomes .botoes-fontes .botao, #linha-lote .conferir-nomes .botao { flex: 0 1 auto; width: auto; margin: 0; padding-inline: 12px; white-space: nowrap; }
+.conferir-nomes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.conferir-nomes li { padding: 10px 12px; border: 1px solid var(--borda-forte); border-radius: var(--raio); background: var(--campo); }
+.conferir-nomes p { margin: 0 0 8px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.so-alguns { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 10px 12px; border-radius: var(--raio); background: var(--marca-2); font-size: 14px; font-weight: 600; }
+.so-alguns[hidden], .conferir-nomes[hidden] { display: none; }
+.escolher-nomes ul { list-style: none; margin: 12px 0 0; padding: 0; max-height: min(48vh, 420px); overflow: auto; border: 1px solid var(--borda); border-radius: var(--raio); }
+.escolher-nomes li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 12px; min-height: 48px; }
+.escolher-nomes li + li { border-top: 1px solid var(--borda); }
+.escolher-nomes .caixa-marcar { flex: 1; margin: 0; }
+.escolher-nomes input[type="number"] { width: 72px; min-height: var(--toque); border: 1px solid var(--borda); border-radius: var(--raio); background: var(--campo); color: var(--texto); font: inherit; text-align: center; }
+
+/* ---------- Um nome, várias versões ---------- */
+[data-acao="versoes"] { margin-top: 8px; }
+.dialogo-versoes { width: min(860px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow: auto; }
+.ajustes-versoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 4px; }
+.ajustes-versoes .segmentos { flex: 0 1 210px; }
+.ajustes-versoes select { min-height: var(--toque); min-width: 0; max-width: 100%; padding: 0 8px; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--campo); color: var(--texto); font: inherit; }
+.linha-antigas { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; }
+.linha-antigas[hidden] { display: none; }
+.grade-versoes { display: grid; grid-template-columns: repeat(var(--colunas, 2), minmax(0, 1fr)); gap: 8px; min-height: 120px; }
+.versao-opcao { position: relative; display: block; padding: 0; border: 2px solid transparent; border-radius: 10px; background: #dfe6ee; cursor: pointer; overflow: hidden; }
+.versao-opcao:hover, .versao-opcao:focus-visible { border-color: var(--marca); outline: 0; }
+.versao-opcao canvas { display: block; width: 100%; height: auto; }
+.versao-opcao b { width: 24px; margin: 4px 0 0 4px; height: 24px; display: grid; place-items: center; border-radius: 12px; background: #0f1a2a; color: #fff; font-size: 14px; }
+@media (min-width: 700px) { .grade-versoes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

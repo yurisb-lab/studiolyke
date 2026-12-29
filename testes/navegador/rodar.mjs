@@ -3318,6 +3318,90 @@ async function principal() {
       }
     }
 
+    // ---------------- Balcão: versões para o cliente, conferir, prova e refazer (etapas 4.12d e 4.12e) ----------------
+    if (rodar('balcão: versões')) {
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const s23 = aparelho === APARELHOS.s23, { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html');
+        const pronto = (t) => pagina.waitForFunction((c) => { const e = window.__balcao; return !e.calculando && new Function('e', `return ${c}`)(e); }, t, { timeout: 30000 });
+        const kit = (t) => pagina.waitForFunction((c) => { const e = (window.__planos || {}).kit; return e && !e.calculando && e.resultado && new Function('r', `return ${c}`)(e.resultado); }, t, { timeout: 60000 });
+        const foto = (n) => pagina.screenshot({ path: join(RESULTADOS, `balcao-versoes-${n}-${s23 ? 's23' : 'pc'}.png`) });
+        const janela = () => pagina.waitForSelector('.dialogo-versoes[data-pronto="sim"]', { timeout: 30000 });
+        await pagina.fill('#campo-texto', 'Helena');
+        await pronto('e.resultado && e.resultado.receita.texto === "Helena"');
+        await pagina.click('[data-acao="versoes"]');
+        await janela();
+        confere(await pagina.locator('.versao-opcao:not([disabled])').count() === 6, `${aparelho.nome}: seis versões do nome`);
+        await pagina.locator('.dialogo-versoes label:has(input[value="9"])').click();
+        await pagina.waitForFunction(() => document.querySelectorAll('.versao-opcao').length === 9, null, { timeout: 30000 });
+        await janela();
+        const [imagem] = await Promise.all([pagina.waitForEvent('download'), pagina.click('[data-versoes="imagem"]')]);
+        const png = await readFile(await imagem.path());
+        confere(imagem.suggestedFilename() === 'Versoes_Helena.png' && png.readUInt32BE(16) === 1080, `${aparelho.nome}: imagem numerada para o WhatsApp`, imagem.suggestedFilename());
+        await pagina.waitForSelector('.linha-antigas:not([hidden])');
+        const ruinsAqui = await alvosPequenos(pagina);
+        confere(ruinsAqui.length === 0 || !s23, `${aparelho.nome}: alvos de toque nas versões`, ruinsAqui.join(', '));
+        await foto('janela');
+        await pagina.click('[data-versoes="fechar"]');
+        // dias depois: abre as mesmas, e a 4 é a 4
+        await pagina.reload();
+        await pronto('e.resultado');
+        await pagina.click('[data-acao="versoes"]');
+        await janela();
+        confere(/que você mandou em/.test(await pagina.textContent('.dialogo-versoes .dica')) && await pagina.locator('.versao-opcao').count() === 9, `${aparelho.nome}: as mandadas voltam iguais`);
+        const quarta = await pagina.evaluate(async () => { const { ler } = await import('./js/base/armazenamento.js'); return (await ler('preferencias', 'balcao-versoes'))[0].versoes[3].fonte; });
+        await pagina.click('[data-versao-n="4"]');
+        await pronto(`e.resultado && e.resultado.receita.fonte === ${JSON.stringify(quarta)}`);
+        await pagina.locator('.aviso-rapido .acao-aviso', { hasText: 'Voltar' }).click();
+        await pronto('e.resultado && e.resultado.receita.formato === "contorno"');
+        confere(true, `${aparelho.nome}: "quero a 4" põe a 4 na tela, e dá para voltar`);
+        // a lista: conferir os nomes
+        await pagina.click('label:has(input[name="quantos"][value="lote"])');
+        await pagina.fill('#campo-lote', 'Joao\nVitoria x3\nana\nana\nMaria Clara\nPedro');
+        await pronto('e.lote && e.lote.quantos === 8');
+        const caixa = pagina.locator('#ferramentas-do-lote');
+        confere(await caixa.locator('[data-conferir]').count() === 3, `${aparelho.nome}: repetido, acento e minúscula apontados`, await caixa.textContent());
+        await caixa.scrollIntoViewIfNeeded();
+        await foto('conferir');
+        await caixa.locator('[data-conserta="acento"][data-valor="Joao"]').click();
+        await caixa.locator('[data-conserta="acentos-certo"]').click();
+        await caixa.locator('[data-conserta="repetidos"]').click();
+        await caixa.locator('[data-conserta="minusculas"]').click();
+        await pronto('e.lote && e.lote.quantos === 7');
+        confere(await pagina.inputValue('#campo-lote') === 'João\nVitoria x3\nAna\nMaria Clara\nPedro' && await caixa.locator('[data-conferir]').count() === 0, `${aparelho.nome}: corrige no toque, e "É assim mesmo" vale`, await pagina.inputValue('#campo-lote'));
+        // prova, refazer e mapa
+        await caixa.locator('[data-ferramenta="prova"]').click();
+        await pronto('e.lote && e.lote.quantos === 1 && e.lote.nomes[0] === "Maria Clara"');
+        const [prova] = await Promise.all([pagina.waitForEvent('download'), pagina.locator('[data-acao="exportar"]:visible').click()]);
+        confere(prova.suggestedFilename() === 'Chaveiros_prova_Maria_Clara.3mf', `${aparelho.nome}: prova com o nome mais comprido`, prova.suggestedFilename());
+        await caixa.locator('[data-ferramenta="todos"]').click();
+        await pronto('e.lote && e.lote.quantos === 7');
+        await caixa.locator('[data-ferramenta="refazer"]').click();
+        await pagina.locator('.escolher-nomes li', { hasText: 'Vitoria' }).locator('label').click();
+        await pagina.fill('.escolher-nomes li:has-text("Vitoria") input[type="number"]', '2');
+        await pagina.locator('.escolher-nomes li', { hasText: 'Pedro' }).locator('label').click();
+        await foto('refazer');
+        await pagina.click('.escolher-nomes [data-resposta="sim"]');
+        await pronto('e.lote && e.lote.quantos === 3');
+        confere(/Mostrando só 2 dos 5: Vitoria e Pedro/.test(await caixa.locator('.so-alguns').textContent()) && /Vitoria x3/.test(await pagina.inputValue('#campo-lote')), `${aparelho.nome}: refaz só os que falharam, sem perder a lista`);
+        const [mapa] = await Promise.all([pagina.waitForEvent('download'), caixa.locator('[data-ferramenta="mapa"]').click()]);
+        confere(/^Mapa_2_nomes/.test(mapa.suggestedFilename()), `${aparelho.nome}: mapa da lista`, mapa.suggestedFilename());
+        // no kit também
+        await pagina.click('.produto-destaque');
+        await pagina.locator('#form-kit label:has(input[name="quantos"][value="lote"])').click();
+        await pagina.fill('#form-kit textarea[name="lista"]', 'Ana; 1º A\nMaximiliano; 1º A\nBia; 1º A');
+        await kit('r.quantos === 3');
+        await pagina.locator('#form-kit [data-ferramenta="prova"]').click();
+        await kit('r.quantos === 1 && r.pecas.length === 3');
+        await pagina.locator('#form-kit [data-ferramenta="todos"]').click();
+        await kit('r.quantos === 3 && r.pecas.length === 9');
+        confere(true, `${aparelho.nome}: prova do kit`);
+        const ruins = await alvosPequenos(pagina);
+        confere(ruins.length === 0 || !s23, `${aparelho.nome}: alvos de toque`, ruins.join(', '));
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     // ---------------- Balcão: bandeja do pedido (etapa 4.12c) ----------------
     if (rodar('balcão: bandeja')) {
       for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
