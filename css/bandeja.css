@@ -1,0 +1,66 @@
+/* Balcão: a bandeja do pedido (bloco 4.12c). */
+
+.barra-inferior { grid-template-columns: 1fr 1fr 1.15fr; }
+.na-bandeja .barra-inferior { grid-template-columns: 1fr 1.3fr; }
+[data-acao="bandeja"][hidden], .editando[hidden], #form-bandeja [hidden], #conta-bandeja[hidden] { display: none; }
+
+/* no seletor: a linha inteira, com quantas peças já tem */
+.seletor-produto .produto-bandeja { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; padding: 6px 12px; margin-top: 4px; border: 1px dashed var(--borda-forte); text-align: left; }
+.seletor-produto .produto-bandeja > span { padding: 0; min-height: 0; justify-self: start; text-align: left; font-weight: 650; }
+.produto-bandeja > small { grid-column: 1; justify-self: start; text-align: left; font-size: 12.5px; font-weight: 400; color: var(--texto-3); }
+.seletor-produto .produto-bandeja:has(input:checked) { border-style: solid; border-color: var(--destaque); }
+#conta-bandeja { grid-column: 2; grid-row: 1 / 3; min-width: 30px; padding: 3px 8px; border-radius: 99px; background: var(--destaque); color: var(--destaque-texto); font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.editando { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; padding: 8px 12px; border: 1px solid var(--destaque); border-radius: var(--raio); background: var(--destaque-2); font-size: 14px; }
+.editando span { flex: 1 1 180px; }
+
+.bandeja-vazia { margin-top: 12px; padding: 14px; border: 1px dashed var(--borda-forte); border-radius: var(--raio); font-size: 14.5px; line-height: 1.5; }
+.bandeja-vazia p { margin: 0; }
+.bandeja-vazia p + p { margin-top: 6px; color: var(--texto-2); }
+.bandejas { display: grid; gap: 12px; margin-top: 16px; }
+/* (mais forte que "section + section" do formulário) */
+.formulario .bandejas .bandeja { margin: 0; padding: 8px; border: 1px solid var(--borda); border-radius: var(--raio-g); background: var(--painel-2); }
+.formulario .bandejas .bandeja.atual { border-color: var(--borda-forte); }
+.cabeca-bandeja { display: flex; align-items: center; gap: 6px; }
+.cabeca-bandeja input { flex: 1; min-width: 0; min-height: var(--toque); padding: 0 8px; border: 1px solid transparent; border-radius: var(--raio); background: none; color: var(--texto); font: 650 16px/1.2 var(--letra); }
+.cabeca-bandeja input:hover, .cabeca-bandeja input:focus { border-color: var(--borda); background: var(--campo); }
+.cabeca-bandeja input:focus-visible { outline: 2px solid var(--destaque); }
+.resumo-bandeja { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 0 9px; font-size: 13px; color: var(--texto-2); }
+.cores-bandeja { display: inline-flex; gap: 4px; }
+.cores-bandeja i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--borda-forte); }
+.lista-itens { list-style: none; margin: 0; padding: 0; border-radius: var(--raio); background: var(--campo); }
+.lista-itens > li + li { border-top: 1px solid var(--borda); }
+.lista-itens > li.aberto { background: var(--destaque-2); }
+.lista-itens > li.saindo { opacity: .35; }
+.linha-item { display: flex; align-items: center; }
+.linha-item .mini { width: 84px; }
+.linha-item .abrir-visual { padding-left: 2px; }
+.linha-item .com-erro { color: var(--perigo-texto); }
+.pegador { flex: none; align-self: stretch; width: 32px; cursor: grab; touch-action: none; background: radial-gradient(circle, var(--texto-3) 1.6px, transparent 2px) center / 7px 7px; background-clip: content-box; padding: 18px 9px; }
+.pegador:hover { background-color: transparent; }
+.conta-item { flex: none; display: inline-flex; align-items: center; }
+.conta-item input { width: 32px; min-height: var(--toque); padding: 0; border: 1px solid transparent; border-radius: var(--raio); background: none; color: var(--texto); font: 650 15px/1 var(--letra); text-align: center; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
+.conta-item input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.conta-item input:hover, .conta-item input:focus { border-color: var(--borda); background: var(--campo); }
+.passo { width: 36px; min-height: var(--toque); border: 0; background: none; color: var(--texto-2); font: 600 20px/1 var(--letra); cursor: pointer; border-radius: var(--raio); }
+.passo:hover { background: var(--painel-3); color: var(--texto); }
+.passo:focus-visible { outline: 2px solid var(--destaque); outline-offset: -2px; }
+.acoes-item { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 8px 10px; }
+.acoes-item .botao { flex: 1 1 28%; padding: 0 10px; }
+.acoes-item select { flex: 1 1 45%; min-width: 0; min-height: var(--toque); padding: 0 8px; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--campo); color: var(--texto); font: inherit; }
+.linha-item.fantasma { position: fixed; z-index: 60; left: 0; top: 0; pointer-events: none; border: 1px solid var(--destaque); border-radius: var(--raio); background: var(--campo); box-shadow: 0 14px 34px -12px var(--sombra); }
+.arrastando { user-select: none; cursor: grabbing; }
+.formulario .bandejas .bandeja.recebe, .soltar-nova.recebe { border-color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); background: var(--destaque-2); }
+.botoes-bandeja { display: grid; gap: 8px; margin-top: 12px; }
+.botoes-bandeja .soltar-nova { border-style: dashed; }
+.formulario section.completar { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--borda); }
+.linha-item .nome-palavra { font-size: 15px; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.completar .botao, .guardados .botao.discreto { width: 100%; }
+.guardados .botao.discreto { margin-top: 8px; }
+.completar select { min-height: var(--toque); }
+@media (pointer: coarse) {
+  .passo, .conta-item input { width: var(--toque); }
+  .linha-item .mini { width: 60px; height: 38px; }
+  .pegador { width: var(--toque); padding-inline: 15px; }
+}
+@media (max-width: 479px) { .barra-inferior .botao { flex-direction: column; gap: 1px; min-height: 54px; padding: 4px 6px; font-size: 13px; line-height: 1.15; } }

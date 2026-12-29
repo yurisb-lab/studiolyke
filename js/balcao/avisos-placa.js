@@ -66,7 +66,7 @@ export function alturaDaTroca(malha) {
 export function analisarPlacas(pecas, lugares, { cfg = null, palavras = { uma: 'chaveiro', varias: 'chaveiros' }, separadas = false } = {}) {
   const aj = ajustesDaPurga(cfg), n = pecas.length;
   if (!n) return { nivel: '', cartoes: [], custo: { ...SOMA }, peso: 0, separado: null };
-  const cam = pecas.map((p) => camadasDaPeca(p.malha, aj)), peso = pecas.reduce((s, p) => s + gramasDaMalha(p.malha).total, 0);
+  const cam = pecas.map((p) => camadasDaPeca(p.malha, aj)), peso = pecas.reduce((s, p) => s + gramasDaMalha(p.malha, { recheio: p.recheio }).total, 0);
   const placas = [...new Set(lugares.map((l) => l.placa))].sort((a, b) => a - b).map((k) => pecas.map((_, i) => i).filter((i) => lugares[i].placa === k));
   const custoDe = (quais) => (quais.length ? { ...SOMA, ...custoDasCamadas(juntarCamadas(quais.map((i) => cam[i])), aj) } : { ...SOMA });
   const custo = placas.map(custoDe).reduce(somar, SOMA);
@@ -100,14 +100,14 @@ export function analisarPlacas(pecas, lugares, { cfg = null, palavras = { uma: '
   // 2. alturas diferentes: a cor troca em mais de uma altura
   const porAltura = new Map();
   troca.forEach((h, i) => { if (h == null) return; if (!porAltura.has(h)) porAltura.set(h, []); porAltura.get(h).push(i); });
-  if (porAltura.size > 1) {
+  const juntas = placas.some((q) => new Set(q.map((i) => troca[i]).filter((h) => h != null)).size > 1);
+  const nivelaveis = pecas.every((p, i) => troca[i] == null || p.nivelavel !== false);
+  if (porAltura.size > 1 && (juntas || nivelaveis)) { // (já separadas e sem como igualar: não há o que resolver)
     const grupos = [...porAltura].sort((a, b) => b[1].length - a[1].length), [altura, muitos] = grupos[0], outros = grupos.slice(1);
-    const juntas = placas.some((q) => new Set(q.map((i) => troca[i]).filter((h) => h != null)).size > 1);
     // igualando, sobra o custo dos que já têm a altura mais comum
     const depois = placas.map((q) => custoDe(q.filter((i) => muitos.includes(i) || troca[i] == null))).reduce(somar, SOMA);
     const g = Math.max(0, custo.lixo - depois.lixo), m = Math.max(0, custo.minutos - depois.minutos);
     const quem = outros.map(([h, q]) => `${nomes(q)} ${varios(q) ? 'têm' : 'tem'} base de ${mm(h)}`).join('; ');
-    const nivelaveis = pecas.every((p, i) => troca[i] == null || p.nivelavel !== false);
     cartoes.push({
       id: 'alturas', nivel: 'amarelo', economia: g, quem: outros.flatMap(([, q]) => q),
       titulo: `Estes ${palavras.varias} têm alturas diferentes`.replace(/^Estes (peças|tags)/, 'Estas $1'),

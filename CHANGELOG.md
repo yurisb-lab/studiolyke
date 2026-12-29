@@ -1,5 +1,17 @@
 # Mudanças
 
+## Balcão v0.0.41 — Bandeja do pedido (29/12/2026)
+
+- **Pôr na bandeja**, em todos os produtos: junte chaveiros, kits, tags, letras e pingentes de um pedido e exporte **um 3MF só**, já arrumado. No modo de lista, cada nome entra como uma peça.
+- **Mais de uma bandeja:** crie, dê nome e arraste as peças de uma para outra (ou use "Mover para…"). Cada bandeja começa numa placa, com o nome dela no Bambu Studio.
+- **Suas peças também:** põe um 3MF, STL ou OBJ seu na bandeja.
+- **Tocar para editar:** a peça abre no produto dela, e "Atualizar na bandeja" devolve.
+- **Avisos com botão:** muita troca de cor, alturas diferentes e, agora, **bandeja com mais de 4 cores** (o AMS tem 4 lugares), que separa em bandejas de até 4 cores num toque.
+- **Peça que precisa de ajuste de impressão próprio** (como a Letra em pé) leva o ajuste só nela. As outras não mudam.
+- **Completar a bandeja:** diz quantos pingentes ou peças de estoque ainda cabem sem abrir outra placa, e põe. O pingente sai na cor que já está embaixo, para não pedir troca nova.
+- **Mapa da bandeja:** uma imagem com o nome em cima de cada peça, para separar e embalar.
+- **Pedidos guardados:** para repetir o pedido inteiro depois.
+
 ## Balcão v0.0.40 — Kit por criança (29/12/2026)
 
 - **Kit por criança**, o primeiro botão do Balcão: um nome faz o **chaveiro**, a **tag de mochila** e o **nome no lápis** combinando, com a mesma fonte, o mesmo contorno e as mesmas cores. Se quiser, vai também um pingente.

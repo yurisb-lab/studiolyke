@@ -44,6 +44,7 @@ import { modelosDaCasa } from './planos/casa.js';
 import { carregarCoresLivres } from './cores-livres.js';
 import { criarTelaPlano } from './planos/tela.js';
 import { criarTelaArvore } from './arvore-tela.js';
+import { criarTelaBandeja } from './bandeja-tela.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (x, casas = 1) => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: casas });
@@ -62,7 +63,7 @@ const CHAVE_PRODUTO = 'balcao-produto'; // em 'preferencias': o último produto 
 const CHAVE_LOTE = 'balcao-lote'; // em 'preferencias': { modo: 'um'|'lote', texto } (a lista do lote)
 const MAX_CACHE = 240; // chaveiros do lote guardados prontos (mudar só um nome não refaz os outros)
 const PLANOS = [...DE_FABRICA]; // mais os modelos da casa, que vêm da Oficina (C8d)
-const PRODUTOS = ['chaveiro', 'pingentes', 'arvore', ...PLANOS.map((p) => p.id)];
+const PRODUTOS = ['chaveiro', 'pingentes', 'arvore', 'bandeja', ...PLANOS.map((p) => p.id)];
 
 const estado = {
   visualizador: null,
@@ -89,6 +90,8 @@ let visuaisNomes = null; // a lista "Cada nome do seu jeito" (lote): fonte, core
 let avisosDaPlaca = null; // os cartões que explicam e resolvem a purga
 let fontesPalavras = null; // as linhas "fonte de cada palavra" (um nome)
 const telasPlanos = {}; // id -> tela do produto plano
+let telaBandeja = null; // a bandeja do pedido (peças de vários produtos)
+let editando = null; // { item, antes }: a peça da bandeja que está aberta no produto dela
 
 // para os testes no navegador
 window.__balcao = estado;
@@ -511,7 +514,7 @@ function resolverAviso(acao, cartao) {
 
 /** Antes de exportar uma placa no vermelho, pergunta. true = pode seguir. */
 async function confirmarGasto() {
-  const plano = telasPlanos[estado.produto], analise = plano ? (plano.estado.resultado || {}).analise : estado.produto === 'chaveiro' && estado.lote ? estado.lote.analise : null;
+  const plano = estado.produto === 'bandeja' ? telaBandeja : telasPlanos[estado.produto], analise = plano ? (plano.estado.resultado || {}).analise : estado.produto === 'chaveiro' && estado.lote ? estado.lote.analise : null;
   const c = analise && analise.cartoes.find((x) => x.nivel === 'vermelho');
   if (!c) return true;
   const r = await perguntar(`${c.vai.map((v) => `${v.nome}: ${v.texto}.`).join(' ')} ${c.resolver}`, [...c.botoes.filter((b) => b.acao !== 'assim').map((b) => ({ id: b.acao, rotulo: b.rotulo })), { id: 'assim', rotulo: 'Exportar assim mesmo' }], { titulo: c.titulo, nao: 'Cancelar' });
@@ -582,6 +585,7 @@ function montarPlanos() {
     } else document.querySelector('.seletor-produto').append(l);
     telasPlanos[p.id] = criarTelaPlano(p, { caixa: $('planos'), mostrar: mostrarPlano, erro: erroPlano, progresso: (t) => { $('medidas').textContent = t; }, configuracao: configuracaoDaA1 });
   }
+  document.querySelector('.seletor-produto').append(document.querySelector('.produto-bandeja')); // a bandeja fecha a lista
 }
 
 function mostrarAvisos(avisos, extras = [], erro = null, id = 'avisos-chaveiro') {
@@ -613,6 +617,9 @@ function ligarBotoes(sim) {
   if (estado.produto === 'arvore') sim = !!(telaArvore && telaArvore.prontaParaExportar());
   if (estado.produto === 'pingentes') sim = !!(telaPingentes && telaPingentes.prontaParaExportar());
   if (telasPlanos[estado.produto]) sim = telasPlanos[estado.produto].prontaParaExportar();
+  if (estado.produto === 'bandeja') sim = telaBandeja.prontaParaExportar();
+  document.querySelectorAll('[data-acao="bandeja"]').forEach((b) => { b.hidden = estado.produto === 'bandeja' || estado.produto === 'arvore'; b.disabled = !sim || estado.ocupado; b.querySelector('span').textContent = editando ? 'Atualizar na bandeja' : 'Pôr na bandeja'; });
+  document.body.classList.toggle('na-bandeja', estado.produto === 'bandeja');
   document.querySelectorAll('[data-acao="exportar"], [data-acao="oficina"]').forEach((b) => { b.disabled = !sim || estado.ocupado; });
   document.querySelectorAll('[data-acao="zip"]').forEach((b) => { b.disabled = !sim || estado.ocupado || !estado.lote; });
 }
@@ -621,6 +628,7 @@ function ligarBotoes(sim) {
 
 function trocarProduto(produto, { gravar = true } = {}) {
   if (!PRODUTOS.includes(produto)) produto = 'chaveiro';
+  if (editando && produto !== editando.item.tipoDaTela) largarEdicao();
   const antes = estado.produto;
   estado.produto = produto;
   const arvore = produto === 'arvore', pingentes = produto === 'pingentes';
@@ -632,7 +640,7 @@ function trocarProduto(produto, { gravar = true } = {}) {
   $('previa-arvore').hidden = !arvore;
   const r = document.querySelector(`input[name="produto"][value="${produto}"]`);
   if (r) r.checked = true;
-  document.title = plano ? `${plano.nome} — Balcão` : arvore ? 'Árvore de palavras — Balcão' : pingentes ? 'Pingentes — Balcão' : 'Balcão — L.Y.K.E 3D';
+  document.title = plano ? `${plano.nome} — Balcão` : produto === 'bandeja' ? 'Bandeja do pedido — Balcão' : arvore ? 'Árvore de palavras — Balcão' : pingentes ? 'Pingentes — Balcão' : 'Balcão — L.Y.K.E 3D';
   if (gravar) armazenamento.gravar('preferencias', CHAVE_PRODUTO, produto).catch(() => {});
   const hash = produto === 'chaveiro' ? '' : `#${produto}`;
   if (location.hash !== hash) history.replaceState(null, '', `${location.pathname}${location.search}${hash}`);
@@ -641,6 +649,8 @@ function trocarProduto(produto, { gravar = true } = {}) {
   if (pingentes) telaPingentes.ativar();
   else telaPingentes.desativar();
   for (const [id, tela] of Object.entries(telasPlanos)) if (id !== produto) tela.desativar();
+  if (produto !== 'bandeja') telaBandeja.desativar();
+  else { if (avisoDaBandeja) avisoDaBandeja.remove(); $('medidas').textContent = 'Preparando…'; telaBandeja.ativar(); }
   if (plano) {
     $('medidas').textContent = 'Preparando…';
     telasPlanos[produto].ativar();
@@ -670,6 +680,7 @@ const tipoDoArquivo = (receita) => (receita.estilo === 'mesa' ? 'Nome_de_mesa' :
 
 /** O 3MF do chaveiro (ou do lote) na tela: { blob, nome }. */
 async function gerar3mf() {
+  if (estado.produto === 'bandeja') return gerar3mfBandeja();
   if (estado.produto === 'pingentes') return gerar3mfPingentes();
   if (telasPlanos[estado.produto]) return gerar3mfPlano(telasPlanos[estado.produto]);
   await pedirPrevia(true);
@@ -711,6 +722,96 @@ async function gerar3mfPlano(tela) {
   const { comAjustes } = await import('../base/io/projeto-bambu.js');
   const g = await gravar3mf(res.malha, { miniatura, modeloProjeto: comAjustes(await configuracaoDaA1(), res.produto.ajustes) });
   return { blob: new Blob(g.pedacos, { type: 'model/3mf' }), nome: nomeSeguro(`${res.arquivo}.3mf`) };
+}
+
+/** O 3MF da bandeja do pedido: todas as bandejas, cada uma na sua placa. */
+async function gerar3mfBandeja() {
+  await telaBandeja.pedirPrevia(true);
+  const res = telaBandeja.estado.resultado;
+  if (!res) throw new Error('a bandeja está vazia.');
+  let miniatura = null;
+  try { miniatura = (await estado.visualizador.capturarMiniatura(512)) || null; } catch { /* sem miniatura */ }
+  const { gravar3mf } = await import('../base/io/3mf-gravar.js');
+  const g = await gravar3mf(res.malha, { miniatura, modeloProjeto: await configuracaoDaA1() });
+  return { blob: new Blob(g.pedacos, { type: 'model/3mf' }), nome: nomeSeguro(`${telaBandeja.nomeDoArquivo()}.3mf`) };
+}
+
+// --- bandeja do pedido (etapa 4.12c) ----------------------------------------------------
+
+function mostrarBandeja(res) {
+  if (estado.produto !== 'bandeja') return;
+  mostrarNaMesa(res.malha, res.placas, 'bandeja');
+  $('medidas').innerHTML = `<strong>${res.quantos}</strong>${res.bandejas > 1 ? ` em ${res.bandejas} bandejas` : ''} · ${res.placas} ${res.placas === 1 ? 'placa' : 'placas'} da A1 · ${textoGramas(res.gramas, res.slots)}${seloDaPlaca(res.analise)}`;
+  ligarBotoes(true);
+}
+
+function erroBandeja(texto) {
+  if (estado.produto !== 'bandeja') return;
+  $('medidas').textContent = texto || 'A bandeja está vazia. Abra um produto e toque em "Pôr na bandeja".';
+  estado.visualizador.limpar();
+  estado.layout = '';
+  ligarBotoes(false);
+}
+
+/** O que está na tela, em itens da bandeja: um por nome (o pingente do chaveiro vai solto). */
+function itensDaTela() {
+  if (estado.produto === 'pingentes') { const r = telaPingentes.estado.receita; return [{ tipo: 'pingente', receita: r, qtd: Math.min(99, r.quantidade) }]; }
+  const tela = telasPlanos[estado.produto];
+  if (tela) {
+    const res = tela.estado.resultado;
+    return (res.itens || [{ qtd: 1, receita: res.receita }]).map((x) => ({ tipo: estado.produto, ...x }));
+  }
+  const l = estado.lote, base = l ? l.receita : estado.resultado.receita, bons = l && new Set(l.itens.filter((x) => !x.r.erro).map((x) => x.chave));
+  const itens = (l ? receitasDoLote(base).filter((x) => bons.has(x.chave)) : [{ qtd: 1, receita: base }]).map(({ qtd, receita }) => ({ tipo: 'chaveiro', qtd, receita: { ...receita, pingente: 'nenhum' } }));
+  const rp = receitaDoPingente(base), quantos = rp ? itens.reduce((s, x) => s + x.qtd, 0) * base.qtdPingente : 0;
+  for (let falta = quantos; falta > 0; falta -= 99) itens.push({ tipo: 'pingente', receita: rp, qtd: Math.min(99, falta) });
+  return itens;
+}
+
+let avisoDaBandeja = null; // só um por vez, e some ao abrir a bandeja
+/** "Pôr na bandeja" (ou "Atualizar na bandeja", se a peça veio de lá). */
+async function porNaBandeja() {
+  await (estado.produto === 'chaveiro' ? pedirPrevia(true) : estado.produto === 'pingentes' ? telaPingentes.pedirPrevia(true) : telasPlanos[estado.produto].pedirPrevia(true));
+  const itens = itensDaTela();
+  if (editando) {
+    const { item } = editando, [novo, ...mais] = itens;
+    telaBandeja.atualizar(item.id, { receita: novo.receita, ...(item.tipo === 'pingente' ? { qtd: novo.qtd } : {}) });
+    if (mais.length) telaBandeja.por(mais);
+    trocarProduto('bandeja');
+    avisar('Peça atualizada na bandeja.', 'ok', 3000);
+    return;
+  }
+  const n = itens.reduce((s, x) => s + x.qtd, 0), onde = telaBandeja.por(itens);
+  if (avisoDaBandeja) avisoDaBandeja.remove();
+  avisoDaBandeja = avisar(`${n === 1 ? 'Peça posta' : `${n} peças postas`} na ${onde}.`, 'ok', 7000, { rotulo: 'Ver a bandeja', fazer: () => trocarProduto('bandeja') });
+}
+
+/** Abre a peça da bandeja no produto dela; o que estava na tela volta depois. */
+async function editarDaBandeja(item) {
+  const tela = { chaveiro: 'chaveiro', pingente: 'pingentes' }[item.tipo] || item.tipo;
+  if (!PRODUTOS.includes(tela)) { avisar('Este modelo não está mais no Balcão.', 'aviso'); return; }
+  const antes = tela === 'chaveiro' ? { receita: estado.receita, modo: estado.modo } : tela === 'pingentes' ? { receita: telaPingentes.estado.receita } : await telasPlanos[tela].situacao();
+  editando = { item: { ...item, tipoDaTela: tela }, antes };
+  trocarProduto(tela);
+  await abrirNoProduto(tela, { receita: item.tipo === 'pingente' ? { ...item.receita, quantidade: item.qtd } : item.receita, modo: 'um' });
+  $('editando').hidden = false;
+  document.querySelector('.formulario').scrollTop = 0;
+}
+async function abrirNoProduto(tela, { receita, modo, lista }) {
+  if (tela === 'pingentes') return telaPingentes.abrir(receita);
+  if (tela !== 'chaveiro') return telasPlanos[tela].abrir({ receita, modo, lista });
+  estado.modo = modo;
+  estado.modelo = null;
+  estado.receita = normalizar(receita);
+  preencher(estado.receita);
+  return pedirPrevia(true);
+}
+/** Saiu do produto: a tela volta ao que era antes de editar. */
+function largarEdicao() {
+  const { item, antes } = editando;
+  editando = null;
+  $('editando').hidden = true;
+  abrirNoProduto(item.tipoDaTela, antes);
 }
 
 /** Um 3MF por nome, todos num ZIP (para mandar um arquivo por criança ou por cliente). */
@@ -946,6 +1047,12 @@ async function iniciar() {
   await telaPingentes.iniciar();
   for (const p of await modelosDaCasa().catch((e) => { console.warn('Modelos da casa:', e); return []; })) { PLANOS.push(p); PRODUTOS.push(p.id); }
   montarPlanos();
+  telaBandeja = criarTelaBandeja({
+    caixa: $('planos'), produtos: () => PLANOS, mostrar: mostrarBandeja, erro: erroBandeja, progresso: (t) => { if (estado.produto === 'bandeja') $('medidas').textContent = t; },
+    editar: (item) => editarDaBandeja(item).catch((e) => avisar(`Não consegui abrir a peça: ${e.message}`, 'erro', 0)), configuracao: configuracaoDaA1,
+    aoContar: (n) => { $('conta-bandeja').textContent = n || ''; $('conta-bandeja').hidden = !n; },
+  });
+  await telaBandeja.iniciar().catch((e) => console.warn('Bandeja:', e));
   document.querySelectorAll('input[name="produto"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) trocarProduto(r.value); }));
 
   const form = $('form-chaveiro');
@@ -967,6 +1074,8 @@ async function iniciar() {
     if (acao === 'exportar') exportar();
     else if (acao === 'zip') exportarZip();
     else if (acao === 'oficina') abrirNaOficina();
+    else if (acao === 'bandeja') porNaBandeja().catch((erro) => avisar(`Não consegui pôr na bandeja: ${erro.message}`, 'erro', 0));
+    else if (acao === 'ver-bandeja') trocarProduto('bandeja');
     else if (acao === 'enquadrar') estado.visualizador.enquadrar('iso', { animar: true });
     else if (acao === 'guardar') guardar().catch((erro) => avisar(`Não consegui guardar: ${erro.message}`, 'erro', 0));
     else if (acao === 'ver-avisos') [...document.querySelectorAll('.avisos-placa')].find((x) => x.offsetParent).scrollIntoView({ behavior: 'smooth', block: 'center' });

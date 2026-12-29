@@ -123,6 +123,7 @@ export function criarTelaPingentes({ mostrar, erro }) {
     },
     ativar() { estado.ativa = true; return pedirPrevia(true); },
     desativar() { estado.ativa = false; },
+    abrir(receita) { estado.receita = normalizarPingente(receita); preencher(estado.receita); return pedirPrevia(true); },
     pedirPrevia,
     prontaParaExportar: () => !!estado.resultado,
   };

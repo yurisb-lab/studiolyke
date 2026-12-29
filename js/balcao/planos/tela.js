@@ -481,7 +481,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso, confi
         if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
         cache.set(chave, r);
       }
-      prontos.push({ nome: item.nome, qtd: item.qtd, r });
+      prontos.push({ nome: item.nome, qtd: item.qtd, r, receita: propria });
     }
     const bons = prontos.filter((x) => !x.r.erro);
     if (!bons.length) throw new ErroPlano(prontos[0].r.erro);
@@ -498,7 +498,7 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso, confi
     if (cortados) avisos.push(`A lista passou de ${maxNomes} nomes: ${cortados} ficaram de fora. Faça outro lote com o resto.`);
     if (longos.length) avisos.push(`Textos com mais de ${MAX_LETRAS} letras foram cortados: ${longos.slice(0, 3).join(', ')}${longos.length > 3 ? '…' : ''}.`);
     const analise = analisarPlacas(pecas.map((p) => ({ ...p, nome: p.quem, nivelavel: false })), lugares, { cfg: await configuracao().catch(() => null), palavras: { uma: 'peça', varias: 'peças' } });
-    return { malha, placas, avisos, quantos, pecas, lugares, analise, medidas: bons[0].r.medidas, arquivo: `${produto.arquivo}_lote_${bons.length}_nomes` };
+    return { malha, placas, avisos, quantos, itens: bons.map(({ qtd, receita: x }) => ({ qtd, receita: x })), pecas, lugares, analise, medidas: bons[0].r.medidas, arquivo: `${produto.arquivo}_lote_${bons.length}_nomes` };
   }
 
   // --- guardados ---------------------------------------------------------------------
@@ -597,6 +597,14 @@ export function criarTelaPlano(produto, { caixa, mostrar, erro, progresso, confi
       if (estado.ativa) await pedirPrevia(true);
     },
     desativar() { estado.ativa = false; if (form) form.hidden = true; },
+    /** Para a bandeja editar uma peça: o que está na tela agora, e pôr outra receita no lugar. */
+    async situacao() { await (inicio ||= iniciar()); return { receita: estado.receita, modo: estado.modo, lista: estado.lista }; },
+    async abrir({ receita, modo = 'um', lista }) {
+      await (inicio ||= iniciar());
+      estado.modo = modo;
+      if (lista != null) estado.lista = lista;
+      return trocarReceita(receita);
+    },
     pedirPrevia,
     resolverAviso,
     prontaParaExportar: () => !!estado.resultado,

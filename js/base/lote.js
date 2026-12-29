@@ -219,15 +219,16 @@ export function placasPorCor(pecas, aj) {
   return { placas: grupos.reduce((s, g) => s + g.placas, 0), grupos };
 }
 
-/** Cada combinação de cores (e de altura da troca) nas placas dela (mesma saída de arrumarEmPlacas). */
-function porCores(pecas, tamanhos) {
-  const grupos = gruposDaMesa(pecas);
-  const saida = { lugares: new Array(pecas.length), placas: 0, grandes: [], combinacoes: grupos.length };
-  for (const quais of grupos) {
+/** Cada grupo de peças ([[índices]]) nas placas dele (mesma saída de arrumarEmPlacas, com o grupo de cada placa). */
+function porGrupos(pecas, tamanhos, grupos) {
+  const saida = { lugares: new Array(pecas.length), placas: 0, grandes: [], combinacoes: grupos.length, doGrupo: [] };
+  for (const [g, quais] of grupos.entries()) {
+    if (!quais.length) continue;
     const a = arrumarEmPlacas(quais.map((i) => tamanhos[i]));
     a.lugares.forEach((l, j) => { saida.lugares[quais[j]] = { ...l, placa: l.placa + saida.placas }; });
     saida.grandes.push(...a.grandes.map((j) => quais[j]));
     saida.placas += a.placas;
+    for (let k = 0; k < a.placas; k++) saida.doGrupo.push(g);
   }
   return saida;
 }
@@ -241,18 +242,20 @@ function porCores(pecas, tamanhos) {
  * o AMS trocar de filamento em toda camada).
  * porCor: divide a placa só quem troca de cor nas mesmas alturas (etapas 4.7d e 4.12a): nenhuma
  * placa troca mais do que a peça mais cara dela sozinha. Devolve também quantas combinações são.
- * lugares: a placa e o meio de cada peça, na ordem em que vieram.
+ * bandejas: [[índices]], as bandejas que a pessoa montou: cada uma começa numa placa, e o que não
+ * cabe segue na próxima; nomes: o nome de cada bandeja (vai na placa do Bambu).
+ * lugares: a placa e o meio de cada peça, na ordem em que vieram; doGrupo: de que bandeja é cada placa.
  */
-export function montarMesa(pecas, { separadas = false, porCor = false } = {}) {
+export function montarMesa(pecas, { separadas = false, porCor = false, bandejas = null, nomes = [] } = {}) {
   const caixas = pecas.map((p) => caixaDaMalha(p.malha));
   const tamanhos = caixas.map((c) => ({ largura: c.max[0] - c.min[0], altura: c.max[1] - c.min[1] }));
-  const { lugares, placas: nPlacas, grandes, combinacoes = 1 } = separadas ? umaPorPlaca(tamanhos) : porCor ? porCores(pecas, tamanhos) : arrumarEmPlacas(tamanhos);
+  const { lugares, placas: nPlacas, grandes, combinacoes = 1, doGrupo = [] } = bandejas ? porGrupos(pecas, tamanhos, bandejas) : separadas ? umaPorPlaca(tamanhos) : porCor ? porGrupos(pecas, tamanhos, gruposDaMesa(pecas)) : arrumarEmPlacas(tamanhos);
   let nv = 0, nt = 0;
   for (const p of pecas) { nv += p.malha.posicoes.length / 3; nt += p.malha.indices.length / 3; }
   const posicoes = new Float32Array(nv * 3);
   const indices = new Uint32Array(nt * 3);
   const objetos = [];
-  const placas = Array.from({ length: nPlacas }, (_, i) => ({ id: i + 1, nome: '', bloqueada: false, objetos: [], config: [] }));
+  const placas = Array.from({ length: nPlacas }, (_, i) => ({ id: i + 1, nome: nomes[doGrupo[i]] || '', bloqueada: false, objetos: [], config: [] }));
   let v0 = 0, t0 = 0;
   pecas.forEach((p, k) => {
     const m = p.malha, c = caixas[k], l = lugares[k];
@@ -285,7 +288,25 @@ export function montarMesa(pecas, { separadas = false, porCor = false } = {}) {
   malha.placas = placas;
   malha.filamentos = SLOTS.map((s) => ({ cor: s.cor, tipo: 'PLA', perfil: '', marca: '', novo: true, definido: true }));
   malha.nome = pecas.length === 1 ? objetos[0].nome : `Lote de ${pecas.length}`;
-  return { malha, placas: nPlacas, grandes, combinacoes, lugares };
+  juntarPinturas(malha, pecas);
+  return { malha, placas: nPlacas, grandes, combinacoes, lugares, doGrupo };
+}
+
+/** A pintura (de cor, de suporte e costura) das peças que vieram pintadas, uma atrás da outra. */
+function juntarPinturas(malha, pecas) {
+  for (const [campo, dados] of [['pinturaCor', 'codigos'], ['pinturaOutros', 'atributos']]) {
+    if (!pecas.some((p) => p.malha[campo])) continue;
+    const inicio = new Uint32Array(malha.indices.length / 3 + 1), tudo = new Uint8Array(pecas.reduce((s, p) => s + (p.malha[campo] ? p.malha[campo][dados].length : 0), 0));
+    let t = 0, n = 0;
+    for (const { malha: m } of pecas) {
+      const x = m[campo], q = m.indices.length / 3;
+      for (let k = 0; k < q; k++) inicio[t + k] = n + (x ? x.inicio[k] : 0);
+      if (x) { tudo.set(x[dados], n); n += x[dados].length; }
+      t += q;
+    }
+    inicio[t] = n;
+    malha[campo] = { inicio, [dados]: tudo };
+  }
 }
 
 /**

@@ -3216,7 +3216,7 @@ async function principal() {
         await pagina.press('[data-visual="ana|base"]', 'Tab');
         await pronto('e.lote && e.lote.itens[0].r.receita.base === 4');
         confere(/Ana tem base de 4 mm; os outros têm 3 mm/.test(await pagina.textContent('[data-aviso="alturas"]')) && await pagina.isVisible('[data-aviso="alturas"] .desenho-lado'), `${aparelho.nome}: altura diferente, com o desenho e o nome`, await pagina.textContent('#caixa-avisos-placa'));
-        await pagina.locator('.avisos-placa').scrollIntoViewIfNeeded();
+        await pagina.locator('#secao-cada-nome .avisos-placa').scrollIntoViewIfNeeded();
         await foto('aviso');
         await pagina.click('[data-resolver="igualar"]');
         await pronto('e.lote && e.lote.itens[0].r.receita.base === 3 && e.lote.itens[0].r.receita.formato === "nuvem" && e.lote.analise.nivel === "verde"');
@@ -3278,6 +3278,124 @@ async function principal() {
         confere(lido.objetos.length === 12 && lido.objetos.filter((o) => /Maria Clara/.test(o.nome)).length === 3, `${aparelho.nome}: um 3MF com as 12 peças`, lido.objetos.map((o) => o.nome).join('|'));
         const ruins = await alvosPequenos(pagina);
         confere(ruins.length === 0 || !s23, `${aparelho.nome}: alvos de toque`, ruins.join(', '));
+        confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
+    // ---------------- Balcão: bandeja do pedido (etapa 4.12c) ----------------
+    if (rodar('balcão: bandeja')) {
+      for (const aparelho of [APARELHOS.pc4gb, APARELHOS.s23]) {
+        const s23 = aparelho === APARELHOS.s23, { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho, 'balcao.html');
+        const pronto = (t) => pagina.waitForFunction((c) => { const e = window.__balcao; return !e.calculando && new Function('e', `return ${c}`)(e); }, t, { timeout: 30000 });
+        const kit = () => pagina.waitForFunction(() => { const e = (window.__planos || {}).kit; return e && !e.calculando && e.resultado; }, null, { timeout: 20000 });
+        // b = a bandeja; r = o resultado; i = os itens
+        const bandeja = (t = 'r') => pagina.waitForFunction((c) => { const b = window.__bandeja; return b.ativa && !b.calculando && new Function('b', 'r', 'i', `return ${c}`)(b, b.resultado, b.pedido.bandejas.map((x) => x.itens)); }, t, { timeout: 20000 });
+        const foto = (n) => pagina.screenshot({ path: join(RESULTADOS, `balcao-bandeja-${n}-${s23 ? 's23' : 'pc'}.png`) });
+        const por = () => pagina.locator('[data-acao="bandeja"]:visible').click();
+        await pronto('e.resultado');
+        await pagina.click('.produto-bandeja');
+        await bandeja('!r');
+        confere(await pagina.isVisible('.bandeja-vazia') && await pagina.locator('[data-acao="exportar"]:visible').isDisabled() && await pagina.locator('[data-acao="bandeja"]:visible').count() === 0, `${aparelho.nome}: a bandeja vazia explica o que fazer`);
+        // chaveiro com pingente, uma lista e um kit
+        await pagina.click('.seletor-produto label:has(input[value="chaveiro"])');
+        await pagina.fill('#campo-texto', 'Helena');
+        await pronto('e.resultado && e.resultado.receita.texto === "Helena"');
+        await por();
+        await pagina.waitForSelector('.aviso-rapido');
+        confere(/Peça posta na Bandeja 1/.test(await pagina.textContent('.aviso-rapido')) && await pagina.textContent('#conta-bandeja') === '1', `${aparelho.nome}: "Pôr na bandeja" avisa e conta`);
+        await pagina.click('label:has(input[name="quantos"][value="lote"])');
+        await pagina.fill('#campo-lote', 'Ana x2\nBia');
+        await pronto('e.lote && e.lote.quantos === 3');
+        await por();
+        await pagina.click('.produto-destaque');
+        await kit();
+        await por();
+        await pagina.locator('.aviso-rapido .acao-aviso').click();
+        await bandeja('r && r.pecas.length === 7 && r.placas === 1');
+        confere(/^5 itens, 7 peças/.test(await pagina.textContent('#medidas')) && await pagina.locator('.lista-itens > li').count() === 4, `${aparelho.nome}: chaveiros, lista e kit na mesma bandeja`, await pagina.textContent('#medidas'));
+        await pagina.locator('.bandejas').scrollIntoViewIfNeeded();
+        await foto('junta');
+        // nova bandeja e arrastar pelo pegador
+        await pagina.click('[data-bandeja="nova"]');
+        await bandeja('i.length === 2');
+        const alca = pagina.locator('.lista-itens > li', { hasText: 'Helena' }).locator('.pegador');
+        await pagina.locator('.bandeja').nth(1).scrollIntoViewIfNeeded();
+        await alca.scrollIntoViewIfNeeded();
+        await pagina.evaluate(() => { // arrasta de verdade, mesmo com a outra bandeja fora da tela
+          const centro = (e) => { const c = e.getBoundingClientRect(); return { clientX: c.left + c.width / 2, clientY: c.top + c.height / 2, bubbles: true, cancelable: true, pointerType: 'touch' }; };
+          const li = [...document.querySelectorAll('.lista-itens > li')].find((x) => /Helena/.test(x.textContent)), de = li.querySelector('.pegador'), para = document.querySelectorAll('.bandeja')[1];
+          para.scrollIntoView({ block: 'end' });
+          const a = centro(de), b = centro(para);
+          de.dispatchEvent(new PointerEvent('pointerdown', a));
+          window.dispatchEvent(new PointerEvent('pointermove', b));
+          window.__fantasma = !!document.querySelector('.fantasma') && para.classList.contains('recebe');
+          window.dispatchEvent(new PointerEvent('pointerup', b));
+        });
+        await bandeja('i[0].length === 3 && i[1].length === 1 && r.placas === 2');
+        confere(await pagina.evaluate(() => window.__fantasma && window.__bandeja.pedido.bandejas[1].itens[0].receita.texto === 'Helena' && !document.querySelector('.fantasma')), `${aparelho.nome}: arrastar leva a peça para a outra bandeja`);
+        // quantidade, desfazer e "Mover para…"
+        await pagina.locator('.lista-itens > li', { hasText: 'Bia' }).locator('[data-mais]').click();
+        await bandeja('i[0][1].qtd === 2');
+        await pagina.locator('.lista-itens > li', { hasText: 'Bia' }).locator('[data-abrir-item]').click();
+        await pagina.locator('[data-tirar]').click();
+        await bandeja('i[0].length === 2');
+        await pagina.locator('.aviso-rapido', { hasText: 'Bia saiu' }).locator('.acao-aviso').click();
+        await bandeja('i[0].length === 3');
+        await pagina.locator('[data-mover]').selectOption({ label: 'Bandeja 2' });
+        await bandeja('i[1].length === 2');
+        confere(true, `${aparelho.nome}: quantidade, tirar com Desfazer e "Mover para…"`);
+        // editar: abre o produto com a peça, e a tela de antes volta
+        await pagina.locator('.lista-itens > li', { hasText: 'Helena' }).locator('[data-abrir-item]').click();
+        await pagina.click('[data-editar]');
+        await pronto('e.produto === "chaveiro" && e.resultado && e.resultado.receita.texto === "Helena"');
+        confere(await pagina.isVisible('#editando') && /Atualizar na bandeja/.test(await pagina.locator('[data-acao="bandeja"]:visible').textContent()), `${aparelho.nome}: editar abre o chaveiro da bandeja`);
+        await pagina.fill('#campo-texto', 'Heloísa');
+        await pronto('e.resultado && e.resultado.receita.texto === "Heloísa"');
+        await por();
+        await bandeja('r && i[1].some((x) => x.receita.texto === "Heloísa") && i[1].length === 2');
+        confere(await pagina.isHidden('#editando') && await pagina.evaluate(() => window.__balcao.modo === 'lote'), `${aparelho.nome}: "Atualizar na bandeja" troca a peça e devolve a tela`);
+        // arquivo do Yuri (o STL sai na cor escolhida)
+        const v = [[0, 0, 0], [30, 0, 0], [30, 20, 0], [0, 20, 0], [0, 0, 5], [30, 0, 5], [30, 20, 5], [0, 20, 5]], q = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]];
+        const stl = `solid x\n${q.flatMap(([a, b, c, d]) => [[a, b, c], [a, c, d]]).map((t) => `facet normal 0 0 0\nouter loop\n${t.map((k) => `vertex ${v[k].join(' ')}`).join('\n')}\nendloop\nendfacet`).join('\n')}\nendsolid x`;
+        await pagina.setInputFiles('#form-bandeja input[type="file"]', { name: 'caixinha.stl', mimeType: 'model/stl', buffer: Buffer.from(stl) });
+        await bandeja('i[1].some((x) => x.tipo === "arquivo") && r.pecas.length === 9');
+        await pagina.locator('.lista-itens > li', { hasText: 'caixinha' }).locator('[data-abrir-item]').click();
+        await pagina.locator('[data-cor-item]').selectOption('4');
+        await bandeja('r.pecas[r.pecas.length - 1].malha.objetos[0].partes[0].extrusora === 4');
+        confere(true, `${aparelho.nome}: arquivo STL do Yuri na bandeja, na cor escolhida`);
+        // completar com pingentes, sem abrir outra placa
+        const placas = await pagina.evaluate(() => window.__bandeja.resultado.placas);
+        await pagina.waitForFunction(() => /^Pôr mais \d+$/.test(document.querySelector('[data-bandeja="completar"]').textContent));
+        await pagina.click('[data-bandeja="completar"]');
+        await bandeja('i[1].some((x) => x.tipo === "pingente" && x.qtd > 5)');
+        confere(await pagina.evaluate(() => window.__bandeja.resultado.placas) === placas, `${aparelho.nome}: completar enche a bandeja sem abrir outra placa`);
+        await foto('completa');
+        const ruins = await alvosPequenos(pagina);
+        confere(ruins.length === 0 || !s23, `${aparelho.nome}: alvos de toque`, ruins.join(', '));
+        // guardar, o mapa e o 3MF
+        await pagina.fill('#nome-pedido', 'Festa da Helô');
+        await pagina.locator('#nome-pedido').blur();
+        await pagina.click('[data-bandeja="guardar"]');
+        await pagina.waitForSelector('[data-pedido]');
+        const [mapa] = await Promise.all([pagina.waitForEvent('download'), pagina.click('[data-bandeja="mapa"]')]);
+        confere(/^Mapa_Pedido_Festa_da_Hel.*\.png$/.test(mapa.suggestedFilename()) && (await readFile(await mapa.path())).length > 20000, `${aparelho.nome}: mapa da bandeja em imagem`, mapa.suggestedFilename());
+        await mapa.saveAs(join(RESULTADOS, `balcao-bandeja-mapa-${s23 ? 's23' : 'pc'}.png`));
+        const baixando = pagina.waitForEvent('download');
+        await pagina.locator('[data-acao="exportar"]:visible').click();
+        const pergunta = pagina.locator('#dialogo-pergunta button', { hasText: 'Exportar assim mesmo' });
+        if (await pergunta.waitFor({ timeout: 1500 }).then(() => true, () => false)) await pergunta.click();
+        const lido = await ler3mf(new Uint8Array(await readFile(await (await baixando).path())), JSZip);
+        confere(lido.placas.length === placas && lido.placas[0].nome === 'Bandeja 1' && lido.placas[1].nome === 'Bandeja 2' && lido.objetos.some((o) => /Heloísa/.test(o.nome)), `${aparelho.nome}: um 3MF com as bandejas nas placas, com o nome`, lido.placas.map((p) => `${p.nome}:${p.objetos.length}`).join());
+        // o pedido guardado volta igual
+        await pagina.click('[data-bandeja="limpar"]');
+        await bandeja('!r && i.length === 1');
+        await pagina.click('[data-pedido]');
+        await bandeja('r && i.length === 2 && i[1].length === 4');
+        await pagina.reload();
+        await pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim');
+        await bandeja('r && i.length === 2 && i[1].length === 4');
+        confere(true, `${aparelho.nome}: o pedido guardado e a página reaberta voltam iguais`);
         confere(erros.length === 0, 'sem erros no console', erros.join(' | '));
         await contexto.close();
       }
