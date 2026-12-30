@@ -17,7 +17,7 @@ const linha = (id, texto, coracao, mais) => linhaDeTexto(fontes, { ...grupoPadra
 /** Quanto a forma sobe acima das maiúsculas e os corações: pedaços lá em cima com a cara do desenho (mais largos em cima). */
 const coracoes = (forma) => separar(forma).filter((p) => {
   const c = caixa(p);
-  if (c.y0 < 9 || c.largura < 8 || c.largura > 22 || c.altura < c.largura * 0.7) return false;
+  if (c.y0 < 8 || c.largura < 8 || c.largura > 22 || c.altura < c.largura * 0.7) return false;
   const meio = (c.y0 + c.y1) / 2, faixa = (a, b) => [[{ x: (c.x0 - 1) * 1000, y: a * 1000 }, { x: (c.x1 + 1) * 1000, y: a * 1000 }, { x: (c.x1 + 1) * 1000, y: b * 1000 }, { x: (c.x0 - 1) * 1000, y: b * 1000 }]];
   return area(intersecao(p, faixa(meio, c.y1))) > 1.5 * area(intersecao(p, faixa(c.y0, meio)));
 }).length;

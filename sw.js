@@ -7,7 +7,7 @@
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
 const VERSAO = 'v0.1.96'; // igual a js/config.js (um teste confere)
-const VERSAO_BALCAO = 'v0.0.45'; // idem
+const VERSAO_BALCAO = 'v0.0.46'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const VERSAO_ECONOMIZAR = 'v0.0.2'; // idem
 const VERSAO_PERSONALIZACAO = 'v0.0.13'; // idem
@@ -494,6 +494,8 @@ const ARQUIVOS_APP = [
   'assets/fontes/TitanOne-Regular.ttf',
   'assets/fontes/Yellowtail-Regular.ttf',
   'assets/fontes/SairaStencilOne-Regular.ttf',
+  'assets/fontes/ComicNeue-Bold.ttf',
+  'assets/fontes/PrincessSofia-Regular.ttf',
   'assets/icones/icone-192.png',
   'assets/icones/icone-512.png',
   'assets/icones/icone-maskable-512.png',

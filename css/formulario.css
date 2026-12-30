@@ -40,6 +40,8 @@ body.com-formulario { overflow: hidden; overscroll-behavior: none; }
 @font-face { font-family: "L AlfaSlabOne"; src: url("../assets/fontes/AlfaSlabOne-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L Bevan"; src: url("../assets/fontes/Bevan-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L Bungee"; src: url("../assets/fontes/Bungee-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "L ComicNeue"; src: url("../assets/fontes/ComicNeue-Bold.ttf"); font-display: swap; }
+@font-face { font-family: "L PrincessSofia"; src: url("../assets/fontes/PrincessSofia-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L Bangers"; src: url("../assets/fontes/Bangers-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L PressStart2P"; src: url("../assets/fontes/PressStart2P-Regular.ttf"); font-display: swap; }
 @font-face { font-family: "L Creepster"; src: url("../assets/fontes/Creepster-Regular.ttf"); font-display: swap; }

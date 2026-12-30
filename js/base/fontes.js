@@ -13,6 +13,7 @@ import { biblioteca } from './bibliotecas.js';
  * Catálogo. estilo: 'cursiva' (letras ligadas), 'redonda' (cheia, boa para criança),
  * 'alta' (estreita ou bem cheia, boa para nome comprido e placa), 'tema' (quadrinhos,
  * videogame, terror…). soltas: cursiva em que as letras não se ligam. A primeira é a padrão.
+ * fina: tem traço que o bico não faz no tamanho de um chaveiro, a não ser engrossada (o app avisa).
  * Fonte nova: o arquivo em assets/fontes/, a licença ao lado, a linha do css/formulario.css e a
  * do sw.js (um teste confere).
  */
@@ -42,6 +43,7 @@ export const FONTES = Object.freeze([
   { id: 'modak', nome: 'Modak', arquivo: 'Modak-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'cherrybombone', nome: 'Cherry Bomb One', arquivo: 'CherryBombOne-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'boogaloo', nome: 'Boogaloo', arquivo: 'Boogaloo-Regular.ttf', estilo: 'redonda', licenca: 'OFL' },
+  { id: 'comicneue', nome: 'Comic Neue', arquivo: 'ComicNeue-Bold.ttf', estilo: 'redonda', licenca: 'OFL' },
   { id: 'bebasneue', nome: 'Bebas Neue', arquivo: 'BebasNeue-Regular.ttf', estilo: 'alta', licenca: 'OFL' },
   { id: 'londrina', nome: 'Londrina Solid', arquivo: 'LondrinaSolid-Black.ttf', estilo: 'alta', licenca: 'OFL' },
   { id: 'anton', nome: 'Anton', arquivo: 'Anton-Regular.ttf', estilo: 'alta', licenca: 'OFL' },
@@ -57,6 +59,7 @@ export const FONTES = Object.freeze([
   { id: 'cinzeldecorative', nome: 'Cinzel Decorative', arquivo: 'CinzelDecorative-Black.ttf', estilo: 'tema', licenca: 'OFL' },
   { id: 'keaniaone', nome: 'Keania One', arquivo: 'KeaniaOne-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
   { id: 'sairastencilone', nome: 'Saira Stencil One', arquivo: 'SairaStencilOne-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
+  { id: 'princesssofia', nome: 'Princess Sofia', arquivo: 'PrincessSofia-Regular.ttf', estilo: 'tema', fina: true, licenca: 'OFL' },
   { id: 'graduate', nome: 'Graduate', arquivo: 'Graduate-Regular.ttf', estilo: 'tema', licenca: 'OFL' },
   { id: 'permanentmarker', nome: 'Permanent Marker', arquivo: 'PermanentMarker-Regular.ttf', estilo: 'tema', licenca: 'Apache 2.0' },
 ]);

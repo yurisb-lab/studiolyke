@@ -19,7 +19,7 @@ export const O_QUE_VARIA = Object.freeze([
   { id: 'jeito', nome: 'Jeito do nome', desligado: true }, // (começa desmarcado: o nome em arco ou dançando é gosto)
 ]);
 
-const FINAS = new Set(['cinzeldecorative', 'pressstart2p']); // o traço falha no tamanho de chaveiro, ou a letra é larga demais
+const FINAS = new Set(['cinzeldecorative', 'pressstart2p', 'princesssofia']); // o traço falha no tamanho de chaveiro, ou a letra é larga demais
 const FINAS_PEQUENAS = new Set(['kaushan', 'cookie', 'damion', 'yellowtail', 'grandhotel']); // só de 12 mm para cima
 const CURTOS = new Set(['circulo', 'coracao']); // o nome comprido faz a base crescer demais
 const LETRAS_CURTAS = 6;
