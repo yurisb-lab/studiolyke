@@ -2045,8 +2045,8 @@ async function principal() {
         }, cond, { timeout: 30000 });
         await esperarR('true');
         const nomesPartes = () => pagina.evaluate(() => window.__balcao.resultado.malha.objetos[0].partes.map((p) => `${p.nome}:${p.extrusora}`).join('|'));
-        confere(await pagina.locator('#formas-enfeite .forma').count() === 22 && await pagina.locator('#formas-enfeite svg[data-forma="flor"] path.miolo').count() === 1,
-          '22 botões de enfeite (nenhum + 21 formas), com o desenho de cada uma');
+        confere(await pagina.locator('#formas-enfeite .forma').count() === 23 && await pagina.locator('#formas-enfeite svg[data-forma="flor"] path.miolo').count() === 1,
+          '23 botões de enfeite (nenhum + 22 formas), com o desenho de cada uma');
         await pagina.fill('#campo-texto', 'Lívia');
         await pagina.click('#formas-enfeite label:has(input[value="flor"])');
         await pagina.click('label:has(input[name="posEnfeite"][value="pingo"])');
@@ -3400,6 +3400,26 @@ async function principal() {
         await plano('lapis', 'r.receita.jeito === "atravessa" && r.receita.furo === 8');
         await pagina.click('#form-lapis [data-plano="anel"]');
         await plano('lapis', 'r.receita.jeito === "anel" && r.receita.furo === 7.4');
+        // os três modelos dos arquivos (v0.0.46): as medidas, o 3MF e a troca de lápis para caneta
+        for (const [id, texto, furo, partes, dois] of [['escolar', 'Arthur', 7.8, 'Base,Letras'], ['tulipa', 'Luciana', 8.3, 'Base,Letras,Enfeite', true], ['fadas', 'Nicole', 7.7, 'Base,Letras']]) {
+          await pagina.click(`#form-lapis [data-plano="${id}"]`);
+          await pagina.fill('#form-lapis [name="texto"]', texto);
+          await plano('lapis', `r.receita.modelo === "${id}" && r.receita.texto === "${texto}" && r.receita.furo === ${furo} && r.furoDeitado.eixo === "x" && !r.avisos.length`);
+          confere(await pagina.isVisible('#form-lapis [name="tamanhoEnfeite"]') === !!dois, `${aparelho.nome}: ${id}: o tamanho do enfeite só aparece com enfeite`);
+          await foto(`ponteira-${id}`);
+          const peca = await exportar(`ponteira-${id}`);
+          confere(peca.objetos.length === 1 && peca.objetos[0].partes.map((p) => p.nome).join() === partes && arestasRuins(peca) === 0, `${aparelho.nome}: ${id}: 3MF fechado, com ${partes}`, peca.objetos[0].partes.map((p) => p.nome).join());
+        }
+        await pagina.click('#form-lapis label:has(input[name="objeto"][value="caneta"])');
+        await plano('lapis', 'r.receita.objeto === "caneta" && r.receita.furo === 8.3 && r.receita.modelo === "fadas"');
+        confere(await pagina.inputValue('#form-lapis [name="furo"]') === '8.3', `${aparelho.nome}: caneta troca a medida do furo na tela`);
+        // a lista com uma cor para cada nome, como no arquivo dos cinco nomes
+        await pagina.click('#form-lapis label:has(input[name="quantos"][value="lote"])');
+        await pagina.fill('#form-lapis [name="lista"]', 'Emma\nNicole\nJerry\nDaniel');
+        await plano('lapis', 'r.quantos === 4');
+        await foto('ponteira-lista');
+        const quatro = await exportar('ponteira-lista');
+        confere(quatro.objetos.length === 4 && arestasRuins(quatro) === 0, `${aparelho.nome}: lista de ponteiras conto de fadas`);
         await conferirTela('lápis');
         // o redondo: o desenho troca, o nome composto vai em duas linhas, uma cor só
         await abrir('redondo');

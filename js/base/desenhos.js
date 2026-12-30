@@ -103,6 +103,18 @@ export const DESENHOS = Object.freeze({
   losango(T) {
     return { corpo: poligono([0, 0.5, 0.36, 0, 0, -0.5, -0.36, 0].map((v) => v * T)), miolo: null, furo: [0, 0], arredondar: 0.02 };
   },
+  tulipa(T) {
+    // uma pétala (ou folha): duas pontas e a barriga, a sobra comum de dois círculos
+    const petala = (x0, y0, x1, y1, barriga) => {
+      const dx = (x1 - x0) / 2, dy = (y1 - y0) / 2, m = Math.hypot(dx, dy), r = (m * m + barriga * barriga) / (2 * barriga), k = (r - barriga) / m;
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      return intersecao(circulo((cx - dy * k) * T, (cy + dx * k) * T, r * T), circulo((cx + dy * k) * T, (cy - dx * k) * T, r * T));
+    };
+    const meio = petala(0, -0.12, 0, 0.5, 0.13), lado = (s) => subtrair(petala(s * 0.02, -0.12, s * 0.21, 0.44, 0.15), meio), folha = (s) => petala(0, -0.5, s * 0.36, -0.12, 0.095);
+    const campos = [meio, lado(-1), lado(1), folha(-1), folha(1)], traco = 0.035 * T, haste = capsula(0, -0.1 * T, 0, -0.48 * T, traco);
+    // o miolo é o branco de dentro das pétalas e das folhas: sem ele, sobra a tulipa só no traço
+    return { corpo: unir(...campos.map((c) => inflar(c, traco)), haste), miolo: subtrair(unir(...campos.map((c) => inflar(c, -traco))), haste), furo: null };
+  },
   bola(T) {
     const pontas = (r, n, a0) => Array.from({ length: n }, (_, k) => { const a = a0 + (2 * Math.PI * k) / n; return [r * Math.cos(a) * T, r * Math.sin(a) * T]; });
     const meio = poligono(pontas(0.17, 5, Math.PI / 2).flat()), fora = pontas(0.5, 5, Math.PI / 2).map(([x, y]) => circulo(x, y, 0.13 * T));

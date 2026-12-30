@@ -1,5 +1,14 @@
 # Mudanças
 
+## Balcão v0.0.46 — Três ponteiras novas: Escolar, Caneta com tulipa e Conto de fadas (30/12/2026)
+
+- **Três botões novos** em "Ponteira e nome no lápis", com as medidas dos três arquivos do Yuri: **Escolar** (furo de 7,8 mm), **Caneta com tulipa** (8,3 mm) e **Conto de fadas** (7,7 mm). O nome e as cores ficam; o resto o botão ajusta.
+- **Lápis ou caneta:** a escolha já põe a medida do furo, também no teste de furo.
+- **Furo que acompanha o nome:** na ponteira deitada, o furo desce para a altura das letras pequenas, e a base quase não sobra em cima delas. As peças já guardadas continuam iguais; "No meio da maiúscula" é o jeito de antes.
+- **Tulipa**, enfeite novo, também para chaveiros e pingentes. No lápis e na tag, ela sai desenhada no traço.
+- **Tamanho do enfeite** e **Letras mais grossas** na ponteira.
+- Duas fontes novas: **Comic Neue** e **Princess Sofia**. A Princess Sofia tem traço fino: o Conto de fadas já engrossa, e nos outros produtos o app avisa.
+
 ## Balcão v0.0.45 e Personalização v0.0.13 — Redondo, escolar e ponteira no Balcão (29/12/2026)
 
 - **Redondo vazado:** o disco com o desenho e o nome atravessando a peça, numa cor só. Tem os 12 desenhos do arquivo e mais outros. Nome composto vai em duas linhas.

@@ -105,9 +105,9 @@ test('extrusão: sólido fechado com o volume certo (com furo)', () => {
   assert.ok(v > 0, 'normais para fora');
 });
 
-test('fontes: as 42 abrem, têm letras com acento, contorno certo, amostra e licença livre', () => {
-  assert.equal(FONTES.length, 42);
-  assert.equal(new Set(FONTES.map((f) => f.id)).size, 42);
+test('fontes: as 44 abrem, têm letras com acento, contorno certo, amostra e licença livre', () => {
+  assert.equal(FONTES.length, 44);
+  assert.equal(new Set(FONTES.map((f) => f.id)).size, 44);
   const css = readFileSync(join(RAIZ, 'css', 'formulario.css'), 'utf8');
   const licencas = readdirSync(join(RAIZ, 'assets', 'fontes', 'licencas'));
   for (const f of FONTES) {
@@ -165,7 +165,7 @@ test('chaveiro padrão: duas partes fechadas, medidas e filamentos', () => {
 test('todas as fontes e todos os furos: malha fechada, base inteira e parede do furo', () => {
   for (const f of FONTES) {
     for (const furo of ['esquerda', 'direita', 'cima', 'cordao', 'nenhum']) {
-      const p = { texto: 'João Lúcia', fonte: f.id, furo };
+      const p = { texto: 'João Lúcia', fonte: f.id, furo, engrossar: !!f.fina }; // (a de traço fino, engrossada)
       const r = gerarChaveiro(p, fonte(f.id));
       const caso = `${f.id}/${furo}`;
       assert.equal(arestasRuins(r.malha.indices, 0, r.malha.indices.length / 3), 0, `${caso}: malha aberta`);
@@ -229,7 +229,7 @@ test('traços finos: acha o que o bico não imprime e não reclama de cantos viv
 
 test('letras embutidas: topo liso, rebaixo do tamanho das letras e base cheia embaixo', () => {
   for (const f of FONTES) {
-    const r = gerarChaveiro({ texto: 'João Lúcia', fonte: f.id, estilo: 'embutido' }, fonte(f.id));
+    const r = gerarChaveiro({ texto: 'João Lúcia', fonte: f.id, estilo: 'embutido', engrossar: !!f.fina }, fonte(f.id));
     const m = r.malha;
     const [base, letras] = m.objetos[0].partes;
     assert.ok(fechada(m, base) && fechada(m, letras), `${f.id}: malha aberta`);
@@ -243,6 +243,8 @@ test('letras embutidas: topo liso, rebaixo do tamanho das letras e base cheia em
     assert.ok(Math.abs(total - r.medidas.areaBase * 3) / total < 0.01, `${f.id}: volume ${total} × ${r.medidas.areaBase * 3}`);
     assert.ok(Math.abs(volumeDaParte(m, letras) - r.medidas.areaLetras * 1) / volumeDaParte(m, letras) < 0.01, f.id);
   }
+  // a de traço fino avisa quando não está engrossada
+  for (const f of FONTES.filter((x) => x.fina)) assert.match(gerarChaveiro({ texto: 'João Lúcia', fonte: f.id }, fonte(f.id)).avisos.join(), /bico de 0,4 mm/, f.id);
   // fundo de menos: sobra 0,8 mm de base embaixo, com aviso
   const r = gerarChaveiro({ estilo: 'embutido', base: 2, relevo: 1.8 }, fonte());
   const [, letras] = r.malha.objetos[0].partes;

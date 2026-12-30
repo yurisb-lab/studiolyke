@@ -2,7 +2,7 @@
 // redondos, com rasgo para a fita. O texto se ajusta sozinho ao espaço que sobra.
 
 import { arredondar, retangulo, capsula, circulo, subtrair, intersecao, inflar, unir, caixa, mover } from '../../base/formas2d.js';
-import { desenharEnfeite } from '../enfeites.js';
+import { enfeiteEmRelevo } from '../enfeites.js';
 import { FONTE_VERSO, desenharVerso, fatiasComVerso } from '../verso.js';
 import { linhaDeTexto } from './letras.js';
 import { ErroPlano, conferirTraco, montarPeca, campoEngrossar, texto, numero, opcao, filamento, fmt } from './comum.js';
@@ -71,7 +71,7 @@ function gerar(r, fontes) {
   let enfeite = null;
   if (r.enfeite !== 'nenhum') {
     const T = Math.min(alto * 0.8, L * 0.24);
-    enfeite = mover(desenharEnfeite(r.enfeite, T).corpo, xFim - T / 2, 0);
+    enfeite = mover(enfeiteEmRelevo(r.enfeite, T), xFim - T / 2, 0);
     xFim -= T + RESPIRO;
   }
 

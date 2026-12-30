@@ -29,6 +29,7 @@ De onde veio: o arquivo "Produtos feitos por sites" (varredura das coleções do
 | 29/12/2026 | **Listas em todos os produtos:** conferir nomes, prova, refazer só alguns e mapa (bloco 4.12) | Balcão v0.0.43 |
 | 29/12/2026 | **Par que se completa**, coleções por tema e lembrancinha de festa (bloco 4.12) | Balcão v0.0.44 |
 | 29/12/2026 | **Redondo vazado** (12 desenhos do arquivo e outros), **Chaveiro escolar** com a régua do tamanho do nome, e a **ponteira de lápis** em botões logo no começo do produto do lápis (bloco 4.11h, etapa 3, do `PLANO.md`) | Balcão v0.0.45 |
+| 30/12/2026 | **Três ponteiras:** Escolar, Caneta com tulipa e Conto de fadas, com lápis ou caneta e o furo que acompanha o nome (bloco 4.11i do `PLANO.md`) | Balcão v0.0.46 |
 
 **Falta para fechar o bloco A:** o Yuri abrir os 3MF no Bambu Studio, conferir no PC e no S23 Ultra e imprimir as amostras. Nada foi impresso ainda.
 
@@ -189,6 +190,7 @@ Quatro produtos novos no Balcão, um por etapa. Cada etapa tem versão, testes e
 - **Furo:** começa em 7,4 mm e é ajustável, porque o lápis varia. Um botão gera um **teste com três furos** (7,2, 7,4 e 7,6 mm) para achar a medida certa.
 - **Turma inteira:** a mesma lista de nomes.
 - **A2b, furo deitado (Balcão v0.0.37):** o lápis entra por baixo do nome ou passa de ponta a ponta por dentro da base, que fica com a espessura do furo mais as paredes.
+- **A2c, três modelos (Balcão v0.0.46):** Escolar, Caneta com tulipa e Conto de fadas, todos de ponta a ponta. Próximas fases sugeridas: imprimir uma de cada e o teste de furo da caneta; levar os três para o kit.
 
 ### A3. Letra grande + nome (Balcão v0.0.12) — feita
 

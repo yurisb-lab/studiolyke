@@ -30,6 +30,7 @@ import {
 /** As formas, na ordem dos botões. */
 export const ENFEITES = Object.freeze([
   { id: 'flor', nome: 'Flor', miolo: true },
+  { id: 'tulipa', nome: 'Tulipa', miolo: true, traco: true }, // (traco: numa cor só, sai desenhada no traço)
   { id: 'coracao', nome: 'Coração', miolo: false },
   { id: 'estrela', nome: 'Estrela', miolo: false },
   { id: 'borboleta', nome: 'Borboleta', miolo: true },
@@ -67,6 +68,12 @@ export class ErroEnfeite extends Error {}
 export function desenharEnfeite(id, tamanho) {
   if (!DESENHOS[id]) throw new ErroEnfeite(`Não conheço o enfeite "${id}".`);
   return desenhar(id, tamanho);
+}
+
+/** O enfeite numa cor só, em relevo ao lado do nome: a tulipa sai no traço; os outros, cheios. */
+export function enfeiteEmRelevo(id, tamanho) {
+  const e = desenharEnfeite(id, tamanho), ficha = ENFEITES.find((x) => x.id === id);
+  return ficha && ficha.traco ? subtrair(e.corpo, e.miolo) : e.corpo;
 }
 
 /** Ícone para o botão: { d (caminho SVG do corpo), miolo (caminho do miolo ou ''), caixa }. */
