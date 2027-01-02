@@ -3,6 +3,7 @@
 // perfil, e refazer os cortes do projeto quando a folga de um perfil muda.
 
 import * as P from '../../base/perfis-folga.js';
+import { trazer } from '../../base/rede.js';
 import { CDN } from '../../config.js';
 import { registrarBiblioteca, temBiblioteca } from '../../base/bibliotecas.js';
 import { nomeSeguro } from '../../base/ui/baixar.js';
@@ -124,7 +125,7 @@ export async function abrirPlacaDeTeste(id) {
   estado.corte.placaPerfil = perfil.id;
   let arquivo;
   try {
-    const [earcut, placa, gravar] = await Promise.all([import(CDN.earcut), import('../ops/placa-folga.js'), import('../../base/io/3mf-gravar.js')]);
+    const [earcut, placa, gravar] = await Promise.all([trazer(() => import(CDN.earcut)), trazer(() => import('../ops/placa-folga.js')), trazer(() => import('../../base/io/3mf-gravar.js'))]);
     if (!temBiblioteca('earcut')) registrarBiblioteca('earcut', earcut.default);
     const { malha } = placa.criarPlacaDeFolga({ nome: perfil.nome, folgas: FOLGAS_DA_PLACA });
     const g = await gravar.gravar3mf(malha);
@@ -144,7 +145,7 @@ export async function abrirDobradicasDeTeste(id) {
   const perfil = P.perfilPorId(estado.folgas, id) || P.perfilPadrao(estado.folgas);
   let arquivo, filamento;
   try {
-    const [earcut, manifold, placa, gravar] = await Promise.all([import(CDN.earcut), temBiblioteca('manifold') ? null : import(CDN.manifold), import('../ops/placa-folga.js'), import('../../base/io/3mf-gravar.js')]);
+    const [earcut, manifold, placa, gravar] = await Promise.all([trazer(() => import(CDN.earcut)), temBiblioteca('manifold') ? null : trazer(() => import(CDN.manifold)), trazer(() => import('../ops/placa-folga.js')), trazer(() => import('../../base/io/3mf-gravar.js'))]);
     if (!temBiblioteca('earcut')) registrarBiblioteca('earcut', earcut.default);
     if (manifold) {
       const wasm = await manifold.default({ locateFile: () => CDN.manifoldWasm });

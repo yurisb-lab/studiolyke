@@ -100,10 +100,13 @@ function ajudasDoCriar(pagina, celular) {
 }
 
 // ---------- servidor local ----------
-// controle (opcional): { travado: não responde nada; mudar(caminho, texto): outro conteúdo }
+// controle (opcional): { travado: não responde nada; cai(endereço): a conexão cai, ou 503; mudar(caminho, texto): outro conteúdo }
 function servidor(controle = {}) {
   const srv = createServer(async (req, res) => {
     if (controle.travado) return; // Wi-Fi conectado que não responde
+    const queda = controle.cai && controle.cai(req.url); // a internet piscou neste arquivo (503: o site se enrolou)
+    if (queda === 503) { res.writeHead(503, { 'content-type': 'text/html' }); res.end('ocupado'); return; }
+    if (queda) { req.socket.destroy(); return; }
     try {
       let caminho = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       if (caminho.endsWith('/')) caminho += 'index.html';
@@ -11009,6 +11012,86 @@ async function principal() {
         await pagina.goto(base2 + 'index.html');
         await pagina.waitForFunction(() => { const v = document.getElementById('versao'); return v && v.textContent === 'v9.9.10'; }, null, { timeout: 30000 });
         confere(true, 'na tela inicial a versão nova entra sozinha');
+      } finally {
+        await contexto.close();
+        srv2.closeAllConnections();
+        srv2.close();
+      }
+    }
+
+    // ---------------- internet que pisca e cópia guardada incompleta (v0.1.97) ----------------
+    if (rodar('internet que pisca')) {
+      console.log('\n[internet que pisca]');
+      const controle = { cai: null };
+      const srv2 = await servidor(controle);
+      const base2 = `http://127.0.0.1:${srv2.address().port}/`;
+      const contexto = await navegador.newContext({ viewport: { width: 1280, height: 720 } });
+      try {
+        await contexto.route('https://cdn.jsdelivr.net/**', rotaCdn);
+        const pagina = await contexto.newPage();
+        const pronto = () => pagina.waitForFunction(() => document.documentElement.dataset.pronto === 'sim', null, { timeout: 15000 });
+        const guardados = () => pagina.evaluate(async () => {
+          let n = 0;
+          for (const k of await caches.keys()) if (k.startsWith('fatiador-app-')) n += (await (await caches.open(k)).keys()).length;
+          return n;
+        });
+        const aviso = (re) => pagina.waitForFunction((r) => new RegExp(r).test(document.getElementById('avisos').textContent), re, { timeout: 20000 });
+        const ateQue = async (f) => { for (let i = 0; i < 100 && !(await f()); i++) await pagina.waitForTimeout(200); };
+        const limparAvisos = () => pagina.evaluate(() => document.getElementById('avisos').replaceChildren());
+        const triangulos = () => pagina.evaluate(() => { const m = window.__fatiador.estado.malha; return m ? m.indices.length / 3 : 0; });
+        const total = readFileSync(join(RAIZ, 'sw.js'), 'utf8').match(/^  '(?!http)[^']+',$/gm).length;
+        const fonte = (u) => u.endsWith('Modak-Regular.ttf'); // cai sempre, até a internet voltar: a instalação tenta de novo sozinha
+        const nVezes = (parte, n) => { let k = 0; return (u) => fonte(u) || (u.endsWith(parte) && k++ < n && 503); };
+        // a instalação perde um arquivo: o app abre pela internet, sem cópia valendo
+        controle.cai = fonte;
+        await pagina.goto(base2 + 'oficina.html');
+        await pronto();
+        await abrirModelo(pagina, arq.bambu);
+        const tri = await triangulos();
+        await ateQue(async () => await guardados() === total - 1);
+        await ateQue(() => pagina.evaluate(async () => !(await navigator.serviceWorker.getRegistration())));
+        const parcial = await guardados();
+        confere(parcial === total - 1 && !(await pagina.evaluate(() => !!navigator.serviceWorker.controller)), `instalação que perde um arquivo não vale, mas guarda o que já baixou (${parcial})`);
+        // pisca uma vez: ninguém percebe
+        controle.cai = nVezes('/js/base/io/3mf-gravar.js', 1);
+        const um = await exportar(pagina, () => pagina.click('.topo .botao-exportar'));
+        confere(um.buffer.length > 500, 'o site responde 503 ao exportar: tenta de novo e exporta');
+        controle.cai = (() => { let k = 0; return (u) => fonte(u) || (u.endsWith('/js/base/malha.js') && k++ < 1); })();
+        await abrirModelo(pagina, arq.bambu);
+        confere(await triangulos() === tri, 'a internet pisca ao abrir: tenta de novo e abre');
+        // cai de vez: avisa em português e o modelo continua na tela
+        controle.cai = (u) => fonte(u) || u.endsWith('.js');
+        await limparAvisos();
+        await pagina.click('.topo .botao-exportar');
+        await aviso('Não consegui exportar: a internet falhou');
+        confere(await triangulos() === tri, 'sem internet e sem cópia: avisa, e o modelo continua aberto');
+        await limparAvisos();
+        await pagina.setInputFiles('#entrada-arquivo', arq.bambu);
+        await aviso('Não consegui abrir.*a internet falhou.*continua aberto');
+        confere(await triangulos() === tri, 'abrir outro sem internet não tira o modelo da tela');
+        // a internet volta: a instalação continua de onde parou
+        const pedidos = [];
+        controle.cai = (u) => { pedidos.push(u); return false; };
+        await pagina.evaluate(() => window.dispatchEvent(new Event('online')));
+        await pagina.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 20000 });
+        confere(await guardados() === total && pedidos.length < 20, `a internet voltou: baixa só o que faltava (${pedidos.length} pedidos) e a cópia passa a valer`);
+        // o aparelho apagou a cópia: ao abrir, ela se refaz
+        await pagina.evaluate(async () => { for (const k of await caches.keys()) if (k.startsWith('fatiador-app-')) await caches.delete(k); });
+        await pagina.reload();
+        await ateQue(async () => await guardados() === total);
+        controle.cai = () => true;
+        await pagina.reload();
+        await pronto();
+        if (await pagina.isVisible('#dialogo-confirmar')) await pagina.keyboard.press('Escape');
+        await abrirModelo(pagina, arq.bambu);
+        const dois = await exportar(pagina, () => pagina.click('.topo .botao-exportar'));
+        confere(dois.buffer.length > 500, 'a cópia que o aparelho apagou se refaz sozinha: abre e exporta sem internet');
+        // com o site já em outra versão, a cópia desta não se mistura com os arquivos novos
+        controle.cai = null;
+        controle.mudar = (caminho, texto) => (caminho.endsWith('config.js') ? texto.replaceAll(VERSAO, 'v9.9.9') : texto);
+        await pagina.evaluate(async () => { const c = await caches.open((await caches.keys()).find((k) => k.startsWith('fatiador-app-'))); await c.delete('js/base/malha.js'); navigator.serviceWorker.controller.postMessage({ tipo: 'completar' }); });
+        await pagina.waitForTimeout(1500);
+        confere(await guardados() === total - 1, 'site em outra versão: não completa a cópia com arquivo trocado');
       } finally {
         await contexto.close();
         srv2.closeAllConnections();

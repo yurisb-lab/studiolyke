@@ -5,6 +5,7 @@
 // Escrito do zero para o Fatiador L.Y.K.E 3D.
 
 import { CDN } from '../../config.js';
+import { trazer } from '../../base/rede.js';
 import { deContornos, inflar, poligonos, riscoGrosso, unir } from '../../base/formas2d.js';
 import { corDoFilamento, filamentoDaParte, numFilamentos } from '../../base/projeto.js';
 import { origemPlaca } from '../../base/placas.js';
@@ -44,7 +45,7 @@ function corDe(texto, doc) {
 /** Lê o SVG: { pintas: [{ cor, forma }] (lado maior = 100 mm, no meio), largura, altura, avisos }. */
 export async function lerSvg(texto) {
   await carregarClipper();
-  const { SVGLoader } = await import(`${CDN.threeAddons}loaders/SVGLoader.js`);
+  const { SVGLoader } = await trazer(() => import(`${CDN.threeAddons}loaders/SVGLoader.js`));
   const doc = new DOMParser().parseFromString(texto, 'image/svg+xml');
   if (doc.querySelector('parsererror') || !doc.querySelector('svg')) throw new Error('Este arquivo não é um SVG que o app consegue ler.');
   const { paths } = new SVGLoader().parse(texto), lidas = [];

@@ -4,6 +4,7 @@
 // num passo só, com o encaixe que cabe em cada junta.
 
 import { avisar, modoGaveta } from '../../base/ui/paineis.js';
+import { trazer } from '../../base/rede.js';
 import { corSimples } from '../../base/pintura.js';
 import { todasAsPartes, filamentoDaParte } from '../../base/projeto.js';
 import * as corte from '../nucleo/corte.js';
@@ -73,7 +74,7 @@ function pecaDoBoneco(pedida) {
 async function jaVemEmPecas(io) {
   const m = estado.malha;
   if (m.objetos.length < 2) return { n: 0 };
-  return (await import('../nucleo/encontros.js')).pecasJuntas(m, io); // código pesado: só aqui
+  return (await trazer(() => import('../nucleo/encontros.js'))).pecasJuntas(m, io); // código pesado: só aqui
 }
 
 function abrirPainel(dados) {

@@ -1,7 +1,8 @@
 // Etapa 1.14d: pedidos com limite de tempo e Cancelar, e a borda do relevo sem degrau falso.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { comLimite, ErroDemora } from '../../js/base/rede.js';
+import { readFileSync } from 'node:fs';
+import { comLimite, ErroDemora, trazer, ErroNaoVeio } from '../../js/base/rede.js';
 import { baixarOsm } from '../../js/mapas/osm.js';
 import { montarGrade, ladrilhosDa, escolherZoom } from '../../js/mapas/terreno.js';
 import { areaNoMundo } from '../../js/mapas/geo.js';
@@ -52,4 +53,25 @@ test('borda do relevo: terreno plano de 500 m fica plano em qualquer área (sem 
   // o caso ruim de propósito: as quatro bordas em cima da divisa dos ladrilhos
   const z = 12, n = 2 ** z;
   conferir({ x0: 1000 / n, x1: 1002.9999 / n, y0: 2000 / n, y1: 2002.9999 / n }, z, 'na divisa');
+});
+
+test('trazer: a internet pisca e a parte do app vem na tentativa seguinte', async () => {
+  let n = 0;
+  const r = await trazer(async () => { if (n++ < 2) throw new TypeError('Failed to fetch dynamically imported module: x.js'); return 'veio'; }, [1, 1]);
+  assert.equal(r, 'veio');
+  assert.equal(n, 3);
+});
+
+test('trazer: não veio de jeito nenhum, a mensagem é em português; outro erro sobe na hora', async () => {
+  for (const m of ['Failed to fetch dynamically imported module: x.js', 'error loading dynamically imported module: x.js', 'Importing a module script failed.']) {
+    await assert.rejects(trazer(async () => { throw new TypeError(m); }, [1]), (e) => e instanceof ErroNaoVeio && /internet/.test(e.message));
+  }
+  let n = 0;
+  await assert.rejects(trazer(async () => { n++; throw new Error('O arquivo está estragado.'); }, [1, 1]), /estragado/);
+  assert.equal(n, 1);
+});
+
+test('o worker da Oficina busca tudo com nova tentativa', () => {
+  const codigo = readFileSync(new URL('../../js/oficina/workers/carregar.js', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  assert.equal((codigo.match(/(?<![\w.])import\(/g) || []).length, (codigo.match(/trazer\(\(\) => import\(/g) || []).length);
 });

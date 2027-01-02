@@ -57,6 +57,7 @@ O tempo estimado varia um pouco a cada fatiamento **do mesmo arquivo** (no arco,
 
 - `unidade/rede.test.mjs`: limite de tempo, Cancelar, outro servidor, borda do relevo. `unidade/pwa.test.mjs`: o que fica guardado.
 - Navegador: `SO="mapas: internet ruim"` e `SO="versão nova"` (servidor que trava e que troca de versão).
+- Navegador: `SO="internet que pisca"` (1.14f: conexão que cai em um arquivo, instalação pela metade e cópia guardada que o aparelho apagou).
 
 ## Atalhos (etapa 1.14b)
 

@@ -3,6 +3,7 @@
 // encerrado no fim: assim a memória de trabalho (inclusive a do WASM) é devolvida.
 
 import { CDN } from '../../config.js';
+import { trazer } from '../../base/rede.js';
 import { comCoresSuaves } from '../../base/cor-suave.js';
 import { garantirEstrutura, numerarPecas } from '../../base/projeto.js';
 import { EXTENSAO_VAZIA, mesaVazia } from '../../base/mesa-vazia.js';
@@ -22,7 +23,7 @@ import { biblioteca } from '../../base/bibliotecas.js';
 // receitas e as ferramentas da tarefa (conferir, consertar, alisar, espessura…).
 let diagnosticoModulo = null;
 async function moduloDiagnostico() {
-  if (!diagnosticoModulo) diagnosticoModulo = await import('../nucleo/diagnostico.js');
+  if (!diagnosticoModulo) diagnosticoModulo = await trazer(() => import('../nucleo/diagnostico.js'));
   return diagnosticoModulo;
 }
 /** Buffers do diagnóstico (só existe diagnóstico depois que o módulo foi carregado). */
@@ -31,7 +32,7 @@ const transferiveisDoDiagnostico = (d) => (d && diagnosticoModulo ? diagnosticoM
 let meshopt = null;
 async function obterMeshopt() {
   if (!meshopt) {
-    const m = await import(CDN.meshoptSimplificador);
+    const m = await trazer(() => import(CDN.meshoptSimplificador));
     meshopt = m.MeshoptSimplifier;
     await meshopt.ready;
   }
@@ -42,7 +43,7 @@ let jszip = null;
 async function obterJSZip() {
   if (!jszip) {
     // O JSZip só existe em formato UMD; carregado assim ele se registra em self.JSZip.
-    await import(CDN.jszip);
+    await trazer(() => import(CDN.jszip));
     jszip = self.JSZip;
     if (!jszip) throw new Error('Não consegui carregar o leitor de ZIP (JSZip).');
   }
@@ -56,7 +57,7 @@ async function obterDraco() {
       fetch(CDN.dracoWrapper).then((r) => { if (!r.ok) throw new Error('sem internet?'); return r.text(); }),
       fetch(CDN.dracoWasm).then((r) => { if (!r.ok) throw new Error('sem internet?'); return r.arrayBuffer(); }),
     ]);
-    const { carregarDraco } = await import('../../base/io/gltf.js');
+    const { carregarDraco } = await trazer(() => import('../../base/io/gltf.js'));
     draco = await carregarDraco(texto, wasm);
   }
   return draco;
@@ -65,7 +66,7 @@ async function obterDraco() {
 let meshoptDec = null;
 async function obterMeshoptDecodificador() {
   if (!meshoptDec) {
-    const m = await import(CDN.meshoptDecodificador);
+    const m = await trazer(() => import(CDN.meshoptDecodificador));
     meshoptDec = m.MeshoptDecoder;
     await meshoptDec.ready;
   }
@@ -124,16 +125,16 @@ const precisaDoMeshopt = (r) => !!r && r.tipo === 'simplificar';
 async function carregarBibliotecasDasOperacoes(receitas = []) {
   await carregarOperacoes(receitas.filter(Boolean).map((r) => r.tipo));
   if (!temBiblioteca('earcut')) {
-    const m = await import(CDN.earcut);
+    const m = await trazer(() => import(CDN.earcut));
     registrarBiblioteca('earcut', m.default);
   }
-  if (receitas.some(precisaDoClipper) && !temBiblioteca('clipper')) registrarBiblioteca('clipper', await import(CDN.clipper));
+  if (receitas.some(precisaDoClipper) && !temBiblioteca('clipper')) registrarBiblioteca('clipper', await trazer(() => import(CDN.clipper)));
   if (receitas.some(precisaDoMeshopt) && !temBiblioteca('meshopt')) registrarBiblioteca('meshopt', await obterMeshopt());
   if (receitas.some(precisaDoManifold)) {
     if (!temBiblioteca('meshopt')) registrarBiblioteca('meshopt', await obterMeshopt());
     if (!temBiblioteca('manifold')) {
       try {
-        const m = await import(CDN.manifold);
+        const m = await trazer(() => import(CDN.manifold));
         const wasm = await m.default({ locateFile: () => CDN.manifoldWasm });
         wasm.setup();
         registrarBiblioteca('manifold', wasm);
@@ -160,7 +161,7 @@ async function lerModelo(id, arquivo, ext, { limiteTextura = 2_000_000, ladoText
     }
     const cores = {
       arquivos,
-      decodificarImagem: async (b, tipo) => (await import('../../base/textura.js')).decodificarImagemNavegador(b, tipo, ladoTextura),
+      decodificarImagem: async (b, tipo) => (await trazer(() => import('../../base/textura.js'))).decodificarImagemNavegador(b, tipo, ladoTextura),
       obterDraco,
       obterMeshopt: obterMeshoptDecodificador,
       orcamentoTextura: limiteTextura,
@@ -168,14 +169,14 @@ async function lerModelo(id, arquivo, ext, { limiteTextura = 2_000_000, ladoText
     };
     if (soImagem && !['obj', 'glb', 'gltf', 'ply'].includes(ext)) return null;
     if (ext === '3mf') {
-      const { ler3mf } = await import('../../base/io/3mf.js');
+      const { ler3mf } = await trazer(() => import('../../base/io/3mf.js'));
       malha = await ler3mf(arquivo, await obterJSZip(), (f) => avisar(id, 'Lendo o 3MF…', f));
     } else {
       let buffer = await arquivo.arrayBuffer();
-      if (ext === 'stl') malha = (await import('../../base/io/stl.js')).lerStl(buffer, (f) => avisar(id, 'Lendo o STL…', f));
-      else if (ext === 'obj') malha = await (await import('../../base/io/obj.js')).lerObjColorido(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.5 ? 'Lendo o OBJ…' : 'Lendo a cor da textura…', f) });
-      else if (ext === 'glb' || ext === 'gltf') malha = await (await import('../../base/io/gltf.js')).lerGltf(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.6 ? 'Lendo o modelo…' : 'Lendo a cor da textura…', f) });
-      else if (ext === 'ply') malha = await (await import('../../base/io/ply.js')).lerPly(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.6 ? 'Lendo o PLY…' : 'Lendo a cor da textura…', f) });
+      if (ext === 'stl') malha = (await trazer(() => import('../../base/io/stl.js'))).lerStl(buffer, (f) => avisar(id, 'Lendo o STL…', f));
+      else if (ext === 'obj') malha = await (await trazer(() => import('../../base/io/obj.js'))).lerObjColorido(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.5 ? 'Lendo o OBJ…' : 'Lendo a cor da textura…', f) });
+      else if (ext === 'glb' || ext === 'gltf') malha = await (await trazer(() => import('../../base/io/gltf.js'))).lerGltf(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.6 ? 'Lendo o modelo…' : 'Lendo a cor da textura…', f) });
+      else if (ext === 'ply') malha = await (await trazer(() => import('../../base/io/ply.js'))).lerPly(buffer, { ...cores, aoProgresso: (f) => avisar(id, f < 0.6 ? 'Lendo o PLY…' : 'Lendo a cor da textura…', f) });
       else throw new Error(`Formato .${ext || '?'} não suportado. Use STL, OBJ, 3MF, GLB, glTF, PLY, um .zip com eles ou um projeto .lyke.`);
       buffer = null;
     }
@@ -273,7 +274,7 @@ async function abrir(id, { arquivo, limiteTela, simplificarPara, receitas = null
   let anexosDoPacote = null;
   if (ext === 'lyke') {
     avisar(id, 'Lendo o projeto…', 0);
-    const { lerPacote } = await import('../../base/pacote.js');
+    const { lerPacote } = await trazer(() => import('../../base/pacote.js'));
     const pacote = await lerPacote(arquivo, await obterJSZip());
     projeto = pacote.projeto;
     modeloDoPacote = pacote.modelo;
@@ -369,7 +370,7 @@ async function tarefaDiagnosticar(id, { malha, itens }) {
  */
 async function previaConserto(id, { malha, itens, espessura, lado, fora, limiteTela }) {
   await carregarBibliotecasDasOperacoes();
-  const { consertarMalha } = await import('../ops/consertar.js');
+  const { consertarMalha } = await trazer(() => import('../ops/consertar.js'));
   avisar(id, 'Consertando (prévia)…', 0.1);
   const copia = {
     ...malha,
@@ -429,11 +430,11 @@ async function previaConserto(id, { malha, itens, espessura, lado, fora, limiteT
  */
 async function previaOperacao(id, { malha, receita, limiteTela, arquivo = null }) {
   await carregarBibliotecasDasOperacoes([receita]);
-  const { fundirMalha } = receita.tipo === 'fundir' ? await import('../ops/fundir.js') : {};
-  const { alisarMalha } = receita.tipo === 'alisar' ? await import('../ops/alisar.js') : {};
-  const { simplificarModelo } = receita.tipo === 'simplificar' ? await import('../ops/simplificar.js') : {};
-  const { coresParaFilamentos } = receita.tipo === 'cores-filamentos' ? await import('../ops/cores-filamentos.js') : {};
-  const { tamparAsAberturas } = receita.tipo === 'tampar-aberturas' ? await import('../ops/tampar-aberturas.js') : {};
+  const { fundirMalha } = receita.tipo === 'fundir' ? await trazer(() => import('../ops/fundir.js')) : {};
+  const { alisarMalha } = receita.tipo === 'alisar' ? await trazer(() => import('../ops/alisar.js')) : {};
+  const { simplificarModelo } = receita.tipo === 'simplificar' ? await trazer(() => import('../ops/simplificar.js')) : {};
+  const { coresParaFilamentos } = receita.tipo === 'cores-filamentos' ? await trazer(() => import('../ops/cores-filamentos.js')) : {};
+  const { tamparAsAberturas } = receita.tipo === 'tampar-aberturas' ? await trazer(() => import('../ops/tampar-aberturas.js')) : {};
   avisar(id, receita.texto || 'Preparando a prévia…', 0.05);
   const copia = copiaParaPrevia(malha);
   let r;
@@ -511,7 +512,7 @@ async function enviarPrevia(id, malha, copia, r, limiteTela, receita = null) {
 async function tarefaLinhaCorte(id, { malha, mascara, completar, modo, faixa }) {
   avisar(id, 'Alisando a linha do corte…', 0.1);
   const [{ alisarLinhaDaSelecao }, { completarSemEngolir, criarContexto }] = await Promise.all([
-    import('../ops/linha-corte.js'), import('../nucleo/selecao.js'),
+    trazer(() => import('../ops/linha-corte.js')), trazer(() => import('../nucleo/selecao.js')),
   ]);
   let r = null, erro = null;
   try {
@@ -533,7 +534,7 @@ async function tarefaLinhaCorte(id, { malha, mascara, completar, modo, faixa }) 
 /** Mapa de espessura: recebe a malha emprestada e devolve junto a espessura de cada ponto. */
 async function tarefaEspessura(id, { malha }) {
   avisar(id, 'Medindo a espessura…', 0);
-  const { mapaDeEspessura } = await import('../nucleo/espessura.js');
+  const { mapaDeEspessura } = await trazer(() => import('../nucleo/espessura.js'));
   let r = null, erro = null;
   try {
     r = mapaDeEspessura(malha, { aoProgresso: (f) => avisar(id, 'Medindo a espessura…', f) });
@@ -555,7 +556,7 @@ async function tarefaEspessura(id, { malha }) {
 async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, deitadas, esconder, tamanho, fatia, placa, passo, oco, formas, texto: pedido }) {
   const texto = pedido ? pedido : tipo === 'fatia' ? 'Montando a fatia de teste…' : tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : tipo === 'automatico' ? 'Analisando cores e tamanho…' : tipo === 'faixas' ? 'Procurando as faixas de cor…' : tipo === 'detalhes' ? 'Procurando os detalhes pintados…' : tipo === 'economia' ? 'Procurando como gastar menos…' : tipo === 'purga' ? 'Contando as trocas de cor…' : tipo === 'encontros' ? 'Procurando onde as peças se encontram…' : tipo === 'boneco' ? 'Procurando as partes do boneco…' : 'Procurando os pontos estreitos…';
   avisar(id, texto, 0);
-  const { sugerirCortes, planoParaSeparar } = await import('../nucleo/sugestoes.js');
+  const { sugerirCortes, planoParaSeparar } = await trazer(() => import('../nucleo/sugestoes.js'));
   let resultado = null, erro = null;
   try {
     const aoProgresso = (f) => avisar(id, texto, f);
@@ -564,66 +565,66 @@ async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, dei
       resultado = await montarFatia(id, malha, fatia);
     } else if (tipo === 'dividir') {
       // caber na A1 (2.4a): a divisão planejada na grade da peça (esconder: 2.6b)
-      const { planejarDivisao } = await import('../nucleo/divisao.js');
+      const { planejarDivisao } = await trazer(() => import('../nucleo/divisao.js'));
       resultado = planejarDivisao(malha, objeto, { prioridade, deitadas, esconder, aoProgresso });
     } else if (tipo === 'automatico') {
       // dividir automático (2.6): cores e tamanho
-      const { analisarAutomatico } = await import('../nucleo/automatico.js');
+      const { analisarAutomatico } = await trazer(() => import('../nucleo/automatico.js'));
       resultado = analisarAutomatico(malha, { tamanho: tamanho || {}, aoProgresso });
     } else if (tipo === 'faixas') {
       // dividir por cor em faixas (2.8): as bordas retas entre cores da peça
-      const { acharFaixas } = await import('../nucleo/faixas.js');
+      const { acharFaixas } = await trazer(() => import('../nucleo/faixas.js'));
       resultado = acharFaixas(malha, objeto, { aoProgresso });
     } else if (tipo === 'purga') {
       // medidor de purga (3.4a): com a configuração do arquivo ou, sem ela, a da A1
-      const { medirPurga } = await import('../../base/purga.js');
+      const { medirPurga } = await trazer(() => import('../../base/purga.js'));
       resultado = medirPurga(malha, { cfg: await configSeFaltar(malha), aoProgresso });
     } else if (tipo === 'economia') {
       // como gastar menos (3.4b): simula as opções na placa
-      const { comoGastarMenos } = await import('../nucleo/economia.js');
+      const { comoGastarMenos } = await trazer(() => import('../nucleo/economia.js'));
       resultado = comoGastarMenos(malha, placa, { cfg: await configSeFaltar(malha), aoProgresso });
     } else if (tipo === 'detalhes') {
       // destacar detalhe (2.12): olho, pupila, sobrancelha, brasão
-      const { acharDetalhes } = await import('../nucleo/detalhes.js');
+      const { acharDetalhes } = await trazer(() => import('../nucleo/detalhes.js'));
       resultado = acharDetalhes(malha, { aoProgresso });
     } else if (tipo === 'marchetaria') {
       // marchetaria (3.5): as faces planas pintadas
-      const { acharFaces } = await import('../nucleo/marchetaria.js');
+      const { acharFaces } = await trazer(() => import('../nucleo/marchetaria.js'));
       resultado = acharFaces(malha, { aoProgresso });
     } else if (tipo === 'cabeca') {
       // cabeças trocáveis (7.3): a cabeça no lugar padrão, num 3MF, para guardar
-      const { separarCabeca } = await import('../ops/trocar-cabeca.js');
+      const { separarCabeca } = await trazer(() => import('../ops/trocar-cabeca.js'));
       const c = separarCabeca(malha, objeto), { pedacos } = await gravarArquivo(id, c.malha, null);
       resultado = { dados: c.dados, T: c.T, arquivo: new Blob(pedacos, { type: 'model/3mf' }) };
     } else if (tipo === 'formas') {
       // juntar formas (C2): a prévia, sem mexer na malha
       await carregarBibliotecasDasOperacoes([{ tipo: 'forma-juntar' }]);
-      resultado = (await import('../ops/formas-juntar.js')).verFormas(malha, formas);
+      resultado = (await trazer(() => import('../ops/formas-juntar.js'))).verFormas(malha, formas);
     } else if (tipo === 'oco') {
       // deixar oco (7.6): o vão de dentro, só para ver
       await carregarBibliotecasDasOperacoes([{ tipo: 'oco' }]);
-      const { verOco } = await import('../ops/oco.js');
+      const { verOco } = await trazer(() => import('../ops/oco.js'));
       resultado = verOco(malha, oco, aoProgresso);
     } else if (tipo === 'preparo') {
       // preparar boneco (2.13): o que um passo faria. O resultado leva só o que a lista usa
-      const { planejarPasso } = await import('../nucleo/preparo.js');
+      const { planejarPasso } = await trazer(() => import('../nucleo/preparo.js'));
       const { diagnosticar } = await moduloDiagnostico();
       if (passo === 'malha') await carregarBibliotecasDasOperacoes();
       resultado = await planejarPasso(malha, passo, { aoProgresso, respirar: () => respirar(id), diagnostico: (m) => diagnosticar(m, { earcut: biblioteca('earcut'), aoProgresso }) });
     } else if (tipo === 'conferencia') {
       // preparar boneco (2.13c): o que saiu depois do "Fazer tudo"
-      const { conferirPronto } = await import('../nucleo/preparo-conferencia.js');
+      const { conferirPronto } = await trazer(() => import('../nucleo/preparo-conferencia.js'));
       resultado = await conferirPronto(malha, { cfg: await configSeFaltar(malha), aoProgresso, respirar: () => respirar(id) });
     } else if (tipo === 'encontros') {
       // encaixar peças (2.10a): os encontros entre as peças separadas
-      const { acharEncontros } = await import('../nucleo/encontros.js');
+      const { acharEncontros } = await trazer(() => import('../nucleo/encontros.js'));
       resultado = acharEncontros(malha, { aoProgresso });
     } else if (tipo === 'boneco') {
       // dividir boneco (7.1a): cabeça, tronco, braços e pernas. Entre um passo e outro ouve o Cancelar
-      const { acharBoneco } = await import('../nucleo/boneco.js');
+      const { acharBoneco } = await trazer(() => import('../nucleo/boneco.js'));
       resultado = await acharBoneco(malha, objeto, { aoProgresso, respirar: () => respirar(id) });
     } else if (tipo === 'separar') {
-      const { vizinhanca } = await import('../nucleo/selecao.js');
+      const { vizinhanca } = await trazer(() => import('../nucleo/selecao.js'));
       resultado = planoParaSeparar(malha, mascara, vizinhanca(malha), { aoProgresso });
     } else {
       resultado = sugerirCortes(malha, objeto, { aoProgresso });
@@ -662,20 +663,20 @@ async function refazerTela(id, { malha, limiteTela }) {
  */
 /** A configuração do Bambu da A1 do Yuri (null se não abrir). */
 async function configDaA1() {
-  const resp = await fetch(new URL('../../../assets/presets/projeto-a1.json', import.meta.url));
+  const resp = await trazer(() => fetch(new URL('../../../assets/presets/projeto-a1.json', import.meta.url)));
   return resp.ok ? resp.json() : null;
 }
 
 /** Para a conta da purga: a configuração da A1 quando o arquivo não traz a dele. */
 async function configSeFaltar(malha) {
-  const { configDoArquivo } = await import('../../base/purga.js');
+  const { configDoArquivo } = await trazer(() => import('../../base/purga.js'));
   return configDoArquivo(malha) ? null : configDaA1();
 }
 
 /** Quanto a torre de limpeza gasta à toa (g): só quando toda camada tem uma cor só (3.4b). */
 async function torreAToa(malha) {
   try {
-    const { medirPurga, torreDispensavel } = await import('../../base/purga.js');
+    const { medirPurga, torreDispensavel } = await trazer(() => import('../../base/purga.js'));
     return torreDispensavel(medirPurga(malha, { cfg: await configSeFaltar(malha) }));
   } catch (erro) {
     console.warn('Sem a conta da torre:', erro);
@@ -685,7 +686,7 @@ async function torreAToa(malha) {
 
 /** Grava o 3MF da malha (com a configuração da A1 quando precisa). Devolve o de gravar3mf. */
 async function gravarArquivo(id, malha, miniatura = null) {
-  const { gravar3mf, precisaConfiguracaoDaA1 } = await import('../../base/io/3mf-gravar.js');
+  const { gravar3mf, precisaConfiguracaoDaA1 } = await trazer(() => import('../../base/io/3mf-gravar.js'));
   let modeloProjeto = null;
   if (precisaConfiguracaoDaA1(malha)) {
     // a configuração do projeto do Yuri (A1): para modelos que não vieram de um 3MF do
@@ -702,7 +703,7 @@ async function gravarArquivo(id, malha, miniatura = null) {
 async function montarFatia(id, malha, fatia) {
   avisar(id, 'Montando a fatia de teste…', 0.1);
   await carregarBibliotecasDasOperacoes([{ tipo: 'cortar' }]);
-  const { criarFatiaDeTeste } = await import('../ops/fatia-teste.js');
+  const { criarFatiaDeTeste } = await trazer(() => import('../ops/fatia-teste.js'));
   const r = criarFatiaDeTeste(malha, fatia);
   avisar(id, 'Gravando a fatia…', 0.6);
   const g = await gravarArquivo(id, r.malha);
@@ -775,3 +776,6 @@ self.onmessage = async (e) => {
     postMessage({ id, tipo: 'erro', mensagem: erro && erro.message ? erro.message : String(erro) });
   }
 };
+
+// Chegou inteiro: só agora a página manda a tarefa (ver tarefas.js).
+postMessage({ tipo: 'ligado' });

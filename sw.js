@@ -3,10 +3,12 @@
 // qualquer internet (ou um Wi-Fi que não responde) e nunca mistura arquivos de duas versões.
 // Versão nova: o navegador vê que este arquivo mudou, baixa tudo para outra cópia e espera;
 // a página oferece "Atualizar" (js/base/ui/atualizar.js), ou ela entra quando o app fecha.
+// Internet ruim no meio: o que já baixou fica, e a próxima tentativa busca só o que falta.
+// Cópia que o aparelho apagou: a página pede para completar toda vez que o app abre.
 // IMPORTANTE: mudou qualquer arquivo do app, mude a versão. Sem isso ninguém recebe a mudança.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.96'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.1.97'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.46'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const VERSAO_ECONOMIZAR = 'v0.0.2'; // idem
@@ -525,14 +527,13 @@ const ARQUIVOS_CDN = [
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
-    const app = await caches.open(CACHE_APP);
-    // 'reload': direto do site, sem a cópia de 10 minutos que o navegador guarda
-    await app.addAll(ARQUIVOS_APP.map((a) => new Request(a, { cache: 'reload' })));
-    // o site pode estar no meio da troca: se os arquivos são de outra versão, tenta outra hora
-    const config = await (await app.match('js/config.js')).text();
-    if (![VERSAO, VERSAO_BALCAO, VERSAO_MAPAS, VERSAO_ECONOMIZAR, VERSAO_PERSONALIZACAO].every((v) => config.includes(`'${v}'`))) {
-      await caches.delete(CACHE_APP);
-      throw new Error('Os arquivos do site ainda são de outra versão.');
+    try {
+      await completar();
+    } catch (erro) {
+      // faltou algum: esta versão ainda não vale, e a página tenta de novo. O que já veio fica,
+      // menos se o site já está em outra versão.
+      if (erro instanceof OutraVersao) await caches.delete(CACHE_APP);
+      throw erro;
     }
     const cdn = await caches.open(CACHE_CDN);
     // Se o CDN falhar agora, as bibliotecas são guardadas no primeiro uso.
@@ -547,10 +548,77 @@ self.addEventListener('install', (e) => {
   })());
 });
 
+const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+/**
+ * Um arquivo do app, direto do site ('reload': sem a cópia de 10 minutos do navegador),
+ * lido até o fim por usar(resposta). Até 3 vezes.
+ */
+async function baixar(arquivo, usar) {
+  for (let vez = 0; ; vez++) {
+    try {
+      const resp = await fetch(new Request(arquivo, { cache: 'reload', signal: AbortSignal.timeout(30000) }));
+      if (!resp.ok) throw new Error(`${arquivo}: ${resp.status}`);
+      return await usar(resp);
+    } catch (erro) {
+      if (vez >= 2) throw erro;
+      await esperar(500 * (vez + 1));
+    }
+  }
+}
+
+class OutraVersao extends Error {}
+
+/** OutraVersao se o site não estiver nesta versão (pode estar no meio da troca, ou já na próxima). */
+async function conferirVersao() {
+  const texto = await baixar('js/config.js', (resp) => resp.text());
+  if (![VERSAO, VERSAO_BALCAO, VERSAO_MAPAS, VERSAO_ECONOMIZAR, VERSAO_PERSONALIZACAO].every((v) => texto.includes(`'${v}'`))) {
+    throw new OutraVersao('Os arquivos do site são de outra versão.');
+  }
+}
+
+/** Baixa os arquivos do app que faltam na cópia guardada desta versão. Nada faltando, não usa a internet. */
+async function completar() {
+  const app = await caches.open(CACHE_APP);
+  const tem = new Set((await app.keys()).map((r) => r.url));
+  const faltam = ARQUIVOS_APP.filter((a) => !tem.has(new URL(a, self.location.href).href));
+  if (!faltam.length) return;
+  await conferirVersao();
+  const fila = [...faltam], postos = [];
+  let erro = null;
+  await Promise.all(Array.from({ length: 12 }, async () => {
+    while (fila.length) {
+      const a = fila.shift();
+      try {
+        await baixar(a, (resp) => app.put(a, resp));
+        postos.push(a);
+      } catch (e) { erro = e; }
+    }
+  }));
+  // o site mudou enquanto baixava: o que veio agora pode ser da outra versão. (Se foi só a
+  // internet que caiu, fica: a próxima tentativa começa conferindo a versão.)
+  try {
+    await conferirVersao();
+  } catch (e) {
+    if (e instanceof OutraVersao) await Promise.all(postos.map((a) => app.delete(a)));
+    throw e;
+  }
+  if (erro) throw erro;
+}
+
+let completando = null; // (várias abas podem pedir juntas)
+
 // A página pergunta a versão e manda assumir. Com outra aba aberta na versão velha, não:
 // ela ficaria com metade dos arquivos de cada uma.
 self.addEventListener('message', (e) => {
   const porta = e.ports[0];
+  if (e.data && e.data.tipo === 'completar') {
+    completando = completando || completar()
+      .catch((erro) => console.warn('A cópia guardada do app ainda não está completa:', erro))
+      .finally(() => { completando = null; });
+    e.waitUntil(completando);
+    return;
+  }
   if (!e.data || !porta) return;
   if (e.data.tipo === 'versao') porta.postMessage({ versao: TODAS });
   else if (e.data.tipo === 'assumir') {
@@ -584,15 +652,31 @@ self.addEventListener('fetch', (e) => {
 });
 
 async function doApp(req) {
-  const cache = await caches.open(CACHE_APP);
-  const guardado = await cache.match(req, { ignoreSearch: true });
+  const guardado = await daCopia(req);
   if (guardado) return guardado;
+  // não é do app, não está na lista ou o aparelho apagou a cópia: vem da rede
+  for (let vez = 0; ; vez++) {
+    try {
+      const resp = await fetch(req);
+      if (resp.status < 500 || vez >= 2) return resp; // (o GitHub Pages às vezes responde 503 por um instante)
+    } catch (erro) {
+      const inicio = req.mode === 'navigate' ? await daCopia('./') : null;
+      if (inicio) return inicio;
+      if (vez >= 2 || !navigator.onLine) throw erro;
+    }
+    await esperar(300 * (vez + 1));
+  }
+}
+
+/** O arquivo na cópia guardada (undefined se não está, ou se o aparelho não deixou ler). */
+async function daCopia(req) {
   try {
-    return await fetch(req); // não é do app (ou não está na lista): vem da rede
-  } catch (erro) {
-    const inicio = req.mode === 'navigate' ? await cache.match('./') : null;
-    if (inicio) return inicio;
-    throw erro;
+    const cache = await caches.open(CACHE_APP);
+    const igual = await cache.match(req);
+    if (igual || typeof req === 'string' || !req.url.includes('?')) return igual;
+    return await cache.match(req, { ignoreSearch: true }); // (olha a lista inteira: só quando precisa)
+  } catch {
+    return undefined;
   }
 }
 

@@ -19,6 +19,7 @@
 // carregarOperacoes([tipos]) baixa o código, que fica no lugar da ficha.
 
 import { numerarPecas } from './projeto.js';
+import { trazer } from './rede.js';
 import { filamento } from './mesa/filamento.js';
 import { pinturaTrocar } from './mesa/pintura-trocar.js';
 import { placas } from './mesa/placas.js';
@@ -58,7 +59,7 @@ export function carregada(tipo) {
 export async function carregarOperacoes(tipos) {
   const faltam = [...new Set(tipos)].filter((t) => OPERACOES[t] && !pronta(OPERACOES[t]));
   await Promise.all(faltam.map(async (t) => {
-    const op = await OPERACOES[t].carregar();
+    const op = await trazer(() => OPERACOES[t].carregar());
     if (!op || op.tipo !== t || !pronta(op)) throw new Error(`O código da operação ${t} não veio certo.`);
     if (!pronta(OPERACOES[t])) OPERACOES[t] = op;
   }));

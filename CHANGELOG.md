@@ -1,5 +1,14 @@
 # Mudanças
 
+## Oficina v0.1.97 — Internet que pisca não derruba mais o app (02/01/2027)
+
+Dois erros que o Yuri mandou do celular: "Falha no processamento (worker)" ao abrir um 3MF e "Failed to fetch dynamically imported module" ao exportar. O arquivo dele não tem culpa: o app não achou no aparelho uma parte dele mesmo, e a internet falhou ao buscar. A causa mais provável: o site do GitHub às vezes recusa um arquivo por um instante, e um só já impedia o app de se guardar no aparelho.
+
+- **A cópia guardada no aparelho se completa sozinha:** antes, um arquivo que falhasse ao baixar (de quase 500) jogava fora a instalação inteira. Agora o que já baixou fica, e o app busca só o que falta, sem precisar recarregar.
+- **Se o celular apagar a cópia, ela se refaz** na próxima vez que o app abrir com internet. Antes não se refazia até sair outra versão. Vale para todos os apps.
+- **Oficina: tenta de novo sozinha** (mais duas vezes) quando a internet pisca ao abrir, exportar ou usar uma ferramenta.
+- **O modelo continua na tela** se mesmo assim não der, e o aviso diz em português que foi a internet.
+
 ## Balcão v0.0.46 — Três ponteiras novas: Escolar, Caneta com tulipa e Conto de fadas (30/12/2026)
 
 - **Três botões novos** em "Ponteira e nome no lápis", com as medidas dos três arquivos do Yuri: **Escolar** (furo de 7,8 mm), **Caneta com tulipa** (8,3 mm) e **Conto de fadas** (7,7 mm). O nome e as cores ficam; o resto o botão ajusta.

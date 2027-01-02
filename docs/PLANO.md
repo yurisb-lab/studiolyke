@@ -285,7 +285,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.96 · Balcão v0.0.46 · Personalização v0.0.13 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. O bloco 4.12 (chaveiros variados, kit por criança e bandeja, v0.0.39 a v0.0.44) vai num PR só.
+**Versões:** Oficina v0.1.97 · Balcão v0.0.46 · Personalização v0.0.13 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. O bloco 4.12 (chaveiros variados, kit por criança e bandeja, v0.0.39 a v0.0.44) vai num PR só.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -306,7 +306,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 | 6b | Um olho com pupila do Destacar detalhe (2.12), encaixado com 0,15 mm | Oficina | Se a folga serve em peça pequena |
 | 7 | Um boneco dividido (7.1b e 7.1c): primeiro a fatia de teste de uma junta, depois um braço e o corpo | Oficina | Se o pino em D segura e não gira, e se o pedaço de filamento serve no braço ou pulso fino |
 
-Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se está mais fácil achar as coisas, e se alguma ferramenta ficou na aba errada**, **as correções da varredura (1.14a a 1.14e, a lista está no Bloco 1.14)**, **Dividir boneco (7.1a e 7.1b)**, Encaixar peças (com o menino do Tripo: Fechar cada peça → Aplicar → Encaixar), face da mesa no Pôr de pé, pintura (3.1 e 3.2, com a S Pen), cores e aberturas do Tripo (2.9), faixas de cor (2.8), Caber na A1 e Dividir automático (2.4 e 2.6), palavras nos galhos (4.5b). Os passos de cada um estão no registro antigo, abaixo.
+Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se está mais fácil achar as coisas, e se alguma ferramenta ficou na aba errada**, **as correções da varredura (1.14a a 1.14e, a lista está no Bloco 1.14)**, **abrir e exportar em modo avião (1.14f)**, **Dividir boneco (7.1a e 7.1b)**, Encaixar peças (com o menino do Tripo: Fechar cada peça → Aplicar → Encaixar), face da mesa no Pôr de pé, pintura (3.1 e 3.2, com a S Pen), cores e aberturas do Tripo (2.9), faixas de cor (2.8), Caber na A1 e Dividir automático (2.4 e 2.6), palavras nos galhos (4.5b). Os passos de cada um estão no registro antigo, abaixo.
 
 **2. Próximos blocos de código**
 
@@ -562,6 +562,19 @@ Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[c
 **Ideias de melhoria (fora das correções, só se o Yuri quiser):** quantidade por nome no lote ("Ana 2x"); guardados do Balcão com busca e nome do cliente; botão para baixar uma cópia de segurança de todos os projetos (até o Google Drive entrar).
 
 **O que não foi olhado a fundo:** as contas de corte, encaixe e conserto (passaram nos testes, mas não foram relidas linha a linha), aparelhos reais (tudo rodou em computador simulando o PC de 4 GB e o S23) e o 3MF aberto no Bambu Studio.
+
+**1.14f — Internet que pisca e cópia guardada incompleta** (v0.1.97, feita em 02/01/2027; achado: o Yuri mandou duas telas do S23, no 5G)
+
+- [x] **Os dois erros:** "Falha no processamento (worker)" ao abrir e "Failed to fetch dynamically imported module" ao exportar. Os dois foram repetidos no navegador de teste, com as mesmas mensagens: o aparelho estava sem a cópia guardada do app (ou com ela pela metade) e a internet falhou. Causa mais provável: o GitHub Pages responde 503 de vez em quando (visto em 02/01/2027: 1 arquivo em cerca de 1.450 pedidos, com internet boa), e a instalação pede quase 500 de uma vez; um só que falhasse perdia tudo. Não dá para provar daqui o que houve no S23.
+- [x] **Instalação que continua de onde parou** (`sw.js`, `completar`): 12 arquivos por vez, 3 tentativas cada. Faltou algum, o que veio fica, e a página tenta de novo em 15 s, 1 min e 5 min, ou quando a internet volta (`js/base/ui/atualizar.js`). A versão do site é conferida antes e depois, para não misturar duas.
+- [x] **Cópia apagada se refaz:** ao abrir, a página pede ao service worker para completar o que falta. Nada faltando, não usa a internet.
+- [x] **Nova tentativa na Oficina** (`trazer`, em `js/base/rede.js`): todo `import()` do worker e das operações passa por ela. **Regra que nasce daqui:** `import()` novo na Oficina vai dentro de `trazer(() => import('…'))`; um teste confere no worker.
+- [x] **A malha só vai para o worker depois que ele chegou inteiro** (`ligarWorker`, em `js/oficina/tarefas.js`): se ele não vier, o modelo continua aberto.
+- [x] Teste novo no navegador: `SO="internet que pisca"`.
+
+**Falta o Yuri conferir a 1.14f** no S23: abrir o app com internet e tocar em Atualizar, esperar um minuto, ligar o modo avião, abrir o 3MF dos estojos e exportar. Tem de funcionar sem internet.
+
+**Próximas fases sugeridas:** levar o `trazer` para o Balcão, a Personalização e o Economizar (a cópia que se refaz já vale para eles; a nova tentativa na hora, ainda não) e mostrar na aba Ajuda se o app já está "pronto para usar sem internet".
 
 #### Bloco 1.15 — Tela com abas (pedido pelo Yuri em 23/12/2026)
 

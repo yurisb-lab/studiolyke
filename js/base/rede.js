@@ -26,3 +26,30 @@ export async function comLimite(ms, sinal, fazer) {
     if (sinal) sinal.removeEventListener('abort', parar);
   }
 }
+
+/** Uma parte do app (um arquivo de código) não chegou, nem tentando de novo. */
+export class ErroNaoVeio extends Error {
+  constructor() { super('a internet falhou ao buscar uma parte do app. Confira a conexão e tente de novo'); }
+}
+
+// Como cada navegador diz que um arquivo não chegou (Chrome, Firefox e Safari)
+const NAO_CHEGOU = /dynamically imported module|importing a module script failed|failed to fetch|load failed|networkerror/i;
+const ESPERAS = [400, 1500]; // ms antes da 2ª e da 3ª tentativa
+
+/**
+ * Busca uma parte do app, com mais duas tentativas se a internet piscar:
+ *   await trazer(() => import('./parte.js'))
+ * Não veio: ErroNaoVeio. Qualquer outro erro sobe na hora, como está.
+ */
+export async function trazer(fazer, esperas = ESPERAS) {
+  for (let vez = 0; ; vez++) {
+    try {
+      return await fazer();
+    } catch (erro) {
+      if (!(erro instanceof ErroNaoVeio) && !NAO_CHEGOU.test(String(erro && erro.message))) throw erro;
+      console.warn(`Uma parte do app não chegou (tentativa ${vez + 1}):`, erro);
+      if (vez >= esperas.length) throw new ErroNaoVeio();
+      await new Promise((ok) => setTimeout(ok, esperas[vez]));
+    }
+  }
+}

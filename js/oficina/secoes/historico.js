@@ -152,6 +152,7 @@ export async function reabrirAte(alvo, { foto = null } = {}) {
     return true;
   } catch (erro) {
     if (foto) h.voltarFoto(foto);
+    if (erro.intacto && estado.malha) { avisar(`Não consegui refazer os passos: ${semPonto(erro.message)}.`, 'erro', 0); return false; }
     await recuperarModelo({ motivo: `Não consegui refazer os passos: ${semPonto(erro.message)}.`, tipo: 'erro', duracao: 0 });
     return false;
   }
@@ -187,7 +188,7 @@ async function refazerDoArquivo(alvo, { lembradas = null, editou = false } = {})
       h.depoisDeReabrir(passos, r);
       avisarFalhas(r.falhas);
     } catch (erro) {
-      if (!ponto) throw erro;
+      if (!ponto || erro.intacto) throw erro;
       await tentar(true);
     }
   };

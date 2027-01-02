@@ -1,6 +1,7 @@
 // Seção: abrir modelo (arquivo, arrastar e soltar, vários arquivos juntos) e modo leve.
 
 import { VERSAO } from '../../config.js';
+import { trazer } from '../../base/rede.js';
 import { perfilEmUso } from '../../base/capacidade.js';
 import { estimarAbertura, formatarMB, formatarTriangulos, extensao, FORMATOS } from '../../base/memoria.js';
 import { transferiveis } from '../../base/malha.js';
@@ -9,7 +10,7 @@ import { EXTENSAO_VAZIA } from '../../base/mesa-vazia.js';
 import * as projetos from '../../base/projetos.js';
 import { GravadorZip } from '../../base/io/zip-gravar.js';
 import { tamanhoSuspeito } from '../../base/mesa/escalar.js';
-import { executar } from '../tarefas.js';
+import { executar, ligarWorker } from '../tarefas.js';
 import { avisar } from '../../base/ui/paineis.js';
 import { $, estado, visualizador } from '../estado.js';
 import { aparencia, mostrarModelo, telaParaMostrar } from './exportar.js';
@@ -82,7 +83,7 @@ export async function abrirArquivo(arquivo) {
     return;
   }
   const ext = extensao(arquivo.name);
-  if (ext === 'svg') { const { abrirSvgNaMesa } = await import('./criar.js'); await abrirSvgNaMesa(arquivo); return; } // desenho: vai para Criar › Desenhar
+  if (ext === 'svg') { const { abrirSvgNaMesa } = await trazer(() => import('./criar.js')); await abrirSvgNaMesa(arquivo); return; } // desenho: vai para Criar › Desenhar
   const vazia = ext === EXTENSAO_VAZIA;
   if (!FORMATOS.includes(ext) && ext !== 'lyke' && !vazia) {
     avisar(`O arquivo "${arquivo.name}" não é um modelo que o app abre (STL, OBJ, 3MF, GLB, glTF, PLY, SVG, .zip com eles ou projeto .lyke).`, 'erro');
@@ -156,7 +157,9 @@ export function trabalhoDeAgora() {
 export async function naoAbriu(nome, erro, antes) {
   const motivo = `Não consegui abrir "${nome}": ${semPonto(erro.message)}.`;
   if (!antes) { avisar(motivo, 'erro', 0); return; }
-  await recuperarModelo({ motivo, depois: `"${antes.nome}" continua aberto, do jeito que estava.`, vista: antes.vista, tipo: 'erro', duracao: 0 });
+  const depois = `"${antes.nome}" continua aberto, do jeito que estava.`;
+  if (erro.intacto) { avisar(`${motivo} ${depois}`, 'erro', 0); return; }
+  await recuperarModelo({ motivo, depois, vista: antes.vista, tipo: 'erro', duracao: 0 });
 }
 
 /** Mensagem de erro sem o ponto final (para entrar no meio de uma frase). */
@@ -177,10 +180,23 @@ export function texturaDoPerfil() {
  *   (a câmera fica onde está).
  *   lembradas = as escolhas por peça de antes (lembrarPecas), para reencontrar
  * Devolve a resposta do worker. Se der erro, o modelo fica fora da memória e o erro sobe:
- * quem chamou volta ao trabalho de antes (recuperarModelo).
+ * quem chamou volta ao trabalho de antes (recuperarModelo). Com erro.intacto, nem chegou a
+ * começar (a internet falhou): o que estava aberto continua na tela.
  */
 export async function carregar({ arquivo, simplificarPara = null, textura = null, receitas = null, ponto = null, guardarVolta = false, novo = true, texto = 'Abrindo…', lembradas = null, editou = false }) {
   estado.ocupado = true;
+  atualizarPaineis();
+  mostrarProgresso(texto, 0);
+  let worker;
+  try {
+    worker = await ligarWorker();
+  } catch (erro) {
+    estado.ocupado = false;
+    esconderProgresso();
+    atualizarPaineis();
+    erro.intacto = true;
+    throw erro;
+  }
   // Libera o modelo anterior ANTES de abrir o novo (no PC de 4 GB isso faz diferença).
   estado.malha = null;
   estado.tela = null;
@@ -206,7 +222,7 @@ export async function carregar({ arquivo, simplificarPara = null, textura = null
       guardarVolta,
       anexos: await anexosDasReceitas(receitas),
       conferir: novo ? limiteConferir() : 0,
-    }, [], mostrarProgresso);
+    }, [], mostrarProgresso, null, worker);
     estado.malha = r.malha;
     if (novo) esquecerPecas();
     else reencontrarPecas(lembradas, { editou });
@@ -374,6 +390,7 @@ export async function refazerTelaSePreciso(forcar = false) {
     estado.malha = null;
     const r = await executar('tela', { malha: m, limiteTela: limite }, transferiveis(m), mostrarProgresso);
     estado.malha = r.malha;
+    if (r.erro) { avisar(`Não consegui refazer a malha da tela: ${semPonto(r.erro)}.`, 'erro', 0); return; }
     estado.tela = r.tela;
     estado.limiteDaTela = limite;
     estado.versaoTela++;
