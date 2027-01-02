@@ -46,7 +46,7 @@ import { medirPurga, procurarEconomia, usarEconomia, mostrarFaixaCara, escolherP
 import { abrirPreparo, fecharPreparo, verPasso, ligarPasso, ajustarPasso, passosLigados, ligarPreparo } from './secoes/preparar.js';
 import { fazerTudo, desfazerTudo, verNoArDoPronto } from './secoes/preparar-fazer.js';
 import { abrirCabecas, fecharCabecas, guardarCabeca, escolherCabeca, mudarCabeca, porNoBoneco, apagarCabeca, ligarCabecas } from './secoes/cabecas.js';
-import { abrirOco, fecharOco, verPorDentro, mudarOco, fazerOco, editarNoOco, ligarOco } from './secoes/oco.js';
+import { ligarAnalises, analisesParaTeste } from './secoes/analises.js';
 import { abrirRiscar, fecharRiscar, usarRisco, mudarRiscar, aplicarRiscar, editarNoRiscar, ligarRiscar } from './secoes/riscar.js';
 import { abrirColocar, fecharColocar, tocarNoColocar, mudarColocar, aplicarColocar, fazerCaber, porNoPonto, editarNoColocar, ligarColocar } from './secoes/colocar.js';
 import { abrirMarchetaria, fecharMarchetaria, verFace, mudarMarchetaria, fazerMarchetaria, ligarMarchetaria } from './secoes/marchetaria.js';
@@ -330,7 +330,7 @@ async function iniciar() {
     preparo: { abrir: abrirPreparo, fechar: fecharPreparo, ver: verPasso, ligar: ligarPasso, ajustar: ajustarPasso, ligados: passosLigados, fazer: fazerTudo, desfazer: desfazerTudo, ar: verNoArDoPronto },
     colocar: { abrir: abrirColocar, fechar: fecharColocar, tocar: tocarNoColocar, por: porNoPonto, mudar: mudarColocar, caber: fazerCaber, aplicar: aplicarColocar, editar: editarNoColocar },
     cabecas: { abrir: abrirCabecas, fechar: fecharCabecas, guardar: guardarCabeca, escolher: escolherCabeca, mudar: mudarCabeca, por: porNoBoneco, apagar: apagarCabeca },
-    oco: { abrir: abrirOco, fechar: fecharOco, ver: verPorDentro, mudar: mudarOco, fazer: fazerOco, editar: editarNoOco },
+    ...analisesParaTeste,
     criar: { doZero: criarDoZero, forma: escolherForma, soltar: soltarForma, por: porForma, tocar: tocarNoCriar, medida: mudarMedidaDaForma, papel: mudarPapel, editar: editarNoCriar, ver: verJuntar, juntar: juntarFormas, separar: separarFormas, alinhar: alinharEscolha, distancia: definirDistancia, subir: subirEscolha, repetir: repetirEscolha, mudarRepetir, igual: repetirIgual, duplicar: duplicarOuRepetir, metade: criarMetade, desenhar: desenharNovo, mudarDesenho: mudarODesenho, folha: folhaParaTeste, abrirSvg: abrirSvgNaMesa, mudarSvg, porSvg: porSvgNaMesa, face: escolherFace, mudarVazado, vazar: fazerVazado, tampa: fazerTampa, mudarTampa, testeDaTampa: fazerTesteDaTampa, par: fazerPar, teste: fazerTeste, deformar, trelica: fazerTrelica, criarNome, mudarNome, nomearPeca, nomes: nomesDaVez, tamanhos: fazerTamanhos, guardar: guardarForma, porGuardada, balcao: mandarParaOBalcao, travar: travarEscolha, esconder: esconderOuMostrar },
     riscar: { abrir: abrirRiscar, fechar: fecharRiscar, usar: usarRisco, mudar: mudarRiscar, aplicar: aplicarRiscar, editar: editarNoRiscar },
     marchetaria: { abrir: abrirMarchetaria, fechar: fecharMarchetaria, ver: verFace, mudar: mudarMarchetaria, fazer: fazerMarchetaria },
@@ -463,7 +463,7 @@ function ligarBotoes() {
   ligarColocar();
   ligarRiscar();
   ligarCabecas();
-  ligarOco();
+  ligarAnalises();
   ligarCriar();
   ligarPreparo();
   ligarPurga();

@@ -18,6 +18,7 @@ import { lembrarPecas } from './lembrar-pecas.js';
 import { editarNoColocar } from './colocar.js';
 import { editarNoRiscar } from './riscar.js';
 import { editarNoOco } from './oco.js';
+import { editarNaBase } from './base-pes.js';
 import { editarNoCriar } from './criar.js';
 
 // --- histórico ----------------------------------------------------------------
@@ -233,7 +234,7 @@ export function ligarHistorico() {
     const editar = e.target.closest('[data-editar-passo]');
     if (editar) {
       const i = Number(editar.dataset.editarPasso);
-      if (editarNoColocar(i) || editarNoRiscar(i) || editarNoOco(i) || editarNoCriar(i)) return; // texto, argola, corte curvo, oco, formas: o lápis abre o painel deles
+      if (editarNoColocar(i) || editarNoRiscar(i) || editarNoOco(i) || editarNaBase(i) || editarNoCriar(i)) return; // texto, argola, corte curvo, oco, base, formas: o lápis abre o painel deles
       estado.editando = estado.editando === i ? null : i;
       renderizarHistorico(el, estado);
       return;

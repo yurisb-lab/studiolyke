@@ -286,6 +286,14 @@ export const FICHAS = {
     rotulo: (p = {}) => `Deixar oco${p.nome ? ` "${p.nome}"` : ''}: parede de ${Number(p.parede).toLocaleString('pt-BR')} mm`,
     carregar: () => import('./ops/oco.js').then((m) => m.oco),
   },
+  'base-pes': {
+    tipo: 'base-pes',
+    editavel: true,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo: (p = {}) => `Base${p.nome ? ` para "${p.nome}"` : ' para os pés'}${p.texto ? `, com "${p.texto}"` : ''}`,
+    carregar: () => import('./ops/base-pes.js').then((m) => m.basePes),
+  },
   consertar: {
     tipo: 'consertar',
     editavel: false,

@@ -6,7 +6,8 @@ import { encontrosValidos, renderizarEncontros } from './encontros.js';
 import { detalhesValidos, renderizarDetalhes } from './detalhes.js';
 import { marchetariaValida, renderizarMarchetaria } from './marchetaria.js';
 import { cabecasValidas, renderizarCabecas, renderizarBarraCabecas } from './cabecas.js';
-import { ocoValido, renderizarOco, renderizarBarraOco } from './oco.js';
+import { ocoValido, renderizarOco, renderizarBarraOco, abrirOco, fecharOco, verPorDentro, mudarOco, fazerOco, editarNoOco, ligarOco } from './oco.js';
+import { baseValida, renderizarBase, renderizarBarraBase, abrirBase, fecharBase, verNaBase, mudarBase, fazerBase, editarNaBase, ligarBase } from './base-pes.js';
 import { riscarValido, renderizarRiscar, renderizarBarraRiscar } from './riscar.js';
 import { colocarValido, renderizarColocar, renderizarBarraColocar } from './colocar.js';
 import { faixasValidas, renderizarFaixas } from './faixas.js';
@@ -27,7 +28,20 @@ const ANALISES = () => [
   ['preparar', preparoValido, renderizarPreparar],
   ['cabecas', cabecasValidas, renderizarCabecas, renderizarBarraCabecas],
   ['oco', ocoValido, renderizarOco, renderizarBarraOco],
+  ['base', baseValida, renderizarBase, renderizarBarraBase],
 ];
+
+/** Os botões das que moram só aqui (as outras se ligam no app.js). */
+export function ligarAnalises() {
+  ligarOco();
+  ligarBase();
+}
+
+/** O que os testes de navegador chamam direto, em window.__fatiador. */
+export const analisesParaTeste = {
+  oco: { abrir: abrirOco, fechar: fecharOco, ver: verPorDentro, mudar: mudarOco, fazer: fazerOco, editar: editarNoOco },
+  base: { abrir: abrirBase, fechar: fecharBase, ver: verNaBase, mudar: mudarBase, fazer: fazerBase, editar: editarNaBase },
+};
 
 /** O id da ferramenta aberta no lugar do Corte, ou ''. */
 export const analiseAberta = () => (ANALISES().find(([, vale]) => vale()) || [''])[0];

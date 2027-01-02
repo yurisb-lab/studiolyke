@@ -106,3 +106,11 @@ export const CARIMBO = Object.freeze({ nome: 'L.Y.K.E 3D', fonte: 'titanone', al
 // passagem de um vão para o outro, a fresta que
 // fica cheia, o menor vão que vale a pena (mm³) e a menor parte da peça que ele precisa ser
 export const OCO = Object.freeze({ parede: 2, paredes: Object.freeze([1.2, 5]), espaco: 25, nervura: 1.2, furo: 5, furos: Object.freeze([2, 20]), passagem: 6, vaoMinimo: 60, compensa: 0.05, fresta: 1.6, pontos: 5e6, passo: 0.45 });
+
+// base para os pés (3.6), em mm e graus: grossura, quanto o pé entra, a beirada em volta do pé e do
+// nome, quanto a peça pode inclinar sem tombar, o menor pé que segura só no encaixe (mm², depois de
+// tirar 2 mm de cada lado), a base mais fina com pino, os pinos e as alturas do nome
+export const BASE_PES = Object.freeze({
+  espessura: 4, espessuras: Object.freeze([3, 20]), entra: 2, beira: 4, beiraNome: 2.5, firmeza: 15, peMinimo: 30, comPino: 6,
+  pinos: Object.freeze([5, 4, 3]), fundos: Object.freeze([10, 8, 6]), altura: 8, alturas: Object.freeze([4, 30]), relevo: 0.8, maior: 252, fonte: 'titanone',
+});

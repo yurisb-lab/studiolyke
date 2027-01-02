@@ -104,10 +104,10 @@ async function abrirZip(arquivo) {
 /**
  * Receitas que precisam do manifold-3d e do simplificador: o conserto forte (1.11c), o
  * recorte pela cor (face por dentro, 1.11c4, e pinos, 1.11c5), encaixar peças (2.10b), destacar detalhe (2.12) e o corte com degrau, rabo
- * de andorinha (2.5b), tala (2.5c), a linha riscada (7.4), deixar oco (7.6) ou o corte do boneco (funde as peças que se atravessam, 7.1b).
+ * de andorinha (2.5b), tala (2.5c), a linha riscada (7.4), deixar oco (7.6), a base para os pés (3.6) ou o corte do boneco (funde as peças que se atravessam, 7.1b).
  */
 const DE_NOMES = new Set(['forma-nomes', 'forma-tamanhos', 'forma-guardada']); // (podem refazer qualquer forma)
-const precisaDoManifold = (r) => !!r && (DE_NOMES.has(r.tipo) || r.tipo === 'fundir' || r.tipo === 'recortar' || r.tipo === 'encaixar-pecas' || r.tipo === 'destacar-detalhe' || r.tipo === 'marchetaria' || r.tipo === 'texto' || r.tipo === 'trocar-cabeca' || r.tipo === 'argola' || r.tipo === 'oco' || r.tipo === 'forma-juntar' || r.tipo === 'forma-separar' || (r.tipo === 'forma-por' && (!!r.params.juntar || (r.params.itens || []).some((i) => usaManifold(i.forma, i.medidas))))
+const precisaDoManifold = (r) => !!r && (DE_NOMES.has(r.tipo) || r.tipo === 'fundir' || r.tipo === 'recortar' || r.tipo === 'encaixar-pecas' || r.tipo === 'destacar-detalhe' || r.tipo === 'marchetaria' || r.tipo === 'texto' || r.tipo === 'trocar-cabeca' || r.tipo === 'argola' || r.tipo === 'oco' || r.tipo === 'base-pes' || r.tipo === 'forma-juntar' || r.tipo === 'forma-separar' || (r.tipo === 'forma-por' && (!!r.params.juntar || (r.params.itens || []).some((i) => usaManifold(i.forma, i.medidas))))
   || (r.tipo === 'forma-medidas' && usaManifold(r.params.forma, r.params.medidas))
   || (r.tipo === 'cortar' && !!r.params && ((r.params.emenda && r.params.emenda.tipo && r.params.emenda.tipo !== 'reta') || !!r.params.tala || !!r.params.boneco || !!r.params.curva)));
 
@@ -552,7 +552,7 @@ async function tarefaEspessura(id, { malha }) {
  * Sugestões de corte (2.3a) e "separar isto" (2.3b): a malha vem emprestada e volta
  * junto com o resultado. Para o "separar", vem também a máscara da região marcada.
  */
-async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, deitadas, esconder, tamanho, fatia, placa, passo, oco, formas, texto: pedido }) {
+async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, deitadas, esconder, tamanho, fatia, placa, passo, oco, base, formas, texto: pedido }) {
   const texto = pedido ? pedido : tipo === 'fatia' ? 'Montando a fatia de teste…' : tipo === 'separar' ? 'Procurando o melhor corte…' : tipo === 'dividir' ? 'Procurando a divisão com menos partes…' : tipo === 'automatico' ? 'Analisando cores e tamanho…' : tipo === 'faixas' ? 'Procurando as faixas de cor…' : tipo === 'detalhes' ? 'Procurando os detalhes pintados…' : tipo === 'economia' ? 'Procurando como gastar menos…' : tipo === 'purga' ? 'Contando as trocas de cor…' : tipo === 'encontros' ? 'Procurando onde as peças se encontram…' : tipo === 'boneco' ? 'Procurando as partes do boneco…' : 'Procurando os pontos estreitos…';
   avisar(id, texto, 0);
   const { sugerirCortes, planoParaSeparar } = await import('../nucleo/sugestoes.js');
@@ -604,11 +604,15 @@ async function tarefaSugerir(id, { malha, tipo, objeto, mascara, prioridade, dei
       await carregarBibliotecasDasOperacoes([{ tipo: 'oco' }]);
       const { verOco } = await import('../ops/oco.js');
       resultado = verOco(malha, oco, aoProgresso);
+    } else if (tipo === 'base-pes') {
+      // base para os pés (3.6): a base pronta, só para ver
+      await carregarBibliotecasDasOperacoes([{ tipo: 'base-pes' }]);
+      resultado = (await import('../ops/base-pes.js')).verBase(malha, base);
     } else if (tipo === 'preparo') {
       // preparar boneco (2.13): o que um passo faria. O resultado leva só o que a lista usa
       const { planejarPasso } = await import('../nucleo/preparo.js');
       const { diagnosticar } = await moduloDiagnostico();
-      if (passo === 'malha') await carregarBibliotecasDasOperacoes();
+      if (passo === 'malha' || passo === 'base') await carregarBibliotecasDasOperacoes(passo === 'base' ? [{ tipo: 'base-pes' }] : []);
       resultado = await planejarPasso(malha, passo, { aoProgresso, respirar: () => respirar(id), diagnostico: (m) => diagnosticar(m, { earcut: biblioteca('earcut'), aoProgresso }) });
     } else if (tipo === 'conferencia') {
       // preparar boneco (2.13c): o que saiu depois do "Fazer tudo"

@@ -285,7 +285,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.96 · Balcão v0.0.46 · Personalização v0.0.13 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. O bloco 4.12 (chaveiros variados, kit por criança e bandeja, v0.0.39 a v0.0.44) vai num PR só.
+**Versões:** Oficina v0.1.97 · Balcão v0.0.46 · Personalização v0.0.13 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. O bloco 4.12 (chaveiros variados, kit por criança e bandeja, v0.0.39 a v0.0.44) vai num PR só.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -314,7 +314,7 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 | --- | --- | --- | --- |
 | 1 | **7.1 Dividir boneco** (7.1a, 7.1b e 7.1c feitas; 7.1d, o pescoço de bola, também, faltando o teste impresso) | **P1**: quadro de foto em camadas (a P5, caixa labirinto, está feita) | M3 Prédios |
 | 2 | 3.3 Textura para AMS (feita: 3.3a, 3.3b e 3.3c) | P3: luminária; depois os blocos B (frases e placas) e C (letras com argola, taça, porta-copos) | Estúdio básico (fase 4, item 6) |
-| 3 | Resto do "Preparar boneco": faixas maciças (feitas) → destacar detalhe (feito) → base para os pés (**não é urgente**, disse o Yuri) → aviso de partes no ar (feito na 7.2b) → botão único (feito, 2.13) | 4.5c: aro, coração e 3MF da árvore | |
+| 3 | Resto do "Preparar boneco": faixas maciças (feitas) → destacar detalhe (feito) → base para os pés (feita, v0.1.97) → aviso de partes no ar (feito na 7.2b) → botão único (feito, 2.13) | 4.5c: aro, coração e 3MF da árvore | |
 | 4 | Purga e marchetaria (fase 3; feitas, 3.4 e 3.5), depois a fase 5 | Bloco D: clicker (só com os switches na mão) | |
 | 5 | | Personalização, app próprio (bloco 4.9, feito): sugestões sem aprovação no fim do bloco, como segundo texto, texto vazado e nome em curva | |
 
@@ -921,7 +921,9 @@ Pronto quando: o boneco smile sai em corpo, braços e pernas (e o cartoon boy, t
      - *Falta:* o Yuri conferir no PC de 4 GB e no S23 Ultra com um boneco de sola desenhada, e imprimir uma para ver a nitidez na primeira camada. *Próximas fases sugeridas:* as outras duas saídas do desenho da sola: corte raso que mantém o relevo e gravação de 0,4 mm.
 4. Otimizador de purga.
 5. Marchetaria. **Feita em 23/12/2026** (v0.1.75 e v0.1.76; bloco 3.5).
-6. **Base para peças que não param em pé** *(pedida pelo Yuri em 22/12/2026)*: redonda, octogonal e outras formas, com o tamanho sugerido pela estabilidade e encaixe para os pés com a folga do perfil. Não é urgente (Yuri, 23/12/2026). Plano a combinar antes de fazer.
+6. **Base para peças que não param em pé** *(pedida pelo Yuri em 22/12/2026)*: redonda, octogonal e outras formas, com o tamanho sugerido pela estabilidade e encaixe para os pés com a folga do perfil. — ✅ **Feita na v0.1.97** (02/01/2027, pedida pelo Yuri com o low poly e a textura).
+   - **Como ficou:** Encaixar › Base. `nucleo/base-pes.js` acha o contorno do pé, o centro de massa e a menor base que aguenta 15° de inclinação em todo lado; `ops/base-pes.js` abre o rebaixo de 2 mm com a folga do perfil (ou pino Ø5, 4 ou 3, ou fio de 1,75) e faz a base como peça nova, com o nome numa parte de outra cor. No "Preparar boneco" é o passo `base`, desligado por padrão. Medidas em `BASE_PES` (`padroes.js`).
+   - *Falta imprimir:* uma base com rebaixo, para saber se 2 mm de fundo e a folga do perfil seguram o pé.
    - **Teste do boneco de camisa listrada (22/12/2026), feito fora do app:** 18 cm, 22 peças com encaixe, mais 6 pinos, em 2 arquivos 3MF. O que o Yuri corrigiu e vale para o app: as faixas de trás seguem as da frente, e **cada faixa é maciça e reta, de uma cor só por camada** (a blusa inteira troca de cor 7 vezes). **Falta o Yuri imprimir e conferir as folgas.**
    - **Segunda rodada do teste do boneco (22/12/2026), feita fora do app:** cabeça de boca aberta trocável no mesmo encaixe do pescoço (fundo da boca, língua, dente, olhos e sobrancelhas em peças de uma cor só), base em forma de escudo com encaixe para os pés e o brilho do olho saindo do próprio olho branco. **O que se aprendeu:** (1) a torre de purga gasta cerca de 15 min e 6 g no corpo da camisa, e com faixas maciças dá para desligar; a opção "purgar no preenchimento" do Bambu não diminuiu a purga nesta peça, pelo G-code; (2) roupa fina do Tripo fura quando se abre o encaixe: antes de abrir, medir a parede e afinar a peça de dentro. **Falta o Yuri imprimir e dizer se as folgas ficaram boas.**
    - **Próximas fases sugeridas:** (a) na divisão por cor, opção "faixas maciças" para roupa listrada vinda de textura, alinhando frente e costas; (b) avisar partes penduradas e pontas que nascem no ar antes de exportar; (c) a ferramenta de base, com encaixe tirado do próprio pé. (d) no encaixe, conferir a parede que sobra na peça de fora e avisar quando ficar fina; (e) ao exportar, sugerir desligar a torre quando cada camada tiver uma cor só.

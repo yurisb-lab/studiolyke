@@ -73,6 +73,11 @@ O tempo estimado varia um pouco a cada fatiamento **do mesmo arquivo** (no arco,
 - `unidade/cortar-boneco.test.mjs`: cortar com pinos (7.1b): partes fechadas, parede de 1,2 mm, reserva, nomes, fatia de teste, receita repetida, folga, conectores à mão, tamanho e 3MF ida e volta. `cortar-boneco-modelos.test.mjs`: o mesmo no smile (com a pintura), no cartoon boy e no Patrick.
 - Navegador: `SO=boneco node testes/navegador/rodar.mjs` (`SO=cortar-boneco` roda só o corte).
 
+## Base para os pés (3.6)
+
+- `unidade/base-pes.test.mjs`: formatos, graus até tombar, rebaixo com folga sem bater na peça, nome em outra cor, pino e fio, tamanho pedido, 3MF ida e volta e os bonecos de `modelos/`. O passo do "Preparar boneco" está em `preparo.test.mjs`.
+- Navegador: `SO="base para os pés"` (PC de 4 GB e S23).
+
 ## Economizar (bloco E1)
 
 - `unidade/economizar.test.mjs`: fatias de cubo e esfera, gramas e tempo perto da abelha e do arco fatiados, regras das sugestões (nunca iluminação, nunca menos de 2 paredes, suporte, camada, purga), textos.

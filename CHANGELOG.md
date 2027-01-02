@@ -1,5 +1,14 @@
 # Mudanças
 
+## Oficina v0.1.97 — Base para os pés (02/01/2027)
+
+- **Encaixar › Base:** para a peça que não para em pé. Seis formatos: redonda, oval, octogonal, quadrada, retangular e escudo.
+- **O app escolhe o tamanho:** a menor base que não deixa tombar, e diz até quantos graus a peça inclina com e sem ela. Dá para digitar a largura.
+- **Rebaixo no formato do próprio pé**, com a folga do perfil do filamento. Pé pequeno demais leva pino solto ou um pedaço de filamento.
+- **Nome na frente**, em relevo, com a letra e a cor que você escolher.
+- "Ver a base" mostra a peça em pé antes de fazer, e o lápis do histórico muda tudo depois.
+- **Preparar boneco** ganhou o passo "Base para os pés". Ele vem desligado: ligue quando quiser.
+
 ## Balcão v0.0.46 — Três ponteiras novas: Escolar, Caneta com tulipa e Conto de fadas (30/12/2026)
 
 - **Três botões novos** em "Ponteira e nome no lápis", com as medidas dos três arquivos do Yuri: **Escolar** (furo de 7,8 mm), **Caneta com tulipa** (8,3 mm) e **Conto de fadas** (7,7 mm). O nome e as cores ficam; o resto o botão ajusta.

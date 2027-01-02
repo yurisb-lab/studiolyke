@@ -43,8 +43,8 @@ const tudoFechado = (m) => m.objetos.filter((o) => !fechado(m, o)).map((o) => o.
 
 test('a ordem: inteiro faz as faixas antes de dividir; em peças, encaixa antes das faixas', () => {
   const ids = (x) => passosDoPreparo(x).map((p) => p.id).join();
-  assert.equal(ids(false), 'malha,cores,pe,prop,faixas,dividir,detalhes,placas');
-  assert.equal(ids(true), 'malha,cores,pe,prop,dividir,faixas,detalhes,placas');
+  assert.equal(ids(false), 'malha,cores,pe,prop,base,faixas,dividir,detalhes,placas');
+  assert.equal(ids(true), 'malha,cores,pe,prop,base,dividir,faixas,detalhes,placas');
   assert.equal(passosDoPreparo(true).find((p) => p.id === 'dividir').nome, 'Encaixar as peças');
 });
 
@@ -98,6 +98,24 @@ test('fazer tudo no boneco inteiro: faixas, 5 juntas com pino e olhos; tudo fech
   assert.equal(formaDoBoneco(m).emPecas, true);
   assert.equal((await planejar(m, 'dividir')).estado, 'nada');
   assert.equal((await planejar(m, 'detalhes')).estado, 'nada');
+});
+
+test('base para os pés: vem desligada; ligada, entra antes de dividir e conta como acessório, não como peça', async () => {
+  const m = bonecoListrado(), r = await planejar(m, 'base');
+  assert.equal(r.estado, 'pode');
+  assert.match(r.texto, /base redonda de \d+ mm/);
+  assert.equal(passoLigado({ planos: { base: r }, escolhas: {}, desligados: new Set() }, 'base'), false);
+  await carregarOperacoes(['base-pes', 'cortar']);
+  await operacaoPronta('base-pes').aplicar(m, { ...r.ops[0].params, folga: 0.15 });
+  assert.equal(formaDoBoneco(m).emPecas, false, 'continua sendo um boneco inteiro');
+  assert.equal((await planejar(m, 'base')).estado, 'nada');
+  const d = await planejar(m, 'dividir');
+  assert.equal(d.estado, 'fazer');
+  await operacaoPronta('cortar').aplicar(m, { ...d.ops[0].params, ...ENCAIXES });
+  assert.deepEqual(tudoFechado(m), []);
+  assert.ok(m.objetos.some((o) => o.pino && o.pino.base), 'a base continua lá');
+  const c = await conferirPronto(m);
+  assert.equal(c.pecas, 7, 'seis partes e a base');
 });
 
 test('boneco que já vem em peças: encaixa, e o Pôr de pé fica de fora', async () => {

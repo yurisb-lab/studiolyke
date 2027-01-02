@@ -12,6 +12,7 @@ const PASSOS = Object.freeze({
   cores: { nome: `Até ${CORES_DO_AMS} cores`, op: ['cores-filamentos'], ajustar: 'cores' },
   pe: { nome: 'Pôr de pé', op: ['por-de-pe'], ajustar: 'pe' },
   prop: { nome: 'Proporções e pose', op: ['proporcoes'], ajustar: 'proporcoes', conta: false },
+  base: { nome: 'Base para os pés', op: ['base-pes'], ajustar: 'base' },
   faixas: { nome: 'Faixas maciças', op: ['faixas-macicas'], ajustar: 'faixas' },
   dividir: { nome: 'Dividir com pinos', op: ['cortar', 'encaixar-pecas'], ajustar: 'boneco' },
   detalhes: { nome: 'Destacar detalhes', op: ['destacar-detalhe'], ajustar: 'detalhe' },
@@ -20,6 +21,6 @@ const PASSOS = Object.freeze({
 
 /** Os passos em ordem: [{ id, nome, op, ajustar, conta }]. Em peças, o encaixe vem antes das faixas. */
 export function passosDoPreparo(emPecas = false) {
-  const ordem = emPecas ? ['malha', 'cores', 'pe', 'prop', 'dividir', 'faixas', 'detalhes', 'placas'] : ['malha', 'cores', 'pe', 'prop', 'faixas', 'dividir', 'detalhes', 'placas'];
+  const ordem = emPecas ? ['malha', 'cores', 'pe', 'prop', 'base', 'dividir', 'faixas', 'detalhes', 'placas'] : ['malha', 'cores', 'pe', 'prop', 'base', 'faixas', 'dividir', 'detalhes', 'placas'];
   return ordem.map((id) => ({ id, conta: true, ...PASSOS[id], ...(id === 'dividir' && emPecas ? { nome: 'Encaixar as peças', ajustar: 'encontros' } : {}) }));
 }
