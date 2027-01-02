@@ -1898,3 +1898,20 @@ body:has(#barra-tinta:not([hidden])) .aviso-malha:not(.previa) { display: none; 
   .folha-campos > *, .folha-perfis > * { flex: none; }
   .folha-pe .folha-grade { margin-left: 0; }
 }
+/* mais de quatro opções: três por linha (base para os pés, low poly, textura) */
+.colocar-jeito.em-tres { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.colocar-jeito.em-dois { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.colocar-jeito.em-tres .chip-sel, .colocar-jeito.em-dois .chip-sel { padding: 0 4px; }
+.colocar-jeito.em-tres-linhas { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* textura em relevo (fase 5): os desenhos em miniatura */
+.textura-cartoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+.textura-cartao { display: grid; gap: 4px; justify-items: center; padding: 4px 4px 6px; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--campo); color: var(--texto); font-size: 12.5px; line-height: 1.2; }
+.textura-cartao:hover { border-color: var(--borda-forte); }
+.textura-cartao.ativo { border-color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); font-weight: 600; }
+.textura-cartao img, .textura-foto { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 4px; }
+.textura-foto { display: grid; place-items: center; background: var(--painel-2); color: var(--texto-2); }
+.textura-foto .icone { width: 26px; height: 26px; }
+.textura-camadas { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.textura-legenda { columns: 2; margin: 8px 0 0; padding-left: 22px; font-size: 12.5px; color: var(--texto-2); }
+@media (pointer: coarse) { #conteudo-corte .colocar-jeito .chip-sel, #conteudo-corte .campo-linha select, #conteudo-corte .campo-linha input { min-height: var(--toque); } }

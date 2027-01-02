@@ -239,7 +239,7 @@ function extrudarGrade(montagem, xs, ys, cheia, z0, z1) {
 }
 
 /** Extruda o número (só algarismos) centrado em cx, com a base em cy. */
-function desenharNumero(montagem, texto, cx, cy, z0, z1) {
+export function desenharNumero(montagem, texto, cx, cy, z0, z1) {
   if (!/^\d+$/.test(texto)) throw new Error(`A placa só escreve folgas inteiras em centésimos (${texto}).`);
   const total = texto.length * LARGURA_DIGITO + ESPACO_DIGITOS * (texto.length - 1);
   let x = cx - total / 2;

@@ -30,6 +30,9 @@ import { abrirColocar, fecharColocar } from './colocar.js';
 import { abrirRiscar, fecharRiscar } from './riscar.js';
 import { abrirCabecas, fecharCabecas } from './cabecas.js';
 import { abrirOco, fecharOco } from './oco.js';
+import { abrirBase, fecharBase } from './base-pes.js';
+import { abrirTextura, fecharTextura } from './textura.js';
+import { abrirLowPoly, fecharLowPoly } from './low-poly.js';
 import { fecharPreparo } from './preparar.js';
 import { esconderFaixa } from './purga.js';
 import { atualizarFrase } from './dicas.js';
@@ -222,7 +225,7 @@ export function levarAte(alvo) {
 // --- usar ---------------------------------------------------------------------------
 
 export function fecharAnalises(menos = '', { redesenhar = true } = {}) {
-  const aberta = estado.encontros.ativo || estado.boneco.ativo || estado.faixas.ativo || estado.detalhes.ativo || estado.marchetaria.ativo || estado.preparo.ativo || estado.colocar.ativo || estado.riscar.ativo || estado.cabecas.ativo || estado.oco.ativo;
+  const aberta = estado.encontros.ativo || estado.boneco.ativo || estado.faixas.ativo || estado.detalhes.ativo || estado.marchetaria.ativo || estado.preparo.ativo || estado.colocar.ativo || estado.riscar.ativo || estado.cabecas.ativo || estado.oco.ativo || estado.base.ativo || estado.lowpoly.ativo || estado.textura.ativo;
   if (estado.encontros.ativo && menos !== 'encontros') fecharEncontros({ redesenhar: false });
   if (estado.boneco.ativo && !MODOS_DO_BONECO.has(menos)) fecharBoneco({ redesenhar: false });
   if (estado.faixas.ativo && menos !== 'faixas') fecharFaixas({ redesenhar: false });
@@ -232,6 +235,9 @@ export function fecharAnalises(menos = '', { redesenhar = true } = {}) {
   if (estado.riscar.ativo) fecharRiscar({ redesenhar: false });
   if (estado.cabecas.ativo && menos !== 'cabecas') fecharCabecas({ redesenhar: false });
   if (estado.oco.ativo && menos !== 'oco') fecharOco({ redesenhar: false });
+  if (estado.textura.ativo && menos !== 'textura') fecharTextura({ redesenhar: false });
+  if (estado.lowpoly.ativo && menos !== 'lowpoly') fecharLowPoly({ redesenhar: false });
+  if (estado.base.ativo && menos !== 'base') fecharBase({ redesenhar: false });
   if (estado.preparo.ativo && menos !== 'preparar') fecharPreparo({ redesenhar: false });
   if (estado.auto.ativo && !estado.auto.aplicando && menos !== 'auto') fecharAutomatico({ redesenhar });
   if (aberta && redesenhar) renderizarPainelCorte();
@@ -281,6 +287,9 @@ function ligarModo(f) {
     fecharAnalises(f.id);
     if (f.id === 'cabecas') abrirCabecas();
     if (f.id === 'oco') abrirOco();
+    if (f.id === 'base') abrirBase();
+    if (f.id === 'lowpoly') abrirLowPoly();
+    if (f.id === 'textura') abrirTextura();
     if (MODOS_DO_BONECO.has(f.id) && estado.boneco.ativo) mudarModoDoBoneco(f.id); // as mesmas partes, outra ferramenta
   }
 }

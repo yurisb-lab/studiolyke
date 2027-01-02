@@ -169,7 +169,7 @@ Treze módulos, ligados pelo histórico e pelo sistema de seleção, repartidos 
 - Parede mínima de 1,2 mm; se não couber, sugere tala.
 - Perfis de folga por filamento com peça de teste; prévia em raio-X; "usar em todos os cortes".
 
-### 5. Textura (no lugar do BumpMesh) — Oficina
+### 5. Textura (no lugar do BumpMesh) — Oficina (feita, v0.1.99; registro na Fase 5)
 
 - Texturas procedurais (madeira, pedra, couro, tecido, grip, hexágono, escamas), fotos próprias como relevo e monograma L.Y.K.E.
 - Projeções triplanar, caixa, cilíndrica, esférica, planar e modo adesivo.
@@ -272,7 +272,7 @@ Com a divisão em apps (14/12/2026), cada fase pertence a um app. Antes da fase 
 | 2. Divisão e conectores | Oficina | Painel de conectores; biscoito em arco e pino; perfis de folga; sugestões automáticas e "separar isto"; divisão otimizada para a A1 com numeração; rabo de andorinha, ímã, degrau e tala; dividir automático com receitas | Peças grandes como o arco montadas com cola e encaixe |
 | 3. Cor | Oficina | Pincel inteligente, espelho, substituir cor, paleta; textura → AMS; otimizador de purga; marchetaria | Colorir qualquer modelo e economizar filamento |
 | 4. Chaveiros, Biblioteca e Estúdio básico | Balcão, Estúdio (low poly na Oficina) | Nome com contorno, logo, lote de nomes, QR, ímã e furo para cordão, medalhas, tempo e gramas para a Calculadora 3D; biblioteca de modelos da casa (pacote de modelo vindo do chat); low poly com cor por faceta; PNG transparente, luz, marca d'água, formatos do Instagram, prova digital | Pedidos repetidos sem gastar IA; vender e mandar prova ao cliente |
-| 5. Textura | Oficina | Procedurais, projeções, máscara por cor, camadas, limite por espessura, modo sem suporte, placa de amostras | Grip, madeira e pedra nos produtos |
+| 5. Textura (feita, falta imprimir) | Oficina | Procedurais, projeções, máscara por cor, camadas, limite por espessura, modo sem suporte, placa de amostras | Grip, madeira e pedra nos produtos |
 | 6. Geradores e Mapas | Balcão, Mapas | Caixas, organizadores, divisórias, expositores, vasos low poly, caixa de coração, casa térrea e sobrado; Terreno (quebra-cabeça topográfico, primeiro lar, rota do Strava) | Embalagens e estrutura da feira |
 | 7. Personagens | Oficina | Kit de personagem (pino de pescoço padrão, troca de partes, proporções, pose); segmentação por anatomia, articulações, faca com curva livre, oco com nervuras | Colecionáveis divididos e articulados |
 | 8. Produção + Estúdio avançado | Oficina, Balcão, Estúdio | Arranjo nas placas, custo pelo 3MF fatiado, guia de montagem; render realista, mockups, giro 360°, card de catálogo | Produção em lote e catálogo profissional |
@@ -285,7 +285,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.96 · Balcão v0.0.46 · Personalização v0.0.13 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. O bloco 4.12 (chaveiros variados, kit por criança e bandeja, v0.0.39 a v0.0.44) vai num PR só.
+**Versões:** Oficina v0.1.99 · Balcão v0.0.46 · Personalização v0.0.13 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. O bloco 4.12 (chaveiros variados, kit por criança e bandeja, v0.0.39 a v0.0.44) vai num PR só.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -304,6 +304,8 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 | 5c | Dois ou três dos "Meus arquivos" na Personalização (4.9): trocar o nome e abrir o 3MF no Bambu Studio | Personalização | Se o reconhecimento e a base que acompanha servem nos arquivos de verdade; fecha o bloco 4.9 |
 | 6 | Um relevo pequeno | Mapas | Fecha os blocos M1 e M2 |
 | 6b | Um olho com pupila do Destacar detalhe (2.12), encaixado com 0,15 mm | Oficina | Se a folga serve em peça pequena |
+| 6c | Uma base com rebaixo para os pés (Encaixar › Base) e um animal low poly em 3 cores (Cor › Low poly) | Oficina | Se o rebaixo de 2 mm segura o pé, e se a cor troca limpa na quina |
+| 6d | A placa de amostras da textura (Cor › Textura › Placa de amostras) e um boneco com hexágono só numa cor; abrir os 3MF no Bambu Studio | Oficina | Quais tamanhos saem nítidos com o bico de 0,4, se alguma parede furou e se o modo sem suporte segura nas paredes; fecha a fase 5 |
 | 7 | Um boneco dividido (7.1b e 7.1c): primeiro a fatia de teste de uma junta, depois um braço e o corpo | Oficina | Se o pino em D segura e não gira, e se o pedaço de filamento serve no braço ou pulso fino |
 
 Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se está mais fácil achar as coisas, e se alguma ferramenta ficou na aba errada**, **as correções da varredura (1.14a a 1.14e, a lista está no Bloco 1.14)**, **Dividir boneco (7.1a e 7.1b)**, Encaixar peças (com o menino do Tripo: Fechar cada peça → Aplicar → Encaixar), face da mesa no Pôr de pé, pintura (3.1 e 3.2, com a S Pen), cores e aberturas do Tripo (2.9), faixas de cor (2.8), Caber na A1 e Dividir automático (2.4 e 2.6), palavras nos galhos (4.5b). Os passos de cada um estão no registro antigo, abaixo.
@@ -314,11 +316,13 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 | --- | --- | --- | --- |
 | 1 | **7.1 Dividir boneco** (7.1a, 7.1b e 7.1c feitas; 7.1d, o pescoço de bola, também, faltando o teste impresso) | **P1**: quadro de foto em camadas (a P5, caixa labirinto, está feita) | M3 Prédios |
 | 2 | 3.3 Textura para AMS (feita: 3.3a, 3.3b e 3.3c) | P3: luminária; depois os blocos B (frases e placas) e C (letras com argola, taça, porta-copos) | Estúdio básico (fase 4, item 6) |
-| 3 | Resto do "Preparar boneco": faixas maciças (feitas) → destacar detalhe (feito) → base para os pés (**não é urgente**, disse o Yuri) → aviso de partes no ar (feito na 7.2b) → botão único (feito, 2.13) | 4.5c: aro, coração e 3MF da árvore | |
-| 4 | Purga e marchetaria (fase 3; feitas, 3.4 e 3.5), depois a fase 5 | Bloco D: clicker (só com os switches na mão) | |
+| 3 | Resto do "Preparar boneco": faixas maciças (feitas) → destacar detalhe (feito) → base para os pés (feita, v0.1.97) → aviso de partes no ar (feito na 7.2b) → botão único (feito, 2.13) | 4.5c: aro, coração e 3MF da árvore | |
+| 4 | Purga e marchetaria (fase 3; feitas, 3.4 e 3.5), fase 5, textura em relevo (feita, v0.1.99) | Bloco D: clicker (só com os switches na mão) | |
 | 5 | | Personalização, app próprio (bloco 4.9, feito): sugestões sem aprovação no fim do bloco, como segundo texto, texto vazado e nome em curva | |
 
 **Varredura do app (23/12/2026):** os defeitos achados estão corrigidos (**Bloco 1.14**, 1.14a a 1.14e). Já dá para usar **mais de uma aba** da Oficina, menos com o mesmo projeto nas duas. As ideias de melhoria do fim do bloco continuam sem aprovação.
+
+**Feito em 02/01/2027, num PR só (pedido do Yuri: "Textura em relevo (fase 5 inteira); low poly; base para os pés"):** base para os pés (v0.1.97), low poly (v0.1.98) e textura em relevo (v0.1.99). *Próximas fases sugeridas:* (1) imprimir a base, o animal low poly e a placa de amostras, e acertar os tamanhos de começar com o resultado; (2) textura nos produtos do Balcão (fundo do chaveiro, base, caixa), que hoje só existe na Oficina; (3) Estúdio básico (fase 4, item 6), para fotografar as peças.
 
 **Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois dos seis blocos, P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
@@ -921,7 +925,9 @@ Pronto quando: o boneco smile sai em corpo, braços e pernas (e o cartoon boy, t
      - *Falta:* o Yuri conferir no PC de 4 GB e no S23 Ultra com um boneco de sola desenhada, e imprimir uma para ver a nitidez na primeira camada. *Próximas fases sugeridas:* as outras duas saídas do desenho da sola: corte raso que mantém o relevo e gravação de 0,4 mm.
 4. Otimizador de purga.
 5. Marchetaria. **Feita em 23/12/2026** (v0.1.75 e v0.1.76; bloco 3.5).
-6. **Base para peças que não param em pé** *(pedida pelo Yuri em 22/12/2026)*: redonda, octogonal e outras formas, com o tamanho sugerido pela estabilidade e encaixe para os pés com a folga do perfil. Não é urgente (Yuri, 23/12/2026). Plano a combinar antes de fazer.
+6. **Base para peças que não param em pé** *(pedida pelo Yuri em 22/12/2026)*: redonda, octogonal e outras formas, com o tamanho sugerido pela estabilidade e encaixe para os pés com a folga do perfil. — ✅ **Feita na v0.1.97** (02/01/2027, pedida pelo Yuri com o low poly e a textura).
+   - **Como ficou:** Encaixar › Base. `nucleo/base-pes.js` acha o contorno do pé, o centro de massa e a menor base que aguenta 15° de inclinação em todo lado; `ops/base-pes.js` abre o rebaixo de 2 mm com a folga do perfil (ou pino Ø5, 4 ou 3, ou fio de 1,75) e faz a base como peça nova, com o nome numa parte de outra cor. No "Preparar boneco" é o passo `base`, desligado por padrão. Medidas em `BASE_PES` (`padroes.js`).
+   - *Falta imprimir:* uma base com rebaixo, para saber se 2 mm de fundo e a folga do perfil seguram o pé.
    - **Teste do boneco de camisa listrada (22/12/2026), feito fora do app:** 18 cm, 22 peças com encaixe, mais 6 pinos, em 2 arquivos 3MF. O que o Yuri corrigiu e vale para o app: as faixas de trás seguem as da frente, e **cada faixa é maciça e reta, de uma cor só por camada** (a blusa inteira troca de cor 7 vezes). **Falta o Yuri imprimir e conferir as folgas.**
    - **Segunda rodada do teste do boneco (22/12/2026), feita fora do app:** cabeça de boca aberta trocável no mesmo encaixe do pescoço (fundo da boca, língua, dente, olhos e sobrancelhas em peças de uma cor só), base em forma de escudo com encaixe para os pés e o brilho do olho saindo do próprio olho branco. **O que se aprendeu:** (1) a torre de purga gasta cerca de 15 min e 6 g no corpo da camisa, e com faixas maciças dá para desligar; a opção "purgar no preenchimento" do Bambu não diminuiu a purga nesta peça, pelo G-code; (2) roupa fina do Tripo fura quando se abre o encaixe: antes de abrir, medir a parede e afinar a peça de dentro. **Falta o Yuri imprimir e dizer se as folgas ficaram boas.**
    - **Próximas fases sugeridas:** (a) na divisão por cor, opção "faixas maciças" para roupa listrada vinda de textura, alinhando frente e costas; (b) avisar partes penduradas e pontas que nascem no ar antes de exportar; (c) a ferramenta de base, com encaixe tirado do próprio pé. (d) no encaixe, conferir a parede que sobra na peça de fora e avisar quando ficar fina; (e) ao exportar, sugerir desligar a torre quando cada camada tiver uma cor só.
@@ -993,7 +999,11 @@ Pronto quando: uma placa pintada com cores encostadas, uma delas até a beirada,
 2. Logo PNG/SVG para chaveiro de 2 a 4 cores; QR e ímã.
 3. Lote de nomes e medalhas; tempo e gramas por cor para a Calculadora 3D. *(O lote de nomes, os enfeites e as gramas pelo volume entraram no bloco 4.3, abaixo; as medalhas e o tempo pelo 3MF fatiado continuam para depois.)*
 4. Biblioteca de modelos da casa: formato do pacote de modelo e os primeiros modelos.
-5. Low poly com cor por faceta.
+5. Low poly com cor por faceta. — ✅ **Feito na Oficina v0.1.98** (02/01/2027, pedido pelo Yuri com a base e a textura).
+   - **Como ficou:** Cor › Low poly. `nucleo/lowpoly.js` junta pontos pelo menor erro (Garland e Heckbert, escrito do zero) sem abrir a malha; `ops/low-poly.js` une as partes antes, devolve o tamanho de antes e pinta cada faceta de uma cor só. Peça com vãos por dentro ou dobras finas passa por uma grade (`porGrade`), que fecha o que uma faceta não mostraria. Medidas em `LOW_POLY` (`padroes.js`).
+   - **Medido nos bonecos de `testes/modelos/`, a 1.500 facetas:** smile (1,9 milhão de triângulos) em 3 s, cartoon boy em 2 s, Tripo (2,2 milhões) em 3 s; o volume ficou entre 99 % e 101 % do original.
+   - *Limites:* furo e encaixe também viram facetas, então é para fazer antes de dividir. Com poucas facetas, olho e boca se perdem se não forem marcados com a varinha. O aramado precisa de suporte em árvore. O estilo voxel e a base com nome ficaram de fora (a base é a ferramenta Base).
+   - *Falta imprimir:* um animal em 3 cores.
 6. Estúdio básico: PNG transparente, luz, cores do 3MF, marca d'água, formatos do Instagram, prova digital.
 
 Pronto quando: 10 nomes saem numa placa com preço e prova, uma placa de versículo nova sai do modelo da casa sem usar IA, e um animal low poly sai em 3 cores.
@@ -1246,11 +1256,24 @@ O pedido: analisar o arquivo, dizer como poupar filamento e tempo sem esquecer q
 
 **Próximas fases sugeridas (sugestão, não decisão):** 1) o Yuri comparar um arquivo antes e depois no Bambu Studio; 2) E1c; 3) estimar o suporte; 4) girar a peça direto no Economizar, em vez de só dar a dica; 5) mandar um 3MF da Oficina e do Balcão para o Economizar por um botão.
 
+### Fase 5 — Textura em relevo (Oficina v0.1.99)
+
+✅ **Feita em 02/01/2027**, inteira, pedida pelo Yuri com a base e o low poly. Falta imprimir.
+
+- **Como ficou:** Cor › Textura. Nove desenhos (madeira, pedra, couro, tecido, grip, hexágono, escamas, L.Y.K.E e foto própria), até 3 juntos, com quatro jeitos de juntar. Vai na peça toda, numa parte, numa cor, pelo lado (paredes, em cima, embaixo) ou no que estiver marcado com a varinha ou o pincel de selecionar. Seis jeitos de pôr: em toda a peça (triplanar), caixa, em volta, bola, de um lado e adesivo, que fica onde a pessoa toca. Em volta do adesivo, a textura que já estava continua.
+- **Leve na tela:** a operação só marca os triângulos (1 byte em cada) e guarda a receita em `malha.texturas`. O que se vê é a placa de vídeo inclinando a luz (`js/base/ui/relevo-na-tela.js`), sem nenhum triângulo a mais. O relevo de verdade nasce em `malhaComRelevo` (`ops/textura.js` e `nucleo/relevo.js`), só na hora do arquivo, uma parte por vez.
+- **Cuidados automáticos:** a face da mesa, as faces novas de corte, furo e encaixe, e as faces escondidas entre partes ficam lisas. Sobra sempre 1,2 mm de parede e 0,3 mm de vão. No modo sem suporte (já ligado), o relevo sobe em rampa de 45° no máximo. O painel avisa quando o risco fica mais fino que o bico e diz o tamanho que serve. A pintura do Bambu continua.
+- **Depois das outras operações** (`nucleo/levar-textura.js`): cortar, furar ou incrustar não apaga a textura, e o desenho continua de uma parte para a outra. Girar e mudar o tamanho da peça leva o desenho junto, sem esticar.
+- **Placa de amostras:** 16 plaquinhas de 45 mm, os 8 desenhos em 2 tamanhos, numeradas, já com o relevo. A lista dos números está no painel. Medidas em `padroes-amostras.js` e `TEXTURA` (`padroes.js`).
+- **Medido no smile (1,9 milhão de triângulos), no servidor de testes:** mudar o desenho leva de 30 a 150 ms; aplicar só no azul, 3 s; fazer o relevo no arquivo, 7 s (madeira na peça toda, 16 s). No PC de 4 GB ainda não foi medido.
+- *Limites:* na divisa com a parte lisa ou com outra cor, o relevo desce até zero, então fica um sulco fino. Para dentro em parede com textura dos dois lados, cada lado usa metade do que sobra. Peça grande com desenho miúdo sai com o detalhe mais simples, e o app avisa (limite de 1,2 milhão de triângulos a mais). Low poly feito depois apaga a textura. Dobrar ou torcer peça de paredes lisas precisa vir antes da textura. A foto fica guardada no projeto.
+- *Próximas fases sugeridas:* (1) imprimir a placa e acertar os tamanhos de começar; (2) textura nos produtos do Balcão; (3) mais desenhos, se a feira pedir (tijolo, trama de cesto, ondas).
+
 ### Fases 5 a 8
 
 | Fase | Versão | Etapas em ordem | Pronto quando |
 | --- | --- | --- | --- |
-| 5. Textura | v0.5 | Procedurais e projeções → máscaras → camadas → limite por espessura e modo sem suporte → placa de amostras | A placa de amostras imprime sem furar paredes |
+| 5. Textura | v0.5 | Procedurais e projeções → máscaras → camadas → limite por espessura e modo sem suporte → placa de amostras | A placa de amostras imprime sem furar paredes (o código está pronto, falta imprimir) |
 | 6. Geradores e Mapas | v0.6 (Balcão e Mapas com versão própria) | Caixas e tampas → organizadores de gaveta → divisórias e etiquetas → expositores → vaso low poly → caixa de coração, casa térrea e sobrado → Mapas: relevo, quebra-cabeça, cor por altitude, bandeja com nome, primeiro lar, rota do Strava | Uma caixa com tampa encaixa na primeira impressão e o quebra-cabeça da Serra de Maranguape monta sem forçar |
 | 7. Personagens | v0.7 | Segmentação com pinos (adiantada no bloco 7.1, "Dividir boneco") → pino de pescoço padrão e troca de partes → proporções e pose → articulações → faca curva e oco | Duas cabeças diferentes encaixam no mesmo corpo |
 | 8. Produção | v1.0 | Arranjo nas placas → custo pelo 3MF fatiado → guia de montagem → render realista e mockups → giro 360° e card de catálogo | Um pedido de 20 unidades sai com placas, custo e fotos |

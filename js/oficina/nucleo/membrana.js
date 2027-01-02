@@ -636,7 +636,7 @@ export class GradeDeTriangulos {
   /**
    * Primeiro triângulo que o segmento p -> q atravessa (sem contar os que têm o
    * vértice "ignorar"). Devolve a fração do caminho (0…1) ou Infinity.
-   * Com todos(fração, lado), avisa cada triângulo atravessado (em qualquer ordem).
+   * Com todos(fração, lado, triângulo), avisa cada triângulo atravessado (em qualquer ordem).
    * Serve para medir a espessura da peça embaixo de um ponto da superfície.
    */
   segmento(pos, p, q, ignorar = -1, todos = null) {
@@ -685,8 +685,8 @@ export class GradeDeTriangulos {
         const d = (e2x * qx + e2y * qy + e2z * qz) * inv;
         if (!(d > 1e-9 && d <= 1)) continue;
         // todos(fração, lado): lado > 0 = o segmento vai no sentido da normal do triângulo (sai por ele)
-        if (todos) todos(d, -det);
-        if (d < melhor) melhor = d;
+        if (todos) todos(d, -det, t);
+        if (d < melhor) { melhor = d; this.saindo = det < 0; } // saindo: o mais perto foi atravessado de dentro para fora
       }
       if (i === fi && j === fj && k === fk) break;
       // sem "todos", o primeiro acerto antes da próxima célula já é o mais perto

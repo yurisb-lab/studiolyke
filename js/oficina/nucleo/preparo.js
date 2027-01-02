@@ -26,6 +26,7 @@ import { acharDetalhes } from './detalhes.js';
 import { sugeridos } from './detalhes-marcas.js';
 import { frasesDoResumo } from './frases-conserto.js';
 import { ITENS_PADRAO, ESPESSURA_FOLHA, MANCHAS_PADRAO, DETALHE } from '../padroes.js';
+import { verBase } from '../ops/base-pes.js';
 import { CORES_DO_AMS } from './preparo-passos.js';
 
 export const CORTE_SOZINHO = 2; // mm: embaixo, mais que isso só com o Yuri conferindo
@@ -103,6 +104,19 @@ function pe(m, forma) {
     avisos: muito ? ['É bastante para fazer sozinho, por isso veio desligado. Confira em Ajustar.'] : a.angulo > 0 ? [] : ['Mesmo assim ele tomba sozinho: na mesa, use suporte ou uma base.'],
     ops: [{ tipo: 'por-de-pe', params, texto: 'Pondo de pé…' }],
     previa: { planos: [{ origem: [...a.origem], normal: [...a.normal], centro, lado: Math.max(10, 0.8 * Math.hypot(cx.tamanho[0], cx.tamanho[1])) }] },
+  };
+}
+
+/** A base para os pés (3.6): vem sempre desligada, porque nem todo boneco é vendido com base. */
+function base(m, forma) {
+  if (m.objetos.some((o) => o.pino && o.pino.base)) return nada('Já tem base.');
+  if (forma.emPecas) return nada('Já vem em peças: faça a base em Encaixar › Base, para a peça dos pés.');
+  const o = m.objetos[forma.objeto];
+  let r;
+  try { r = verBase(m, { objeto: forma.objeto, formato: 'redonda' }); } catch (e) { return nada(`Não consegui montar a base: ${e.message}`); }
+  return {
+    estado: 'pode', texto: `${r.antes < 5 ? 'Ele tomba fácil sozinho. ' : ''}Uma base redonda de ${fmt(r.largura)} mm, ${r.encaixe === 'pe' ? 'com o rebaixo no formato do pé' : 'presa com pino'}. Para mudar o formato ou pôr o nome, abra em Ajustar.`, avisos: r.avisos,
+    ops: [{ tipo: 'base-pes', params: { objeto: forma.objeto, nome: o.nome, formato: 'redonda', filamento: 1 }, texto: 'Fazendo a base…', folga: [forma.objeto] }],
   };
 }
 
@@ -191,10 +205,10 @@ function juntarLinhas(listas) {
   return r;
 }
 
-const PLANOS = { malha, cores, pe, faixas, dividir, detalhes };
+const PLANOS = { malha, cores, pe, base, faixas, dividir, detalhes };
 
 /**
- * O que o passo faria no modelo como ele está agora. passo: 'malha' | 'cores' | 'pe' | 'faixas' |
+ * O que o passo faria no modelo como ele está agora. passo: 'malha' | 'cores' | 'pe' | 'base' | 'faixas' |
  * 'dividir' | 'detalhes'. opcoes: { diagnostico(malha) (só no passo da malha), aoProgresso, respirar }.
  * Devolve { passo, forma, estado, texto, avisos, ops, previa: { planos, linhas, trocas } }. estado:
  *   'fazer'  achou e vem ligado;      'pode'   achou, mas vem desligado;

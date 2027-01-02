@@ -107,13 +107,14 @@ export function simplificarModelo(malha, p = {}, { aoProgresso = null } = {}) {
       codIni.push1(codigos.tamanho);
       if (origem >= 0) {
         for (let i = pint.inicio[origem]; i < pint.inicio[origem + 1]; i++) codigos.push1(pint.codigos[i]);
-      } else if (estado > 0) {
-        for (const n of folha(estado)) codigos.push1(n);
+      } else if (estado % 64 > 0) {
+        for (const n of folha(estado % 64)) codigos.push1(n);
       }
     }
     if (outAtr) {
       outIni.push1(outAtr.tamanho);
       if (origem >= 0) for (let i = outros.inicio[origem]; i < outros.inicio[origem + 1]; i++) outAtr.push1(outros.atributos[i]);
+      else if (estado >= 64) outAtr.push1(Math.floor(estado / 64));
     }
   };
 
@@ -155,7 +156,11 @@ export function simplificarModelo(malha, p = {}, { aoProgresso = null } = {}) {
         for (let t = t0; t < t1; t++) {
           let e = pint ? corSimples(pint, t) : 0;
           if (e < 0) e = -1;
-          if (outros && outros.inicio[t + 1] > outros.inicio[t]) e = -1; // costura/suporte pintado: fica
+          if (outros && outros.inicio[t + 1] > outros.inicio[t]) {
+            // só a marca da textura (fase 5): é um grupo à parte; costura/suporte pintado: fica
+            const marca = outros.atributos[outros.inicio[t]];
+            e = e < 0 || marca < 128 || outros.inicio[t + 1] - outros.inicio[t] > 1 ? -1 : e + marca * 64;
+          }
           let g = grupos.get(e);
           if (!g) grupos.set(e, (g = []));
           g.push(t);

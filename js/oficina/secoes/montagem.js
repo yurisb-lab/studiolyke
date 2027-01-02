@@ -10,6 +10,8 @@ import { corDaParte } from '../nucleo/divisao.js';
 import { mostrarEncontros, fecharEncontros } from './encontros.js';
 import { mostrarNoBoneco } from './cabecas.js';
 import { mostrarPorDentro } from './oco.js';
+import { mostrarNaBase } from './base-pes.js';
+import { mostrarFacetas } from './low-poly.js';
 import { fecharDetalhes } from './detalhes.js';
 import { fecharMarchetaria } from './marchetaria.js';
 import { fecharBoneco } from './boneco.js';
@@ -103,6 +105,8 @@ export function atualizarMontagem() {
   if (estado.encontros.ativo) { mostrarEncontros(); return null; } // a vista dos encontros (2.10a)
   if (estado.cabecas.ativo && mostrarNoBoneco()) return null; // a cabeça guardada no boneco (7.3)
   if (estado.oco.ativo && mostrarPorDentro()) return null; // o vão de dentro (7.6)
+  if (estado.lowpoly.ativo && mostrarFacetas()) return null; // low poly: como fica
+  if (estado.base.ativo && mostrarNaBase()) return null; // a peça em pé na base (3.6)
   if (m && estado.criar.previa && mostrarPreviaDeJuntar()) return null; // juntar formas: como fica (C2)
   const grupos = m ? gruposDeMontagem(m) : [];
   if (!grupos.length) {

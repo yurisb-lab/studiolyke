@@ -286,7 +286,9 @@ function* gerarModelo(malha, plano, origem, aoTriangulos) {
         w.texto('"');
         if (pintura) {
           const t = k / 3;
-          const i0 = pintura.inicio[t], i1 = pintura.inicio[t + 1];
+          let i0 = pintura.inicio[t];
+          const i1 = pintura.inicio[t + 1];
+          if (i1 > i0 && pintura.atributos[i0] > 127) i0++; // marca da textura da Oficina: é só do app
           if (i1 > i0) w.bytes(pintura.atributos.subarray(i0, i1));
         }
         if (cor) {

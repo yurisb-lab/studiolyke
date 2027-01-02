@@ -1,5 +1,31 @@
 # Mudanças
 
+## Oficina v0.1.99 — Textura em relevo (02/01/2027)
+
+- **Cor › Textura:** madeira, pedra, couro, tecido, grip, hexágono, escamas, L.Y.K.E ou uma foto sua em relevo. O desenho aparece na peça na hora, sem pesar; o relevo de verdade sai no arquivo exportado.
+- **Onde:** na peça toda, numa parte, só numa cor, só nas paredes ou no que você marcou com a varinha.
+- **Seis jeitos de pôr**, entre eles "Em volta" (copo e vaso, sem emenda) e "Adesivo": toque na peça e o desenho fica ali. Em volta dele, a textura de antes continua.
+- **Até três desenhos juntos**, para fora ou para dentro, com tamanho e profundidade em milímetros.
+- **O app cuida sozinho:** o pé na mesa, os cortes e os encaixes ficam lisos, sobra sempre 1,2 mm de parede, o relevo sobe em rampa para não pedir suporte, e aparece um aviso quando o risco é fino demais para o bico.
+- **Placa de amostras:** 16 plaquinhas numeradas para mostrar na feira.
+
+## Oficina v0.1.98 — Low poly (02/01/2027)
+
+- **Cor › Low poly:** a peça vira de 100 a 5.000 faces planas, do mesmo tamanho de antes e fechada. Botões prontos: Poucas, Médio e Muitas.
+- **Quatro estilos:** Clássico, Triângulos iguais, Cristal e Aramado (só as quinas, em hastes redondas, com aviso de haste fina).
+- **Cores para o AMS**, sempre trocando na quina: as cores que a peça já tem, Degradê de baixo para cima, Mosaico ou uma só.
+- **Guardar um detalhe:** o que estiver marcado com a varinha não é facetado.
+- "Ver como fica" mostra a peça antes de fazer, e o lápis do histórico muda tudo depois.
+
+## Oficina v0.1.97 — Base para os pés (02/01/2027)
+
+- **Encaixar › Base:** para a peça que não para em pé. Seis formatos: redonda, oval, octogonal, quadrada, retangular e escudo.
+- **O app escolhe o tamanho:** a menor base que não deixa tombar, e diz até quantos graus a peça inclina com e sem ela. Dá para digitar a largura.
+- **Rebaixo no formato do próprio pé**, com a folga do perfil do filamento. Pé pequeno demais leva pino solto ou um pedaço de filamento.
+- **Nome na frente**, em relevo, com a letra e a cor que você escolher.
+- "Ver a base" mostra a peça em pé antes de fazer, e o lápis do histórico muda tudo depois.
+- **Preparar boneco** ganhou o passo "Base para os pés". Ele vem desligado: ligue quando quiser.
+
 ## Balcão v0.0.46 — Três ponteiras novas: Escolar, Caneta com tulipa e Conto de fadas (30/12/2026)
 
 - **Três botões novos** em "Ponteira e nome no lápis", com as medidas dos três arquivos do Yuri: **Escolar** (furo de 7,8 mm), **Caneta com tulipa** (8,3 mm) e **Conto de fadas** (7,7 mm). O nome e as cores ficam; o resto o botão ajusta.

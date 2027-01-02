@@ -97,7 +97,7 @@ export const ABAS = [
     ]],
   },
   {
-    id: 'cor', nome: 'Cor', icone: 'pincel', dica: 'Pintar a peça e separar as cores para o AMS.',
+    id: 'cor', nome: 'Cor', icone: 'pincel', dica: 'Pintar a peça, separar as cores para o AMS e mudar o jeito da superfície.',
     grupos: [[
       f('pincel', 'Pincel', 'pincel', 'Pinta com o filamento escolhido, com mouse, dedo ou S Pen.', { tecla: 'T', agora: 'Passe o pincel na peça. O botão direito mexe na vista', secao: 'tinta', modo: 'pincel', busca: 'pintar tinta espelho quina caneta' }),
       f('balde', 'Balde', 'balde', 'Um toque enche a região com a cor.', { tecla: 'K', agora: 'Toque na região para encher de cor', secao: 'tinta', modo: 'balde', busca: 'encher preencher pintar' }),
@@ -107,6 +107,9 @@ export const ABAS = [
     ], [
       f('pintar', 'Pintar seleção', 'pintar', 'Pinta de uma vez a parte marcada.', { tecla: 'G', agora: 'Marque a parte e pinte com o filamento', secao: 'selecao', busca: 'colorir marcação filamento' }),
       f('incrustar', 'Separar por cor', 'camada', 'A cor vira uma camada encaixada no corpo, pronta para o AMS.', { tecla: 'Ctrl Shift X', agora: 'Marque a cor, ou separe todas de uma vez', secao: 'selecao', busca: 'incrustar incrustação camada AMS profundidade' }),
+    ], [
+      f('textura', 'Textura', 'textura', 'Madeira, pedra, couro, tecido, grip, hexágono, escamas, o seu nome ou uma foto em relevo na peça.', { agora: 'Escolha o desenho e veja na peça', secao: 'corte', busca: 'relevo madeira pedra couro tecido grip antiderrapante hexágono colmeia escamas foto imagem monograma lyke adesivo amostras desenho superfície' }),
+      f('lowpoly', 'Low poly', 'lowpoly', 'A peça vira poucas faces planas, como um cristal lapidado, com a cor trocando na quina.', { agora: 'Escolha o estilo e quantas facetas, e veja como fica', secao: 'corte', busca: 'facetado facetas geométrico triângulos origami cristal diamante aramado arame animal degradê mosaico polígonos estilizar' }),
     ], [
       f('purga', 'Purga', 'purga', 'Conta as trocas de cor e mostra quanto filamento vai para o lixo, e onde.', { agora: 'Veja quanto se gasta nas trocas de cor', secao: 'purga', busca: 'lixo desperdício gasto troca torre gramas economia otimizar poop' }),
     ]],
@@ -142,6 +145,7 @@ export const ABAS = [
       f('folga', 'Folgas', 'folga', 'A folga de cada marca de filamento, usada em todo encaixe.', { agora: 'Uma folga para cada marca de filamento', secao: 'corte', precisa: '', busca: 'perfil Multifila Voolt3D espaço aperto' }),
       f('teste', 'Placa de teste', 'teste', 'Peça com vários encaixes para achar a melhor folga.', { agora: 'Imprima e diga qual encaixou melhor', secao: 'corte', precisa: '', busca: 'folga calibrar perfil' }),
     ], [
+      f('base', 'Base', 'base', 'Base para a peça que não para em pé, com o rebaixo no formato do pé e o nome na frente.', { agora: 'Escolha o formato e veja a peça na base', secao: 'corte', busca: 'base para os pés pedestal suporte tombar cair equilíbrio ficar em pé boneco plataforma redonda escudo nome troféu' }),
       f('texto', 'Texto', 'texto', 'Escreve na peça: nome no peito, na base ou na placa, saltado ou gravado, em face plana ou curva.', { agora: 'Toque na peça onde o texto vai ficar', secao: 'corte', modo: 'colocar', busca: 'nome escrever letra relevo gravar saltado fonte palavra número' }),
       f('argola', 'Argola', 'argola', 'Argola que nasce da peça, ou um furo, para virar chaveiro ou pingente.', { agora: 'Toque na peça onde o cordão vai passar', secao: 'corte', modo: 'colocar', busca: 'furo furar cordão chaveiro pingente pendurar buraco corrente' }),
       f('carimbo', 'Carimbo', 'carimbo', 'Grava o seu nome na face que fica na mesa. O app acha o lugar e o tamanho.', { agora: 'Toque em outra peça para carimbar nela', secao: 'corte', modo: 'colocar', busca: 'marca logo assinatura embaixo base fundo whatsapp gravar lyke' }),
@@ -193,6 +197,9 @@ export function ferramentaLigada(s) {
   if (s.auto.ativo) return 'auto';
   if (s.cabecas && s.cabecas.ativo) return 'cabecas';
   if (s.oco && s.oco.ativo) return 'oco';
+  if (s.base && s.base.ativo) return 'base';
+  if (s.textura && s.textura.ativo) return 'textura';
+  if (s.lowpoly && s.lowpoly.ativo) return 'lowpoly';
   if (s.preparo && s.preparo.ativo) return 'preparar';
   return { laco: 'laco', pincel: 'marcador' }[s.sel.opcoes.ferramenta] || 'varinha';
 }

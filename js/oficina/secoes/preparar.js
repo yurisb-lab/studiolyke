@@ -16,6 +16,7 @@ import { abrirBoneco } from './boneco.js';
 import { abrirEncontros } from './encontros.js';
 import { abrirDetalhes } from './detalhes.js';
 import { abrirProporcoes } from './proporcoes.js';
+import { abrirBase, verNaBase } from './base-pes.js';
 import { lerDesligados } from '../nucleo/preparo-escolhas.js';
 import { fazerTudo, desfazerTudo, verNoArDoPronto, abrirPurgaDoPronto } from './preparar-fazer.js';
 import { conferirMalhaAgora } from './consertar.js';
@@ -185,6 +186,7 @@ export async function ajustarPasso(id) {
   } else if (id === 'pe') { estado.corte.objeto = objeto; ligarModoCorte('pe'); mostrarFerramenta('pe'); } else if (id === 'prop') await abrirProporcoes();
   else if (id === 'faixas') { if (await abrirFaixas(plano.ops.length ? plano.ops[0].params.objeto : null)) verMacicas(true); } else if (id === 'dividir') await (p.ajustar === 'boneco' ? abrirBoneco(objeto) : abrirEncontros());
   else if (id === 'detalhes') await abrirDetalhes();
+  else if (id === 'base') { mostrarFerramenta('base'); abrirBase(objeto); await verNaBase(); }
   else usarFerramenta(p.ajustar);
   renderizarPainelCorte();
   return p.ajustar;

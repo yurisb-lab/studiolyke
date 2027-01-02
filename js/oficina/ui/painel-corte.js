@@ -335,6 +335,9 @@ export function renderizarCorte(el, s) {
     ${comecar('carimbo', 'O seu nome gravado na face que fica na mesa. O app acha o lugar e o tamanho.', '<button type="button" class="botao principal" data-ferramenta-abrir="carimbo">Fazer o carimbo</button>')}
     ${comecar('cabecas', 'Guarde a cabeça de um boneco e ponha em outro. A bola do pescoço tem sempre a mesma medida.', '<button type="button" class="botao principal" data-cabecas-abrir>Ver as cabeças</button>')}
     ${comecar('oco', 'Tira o miolo da peça e deixa só a parede, com um furo embaixo. O teto de dentro sai sem suporte.', '<button type="button" class="botao principal" data-oco-abrir>Deixar oco</button>')}
+    ${comecar('textura', 'Madeira, pedra, couro, hexágono, o seu nome ou uma foto em relevo, na peça toda ou só num pedaço.', '<button type="button" class="botao principal" data-textura-abrir>Pôr textura</button>')}
+    ${comecar('lowpoly', 'A peça vira poucas faces planas. Dá para escolher o estilo, quantas facetas e as cores.', '<button type="button" class="botao principal" data-lowpoly-abrir>Fazer low poly</button>')}
+    ${comecar('base', 'Para a peça que tomba: uma base com o rebaixo no formato do pé, no tamanho que segura, com nome se quiser.', '<button type="button" class="botao principal" data-base-abrir>Fazer uma base</button>')}
     ${comecar('encontros', 'Para modelo que já vem em peças: mostra onde elas se encontram, quem entra em quem e se dá para montar.', '<button type="button" class="botao principal" data-encontros-abrir>Achar os encontros</button>')}
     ${plano}
     <div class="grupo-f" data-f="comando">

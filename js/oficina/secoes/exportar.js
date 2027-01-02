@@ -1,5 +1,6 @@
 // Seção: aparência na tela, pintura, filamentos e exportação do 3MF.
 
+import { desenharTexturas } from './textura-tela.js';
 import { formatarMB, MB } from '../../base/memoria.js';
 import { transferiveis, caixaDaMalha } from '../../base/malha.js';
 import { ehFuro } from '../../base/formas3d/objeto.js';
@@ -75,6 +76,7 @@ export function mostrarModelo(tela, caixa, ap) {
   visualizador.mostrar(tela, caixa, ap);
   mostrarPecasNaTela();
   desenharRemendo();
+  desenharTexturas(); // textura em relevo (fase 5)
   atualizarMontagem(); // os números das partes (2.4b) acompanham a peça
 }
 
@@ -193,6 +195,7 @@ export function recolorir() {
   const a = aparencia();
   if (a) visualizador.colorir(a.faixas, a.partes, a.detalhe);
   desenharRemendo();
+  desenharTexturas();
 }
 
 export async function mudarMostrarPintura(mostrar) {
@@ -443,13 +446,15 @@ export async function exportar3mf(opcoes = {}) {
     }
     if (r.erro) throw new Error(r.erro);
     baixar(r.arquivo, nome);
-    estado.ultimaExportacao = { nome, bytes: r.arquivo.size, info: r.info };
+    estado.ultimaExportacao = { nome, bytes: r.arquivo.size, info: r.info, relevo: r.relevo };
     const seg = (performance.now() - t0) / 1000;
     const tamanho = r.arquivo.size < MB
       ? `${Math.max(1, Math.round(r.arquivo.size / 1024)).toLocaleString('pt-BR')} KB`
       : formatarMB(r.arquivo.size / MB);
     const tempo = seg >= 1 ? `, ${seg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s` : '';
     avisar(`Pronto: ${nome} (${tamanho}${tempo}). Abra no Bambu Studio.`, 'ok', 8000);
+    if (r.relevo && r.relevo.segurados > 0.15) avisar('Em alguns lugares a textura ficou mais rasa, para não furar a parede nem fechar um vão.', 'info', 10000);
+    if (r.relevo && r.relevo.parou) avisar('A peça é grande para o tamanho do desenho, e o relevo saiu um pouco mais simples. Um desenho maior sai mais nítido.', 'info', 10000);
     if (r.torre >= 0.5) avisar(`Dica: cada camada usa uma cor só. No Bambu Studio, dá para desligar a torre de limpeza (Prime tower, na aba Outros) e poupar ≈ ${gramas(r.torre)}.`, 'info', 12000);
     if (r.diagnostico) {
       definirDiagnostico(r.diagnostico);

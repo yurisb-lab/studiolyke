@@ -106,3 +106,28 @@ export const CARIMBO = Object.freeze({ nome: 'L.Y.K.E 3D', fonte: 'titanone', al
 // passagem de um vão para o outro, a fresta que
 // fica cheia, o menor vão que vale a pena (mm³) e a menor parte da peça que ele precisa ser
 export const OCO = Object.freeze({ parede: 2, paredes: Object.freeze([1.2, 5]), espaco: 25, nervura: 1.2, furo: 5, furos: Object.freeze([2, 20]), passagem: 6, vaoMinimo: 60, compensa: 0.05, fresta: 1.6, pontos: 5e6, passo: 0.45 });
+
+// base para os pés (3.6), em mm e graus: grossura, quanto o pé entra, a beirada em volta do pé e do
+// nome, quanto a peça pode inclinar sem tombar, o menor pé que segura só no encaixe (mm², depois de
+// tirar 2 mm de cada lado), a base mais fina com pino, os pinos e as alturas do nome
+export const BASE_PES = Object.freeze({
+  espessura: 4, espessuras: Object.freeze([3, 20]), entra: 2, beira: 4, beiraNome: 2.5, firmeza: 15, peMinimo: 30, comPino: 6,
+  pinos: Object.freeze([5, 4, 3]), fundos: Object.freeze([10, 8, 6]), altura: 8, alturas: Object.freeze([4, 30]), relevo: 0.8, maior: 252, fonte: 'titanone',
+});
+
+// low poly (fase 4, item 5): quantas facetas (e os botões prontos), a grossura da haste do aramado
+// (mm) e até onde ele vai, e quanto a peça é achatada por dentro da conta no estilo cristal
+export const LOW_POLY = Object.freeze({ facetas: 600, limites: Object.freeze([100, 5000]), prontos: Object.freeze([['muito', 'Poucas', 250], ['medio', 'Médio', 600], ['pouco', 'Muitas', 2000]]), haste: 2.4, hastes: Object.freeze([1.2, 8]), hasteFina: 1.6, arameMaximo: 1000, cristal: 0.35 });
+
+// Textura em relevo (fase 5)
+export const TEXTURA = {
+  fundos: [0.1, 3], // mm: profundidade
+  parede: PAREDE, // mm que sobram atrás do relevo para dentro
+  vao: 0.3, // mm livres entre dois relevos que se olham
+  bico: 0.42, // mm: a linha do bico de 0,4
+  raso: 0.2, // mm: relevo mais raso que isto quase não aparece
+  passo: [0.15, 0.3], // mm: o menor lado de triângulo do relevo
+  erro: 0.03, // mm: quanto o relevo pode fugir do desenho
+  triangulos: 1200000, // a mais, no arquivo todo
+  camadas: 3,
+};

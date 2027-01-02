@@ -6679,7 +6679,7 @@ async function principal() {
         await livreP(pagina);
         await pagina.waitForTimeout(700);
         let r = await lerP(pagina);
-        confere(r.ativo && r.ferramenta === 'preparar' && Object.keys(r.itens).join() === 'malha,cores,pe,prop,faixas,dividir,detalhes,placas', `${nomeA}: a lista vem na ordem de fazer`, JSON.stringify(r));
+        confere(r.ativo && r.ferramenta === 'preparar' && Object.keys(r.itens).join() === 'malha,cores,pe,prop,base,faixas,dividir,detalhes,placas', `${nomeA}: a lista vem na ordem de fazer`, JSON.stringify(r));
         confere(r.ligados.join() === 'faixas,dividir,detalhes,placas' && /desligado/.test(r.itens.pe) && /8 mm/.test(r.itens.pe), `${nomeA}: liga o que dá para fazer sozinho e deixa desligado o corte de 8 mm (${r.ligados.join()})`, JSON.stringify(r.itens));
         confere(/6 partes/.test(r.itens.dividir) && /5 faixas/.test(r.itens.faixas) && /2 detalhes/.test(r.itens.detalhes), `${nomeA}: diz o que achou em cada passo`, JSON.stringify(r.itens));
         confere(r.planos === 5 && r.linhas > 60, `${nomeA}: 5 cortes, faixas e olhos desenhados na peça`, `${r.planos} ${r.linhas}`);
@@ -7737,6 +7737,240 @@ async function principal() {
         await pagina.evaluate(() => { window.__fatiador.tela.usar('oco'); window.__fatiador.tela.usar('cabecas'); });
         await pagina.waitForTimeout(300);
         confere(!(await ler()).ativo, `${nomeA}: abrir outra ferramenta fecha o Deixar oco`);
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
+    if (rodar('base para os pés')) {
+      const { bonecoDeOlhos } = await import('../modelos-boneco.mjs');
+      const arquivo = await gravarModeloDeTeste(bonecoDeOlhos(), 'para-base.3mf');
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const celular = nomeA === 'S23', livreB = async () => { await pagina.waitForTimeout(200); await pagina.waitForFunction(() => !window.__fatiador.estado.ocupado && !window.__fatiador.estado.base.aplicando, null, { timeout: 120000 }); await pagina.waitForTimeout(200); };
+        const ler = () => pagina.evaluate(() => {
+          const f = window.__fatiador, m = f.estado.malha, I = m.indices, h = f.estado.historico;
+          const abertas = m.objetos.filter((o) => { const l = new Map(); for (let t = o.primeiroTriangulo; t < o.primeiroTriangulo + o.numTriangulos; t++) for (let k = 0; k < 3; k++) { const a = I[t * 3 + k], b = I[t * 3 + ((k + 1) % 3)], q = a < b ? `${a},${b}` : `${b},${a}`; l.set(q, (l.get(q) || 0) + (a < b ? 1 : -1)); } return [...l.values()].some(Boolean); }).length;
+          return { abertas, triangulos: I.length / 3, objetos: m.objetos.map((o) => o.nome), partes: m.objetos.map((o) => o.partes.map((p) => [p.nome, p.extrusora])), previa: f.estado.base.previa && { ...f.estado.base.previa, base: 0, letras: !!f.estado.base.previa.letras }, naTela: f.visualizador.contarMontagem().partes, ativo: f.estado.base.ativo, rotulo: h.posicao ? h.passos[h.posicao - 1].rotulo : '', passos: h.passos.length };
+        });
+        await abrirModelo(pagina, arquivo);
+        const antes = await ler();
+        await pagina.evaluate(() => window.__fatiador.tela.usar('base'));
+        await pagina.waitForTimeout(500);
+        if (celular) {
+          const baixo = await pagina.evaluate(() => [...document.querySelectorAll('#barra-corte button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).length);
+          confere(baixo === 0, 'S23: botões da barrinha com 44 px');
+          await pagina.evaluate(() => document.querySelector('#barra-corte [data-base-ver]').click());
+        } else await pagina.click('#conteudo-corte [data-base-ver]');
+        await livreB();
+        let r = await ler();
+        confere(r.previa && r.naTela === 2 && r.triangulos === antes.triangulos, `${nomeA}: "Ver a base" põe o boneco na base sem mudar a peça`, JSON.stringify(r));
+        confere(/Base redonda de \d+.* mm\. Inclina até \d+° sem tombar/.test(await pagina.textContent('#base-resumo')), `${nomeA}: o painel diz o tamanho e a firmeza ("${await pagina.textContent('#base-resumo')}")`);
+        if (celular) { await pagina.tap('#barra-corte [data-base-opcoes]'); await pagina.waitForTimeout(500); }
+        // escudo com nome: a prévia se refaz
+        await pagina.click('#conteudo-corte [data-base-escolha="formato"][data-valor="escudo"]');
+        await livreB();
+        if (celular) { await pagina.evaluate(() => document.querySelector('#barra-corte [data-base-opcoes]').click()); await pagina.waitForTimeout(400); }
+        await pagina.fill('#conteudo-corte [data-base="texto"]', 'LÉO');
+        await pagina.press('#conteudo-corte [data-base="texto"]', 'Tab');
+        await pagina.waitForTimeout(600);
+        await livreB();
+        r = await ler();
+        confere(r.previa && r.previa.formato === 'escudo' && r.previa.letras && r.naTela === 3, `${nomeA}: escudo com o nome na prévia`, JSON.stringify(r.previa));
+        await pagina.waitForTimeout(400);
+        await pagina.screenshot({ path: join(RESULTADOS, `base-previa-${nomeA.toLowerCase()}.png`) });
+        if (celular) { await pagina.evaluate(() => document.querySelector('#barra-corte [data-base-opcoes]').click()); await pagina.waitForTimeout(500); await pagina.screenshot({ path: join(RESULTADOS, 'base-opcoes-s23.png') }); const baixos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button, #conteudo-corte input, #conteudo-corte select')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.outerHTML.slice(0, 90))); confere(!baixos.length, 'S23: opções da base com 44 px', baixos.join(' | ')); }
+        await pagina.click('#conteudo-corte [data-base-fazer]');
+        await livreB();
+        r = await ler();
+        confere(r.abertas === 0 && r.objetos.length === 2 && /^Base de /.test(r.objetos[1]) && r.partes[1].length === 2 && r.partes[1][1][1] === 2 && !r.ativo && r.naTela === 0, `${nomeA}: a base sai como peça nova, com o nome na segunda cor`, JSON.stringify(r));
+        confere(/Base para.*LÉO/.test(r.rotulo), `${nomeA}: histórico "${r.rotulo}"`);
+        await pagina.waitForTimeout(700);
+        await pagina.screenshot({ path: join(RESULTADOS, `base-pronta-${nomeA.toLowerCase()}.png`) });
+        // o lápis muda o formato
+        const ok = await pagina.evaluate(async () => { const f = window.__fatiador, i = f.estado.historico.posicao - 1; if (!f.base.editar(i)) return false; await f.base.mudar({ formato: 'octogonal', texto: '' }); return f.base.fazer(); });
+        await livreB();
+        const e = await ler();
+        confere(ok && e.passos === r.passos && e.partes[1].length === 1, `${nomeA}: o lápis troca o formato e tira o nome`, JSON.stringify(e));
+        await pagina.evaluate(() => window.__fatiador.desfazer());
+        await livreB();
+        r = await ler();
+        confere(r.objetos.length === 1 && r.triangulos === antes.triangulos, `${nomeA}: desfazer tira a base`, JSON.stringify(r));
+        await pagina.evaluate(() => { window.__fatiador.tela.usar('base'); window.__fatiador.tela.usar('oco'); });
+        await pagina.waitForTimeout(300);
+        confere(!(await ler()).ativo, `${nomeA}: abrir outra ferramenta fecha a Base`);
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
+    if (rodar('low poly')) {
+      const { bonecoDeOlhos } = await import('../modelos-boneco.mjs');
+      const arquivo = await gravarModeloDeTeste(bonecoDeOlhos(), 'para-low-poly.3mf');
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const celular = nomeA === 'S23', livreL = async () => { await pagina.waitForTimeout(200); await pagina.waitForFunction(() => !window.__fatiador.estado.ocupado && !window.__fatiador.estado.lowpoly.aplicando, null, { timeout: 120000 }); await pagina.waitForTimeout(200); };
+        const ler = () => pagina.evaluate(() => {
+          const f = window.__fatiador, m = f.estado.malha, I = m.indices, h = f.estado.historico, l = new Map(), pint = m.pinturaCor;
+          for (let t = 0; t < I.length / 3; t++) for (let k = 0; k < 3; k++) { const a = I[t * 3 + k], b = I[t * 3 + ((k + 1) % 3)], q = a < b ? `${a},${b}` : `${b},${a}`; l.set(q, (l.get(q) || 0) + (a < b ? 1 : -1)); }
+          return { abertas: [...l.values()].filter(Boolean).length, triangulos: I.length / 3, cores: pint ? pint.resumo : null, previa: f.estado.lowpoly.previa && f.estado.lowpoly.previa.facetas, naTela: f.visualizador.contarMontagem().partes, ativo: f.estado.lowpoly.ativo, marcados: f.estado.lowpoly.marcados, rotulo: h.posicao ? h.passos[h.posicao - 1].rotulo : '', passos: h.passos.length };
+        });
+        const opcoes = async () => { if (celular) { await pagina.evaluate(() => { const b = document.querySelector('#barra-corte [data-lowpoly-opcoes]'); if (b) b.click(); }); await pagina.waitForTimeout(450); } };
+        await abrirModelo(pagina, arquivo);
+        const antes = await ler();
+        await pagina.evaluate(() => window.__fatiador.tela.usar('lowpoly'));
+        await pagina.waitForTimeout(500);
+        if (celular) {
+          const baixo = await pagina.evaluate(() => [...document.querySelectorAll('#barra-corte button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).length);
+          confere(baixo === 0, 'S23: botões da barrinha com 44 px');
+          await pagina.evaluate(() => document.querySelector('#barra-corte [data-lowpoly-ver]').click());
+        } else await pagina.click('#conteudo-corte [data-lowpoly-ver]');
+        await livreL();
+        let r = await ler();
+        confere(r.previa === 600 && r.naTela === 2 && r.triangulos === antes.triangulos, `${nomeA}: "Ver como fica" mostra 600 facetas com os olhos na cor deles, sem mudar a peça`, JSON.stringify(r));
+        await opcoes();
+        if (celular) { const baixos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button, #conteudo-corte input, #conteudo-corte select')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.outerHTML.slice(0, 90))); confere(!baixos.length, 'S23: opções do low poly com 44 px', baixos.join(' | ')); }
+        await pagina.click('#conteudo-corte [data-lowpoly-escolha="cores"][data-valor="degrade"]');
+        await livreL();
+        await opcoes();
+        await pagina.click('#conteudo-corte [data-lowpoly-escolha="facetas"][data-valor="250"]');
+        await livreL();
+        r = await ler();
+        confere(r.previa === 250 && r.naTela === 3, `${nomeA}: degradê de 3 cores com 250 facetas na prévia`, JSON.stringify(r));
+        await pagina.waitForTimeout(300);
+        await pagina.screenshot({ path: join(RESULTADOS, `low-poly-previa-${nomeA.toLowerCase()}.png`) });
+        await opcoes();
+        if (celular) await pagina.screenshot({ path: join(RESULTADOS, 'low-poly-opcoes-s23.png') });
+        await pagina.click('#conteudo-corte [data-lowpoly-fazer]');
+        await livreL();
+        r = await ler();
+        confere(r.abertas === 0 && r.triangulos === 250 && r.cores && !r.ativo && r.naTela === 0, `${nomeA}: a peça fica com 250 facetas, fechada e pintada`, JSON.stringify(r));
+        confere(/Low poly em "Boneco": 250 facetas/.test(r.rotulo), `${nomeA}: histórico "${r.rotulo}"`);
+        await pagina.waitForTimeout(500);
+        await pagina.screenshot({ path: join(RESULTADOS, `low-poly-pronto-${nomeA.toLowerCase()}.png`) });
+        // o lápis troca para aramado
+        const ok = await pagina.evaluate(async () => { const f = window.__fatiador, i = f.estado.historico.posicao - 1; if (!f.lowpoly.editar(i)) return false; await f.lowpoly.mudar({ estilo: 'aramado' }); return f.lowpoly.fazer(); });
+        await livreL();
+        const e = await ler();
+        confere(ok && e.passos === r.passos && e.abertas === 0 && /aramado/.test(e.rotulo) && e.triangulos > 1000, `${nomeA}: o lápis troca para aramado`, JSON.stringify(e));
+        await pagina.screenshot({ path: join(RESULTADOS, `low-poly-aramado-${nomeA.toLowerCase()}.png`) });
+        await pagina.evaluate(() => window.__fatiador.desfazer());
+        await livreL();
+        r = await ler();
+        confere(r.triangulos === antes.triangulos, `${nomeA}: desfazer volta a peça`, JSON.stringify(r));
+        // o que está marcado com a varinha fica
+        const marcado = await pagina.evaluate(() => { const f = window.__fatiador, n = f.estado.malha.indices.length / 3, m = new Uint8Array(n); m.fill(255, 0, 300); f.estado.sel.mascara = m; f.tela.usar('lowpoly'); return f.estado.lowpoly.marcados; });
+        confere(marcado === 300, `${nomeA}: o painel conta o que está marcado (${marcado})`);
+        await pagina.evaluate(() => window.__fatiador.tela.usar('oco'));
+        await pagina.waitForTimeout(300);
+        confere(!(await ler()).ativo, `${nomeA}: abrir outra ferramenta fecha o Low poly`);
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
+    if (rodar('textura em relevo no PC') || rodar('textura em relevo no S23')) {
+      const { bonecoDeOlhos } = await import('../modelos-boneco.mjs');
+      const arquivo = await gravarModeloDeTeste(bonecoDeOlhos(), 'para-textura.3mf');
+      const foto = join(RESULTADOS, 'foto-textura.png');
+      await writeFile(foto, gravarPng(64, 48, Uint8Array.from({ length: 64 * 48 * 4 }, (_, i) => (i % 4 === 3 || Math.hypot(((i >> 2) % 64) - 32, ((i >> 2) >> 6) - 24) < 16 ? 255 : 0))));
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        if (!rodar(`textura em relevo no ${nomeA}`)) continue;
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho), celular = nomeA === 'S23', minusculo = nomeA.toLowerCase();
+        const livreT = async () => { await pagina.waitForTimeout(200); await pagina.waitForFunction(() => !window.__fatiador.estado.ocupado && !window.__fatiador.estado.textura.aplicando, null, { timeout: 60000 }); await pagina.waitForTimeout(150); };
+        const ler = () => pagina.evaluate(() => {
+          const f = window.__fatiador, m = f.estado.malha, h = f.estado.historico, g = f.visualizador.relevo, t = f.estado.textura;
+          return { triangulos: m.indices.length / 3, texturas: m.texturas ? Object.values(m.texturas).map((x) => x.camadas.map((c) => c.padrao).join('+')) : [], naTela: g ? g.children.length : 0, ativo: t.ativo, onde: t.onde, tamanho: t.camadas[0].tamanho, rotulo: h.posicao ? h.passos[h.posicao - 1].rotulo : '', passos: h.posicao };
+        });
+        const opcoes = async () => { if (celular) { await pagina.evaluate(() => { const b = document.querySelector('#barra-corte [data-textura-opcoes]'); if (b) b.click(); }); await pagina.waitForTimeout(450); } };
+        const fecharFolha = async () => { if (celular) { await pagina.evaluate(() => window.__fatiador.paineis.fechar()); await pagina.waitForTimeout(400); } };
+        // quanto a imagem da peça muda de um ponto para o vizinho: com relevo, muda mais
+        const aspereza = () => pagina.evaluate(() => { const v = window.__fatiador.visualizador; v.renderer.render(v.cena || v.scene, v.camera); const c = v.renderer.domElement, k = document.createElement('canvas'); k.width = 300; k.height = 300; const q = k.getContext('2d'); q.drawImage(c, c.width / 2 - 150, c.height / 2 - 150, 300, 300, 0, 0, 300, 300); const d = q.getImageData(0, 0, 300, 300).data; let s = 0; for (let i = 4; i < d.length; i += 4) s += Math.abs(d[i] - d[i - 4]); return s / (d.length / 4); });
+        await abrirModelo(pagina, arquivo);
+        const antes = await ler(), liso = await aspereza();
+        await pagina.evaluate(() => window.__fatiador.tela.usar('textura'));
+        await pagina.waitForTimeout(700);
+        let r = await ler();
+        const comRelevo = await aspereza();
+        confere(r.ativo && r.naTela >= 1 && !r.texturas.length, `${nomeA}: abrir a Textura já mostra o hexágono na peça`, JSON.stringify(r));
+        confere(comRelevo > liso * 1.15, `${nomeA}: o relevo aparece na imagem (${liso.toFixed(2)} → ${comRelevo.toFixed(2)})`);
+        if (celular) {
+          const baixo = await pagina.evaluate(() => [...document.querySelectorAll('#barra-corte button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).length);
+          confere(baixo === 0, 'S23: botões da barrinha com 44 px');
+        }
+        await pagina.screenshot({ path: join(RESULTADOS, `textura-hexagono-${minusculo}.png`) });
+        await opcoes();
+        if (celular) { const baixos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button, #conteudo-corte input:not([type=checkbox]), #conteudo-corte select')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).map((b) => b.outerHTML.slice(0, 80))); confere(baixos.length === 0, 'S23: o painel da Textura tem alvos de 44 px', baixos.join(' | ')); }
+        await pagina.screenshot({ path: join(RESULTADOS, `textura-painel-${minusculo}.png`) });
+        await pagina.click('#conteudo-corte [data-textura-padrao="escamas"]');
+        await livreT();
+        await pagina.fill('#conteudo-corte [data-textura-camada="tamanho"]', '2.5');
+        await pagina.press('#conteudo-corte [data-textura-camada="tamanho"]', 'Tab');
+        await livreT();
+        confere(await pagina.evaluate(() => !!document.querySelector('#conteudo-corte .textura-fina')), `${nomeA}: desenho pequeno demais para o bico avisa e diz o tamanho`);
+        await pagina.fill('#conteudo-corte [data-textura-camada="tamanho"]', '7');
+        await pagina.press('#conteudo-corte [data-textura-camada="tamanho"]', 'Tab');
+        await livreT();
+        await pagina.click('#conteudo-corte [data-textura-escolha="onde"][data-valor="angulo"]');
+        await livreT();
+        r = await ler();
+        confere(r.onde === 'angulo' && r.tamanho === 7 && r.naTela >= 1, `${nomeA}: escamas de 7 mm só nas paredes`, JSON.stringify(r));
+        await pagina.click('#conteudo-corte [data-textura-aplicar]');
+        await livreT();
+        r = await ler();
+        confere(r.texturas.join() === 'escamas' && r.triangulos === antes.triangulos && !r.ativo && r.naTela >= 1 && r.passos === antes.passos + 1, `${nomeA}: aplicar guarda a textura sem pesar a peça`, JSON.stringify(r));
+        // o arquivo sai com o relevo de verdade
+        const baixou = pagina.waitForEvent('download', { timeout: 60000 });
+        await pagina.evaluate(() => { window.__fatiador.exportar3mf(); });
+        const caminho = await (await baixou).path(), lido = await ler3mf(new Uint8Array(await readFile(caminho)), JSZip);
+        const lados = new Map(), I = lido.indices;
+        for (let i = 0; i < I.length; i++) { const a = I[i], b = I[i - (i % 3) + ((i + 1) % 3)], q = a < b ? a * 2 ** 26 + b : b * 2 ** 26 + a; lados.set(q, (lados.get(q) || 0) + (a < b ? 1 : -1)); }
+        confere(I.length / 3 > antes.triangulos * 5 && [...lados.values()].every((x) => !x), `${nomeA}: o 3MF sai com o relevo (${I.length / 3} triângulos) e fechado`);
+        await livreT();
+        // o lápis troca o desenho; desfazer volta
+        const editou = await pagina.evaluate(async () => { const f = window.__fatiador, i = f.estado.historico.posicao - 1; if (!f.textura.editar(i)) return false; await f.textura.mudar({}, { padrao: 'madeira' }); return f.textura.aplicar(); });
+        await livreT();
+        r = await ler();
+        confere(editou && r.texturas.join() === 'madeira' && r.passos === antes.passos + 1, `${nomeA}: o lápis troca para madeira`, JSON.stringify(r));
+        // adesivo com foto, por cima
+        await pagina.evaluate(() => window.__fatiador.tela.usar('textura'));
+        await livreT();
+        await opcoes();
+        await pagina.setInputFiles('#entrada-foto', foto);
+        await livreT();
+        await pagina.click('#conteudo-corte [data-textura-escolha="projecao"][data-valor="adesivo"]');
+        await livreT();
+        confere(await pagina.evaluate(() => /Toque na peça/.test(document.querySelector('#textura-toque').textContent)), `${nomeA}: o adesivo pede o toque na peça`);
+        await pagina.evaluate(() => window.__fatiador.textura.mudar({ largura: 14 }));
+        await fecharFolha();
+        const caixaTela = await pagina.evaluate(() => { const r0 = window.__fatiador.visualizador.renderer.domElement.getBoundingClientRect(); return [r0.left + r0.width / 2, r0.top + r0.height / 2]; });
+        if (celular) await pagina.touchscreen.tap(...caixaTela); else await pagina.mouse.click(...caixaTela);
+        await pagina.waitForTimeout(700);
+        const colou = await pagina.evaluate(() => !!window.__fatiador.estado.textura.adesivo);
+        confere(colou, `${nomeA}: o toque põe o adesivo no lugar`);
+        await pagina.screenshot({ path: join(RESULTADOS, `textura-adesivo-${minusculo}.png`) });
+        await pagina.evaluate(() => window.__fatiador.textura.aplicar());
+        await livreT();
+        r = await ler();
+        confere(r.texturas.length === 2 && r.texturas.includes('foto') && r.texturas.includes('madeira'), `${nomeA}: a foto fica por cima e a madeira continua em volta`, JSON.stringify(r));
+        // tirar e desfazer
+        await pagina.evaluate(() => window.__fatiador.tela.usar('textura'));
+        await livreT();
+        await pagina.evaluate(() => window.__fatiador.textura.tirar());
+        await livreT();
+        r = await ler();
+        confere(r.texturas.length === 0 && r.naTela === 0, `${nomeA}: "Tirar a textura" deixa a peça lisa`, JSON.stringify(r));
+        await pagina.evaluate(() => window.__fatiador.desfazer());
+        await livreT();
+        r = await ler();
+        confere(r.texturas.length === 2 && r.naTela >= 2, `${nomeA}: desfazer traz as texturas de volta`, JSON.stringify(r));
+        // placa de amostras
+        await pagina.evaluate(() => window.__fatiador.textura.amostras());
+        await livreT();
+        await pagina.waitForTimeout(600);
+        const placa = await pagina.evaluate(() => ({ n: window.__fatiador.estado.malha.objetos.length, nome: window.__fatiador.estado.malha.objetos[0].nome }));
+        confere(placa.n === 16 && /Madeira/.test(placa.nome), `${nomeA}: a placa de amostras abre com 16 plaquinhas`, JSON.stringify(placa));
+        await pagina.screenshot({ path: join(RESULTADOS, `textura-amostras-${minusculo}.png`) });
         confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
         await contexto.close();
       }
