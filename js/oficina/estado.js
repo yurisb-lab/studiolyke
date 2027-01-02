@@ -122,6 +122,7 @@ export const estado = {
     aviso: '',
   },
   oco: { ativo: false, objetos: [], parede: OCO.parede, nervuras: true, furo: OCO.furo, previa: null, aviso: '', aplicando: false, editando: null, nInd: -1, ultimo: null }, // deixar oco (7.6)
+  textura: { ativo: false, objeto: -1, parte: 0, filamento: 1, olha: 'lados', onde: 'tudo', camadas: [{ padrao: 'hexagono', tamanho: 6, giro: 0 }], atual: 0, fundo: 0.6, sentido: 'fora', projecao: 'triplanar', lado: 'frente', adesivo: null, largura: 40, giroDoAdesivo: 0, semSuporte: true, marcados: 0, guardada: null, previa: null, conta: null, maisOpcoes: false, aviso: '', aplicando: false, editando: null, nInd: -1, ultimo: null }, // textura em relevo (fase 5)
   lowpoly: { ativo: false, objeto: -1, facetas: LOW_POLY.facetas, estilo: 'classico', cores: 'peca', quantas: 3, filamentos: [1, 2, 3, 4], haste: LOW_POLY.haste, selecao: null, marcados: 0, previa: null, aviso: '', aplicando: false, editando: null, nInd: -1, ultimo: null }, // low poly (fase 4, item 5)
   base: { ativo: false, objeto: 0, formato: 'redonda', largura: null, espessura: BASE_PES.espessura, encaixe: 'auto', filamento: 1, corNome: 2, texto: '', fonte: BASE_PES.fonte, altura: BASE_PES.altura, previa: null, aviso: '', aplicando: false, editando: null, nInd: -1, ultimo: null }, // base para os pés (3.6)
   cabecas: { ativo: false, lista: [], escolhida: null, dados: null, pescocos: [], qual: 0, peca: null, fator: 1, giro: 0, manter: false, aplicando: false, nInd: -1, ultimo: null }, // cabeças trocáveis (7.3)

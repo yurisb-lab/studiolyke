@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { IMPRESSORA } from '../../config.js';
 import { origemPlaca } from '../placas.js';
 import { corDoTema } from '../tema.js';
+import { criarRelevo, soltarRelevo } from './relevo-na-tela.js';
 
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
 
@@ -586,6 +587,7 @@ export class Visualizador {
   /** Tira a peça da tela e libera a memória da placa de vídeo. */
   limpar() {
     this.limparSelecao();
+    this.limparRelevo();
     this.limparCorte();
     this.limparCaixasPecas();
     this.limparArgolas();
@@ -625,6 +627,7 @@ export class Visualizador {
     const enquadrarDepois = !this.peca && !this.vazia; // a primeira forma não mexe na vista
     this.vazia = false;
     this.limparSelecao(); // o destaque usa a geometria antiga: o app refaz depois
+    this.limparRelevo();
     if (this.peca) {
       this.grupoModelo.remove(this.peca);
       this.peca.geometry.dispose();
@@ -1121,6 +1124,23 @@ export class Visualizador {
     this.selecao = grupo;
     this.bytesSelecao = (d.indices ? d.indices.byteLength : 0) + (d.pedacos ? d.pedacos.byteLength : 0);
     this.grupoModelo.add(grupo);
+    this.desenhar();
+  }
+
+  /** Textura em relevo só na tela (fase 5): ver relevo-na-tela.js. Some junto com a peça. */
+  mostrarRelevo(itens) {
+    this.limparRelevo();
+    if (!this.peca || !itens.length) return;
+    this.relevo = criarRelevo(this.peca, itens);
+    this.peca.add(this.relevo);
+    this.desenhar();
+  }
+
+  limparRelevo() {
+    if (!this.relevo) return;
+    this.relevo.removeFromParent();
+    soltarRelevo(this.relevo);
+    this.relevo = null;
     this.desenhar();
   }
 

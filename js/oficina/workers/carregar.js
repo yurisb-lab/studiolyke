@@ -693,6 +693,14 @@ async function torreAToa(malha) {
 
 /** Grava o 3MF da malha (com a configuração da A1 quando precisa). Devolve o de gravar3mf. */
 async function gravarArquivo(id, malha, miniatura = null) {
+  let relevo = null;
+  if (malha.texturas) {
+    // textura em relevo (fase 5): o relevo de verdade nasce agora, numa cópia, parte por parte
+    const { malhaComRelevo } = await import('../ops/textura.js');
+    const r = malhaComRelevo(malha, { aoProgresso: (f) => avisar(id, 'Fazendo o relevo da textura…', f) });
+    malha = r.malha;
+    relevo = r.info;
+  }
   const { gravar3mf, precisaConfiguracaoDaA1 } = await import('../../base/io/3mf-gravar.js');
   let modeloProjeto = null;
   if (precisaConfiguracaoDaA1(malha)) {
@@ -700,7 +708,7 @@ async function gravarArquivo(id, malha, miniatura = null) {
     // Bambu (STL, OBJ, GLB, placa de teste…) e para os pintados com filamentos novos
     modeloProjeto = await configDaA1();
   }
-  return gravar3mf(malha, { miniatura, modeloProjeto, aoProgresso: (fase, f) => avisar(id, fase, f) });
+  return { ...(await gravar3mf(malha, { miniatura, modeloProjeto, aoProgresso: (fase, f) => avisar(id, fase, f) })), relevo };
 }
 
 /**
@@ -734,7 +742,7 @@ async function exportar(id, { malha, miniatura, conferir = 0, semFuros = false }
   // o Bambu vai pedir conserto? (só quando o app não tem uma conferência válida)
   const diagnostico = conferir && malha.indices.length / 3 <= conferir ? await conferirMalha(id, malha) : null;
   const torre = await torreAToa(malha);
-  postMessage({ id, tipo: 'pronto', malha, arquivo, info: r.info, diagnostico, torre }, [...transferiveis(malha), ...transferiveisDoDiagnostico(diagnostico)]);
+  postMessage({ id, tipo: 'pronto', malha, arquivo, info: r.info, relevo: r.relevo, diagnostico, torre }, [...transferiveis(malha), ...transferiveisDoDiagnostico(diagnostico)]);
 }
 
 /**

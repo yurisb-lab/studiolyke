@@ -108,6 +108,7 @@ export const ABAS = [
       f('pintar', 'Pintar seleção', 'pintar', 'Pinta de uma vez a parte marcada.', { tecla: 'G', agora: 'Marque a parte e pinte com o filamento', secao: 'selecao', busca: 'colorir marcação filamento' }),
       f('incrustar', 'Separar por cor', 'camada', 'A cor vira uma camada encaixada no corpo, pronta para o AMS.', { tecla: 'Ctrl Shift X', agora: 'Marque a cor, ou separe todas de uma vez', secao: 'selecao', busca: 'incrustar incrustação camada AMS profundidade' }),
     ], [
+      f('textura', 'Textura', 'textura', 'Madeira, pedra, couro, tecido, grip, hexágono, escamas, o seu nome ou uma foto em relevo na peça.', { agora: 'Escolha o desenho e veja na peça', secao: 'corte', busca: 'relevo madeira pedra couro tecido grip antiderrapante hexágono colmeia escamas foto imagem monograma lyke adesivo amostras desenho superfície' }),
       f('lowpoly', 'Low poly', 'lowpoly', 'A peça vira poucas faces planas, como um cristal lapidado, com a cor trocando na quina.', { agora: 'Escolha o estilo e quantas facetas, e veja como fica', secao: 'corte', busca: 'facetado facetas geométrico triângulos origami cristal diamante aramado arame animal degradê mosaico polígonos estilizar' }),
     ], [
       f('purga', 'Purga', 'purga', 'Conta as trocas de cor e mostra quanto filamento vai para o lixo, e onde.', { agora: 'Veja quanto se gasta nas trocas de cor', secao: 'purga', busca: 'lixo desperdício gasto troca torre gramas economia otimizar poop' }),
@@ -197,6 +198,7 @@ export function ferramentaLigada(s) {
   if (s.cabecas && s.cabecas.ativo) return 'cabecas';
   if (s.oco && s.oco.ativo) return 'oco';
   if (s.base && s.base.ativo) return 'base';
+  if (s.textura && s.textura.ativo) return 'textura';
   if (s.lowpoly && s.lowpoly.ativo) return 'lowpoly';
   if (s.preparo && s.preparo.ativo) return 'preparar';
   return { laco: 'laco', pincel: 'marcador' }[s.sel.opcoes.ferramenta] || 'varinha';

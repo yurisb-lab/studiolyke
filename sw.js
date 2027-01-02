@@ -6,7 +6,7 @@
 // IMPORTANTE: mudou qualquer arquivo do app, mude a versão. Sem isso ninguém recebe a mudança.
 // Bibliotecas do CDN: têm versão fixa, então a cópia guardada vale para sempre.
 
-const VERSAO = 'v0.1.98'; // igual a js/config.js (um teste confere)
+const VERSAO = 'v0.1.99'; // igual a js/config.js (um teste confere)
 const VERSAO_BALCAO = 'v0.0.46'; // idem
 const VERSAO_MAPAS = 'v0.0.8'; // idem
 const VERSAO_ECONOMIZAR = 'v0.0.2'; // idem
@@ -387,6 +387,17 @@ const ARQUIVOS_APP = [
   'js/oficina/secoes/low-poly.js',
   'js/oficina/ops/low-poly.js',
   'js/oficina/nucleo/lowpoly.js',
+  'js/oficina/nucleo/padroes-textura.js',
+  'js/oficina/nucleo/textura.js',
+  'js/oficina/nucleo/relevo.js',
+  'js/oficina/nucleo/levar-textura.js',
+  'js/oficina/ops/textura.js',
+  'js/oficina/ops/placa-textura.js',
+  'js/oficina/padroes-amostras.js',
+  'js/oficina/ui/painel-textura.js',
+  'js/oficina/secoes/textura.js',
+  'js/oficina/secoes/textura-tela.js',
+  'js/base/ui/relevo-na-tela.js',
   'js/oficina/ui/painel-base-pes.js',
   'js/oficina/secoes/base-pes.js',
   'js/oficina/ops/base-pes.js',

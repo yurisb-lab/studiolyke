@@ -294,6 +294,13 @@ export const FICHAS = {
     rotulo: (p = {}) => `Base${p.nome ? ` para "${p.nome}"` : ' para os pés'}${p.texto ? `, com "${p.texto}"` : ''}`,
     carregar: () => import('./ops/base-pes.js').then((m) => m.basePes),
   },
+  textura: {
+    tipo: 'textura',
+    editavel: true,
+    pesada: true,
+    rotulo: (p = {}) => (p.tirar ? `Tirar a textura${p.nome ? ` de "${p.nome}"` : ''}` : `Textura ${(p.camadas || []).map((c) => ({ madeira: 'madeira', pedra: 'pedra', couro: 'couro', tecido: 'tecido', grip: 'grip', hexagono: 'hexágono', escamas: 'escamas', lyke: 'L.Y.K.E', foto: 'de foto' }[c.padrao])).join(' + ')}${p.nome ? ` em "${p.nome}"` : ''}`),
+    carregar: () => import('./ops/textura.js').then((m) => m.textura),
+  },
   'low-poly': {
     tipo: 'low-poly',
     editavel: true,

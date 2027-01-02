@@ -8,6 +8,7 @@ import { marchetariaValida, renderizarMarchetaria } from './marchetaria.js';
 import { cabecasValidas, renderizarCabecas, renderizarBarraCabecas } from './cabecas.js';
 import { ocoValido, renderizarOco, renderizarBarraOco, abrirOco, fecharOco, verPorDentro, mudarOco, fazerOco, editarNoOco, ligarOco } from './oco.js';
 import { baseValida, renderizarBase, renderizarBarraBase, abrirBase, fecharBase, verNaBase, mudarBase, fazerBase, editarNaBase, ligarBase } from './base-pes.js';
+import { texturaValida, renderizarTextura, renderizarBarraTextura, abrirTextura, fecharTextura, verTextura, mudarTextura, maisTextura, menosTextura, porTexturaNoPonto, usarFoto, aplicarTextura, tirarTextura, editarNaTextura, abrirPlacaDeAmostras, ligarTextura } from './textura.js';
 import { lowPolyValido, renderizarLowPoly, renderizarBarraLowPoly, abrirLowPoly, fecharLowPoly, verComoFica, mudarLowPoly, fazerOLowPoly, editarNoLowPoly, ligarLowPoly } from './low-poly.js';
 import { riscarValido, renderizarRiscar, renderizarBarraRiscar } from './riscar.js';
 import { colocarValido, renderizarColocar, renderizarBarraColocar } from './colocar.js';
@@ -30,20 +31,25 @@ const ANALISES = () => [
   ['cabecas', cabecasValidas, renderizarCabecas, renderizarBarraCabecas],
   ['oco', ocoValido, renderizarOco, renderizarBarraOco],
   ['lowpoly', lowPolyValido, renderizarLowPoly, renderizarBarraLowPoly],
+  ['textura', texturaValida, renderizarTextura, renderizarBarraTextura],
   ['base', baseValida, renderizarBase, renderizarBarraBase],
 ];
+
+export { tocarNaTextura } from './textura.js';
 
 /** Os botões das que moram só aqui (as outras se ligam no app.js). */
 export function ligarAnalises() {
   ligarOco();
   ligarBase();
   ligarLowPoly();
+  ligarTextura();
 }
 
 /** O que os testes de navegador chamam direto, em window.__fatiador. */
 export const analisesParaTeste = {
   oco: { abrir: abrirOco, fechar: fecharOco, ver: verPorDentro, mudar: mudarOco, fazer: fazerOco, editar: editarNoOco },
   lowpoly: { abrir: abrirLowPoly, fechar: fecharLowPoly, ver: verComoFica, mudar: mudarLowPoly, fazer: fazerOLowPoly, editar: editarNoLowPoly },
+  textura: { abrir: abrirTextura, fechar: fecharTextura, ver: verTextura, mudar: mudarTextura, mais: maisTextura, menos: menosTextura, por: porTexturaNoPonto, foto: usarFoto, aplicar: aplicarTextura, tirar: tirarTextura, editar: editarNaTextura, amostras: abrirPlacaDeAmostras },
   base: { abrir: abrirBase, fechar: fecharBase, ver: verNaBase, mudar: mudarBase, fazer: fazerBase, editar: editarNaBase },
 };
 

@@ -118,3 +118,16 @@ export const BASE_PES = Object.freeze({
 // low poly (fase 4, item 5): quantas facetas (e os botões prontos), a grossura da haste do aramado
 // (mm) e até onde ele vai, e quanto a peça é achatada por dentro da conta no estilo cristal
 export const LOW_POLY = Object.freeze({ facetas: 600, limites: Object.freeze([100, 5000]), prontos: Object.freeze([['muito', 'Poucas', 250], ['medio', 'Médio', 600], ['pouco', 'Muitas', 2000]]), haste: 2.4, hastes: Object.freeze([1.2, 8]), hasteFina: 1.6, arameMaximo: 1000, cristal: 0.35 });
+
+// Textura em relevo (fase 5)
+export const TEXTURA = {
+  fundos: [0.1, 3], // mm: profundidade
+  parede: PAREDE, // mm que sobram atrás do relevo para dentro
+  vao: 0.3, // mm livres entre dois relevos que se olham
+  bico: 0.42, // mm: a linha do bico de 0,4
+  raso: 0.2, // mm: relevo mais raso que isto quase não aparece
+  passo: [0.15, 0.3], // mm: o menor lado de triângulo do relevo
+  erro: 0.03, // mm: quanto o relevo pode fugir do desenho
+  triangulos: 1200000, // a mais, no arquivo todo
+  camadas: 3,
+};

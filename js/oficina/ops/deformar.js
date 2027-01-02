@@ -38,6 +38,7 @@ export function deformarPeca(malha, p, anda = () => {}) {
   // peça detalhada (de arquivo) já tem os pontos que a curva pede: só eles andam, sem triângulo novo
   const pronta = detalhada(malha, a, fim, d.passo);
   if (presa || pronta) {
+    if (!pronta && malha.texturas) throw new Error('Esta peça já tem textura e tem paredes lisas, que precisam ganhar pontos para virar curva. Tire a textura, deforme e ponha de novo.');
     if (!pronta) throw new Error('Esta peça já está pintada e tem paredes lisas, que precisam ganhar pontos para virar curva. Deforme antes de pintar.');
     const marca = verticesDosObjetos(malha, [p.objeto]), P = malha.posicoes;
     for (let v = 0; v < marca.length; v++) if (marca[v]) { d.mover(P[v * 3], P[v * 3 + 1], P[v * 3 + 2], s); P.set(s, v * 3); }

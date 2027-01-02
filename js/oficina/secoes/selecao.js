@@ -17,6 +17,7 @@ import { ocultosNaMalha } from './organizar.js';
 import { separarIsto } from './corte.js';
 import { ligarTinta } from './tinta.js';
 import { sincronizar } from './abas.js';
+import { texturaMudouSelecao } from './textura.js';
 
 // --- seleção ------------------------------------------------------------------
 
@@ -183,6 +184,7 @@ export function aplicarSelecaoDoHistorico() {
 }
 
 export function mostrarDestaque() {
+  texturaMudouSelecao();
   // pintando, o destaque da seleção esconderia a cor (a seleção continua guardada)
   if (!estado.malha || !estado.sel.mascara || estado.tinta.ativo) {
     visualizador.limparSelecao();

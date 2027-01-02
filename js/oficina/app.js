@@ -46,7 +46,7 @@ import { medirPurga, procurarEconomia, usarEconomia, mostrarFaixaCara, escolherP
 import { abrirPreparo, fecharPreparo, verPasso, ligarPasso, ajustarPasso, passosLigados, ligarPreparo } from './secoes/preparar.js';
 import { fazerTudo, desfazerTudo, verNoArDoPronto } from './secoes/preparar-fazer.js';
 import { abrirCabecas, fecharCabecas, guardarCabeca, escolherCabeca, mudarCabeca, porNoBoneco, apagarCabeca, ligarCabecas } from './secoes/cabecas.js';
-import { ligarAnalises, analisesParaTeste } from './secoes/analises.js';
+import { ligarAnalises, analisesParaTeste, tocarNaTextura } from './secoes/analises.js';
 import { abrirRiscar, fecharRiscar, usarRisco, mudarRiscar, aplicarRiscar, editarNoRiscar, ligarRiscar } from './secoes/riscar.js';
 import { abrirColocar, fecharColocar, tocarNoColocar, mudarColocar, aplicarColocar, fazerCaber, porNoPonto, editarNoColocar, ligarColocar } from './secoes/colocar.js';
 import { abrirMarchetaria, fecharMarchetaria, verFace, mudarMarchetaria, fazerMarchetaria, ligarMarchetaria } from './secoes/marchetaria.js';
@@ -177,7 +177,7 @@ async function iniciar() {
       if (tocarNoColocar(t)) return;
       if (estado.riscar.ativo) return; // (o corte curvo risca arrastando; o toque não marca nada)
       // dividir boneco: o toque escolhe a parte
-      if (tocarNoBoneco(t)) return;
+      if (tocarNoBoneco(t) || tocarNaTextura(t)) return;
       // toque rápido = varinha mágica (no pincel, o toque já pintou)
       if (estado.sel.opcoes.ferramenta === 'pincel') return;
       usarVarinha(t);
@@ -287,7 +287,7 @@ async function iniciar() {
 
   // Para os testes automáticos e para diagnóstico no console.
   window.__fatiador = {
-    estado, visualizador, abrirArquivo, mudarModoLeve, exportar3mf, mudarMostrarPintura, trocarPintura,
+    estado, visualizador, paineis, abrirArquivo, mudarModoLeve, exportar3mf, mudarMostrarPintura, trocarPintura,
     mudarFilamento, desfazer, refazer, irPara, salvarAgora, usarVarinha, usarLaco, ajustarSelecao,
     mudarOpcaoSelecao, salvarSelecao, usarSelecaoSalva, recortarSelecao, incrustarSelecao, versao: VERSAO,
     enquadrarAgora, caixaDaSelecao, aplicarPlacas,

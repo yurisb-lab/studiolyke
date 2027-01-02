@@ -1,5 +1,14 @@
 # Mudanças
 
+## Oficina v0.1.99 — Textura em relevo (02/01/2027)
+
+- **Cor › Textura:** madeira, pedra, couro, tecido, grip, hexágono, escamas, L.Y.K.E ou uma foto sua em relevo. O desenho aparece na peça na hora, sem pesar; o relevo de verdade sai no arquivo exportado.
+- **Onde:** na peça toda, numa parte, só numa cor, só nas paredes ou no que você marcou com a varinha.
+- **Seis jeitos de pôr**, entre eles "Em volta" (copo e vaso, sem emenda) e "Adesivo": toque na peça e o desenho fica ali. Em volta dele, a textura de antes continua.
+- **Até três desenhos juntos**, para fora ou para dentro, com tamanho e profundidade em milímetros.
+- **O app cuida sozinho:** o pé na mesa, os cortes e os encaixes ficam lisos, sobra sempre 1,2 mm de parede, o relevo sobe em rampa para não pedir suporte, e aparece um aviso quando o risco é fino demais para o bico.
+- **Placa de amostras:** 16 plaquinhas numeradas para mostrar na feira.
+
 ## Oficina v0.1.98 — Low poly (02/01/2027)
 
 - **Cor › Low poly:** a peça vira de 100 a 5.000 faces planas, do mesmo tamanho de antes e fechada. Botões prontos: Poucas, Médio e Muitas.

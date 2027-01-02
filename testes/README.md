@@ -79,6 +79,8 @@ O tempo estimado varia um pouco a cada fatiamento **do mesmo arquivo** (no arco,
 - Navegador: `SO="base para os pés"` (PC de 4 GB e S23).
 - `unidade/low-poly.test.mjs`: número de facetas, peça fechada, medida e volume de antes, cor trocando na quina, degradê, mosaico, aramado, varinha, peça oca, 3MF ida e volta e os bonecos de `modelos/`.
 - Navegador: `SO="low poly"` (PC de 4 GB e S23).
+- `unidade/textura.test.mjs`: desenhos, relevo fechado em cada um, pé, cortes e encaixes lisos, parede que sobra, rampa sem suporte, cor, adesivo por cima de outra textura, foto, 3MF ida e volta, girar e crescer, e a placa de amostras.
+- Navegador: `SO="textura em relevo no PC"` e `SO="textura em relevo no S23"`.
 
 ## Economizar (bloco E1)
 
