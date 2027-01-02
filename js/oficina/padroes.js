@@ -114,3 +114,7 @@ export const BASE_PES = Object.freeze({
   espessura: 4, espessuras: Object.freeze([3, 20]), entra: 2, beira: 4, beiraNome: 2.5, firmeza: 15, peMinimo: 30, comPino: 6,
   pinos: Object.freeze([5, 4, 3]), fundos: Object.freeze([10, 8, 6]), altura: 8, alturas: Object.freeze([4, 30]), relevo: 0.8, maior: 252, fonte: 'titanone',
 });
+
+// low poly (fase 4, item 5): quantas facetas (e os botões prontos), a grossura da haste do aramado
+// (mm) e até onde ele vai, e quanto a peça é achatada por dentro da conta no estilo cristal
+export const LOW_POLY = Object.freeze({ facetas: 600, limites: Object.freeze([100, 5000]), prontos: Object.freeze([['muito', 'Poucas', 250], ['medio', 'Médio', 600], ['pouco', 'Muitas', 2000]]), haste: 2.4, hastes: Object.freeze([1.2, 8]), hasteFina: 1.6, arameMaximo: 1000, cristal: 0.35 });

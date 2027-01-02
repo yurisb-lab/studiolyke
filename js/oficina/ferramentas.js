@@ -97,7 +97,7 @@ export const ABAS = [
     ]],
   },
   {
-    id: 'cor', nome: 'Cor', icone: 'pincel', dica: 'Pintar a peça e separar as cores para o AMS.',
+    id: 'cor', nome: 'Cor', icone: 'pincel', dica: 'Pintar a peça, separar as cores para o AMS e mudar o jeito da superfície.',
     grupos: [[
       f('pincel', 'Pincel', 'pincel', 'Pinta com o filamento escolhido, com mouse, dedo ou S Pen.', { tecla: 'T', agora: 'Passe o pincel na peça. O botão direito mexe na vista', secao: 'tinta', modo: 'pincel', busca: 'pintar tinta espelho quina caneta' }),
       f('balde', 'Balde', 'balde', 'Um toque enche a região com a cor.', { tecla: 'K', agora: 'Toque na região para encher de cor', secao: 'tinta', modo: 'balde', busca: 'encher preencher pintar' }),
@@ -107,6 +107,8 @@ export const ABAS = [
     ], [
       f('pintar', 'Pintar seleção', 'pintar', 'Pinta de uma vez a parte marcada.', { tecla: 'G', agora: 'Marque a parte e pinte com o filamento', secao: 'selecao', busca: 'colorir marcação filamento' }),
       f('incrustar', 'Separar por cor', 'camada', 'A cor vira uma camada encaixada no corpo, pronta para o AMS.', { tecla: 'Ctrl Shift X', agora: 'Marque a cor, ou separe todas de uma vez', secao: 'selecao', busca: 'incrustar incrustação camada AMS profundidade' }),
+    ], [
+      f('lowpoly', 'Low poly', 'lowpoly', 'A peça vira poucas faces planas, como um cristal lapidado, com a cor trocando na quina.', { agora: 'Escolha o estilo e quantas facetas, e veja como fica', secao: 'corte', busca: 'facetado facetas geométrico triângulos origami cristal diamante aramado arame animal degradê mosaico polígonos estilizar' }),
     ], [
       f('purga', 'Purga', 'purga', 'Conta as trocas de cor e mostra quanto filamento vai para o lixo, e onde.', { agora: 'Veja quanto se gasta nas trocas de cor', secao: 'purga', busca: 'lixo desperdício gasto troca torre gramas economia otimizar poop' }),
     ]],
@@ -195,6 +197,7 @@ export function ferramentaLigada(s) {
   if (s.cabecas && s.cabecas.ativo) return 'cabecas';
   if (s.oco && s.oco.ativo) return 'oco';
   if (s.base && s.base.ativo) return 'base';
+  if (s.lowpoly && s.lowpoly.ativo) return 'lowpoly';
   if (s.preparo && s.preparo.ativo) return 'preparar';
   return { laco: 'laco', pincel: 'marcador' }[s.sel.opcoes.ferramenta] || 'varinha';
 }

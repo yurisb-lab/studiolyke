@@ -7804,6 +7804,71 @@ async function principal() {
       }
     }
 
+    if (rodar('low poly')) {
+      const { bonecoDeOlhos } = await import('../modelos-boneco.mjs');
+      const arquivo = await gravarModeloDeTeste(bonecoDeOlhos(), 'para-low-poly.3mf');
+      for (const [nomeA, aparelho] of [['PC', APARELHOS.pc4gb], ['S23', APARELHOS.s23]]) {
+        const { contexto, pagina, erros } = await abrirApp(navegador, base, aparelho);
+        const celular = nomeA === 'S23', livreL = async () => { await pagina.waitForTimeout(200); await pagina.waitForFunction(() => !window.__fatiador.estado.ocupado && !window.__fatiador.estado.lowpoly.aplicando, null, { timeout: 120000 }); await pagina.waitForTimeout(200); };
+        const ler = () => pagina.evaluate(() => {
+          const f = window.__fatiador, m = f.estado.malha, I = m.indices, h = f.estado.historico, l = new Map(), pint = m.pinturaCor;
+          for (let t = 0; t < I.length / 3; t++) for (let k = 0; k < 3; k++) { const a = I[t * 3 + k], b = I[t * 3 + ((k + 1) % 3)], q = a < b ? `${a},${b}` : `${b},${a}`; l.set(q, (l.get(q) || 0) + (a < b ? 1 : -1)); }
+          return { abertas: [...l.values()].filter(Boolean).length, triangulos: I.length / 3, cores: pint ? pint.resumo : null, previa: f.estado.lowpoly.previa && f.estado.lowpoly.previa.facetas, naTela: f.visualizador.contarMontagem().partes, ativo: f.estado.lowpoly.ativo, marcados: f.estado.lowpoly.marcados, rotulo: h.posicao ? h.passos[h.posicao - 1].rotulo : '', passos: h.passos.length };
+        });
+        const opcoes = async () => { if (celular) { await pagina.evaluate(() => { const b = document.querySelector('#barra-corte [data-lowpoly-opcoes]'); if (b) b.click(); }); await pagina.waitForTimeout(450); } };
+        await abrirModelo(pagina, arquivo);
+        const antes = await ler();
+        await pagina.evaluate(() => window.__fatiador.tela.usar('lowpoly'));
+        await pagina.waitForTimeout(500);
+        if (celular) {
+          const baixo = await pagina.evaluate(() => [...document.querySelectorAll('#barra-corte button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).length);
+          confere(baixo === 0, 'S23: botões da barrinha com 44 px');
+          await pagina.evaluate(() => document.querySelector('#barra-corte [data-lowpoly-ver]').click());
+        } else await pagina.click('#conteudo-corte [data-lowpoly-ver]');
+        await livreL();
+        let r = await ler();
+        confere(r.previa === 600 && r.naTela === 2 && r.triangulos === antes.triangulos, `${nomeA}: "Ver como fica" mostra 600 facetas com os olhos na cor deles, sem mudar a peça`, JSON.stringify(r));
+        await opcoes();
+        if (celular) { const baixos = await pagina.evaluate(() => [...document.querySelectorAll('#conteudo-corte button, #conteudo-corte input, #conteudo-corte select')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.outerHTML.slice(0, 90))); confere(!baixos.length, 'S23: opções do low poly com 44 px', baixos.join(' | ')); }
+        await pagina.click('#conteudo-corte [data-lowpoly-escolha="cores"][data-valor="degrade"]');
+        await livreL();
+        await opcoes();
+        await pagina.click('#conteudo-corte [data-lowpoly-escolha="facetas"][data-valor="250"]');
+        await livreL();
+        r = await ler();
+        confere(r.previa === 250 && r.naTela === 3, `${nomeA}: degradê de 3 cores com 250 facetas na prévia`, JSON.stringify(r));
+        await pagina.waitForTimeout(300);
+        await pagina.screenshot({ path: join(RESULTADOS, `low-poly-previa-${nomeA.toLowerCase()}.png`) });
+        await opcoes();
+        if (celular) await pagina.screenshot({ path: join(RESULTADOS, 'low-poly-opcoes-s23.png') });
+        await pagina.click('#conteudo-corte [data-lowpoly-fazer]');
+        await livreL();
+        r = await ler();
+        confere(r.abertas === 0 && r.triangulos === 250 && r.cores && !r.ativo && r.naTela === 0, `${nomeA}: a peça fica com 250 facetas, fechada e pintada`, JSON.stringify(r));
+        confere(/Low poly em "Boneco": 250 facetas/.test(r.rotulo), `${nomeA}: histórico "${r.rotulo}"`);
+        await pagina.waitForTimeout(500);
+        await pagina.screenshot({ path: join(RESULTADOS, `low-poly-pronto-${nomeA.toLowerCase()}.png`) });
+        // o lápis troca para aramado
+        const ok = await pagina.evaluate(async () => { const f = window.__fatiador, i = f.estado.historico.posicao - 1; if (!f.lowpoly.editar(i)) return false; await f.lowpoly.mudar({ estilo: 'aramado' }); return f.lowpoly.fazer(); });
+        await livreL();
+        const e = await ler();
+        confere(ok && e.passos === r.passos && e.abertas === 0 && /aramado/.test(e.rotulo) && e.triangulos > 1000, `${nomeA}: o lápis troca para aramado`, JSON.stringify(e));
+        await pagina.screenshot({ path: join(RESULTADOS, `low-poly-aramado-${nomeA.toLowerCase()}.png`) });
+        await pagina.evaluate(() => window.__fatiador.desfazer());
+        await livreL();
+        r = await ler();
+        confere(r.triangulos === antes.triangulos, `${nomeA}: desfazer volta a peça`, JSON.stringify(r));
+        // o que está marcado com a varinha fica
+        const marcado = await pagina.evaluate(() => { const f = window.__fatiador, n = f.estado.malha.indices.length / 3, m = new Uint8Array(n); m.fill(255, 0, 300); f.estado.sel.mascara = m; f.tela.usar('lowpoly'); return f.estado.lowpoly.marcados; });
+        confere(marcado === 300, `${nomeA}: o painel conta o que está marcado (${marcado})`);
+        await pagina.evaluate(() => window.__fatiador.tela.usar('oco'));
+        await pagina.waitForTimeout(300);
+        confere(!(await ler()).ativo, `${nomeA}: abrir outra ferramenta fecha o Low poly`);
+        confere(erros.length === 0, `${nomeA}: sem erros no console`, erros.join(' | '));
+        await contexto.close();
+      }
+    }
+
     if (rodar('cabeças trocáveis')) {
       const { bonecoSimples, bonecoDeOlhos } = await import('../modelos-boneco.mjs');
       const fazer = async (m, f, nome) => { for (let i = 0; i < m.posicoes.length; i++) m.posicoes[i] *= f; return gravarModeloDeTeste(m, nome); };

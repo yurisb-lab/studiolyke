@@ -54,7 +54,7 @@ export function distancias(dentro, dim) {
 }
 
 /** Os pontos dentro da peça. partes: [[t0, t1]] fechadas; dentro de qualquer uma é dentro. */
-function preencher(P, I, partes, g) {
+export function preencher(P, I, partes, g) {
   const { n: [nx, ny, nz], h, o } = g, dentro = new Uint8Array(nx * ny * nz);
   for (const [t0, t1] of partes) {
     // a altura em que cada linha de pé atravessa a casca (duas voltas: contar e guardar)

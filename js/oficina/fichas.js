@@ -294,6 +294,14 @@ export const FICHAS = {
     rotulo: (p = {}) => `Base${p.nome ? ` para "${p.nome}"` : ' para os pés'}${p.texto ? `, com "${p.texto}"` : ''}`,
     carregar: () => import('./ops/base-pes.js').then((m) => m.basePes),
   },
+  'low-poly': {
+    tipo: 'low-poly',
+    editavel: true,
+    pesada: true,
+    limpaSelecao: true,
+    rotulo: (p = {}) => `Low poly${p.nome ? ` em "${p.nome}"` : ''}: ${Number(p.facetas || 0).toLocaleString('pt-BR')} facetas${{ iguais: ', triângulos iguais', cristal: ', cristal', aramado: ', aramado' }[p.estilo] || ''}`,
+    carregar: () => import('./ops/low-poly.js').then((m) => m.lowPoly),
+  },
   consertar: {
     tipo: 'consertar',
     editavel: false,

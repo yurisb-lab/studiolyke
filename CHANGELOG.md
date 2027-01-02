@@ -1,5 +1,13 @@
 # Mudanças
 
+## Oficina v0.1.98 — Low poly (02/01/2027)
+
+- **Cor › Low poly:** a peça vira de 100 a 5.000 faces planas, do mesmo tamanho de antes e fechada. Botões prontos: Poucas, Médio e Muitas.
+- **Quatro estilos:** Clássico, Triângulos iguais, Cristal e Aramado (só as quinas, em hastes redondas, com aviso de haste fina).
+- **Cores para o AMS**, sempre trocando na quina: as cores que a peça já tem, Degradê de baixo para cima, Mosaico ou uma só.
+- **Guardar um detalhe:** o que estiver marcado com a varinha não é facetado.
+- "Ver como fica" mostra a peça antes de fazer, e o lápis do histórico muda tudo depois.
+
 ## Oficina v0.1.97 — Base para os pés (02/01/2027)
 
 - **Encaixar › Base:** para a peça que não para em pé. Seis formatos: redonda, oval, octogonal, quadrada, retangular e escudo.

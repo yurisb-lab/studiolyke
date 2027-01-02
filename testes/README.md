@@ -77,6 +77,8 @@ O tempo estimado varia um pouco a cada fatiamento **do mesmo arquivo** (no arco,
 
 - `unidade/base-pes.test.mjs`: formatos, graus até tombar, rebaixo com folga sem bater na peça, nome em outra cor, pino e fio, tamanho pedido, 3MF ida e volta e os bonecos de `modelos/`. O passo do "Preparar boneco" está em `preparo.test.mjs`.
 - Navegador: `SO="base para os pés"` (PC de 4 GB e S23).
+- `unidade/low-poly.test.mjs`: número de facetas, peça fechada, medida e volume de antes, cor trocando na quina, degradê, mosaico, aramado, varinha, peça oca, 3MF ida e volta e os bonecos de `modelos/`.
+- Navegador: `SO="low poly"` (PC de 4 GB e S23).
 
 ## Economizar (bloco E1)
 

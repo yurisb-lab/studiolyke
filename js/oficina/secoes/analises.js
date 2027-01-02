@@ -8,6 +8,7 @@ import { marchetariaValida, renderizarMarchetaria } from './marchetaria.js';
 import { cabecasValidas, renderizarCabecas, renderizarBarraCabecas } from './cabecas.js';
 import { ocoValido, renderizarOco, renderizarBarraOco, abrirOco, fecharOco, verPorDentro, mudarOco, fazerOco, editarNoOco, ligarOco } from './oco.js';
 import { baseValida, renderizarBase, renderizarBarraBase, abrirBase, fecharBase, verNaBase, mudarBase, fazerBase, editarNaBase, ligarBase } from './base-pes.js';
+import { lowPolyValido, renderizarLowPoly, renderizarBarraLowPoly, abrirLowPoly, fecharLowPoly, verComoFica, mudarLowPoly, fazerOLowPoly, editarNoLowPoly, ligarLowPoly } from './low-poly.js';
 import { riscarValido, renderizarRiscar, renderizarBarraRiscar } from './riscar.js';
 import { colocarValido, renderizarColocar, renderizarBarraColocar } from './colocar.js';
 import { faixasValidas, renderizarFaixas } from './faixas.js';
@@ -28,6 +29,7 @@ const ANALISES = () => [
   ['preparar', preparoValido, renderizarPreparar],
   ['cabecas', cabecasValidas, renderizarCabecas, renderizarBarraCabecas],
   ['oco', ocoValido, renderizarOco, renderizarBarraOco],
+  ['lowpoly', lowPolyValido, renderizarLowPoly, renderizarBarraLowPoly],
   ['base', baseValida, renderizarBase, renderizarBarraBase],
 ];
 
@@ -35,11 +37,13 @@ const ANALISES = () => [
 export function ligarAnalises() {
   ligarOco();
   ligarBase();
+  ligarLowPoly();
 }
 
 /** O que os testes de navegador chamam direto, em window.__fatiador. */
 export const analisesParaTeste = {
   oco: { abrir: abrirOco, fechar: fecharOco, ver: verPorDentro, mudar: mudarOco, fazer: fazerOco, editar: editarNoOco },
+  lowpoly: { abrir: abrirLowPoly, fechar: fecharLowPoly, ver: verComoFica, mudar: mudarLowPoly, fazer: fazerOLowPoly, editar: editarNoLowPoly },
   base: { abrir: abrirBase, fechar: fecharBase, ver: verNaBase, mudar: mudarBase, fazer: fazerBase, editar: editarNaBase },
 };
 

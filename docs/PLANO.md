@@ -285,7 +285,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
-**Versões:** Oficina v0.1.97 · Balcão v0.0.46 · Personalização v0.0.13 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. O bloco 4.12 (chaveiros variados, kit por criança e bandeja, v0.0.39 a v0.0.44) vai num PR só.
+**Versões:** Oficina v0.1.98 · Balcão v0.0.46 · Personalização v0.0.13 · Mapas v0.0.8 · Economizar v0.0.2 · Estúdio ainda não começou. O bloco 4.12 (chaveiros variados, kit por criança e bandeja, v0.0.39 a v0.0.44) vai num PR só.
 
 **1. Falta o Yuri conferir ou imprimir** (o código está pronto)
 
@@ -304,6 +304,7 @@ A implementação anda em etapas pequenas, cada uma com uma entrega testável no
 | 5c | Dois ou três dos "Meus arquivos" na Personalização (4.9): trocar o nome e abrir o 3MF no Bambu Studio | Personalização | Se o reconhecimento e a base que acompanha servem nos arquivos de verdade; fecha o bloco 4.9 |
 | 6 | Um relevo pequeno | Mapas | Fecha os blocos M1 e M2 |
 | 6b | Um olho com pupila do Destacar detalhe (2.12), encaixado com 0,15 mm | Oficina | Se a folga serve em peça pequena |
+| 6c | Uma base com rebaixo para os pés (Encaixar › Base) e um animal low poly em 3 cores (Cor › Low poly) | Oficina | Se o rebaixo de 2 mm segura o pé, e se a cor troca limpa na quina |
 | 7 | Um boneco dividido (7.1b e 7.1c): primeiro a fatia de teste de uma junta, depois um braço e o corpo | Oficina | Se o pino em D segura e não gira, e se o pedaço de filamento serve no braço ou pulso fino |
 
 Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se está mais fácil achar as coisas, e se alguma ferramenta ficou na aba errada**, **as correções da varredura (1.14a a 1.14e, a lista está no Bloco 1.14)**, **Dividir boneco (7.1a e 7.1b)**, Encaixar peças (com o menino do Tripo: Fechar cada peça → Aplicar → Encaixar), face da mesa no Pôr de pé, pintura (3.1 e 3.2, com a S Pen), cores e aberturas do Tripo (2.9), faixas de cor (2.8), Caber na A1 e Dividir automático (2.4 e 2.6), palavras nos galhos (4.5b). Os passos de cada um estão no registro antigo, abaixo.
@@ -995,7 +996,11 @@ Pronto quando: uma placa pintada com cores encostadas, uma delas até a beirada,
 2. Logo PNG/SVG para chaveiro de 2 a 4 cores; QR e ímã.
 3. Lote de nomes e medalhas; tempo e gramas por cor para a Calculadora 3D. *(O lote de nomes, os enfeites e as gramas pelo volume entraram no bloco 4.3, abaixo; as medalhas e o tempo pelo 3MF fatiado continuam para depois.)*
 4. Biblioteca de modelos da casa: formato do pacote de modelo e os primeiros modelos.
-5. Low poly com cor por faceta.
+5. Low poly com cor por faceta. — ✅ **Feito na Oficina v0.1.98** (02/01/2027, pedido pelo Yuri com a base e a textura).
+   - **Como ficou:** Cor › Low poly. `nucleo/lowpoly.js` junta pontos pelo menor erro (Garland e Heckbert, escrito do zero) sem abrir a malha; `ops/low-poly.js` une as partes antes, devolve o tamanho de antes e pinta cada faceta de uma cor só. Peça com vãos por dentro ou dobras finas passa por uma grade (`porGrade`), que fecha o que uma faceta não mostraria. Medidas em `LOW_POLY` (`padroes.js`).
+   - **Medido nos bonecos de `testes/modelos/`, a 1.500 facetas:** smile (1,9 milhão de triângulos) em 3 s, cartoon boy em 2 s, Tripo (2,2 milhões) em 3 s; o volume ficou entre 99 % e 101 % do original.
+   - *Limites:* furo e encaixe também viram facetas, então é para fazer antes de dividir. Com poucas facetas, olho e boca se perdem se não forem marcados com a varinha. O aramado precisa de suporte em árvore. O estilo voxel e a base com nome ficaram de fora (a base é a ferramenta Base).
+   - *Falta imprimir:* um animal em 3 cores.
 6. Estúdio básico: PNG transparente, luz, cores do 3MF, marca d'água, formatos do Instagram, prova digital.
 
 Pronto quando: 10 nomes saem numa placa com preço e prova, uma placa de versículo nova sai do modelo da casa sem usar IA, e um animal low poly sai em 3 cores.
