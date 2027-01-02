@@ -597,7 +597,7 @@ Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[c
 
 ### Bloco 1.16 — Segunda varredura (pedida pelo Yuri em 02/01/2027; só diagnóstico, nada corrigido ainda)
 
-O pedido: *"Pesquisa por erros no app, e como podemos melhorar lo"*. O foco foi o que entrou depois da varredura de 23/12/2026: bandeja, kit, "Meus arquivos", nuvem e Economizar. Os testes automáticos ainda estavam rodando quando isto foi escrito, sem nenhuma falha até ali; o resultado final entra aqui.
+O pedido: *"Pesquisa por erros no app, e como podemos melhorar lo"*. O foco foi o que entrou depois da varredura de 23/12/2026: bandeja, kit, "Meus arquivos", nuvem e Economizar. Todos os testes automáticos passaram: mais de 1.100 de unidade e mais de 2.000 conferências no navegador. Um teste do Mapas (relevo de 252 mm em menos de 30 s) passou do limite por 1,3 s com vários testes rodando juntos; sozinho, levou 10,5 s e passou. Ou seja: nenhum dos erros abaixo tem teste ainda.
 
 Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[código]** = só lido no código, falta provar.
 
