@@ -606,15 +606,15 @@ Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[c
 - [ ] **[visto] Bandeja, texto que some:** a lista é redesenhada inteira quando a conta da prévia acaba. Quem está digitando o nome da bandeja nessa hora perde o campo: "Festa da Ana Clara" virou "F" (`bandeja-tela.js`, `desenhar`).
 - [ ] **[visto] Bandeja, clique que se perde:** digitar uma quantidade e clicar direto no "+" de outra peça grava a quantidade, mas o "+" não conta.
 - [ ] **[visto] Duas abas do Balcão:** as duas gravam o mesmo pedido aberto. A peça posta numa aba some quando a outra põe a dela, sem aviso.
-- [ ] **[visto] "Meus arquivos" pode sumir da lista:** se o navegador falhar uma vez ao ler a lista, `armazenamento.ler` devolve vazio, e a próxima gravação fica só com o arquivo novo (no teste, três modelos sumiram). É raro. Os arquivos continuam no aparelho, mas fora da lista, e a nuvem não os manda de volta. A lista de fontes enviadas é lida do mesmo jeito.
-- [ ] **[visto] Modelo que não chega pela nuvem:** se o aparelho estiver sem espaço ao receber, o app segue adiante e não tenta mais aquele modelo, mesmo com espaço depois (`sincronizar.js`, `receber`). Só volta se ele mudar de novo no outro aparelho.
+- [ ] **[visto] "Meus arquivos" pode sumir da lista:** se o navegador falhar uma vez ao ler a lista, `armazenamento.ler` devolve vazio, e a próxima gravação fica só com o arquivo novo (no teste, três modelos sumiram). É raro. Os arquivos continuam no aparelho, mas fora da lista, e pelo código a nuvem não os manda de volta. A lista de fontes enviadas é lida do mesmo jeito.
+- [ ] **[visto] Modelo que não chega pela nuvem:** se o aparelho estiver sem espaço ao receber, e outro modelo mais novo vier na mesma vez, o app segue adiante e não tenta mais o antigo, mesmo com espaço depois (`sincronizar.js`, `receber`). Só volta se ele mudar de novo no outro aparelho.
 - [ ] **[visto] Navegador que não guarda nada** (bloqueado ou em certas abas anônimas): só a tela inicial avisa. O Balcão e a Personalização abrem como se fossem salvar, e a Oficina só diz num detalhe do painel.
 
 **1.16b — Acertos pequenos no Balcão** (proposta, espera o OK)
 
 - [ ] **[visto] 100 pingentes viram 99** ao pôr na bandeja, sem aviso (`app.js`, `itensDaTela`).
 - [ ] **[visto] "Desfazer" da bandeja volta demais:** tirar uma peça, pôr outra e tocar em Desfazer traz a primeira e some com a segunda.
-- [ ] **[visto] Nome com sinais no kit:** "Ana <i>Bia</i>" sai em itálico na linha das medidas. Na peça sai certo.
+- [ ] **[visto] Nome com sinais no kit:** "Ana <i>Bia</i>" sai em itálico na linha das medidas.
 - [ ] **[visto] Abrir um pedido guardado e desfazer:** a tela volta ao pedido de antes, mas o app ainda acha que o aberto é o guardado.
 - [ ] **[visto] Editar na bandeja uma peça de tag, lápis, kit e outros:** ao recarregar a página, o produto volta com a peça editada, e não com o que estava na tela.
 
