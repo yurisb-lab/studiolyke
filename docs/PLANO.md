@@ -281,7 +281,7 @@ Com a divisão em apps (14/12/2026), cada fase pertence a um app. Antes da fase 
 
 A implementação anda em etapas pequenas, cada uma com uma entrega testável no seu PC e na A1. A primeira versão útil (v0.1) sai ao fim da fase 1.
 
-### Onde estamos e próximo passo *(reorganizado em 22/12/2026, atualizado em 28/12/2026)*
+### Onde estamos e próximo passo *(reorganizado em 22/12/2026, atualizado em 02/01/2027)*
 
 > **Como manter:** este painel é curto e vale sobre o registro antigo que vem depois dele. Ao acabar cada trabalho, atualizar aqui o que foi feito, o que falta conferir e as próximas fases sugeridas. Os detalhes ficam no bloco de cada etapa. Nada começa sem o Yuri pedir.
 
@@ -319,6 +319,8 @@ Só na tela, no PC de 4 GB e no S23 Ultra: **a tela nova com abas (1.15): se est
 | 5 | | Personalização, app próprio (bloco 4.9, feito): sugestões sem aprovação no fim do bloco, como segundo texto, texto vazado e nome em curva | |
 
 **Varredura do app (23/12/2026):** os defeitos achados estão corrigidos (**Bloco 1.14**, 1.14a a 1.14e). Já dá para usar **mais de uma aba** da Oficina, menos com o mesmo projeto nas duas. As ideias de melhoria do fim do bloco continuam sem aprovação.
+
+**Segunda varredura (02/01/2027):** achados e correções propostas no **Bloco 1.16**. Nada foi corrigido ainda: espera o OK do Yuri. O mais importante é a 1.16a, não perder trabalho na bandeja e nos "Meus arquivos".
 
 **Próximas fases sugeridas (sugestão, não decisão):** primeiro os acertos que o Yuri pedir depois de usar a tela nova (1.15). Depois dos seis blocos, P1, quadro de foto em camadas, no Balcão. Das ideias da varredura, a mais útil parece ser o botão para baixar uma cópia de segurança de todos os projetos.
 
@@ -592,6 +594,35 @@ Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[c
 - [x] No celular, um aviso de informação por vez, e o toque passa por ele até a peça.
 
 **Sugestões para depois (sem aprovação):** levar o visual de abas para o Balcão e os Mapas; deixar o Yuri fixar as ferramentas preferidas numa aba "Favoritas"; uma visita guiada de 5 passos na primeira vez.
+
+### Bloco 1.16 — Segunda varredura (pedida pelo Yuri em 02/01/2027; só diagnóstico, nada corrigido ainda)
+
+O pedido: *"Pesquisa por erros no app, e como podemos melhorar lo"*. O foco foi o que entrou depois da varredura de 23/12/2026: bandeja, kit, "Meus arquivos", nuvem e Economizar. Os testes automáticos ainda estavam rodando quando isto foi escrito, sem nenhuma falha até ali; o resultado final entra aqui.
+
+Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[código]** = só lido no código, falta provar.
+
+**1.16a — Não perder trabalho** (proposta, espera o OK)
+
+- [ ] **[visto] Bandeja, texto que some:** a lista é redesenhada inteira quando a conta da prévia acaba. Quem está digitando o nome da bandeja nessa hora perde o campo: "Festa da Ana Clara" virou "F" (`bandeja-tela.js`, `desenhar`).
+- [ ] **[visto] Bandeja, clique que se perde:** digitar uma quantidade e clicar direto no "+" de outra peça grava a quantidade, mas o "+" não conta.
+- [ ] **[visto] Duas abas do Balcão:** as duas gravam o mesmo pedido aberto. A peça posta numa aba some quando a outra põe a dela, sem aviso.
+- [ ] **[visto] "Meus arquivos" pode sumir da lista:** se o navegador falhar uma vez ao ler a lista, `armazenamento.ler` devolve vazio, e a próxima gravação fica só com o arquivo novo (no teste, três modelos sumiram). É raro. Os arquivos continuam no aparelho, mas fora da lista, e a nuvem não os manda de volta. A lista de fontes enviadas é lida do mesmo jeito.
+- [ ] **[visto] Modelo que não chega pela nuvem:** se o aparelho estiver sem espaço ao receber, o app segue adiante e não tenta mais aquele modelo, mesmo com espaço depois (`sincronizar.js`, `receber`). Só volta se ele mudar de novo no outro aparelho.
+- [ ] **[visto] Navegador que não guarda nada** (bloqueado ou em certas abas anônimas): só a tela inicial avisa. O Balcão e a Personalização abrem como se fossem salvar, e a Oficina só diz num detalhe do painel.
+
+**1.16b — Acertos pequenos no Balcão** (proposta, espera o OK)
+
+- [ ] **[visto] 100 pingentes viram 99** ao pôr na bandeja, sem aviso (`app.js`, `itensDaTela`).
+- [ ] **[visto] "Desfazer" da bandeja volta demais:** tirar uma peça, pôr outra e tocar em Desfazer traz a primeira e some com a segunda.
+- [ ] **[visto] Nome com sinais no kit:** "Ana <i>Bia</i>" sai em itálico na linha das medidas. Na peça sai certo.
+- [ ] **[visto] Abrir um pedido guardado e desfazer:** a tela volta ao pedido de antes, mas o app ainda acha que o aberto é o guardado.
+- [ ] **[visto] Editar na bandeja uma peça de tag, lápis, kit e outros:** ao recarregar a página, o produto volta com a peça editada, e não com o que estava na tela.
+
+**Ideias de melhoria (sem aprovação), da mais útil para a menos:** (1) um botão que baixa a cópia de segurança de tudo (projetos da Oficina, guardados do Balcão e "Meus arquivos"); (2) busca e nome do cliente nos guardados do Balcão; (3) preço do pedido pela bandeja, com gramas, tempo e margem; (4) mostrar quanto do 1 GB da nuvem foi usado; (5) guardados do Balcão também na nuvem, o que pede decidir antes sobre os nomes de clientes, que hoje não sobem.
+
+**O que não foi olhado a fundo:** aparelhos reais (tudo rodou em computador simulando o PC de 4 GB e o S23), o 3MF aberto no Bambu Studio, as contas de corte, encaixe e da aba Criar (só pelos testes), o Mapas e a árvore de palavras (fora de uso).
+
+*Próximas fases sugeridas:* 1.16a, depois 1.16b, e então a cópia de segurança de tudo.
 
 ### Fase 2 — Divisão e conectores (Oficina, v0.2)
 
