@@ -572,6 +572,8 @@ Como foi achado: **[visto]** = aconteceu com o app (ou a função) rodando; **[c
 - [x] **A malha só vai para o worker depois que ele chegou inteiro** (`ligarWorker`, em `js/oficina/tarefas.js`): se ele não vier, o modelo continua aberto.
 - [x] Teste novo no navegador: `SO="internet que pisca"`.
 
+**Testes de 02/01/2027:** 1.183 de unidade, todos passaram; no navegador, 2.298 de 2.299 conferências. A que falhou (Balcão, kit com lista: "charToGlyphIndex") **já existia antes** e aparece só às vezes: trocar a lista ou a prova enquanto a prévia anterior ainda calcula pode pedir a fonte do verso antes de ela ser carregada. Nesse teste, a prévia seguinte saiu certa. Fica para corrigir no Balcão (`js/balcao/planos/tela.js`, `refazer`).
+
 **Falta o Yuri conferir a 1.14f** no S23: abrir o app com internet e tocar em Atualizar, esperar um minuto, ligar o modo avião, abrir o 3MF dos estojos e exportar. Tem de funcionar sem internet.
 
 **Próximas fases sugeridas:** levar o `trazer` para o Balcão, a Personalização e o Economizar (a cópia que se refaz já vale para eles; a nova tentativa na hora, ainda não) e mostrar na aba Ajuda se o app já está "pronto para usar sem internet".
