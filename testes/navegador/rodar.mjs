@@ -6679,7 +6679,7 @@ async function principal() {
         await livreP(pagina);
         await pagina.waitForTimeout(700);
         let r = await lerP(pagina);
-        confere(r.ativo && r.ferramenta === 'preparar' && Object.keys(r.itens).join() === 'malha,cores,pe,prop,faixas,dividir,detalhes,placas', `${nomeA}: a lista vem na ordem de fazer`, JSON.stringify(r));
+        confere(r.ativo && r.ferramenta === 'preparar' && Object.keys(r.itens).join() === 'malha,cores,pe,prop,base,faixas,dividir,detalhes,placas', `${nomeA}: a lista vem na ordem de fazer`, JSON.stringify(r));
         confere(r.ligados.join() === 'faixas,dividir,detalhes,placas' && /desligado/.test(r.itens.pe) && /8 mm/.test(r.itens.pe), `${nomeA}: liga o que dá para fazer sozinho e deixa desligado o corte de 8 mm (${r.ligados.join()})`, JSON.stringify(r.itens));
         confere(/6 partes/.test(r.itens.dividir) && /5 faixas/.test(r.itens.faixas) && /2 detalhes/.test(r.itens.detalhes), `${nomeA}: diz o que achou em cada passo`, JSON.stringify(r.itens));
         confere(r.planos === 5 && r.linhas > 60, `${nomeA}: 5 cortes, faixas e olhos desenhados na peça`, `${r.planos} ${r.linhas}`);
